@@ -14,6 +14,9 @@ vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push }),
 }));
+vi.mock("@/hooks/use-model-providers", () => ({
+  useModelProviders: () => ({ profiles: [], profilesStatus: "success" }),
+}));
 vi.mock("@/lib/api-client", async (original) => ({
   ...(await original<typeof import("@/lib/api-client")>()),
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -23,6 +26,8 @@ const ESTIMATE = {
   line: { fork_id: null, name: "main" },
   base_version: { id: "m12", number: 12 },
   proposal_usd: "0.02",
+  check_usd: "0.03",
+  search_usd: "0",
   per_round_usd: "0.05",
   total_usd: "0.20",
   max_iterations: 3,
@@ -236,5 +241,179 @@ describe("SkillStart", () => {
     mount();
 
     expect(await screen.findByText("Boom")).toBeInTheDocument();
+  });
+});
+
+const SEARCHED = {
+  ...ESTIMATE,
+  total_usd: "1.50",
+  check_usd: "0.30",
+  search_usd: "1.00",
+  search_agent_id: "a1",
+  train_questions: 12,
+  search_agents: [
+    {
+      agent_id: "a1",
+      name: "Clerk",
+      uses: 7,
+      train_questions: 12,
+      available: true,
+      reason: null,
+    },
+    {
+      agent_id: "a2",
+      name: "Desk",
+      uses: 1,
+      train_questions: 4,
+      available: false,
+      reason: "too_few_questions",
+    },
+  ],
+};
+
+describe("SkillStart searching variants", () => {
+  beforeEach(() => {
+    vi.mocked(apiClient.post).mockImplementation(async (path: string, body?: unknown) =>
+      path.endsWith("/estimate")
+        ? (body as { mode?: string }).mode === "search"
+          ? SEARCHED
+          : ESTIMATE
+        : skillSession({ id: "s9" }),
+    );
+  });
+
+  it("prices a search with its budget and the agent that answers, listing who cannot and why", async () => {
+    mount();
+
+    await userEvent.click(await screen.findByLabelText(/Search variants/));
+
+    const picker = await screen.findByLabelText("Agent that answers");
+    expect(picker).toHaveValue("a1");
+    expect(
+      screen.getByRole("option", { name: /Clerk · 7 uses · 12 training questions/ }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("option", {
+        name: "Desk — Fewer than ten training questions in the dataset its check uses.",
+      }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(
+        "Includes the search budget ($1.00) and the check of the variant it finds ($0.30).",
+      ),
+    ).toBeVisible();
+    expect(apiClient.post).toHaveBeenLastCalledWith("/skills/k1/improvements/estimate", {
+      fork_id: null,
+      mode: "search",
+      search: { budget_usd: "0.35", grading_model_profile_id: null },
+      search_agent_id: null,
+    });
+  });
+
+  it("starts the search with the chosen agent", async () => {
+    mount();
+    await userEvent.click(await screen.findByLabelText(/Search variants/));
+    await screen.findByLabelText("Agent that answers");
+    await userEvent.clear(screen.getByLabelText(/Spending limit/));
+    await userEvent.type(screen.getByLabelText(/Spending limit/), "2");
+
+    await userEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    expect(apiClient.post).toHaveBeenCalledWith("/skills/k1/improvements", {
+      fork_id: null,
+      mode: "search",
+      search: { budget_usd: "0.35", grading_model_profile_id: null },
+      search_agent_id: null,
+      budget_usd: "2",
+    });
+    expect(push).toHaveBeenCalledWith("/skills/k1/improve/s9");
+  });
+
+  it("holds the start while the agent that would answer cannot, and says why", async () => {
+    vi.mocked(apiClient.post).mockImplementation(async (path: string, body?: unknown) =>
+      path.endsWith("/estimate")
+        ? (body as { mode?: string }).mode === "search"
+          ? { ...SEARCHED, search_agent_id: "a2", search_agents: [SEARCHED.search_agents[1]] }
+          : ESTIMATE
+        : skillSession({ id: "s9" }),
+    );
+    mount();
+
+    await userEvent.click(await screen.findByLabelText(/Search variants/));
+
+    expect(
+      await screen.findByText("Fewer than ten training questions in the dataset its check uses.", {
+        selector: "p",
+      }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
+  });
+
+  it("says when the person can see none of the line's agents", async () => {
+    vi.mocked(apiClient.post).mockImplementation(async (path: string, body?: unknown) =>
+      path.endsWith("/estimate")
+        ? (body as { mode?: string }).mode === "search"
+          ? { ...SEARCHED, search_agent_id: null, search_agents: [] }
+          : ESTIMATE
+        : skillSession({ id: "s9" }),
+    );
+    mount();
+
+    await userEvent.click(await screen.findByLabelText(/Search variants/));
+
+    expect(
+      await screen.findByText("You can't see any agent this line serves, so no search can answer."),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
+  });
+
+  it("does not price a search until it has a budget", async () => {
+    mount();
+    await userEvent.click(await screen.findByLabelText(/Search variants/));
+    await screen.findByLabelText("Agent that answers");
+    const calls = vi.mocked(apiClient.post).mock.calls.length;
+
+    await userEvent.clear(screen.getByLabelText("Search budget (USD)"));
+
+    expect(vi.mocked(apiClient.post).mock.calls).toHaveLength(calls);
+    expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
+  });
+
+  it("keeps the search budget a person typed when they switch modes back and forth", async () => {
+    mount();
+    await userEvent.click(await screen.findByLabelText(/Search variants/));
+    const budget = await screen.findByLabelText("Search budget (USD)");
+    await userEvent.clear(budget);
+    await userEvent.type(budget, "0.9");
+
+    await userEvent.click(screen.getByLabelText(/Step by step/));
+    await userEvent.click(screen.getByLabelText(/Search variants/));
+
+    expect(screen.getByLabelText("Search budget (USD)")).toHaveValue("0.9");
+  });
+
+  it("picks another agent from the list", async () => {
+    vi.mocked(apiClient.post).mockImplementation(async (path: string, body?: unknown) =>
+      path.endsWith("/estimate")
+        ? (body as { mode?: string }).mode === "search"
+          ? {
+              ...SEARCHED,
+              search_agents: [
+                SEARCHED.search_agents[0],
+                { ...SEARCHED.search_agents[0], agent_id: "a3", name: "Back office", uses: 2 },
+              ],
+            }
+          : ESTIMATE
+        : skillSession({ id: "s9" }),
+    );
+    mount();
+    await userEvent.click(await screen.findByLabelText(/Search variants/));
+
+    await userEvent.selectOptions(await screen.findByLabelText("Agent that answers"), "a3");
+
+    expect(apiClient.post).toHaveBeenLastCalledWith(
+      "/skills/k1/improvements/estimate",
+      expect.objectContaining({ search_agent_id: "a3" }),
+    );
   });
 });

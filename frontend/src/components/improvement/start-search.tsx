@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
 import { Input, Label } from "@/components/ui";
@@ -11,29 +12,39 @@ export const MIN_SEARCH_QUESTIONS = 10;
 
 /**
  * How a session's attempts reach their changes: one proposal at a time, or a search
- * of many variants of the instructions scored on training questions. Search is
- * offered only when the dataset has enough training questions to score on.
+ * of many variants scored on training questions. Search is offered only when the
+ * dataset has enough training questions to score on; a caller that leaves
+ * `trainQuestions` out decides that itself, as a skill does agent by agent.
  */
 export function StartMode({
   mode,
   onModeChange,
   trainQuestions,
+  searchHint,
   budget,
   onBudgetChange,
   gradingModelId,
   onGradingModelChange,
+  children,
 }: {
   mode: ImprovementMode;
   onModeChange: (mode: ImprovementMode) => void;
-  trainQuestions: number | null;
+  trainQuestions?: number | null;
+  /** What Search does, when the caller searches something other than an agent's instructions. */
+  searchHint?: string;
   budget: string;
   onBudgetChange: (budget: string) => void;
   gradingModelId: string | null;
   onGradingModelChange: (id: string | null) => void;
+  /** More of the search's settings, shown above its budget. */
+  children?: ReactNode;
 }) {
   const t = useTranslations("improvement.startSearch");
   const { profiles, profilesStatus } = useModelProviders();
-  const tooFew = trainQuestions !== null && trainQuestions < MIN_SEARCH_QUESTIONS;
+  const tooFew =
+    trainQuestions !== undefined &&
+    trainQuestions !== null &&
+    trainQuestions < MIN_SEARCH_QUESTIONS;
   // The search budget defaults from the first quote, so Search waits for one.
   const unpriced = trainQuestions === null;
   const options: { value: ImprovementMode; hint: string; disabled: boolean }[] = [
@@ -44,7 +55,7 @@ export function StartMode({
         ? t("tooFew", { count: trainQuestions, needed: MIN_SEARCH_QUESTIONS })
         : unpriced
           ? t("unpriced")
-          : t("searchHint"),
+          : (searchHint ?? t("searchHint")),
       disabled: tooFew || unpriced,
     },
   ];
@@ -81,6 +92,7 @@ export function StartMode({
       ))}
       {mode === "search" && (
         <div className="space-y-4 rounded-lg border p-3">
+          {children}
           <div className="space-y-1.5">
             <Label htmlFor="improvement-search-budget">{t("budget")}</Label>
             <Input

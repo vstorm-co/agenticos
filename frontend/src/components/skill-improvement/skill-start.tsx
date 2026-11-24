@@ -3,20 +3,23 @@
 import { Sparkles, MessageSquare } from "lucide-react";
 import { SectionCard } from "@/components/settings/settings-section";
 import { EmptyState } from "@/components/states";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useLocale, useTranslations } from "next-intl";
 
 import { limitText, limitValue, sessionLimit, usd } from "@/components/evals/format";
 import { EvidenceOnly, evidenceOnlyDataset } from "@/components/improvement/evidence-only";
+import { StartMode } from "@/components/improvement/start-search";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button, Input, Label } from "@/components/ui";
 import { useSkillImprovements } from "@/hooks/use-skill-improvement";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { openImprovement } from "@/lib/improvement-steps";
-import type { SkillImprovementEstimate } from "@/types/skill-improvement";
+import type { ImprovementMode } from "@/types/improvement";
+import type { SkillImprovementEstimate, SkillSearchTarget } from "@/types/skill-improvement";
+import { SkillSearchAgentPicker } from "./skill-search-agent";
 
 /**
  * Starting a session on one line of the skill: which agents it will be checked on,
@@ -33,6 +36,7 @@ export function SkillStart({
   fromRun?: string | null;
 }) {
   const t = useTranslations("skillImprovement.start");
+  const ts = useTranslations("improvement.startSearch");
   const setup = useTranslations("improvementSetup");
   const tErrors = useTranslations("errors");
   const locale = useLocale();
@@ -45,13 +49,30 @@ export function SkillStart({
   const [limit, setLimit] = useState("");
   const [refusal, setRefusal] = useState<string | null>(null);
   const [evidence, setEvidence] = useState<string | null>(null);
+  const [mode, setMode] = useState<ImprovementMode>("steps");
+  const [searchBudget, setSearchBudget] = useState("");
+  const [gradingModel, setGradingModel] = useState<string | null>(null);
+  const [agentId, setAgentId] = useState<string | null>(null);
   const open = openImprovement(sessions);
   const { mutateAsync: price } = estimate;
+  const searchLimit = limitValue(searchBudget);
+  const search = useMemo<SkillSearchTarget | null>(
+    () =>
+      mode === "search" && Number(searchLimit) > 0
+        ? {
+            mode: "search",
+            search: { budget_usd: searchLimit, grading_model_profile_id: gradingModel },
+            search_agent_id: agentId,
+          }
+        : null,
+    [mode, searchLimit, gradingModel, agentId],
+  );
+  const priceable = mode === "steps" || search !== null;
 
   // Priced only once the line's sessions are read: an open one is continued, not priced.
   useEffect(() => {
-    if (isLoading || error || open) return;
-    price()
+    if (isLoading || error || open || !priceable) return;
+    price(search)
       .then((value) => {
         setQuote(value);
         setLimit(limitText(sessionLimit(value), locale));
@@ -60,7 +81,7 @@ export function SkillStart({
         setEvidence(evidenceOnlyDataset(failure));
         setRefusal(getErrorMessage(failure, tErrors));
       });
-  }, [isLoading, error, open, price, locale, tErrors]);
+  }, [isLoading, error, open, priceable, search, price, locale, tErrors]);
 
   if (isLoading) return <LoadingState variant="pending" />;
   if (error) return <ErrorState description={getErrorMessage(error, tErrors)} />;
@@ -84,6 +105,12 @@ export function SkillStart({
   const typed = Number(limitValue(limit));
   // The session is refused a limit that cannot pay for its first proposal.
   const belowEstimate = typed > 0 && typed < Number(quote.total_usd);
+  const searchAgents = mode === "search" ? (quote.search_agents ?? []) : [];
+  const answering = agentId ?? quote.search_agent_id ?? null;
+  const searchBlocked =
+    mode === "search" &&
+    (search === null ||
+      !searchAgents.some((agent) => agent.agent_id === answering && agent.available));
 
   async function begin() {
     if (
@@ -91,11 +118,12 @@ export function SkillStart({
       quote?.affordable &&
       quote.reason === null &&
       typed > 0 &&
-      !belowEstimate
+      !belowEstimate &&
+      !searchBlocked
     ) {
       setRefusal(null);
       try {
-        const session = await start.mutateAsync(limitValue(limit));
+        const session = await start.mutateAsync({ budgetUsd: limitValue(limit), search });
         router.push(`${ROUTES.SKILL_DETAIL(skillId)}/improve/${session.id}`);
       } catch (failure) {
         setRefusal(getErrorMessage(failure, tErrors));
@@ -130,6 +158,21 @@ export function SkillStart({
           </p>
         )}
         <p className="text-muted-foreground text-xs">{t("checkNamedLater")}</p>
+        <StartMode
+          mode={mode}
+          onModeChange={(chosen) => {
+            if (chosen === "search" && !searchBudget)
+              setSearchBudget(limitText(sessionLimit(quote), locale));
+            setMode(chosen);
+          }}
+          searchHint={t("search.hint")}
+          budget={searchBudget}
+          onBudgetChange={setSearchBudget}
+          gradingModelId={gradingModel}
+          onGradingModelChange={setGradingModel}
+        >
+          <SkillSearchAgentPicker agents={searchAgents} value={answering} onChange={setAgentId} />
+        </StartMode>
         <div className="bg-muted/30 space-y-4 rounded-xl border p-4">
           <p className="text-sm font-medium">{setup("costs")}</p>
           <p className="text-muted-foreground text-sm leading-relaxed">
@@ -140,6 +183,14 @@ export function SkillStart({
               limit: usd(typed > 0 ? String(typed) : sessionLimit(quote), locale),
             })}
           </p>
+          {Number(quote.search_usd) > 0 && (
+            <p className="text-muted-foreground text-xs">
+              {ts("quote", {
+                search: usd(quote.search_usd, locale),
+                check: usd(quote.check_usd, locale),
+              })}
+            </p>
+          )}
           <div className="max-w-xs space-y-1.5">
             <Label htmlFor="skill-improvement-limit">{t("limit")}</Label>
             <Input
@@ -174,7 +225,8 @@ export function SkillStart({
             !quote.affordable ||
             quote.reason !== null ||
             !(typed > 0) ||
-            belowEstimate
+            belowEstimate ||
+            searchBlocked
           }
           loading={start.isPending}
           onClick={() => void begin()}

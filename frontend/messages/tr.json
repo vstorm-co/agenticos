@@ -9077,6 +9077,10 @@
       "channels-binding": {
         "title": "Kimin yanıt vereceğini seçin",
         "body": "Bir agent’ı bota bağlayın veya bağlantısını kaldırın. Bot tek bir agent olarak yanıt verir; ortam, duraklatma ve aramalar agent’ın Kullanılabilirlik sekmesinde kalır."
+      },
+      "skill-improvement-mode": {
+        "title": "Adım adım veya arama",
+        "body": "Adım adım, her denemede bir kez değişiklik önerir. Varyant arama, skill metninin birçok sürümünü yazar, bunları tek bir agent'ın eğitim sorularında puanlar ve en iyisini Değişiklikler'e getirir."
       }
     }
   },
@@ -17286,6 +17290,30 @@
       "hint": "Beceriler paylaşılır. Değişikliğin uygulanması her ajana yardımcı olduğu anlamına gelmez.",
       "agents": "Ajanlar üzerindeki etki",
       "skillText": "Bu oturumda test edilen beceri"
-    }
+    },
+    "start": {
+      "search": {
+        "hint": "Yardımcı, skill metninin birçok sürümünü yazar ve her birini tek bir agent'ın eğitim sorularında puanlar. En iyisi Değişiklikler'e gelir ve ardından hattın her agent'ında kontrol edilir.",
+        "agent": "Yanıt veren agent",
+        "agentHint": "Yayımlanmış sürümü, her varyantın eğitim sorularını kontrolün çalıştırdığı şekilde yanıtlar. Varsayılan olarak skill'i en çok kullanan agent.",
+        "noAgents": "Bu hattın hiçbir agent'ını göremiyorsunuz, bu yüzden hiçbir arama yanıt veremez.",
+        "option": "{name} · {uses, plural, =1 {1 kullanım} other {# kullanım}} · {questions, plural, =1 {1 eğitim sorusu} other {# eğitim sorusu}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Kontrolünün kullandığı dataset'te ondan az eğitim sorusu var.",
+          "no_run_access": "Bu agent'ı çalıştıramazsınız.",
+          "no_dataset": "Bu agent'ı test eden bir dataset yok.",
+          "no_dataset_access": "Kontrolünün kullandığı dataset'i çalıştıramazsınız."
+        }
+      }
+    },
+    "search": {
+      "scores": "Mevcut skill metni: zorunlu kontrollerin {seed} kadarı geçti · en iyi varyant: {best}.",
+      "notVerdict": "Bu puanlar yalnızca tek bir agent'ın eğitim sorularından gelir. Karar, hattın her agent'ındaki kontrolden gelir.",
+      "agent": "{agent} agent'ının yayımlanmış {version}. sürümüyle puanlandı.",
+      "agentPending": "{agent} yayımlanmış sürümüyle yanıtlar.",
+      "agentHidden": "Göremediğiniz bir agent ile puanlandı."
+    },
+    "searchWorking": "Daha iyi bir skill metni aranıyor. Bu sayfayı kapatabilirsiniz — en iyi varyant incelemeye hazır olduğunda size haber vereceğiz."
   }
 }

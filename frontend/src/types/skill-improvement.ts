@@ -10,6 +10,8 @@ import type {
   ImprovementStatus,
   ImprovementStage,
   NextStepBlocked,
+  SearchOptions,
+  VariantSearch,
 } from "@/types/improvement";
 import type {
   CheckOutcome,
@@ -25,12 +27,45 @@ export type SkillImprovementPurpose = "improve" | "catch_up" | "to_main";
 /** What a merge session's result offers beside a check's own outcomes. */
 export type MergeOutcome = "catch_up" | "return_to_main";
 
+/** A search over the body: an agent search's progress, and the agent that answered. */
+export interface SkillVariantSearch extends VariantSearch {
+  /** The agent whose published version answers, for a reader who may see it. */
+  agent_id: string | null;
+  agent_name: string | null;
+  agent_version: number | null;
+}
+
 export interface SkillImprovementIteration extends ImprovementIteration {
   /** The check that measured this attempt on the line's agents. */
   check_id: string | null;
   check_verdict: CheckVerdict | null;
   /** A changed description decides when agents open the skill, so it is checked in full. */
   description_changed?: boolean;
+  /** What the attempt's search spent, apart from its check. */
+  search_cost_usd?: string;
+  variant_search?: SkillVariantSearch | null;
+}
+
+/** Why an agent of the line cannot answer a search. */
+export type SkillSearchAgentReason =
+  "too_few_questions" | "no_run_access" | "no_dataset" | "no_dataset_access";
+
+/** An agent of the line a search could answer with: its use of the skill and its questions. */
+export interface SkillSearchAgent {
+  agent_id: string;
+  name: string;
+  uses: number;
+  train_questions: number;
+  available: boolean;
+  reason: SkillSearchAgentReason | null;
+}
+
+/** Starting a session that searches variants of the body, with the agent that answers. */
+export interface SkillSearchTarget {
+  mode: "search";
+  search: SearchOptions;
+  /** Null lets the server pick the agent that used the skill most. */
+  search_agent_id: string | null;
 }
 
 export interface SkillImprovement extends Omit<Improvement, "iterations"> {
@@ -86,6 +121,14 @@ export interface SkillImprovementEstimate {
   estimated_minutes: number;
   affordable: boolean;
   reason: "no_evidence" | null;
+  /** At most what one quick check across the line's agents costs. */
+  check_usd: string;
+  /** A search's own budget, counted in the total with its winner's check; 0 without one. */
+  search_usd: string;
+  /** With a search: the line's agents the reader may see, most used first. */
+  search_agents?: SkillSearchAgent[];
+  search_agent_id?: string | null;
+  train_questions?: number | null;
 }
 
 /** A next step's price; for a check, the agents it runs on and the ones it cannot. */

@@ -43,6 +43,7 @@ import { ReturnedSummary } from "./returned-summary";
 import { SkillAccept } from "./skill-accept";
 import { SkillStart } from "./skill-start";
 import { SkillUnderstand } from "./skill-understand";
+import { SkillVariantSearch } from "./skill-variant-search";
 
 /**
  * Improving a skill, step by step, on the line the person chose: the agent Improve
@@ -282,6 +283,7 @@ function SkillSession({
                       max: session.max_iterations,
                     })}
                   </h2>
+                  <SkillVariantSearch session={session} choosable={readOnly === null} />
                   <AttemptChanges
                     session={session}
                     editable={readOnly === null}
@@ -289,9 +291,19 @@ function SkillSession({
                   />
                 </section>
               ) : isActive(session) && views.changes.content === "working" ? (
-                <WorkingNote>{tImprovement("changesWorking")}</WorkingNote>
+                <>
+                  <WorkingNote>
+                    {session.stage === "searching"
+                      ? t("searchWorking")
+                      : tImprovement("changesWorking")}
+                  </WorkingNote>
+                  <SkillVariantSearch session={session} choosable={false} />
+                </>
               ) : (
-                <TriedChanges session={session} />
+                <>
+                  <SkillVariantSearch session={session} choosable={false} />
+                  <TriedChanges session={session} />
+                </>
               ))
             )}
             {step === "check" && (

@@ -13,6 +13,7 @@ import type {
   SkillImprovementEstimate,
   SkillImprovementForked,
   SkillProblems,
+  SkillSearchTarget,
 } from "@/types/skill-improvement";
 
 const root = (skillId: string) => `/skills/${skillId}/improvements`;
@@ -40,20 +41,27 @@ export function listSkillImprovements(
   });
 }
 
+/** The line's estimate; with `search`, a session that searches variants of the body. */
 export function estimateSkillImprovement(
   skillId: string,
   origin: SkillImprovementOrigin,
+  search: SkillSearchTarget | null = null,
 ): Promise<SkillImprovementEstimate> {
-  return apiClient.post<SkillImprovementEstimate>(`${root(skillId)}/estimate`, originBody(origin));
+  return apiClient.post<SkillImprovementEstimate>(`${root(skillId)}/estimate`, {
+    ...originBody(origin),
+    ...search,
+  });
 }
 
 export function startSkillImprovement(
   skillId: string,
   origin: SkillImprovementOrigin,
   budgetUsd: string,
+  search: SkillSearchTarget | null = null,
 ): Promise<SkillImprovement> {
   return apiClient.post<SkillImprovement>(root(skillId), {
     ...originBody(origin),
+    ...search,
     budget_usd: budgetUsd,
   });
 }

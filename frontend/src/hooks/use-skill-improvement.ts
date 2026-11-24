@@ -15,7 +15,7 @@ import {
   startSkillImprovement,
   type SkillImprovementOrigin,
 } from "@/lib/skill-improvement-api";
-import type { SkillContinuationEstimate } from "@/types/skill-improvement";
+import type { SkillContinuationEstimate, SkillSearchTarget } from "@/types/skill-improvement";
 
 /** One line's sessions, and starting a new one on it. */
 export function useSkillImprovements(skillId: string, origin: SkillImprovementOrigin) {
@@ -24,9 +24,18 @@ export function useSkillImprovements(skillId: string, origin: SkillImprovementOr
     queryKey: qk.skills.improvements(skillId, origin.forkId),
     queryFn: () => listSkillImprovements(skillId, origin.forkId),
   });
-  const estimate = useMutation({ mutationFn: () => estimateSkillImprovement(skillId, origin) });
+  const estimate = useMutation({
+    mutationFn: (search: SkillSearchTarget | null) =>
+      estimateSkillImprovement(skillId, origin, search),
+  });
   const start = useMutation({
-    mutationFn: (budgetUsd: string) => startSkillImprovement(skillId, origin, budgetUsd),
+    mutationFn: ({
+      budgetUsd,
+      search = null,
+    }: {
+      budgetUsd: string;
+      search?: SkillSearchTarget | null;
+    }) => startSkillImprovement(skillId, origin, budgetUsd, search),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.skills.all() }),
   });
   return {

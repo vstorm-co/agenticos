@@ -6104,6 +6104,10 @@
       "channels-binding": {
         "title": "Choisir qui répond",
         "body": "Associez un agent à un bot ou retirez l’association. Un bot répond comme un seul agent ; son environnement, sa pause et ses recherches restent dans l’onglet Disponibilité de l’agent."
+      },
+      "skill-improvement-mode": {
+        "title": "Étape par étape ou recherche",
+        "body": "Étape par étape propose des modifications une fois par tentative. La recherche de variantes écrit de nombreuses versions du texte du skill, les note sur les questions d'entraînement d'un agent et amène la meilleure dans Modifications."
       }
     },
     "chooseLanguage": "Langue",
@@ -18058,7 +18062,21 @@
       "reads": "{runs, plural, =1 {Elle lit 1 réponse qui a chargé cette ligne et a été mal notée ou a échoué.} other {Elle lit # réponses qui ont chargé cette ligne et ont été mal notées ou ont échoué.}} {agents, plural, =1 {La ligne sert 1 agent.} other {La ligne sert # agents.}}",
       "usageUnknown": "{count, plural, =1 {1 réponse date d’avant l’enregistrement des chargements de skill et n’est pas lue.} other {# réponses datent d’avant l’enregistrement des chargements de skill et ne sont pas lues.}}",
       "checkNamedLater": "Avant la vérification des modifications, chaque agent sur lequel elles s’exécutent est nommé, ainsi que ceux sur lesquels elles ne le peuvent pas, avec la raison.",
-      "noEvidence": "Aucune réponse qui a chargé cette ligne n’a encore été mal notée ou n’a échoué, il n’y a donc rien à en tirer. Notez mal une réponse dans le chat où un agent a utilisé ce skill, puis recommencez."
+      "noEvidence": "Aucune réponse qui a chargé cette ligne n’a encore été mal notée ou n’a échoué, il n’y a donc rien à en tirer. Notez mal une réponse dans le chat où un agent a utilisé ce skill, puis recommencez.",
+      "search": {
+        "hint": "L'assistant écrit de nombreuses versions du texte du skill et note chacune sur les questions d'entraînement d'un agent. La meilleure arrive dans Modifications, puis est vérifiée sur chaque agent de la ligne.",
+        "agent": "Agent qui répond",
+        "agentHint": "Sa version publiée répond aux questions d'entraînement de chaque variante, comme la vérification l'exécute. Par défaut, l'agent qui a le plus utilisé le skill.",
+        "noAgents": "Vous ne voyez aucun agent de cette ligne, donc aucune recherche ne peut répondre.",
+        "option": "{name} · {uses, plural, =1 {1 utilisation} other {# utilisations}} · {questions, plural, =1 {1 question d'entraînement} other {# questions d'entraînement}}",
+        "unavailable": "{name} — {reason}",
+        "reason": {
+          "too_few_questions": "Moins de dix questions d'entraînement dans le dataset utilisé par sa vérification.",
+          "no_run_access": "Vous ne pouvez pas exécuter cet agent.",
+          "no_dataset": "Aucun dataset ne teste cet agent.",
+          "no_dataset_access": "Vous ne pouvez pas exécuter le dataset utilisé par sa vérification."
+        }
+      }
     },
     "understand": {
       "title": "Comprendre",
@@ -18202,7 +18220,15 @@
         "catch_up": "Mettre à jour avec main",
         "to_main": "Déplacer vers main"
       }
-    }
+    },
+    "search": {
+      "scores": "Texte actuel du skill : {seed} des vérifications obligatoires réussies · meilleure variante : {best}.",
+      "notVerdict": "Ces scores viennent uniquement des questions d'entraînement d'un agent. Le verdict vient de la vérification sur chaque agent de la ligne.",
+      "agent": "Noté avec la version publiée {version} de {agent}.",
+      "agentPending": "Répond : {agent}, dans sa version publiée.",
+      "agentHidden": "Noté avec un agent que vous ne voyez pas."
+    },
+    "searchWorking": "Recherche d'un meilleur texte du skill. Vous pouvez fermer cette page — nous vous préviendrons quand la meilleure variante sera prête à être examinée."
   },
   "resourceAppearance": {
     "title": "Icône",
