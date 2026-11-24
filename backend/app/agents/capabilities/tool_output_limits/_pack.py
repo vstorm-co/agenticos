@@ -141,7 +141,11 @@ def handle_for(part: ToolReturnPart, text: str) -> str:
 
 
 def placeholder(handle: str, text: str) -> str:
-    """What the model is sent instead of a packed result: where it is, and its two ends."""
+    """What the model is sent instead of a packed result: where it is, and its two ends.
+
+    Meant for a text longer than both excerpts together, which `pack_threshold`'s
+    floor guarantees; a shorter one would show its lines at both ends.
+    """
     head = _whole_lines(text.splitlines(keepends=True), EXCERPT_CHARS)
     tail = _whole_lines(text.splitlines(keepends=True)[::-1], EXCERPT_CHARS, reverse=True)
     omitted = len(text) - len(head) - len(tail)

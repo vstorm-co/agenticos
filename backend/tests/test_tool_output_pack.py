@@ -194,6 +194,10 @@ class TestPlaceholder:
         assert shown[1] == "a" * EXCERPT_CHARS
         assert shown[-1] == "b" * EXCERPT_CHARS
 
+    def test_lines_that_all_fit_are_all_kept(self) -> None:
+        shown = placeholder("pack/abc", "first\nlast").splitlines()
+        assert shown[1:3] == ["first", "last"] and shown[-2:] == ["first", "last"]
+
     def test_the_handle_is_the_same_for_the_same_result_and_differs_by_call(self) -> None:
         part = ToolReturnPart("read", BIG, tool_call_id="c1")
         assert handle_for(part, BIG) == handle_for(replace(part), BIG)
