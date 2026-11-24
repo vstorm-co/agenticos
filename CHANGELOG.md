@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Search many variants of a skill's body in its Improve session, as an agent's session can search its instructions. One agent of the line answers: the person's pick, by default the agent that used the skill most. Its published version answers the stored training questions of the dataset its skill check uses, so the held-out questions and the skill's test set stay unseen. The best variant comes to Changes and goes through the unchanged skill check across every agent of the line. The search's own cost is kept apart from the check's.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0365_skill_improvement_search.py` adds `skill_improvement_runs.mode` (existing sessions read `steps`), the `searching` stage for skill sessions, `skill_improvement_iterations.search` and `search_cost_usd`. Rows of `improvement_search_variants` may now belong to a skill attempt (`skill_iteration_id`) instead of an agent attempt. Its downgrade deletes skill searches' variants and reads a searching skill session as `proposing`.
+
 ## [1.93.0] - 2026-11-24
 
 ### Added
