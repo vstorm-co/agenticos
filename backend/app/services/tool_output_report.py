@@ -38,7 +38,10 @@ from app.agents.ask_user import ASK_USER_TOOL
 from app.agents.capabilities import all_capabilities
 from app.agents.capabilities.budget import price_request, usd
 from app.agents.capabilities.compaction import CompactionConfig
-from app.agents.capabilities.tool_output_limits import ToolOutputLimitsConfig
+from app.agents.capabilities.tool_output_limits import (
+    UNKNOWN_RETENTION,
+    ToolOutputLimitsConfig,
+)
 from app.core.exceptions import NotFoundError, ValidationError
 from app.repositories import organization_repo
 from app.repositories import tool_output_report as report_repo
@@ -62,11 +65,13 @@ PACK_PLACEHOLDER = PLACEHOLDERS["1.3 KB"]
 PACK_THRESHOLDS = (PACK_THRESHOLD, 30_000)
 IN_RUN = "in_run"
 COLD_TURNS = "cold_turns"
-COLD_AFTER = timedelta(minutes=5)
+COLD_AFTER = UNKNOWN_RETENTION
 """A gap between turns past which the provider's cache is taken to have expired.
 
-Anthropic's default retention, and the shortest a provider documents, so a gap
-counted cold here may still have been warm on a provider that keeps longer."""
+The retention `pack` itself assumes when neither the settings nor the provider
+name one. A run records the model that answered but not its provider, whose
+retention decides, so the report cannot use a shorter one: it counts fewer gaps
+cold than `pack` would on a provider that keeps its cache for minutes, never more."""
 PROJECTIONS = tuple(
     f"{rule}@{threshold}" for threshold in PACK_THRESHOLDS for rule in (IN_RUN, COLD_TURNS)
 )
@@ -902,9 +907,10 @@ def assumptions(report: ToolOutputReport) -> list[str]:
         (
             f"{COLD_TURNS}@N packs results over N characters from earlier turns, only those "
             "before the latest gap between turns longer than "
-            f"{int(COLD_AFTER.total_seconds() // 60)} minutes (the cache taken to have expired). "
-            "A provider that keeps its cache longer would have been warm at some of those gaps, "
-            "so for it this projection is an upper bound. "
+            f"{int(COLD_AFTER.total_seconds() // 60)} minutes, the cache retention pack assumes "
+            "when a provider documents none. Runs record no provider, so a provider that keeps "
+            "its cache for less (Anthropic five minutes, OpenAI thirty) would see more gaps cold "
+            "under pack: for it this projection is a lower bound, never an overstatement. "
             f"Gaps between turns of the runs estimated: {report.boundaries.cold} cold, "
             f"{report.boundaries.warm} warm, {report.boundaries.unknown} without a time."
         ),

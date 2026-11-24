@@ -1,5 +1,5 @@
 ---
-source_sha: "d9aeaf3543fc"
+source_sha: "7beeef448561"
 ---
 
 # Befehle { #commands }
@@ -477,7 +477,7 @@ Ein Folge-Run kann Ergebnisse früherer Runs derselben Unterhaltung mitführen, 
 Der Bericht bepreist die Schätzung außerdem mit Prompt-Caching, aus den Cache-Lese- und Schreibvorgängen, die jeder Request aufgezeichnet hat, und dem Katalogpreis des Modells, das geantwortet hat. Er vergleicht zwei Regeln, jede bei 10.000 und bei 30.000 Zeichen:
 
 - `in_run` packt ein Ergebnis innerhalb seines Runs nach zwei vollen Sendungen. Der Request, der es zuerst packt, schreibt den Cache ab dem Ergebnis neu.
-- `cold_turns` packt Ergebnisse aus früheren Runden der Unterhaltung, und nur die vor einer Pause zwischen zwei Runden von mehr als fünf Minuten, wenn der Cache als abgelaufen gilt. Für einen Anbieter, der seinen Cache länger als fünf Minuten hält, ist das eine Obergrenze.
+- `cold_turns` packt Ergebnisse aus früheren Runden der Unterhaltung, und nur die vor einer Pause zwischen zwei Runden von mehr als einer Stunde, der Cache-Aufbewahrung, die `pack` annimmt, wenn ein Anbieter keine dokumentiert. Runs zeichnen ihren Anbieter nicht auf, also wären bei einem, der seinen Cache kürzer hält, etwa Anthropic mit fünf Minuten, mehr Pausen kalt, und diese Schätzung ist eine Untergrenze.
 
 Eine negative Ersparnis bedeutet, dass das Packen mehr gekostet als gespart hätte. Die Ausgabe und zusätzliche Aufrufe von `read_tool_result`, die ein Modell nach dem Packen machen kann, werden nicht bepreist.
 

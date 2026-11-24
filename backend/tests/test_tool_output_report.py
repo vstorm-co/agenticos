@@ -24,6 +24,7 @@ from app.services.tool_output_report import (
     ToolOutputReportService,
     as_json,
     bindings_of,
+    cold_boundary,
     distribution,
     estimate_run,
     in_run_packing,
@@ -657,10 +658,17 @@ class TestPricing:
 
 class TestColdBoundaries:
     def test_turns_before_the_latest_cold_gap_are_packed_even_after_a_warm_one(self) -> None:
-        turns = [_turn(0, 1), _turn(30, 31), _turn(33, 34), _turn(35, None)]
+        turns = [_turn(0, 1), _turn(120, 121), _turn(123, 124), _turn(125, None)]
         assert packed_before_cold(turns, 3) == [turns[0].run_id]
         assert packed_before_cold(turns, 1) == [turns[0].run_id]
         assert packed_before_cold(turns, 0) == []
+
+    def test_a_gap_a_minutes_cache_outlives_but_packs_assumed_retention_does_not_is_warm(
+        self,
+    ) -> None:
+        turns = [_turn(0, 1), _turn(31, None)]
+        assert cold_boundary(turns[0], turns[1]) is False
+        assert packed_before_cold(turns, 1) == []
 
     def test_a_gap_without_a_time_is_never_cold(self) -> None:
         turns = [_turn(0, None), _turn(60, 61)]
@@ -672,7 +680,7 @@ class TestCostInTheReport:
         conversation = uuid4()
         run = ReportRun(uuid4(), uuid4(), "Support", None, None, conversation, None, [])
         earlier = ConversationTurn(uuid4(), conversation, T0, T0 + timedelta(minutes=1))
-        own = ConversationTurn(run.id, conversation, T0 + timedelta(hours=1), None)
+        own = ConversationTurn(run.id, conversation, T0 + timedelta(hours=2), None)
         requests = {
             run.id: [
                 RecordedRequest(run.id, 0, 20_000, 0, 20_000, [], PRICED),

@@ -21,6 +21,7 @@ from app.agents.capabilities.tool_output_limits._capability import (
     build_capability,
     build_limits,
 )
+from app.agents.capabilities.tool_output_limits._pack import UNKNOWN_RETENTION
 from app.agents.capabilities.tool_output_limits._store import (
     OVERFLOW_PREFIX,
     SPILL_LOG_RESOURCE,
@@ -35,6 +36,7 @@ __all__ = [
     "DEFAULT_THRESHOLD",
     "OVERFLOW_PREFIX",
     "SPILL_LOG_RESOURCE",
+    "UNKNOWN_RETENTION",
     "ActionName",
     "MeteredToolOutputLimits",
     "OverflowWriteError",
