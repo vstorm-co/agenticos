@@ -1,5 +1,5 @@
 ---
-source_sha: "56861157b03a"
+source_sha: "813cf8a4a09a"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2961,7 +2961,8 @@ transcripción y la conversación guardada conservan el resultado entero.
 
 Solo empaqueta cuando la caché del prompt del proveedor ha caducado. Sustituir un
 resultado mueve el prefijo en caché, así que la siguiente petición vuelve a escribir
-todo lo que va detrás, con recargo. En un modelo de costes, empaquetar un resultado de
+todo lo que va detrás, con recargo. En un modelo de costes con los precios de caché de Anthropic (lectura a 0,1 y
+escritura a 1,25 veces el precio de entrada), empaquetar un resultado de
 10.000 caracteres en un cambio de turno ahorró un 3–11 % del coste de entrada de los
 turnos siguientes cuando la caché ya había caducado, y costó hasta un 134 % más
 mientras seguía caliente. Un umbral más alto no elimina esa pérdida; el momento sí.

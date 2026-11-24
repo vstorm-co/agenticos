@@ -903,7 +903,8 @@ def assumptions(report: ToolOutputReport) -> list[str]:
             f"{COLD_TURNS}@N packs results over N characters from earlier turns, only those "
             "before the latest gap between turns longer than "
             f"{int(COLD_AFTER.total_seconds() // 60)} minutes (the cache taken to have expired). "
-            "A provider that keeps its cache longer would have been warm at some of those gaps. "
+            "A provider that keeps its cache longer would have been warm at some of those gaps, "
+            "so for it this projection is an upper bound. "
             f"Gaps between turns of the runs estimated: {report.boundaries.cold} cold, "
             f"{report.boundaries.warm} warm, {report.boundaries.unknown} without a time."
         ),

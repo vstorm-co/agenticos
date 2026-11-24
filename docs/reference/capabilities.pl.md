@@ -1,5 +1,5 @@
 ---
-source_sha: "56861157b03a"
+source_sha: "813cf8a4a09a"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2880,7 +2880,8 @@ request; historia runa, transkrypt i zapisana rozmowa zachowują cały wynik.
 
 Pakuje dopiero po wygaśnięciu cache promptu u dostawcy. Zastąpienie wyniku przesuwa
 zcache'owany prefiks, więc następny request zapisuje wszystko za nim od nowa, drożej.
-W modelu kosztów spakowanie wyniku o 10 000 znaków na granicy tur oszczędzało 3–11%
+W modelu kosztów przy cenach cache Anthropic (odczyt 0,1, a zapis 1,25 ceny inputu)
+spakowanie wyniku o 10 000 znaków na granicy tur oszczędzało 3–11%
 kosztu inputu kolejnych tur, gdy cache już wygasł, a kosztowało nawet o 134% więcej,
 gdy był jeszcze ciepły. Wyższy próg tej straty nie usuwa; usuwa ją wybór momentu.
 

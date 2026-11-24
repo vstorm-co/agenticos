@@ -2781,7 +2781,8 @@ the run's history, the transcript and the stored conversation keep the whole res
 
 It packs only after the provider's prompt cache has expired. Replacing a result moves
 the cached prefix, so the next request writes everything after it again at a premium.
-On a cost model, packing a 10,000-character result at a turn boundary saved 3–11% of
+On a cost model at Anthropic's cache prices (reads at 0.1 and writes at 1.25 times
+the input price), packing a 10,000-character result at a turn boundary saved 3–11% of
 the following turns' input cost once the cache had expired, and cost up to 134% more
 while it was still warm. A higher threshold does not remove that loss; the moment
 does.

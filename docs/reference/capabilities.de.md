@@ -1,5 +1,5 @@
 ---
-source_sha: "56861157b03a"
+source_sha: "813cf8a4a09a"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3102,7 +3102,8 @@ Unterhaltung behalten das ganze Ergebnis.
 
 Es packt erst, wenn der Prompt-Cache des Anbieters abgelaufen ist. Ein ersetztes
 Ergebnis verschiebt das gecachte Präfix, also schreibt der nächste Request alles
-danach neu, zu einem Aufpreis. In einem Kostenmodell sparte das Packen eines
+danach neu, zu einem Aufpreis. In einem Kostenmodell mit den Cache-Preisen von Anthropic (Lesen zum 0,1-Fachen,
+Schreiben zum 1,25-Fachen des Input-Preises) sparte das Packen eines
 Ergebnisses von 10.000 Zeichen an einer Rundengrenze 3–11 % der Input-Kosten der
 folgenden Runden, wenn der Cache abgelaufen war, und kostete bis zu 134 % mehr,
 solange er noch warm war. Ein höherer Schwellenwert beseitigt diesen Verlust nicht;
