@@ -71,7 +71,8 @@ COLD_AFTER = UNKNOWN_RETENTION
 The retention `pack` itself assumes when neither the settings nor the provider
 name one. A run records the model that answered but not its provider, whose
 retention decides, so the report cannot use a shorter one: it counts fewer gaps
-cold than `pack` would on a provider that keeps its cache for minutes, never more."""
+cold than `pack` would on a provider that keeps its cache for minutes, and more only
+for a model whose settings ask for a retention longer than this."""
 PROJECTIONS = tuple(
     f"{rule}@{threshold}" for threshold in PACK_THRESHOLDS for rule in (IN_RUN, COLD_TURNS)
 )
@@ -910,7 +911,8 @@ def assumptions(report: ToolOutputReport) -> list[str]:
             f"{int(COLD_AFTER.total_seconds() // 60)} minutes, the cache retention pack assumes "
             "when a provider documents none. Runs record no provider, so a provider that keeps "
             "its cache for less (Anthropic five minutes, OpenAI thirty) would see more gaps cold "
-            "under pack: for it this projection is a lower bound, never an overstatement. "
+            "under pack: for it this projection is a lower bound. A model whose settings ask for a "
+            "longer retention would see fewer gaps cold, and for it the figure is overstated. "
             f"Gaps between turns of the runs estimated: {report.boundaries.cold} cold, "
             f"{report.boundaries.warm} warm, {report.boundaries.unknown} without a time."
         ),

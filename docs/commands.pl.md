@@ -1,5 +1,5 @@
 ---
-source_sha: "7beeef448561"
+source_sha: "c51fecbd72de"
 ---
 
 # Polecenia { #commands }
@@ -467,7 +467,7 @@ Kolejny run w rozmowie może nieść wyniki wcześniejszych runów i raport poka
 Raport wycenia też prognozę z uwzględnieniem cache promptu, na podstawie odczytów i zapisów cache zapisanych przy każdym requeście oraz cennika modelu, który odpowiedział. Porównuje dwie reguły, każdą przy 10 000 i przy 30 000 znaków:
 
 - `in_run` pakuje wynik w obrębie runu po dwóch pełnych wysyłkach. Request, który pakuje go jako pierwszy, zapisuje cache od nowa od miejsca wyniku.
-- `cold_turns` pakuje wyniki z wcześniejszych tur rozmowy, i tylko te sprzed przerwy między turami dłuższej niż godzina, czyli retencji cache, którą `pack` przyjmuje, gdy dostawca żadnej nie podaje. Runy nie zapisują dostawcy, więc dla takiego, który trzyma cache krócej, jak Anthropic przez pięć minut, więcej przerw byłoby zimnych i ta prognoza jest dolnym oszacowaniem.
+- `cold_turns` pakuje wyniki z wcześniejszych tur rozmowy, i tylko te sprzed przerwy między turami dłuższej niż godzina, czyli retencji cache, którą `pack` przyjmuje, gdy dostawca żadnej nie podaje. Runy nie zapisują dostawcy, więc dla takiego, który trzyma cache krócej, jak Anthropic przez pięć minut, więcej przerw byłoby zimnych i ta prognoza jest dolnym oszacowaniem. Zawyża ją tylko dla modelu, którego ustawienia proszą o retencję dłuższą niż godzina.
 
 Ujemna oszczędność oznacza, że pakowanie kosztowałoby więcej, niż oszczędza. Raport nie wycenia odpowiedzi modelu ani dodatkowych wywołań `read_tool_result`, które model może wykonać po spakowaniu.
 

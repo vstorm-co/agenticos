@@ -453,7 +453,7 @@ A follow-up run can carry earlier runs' results from the same conversation, and 
 The report also prices the projection with prompt caching, from the cache reads and writes each request recorded and the catalog price of the model that answered. It compares two rules, each at 10,000 and at 30,000 characters:
 
 - `in_run` packs a result within its run after two full sends. The request that first packs it writes the cache again from the result onwards.
-- `cold_turns` packs results from earlier turns of the conversation, and only those before a gap between turns longer than an hour, the cache retention `pack` assumes when a provider documents none. Runs do not record their provider, so for one that keeps its cache for less, such as Anthropic's five minutes, more gaps would be cold and this projection is a lower bound.
+- `cold_turns` packs results from earlier turns of the conversation, and only those before a gap between turns longer than an hour, the cache retention `pack` assumes when a provider documents none. Runs do not record their provider, so for one that keeps its cache for less, such as Anthropic's five minutes, more gaps would be cold and this projection is a lower bound. It overstates only for a model whose settings ask for a retention longer than an hour.
 
 A negative saving means packing would have cost more than it saved. Output, and the extra `read_tool_result` calls a model may make after packing, are not priced.
 

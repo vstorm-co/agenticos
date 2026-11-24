@@ -1,5 +1,5 @@
 ---
-source_sha: "7beeef448561"
+source_sha: "c51fecbd72de"
 ---
 
 # Comandos { #commands }
@@ -475,7 +475,7 @@ Un run posterior puede arrastrar resultados de runs anteriores de la misma conve
 El informe también valora la proyección con la caché del prompt, a partir de las lecturas y escrituras de caché que registró cada petición y del precio de catálogo del modelo que respondió. Compara dos reglas, cada una con 10.000 y con 30.000 caracteres:
 
 - `in_run` empaqueta un resultado dentro de su run tras dos envíos completos. La petición que lo empaqueta por primera vez vuelve a escribir la caché desde el resultado en adelante.
-- `cold_turns` empaqueta los resultados de turnos anteriores de la conversación, y solo los anteriores a una pausa entre turnos de más de una hora, la retención de caché que `pack` supone cuando un proveedor no documenta ninguna. Los runs no registran su proveedor, así que con uno que conserva su caché menos tiempo, como los cinco minutos de Anthropic, habría más pausas frías y esta proyección es una cota inferior.
+- `cold_turns` empaqueta los resultados de turnos anteriores de la conversación, y solo los anteriores a una pausa entre turnos de más de una hora, la retención de caché que `pack` supone cuando un proveedor no documenta ninguna. Los runs no registran su proveedor, así que con uno que conserva su caché menos tiempo, como los cinco minutos de Anthropic, habría más pausas frías y esta proyección es una cota inferior. Solo la sobrestima para un modelo cuyos ajustes piden una retención de más de una hora.
 
 Un ahorro negativo significa que empaquetar habría costado más de lo que ahorra. No se valoran la salida ni las llamadas adicionales a `read_tool_result` que un modelo puede hacer después de empaquetar.
 
