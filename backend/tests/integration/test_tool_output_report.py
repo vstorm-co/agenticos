@@ -84,6 +84,7 @@ async def _run(
     conversation: Conversation | None = None,
     model: str = "stub",
     cache: tuple[int, int] = (7, 3),
+    packed: int | None = None,
     **extra,
 ) -> AgentRun:
     """A run with one assistant turn calling `results` and, unless None, a manifest.
@@ -142,6 +143,7 @@ async def _run(
                             "cache_write_tokens": cache[1],
                             "tool_calls": calls,
                             "model": model,
+                            **({} if packed is None else {"packed_tokens": packed}),
                         }
                         for index, (tokens, calls) in enumerate(requests)
                     ],
@@ -438,10 +440,13 @@ async def test_a_follow_up_after_the_cache_expired_prices_packing_its_earlier_tu
         conversation=conversation,
         model="claude-sonnet-4-5",
         cache=(0, 0),
+        packed=9_000,
     )
 
     report = await _report(db, organization)
     row = report.resend[0]
+
+    assert row.packed_tokens == 9_000 * 2
 
     assert (report.boundaries.cold, report.boundaries.warm) == (1, 0)
     assert row.input_cost_usd is not None

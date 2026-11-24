@@ -126,6 +126,7 @@ class ResendRow:
     unpriced_requests: int
     projected_saving_usd: dict[str, str]
     projected_saving_share: dict[str, float | None]
+    packed_tokens: int
 
 
 @dataclass(frozen=True)
@@ -526,6 +527,7 @@ class _Totals:
     own_input: int = 0
     cache_read: int = 0
     cache_write: int = 0
+    packed: int = 0
     saving_chars: dict[str, float] = field(default_factory=lambda: dict.fromkeys(PLACEHOLDERS, 0.0))
     input_cost: Decimal = Decimal(0)
     priced: bool = False
@@ -723,6 +725,7 @@ class ToolOutputReportService:
                 bucket.own_input += sum(request.input_tokens for request in run_requests)
                 bucket.cache_read += sum(request.cache_read_tokens for request in run_requests)
                 bucket.cache_write += sum(request.cache_write_tokens for request in run_requests)
+                bucket.packed += sum(request.packed_tokens for request in run_requests)
                 for label, saved in estimate.saving_chars.items():
                     bucket.saving_chars[label] += saved
                 turns_of = history.get(run.conversation_id, [])
@@ -788,6 +791,7 @@ class ToolOutputReportService:
                     label: _cost_share(saved, bucket.input_cost if bucket.priced else None)
                     for label, saved in bucket.saving_usd.items()
                 },
+                packed_tokens=bucket.packed,
             )
             for (_, limits, compaction), bucket in totals.items()
         ]
@@ -870,8 +874,8 @@ def assumptions(report: ToolOutputReport) -> list[str]:
             "shown as platform: <role>, not under the agent that started them."
         ),
         (
-            "Not measured: how replacing results would change prompt caching. Cache reads and "
-            "writes are shown as recorded."
+            "Packed is what tool_output_limits' pack action took out of the requests it "
+            "recorded, at characters / 4. Cache reads and writes are shown as recorded."
         ),
         (
             "Compaction can summarize, drop or clear results before a run ends, so rows with "
@@ -987,7 +991,7 @@ def render_text(report: ToolOutputReport) -> str:
         f"Projected input cost with prompt caching (USD; placeholder {PACK_PLACEHOLDER:,} chars):",
         "  "
         + "  ".join(
-            ["agent", "limits/compaction", "input cost", "unpriced requests"]
+            ["agent", "limits/compaction", "input cost", "unpriced requests", "packed"]
             + [f"save {label}" for label in PROJECTIONS]
         ),
     ]
@@ -1001,7 +1005,7 @@ def render_text(report: ToolOutputReport) -> str:
         lines.append(
             f"  {printable(row.agent)}{' !' if row.overstated else ''}  "
             f"{printable(row.tool_output_limits)}/{printable(row.compaction)}  "
-            f"{cost}  {row.unpriced_requests}  {savings}"
+            f"{cost}  {row.unpriced_requests}  {row.packed_tokens}  {savings}"
         )
     return "\n".join(lines)
 

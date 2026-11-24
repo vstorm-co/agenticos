@@ -385,7 +385,7 @@ class TestRendering:
         text = render_text(report)
 
         assert "characters / 4" in text
-        assert "Not measured: how replacing results would change prompt caching" in text
+        assert "Cost is input only" in text
         assert "Coder !" in text
         assert "Calls placed exactly: 100.0%" in text
 
@@ -676,7 +676,7 @@ class TestCostInTheReport:
         requests = {
             run.id: [
                 RecordedRequest(run.id, 0, 20_000, 0, 20_000, [], PRICED),
-                RecordedRequest(run.id, 1, 21_000, 20_000, 1_000, [], PRICED),
+                RecordedRequest(run.id, 1, 21_000, 20_000, 1_000, [], PRICED, 2_500),
             ]
         }
         report = _assemble(
@@ -687,6 +687,7 @@ class TestCostInTheReport:
             large={earlier.run_id: [LargeResult(earlier.run_id, 40_000).size]},
         )
         row = report.resend[0]
+        assert row.packed_tokens == 2_500
         assert row.input_cost_usd is not None and Decimal(row.input_cost_usd) > 0
         assert Decimal(row.projected_saving_usd["cold_turns@10000"]) > 0
         assert row.projected_saving_share["cold_turns@10000"] is not None

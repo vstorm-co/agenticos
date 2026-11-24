@@ -59,6 +59,8 @@ class RecordedRequest(NamedTuple):
     tool_calls: list[str]
     #: The model the response named, which is what was billed; `None` for a failed request.
     model: str | None = None
+    #: Estimated tokens `tool_output_limits` packed out of this request; 0 before it recorded any.
+    packed_tokens: int = 0
 
 
 class ConversationTurn(NamedTuple):
@@ -252,6 +254,7 @@ async def list_requests(
             func.coalesce(value["cache_write_tokens"].astext.cast(Integer), 0),
             value["tool_calls"],
             value["model"].astext,
+            func.coalesce(value["packed_tokens"].astext.cast(Integer), 0),
         )
         .select_from(RunManifest)
         .join(request, true())
@@ -263,8 +266,10 @@ async def list_requests(
         .order_by(RunManifest.run_id, value["index"].astext.cast(Integer))
     )
     return [
-        RecordedRequest(run_id, index, inputs, cache_read, cache_write, list(calls or []), model)
-        for run_id, index, inputs, cache_read, cache_write, calls, model in rows.all()
+        RecordedRequest(
+            run_id, index, inputs, cache_read, cache_write, list(calls or []), model, packed
+        )
+        for run_id, index, inputs, cache_read, cache_write, calls, model, packed in rows.all()
     ]
 
 
