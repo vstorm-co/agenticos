@@ -615,24 +615,7 @@ class SkillCheckService:
         kept = _kept(test_set, holdout)
         if test_set is not None and test_set.case_count and kept != []:
             stages.append(Stage("skill_set", test_set, kept, test_set.latest_version or None))
-        own = [
-            item
-            for item in await dataset_repo.testing_agent(
-                self.db, user.agent.id, organization_id=ctx.organization_id
-            )
-            if item.case_count and item.skill_id is None
-        ]
-        readable = await accessible_ids(
-            self.db, ctx, own, Perm.DATASETS_VIEW, resource_type=DATASET
-        )
-        sessions = await improvement_repo.list_for_agent(
-            self.db, organization_id=ctx.organization_id, agent_id=user.agent.id, limit=1
-        )
-        improving = sessions[0].dataset_id if sessions else None
-        dataset = next(
-            (item for item in own if item.id in readable and item.id == improving),
-            next((item for item in own if item.id in readable), None),
-        )
+        dataset = await self.own_dataset(ctx, user.agent.id)
         if dataset is None:
             if mode is CheckMode.QUICK:
                 row.sample = SampleKind.SKILL_SET_ONLY
@@ -658,6 +641,33 @@ class SkillCheckService:
         else:
             row.sample = SampleKind.SKILL_SET_ONLY
         return stages
+
+    async def own_dataset(self, ctx: AuthContext, agent_id: UUID) -> Dataset | None:
+        """The dataset a skill check asks an agent's own questions from, among those testing
+        it that the caller may read: the one its newest Improve session measures on, else
+        the first. A skill's own test set is never one.
+
+        A search on a skill learns from this dataset's training questions, so the questions
+        its check compares on - the same dataset's held-out ones - stay unseen.
+        """
+        own = [
+            item
+            for item in await dataset_repo.testing_agent(
+                self.db, agent_id, organization_id=ctx.organization_id
+            )
+            if item.case_count and item.skill_id is None
+        ]
+        readable = await accessible_ids(
+            self.db, ctx, own, Perm.DATASETS_VIEW, resource_type=DATASET
+        )
+        sessions = await improvement_repo.list_for_agent(
+            self.db, organization_id=ctx.organization_id, agent_id=agent_id, limit=1
+        )
+        improving = sessions[0].dataset_id if sessions else None
+        return next(
+            (item for item in own if item.id in readable and item.id == improving),
+            next((item for item in own if item.id in readable), None),
+        )
 
     async def _sample(
         self,

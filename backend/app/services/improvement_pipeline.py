@@ -74,7 +74,6 @@ from app.repositories import (
     agent_repo,
     agent_run_repo,
     authoring_repo,
-    credential_repo,
     dataset_repo,
     eval_run_repo,
     improvement_repo,
@@ -167,6 +166,7 @@ from app.services.improvement_data import (
 from app.services.improvement_search import (
     MIN_TRAIN_QUESTIONS,
     ImprovementSearchService,
+    check_grading_model,
     search_settings,
 )
 from app.services.improvement_skills import ImprovementSkillService, SkillSeed
@@ -178,7 +178,6 @@ from app.services.improvement_states import (
     family_skills,
 )
 from app.services.knowledge_gaps import KnowledgeGapService, draft_fingerprint
-from app.services.model_outputs import model_outputs
 from app.services.notifications import NotificationService
 from app.worker.jobs import (
     ADVANCE_IMPROVEMENT,
@@ -829,19 +828,8 @@ class ImprovementPipelineService:
                 "search.budget_usd", "The search's budget must fit within the session's limit"
             )
         chosen = data.search.grading_model_profile_id
-        if chosen is None:
-            return
-        profile = await credential_repo.get_profile(
-            self.db, chosen, organization_id=ctx.organization_id
-        )
-        if profile is None:
-            raise refused_field(
-                "search.grading_model_profile_id", "Choose a model from this organization"
-            )
-        if not model_outputs(profile.provider, profile.model, base_url=profile.base_url).chat:
-            raise refused_field(
-                "search.grading_model_profile_id", "Choose a model that answers messages"
-            )
+        if chosen is not None:
+            await check_grading_model(self.db, chosen, organization_id=ctx.organization_id)
 
     @asynccontextmanager
     async def _sole_open(self, *, organization_id: UUID, agent_id: UUID) -> AsyncGenerator[None]:

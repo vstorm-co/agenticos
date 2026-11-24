@@ -12,13 +12,15 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.db.models.improvement import (
     DroppedHunk,
+    ImprovementMode,
     ImprovementStage,
     ImprovementStatus,
     ImprovementVerdict,
+    SearchVariantStatus,
     StopReason,
 )
 from app.db.models.skill_check import CheckMode, CheckOutcome
@@ -30,6 +32,8 @@ from app.schemas.improvement import (
     ContinuationEstimate,
     ImprovementEvent,
     NextStepBlocked,
+    SearchOptions,
+    SearchProgressRead,
     TryAgainBlocked,
 )
 from app.schemas.skill_check import (
@@ -73,6 +77,29 @@ class SkillImprovementTarget(BaseSchema):
         description="The helper that groups the problems and proposes the edits; the "
         "organization's own when null",
     )
+    mode: ImprovementMode = Field(
+        default=ImprovementMode.STEPS,
+        description="`steps` proposes edits once per attempt; `search` tries many variants of "
+        "the body on one agent's training questions and brings the best to Changes",
+    )
+    search: SearchOptions | None = Field(
+        default=None, description="Required with the `search` mode, and refused without it"
+    )
+    search_agent_id: UUID | None = Field(
+        default=None,
+        description="The agent of the line whose published version answers the search's "
+        "training questions; null picks the one that used the skill most and can be searched "
+        "with. Only with the `search` mode",
+    )
+
+    @model_validator(mode="after")
+    def _search_options(self) -> SkillImprovementTarget:
+        searching = self.mode == ImprovementMode.SEARCH
+        if searching != (self.search is not None):
+            raise ValueError("Search options go with the search mode, and only with it")
+        if not searching and self.search_agent_id is not None:
+            raise ValueError("An agent to search with goes with the search mode only")
+        return self
 
 
 class SkillImprovementStart(SkillImprovementTarget):
@@ -118,6 +145,25 @@ class SkillMergeEstimate(BaseSchema):
     affordable: bool
 
 
+class SkillSearchAgent(BaseSchema):
+    """An agent of the line a search could answer with, or why it cannot."""
+
+    agent_id: UUID
+    name: str
+    uses: int = Field(description="How often its served runs used the skill in the window")
+    train_questions: int = Field(
+        description="The stored training questions of the dataset its skill check uses"
+    )
+    available: bool
+    reason: (
+        Literal["too_few_questions", "no_run_access", "no_dataset", "no_dataset_access"] | None
+    ) = Field(
+        default=None,
+        description="Why it cannot be searched with: fewer than ten training questions, no "
+        "run access to it, no dataset testing it, or no run access to that dataset",
+    )
+
+
 class SkillImprovementEstimate(BaseSchema):
     """What a session on a line would read and cost before it first waits for a person."""
 
@@ -147,6 +193,56 @@ class SkillImprovementEstimate(BaseSchema):
     estimated_minutes: int
     affordable: bool
     reason: Literal["no_evidence"] | None = None
+    search_usd: Decimal = Field(
+        default=Decimal(0),
+        description="A search's own budget, counted in the total with the check of the variant "
+        "it finds",
+    )
+    search_agents: list[SkillSearchAgent] = Field(
+        default_factory=list,
+        description="With the `search` mode, the line's agents the caller may see, most used "
+        "first; the others are counted in `hidden_agents`",
+    )
+    search_agent_id: UUID | None = Field(
+        default=None, description="The agent the search would answer with"
+    )
+    train_questions: int | None = Field(
+        default=None, description="That agent's training questions; a search needs at least ten"
+    )
+
+
+class SkillSearchVariantRead(BaseSchema):
+    """One variant of the body a search tried, and how it did on training questions."""
+
+    id: UUID
+    generation: int = Field(description="0 is the body the search started from")
+    parent_id: UUID | None
+    status: SearchVariantStatus
+    train_score: float | None = Field(
+        description="The share of required checks its answers passed on one agent's training "
+        "questions - not a verdict: only the check after Changes measures the line's agents"
+    )
+    cases_scored: int
+    cases_passed: int
+    cost_usd: Decimal
+    rationale: str
+    content: str = Field(validation_alias="instructions")
+
+
+class SkillVariantSearchRead(SearchProgressRead):
+    """Where an attempt's search over the body is, what it spent and the best variants."""
+
+    agent_id: UUID | None = Field(
+        default=None,
+        description="The agent whose published version answers, to a caller who may see it",
+    )
+    agent_name: str | None = None
+    agent_version: int | None = None
+    top: list[SkillSearchVariantRead] = Field(
+        default_factory=list,
+        description="The best variants that beat the starting body, best first, to a caller "
+        "who may run that agent and its dataset; a person may bring another to Changes",
+    )
 
 
 class SkillImprovementIterationRead(BaseSchema):
@@ -177,6 +273,10 @@ class SkillImprovementIterationRead(BaseSchema):
     )
     check_verdict: Literal["passed", "blocked", "no_better", "needs_ack", "failed"] | None = None
     cost_usd: Decimal
+    search_cost_usd: Decimal = Field(
+        default=Decimal(0), description="What the attempt's search spent, apart from its check"
+    )
+    variant_search: SkillVariantSearchRead | None = None
     started_at: datetime = Field(validation_alias="created_at")
     ended_at: datetime | None
 
@@ -185,10 +285,11 @@ class SkillImprovementRead(BaseSchema):
     """One session on a skill line, as its wizard reads it."""
 
     round_hint: Literal["no_change", "inconclusive"] | None = None
-    next_step: Literal["propose", "check"] | None = Field(
+    next_step: Literal["propose", "search", "check"] | None = Field(
         default=None,
-        description="What a person's next step starts while the session waits: a proposal "
-        "after Understand, or the check of the chosen changes after Changes",
+        description="What a person's next step starts while the session waits: a proposal, or "
+        "a search in the `search` mode, after Understand; or the check of the chosen changes "
+        "after Changes",
     )
     next_step_blocked: NextStepBlocked | None = None
     try_again_blocked: TryAgainBlocked | None = None
@@ -199,6 +300,7 @@ class SkillImprovementRead(BaseSchema):
     skill_id: UUID
     fork_id: UUID | None
     purpose: SkillImprovementPurpose = SkillImprovementPurpose.IMPROVE
+    mode: ImprovementMode = ImprovementMode.STEPS
     improver_agent_id: UUID | None = Field(
         default=None, description="The helper the session's steps run on; null for the default"
     )

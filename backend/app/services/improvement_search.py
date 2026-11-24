@@ -49,6 +49,7 @@ from app.agents.spec import AgentSpec
 from app.agents.system_agents import IMPROVER
 from app.core.config import settings
 from app.core.exceptions import AppException, AuthenticationError
+from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import RunStatus, RunSurface
@@ -67,18 +68,25 @@ from app.db.models.improvement import (
     VariantFailure,
 )
 from app.db.models.intercepted_tool_call import InterceptionOutcome
+from app.db.models.skill_improvement import SkillImprovementIteration, SkillImprovementRun
 from app.db.session import get_worker_db_context
 from app.repositories import (
     agent_repo,
     agent_run_repo,
     authoring_repo,
+    credential_repo,
     dataset_repo,
     improvement_repo,
     intercepted_tool_call_repo,
 )
 from app.schemas.dataset_helpers import DatasetHelper
 from app.schemas.eval_run import EvalRunRequest
-from app.schemas.improvement import SearchOptions, SearchVariantRead, VariantSearchRead
+from app.schemas.improvement import (
+    SearchOptions,
+    SearchProgressRead,
+    SearchVariantRead,
+    VariantSearchRead,
+)
 from app.schemas.scoring import DatasetScoring, ScorerResult
 from app.services.agent_registry import Candidate, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
@@ -89,6 +97,7 @@ from app.services.eval_run_worker import trajectory
 from app.services.improvement_data import split_seed
 from app.services.improvement_states import SEARCH_CHOICES
 from app.services.message_history import HistoryMessage, build_message_history
+from app.services.model_outputs import model_outputs
 from app.services.model_profile import ModelProfileService
 from app.services.scorers import CaseView, ScoredAnswer, ScoredCall
 from app.services.scoring import ScoringService
@@ -131,9 +140,6 @@ _PLACEHOLDER = re.compile(r"\{\{\s*([\w.]+)\s*\}\}")
 type SearchEnd = Literal[
     "budget", "max_variants", "patience", "proposal", "questions", "no_variant"
 ]
-
-type SearchRunRow = ImprovementRun
-type SearchAttemptRow = ImprovementIteration
 
 
 class InstructionVariant(BaseModel):
@@ -375,21 +381,7 @@ class ImprovementSearchService:
         await improvement_repo.update_iteration(
             self.db,
             iteration=iteration,
-            values={
-                "search": SearchProgress(
-                    settings=progress["settings"],
-                    case_ids=[str(case_id) for case_id in chosen],
-                    spent_before_usd=str(spent),
-                    generation=0,
-                    closed_generation=-1,
-                    stale_generations=0,
-                    seed_score=None,
-                    best_before=None,
-                    cost_usd="0",
-                    stop_reason=None,
-                    chosen_variant_id=None,
-                )
-            },
+            values={"search": starting_progress(progress["settings"], chosen, spent=spent)},
         )
         await improvement_repo.add_variants(
             self.db,
@@ -481,36 +473,81 @@ class ImprovementSearchService:
         """
         progress = iteration.search
         assert progress is not None, "only a search attempt has a search to read"
-        options = progress["settings"]
         variants = await improvement_repo.list_variants(
             self.db, organization_id=run.organization_id, iteration_id=iteration.id
         )
         spent = await improvement_repo.spent(self.db, run.id, organization_id=run.organization_id)
-        scored = [v for v in variants if v.train_score is not None]
-        chosen = progress.get("chosen_variant_id")
         return VariantSearchRead(
-            budget_usd=Decimal(options["budget_usd"]),
-            cost_usd=search_cost(progress, spent=spent)
-            if "spent_before_usd" in progress
-            else Decimal(0),
-            grading_model_profile_id=_uuid(options["grading_model_profile_id"]),
-            max_variants=options["max_variants"],
-            per_generation=options["per_generation"],
-            patience=options["patience"],
-            questions=len(progress.get("case_ids", [])),
-            generation=progress.get("generation", 0),
-            tried=sum(1 for v in variants if v.status != SearchVariantStatus.PENDING.value),
-            pending=sum(1 for v in variants if v.status == SearchVariantStatus.PENDING.value),
-            seed_score=progress.get("seed_score"),
-            best_score=max((v.train_score or 0 for v in scored), default=None),
-            stop_reason=cast(SearchEnd | None, progress.get("stop_reason")),
-            chosen_variant_id=_uuid(chosen),
+            **progress_read(progress, variants, spent=spent).model_dump(),
             top=[
                 SearchVariantRead.model_validate(v)
                 for v in winner(variants, progress.get("seed_score"))[:SEARCH_CHOICES]
             ]
             if variants_text
             else [],
+        )
+
+
+def starting_progress(
+    settings: SearchSettings, case_ids: Sequence[UUID], *, spent: Decimal
+) -> SearchProgress:
+    """A search that drew `case_ids` and has scored nothing yet, begun at `spent`."""
+    return SearchProgress(
+        settings=settings,
+        case_ids=[str(case_id) for case_id in case_ids],
+        spent_before_usd=str(spent),
+        generation=0,
+        closed_generation=-1,
+        stale_generations=0,
+        seed_score=None,
+        best_before=None,
+        cost_usd="0",
+        stop_reason=None,
+        chosen_variant_id=None,
+    )
+
+
+def progress_read(
+    progress: SearchProgress, variants: Sequence[ImprovementSearchVariant], *, spent: Decimal
+) -> SearchProgressRead:
+    """Where a search is and what it spent, without the variants' text."""
+    options = progress["settings"]
+    scored = [v for v in variants if v.train_score is not None]
+    return SearchProgressRead(
+        budget_usd=Decimal(options["budget_usd"]),
+        cost_usd=search_cost(progress, spent=spent)
+        if "spent_before_usd" in progress
+        else Decimal(0),
+        grading_model_profile_id=_uuid(options["grading_model_profile_id"]),
+        max_variants=options["max_variants"],
+        per_generation=options["per_generation"],
+        patience=options["patience"],
+        questions=len(progress.get("case_ids", [])),
+        generation=progress.get("generation", 0),
+        tried=sum(1 for v in variants if v.status != SearchVariantStatus.PENDING.value),
+        pending=sum(1 for v in variants if v.status == SearchVariantStatus.PENDING.value),
+        seed_score=progress.get("seed_score"),
+        best_score=max((v.train_score or 0 for v in scored), default=None),
+        stop_reason=cast(SearchEnd | None, progress.get("stop_reason")),
+        chosen_variant_id=_uuid(progress.get("chosen_variant_id")),
+    )
+
+
+async def check_grading_model(db: AsyncSession, profile_id: UUID, *, organization_id: UUID) -> None:
+    """Refuse a grading model for a search that is not this organization's, or does not answer
+    messages.
+
+    Raises:
+        BadRequestError: On `search.grading_model_profile_id`.
+    """
+    profile = await credential_repo.get_profile(db, profile_id, organization_id=organization_id)
+    if profile is None:
+        raise refused_field(
+            "search.grading_model_profile_id", "Choose a model from this organization"
+        )
+    if not model_outputs(profile.provider, profile.model, base_url=profile.base_url).chat:
+        raise refused_field(
+            "search.grading_model_profile_id", "Choose a model that answers messages"
         )
 
 
@@ -561,7 +598,10 @@ class Answerer:
     request: EvalRunRequest
 
 
-class SearchSubject(ABC):
+class SearchSubject[
+    R: ImprovementRun | SkillImprovementRun,
+    A: ImprovementIteration | SkillImprovementIteration,
+](ABC):
     """What a search improves: whose session it runs in, what answers and what it costs.
 
     The loop in `SearchWorker` - which unit comes next, what it may spend, when the
@@ -579,49 +619,47 @@ class SearchSubject(ABC):
         self.organization_id = organization_id
 
     @abstractmethod
-    async def get_run(self, db: AsyncSession, *, lock: bool) -> SearchRunRow | None: ...
+    async def get_run(self, db: AsyncSession, *, lock: bool) -> R | None: ...
 
     @abstractmethod
-    async def get_attempt(self, db: AsyncSession, run: SearchRunRow) -> SearchAttemptRow | None: ...
+    async def get_attempt(self, db: AsyncSession, run: R) -> A | None: ...
 
     @abstractmethod
     async def update_attempt(
-        self, db: AsyncSession, attempt: SearchAttemptRow, values: dict[str, object]
+        self, db: AsyncSession, attempt: A, values: dict[str, object]
     ) -> None: ...
 
     @abstractmethod
-    async def touch(self, db: AsyncSession, run: SearchRunRow) -> None:
+    async def touch(self, db: AsyncSession, run: R) -> None:
         """Record that the session's search made progress."""
 
     @abstractmethod
-    async def spent(self, db: AsyncSession, run: SearchRunRow) -> Decimal: ...
+    async def spent(self, db: AsyncSession, run: R) -> Decimal: ...
 
     @abstractmethod
-    async def record_cost(self, db: AsyncSession, attempt: SearchAttemptRow, cost: Decimal) -> None:
+    async def record_cost(self, db: AsyncSession, attempt: A, cost: Decimal) -> None:
         """Count what one unit cost: what its answers, gradings or proposal spent."""
 
     @abstractmethod
     async def prepare(
-        self, db: AsyncSession, ctx: AuthContext, run: SearchRunRow, progress: SearchProgress
+        self, db: AsyncSession, ctx: AuthContext, run: R, progress: SearchProgress
     ) -> Answerer | None:
         """What answers a variant now, or `None` when what the session pinned has changed."""
 
     @abstractmethod
-    def dataset(self, run: SearchRunRow, progress: SearchProgress) -> tuple[UUID, int]:
+    def dataset(self, run: R, progress: SearchProgress) -> tuple[UUID, int]:
         """The dataset and version the training questions come from."""
 
     @abstractmethod
-    def grading(
-        self, run: SearchRunRow, progress: SearchProgress
-    ) -> tuple[DatasetScoring, UUID | None]:
+    def grading(self, run: R, progress: SearchProgress) -> tuple[DatasetScoring, UUID | None]:
         """The grading a variant's answers get, and the judge version pinned for it."""
 
     @abstractmethod
-    def session_ref(self, run: SearchRunRow) -> UUID | None:
+    def session_ref(self, run: R) -> UUID | None:
         """The agent session the search's runs are tagged with, if the subject has one."""
 
     @abstractmethod
-    def helper(self, run: SearchRunRow) -> DatasetHelper:
+    def helper(self, run: R) -> DatasetHelper:
         """The model and instructions the improver writes variants with."""
 
     def keeps(self, seed: str, variant: str) -> bool:
@@ -629,20 +667,18 @@ class SearchSubject(ABC):
         return True
 
     @abstractmethod
-    async def queue(self, db: AsyncSession, run: SearchRunRow) -> None:
+    async def queue(self, db: AsyncSession, run: R) -> None:
         """Keep one unit of the search queued."""
 
     @abstractmethod
-    async def advance(self, db: AsyncSession, run: SearchRunRow) -> None:
+    async def advance(self, db: AsyncSession, run: R) -> None:
         """Let the session's own step read where the search is."""
 
     @abstractmethod
-    def owner(self, attempt: SearchAttemptRow) -> UUID:
-        """The attempt id the variants are kept under."""
+    def owner(self, attempt: A) -> tuple[UUID | None, UUID | None]:
+        """The attempt the variants are kept under: `(iteration_id, skill_iteration_id)`."""
 
-    async def searching(
-        self, db: AsyncSession
-    ) -> tuple[SearchRunRow, SearchAttemptRow, SearchProgress] | None:
+    async def searching(self, db: AsyncSession) -> tuple[R, A, SearchProgress] | None:
         """The session, its attempt and the search, while the search may still go on."""
         run = await self.get_run(db, lock=True)
         if (
@@ -671,45 +707,56 @@ class SearchSubject(ABC):
             and run.stage == ImprovementStage.SEARCHING.value
         )
 
-    async def list_variants(
-        self, db: AsyncSession, attempt: SearchAttemptRow
-    ) -> list[ImprovementSearchVariant]:
+    async def list_variants(self, db: AsyncSession, attempt: A) -> list[ImprovementSearchVariant]:
+        iteration_id, skill_iteration_id = self.owner(attempt)
         return await improvement_repo.list_variants(
-            db, organization_id=self.organization_id, iteration_id=self.owner(attempt)
+            db,
+            organization_id=self.organization_id,
+            iteration_id=iteration_id,
+            skill_iteration_id=skill_iteration_id,
         )
 
-    async def next_pending(
-        self, db: AsyncSession, attempt: SearchAttemptRow
-    ) -> ImprovementSearchVariant | None:
+    async def next_pending(self, db: AsyncSession, attempt: A) -> ImprovementSearchVariant | None:
+        iteration_id, skill_iteration_id = self.owner(attempt)
         return await improvement_repo.next_pending_variant(
-            db, organization_id=self.organization_id, iteration_id=self.owner(attempt)
+            db,
+            organization_id=self.organization_id,
+            iteration_id=iteration_id,
+            skill_iteration_id=skill_iteration_id,
         )
 
     async def get_variant(
-        self, db: AsyncSession, attempt: SearchAttemptRow, variant_id: UUID
+        self, db: AsyncSession, attempt: A, variant_id: UUID
     ) -> ImprovementSearchVariant | None:
+        iteration_id, skill_iteration_id = self.owner(attempt)
         return await improvement_repo.get_variant(
-            db, variant_id, organization_id=self.organization_id, iteration_id=self.owner(attempt)
+            db,
+            variant_id,
+            organization_id=self.organization_id,
+            iteration_id=iteration_id,
+            skill_iteration_id=skill_iteration_id,
         )
 
     async def add_variants(
         self,
         db: AsyncSession,
-        attempt: SearchAttemptRow,
+        attempt: A,
         *,
         generation: int,
         variants: Sequence[tuple[UUID | None, str, str, str]],
     ) -> None:
+        iteration_id, skill_iteration_id = self.owner(attempt)
         await improvement_repo.add_variants(
             db,
             organization_id=self.organization_id,
-            iteration_id=self.owner(attempt),
+            iteration_id=iteration_id,
+            skill_iteration_id=skill_iteration_id,
             generation=generation,
             variants=variants,
         )
 
 
-class AgentInstructionsSubject(SearchSubject):
+class AgentInstructionsSubject(SearchSubject[ImprovementRun, ImprovementIteration]):
     """A search over an agent's instructions, in that agent's Improve session."""
 
     frame = PromptFrame(
@@ -723,27 +770,31 @@ class AgentInstructionsSubject(SearchSubject):
             db, self.run_id, organization_id=self.organization_id, lock=lock
         )
 
-    async def get_attempt(self, db: AsyncSession, run: SearchRunRow) -> ImprovementIteration | None:
+    async def get_attempt(
+        self, db: AsyncSession, run: ImprovementRun
+    ) -> ImprovementIteration | None:
         return await improvement_repo.get_iteration(
             db, organization_id=self.organization_id, run_id=run.id, number=run.iteration
         )
 
     async def update_attempt(
-        self, db: AsyncSession, attempt: SearchAttemptRow, values: dict[str, object]
+        self, db: AsyncSession, attempt: ImprovementIteration, values: dict[str, object]
     ) -> None:
         await improvement_repo.update_iteration(db, iteration=attempt, values=values)
 
-    async def touch(self, db: AsyncSession, run: SearchRunRow) -> None:
+    async def touch(self, db: AsyncSession, run: ImprovementRun) -> None:
         await improvement_repo.update_run(db, run=run, values={"heartbeat_at": datetime.now(UTC)})
 
-    async def spent(self, db: AsyncSession, run: SearchRunRow) -> Decimal:
+    async def spent(self, db: AsyncSession, run: ImprovementRun) -> Decimal:
         return await improvement_repo.spent(db, run.id, organization_id=self.organization_id)
 
-    async def record_cost(self, db: AsyncSession, attempt: SearchAttemptRow, cost: Decimal) -> None:
+    async def record_cost(
+        self, db: AsyncSession, attempt: ImprovementIteration, cost: Decimal
+    ) -> None:
         """An agent session's runs carry the session, so its spend already counts them."""
 
     async def prepare(
-        self, db: AsyncSession, ctx: AuthContext, run: SearchRunRow, progress: SearchProgress
+        self, db: AsyncSession, ctx: AuthContext, run: ImprovementRun, progress: SearchProgress
     ) -> Answerer | None:
         agent = await agent_repo.get(db, run.agent_id, organization_id=self.organization_id)
         if agent is None or not await _pinned(db, run, agent):
@@ -762,34 +813,37 @@ class AgentInstructionsSubject(SearchSubject):
             ),
         )
 
-    def dataset(self, run: SearchRunRow, progress: SearchProgress) -> tuple[UUID, int]:
+    def dataset(self, run: ImprovementRun, progress: SearchProgress) -> tuple[UUID, int]:
         return run.dataset_id, run.dataset_version
 
     def grading(
-        self, run: SearchRunRow, progress: SearchProgress
+        self, run: ImprovementRun, progress: SearchProgress
     ) -> tuple[DatasetScoring, UUID | None]:
         return _grading(run, progress["settings"]), run.judge_version_id
 
-    def session_ref(self, run: SearchRunRow) -> UUID | None:
+    def session_ref(self, run: ImprovementRun) -> UUID | None:
         return run.id
 
-    def helper(self, run: SearchRunRow) -> DatasetHelper:
+    def helper(self, run: ImprovementRun) -> DatasetHelper:
         return DatasetHelper.model_validate(run.helper_settings or {})
 
     def keeps(self, seed: str, variant: str) -> bool:
         return keeps_placeholders(seed, variant)
 
-    async def queue(self, db: AsyncSession, run: SearchRunRow) -> None:
+    async def queue(self, db: AsyncSession, run: ImprovementRun) -> None:
         await ImprovementSearchService(db).queue(run)
 
-    async def advance(self, db: AsyncSession, run: SearchRunRow) -> None:
+    async def advance(self, db: AsyncSession, run: ImprovementRun) -> None:
         await _advance(db, run)
 
-    def owner(self, attempt: SearchAttemptRow) -> UUID:
-        return attempt.id
+    def owner(self, attempt: ImprovementIteration) -> tuple[UUID | None, UUID | None]:
+        return attempt.id, None
 
 
-class SearchWorker:
+class SearchLoop[
+    R: ImprovementRun | SkillImprovementRun,
+    A: ImprovementIteration | SkillImprovementIteration,
+]:
     """Does one unit of a search attempt, then queues the next or says the search ended.
 
     The session row is locked only to claim a unit and to record it, never while
@@ -798,16 +852,13 @@ class SearchWorker:
 
     def __init__(
         self,
-        run_id: UUID,
-        organization_id: UUID,
+        subject: SearchSubject[R, A],
         *,
-        sessions: Callable[[], AbstractAsyncContextManager[AsyncSession]] = get_worker_db_context,
-        subject: Callable[[UUID, UUID], SearchSubject] = AgentInstructionsSubject,
+        sessions: Callable[[], AbstractAsyncContextManager[AsyncSession]],
     ) -> None:
-        self.run_id = run_id
-        self.organization_id = organization_id
+        self.subject = subject
+        self.organization_id = subject.organization_id
         self.sessions = sessions
-        self.subject = subject(run_id, organization_id)
 
     async def run(self) -> None:
         unit = await self._claim()
@@ -854,8 +905,8 @@ class SearchWorker:
         self,
         db: AsyncSession,
         ctx: AuthContext,
-        run: SearchRunRow,
-        attempt: SearchAttemptRow,
+        run: R,
+        attempt: A,
         progress: SearchProgress,
         variant: ImprovementSearchVariant,
         answerer: Answerer,
@@ -926,8 +977,8 @@ class SearchWorker:
         self,
         db: AsyncSession,
         ctx: AuthContext,
-        run: SearchRunRow,
-        attempt: SearchAttemptRow,
+        run: R,
+        attempt: A,
         progress: SearchProgress,
         answerer: Answerer,
         *,
@@ -985,15 +1036,15 @@ class SearchWorker:
     async def _claimed(
         self,
         db: AsyncSession,
-        run: SearchRunRow,
-        attempt: SearchAttemptRow,
+        run: R,
+        attempt: A,
         progress: SearchProgress,
     ) -> None:
         await self.subject.update_attempt(db, attempt, {"search": progress})
         await self.subject.touch(db, run)
 
     async def _questions(
-        self, db: AsyncSession, run: SearchRunRow, progress: SearchProgress
+        self, db: AsyncSession, run: R, progress: SearchProgress
     ) -> list[_Question]:
         """The attempt's drawn training questions as they stand now; an erased one drops out."""
         dataset_id, dataset_version = self.subject.dataset(run, progress)
@@ -1233,8 +1284,8 @@ class SearchWorker:
     async def _end(
         self,
         db: AsyncSession,
-        run: SearchRunRow,
-        attempt: SearchAttemptRow,
+        run: R,
+        attempt: A,
         progress: SearchProgress,
         reason: SearchEnd,
     ) -> None:
@@ -1256,7 +1307,7 @@ class SearchWorker:
     async def _prompt(
         self,
         db: AsyncSession,
-        run: SearchRunRow,
+        run: R,
         progress: SearchProgress,
         parents: Sequence[ImprovementSearchVariant],
         *,
@@ -1309,6 +1360,19 @@ class SearchWorker:
             f"they have not seen. {frame.keep}Give a one-sentence rationale for each."
             f"\n\n{chr(10).join(blocks)}"
         )
+
+
+class SearchWorker(SearchLoop[ImprovementRun, ImprovementIteration]):
+    """One unit of a search over an agent's instructions."""
+
+    def __init__(
+        self,
+        run_id: UUID,
+        organization_id: UUID,
+        *,
+        sessions: Callable[[], AbstractAsyncContextManager[AsyncSession]] = get_worker_db_context,
+    ) -> None:
+        super().__init__(AgentInstructionsSubject(run_id, organization_id), sessions=sessions)
 
 
 async def _pinned(db: AsyncSession, run: ImprovementRun, agent: Agent) -> bool:
