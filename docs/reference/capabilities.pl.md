@@ -1,5 +1,5 @@
 ---
-source_sha: "813cf8a4a09a"
+source_sha: "68f74cf1f124"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2879,11 +2879,16 @@ uchwytem, rozmiarem i całymi liniami z obu końców. Resztę model czyta przez
 request; historia runa, transkrypt i zapisana rozmowa zachowują cały wynik.
 
 Pakuje dopiero po wygaśnięciu cache promptu u dostawcy. Zastąpienie wyniku przesuwa
-zcache'owany prefiks, więc następny request zapisuje wszystko za nim od nowa, drożej.
-W modelu kosztów przy cenach cache Anthropic (odczyt 0,1, a zapis 1,25 ceny inputu)
-spakowanie wyniku o 10 000 znaków na granicy tur oszczędzało 3–11%
-kosztu inputu kolejnych tur, gdy cache już wygasł, a kosztowało nawet o 134% więcej,
-gdy był jeszcze ciepły. Wyższy próg tej straty nie usuwa; usuwa ją wybór momentu.
+zcache'owany prefiks, więc następny request zapisuje wszystko za nim od nowa. W cenach
+Anthropic odczyt z cache kosztuje 0,1, a zapis 1,25 ceny inputu. Spakowanie wyniku
+o 2 500 tokenach (około 10 000 znaków) do placeholdera o 350 tokenach oszczędza
+0,1 × 2 150 ≈ 215 cen tokena na każdym kolejnym requeście.
+
+Gdy cache jest ciepły, request, który pakuje wynik, zapisuje też od nowa tokeny za nim,
+zamiast je odczytać, co kosztuje około 1,15 razy ich liczbę więcej. Przy 10 000 tokenów
+historii za wynikiem to około 11 500, co zwraca się dopiero po ponad 50 kolejnych
+requestach. Gdy cache już wygasł, ten request i tak zapisuje swój prefiks, więc
+pakowanie tylko oszczędza. Wyższy próg tego nie zmienia; zmienia to wybór momentu.
 
 Wynik jest więc pakowany dopiero wtedy, gdy leży przed ostatnią przerwą między dwoma
 runami dłuższą niż retencja cache: tą, o którą proszą ustawienia modelu, a jeśli nie

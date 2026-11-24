@@ -1,5 +1,5 @@
 ---
-source_sha: "813cf8a4a09a"
+source_sha: "68f74cf1f124"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3102,12 +3102,17 @@ Unterhaltung behalten das ganze Ergebnis.
 
 Es packt erst, wenn der Prompt-Cache des Anbieters abgelaufen ist. Ein ersetztes
 Ergebnis verschiebt das gecachte Präfix, also schreibt der nächste Request alles
-danach neu, zu einem Aufpreis. In einem Kostenmodell mit den Cache-Preisen von Anthropic (Lesen zum 0,1-Fachen,
-Schreiben zum 1,25-Fachen des Input-Preises) sparte das Packen eines
-Ergebnisses von 10.000 Zeichen an einer Rundengrenze 3–11 % der Input-Kosten der
-folgenden Runden, wenn der Cache abgelaufen war, und kostete bis zu 134 % mehr,
-solange er noch warm war. Ein höherer Schwellenwert beseitigt diesen Verlust nicht;
-der Zeitpunkt schon.
+danach neu. Zu den Preisen von Anthropic kostet ein Cache-Lesevorgang das 0,1-Fache
+und ein Cache-Schreibvorgang das 1,25-Fache des Input-Preises. Ein Ergebnis von
+2.500 Tokens (etwa 10.000 Zeichen) in einen Platzhalter von 350 Tokens zu packen,
+spart 0,1 × 2.150 ≈ 215 Tokenpreise bei jedem späteren Request.
+
+Solange der Cache warm ist, schreibt der Request, der das Ergebnis packt, auch die
+Tokens dahinter neu, statt sie zu lesen, was etwa das 1,15-Fache ihrer Anzahl mehr
+kostet. Bei 10.000 Tokens Verlauf hinter dem Ergebnis sind das rund 11.500, die sich
+erst nach mehr als 50 späteren Requests auszahlen. Ist der Cache abgelaufen, schreibt
+dieser Request sein Präfix ohnehin, also spart das Packen nur. Ein höherer
+Schwellenwert ändert daran nichts; der Zeitpunkt schon.
 
 Ein Ergebnis wird also erst gepackt, wenn es vor der letzten Pause zwischen zwei Runs
 liegt, die länger als die Cache-Aufbewahrung war: die, die die Einstellungen des

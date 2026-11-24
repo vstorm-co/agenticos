@@ -1,5 +1,5 @@
 ---
-source_sha: "813cf8a4a09a"
+source_sha: "68f74cf1f124"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2961,11 +2961,17 @@ transcripción y la conversación guardada conservan el resultado entero.
 
 Solo empaqueta cuando la caché del prompt del proveedor ha caducado. Sustituir un
 resultado mueve el prefijo en caché, así que la siguiente petición vuelve a escribir
-todo lo que va detrás, con recargo. En un modelo de costes con los precios de caché de Anthropic (lectura a 0,1 y
-escritura a 1,25 veces el precio de entrada), empaquetar un resultado de
-10.000 caracteres en un cambio de turno ahorró un 3–11 % del coste de entrada de los
-turnos siguientes cuando la caché ya había caducado, y costó hasta un 134 % más
-mientras seguía caliente. Un umbral más alto no elimina esa pérdida; el momento sí.
+todo lo que va detrás. Con los precios de Anthropic, una lectura de caché cuesta 0,1
+y una escritura 1,25 veces el precio de entrada. Empaquetar un resultado de 2.500
+tokens (unos 10.000 caracteres) en un marcador de 350 tokens ahorra
+0,1 × 2.150 ≈ 215 precios de token en cada petición posterior.
+
+Mientras la caché está caliente, la petición que empaqueta el resultado también vuelve
+a escribir los tokens que van detrás en vez de leerlos, lo que cuesta unas 1,15 veces
+su número más. Con 10.000 tokens de historial detrás del resultado son unos 11.500,
+que solo se recuperan tras más de 50 peticiones posteriores. Cuando la caché ya ha
+caducado, esa petición escribe su prefijo de todos modos, así que empaquetar solo
+ahorra. Un umbral más alto no cambia esto; el momento sí.
 
 Así que un resultado se empaqueta solo cuando queda antes de la última pausa entre dos
 runs más larga que la retención de la caché: la que piden los ajustes del modelo, si

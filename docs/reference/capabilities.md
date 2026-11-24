@@ -2780,12 +2780,17 @@ size and whole lines from both ends. The model reads the rest through
 the run's history, the transcript and the stored conversation keep the whole result.
 
 It packs only after the provider's prompt cache has expired. Replacing a result moves
-the cached prefix, so the next request writes everything after it again at a premium.
-On a cost model at Anthropic's cache prices (reads at 0.1 and writes at 1.25 times
-the input price), packing a 10,000-character result at a turn boundary saved 3–11% of
-the following turns' input cost once the cache had expired, and cost up to 134% more
-while it was still warm. A higher threshold does not remove that loss; the moment
-does.
+the cached prefix, so the next request writes everything after it again. At
+Anthropic's prices a cache read costs 0.1 and a cache write 1.25 times the input
+price. Packing a 2,500-token result (about 10,000 characters) into a 350-token
+placeholder saves 0.1 × 2,150 ≈ 215 token-prices on each later request.
+
+While the cache is warm, the request that packs the result also writes the tokens
+behind it again instead of reading them, which costs about 1.15 times their number
+more. With 10,000 tokens of history behind the result that is some 11,500, repaid
+only after more than 50 later requests. Once the cache has expired that request writes
+its prefix anyway, so packing only saves. A higher threshold does not change this;
+the moment does.
 
 So a result is packed only once it lies before the latest gap between two runs
 longer than the cache retention: what the model's settings ask for, else what the
