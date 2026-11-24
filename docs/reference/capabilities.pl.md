@@ -1,5 +1,5 @@
 ---
-source_sha: "48eead872cf1"
+source_sha: "56861157b03a"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2819,8 +2819,9 @@ redukcja to `ToolOutputLimits` z
 
 | Konfiguracja | Domyślnie |  |
 | --- | --- | --- |
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | rozmiar, od którego zwrot jest redukowany; 15000, gdy ustawione jest `over_tokens` |
+| `pack_threshold` | 10000 | dla `pack`: liczba znaków, powyżej której wynik z wcześniejszej tury idzie jako fragment; mniej niż limit rozmiaru |
 | `over_tokens` | `false` | mierz próg w szacowanych tokenach, nie w znakach |
 | `max_chars` | 20000 | znaki zachowane przy przycięciu zwrotu albo gdy zrzut cofa się do przycięcia; nieustawione, nigdy więcej niż próg |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail` — który koniec (lub końce) zachować |
@@ -2868,6 +2869,35 @@ idzie przez `Agent`, którego harness buduje sam, poza strażnikiem budżetu, wi
 tokeny są księgowane w rejestrze runa tą samą ścieżką zużycia otoczkowego — zobacz
 [jak liczony jest koszt runa](../governance.md). `spill` i `truncate` nie wołają
 żadnego modelu i nie kosztują nic.
+
+**`pack` wysyła duże wyniki z wcześniejszych tur jako fragmenty.** Rozmowa trzyma
+w historii każdy wynik narzędzia, więc każdy request każdej kolejnej tury wysyła duży
+wynik ponownie. `pack` robi zrzut przy `threshold` dokładnie tak jak `spill`, a do
+tego zastępuje wyniki powyżej `pack_threshold` z _wcześniejszych tur_ placeholderem:
+uchwytem, rozmiarem i całymi liniami z obu końców. Resztę model czyta przez
+`read_tool_result`, tak jak czyta zrzut. Zmienia się tylko kopia, którą niesie
+request; historia runa, transkrypt i zapisana rozmowa zachowują cały wynik.
+
+Pakuje dopiero po wygaśnięciu cache promptu u dostawcy. Zastąpienie wyniku przesuwa
+zcache'owany prefiks, więc następny request zapisuje wszystko za nim od nowa, drożej.
+W modelu kosztów spakowanie wyniku o 10 000 znaków na granicy tur oszczędzało 3–11%
+kosztu inputu kolejnych tur, gdy cache już wygasł, a kosztowało nawet o 134% więcej,
+gdy był jeszcze ciepły. Wyższy próg tej straty nie usuwa; usuwa ją wybór momentu.
+
+Wynik jest więc pakowany dopiero wtedy, gdy leży przed ostatnią przerwą między dwoma
+runami dłuższą niż retencja cache: tą, o którą proszą ustawienia modelu, a jeśli nie
+proszą — tą, którą podaje dostawca, a jeśli nie podaje — godzina. Brak identyfikatora
+runa albo znacznika czasu, jak w historii odtworzonej z transkryptu, liczy się jako
+przerwa, którą cache przetrwał. Run nigdy nie pakuje własnych wyników, więc delegat,
+który zaczyna z pustą historią, nic nie pakuje; wznowiony po zatwierdzeniu dłuższym
+niż retencja pakuje to, co było przed nim.
+
+Wyniki zakończone błędem, niosące plik, o typowanym kształcie albo odczytane przez
+`read_tool_result` zawsze idą w całości. Uchwyt nazywa wynik, nie plik: działa tylko
+w runie, który go spakował, i nic nie jest zapisywane w backendzie agenta. Manifest
+runa zapisuje przy każdym requeście, ile tokenów usunęło pakowanie (`packed_tokens`),
+a [`agenticos cmd tool-output-report`](../commands.md) wycenia obie reguły pakowania
+na prawdziwych runach, zanim je włączysz.
 
 Harness składa redukcje z uporządkowanej listy _pasm_ rozmiaru; tutaj autor wybiera
 jedno `action` przy jednym `threshold`, bo formularz Buildera nie umie narysować

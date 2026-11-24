@@ -2720,8 +2720,9 @@ produced, and lets the reduced form persist. The reduction itself is
 
 | Config | Default | |
 |---|---|---|
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | size at or above which a return is reduced; 15000 when `over_tokens` is set |
+| `pack_threshold` | 10000 | for `pack`: characters above which a result from an earlier turn is sent as an excerpt; below the size limit |
 | `over_tokens` | `false` | measure the threshold in estimated tokens, not characters |
 | `max_chars` | 20000 | characters kept when a return is truncated, or a spill falls back to one; left unset, never more than the threshold |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail` — which end(s) to keep |
@@ -2769,6 +2770,35 @@ through an `Agent` the harness builds itself, outside the budget guard, so its
 tokens are booked against the run's ledger through the same ambient-usage path — see
 [how a run's cost is counted](../governance.md). `spill` and `truncate` call no model
 and cost nothing.
+
+**`pack` sends earlier turns' large results as excerpts.** A conversation keeps
+every tool result in its history, so each request of every later turn sends a large
+one again. `pack` spills at `threshold` exactly as `spill` does, and also replaces
+results over `pack_threshold` from *earlier turns* with a placeholder: a handle, the
+size and whole lines from both ends. The model reads the rest through
+`read_tool_result`, as it reads a spill. Only the copy each request carries changes;
+the run's history, the transcript and the stored conversation keep the whole result.
+
+It packs only after the provider's prompt cache has expired. Replacing a result moves
+the cached prefix, so the next request writes everything after it again at a premium.
+On a cost model, packing a 10,000-character result at a turn boundary saved 3–11% of
+the following turns' input cost once the cache had expired, and cost up to 134% more
+while it was still warm. A higher threshold does not remove that loss; the moment
+does.
+
+So a result is packed only once it lies before the latest gap between two runs
+longer than the cache retention: what the model's settings ask for, else what the
+provider documents, else an hour. A missing run id or timestamp, as in history
+replayed from a transcript, counts as a gap the cache survived. A run never packs
+its own results, so a delegate, which starts from an empty history, packs nothing;
+one resumed after an approval that outlasted the retention packs what came before.
+
+Results that failed, that carry a file, that have a typed shape, or that were read
+back with `read_tool_result` always go out whole. A handle names the result, not a
+file: it resolves only in the run that packed it, and nothing is written to the
+agent's backend. The run manifest records per request how many tokens packing
+removed (`packed_tokens`), and [`agenticos cmd tool-output-report`](../commands.md)
+prices both packing rules from real runs before you turn it on.
 
 The harness composes reductions from an ordered list of size *bands*; here an author
 picks one `action` at one `threshold`, because the Builder form cannot draw a nested
