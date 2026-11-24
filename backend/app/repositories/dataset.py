@@ -501,6 +501,35 @@ async def case_stats(
     return await case_stats_at(db, dict(newest.tuples().all()), organization_id=organization_id)
 
 
+async def train_case_counts(
+    db: AsyncSession, versions: Mapping[UUID, int], *, organization_id: UUID
+) -> dict[UUID, int]:
+    """How many questions each dataset's version numbered in `versions` keeps for training.
+
+    Counted as an Improve search reads them: the stored `train` partition, without the
+    cases anonymised after their person was erased. One query for any number of
+    datasets; a dataset with none is absent.
+    """
+    if not versions:
+        return {}
+    pinned = values(
+        column("dataset_id", PG_UUID(as_uuid=True)), column("number", Integer), name="pinned"
+    ).data(list(versions.items()))
+    result = await db.execute(
+        select(DatasetCase.dataset_id, func.count())
+        .join(pinned, pinned.c.dataset_id == DatasetCase.dataset_id)
+        .where(
+            DatasetCase.organization_id == organization_id,
+            DatasetCase.added_in <= pinned.c.number,
+            or_(DatasetCase.removed_in.is_(None), DatasetCase.removed_in > pinned.c.number),
+            DatasetCase.improvement_partition == "train",
+            DatasetCase.anonymised_at.is_(None),
+        )
+        .group_by(DatasetCase.dataset_id)
+    )
+    return dict(result.tuples().all())
+
+
 async def case_stats_at(
     db: AsyncSession, versions: Mapping[UUID, int], *, organization_id: UUID
 ) -> dict[UUID, DatasetStats]:

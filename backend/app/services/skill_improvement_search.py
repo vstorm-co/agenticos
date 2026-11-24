@@ -82,7 +82,7 @@ from app.services.improvement_search import (
     with_grader,
 )
 from app.services.improvement_states import SEARCH_CHOICES
-from app.services.skill_agents import SkillAgentService
+from app.services.skill_agents import LineAgent, SkillAgentService
 from app.services.skill_check import SkillCheckService
 from app.services.skill_versions import SkillVersionService
 from app.worker.jobs import (
@@ -154,30 +154,33 @@ class SkillSearchService:
                 since=datetime.now(UTC) - timedelta(days=window_days),
             )
         }
-        options: list[SearchAgentOption] = []
+        found: list[tuple[LineAgent, Dataset | None, SearchAgentReason | None]] = []
         for item in reached:
             if item.agent.id not in visible:
                 continue
             dataset = await self.checks.own_dataset(ctx, item.agent.id)
             reason: SearchAgentReason | None = None
-            train = 0
             if item.agent.id not in runnable:
                 reason = "no_run_access"
             elif dataset is None:
                 reason = "no_dataset"
             elif not await self._runs_dataset(ctx, dataset):
                 reason = "no_dataset_access"
-            else:
-                train = len(
-                    await ImprovementSearchService(self.db).train_questions(
-                        organization_id=ctx.organization_id,
-                        dataset_id=dataset.id,
-                        dataset_version=dataset.latest_version,
-                        drawn=None,
-                    )
-                )
-                if train < MIN_TRAIN_QUESTIONS:
-                    reason = "too_few_questions"
+            found.append((item, dataset, reason))
+        counts = await dataset_repo.train_case_counts(
+            self.db,
+            {
+                dataset.id: dataset.latest_version
+                for _, dataset, reason in found
+                if dataset is not None and reason is None
+            },
+            organization_id=ctx.organization_id,
+        )
+        options: list[SearchAgentOption] = []
+        for item, dataset, reason in found:
+            train = 0 if dataset is None or reason is not None else counts.get(dataset.id, 0)
+            if reason is None and train < MIN_TRAIN_QUESTIONS:
+                reason = "too_few_questions"
             options.append(
                 SearchAgentOption(
                     agent=item.agent,

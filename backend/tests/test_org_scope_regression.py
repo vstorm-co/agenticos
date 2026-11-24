@@ -105,6 +105,7 @@ TENANT_REQUIRED = [
     (intercepted_tool_call_repo, "add_many"),
     (intercepted_tool_call_repo, "list_for_run"),
     (dataset_repo, "get"),
+    (dataset_repo, "train_case_counts"),
     (dataset_repo, "hold_case_sources"),
     (dataset_repo, "get_by_name"),
     (dataset_repo, "lock_revision"),

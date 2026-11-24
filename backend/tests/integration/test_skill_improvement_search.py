@@ -15,7 +15,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,6 +47,7 @@ from app.schemas.skill_improvement import (
     SkillImprovementTarget,
 )
 from app.services.dataset import DatasetService
+from app.services.improvement_search import ImprovementSearchService
 from app.services.scoring import ScoringService
 from app.services.skill_check import SkillCheckService
 from app.services.skill_improvement import SkillImprovementService
@@ -537,7 +538,7 @@ class TestTheSearch:
             f"improvement-search:{line.ctx.organization_id}"
         ]
         await db.execute(
-            BackgroundJob.__table__.delete().where(BackgroundJob.kind == "search-skill-improvement")
+            delete(BackgroundJob).where(BackgroundJob.kind == "search-skill-improvement")
         )
 
         await SkillImprovementService(db).advance(run.id, line.ctx.organization_id)
@@ -876,6 +877,46 @@ class TestTheLinesOwnQuestions:
 
         assert await SkillCheckService(db).own_dataset(ctx, clerk.id) == later
         assert await SkillCheckService(db).own_dataset(hidden, clerk.id) is None
+
+    async def test_the_training_count_is_what_the_search_would_read(self, db, monkeypatch):
+        fixed_evidence(monkeypatch)
+        ctx = await _owner(db)
+        skill = await _skill(db, ctx, f"refunds-{uuid.uuid4().hex[:6]}")
+        clerk = await _serving(db, ctx, "Clerk", _spec(skill))
+        dataset = await _dataset(db, ctx, "Clerk", agent=clerk, train=12, held=5)
+        erased = await db.scalar(
+            select(DatasetCase).where(
+                DatasetCase.dataset_id == dataset.id, DatasetCase.input.like("Clerk train%")
+            )
+        )
+        assert erased is not None
+        erased.anonymised_at = datetime.now(UTC)
+        await db.flush()
+        versions = {dataset.id: dataset.latest_version}
+
+        counted = await dataset_repo.train_case_counts(
+            db, versions, organization_id=ctx.organization_id
+        )
+
+        read = await ImprovementSearchService(db).train_questions(
+            organization_id=ctx.organization_id,
+            dataset_id=dataset.id,
+            dataset_version=dataset.latest_version,
+            drawn=None,
+        )
+        assert counted == {dataset.id: len(read)} == {dataset.id: 11}
+        options, _ = await SkillSearchService(db).options(ctx, skill, None, window_days=30)
+        assert [o.train_questions for o in options] == [11]
+        stranger = await _owner(db)
+        assert (
+            await dataset_repo.train_case_counts(
+                db, versions, organization_id=stranger.organization_id
+            )
+            == {}
+        )
+        assert (
+            await dataset_repo.train_case_counts(db, {}, organization_id=ctx.organization_id) == {}
+        )
 
     async def test_a_skill_test_set_is_never_an_agents_own(self, db, monkeypatch):
         fixed_evidence(monkeypatch)
