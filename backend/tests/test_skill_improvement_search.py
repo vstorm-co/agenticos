@@ -1,11 +1,15 @@
-"""What a skill session's start accepts about a search, before anything is read or priced."""
+"""What a skill search refuses before anything is read: a start's search options it does not
+accept, and a variant query that names no attempt or both."""
 
 import uuid
 from decimal import Decimal
+from unittest.mock import AsyncMock
 
 import pytest
 from pydantic import ValidationError
 
+from app.core.exceptions import AppException
+from app.repositories import improvement_repo
 from app.schemas.improvement import SearchOptions
 from app.schemas.skill_improvement import SkillImprovementTarget
 
@@ -28,15 +32,15 @@ def test_an_agent_to_search_with_is_refused_without_a_search() -> None:
 
 
 async def test_a_variant_query_naming_no_attempt_or_both_is_refused() -> None:
-    from unittest.mock import AsyncMock
-
-    from app.repositories import improvement_repo
-
     db = AsyncMock()
     for owners in ({}, {"iteration_id": uuid.uuid4(), "skill_iteration_id": uuid.uuid4()}):
-        with pytest.raises(ValueError, match="exactly one attempt"):
+        with pytest.raises(AppException, match="exactly one attempt") as refused:
             await improvement_repo.list_variants(db, organization_id=uuid.uuid4(), **owners)
-        with pytest.raises(ValueError, match="exactly one attempt"):
+        assert refused.value.details == {
+            "iteration_id": owners.get("iteration_id"),
+            "skill_iteration_id": owners.get("skill_iteration_id"),
+        }
+        with pytest.raises(AppException, match="exactly one attempt"):
             await improvement_repo.add_variants(
                 db, organization_id=uuid.uuid4(), generation=0, variants=[], **owners
             )

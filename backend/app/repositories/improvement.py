@@ -9,6 +9,7 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import AppException
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.improvement import (
     ACTIVE_STATUSES,
@@ -412,9 +413,16 @@ async def runs_for_checks(
 
 
 def _one_attempt(iteration_id: UUID | None, skill_iteration_id: UUID | None) -> None:
-    """Refuse a call naming no attempt or both: either would read or write another's variants."""
+    """Refuse a call naming no attempt or both: either would read or write another's variants.
+
+    Raises:
+        AppException: Neither or both are given.
+    """
     if (iteration_id is None) == (skill_iteration_id is None):
-        raise ValueError("Name exactly one attempt: iteration_id or skill_iteration_id")
+        raise AppException(
+            message="A search variant belongs to exactly one attempt",
+            details={"iteration_id": iteration_id, "skill_iteration_id": skill_iteration_id},
+        )
 
 
 def _variants_of(
