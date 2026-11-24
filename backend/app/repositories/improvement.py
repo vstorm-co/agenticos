@@ -411,12 +411,18 @@ async def runs_for_checks(
     return list(rows.all())
 
 
+def _one_attempt(iteration_id: UUID | None, skill_iteration_id: UUID | None) -> None:
+    """Refuse a call naming no attempt or both: either would read or write another's variants."""
+    if (iteration_id is None) == (skill_iteration_id is None):
+        raise ValueError("Name exactly one attempt: iteration_id or skill_iteration_id")
+
+
 def _variants_of(
     organization_id: UUID, iteration_id: UUID | None, skill_iteration_id: UUID | None
 ) -> list[ColumnElement[bool]]:
     """One attempt's variants: an agent attempt's by `iteration_id`, a skill attempt's by
     `skill_iteration_id`. Exactly one is given."""
-    assert (iteration_id is None) != (skill_iteration_id is None), "a variant has one attempt"
+    _one_attempt(iteration_id, skill_iteration_id)
     return [
         ImprovementSearchVariant.organization_id == organization_id,
         ImprovementSearchVariant.iteration_id == iteration_id
@@ -440,7 +446,7 @@ async def add_variants(
     A text the attempt already tried is left out, so the same variant is never
     paid for twice. Returns how many were added.
     """
-    assert (iteration_id is None) != (skill_iteration_id is None), "a variant has one attempt"
+    _one_attempt(iteration_id, skill_iteration_id)
     if not variants:
         return 0
     result = await db.execute(
