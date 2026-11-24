@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -411,19 +411,36 @@ async def runs_for_checks(
     return list(rows.all())
 
 
+def _variants_of(
+    organization_id: UUID, iteration_id: UUID | None, skill_iteration_id: UUID | None
+) -> list[ColumnElement[bool]]:
+    """One attempt's variants: an agent attempt's by `iteration_id`, a skill attempt's by
+    `skill_iteration_id`. Exactly one is given."""
+    assert (iteration_id is None) != (skill_iteration_id is None), "a variant has one attempt"
+    return [
+        ImprovementSearchVariant.organization_id == organization_id,
+        ImprovementSearchVariant.iteration_id == iteration_id
+        if iteration_id is not None
+        else ImprovementSearchVariant.skill_iteration_id == skill_iteration_id,
+    ]
+
+
 async def add_variants(
     db: AsyncSession,
     *,
     organization_id: UUID,
-    iteration_id: UUID,
+    iteration_id: UUID | None = None,
+    skill_iteration_id: UUID | None = None,
     generation: int,
     variants: Sequence[tuple[UUID | None, str, str, str]],
 ) -> int:
-    """Queue variants to score, as `(parent_id, instructions, text_hash, rationale)`.
+    """Queue variants to score, as `(parent_id, instructions, text_hash, rationale)`, under an
+    agent attempt (`iteration_id`) or a skill attempt (`skill_iteration_id`).
 
     A text the attempt already tried is left out, so the same variant is never
     paid for twice. Returns how many were added.
     """
+    assert (iteration_id is None) != (skill_iteration_id is None), "a variant has one attempt"
     if not variants:
         return 0
     result = await db.execute(
@@ -433,6 +450,7 @@ async def add_variants(
                 {
                     "organization_id": organization_id,
                     "iteration_id": iteration_id,
+                    "skill_iteration_id": skill_iteration_id,
                     "generation": generation,
                     "parent_id": parent_id,
                     "instructions": instructions,
@@ -447,22 +465,27 @@ async def add_variants(
                 for parent_id, instructions, text_hash, rationale in variants
             ]
         )
-        .on_conflict_do_nothing(constraint="uq_improvement_search_variant_text")
+        .on_conflict_do_nothing(
+            constraint="uq_improvement_search_variant_text"
+            if iteration_id is not None
+            else "uq_improvement_search_variant_skill_text"
+        )
         .returning(ImprovementSearchVariant.id)
     )
     return len(result.all())
 
 
 async def list_variants(
-    db: AsyncSession, *, organization_id: UUID, iteration_id: UUID
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    iteration_id: UUID | None = None,
+    skill_iteration_id: UUID | None = None,
 ) -> list[ImprovementSearchVariant]:
     """An attempt's variants, best scored first, then the pending and failed ones."""
     result = await db.execute(
         select(ImprovementSearchVariant)
-        .where(
-            ImprovementSearchVariant.organization_id == organization_id,
-            ImprovementSearchVariant.iteration_id == iteration_id,
-        )
+        .where(*_variants_of(organization_id, iteration_id, skill_iteration_id))
         .order_by(
             ImprovementSearchVariant.train_score.desc().nulls_last(),
             func.length(ImprovementSearchVariant.instructions),
@@ -474,27 +497,34 @@ async def list_variants(
 
 
 async def get_variant(
-    db: AsyncSession, variant_id: UUID, *, organization_id: UUID, iteration_id: UUID
+    db: AsyncSession,
+    variant_id: UUID,
+    *,
+    organization_id: UUID,
+    iteration_id: UUID | None = None,
+    skill_iteration_id: UUID | None = None,
 ) -> ImprovementSearchVariant | None:
     result = await db.execute(
         select(ImprovementSearchVariant).where(
             ImprovementSearchVariant.id == variant_id,
-            ImprovementSearchVariant.organization_id == organization_id,
-            ImprovementSearchVariant.iteration_id == iteration_id,
+            *_variants_of(organization_id, iteration_id, skill_iteration_id),
         )
     )
     return result.scalar_one_or_none()
 
 
 async def next_pending_variant(
-    db: AsyncSession, *, organization_id: UUID, iteration_id: UUID
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    iteration_id: UUID | None = None,
+    skill_iteration_id: UUID | None = None,
 ) -> ImprovementSearchVariant | None:
     """The oldest variant still to score, locked so two jobs never score it at once."""
     result = await db.execute(
         select(ImprovementSearchVariant)
         .where(
-            ImprovementSearchVariant.organization_id == organization_id,
-            ImprovementSearchVariant.iteration_id == iteration_id,
+            *_variants_of(organization_id, iteration_id, skill_iteration_id),
             ImprovementSearchVariant.status == SearchVariantStatus.PENDING.value,
         )
         .order_by(

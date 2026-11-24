@@ -278,7 +278,8 @@ async def sessions_of_checks(
 
 
 async def spent(db: AsyncSession, run_id: UUID, *, organization_id: UUID) -> Decimal:
-    """What the session has cost: its analysis and proposals, and its attempts' checks."""
+    """What the session has cost: its analysis and proposals, and its attempts' searches and
+    checks."""
     requests = await db.scalar(
         select(func.coalesce(func.sum(AuthoringRequest.cost_usd), 0)).where(
             AuthoringRequest.organization_id == organization_id,
@@ -286,7 +287,14 @@ async def spent(db: AsyncSession, run_id: UUID, *, organization_id: UUID) -> Dec
         )
     )
     checks = await db.scalar(
-        select(func.coalesce(func.sum(SkillImprovementIteration.cost_usd), 0)).where(
+        select(
+            func.coalesce(
+                func.sum(
+                    SkillImprovementIteration.cost_usd + SkillImprovementIteration.search_cost_usd
+                ),
+                0,
+            )
+        ).where(
             SkillImprovementIteration.organization_id == organization_id,
             SkillImprovementIteration.run_id == run_id,
         )
