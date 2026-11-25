@@ -16,9 +16,14 @@ belongs to an agent attempt (`iteration_id`) or a skill attempt
 composite key, for which `skill_improvement_iterations` gains a unique
 `(id, organization_id)`.
 
+A skill check learns what such a search trained on: `skill_checks` gains
+`evidence_run_ids` and `evidence_input_hashes`, so a copy of a training question
+in any dataset the check asks - the skill's test set, another agent's questions -
+is not measured.
+
 The downgrade deletes the skill attempts' variants - the column that names
 their attempt goes - reads a `searching` skill session as `proposing`, and drops
-the mode, the search and its cost.
+the mode, the search, its cost and the check's evidence columns.
 
 Revision ID: 0365_skill_improvement_search
 Revises: 0364_merge_routine_and_kb
@@ -108,9 +113,26 @@ def upgrade() -> None:
         ["skill_iteration_id", "status", "train_score"],
         unique=False,
     )
+    op.add_column(
+        "skill_checks",
+        sa.Column(
+            "evidence_run_ids", postgresql.ARRAY(sa.UUID()), server_default="{}", nullable=False
+        ),
+    )
+    op.add_column(
+        "skill_checks",
+        sa.Column(
+            "evidence_input_hashes",
+            postgresql.ARRAY(sa.String(length=64)),
+            server_default="{}",
+            nullable=False,
+        ),
+    )
 
 
 def downgrade() -> None:
+    op.drop_column("skill_checks", "evidence_input_hashes")
+    op.drop_column("skill_checks", "evidence_run_ids")
     op.drop_index("ix_improvement_search_variants_skill_rank", table_name=_TABLE)
     op.drop_constraint("uq_improvement_search_variant_skill_text", _TABLE, type_="unique")
     op.drop_constraint("ck_search_variant_owner", _TABLE, type_="check")

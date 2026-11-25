@@ -32,12 +32,15 @@ from app.db.models.authoring import HunkKind, SpecProposalBatch, SpecProposalHun
 from app.db.models.background_job import BackgroundJob
 from app.db.models.credential import ModelProfile
 from app.db.models.dataset import Dataset, DatasetCase
+from app.db.models.eval_run import EvalRun
 from app.db.models.improvement import ImprovementRun, ImprovementSearchVariant
 from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
+from app.db.models.skill_check import SkillCheck
 from app.db.models.skill_improvement import SkillImprovementIteration, SkillImprovementRun
 from app.repositories import dataset_repo, improvement_repo, skill_improvement_repo
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
+from app.schemas.eval_run import EvalRunRequest, ProposalCheckRecord
 from app.schemas.improvement import SearchChoice, SearchOptions
 from app.schemas.skill import SkillUpdate
 from app.schemas.skill_improvement import (
@@ -47,6 +50,8 @@ from app.schemas.skill_improvement import (
     SkillImprovementTarget,
 )
 from app.services.dataset import DatasetService
+from app.services.eval_run import EvalRunService
+from app.services.improvement_data import input_hash
 from app.services.improvement_search import ImprovementSearchService
 from app.services.scoring import ScoringService
 from app.services.skill_check import SkillCheckService
@@ -1125,3 +1130,67 @@ class TestASearchThatCannotGoOn:
 
         assert (run.status, run.stop_reason) == ("stopped", "stale")
         assert run.error is not None and "grading" in run.error
+
+
+class TestTheCheckOfASearchWinner:
+    async def test_copies_of_the_searchs_training_questions_are_not_measured_anywhere(
+        self, db, monkeypatch
+    ):
+        """The skill's test set and other agents' questions may hold a copy of a question
+        the search trained on; the check, run for real, measures neither copy."""
+        line = await _line(db, monkeypatch)
+        copied = "Clerk train question 1"
+        service = DatasetService(db)
+        datasets = {
+            name: await db.scalar(select(Dataset).where(Dataset.name.like(f"{name}-%")))
+            for name in ("Skill-set", "Desk")
+        }
+        for dataset in datasets.values():
+            assert dataset is not None
+            await service.add_case(
+                line.ctx,
+                dataset.id,
+                DatasetCaseCreate(input=copied, checks=[{"type": "contains", "value": "30 days"}]),
+            )
+        for row in await db.scalars(select(DatasetCase).where(DatasetCase.input == copied)):
+            if row.dataset_id in {d.id for d in datasets.values() if d is not None}:
+                row.improvement_partition = "holdout"
+        await db.flush()
+        run = await _begun(db, line)
+        await _units(db, run, Searcher(db))
+        run = await _settled(db, line, run)
+        assert run.stage == "filtering"
+        copies = {
+            row.dataset_id: row.case_id
+            for row in await db.scalars(select(DatasetCase).where(DatasetCase.input == copied))
+        }
+
+        await _next_step(db, line.ctx, run)
+
+        check = await db.scalar(select(SkillCheck).where(SkillCheck.skill_id == line.skill.id))
+        assert check is not None and input_hash(copied) in check.evidence_input_hashes
+        skill_set = datasets["Skill-set"]
+        assert skill_set is not None
+        runs = list(await db.scalars(select(EvalRun).where(EvalRun.dataset_id == skill_set.id)))
+        assert runs
+        for eval_run in runs:
+            measured = ProposalCheckRecord.model_validate(eval_run.proposal_check).measurement
+            assert measured is not None
+            assert copies[skill_set.id] in measured.excluded_case_ids
+            assert copies[skill_set.id] not in measured.holdout_case_ids
+        desk = datasets["Desk"]
+        assert desk is not None
+        quote = await EvalRunService(db).estimate(
+            line.ctx,
+            line.other.id,
+            EvalRunRequest(dataset_id=desk.id, version=1, baseline_version=1, paired_baseline=True),
+            proposal_check=ProposalCheckRecord(
+                kind="skill",
+                base_version=1,
+                suggestions=1,
+                evidence_run_ids=check.evidence_run_ids,
+                evidence_input_hashes=check.evidence_input_hashes,
+            ),
+        )
+        assert quote.proposal_check is not None and quote.proposal_check.measurement is not None
+        assert copies[desk.id] in quote.proposal_check.measurement.excluded_case_ids

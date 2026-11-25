@@ -213,6 +213,15 @@ class SkillCheck(Base):
         ARRAY(PG_UUID(as_uuid=True)), nullable=False, default=list, server_default="{}"
     )
     """Conversations a change learned from; questions taken from them are not asked."""
+    evidence_run_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=False, default=list, server_default="{}"
+    )
+    """Runs a change learned from; a question taken from one is not measured."""
+    evidence_input_hashes: Mapped[list[str]] = mapped_column(
+        ARRAY(String(64)), nullable=False, default=list, server_default="{}"
+    )
+    """`input_hash`es of questions a change learned from in other datasets - a skill search's
+    training questions - so a copy of one in any dataset the check asks is not measured."""
     skill_set_case_ids: Mapped[list[uuid.UUID] | None] = mapped_column(
         ARRAY(PG_UUID(as_uuid=True)), nullable=True
     )

@@ -17,7 +17,7 @@ the body for Changes. The description and files are never searched.
 
 from collections.abc import Callable, Sequence
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Literal, cast
@@ -65,7 +65,7 @@ from app.services.agent_registry import PublishedCandidate
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService, scoring_hash
-from app.services.improvement_data import split_seed
+from app.services.improvement_data import input_hash, split_seed
 from app.services.improvement_search import (
     MIN_TRAIN_QUESTIONS,
     Answerer,
@@ -98,6 +98,16 @@ type SearchAgentReason = Literal[
 """Why an agent of the line cannot be searched with: too few training questions in the
 dataset its check uses, no run access to the agent, no such dataset, or no run access
 to it."""
+
+
+@dataclass(frozen=True)
+class TrainedOn:
+    """The questions a search attempt trained on, as a check leaves them out: the
+    conversations and runs they were taken from, and their hashed inputs."""
+
+    conversations: list[UUID] = field(default_factory=list)
+    run_ids: list[UUID] = field(default_factory=list)
+    input_hashes: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -320,6 +330,27 @@ class SkillSearchService:
             scoring=plan.scoring.model_dump(mode="json"),
             scoring_hash=scoring_hash(DatasetScoring.model_validate(dataset.scoring)),
             judge_version_id=None if judge_version_id is None else str(judge_version_id),
+        )
+
+    async def trained_on(self, iteration: SkillImprovementIteration) -> TrainedOn:
+        """What the attempt's search scored its variants on and showed the improver, for its
+        check to leave out; nothing for an attempt that did not search."""
+        progress = iteration.search
+        target = None if progress is None else progress.get("target")
+        if progress is None or target is None:
+            return TrainedOn()
+        cases = await ImprovementSearchService(self.db).train_questions(
+            organization_id=iteration.organization_id,
+            dataset_id=UUID(target["dataset_id"]),
+            dataset_version=target["dataset_version"],
+            drawn={UUID(case_id) for case_id in progress.get("case_ids", [])},
+        )
+        return TrainedOn(
+            conversations=[
+                case.source_conversation_id for case in cases if case.source_conversation_id
+            ],
+            run_ids=[case.source_run_id for case in cases if case.source_run_id],
+            input_hashes=sorted({input_hash(case.input) for case in cases}),
         )
 
     async def stale(self, run: SkillImprovementRun, target: SkillSearchTarget) -> str | None:

@@ -209,6 +209,17 @@ _BEFORE_A_PROPOSAL = (
 
 
 @dataclass(frozen=True)
+class LearnedFrom:
+    """What an attempt's change was written from, which its check never measures: the
+    conversations and runs it read, and the hashed inputs of a search's training questions,
+    whose copies may sit in any dataset the check asks."""
+
+    conversations: list[UUID]
+    run_ids: list[UUID]
+    input_hashes: list[str]
+
+
+@dataclass(frozen=True)
 class SessionLine:
     """One line of a skill, as a session improves it."""
 
@@ -1346,11 +1357,14 @@ class SkillImprovementService:
         iteration = await self._iteration(run)
         start = await self._check_start(ctx, run, line, iteration, mode, base=base)
         assert start.candidate is not None, "a session checks a text it wrote"
+        learned = await self._learned(iteration)
         check = await self.checks.estimate(
             ctx,
             run.skill_id,
             start,
-            exclude_conversations=await self._evidence_conversations(iteration),
+            exclude_conversations=learned.conversations,
+            evidence_run_ids=learned.run_ids,
+            evidence_input_hashes=learned.input_hashes,
         )
         spent = await skill_improvement_repo.spent(
             self.db, run.id, organization_id=ctx.organization_id
@@ -1458,11 +1472,14 @@ class SkillImprovementService:
         failed = await self._check(run)
         assert failed is not None, "a failed check is the attempt's"
         start = await self._check_start(ctx, run, line, iteration, CheckMode(failed.mode))
+        learned = await self._learned(iteration)
         quote = await self.checks.estimate(
             ctx,
             run.skill_id,
             start,
-            exclude_conversations=await self._evidence_conversations(iteration),
+            exclude_conversations=learned.conversations,
+            evidence_run_ids=learned.run_ids,
+            evidence_input_hashes=learned.input_hashes,
         )
         if not await self._affordable(run, quote.at_most_usd):
             raise PaymentRequiredError(
@@ -2056,12 +2073,15 @@ class SkillImprovementService:
         base: SkillVersion | None = None,
     ) -> None:
         iteration = await self._iteration(run)
+        learned = await self._learned(iteration)
         check = await self.checks.start(
             ctx,
             run.skill_id,
             await self._check_start(ctx, run, line, iteration, mode, base=base),
             source=CheckSource.SESSION,
-            exclude_conversations=await self._evidence_conversations(iteration),
+            exclude_conversations=learned.conversations,
+            evidence_run_ids=learned.run_ids,
+            evidence_input_hashes=learned.input_hashes,
         )
         await skill_improvement_repo.update_iteration(
             self.db, iteration=iteration, values={"skill_check_id": check.id}
@@ -2118,6 +2138,15 @@ class SkillImprovementService:
             )
         )
         return list(found)
+
+    async def _learned(self, iteration: SkillImprovementIteration) -> LearnedFrom:
+        conversations = await self._evidence_conversations(iteration)
+        trained = await self.search.trained_on(iteration)
+        return LearnedFrom(
+            conversations=list(dict.fromkeys([*conversations, *trained.conversations])),
+            run_ids=trained.run_ids,
+            input_hashes=trained.input_hashes,
+        )
 
     async def _judge(self, run: SkillImprovementRun) -> None:
         """Carry the attempt's check into its result once every agent of the line is in.
@@ -2532,11 +2561,14 @@ class SkillImprovementService:
                 ctx, run, line, iteration, mode, base=await self._base(line)
             )
             assert start.candidate is not None, "a session checks a text it wrote"
+            learned = await self._learned(iteration)
             check = await self.checks.estimate(
                 ctx,
                 run.skill_id,
                 start,
-                exclude_conversations=await self._evidence_conversations(iteration),
+                exclude_conversations=learned.conversations,
+                evidence_run_ids=learned.run_ids,
+                evidence_input_hashes=learned.input_hashes,
             )
             return SkillContinuationEstimate(
                 mode="next_step",

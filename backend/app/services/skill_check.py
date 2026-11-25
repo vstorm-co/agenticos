@@ -52,7 +52,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
-from app.db.models.dataset import Dataset
+from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.eval_run import EvalRunPurpose, EvalRunStatus
 from app.db.models.skill import Skill
 from app.db.models.skill_check import (
@@ -121,7 +121,7 @@ from app.services.criterion_access import readable_criterion_skill_ids
 from app.services.dataset import DatasetService
 from app.services.eval_comparison import CriterionMove
 from app.services.eval_run import EvalRunService, family_move
-from app.services.improvement_data import MIN_HOLDOUT_CASES
+from app.services.improvement_data import MIN_HOLDOUT_CASES, input_hash
 from app.services.improvement_states import criterion_details, family_details
 from app.services.notifications import NotificationService
 from app.services.scoring import ScoringService
@@ -202,6 +202,18 @@ class Planned:
 
 
 @dataclass(frozen=True)
+class Learned:
+    """What a change learned from beyond its conversations: runs, and the hashed inputs of
+    questions from other datasets. A question from either is not measured."""
+
+    run_ids: set[UUID] = field(default_factory=set)
+    input_hashes: set[str] = field(default_factory=set)
+
+    def taught(self, case: DatasetCase) -> bool:
+        return case.source_run_id in self.run_ids or input_hash(case.input) in self.input_hashes
+
+
+@dataclass(frozen=True)
 class Plan:
     skill: Skill
     fork: SkillFork | None
@@ -213,6 +225,8 @@ class Plan:
     org_remaining: Decimal | None
     proposal: SkillProposal | None
     excluded: tuple[UUID, ...] = ()
+    evidence_run_ids: tuple[UUID, ...] = ()
+    evidence_input_hashes: tuple[str, ...] = ()
     skill_set_case_ids: list[UUID] | None = None
     served: tuple[SkillBodyFile, ...] | None = None
     agent_id: UUID | None = None
@@ -349,6 +363,8 @@ class SkillCheckService:
         only: Sequence[UUID] | None = None,
         holdout: Mapping[UUID, Collection[UUID]] | None = None,
         exclude_conversations: Sequence[UUID] = (),
+        evidence_run_ids: Sequence[UUID] = (),
+        evidence_input_hashes: Sequence[str] = (),
         pinned: UUID | None = None,
         files: tuple[SkillBodyFile, ...] | None = None,
     ) -> Plan:
@@ -360,7 +376,9 @@ class SkillCheckService:
         `only` narrows the agents to those named, for a caller checking one pinned
         agent's update rather than a line. `holdout` limits a dataset, by its id, to
         the questions a session keeps aside for measuring; `exclude_conversations`
-        leaves out the questions taken from the conversations a change learned from.
+        leaves out the questions taken from the conversations a change learned from,
+        and `evidence_run_ids` and `evidence_input_hashes` those taken from its runs
+        and the copies of questions it learned from in other datasets.
         `files` is a text's whole set of files, which replaces the line's: a merge of
         two lines takes its files from either.
         """
@@ -449,6 +467,7 @@ class SkillCheckService:
                 holdout or {},
                 size,
                 excluded=exclude_conversations,
+                learned=Learned(set(evidence_run_ids), set(evidence_input_hashes)),
             )
             if not row.stages:
                 row.unknown = UnknownReason.NO_QUESTIONS
@@ -466,7 +485,11 @@ class SkillCheckService:
                         candidate_skills=body,
                         exclude_conversations=exclude_conversations,
                         proposal_check=ProposalCheckRecord(
-                            kind="skill", base_version=user.agent_version, suggestions=1
+                            kind="skill",
+                            base_version=user.agent_version,
+                            suggestions=1,
+                            evidence_run_ids=list(evidence_run_ids),
+                            evidence_input_hashes=list(evidence_input_hashes),
                         ),
                     )
                 except AuthorizationError, NotFoundError:
@@ -519,6 +542,8 @@ class SkillCheckService:
             org_remaining=org_remaining,
             proposal=proposal,
             excluded=tuple(exclude_conversations),
+            evidence_run_ids=tuple(evidence_run_ids),
+            evidence_input_hashes=tuple(evidence_input_hashes),
             skill_set_case_ids=_kept(test_set, holdout or {}),
             served=served,
             agent_id=pinned,
@@ -602,6 +627,7 @@ class SkillCheckService:
         size: int,
         *,
         excluded: Collection[UUID] = (),
+        learned: Learned,
     ) -> list[Stage]:
         """The skill's questions, then the agent's own, as far as each exists.
 
@@ -634,6 +660,7 @@ class SkillCheckService:
             holdout.get(dataset.id),
             size=size,
             excluded=excluded,
+            learned=learned,
         )
         if picked:
             row.sample = SampleKind.OWN_QUESTIONS
@@ -680,10 +707,11 @@ class SkillCheckService:
         *,
         size: int = rules.SAMPLE_SIZE,
         excluded: Collection[UUID] = (),
+        learned: Learned | None = None,
     ) -> list[UUID]:
         """Held-out questions whose newest answer loaded the skill, none taken from the
-        `excluded` conversations - the run leaves those out, so a sample of them would
-        ask fewer questions than it picked."""
+        `excluded` conversations nor `learned` from - the run leaves those out, so a sample
+        of them would ask fewer questions than it picked."""
         left_out = set(excluded)
         loaded = await skill_check_repo.loaded_cases(
             self.db,
@@ -707,6 +735,7 @@ class SkillCheckService:
             )
             if case.anonymised_at is None
             and case.source_conversation_id not in left_out
+            and (learned is None or not learned.taught(case))
             and (allowed is not None or case.improvement_partition == "holdout")
         }
         return rules.sample(
@@ -765,6 +794,8 @@ class SkillCheckService:
         only: Sequence[UUID] | None = None,
         holdout: Mapping[UUID, Collection[UUID]] | None = None,
         exclude_conversations: Sequence[UUID] = (),
+        evidence_run_ids: Sequence[UUID] = (),
+        evidence_input_hashes: Sequence[str] = (),
         files: tuple[SkillBodyFile, ...] | None = None,
     ) -> SkillCheckEstimate:
         """What a check would run on each agent, and what it would cost, as `start` takes it."""
@@ -775,6 +806,8 @@ class SkillCheckService:
             only=only,
             holdout=holdout,
             exclude_conversations=exclude_conversations,
+            evidence_run_ids=evidence_run_ids,
+            evidence_input_hashes=evidence_input_hashes,
             files=files,
         )
         return await self._estimate(ctx, plan)
@@ -808,6 +841,8 @@ class SkillCheckService:
         only: Sequence[UUID] | None = None,
         holdout: Mapping[UUID, Collection[UUID]] | None = None,
         exclude_conversations: Sequence[UUID] = (),
+        evidence_run_ids: Sequence[UUID] = (),
+        evidence_input_hashes: Sequence[str] = (),
         pinned: UUID | None = None,
         files: tuple[SkillBodyFile, ...] | None = None,
     ) -> SkillCheckRead:
@@ -831,6 +866,8 @@ class SkillCheckService:
             only=only,
             holdout=holdout,
             exclude_conversations=exclude_conversations,
+            evidence_run_ids=evidence_run_ids,
+            evidence_input_hashes=evidence_input_hashes,
             pinned=pinned,
             files=files,
         )
@@ -902,6 +939,8 @@ class SkillCheckService:
                 source=source.value,
                 proposal_id=None if plan.proposal is None else plan.proposal.id,
                 excluded_conversation_ids=list(plan.excluded),
+                evidence_run_ids=list(plan.evidence_run_ids),
+                evidence_input_hashes=list(plan.evidence_input_hashes),
                 skill_set_case_ids=plan.skill_set_case_ids,
                 status=CheckStatus.RUNNING.value,
                 expected_usd=expected,
@@ -963,6 +1002,8 @@ class SkillCheckService:
                     base_version=row.agent_version,
                     suggestions=1,
                     skill_check_id=check.id,
+                    evidence_run_ids=check.evidence_run_ids,
+                    evidence_input_hashes=check.evidence_input_hashes,
                 ),
             )
         except AppException as refused:
