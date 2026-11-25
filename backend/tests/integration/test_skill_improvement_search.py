@@ -62,6 +62,7 @@ from app.services.eval_run import EvalRunService
 from app.services.improvement_data import input_hash
 from app.services.improvement_search import ImprovementSearchService
 from app.services.scoring import ScoringService
+from app.services.skill_agents import SkillAgentService
 from app.services.skill_check import SkillCheckService
 from app.services.skill_improvement import SkillImprovementService
 from app.services.skill_improvement_search import SkillSearchService, SkillSearchWorker
@@ -1169,7 +1170,7 @@ class TestWhatTheSearchAnswersWith:
 
 
 class TestASearchThatCannotGoOn:
-    async def test_an_agent_that_can_no_longer_answer_stops_it_before_anything_is_spent(
+    async def test_an_agent_with_too_few_questions_left_stops_it_before_anything_is_spent(
         self, db, monkeypatch
     ):
         line = await _line(db, monkeypatch)
@@ -1184,8 +1185,46 @@ class TestASearchThatCannotGoOn:
 
         run = await _row(db, run.id)
         assert (run.status, run.stop_reason) == ("stopped", "no_data")
-        assert run.error is not None and "no longer" in run.error
+        assert run.error is not None and "training questions" in run.error
         assert (await _attempt(db, run)).search_cost_usd == 0
+
+    async def test_lost_access_stops_it_as_a_permission_the_same_step_takes_again(
+        self, db, monkeypatch
+    ):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _to_search(db, line)
+        service = SkillImprovementService(db)
+
+        with patch.object(SkillSearchService, "_runs_dataset", AsyncMock(return_value=False)):
+            await service.advance(run.id, line.ctx.organization_id)
+
+        run = await _row(db, run.id)
+        assert (run.status, run.stop_reason) == ("stopped", "permission")
+        assert run.error is not None and "can no longer run" in run.error
+        with _priced():
+            quote = await service.estimate_continuation(
+                line.ctx, line.skill.id, run.id, SkillContinue()
+            )
+        assert (quote.mode, quote.number) == ("resume", 1)
+
+    async def test_an_agent_that_left_the_line_stops_it_as_stale(self, db, monkeypatch):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _to_search(db, line)
+        service = SkillImprovementService(db)
+        others = [
+            item
+            for item in await service.search.skill_agents.line_agents(line.skill, None)
+            if item.agent.id != line.clerk.id
+        ]
+
+        with patch.object(SkillAgentService, "line_agents", AsyncMock(return_value=others)):
+            await service.advance(run.id, line.ctx.organization_id)
+
+        run = await _row(db, run.id)
+        assert (run.status, run.stop_reason) == ("stopped", "stale")
+        assert run.error == "The agent chosen for the search no longer answers on this line"
 
     async def test_questions_that_cannot_be_scored_stop_it_with_why(self, db, monkeypatch):
         line = await _line(db, monkeypatch)
@@ -1198,7 +1237,7 @@ class TestASearchThatCannotGoOn:
             await SkillImprovementService(db).advance(run.id, line.ctx.organization_id)
 
         run = await _row(db, run.id)
-        assert (run.status, run.stop_reason) == ("stopped", "no_data")
+        assert (run.status, run.stop_reason) == ("stopped", "stale")
         assert run.error == (
             "The chosen agent's questions cannot be scored: Nothing in this dataset can be graded"
         )

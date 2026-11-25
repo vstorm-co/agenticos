@@ -36,7 +36,12 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.authoring import HunkKind
 from app.db.models.dataset import Dataset
-from app.db.models.improvement import ImprovementSearchVariant, SearchProgress, SearchSettings
+from app.db.models.improvement import (
+    ImprovementSearchVariant,
+    SearchProgress,
+    SearchSettings,
+    StopReason,
+)
 from app.db.models.skill import Skill
 from app.db.models.skill_improvement import (
     SkillImprovementIteration,
@@ -98,6 +103,15 @@ type SearchAgentReason = Literal[
 """Why an agent of the line cannot be searched with: too few training questions in the
 dataset its check uses, no run access to the agent, no such dataset, or no run access
 to it."""
+
+
+@dataclass(frozen=True)
+class SearchRefusal:
+    """Why a search cannot begin, and the stop that says so: the agent left the line or its
+    grading changed, the person who took the step lost access, or too few questions."""
+
+    reason: StopReason
+    message: str
 
 
 @dataclass(frozen=True)
@@ -240,11 +254,10 @@ class SkillSearchService:
         *,
         skill: Skill,
         base: SkillVersion,
-    ) -> str | None:
+    ) -> SearchRefusal | None:
         """Pin what the variants answer with, draw their questions and queue the starting body.
 
-        Returns why the search cannot begin - the agent left the line or can no longer
-        be searched with, or its questions cannot be scored - or `None` once it began.
+        Returns why the search cannot begin, or `None` once it began.
         """
         progress = iteration.search
         assert progress is not None, "a search attempt is given its settings when it is made"
@@ -252,16 +265,35 @@ class SkillSearchService:
         option = next(
             (item for item in options if str(item.agent.id) == progress.get("agent_id")), None
         )
-        if option is None or option.dataset is None or not option.available:
-            return (
-                "The agent chosen for the search no longer answers on this line, or can no "
-                f"longer be searched with (it needs at least {MIN_TRAIN_QUESTIONS} training "
-                "questions, and run access to it and to its dataset)"
+        if option is None:
+            reached = await self.skill_agents.line_agents(skill, run.fork_id)
+            if any(str(item.agent.id) == progress.get("agent_id") for item in reached):
+                return SearchRefusal(
+                    StopReason.PERMISSION,
+                    "Whoever took the step can no longer see the agent chosen for the search",
+                )
+            return SearchRefusal(
+                StopReason.STALE, "The agent chosen for the search no longer answers on this line"
+            )
+        if option.reason in ("no_run_access", "no_dataset_access"):
+            return SearchRefusal(
+                StopReason.PERMISSION,
+                "Whoever took the step can no longer run the agent chosen for the search or "
+                "its dataset",
+            )
+        if option.dataset is None or not option.available:
+            return SearchRefusal(
+                StopReason.NO_DATA,
+                "The agent chosen for the search no longer has a dataset with at least "
+                f"{MIN_TRAIN_QUESTIONS} training questions",
             )
         try:
             target = await self._target(ctx, option.agent, option.agent_version, option.dataset)
         except AppException as refused:
-            return f"The chosen agent's questions cannot be scored: {refused.message}"
+            return SearchRefusal(
+                StopReason.STALE,
+                f"The chosen agent's questions cannot be scored: {refused.message}",
+            )
         train = await ImprovementSearchService(self.db).train_questions(
             organization_id=run.organization_id,
             dataset_id=UUID(target["dataset_id"]),

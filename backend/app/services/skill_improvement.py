@@ -1968,9 +1968,11 @@ class SkillImprovementService:
                 ctx, run, iteration, skill=line.skill, base=await self.base_of(run)
             )
             if refused is not None:
-                await skill_improvement_repo.update_run(self.db, run=run, values={"error": refused})
+                await skill_improvement_repo.update_run(
+                    self.db, run=run, values={"error": refused.message}
+                )
                 await self._move(
-                    run, rules.Transition(Status.STOPPED, Stage.SEARCHING, StopReason.NO_DATA)
+                    run, rules.Transition(Status.STOPPED, Stage.SEARCHING, refused.reason)
                 )
             return
         stale = await self.search.stale(run, target)
