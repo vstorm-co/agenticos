@@ -19,12 +19,13 @@ composite key, for which `skill_improvement_iterations` gains a unique
 A skill check learns what such a search trained on: `skill_checks` gains
 `evidence_run_ids` and `evidence_input_hashes`, so a copy of a training question
 in any dataset the check asks - the skill's test set, another agent's questions -
-is not measured.
+is not measured, and `search_source`, the agent and dataset the checked text was
+written from, which a reader must be able to run to read that text.
 
 The downgrade deletes the skill attempts' variants - the column that names
 their attempt goes - reads a `searching` skill session as `proposing`, adds each
 attempt's search cost to its `cost_usd` so the session's spend keeps it, and drops
-the mode, the search, its cost and the check's evidence columns.
+the mode, the search, its cost and the check's evidence and search source columns.
 
 Revision ID: 0365_skill_improvement_search
 Revises: 0364_merge_routine_and_kb
@@ -129,9 +130,14 @@ def upgrade() -> None:
             nullable=False,
         ),
     )
+    op.add_column(
+        "skill_checks",
+        sa.Column("search_source", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+    )
 
 
 def downgrade() -> None:
+    op.drop_column("skill_checks", "search_source")
     op.drop_column("skill_checks", "evidence_input_hashes")
     op.drop_column("skill_checks", "evidence_run_ids")
     op.drop_index("ix_improvement_search_variants_skill_rank", table_name=_TABLE)

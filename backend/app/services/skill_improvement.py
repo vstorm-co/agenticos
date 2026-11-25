@@ -164,7 +164,7 @@ from app.services.skill_improvement_search import (
     SkillSearchService,
     search_settings_of,
 )
-from app.services.skill_search_access import may_read_text, runs_search_source
+from app.services.skill_search_access import may_read_text, runs_search_source, source_of
 from app.services.skill_versions import SkillVersionService
 from app.worker.jobs import ADVANCE_SKILL_IMPROVEMENT, AdvanceSkillImprovement
 
@@ -2038,7 +2038,7 @@ class SkillImprovementService:
             raise BadRequestError(
                 message="Another variant can be chosen only at Changes, before the check"
             )
-        if not await runs_search_source(self.db, ctx, iteration.search):
+        if not await runs_search_source(self.db, ctx, source_of(iteration.search)):
             raise AuthorizationError(
                 message="Choosing a variant needs run access to the agent and the dataset the "
                 "search answered from",
@@ -2103,6 +2103,7 @@ class SkillImprovementService:
             exclude_conversations=learned.conversations,
             evidence_run_ids=learned.run_ids,
             evidence_input_hashes=learned.input_hashes,
+            search_source=source_of(iteration.search),
         )
         await skill_improvement_repo.update_iteration(
             self.db, iteration=iteration, values={"skill_check_id": check.id}
@@ -2170,7 +2171,7 @@ class SkillImprovementService:
             AuthorizationError: The attempt searched with an agent or a dataset the caller
                 may not run.
         """
-        if not await may_read_text(self.db, ctx, skill, iteration.search):
+        if not await may_read_text(self.db, ctx, skill, source_of(iteration.search)):
             raise AuthorizationError(
                 message="This attempt's text was written from questions of an agent and a "
                 "dataset you may not run, so you may not see, check or apply it",
@@ -2725,7 +2726,7 @@ class SkillImprovementService:
             if row.search is not None
         ]
         for attempt, row in searched:
-            readable = await may_read_text(self.db, ctx, line.skill, row.search)
+            readable = await may_read_text(self.db, ctx, line.skill, source_of(row.search))
             result.text_hidden = result.text_hidden or not readable
             attempt.variant_search = await self.search.read(ctx, run, row, variants_text=readable)
         result.spent_usd = await skill_improvement_repo.spent(

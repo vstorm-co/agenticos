@@ -78,6 +78,8 @@ from tests.integration.test_skill_improvement import (
     FakeChecks,
     _checked,
     _finish,
+    _recheck,
+    _settle,
     fixed_evidence,
 )
 
@@ -979,6 +981,28 @@ class TestASearchsTextGoesOnlyToWhoMayRunItsSource:
                 assert seen.text_hidden and seen.candidate.content == ""
                 assert seen.candidate.description == owner.candidate.description
 
+    async def test_a_check_a_recheck_replaced_still_withholds_the_text(self, db, monkeypatch):
+        line, run = await self._at_changes(db, monkeypatch)
+        await _next_step(db, line.ctx, run)
+        first = (await _attempt(db, run)).skill_check_id
+        run = await _settle(db, run, status="done", verdict="passed")
+        await SkillService(db).update(
+            line.ctx, line.skill.id, SkillUpdate(content=f"{_BODY}\nBe brief.")
+        )
+        await _recheck(db, line.ctx, run)
+        second = (await _attempt(db, run)).skill_check_id
+        viewer = replace(line.ctx, key_scopes=frozenset({Perm.SKILLS_VIEW, Perm.RUNS_VIEW}))
+
+        assert first is not None and second is not None and second != first
+        for check_id in (first, second):
+            read = await SkillCheckService(db).read(viewer, line.skill.id, check_id)
+            assert read.text_hidden and read.candidate.content == ""
+        listed = await SkillCheckService(db).list_checks(
+            viewer, line.skill.id, fork_id=None, skip=0, limit=10
+        )
+        assert {item.id for item in listed.items} == {first, second}
+        assert all(item.text_hidden and not item.candidate.content for item in listed.items)
+
 
 class TestTheLinesOwnQuestions:
     async def test_the_check_and_the_search_take_the_same_dataset_of_an_agent(
@@ -1350,6 +1374,11 @@ class TestTheCheckOfASearchWinner:
 
         check = await db.scalar(select(SkillCheck).where(SkillCheck.skill_id == line.skill.id))
         assert check is not None and input_hash(copied) in check.evidence_input_hashes
+        target = (await _attempt(db, run)).search["target"]
+        assert check.search_source == {
+            "agent_id": target["agent_id"],
+            "dataset_id": target["dataset_id"],
+        }
         skill_set = datasets["Skill-set"]
         assert skill_set is not None
         runs = list(await db.scalars(select(EvalRun).where(EvalRun.dataset_id == skill_set.id)))

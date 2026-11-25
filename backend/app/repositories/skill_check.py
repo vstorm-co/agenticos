@@ -112,6 +112,7 @@ async def running_like(
             SkillCheck.excluded_conversation_ids == [],
             SkillCheck.evidence_run_ids == [],
             SkillCheck.evidence_input_hashes == [],
+            SkillCheck.search_source.is_(None),
             SkillCheck.status == CheckStatus.RUNNING.value,
         )
         .order_by(SkillCheck.created_at, SkillCheck.id)

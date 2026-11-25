@@ -64,6 +64,7 @@ from app.db.models.skill_check import (
     CheckStatus,
     CheckVerdict,
     SampleKind,
+    SearchSource,
     SkillCheck,
     SkillCheckAgent,
     UnknownReason,
@@ -844,10 +845,14 @@ class SkillCheckService:
         exclude_conversations: Sequence[UUID] = (),
         evidence_run_ids: Sequence[UUID] = (),
         evidence_input_hashes: Sequence[str] = (),
+        search_source: SearchSource | None = None,
         pinned: UUID | None = None,
         files: tuple[SkillBodyFile, ...] | None = None,
     ) -> SkillCheckRead:
         """Write a check and start each agent's first stage.
+
+        `search_source` names the agent and dataset a skill search wrote the text from,
+        which a reader of the check must be able to run to read the text.
 
         A check with nothing to run is finished at once: one of a line nobody reads
         passes, since the change reaches no agent, and one whose every agent could
@@ -942,6 +947,7 @@ class SkillCheckService:
                 excluded_conversation_ids=list(plan.excluded),
                 evidence_run_ids=list(plan.evidence_run_ids),
                 evidence_input_hashes=list(plan.evidence_input_hashes),
+                search_source=search_source,
                 skill_set_case_ids=plan.skill_set_case_ids,
                 status=CheckStatus.RUNNING.value,
                 expected_usd=expected,
@@ -1525,12 +1531,9 @@ class SkillCheckService:
         sessions = await skill_improvement_repo.sessions_of_checks(
             self.db, [check.id for check in checks], organization_id=ctx.organization_id
         )
-        searches = await skill_improvement_repo.searches_of_checks(
-            self.db, [check.id for check in checks], organization_id=ctx.organization_id
-        )
         searched_skills = await skill_repo.get_many(
             self.db,
-            list({check.skill_id for check in checks if check.id in searches}),
+            list({check.skill_id for check in checks if check.search_source is not None}),
             organization_id=ctx.organization_id,
         )
         by_check: dict[UUID, list[SkillCheckAgent]] = {}
@@ -1560,8 +1563,8 @@ class SkillCheckService:
             agents, hidden, hidden_unknown = await self._agent_reads(ctx, mine, stages)
             status = CheckStatus(check.status)
             verdict = None if check.verdict is None else CheckVerdict(check.verdict)
-            text_hidden = check.id in searches and not await may_read_text(
-                self.db, ctx, searched_skills[check.skill_id], searches[check.id]
+            text_hidden = check.search_source is not None and not await may_read_text(
+                self.db, ctx, searched_skills[check.skill_id], check.search_source
             )
             reads.append(
                 SkillCheckRead(

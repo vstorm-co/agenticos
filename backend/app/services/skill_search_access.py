@@ -4,7 +4,8 @@ A search writes its variants, and so the attempt's text, from one agent's datase
 questions and reference answers. That text goes only to someone who passes every
 gate of starting the search: edit access to the skill, `runs:view`, and the right to
 run the agent and its dataset. The session and the skill check read it through the
-same rule, so neither shows what the other withholds.
+same rule, so neither shows what the other withholds; a check keeps the search's
+source on its own row, so one a recheck replaced is gated as well.
 """
 
 from uuid import UUID
@@ -15,6 +16,7 @@ from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.dataset import Dataset
 from app.db.models.skill import Skill
+from app.db.models.skill_check import SearchSource
 from app.db.models.skill_improvement import SkillSearchProgress
 from app.repositories import agent_repo, dataset_repo
 from app.services.access import AGENT, SKILL, resolve_access
@@ -30,34 +32,41 @@ async def runs_dataset(db: AsyncSession, ctx: AuthContext, dataset: Dataset) -> 
     return True
 
 
-async def runs_search_source(
-    db: AsyncSession, ctx: AuthContext, search: SkillSearchProgress | None
-) -> bool:
-    """Whether the caller may run the agent and the dataset a begun search answers from;
-    edit access to the skill and `runs:view` are the caller's to have checked already."""
+def source_of(search: SkillSearchProgress | None) -> SearchSource | None:
+    """The agent and dataset a begun search answers from; `None` before it began."""
     target = None if search is None else search.get("target")
     if target is None:
+        return None
+    return SearchSource(agent_id=target["agent_id"], dataset_id=target["dataset_id"])
+
+
+async def runs_search_source(
+    db: AsyncSession, ctx: AuthContext, source: SearchSource | None
+) -> bool:
+    """Whether the caller may run the agent and the dataset a search answers from; edit
+    access to the skill and `runs:view` are the caller's to have checked already."""
+    if source is None:
         return False
-    agent = await agent_repo.get(db, UUID(target["agent_id"]), organization_id=ctx.organization_id)
+    agent = await agent_repo.get(db, UUID(source["agent_id"]), organization_id=ctx.organization_id)
     if agent is None or not await resolve_access(
         db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
     ):
         return False
     dataset = await dataset_repo.get(
-        db, UUID(target["dataset_id"]), organization_id=ctx.organization_id
+        db, UUID(source["dataset_id"]), organization_id=ctx.organization_id
     )
     return dataset is not None and await runs_dataset(db, ctx, dataset)
 
 
 async def may_read_text(
-    db: AsyncSession, ctx: AuthContext, skill: Skill, search: SkillSearchProgress | None
+    db: AsyncSession, ctx: AuthContext, skill: Skill, source: SearchSource | None
 ) -> bool:
-    """Whether the caller may read an attempt's text: a begun search's only with every gate
-    of starting it, any other attempt's always."""
-    if search is None or search.get("target") is None:
+    """Whether the caller may read a text: one a search wrote only with every gate of
+    starting that search, any other always."""
+    if source is None:
         return True
     return (
         ctx.has(Perm.RUNS_VIEW)
         and await resolve_access(db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL)
-        and await runs_search_source(db, ctx, search)
+        and await runs_search_source(db, ctx, source)
     )
