@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -367,7 +367,7 @@ describe("SkillStart searching variants", () => {
     expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
   });
 
-  it("does not price a search until it has a budget", async () => {
+  it("does not price a search until it has a budget, and says to set one", async () => {
     mount();
     await userEvent.click(await screen.findByLabelText(/Search variants/));
     await screen.findByLabelText("Agent that answers");
@@ -375,8 +375,74 @@ describe("SkillStart searching variants", () => {
 
     await userEvent.clear(screen.getByLabelText("Search budget (USD)"));
 
+    expect(
+      screen.getByText("Set a search budget to see which agents of this line can answer."),
+    ).toBeVisible();
     expect(vi.mocked(apiClient.post).mock.calls).toHaveLength(calls);
     expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
+  });
+
+  it("keeps the answer to the newest search budget when an older one arrives late", async () => {
+    const answers = new Map<string, (value: unknown) => void>();
+    vi.mocked(apiClient.post).mockImplementation((path: string, body?: unknown) => {
+      const asked = body as { mode?: string; search?: { budget_usd: string } };
+      if (!path.endsWith("/estimate")) return Promise.resolve(skillSession({ id: "s9" }));
+      if (asked.mode !== "search") return Promise.resolve(ESTIMATE);
+      return new Promise((resolve) => answers.set(asked.search!.budget_usd, resolve));
+    });
+    mount();
+    await userEvent.click(await screen.findByLabelText(/Search variants/));
+    await waitFor(() => expect(answers.has("0.35")).toBe(true));
+    const budget = screen.getByLabelText("Search budget (USD)");
+    await userEvent.clear(budget);
+    await userEvent.type(budget, "2");
+    await waitFor(() => expect(answers.has("2")).toBe(true));
+
+    answers.get("2")!({ ...SEARCHED, search_usd: "2.00" });
+    answers.get("0.35")!({ ...SEARCHED, search_usd: "0.35" });
+
+    expect(
+      await screen.findByText(
+        "Includes the search budget ($2.00) and the check of the variant it finds ($0.30).",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/Includes the search budget \(\$0\.35\)/)).toBeNull();
+    expect(screen.getByLabelText("Agent that answers")).toHaveValue("a1");
+  });
+
+  it("keeps a limit the person typed when the search is priced again", async () => {
+    mount();
+    await screen.findByText(/It reads 12 answers/);
+    await userEvent.clear(screen.getByLabelText(/Spending limit/));
+    await userEvent.type(screen.getByLabelText(/Spending limit/), "4");
+
+    await userEvent.click(screen.getByLabelText(/Search variants/));
+    await screen.findByLabelText("Agent that answers");
+
+    expect(screen.getByLabelText(/Spending limit/)).toHaveValue("4");
+  });
+
+  it("clears a refusal once a later price answers", async () => {
+    let refuse = true;
+    vi.mocked(apiClient.post).mockImplementation(async (path: string, body?: unknown) => {
+      if (!path.endsWith("/estimate")) return skillSession({ id: "s9" });
+      if ((body as { mode?: string }).mode !== "search") return ESTIMATE;
+      if (refuse) throw new ApiError(400, "Choose a model from this organization");
+      return SEARCHED;
+    });
+    mount();
+    await userEvent.click(await screen.findByLabelText(/Search variants/));
+    expect(await screen.findByText("Choose a model from this organization")).toBeVisible();
+
+    refuse = false;
+    const budget = screen.getByLabelText("Search budget (USD)");
+    await userEvent.clear(budget);
+    await userEvent.type(budget, "1");
+
+    await waitFor(() =>
+      expect(screen.queryByText("Choose a model from this organization")).toBeNull(),
+    );
+    expect(await screen.findByLabelText("Agent that answers")).toHaveValue("a1");
   });
 
   it("keeps the search budget a person typed when they switch modes back and forth", async () => {
@@ -411,9 +477,11 @@ describe("SkillStart searching variants", () => {
 
     await userEvent.selectOptions(await screen.findByLabelText("Agent that answers"), "a3");
 
-    expect(apiClient.post).toHaveBeenLastCalledWith(
-      "/skills/k1/improvements/estimate",
-      expect.objectContaining({ search_agent_id: "a3" }),
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenLastCalledWith(
+        "/skills/k1/improvements/estimate",
+        expect.objectContaining({ search_agent_id: "a3" }),
+      ),
     );
   });
 });

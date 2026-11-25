@@ -17304,7 +17304,9 @@
           "no_run_access": "Bu agent'ı çalıştıramazsınız.",
           "no_dataset": "Bu agent'ı test eden bir dataset yok.",
           "no_dataset_access": "Kontrolünün kullandığı dataset'i çalıştıramazsınız."
-        }
+        },
+        "needsBudget": "Bu hattın hangi agent'larının yanıt verebileceğini görmek için bir arama budget'ı belirleyin.",
+        "pricing": "Yanıt verebilecek agent'lar aranıyor…"
       }
     },
     "search": {

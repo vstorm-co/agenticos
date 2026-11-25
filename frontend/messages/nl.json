@@ -18647,7 +18647,9 @@
           "no_run_access": "Je kunt deze agent niet uitvoeren.",
           "no_dataset": "Geen dataset test deze agent.",
           "no_dataset_access": "Je kunt de dataset die de controle gebruikt niet uitvoeren."
-        }
+        },
+        "needsBudget": "Stel een zoekbudget in om te zien welke agents van deze lijn kunnen antwoorden.",
+        "pricing": "Agents zoeken die kunnen antwoorden…"
       }
     },
     "understand": {

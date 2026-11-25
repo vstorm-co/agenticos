@@ -18763,7 +18763,9 @@
           "no_run_access": "You can't run this agent.",
           "no_dataset": "No dataset tests this agent.",
           "no_dataset_access": "You can't run the dataset its check uses."
-        }
+        },
+        "needsBudget": "Set a search budget to see which agents of this line can answer.",
+        "pricing": "Finding the agents that can answer…"
       }
     },
     "understand": {

@@ -18075,7 +18075,9 @@
           "no_run_access": "Vous ne pouvez pas exécuter cet agent.",
           "no_dataset": "Aucun dataset ne teste cet agent.",
           "no_dataset_access": "Vous ne pouvez pas exécuter le dataset utilisé par sa vérification."
-        }
+        },
+        "needsBudget": "Définissez un budget de recherche pour voir quels agents de cette ligne peuvent répondre.",
+        "pricing": "Recherche des agents qui peuvent répondre…"
       }
     },
     "understand": {

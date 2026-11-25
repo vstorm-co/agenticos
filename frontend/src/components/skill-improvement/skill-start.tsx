@@ -21,6 +21,9 @@ import type { ImprovementMode } from "@/types/improvement";
 import type { SkillImprovementEstimate, SkillSearchTarget } from "@/types/skill-improvement";
 import { SkillSearchAgentPicker } from "./skill-search-agent";
 
+/** How long a search's budget, model or agent must rest before it is priced again. */
+export const SEARCH_PRICE_DELAY_MS = 400;
+
 /**
  * Starting a session on one line of the skill: which agents it will be checked on,
  * the ones that cannot be, named before anything is spent, and what it costs.
@@ -45,8 +48,11 @@ export function SkillStart({
     forkId,
     fromRun,
   });
-  const [quote, setQuote] = useState<SkillImprovementEstimate | null>(null);
-  const [limit, setLimit] = useState("");
+  const [quoted, setQuoted] = useState<{ key: string; value: SkillImprovementEstimate } | null>(
+    null,
+  );
+  // Null until the person types one, so a new quote fills in its own limit until then.
+  const [typedLimit, setTypedLimit] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [evidence, setEvidence] = useState<string | null>(null);
   const [mode, setMode] = useState<ImprovementMode>("steps");
@@ -68,20 +74,37 @@ export function SkillStart({
     [mode, searchLimit, gradingModel, agentId],
   );
   const priceable = mode === "steps" || search !== null;
+  const asked = JSON.stringify(search);
+  const quote = quoted?.value ?? null;
+  // A quote answers the request it was asked for; one still on its way for an older
+  // request is dropped, and Start waits for the answer to the current one.
+  const fresh = quoted?.key === asked;
 
   // Priced only once the line's sessions are read: an open one is continued, not priced.
   useEffect(() => {
     if (isLoading || error || open || !priceable) return;
-    price(search)
-      .then((value) => {
-        setQuote(value);
-        setLimit(limitText(sessionLimit(value), locale));
-      })
-      .catch((failure: unknown) => {
-        setEvidence(evidenceOnlyDataset(failure));
-        setRefusal(getErrorMessage(failure, tErrors));
-      });
-  }, [isLoading, error, open, priceable, search, price, locale, tErrors]);
+    let current = true;
+    const ask = () =>
+      price(JSON.parse(asked) as SkillSearchTarget | null).then(
+        (value) => {
+          if (!current) return;
+          setQuoted({ key: asked, value });
+          setRefusal(null);
+          setEvidence(null);
+        },
+        (failure: unknown) => {
+          if (!current) return;
+          setEvidence(evidenceOnlyDataset(failure));
+          setRefusal(getErrorMessage(failure, tErrors));
+        },
+      );
+    // Typing a search budget re-prices once the typing pauses, not on every key.
+    const timer = setTimeout(() => void ask(), asked === "null" ? 0 : SEARCH_PRICE_DELAY_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [isLoading, error, open, priceable, asked, price, tErrors]);
 
   if (isLoading) return <LoadingState variant="pending" />;
   if (error) return <ErrorState description={getErrorMessage(error, tErrors)} />;
@@ -102,6 +125,7 @@ export function SkillStart({
   if (refusal !== null && quote === null) return <ErrorState description={refusal} />;
   if (quote === null) return <LoadingState variant="pending" />;
 
+  const limit = typedLimit ?? limitText(sessionLimit(quote), locale);
   const typed = Number(limitValue(limit));
   // The session is refused a limit that cannot pay for its first proposal.
   const belowEstimate = typed > 0 && typed < Number(quote.total_usd);
@@ -110,6 +134,7 @@ export function SkillStart({
   const searchBlocked =
     mode === "search" &&
     (search === null ||
+      !fresh ||
       !searchAgents.some((agent) => agent.agent_id === answering && agent.available));
 
   async function begin() {
@@ -171,7 +196,13 @@ export function SkillStart({
           gradingModelId={gradingModel}
           onGradingModelChange={setGradingModel}
         >
-          <SkillSearchAgentPicker agents={searchAgents} value={answering} onChange={setAgentId} />
+          {search === null ? (
+            <p className="text-muted-foreground text-sm">{t("search.needsBudget")}</p>
+          ) : fresh ? (
+            <SkillSearchAgentPicker agents={searchAgents} value={answering} onChange={setAgentId} />
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("search.pricing")}</p>
+          )}
         </StartMode>
         <div className="bg-muted/30 space-y-4 rounded-xl border p-4">
           <p className="text-sm font-medium">{setup("costs")}</p>
@@ -198,7 +229,7 @@ export function SkillStart({
               inputMode="decimal"
               disabled={start.isPending}
               value={limit}
-              onChange={(event) => setLimit(event.target.value)}
+              onChange={(event) => setTypedLimit(event.target.value)}
             />
             <p className="text-muted-foreground text-xs">{t("limitHint")}</p>
           </div>

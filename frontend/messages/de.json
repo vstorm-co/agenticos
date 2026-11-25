@@ -18449,7 +18449,9 @@
           "no_run_access": "Du kannst diesen Agent nicht ausführen.",
           "no_dataset": "Kein Dataset testet diesen Agent.",
           "no_dataset_access": "Du kannst das Dataset, das seine Prüfung verwendet, nicht ausführen."
-        }
+        },
+        "needsBudget": "Lege ein Budget für die Suche fest, um zu sehen, welche Agents dieser Linie antworten können.",
+        "pricing": "Agents, die antworten können, werden gesucht…"
       }
     },
     "understand": {

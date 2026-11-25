@@ -18536,7 +18536,9 @@
           "no_run_access": "Nie możesz uruchamiać tego agenta.",
           "no_dataset": "Żaden dataset nie testuje tego agenta.",
           "no_dataset_access": "Nie możesz uruchamiać datasetu, którego używa jego sprawdzenie."
-        }
+        },
+        "needsBudget": "Ustaw budget wyszukiwania, żeby zobaczyć, którzy agenci tej linii mogą odpowiadać.",
+        "pricing": "Szukamy agentów, którzy mogą odpowiadać…"
       }
     },
     "understand": {
