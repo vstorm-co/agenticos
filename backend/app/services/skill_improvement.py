@@ -345,26 +345,31 @@ def candidate_text(base: SkillVersion, hunks: Sequence[SpecProposalHunk]) -> tup
     return description, content
 
 
+def _placed(hunk: SpecProposalHunk) -> tuple[str, str, str, str]:
+    return (hunk.context_before, hunk.old_text, hunk.context_after, hunk.new_text)
+
+
 def filtered(
     hunks: Sequence[SpecProposalHunk], base: SkillVersion
 ) -> tuple[list[SpecProposalHunk], list[DroppedHunk]]:
     """The edits a session offers, and the ones its policy drops with why.
 
-    An edit repeating one already kept is dropped, and so is one whose passage an
-    edit kept before it already changed - both cannot be applied - and every
-    description after the first.
+    An edit repeating one already kept at the same place is dropped, and so is one
+    whose passage an edit kept before it already changed - both cannot be applied -
+    and every description after the first. The same change made at two places, as a
+    search's variant often does, is two edits.
     """
     kept: list[SpecProposalHunk] = []
     dropped: list[DroppedHunk] = []
     content = base.content
-    seen: set[tuple[str, str]] = set()
+    seen: set[tuple[str, str, str, str]] = set()
     described = False
     for hunk in hunks:
         reason: str | None = None
         if hunk.kind == HunkKind.SKILL_DESCRIPTION.value:
             reason = "repeated" if described else None
             described = True
-        elif (hunk.old_text, hunk.new_text) in seen:
+        elif _placed(hunk) in seen:
             reason = "repeated"
         else:
             applied = authoring_hunks.apply_text(content, hunk, hunk.new_text)
@@ -372,7 +377,7 @@ def filtered(
                 reason = "overlaps"
             else:
                 content = applied
-                seen.add((hunk.old_text, hunk.new_text))
+                seen.add(_placed(hunk))
         if reason is None:
             kept.append(hunk)
         else:
