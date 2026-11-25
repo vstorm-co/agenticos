@@ -25,7 +25,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Migration `backend/alembic/versions/0365_skill_improvement_search.py` adds `skill_improvement_runs.mode` (existing sessions read `steps`), the `searching` stage for skill sessions, `skill_improvement_iterations.search` and `search_cost_usd`. Rows of `improvement_search_variants` may now belong to a skill attempt (`skill_iteration_id`) instead of an agent attempt. Its downgrade deletes skill searches' variants and reads a searching skill session as `proposing`.
+- Migration `backend/alembic/versions/0365_skill_improvement_search.py` adds `skill_improvement_runs.mode` (existing sessions read `steps`), the `searching` stage for skill sessions, `skill_improvement_iterations.search` and `search_cost_usd`. Rows of `improvement_search_variants` may now belong to a skill attempt (`skill_iteration_id`) instead of an agent attempt. Its downgrade deletes skill searches' variants, reads a searching skill session as `proposing` and adds each attempt's search cost to its `cost_usd`, so an open session's spend still counts what its search spent.
 
 ## [1.93.0] - 2026-11-24
 

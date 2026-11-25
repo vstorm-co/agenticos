@@ -22,7 +22,8 @@ in any dataset the check asks - the skill's test set, another agent's questions 
 is not measured.
 
 The downgrade deletes the skill attempts' variants - the column that names
-their attempt goes - reads a `searching` skill session as `proposing`, and drops
+their attempt goes - reads a `searching` skill session as `proposing`, adds each
+attempt's search cost to its `cost_usd` so the session's spend keeps it, and drops
 the mode, the search, its cost and the check's evidence columns.
 
 Revision ID: 0365_skill_improvement_search
@@ -144,6 +145,10 @@ def downgrade() -> None:
     op.alter_column(_TABLE, "iteration_id", existing_type=sa.UUID(), nullable=False)
     op.drop_constraint(
         "uq_skill_improvement_iterations_tenant", "skill_improvement_iterations", type_="unique"
+    )
+    op.execute(
+        "UPDATE skill_improvement_iterations SET cost_usd = cost_usd + search_cost_usd "
+        "WHERE search_cost_usd > 0"
     )
     op.drop_constraint("ck_skill_search_cost", "skill_improvement_iterations", type_="check")
     op.drop_column("skill_improvement_iterations", "search_cost_usd")
