@@ -22,7 +22,7 @@ import type { SkillImprovementEstimate, SkillSearchTarget } from "@/types/skill-
 import { SkillSearchAgentPicker } from "./skill-search-agent";
 
 /** How long a search's budget, model or agent must rest before it is priced again. */
-export const SEARCH_PRICE_DELAY_MS = 400;
+const SEARCH_PRICE_DELAY_MS = 400;
 
 /**
  * Starting a session on one line of the skill: which agents it will be checked on,
@@ -98,7 +98,6 @@ export function SkillStart({
           setRefusal(getErrorMessage(failure, tErrors));
         },
       );
-    // Typing a search budget re-prices once the typing pauses, not on every key.
     const timer = setTimeout(() => void ask(), asked === "null" ? 0 : SEARCH_PRICE_DELAY_MS);
     return () => {
       current = false;
