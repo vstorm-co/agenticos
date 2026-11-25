@@ -126,6 +126,7 @@ from app.services.improvement_states import criterion_details, family_details
 from app.services.notifications import NotificationService
 from app.services.scoring import ScoringService
 from app.services.skill_agents import LineAgent, SkillAgentService
+from app.services.skill_search_access import may_read_text
 from app.services.skill_versions import SkillVersionService, manifest_of
 
 logger = logging.getLogger(__name__)
@@ -1524,6 +1525,14 @@ class SkillCheckService:
         sessions = await skill_improvement_repo.sessions_of_checks(
             self.db, [check.id for check in checks], organization_id=ctx.organization_id
         )
+        searches = await skill_improvement_repo.searches_of_checks(
+            self.db, [check.id for check in checks], organization_id=ctx.organization_id
+        )
+        searched_skills = await skill_repo.get_many(
+            self.db,
+            list({check.skill_id for check in checks if check.id in searches}),
+            organization_id=ctx.organization_id,
+        )
         by_check: dict[UUID, list[SkillCheckAgent]] = {}
         for row in rows:
             by_check.setdefault(row.check_id, []).append(row)
@@ -1551,6 +1560,9 @@ class SkillCheckService:
             agents, hidden, hidden_unknown = await self._agent_reads(ctx, mine, stages)
             status = CheckStatus(check.status)
             verdict = None if check.verdict is None else CheckVerdict(check.verdict)
+            text_hidden = check.id in searches and not await may_read_text(
+                self.db, ctx, searched_skills[check.skill_id], searches[check.id]
+            )
             reads.append(
                 SkillCheckRead(
                     id=check.id,
@@ -1559,8 +1571,10 @@ class SkillCheckService:
                     agent_id=check.agent_id,
                     candidate_version_id=check.candidate_version_id,
                     candidate=CandidateText(
-                        description=check.candidate_description, content=check.candidate_content
+                        description=check.candidate_description,
+                        content="" if text_hidden else check.candidate_content,
                     ),
+                    text_hidden=text_hidden,
                     status=status,
                     verdict=verdict,
                     warnings=["within_noise"]

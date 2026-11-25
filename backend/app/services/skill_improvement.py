@@ -164,6 +164,7 @@ from app.services.skill_improvement_search import (
     SkillSearchService,
     search_settings_of,
 )
+from app.services.skill_search_access import may_read_text, runs_search_source
 from app.services.skill_versions import SkillVersionService
 from app.worker.jobs import ADVANCE_SKILL_IMPROVEMENT, AdvanceSkillImprovement
 
@@ -2037,7 +2038,7 @@ class SkillImprovementService:
             raise BadRequestError(
                 message="Another variant can be chosen only at Changes, before the check"
             )
-        if not await self.search.may_see_variants(ctx, iteration):
+        if not await runs_search_source(self.db, ctx, iteration.search):
             raise AuthorizationError(
                 message="Choosing a variant needs run access to the agent and the dataset the "
                 "search answered from",
@@ -2159,20 +2160,6 @@ class SkillImprovementService:
         )
         return list(found)
 
-    async def _may_read_text(
-        self, ctx: AuthContext, skill: Skill, iteration: SkillImprovementIteration
-    ) -> bool:
-        """Whether the caller may read an attempt's text. A search's text is written from one
-        agent's dataset questions and reference answers, so it goes only to a caller who
-        passes every gate of starting that search; any other attempt's text, to anyone."""
-        if iteration.search is None or iteration.search.get("target") is None:
-            return True
-        return (
-            ctx.has(Perm.RUNS_VIEW)
-            and await resolve_access(self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL)
-            and await self.search.may_see_variants(ctx, iteration)
-        )
-
     async def _require_text(
         self, ctx: AuthContext, skill: Skill, iteration: SkillImprovementIteration
     ) -> None:
@@ -2183,7 +2170,7 @@ class SkillImprovementService:
             AuthorizationError: The attempt searched with an agent or a dataset the caller
                 may not run.
         """
-        if not await self._may_read_text(ctx, skill, iteration):
+        if not await may_read_text(self.db, ctx, skill, iteration.search):
             raise AuthorizationError(
                 message="This attempt's text was written from questions of an agent and a "
                 "dataset you may not run, so you may not see, check or apply it",
@@ -2738,7 +2725,7 @@ class SkillImprovementService:
             if row.search is not None
         ]
         for attempt, row in searched:
-            readable = await self._may_read_text(ctx, line.skill, row)
+            readable = await may_read_text(self.db, ctx, line.skill, row.search)
             result.text_hidden = result.text_hidden or not readable
             attempt.variant_search = await self.search.read(ctx, run, row, variants_text=readable)
         result.spent_usd = await skill_improvement_repo.spent(
@@ -2767,8 +2754,6 @@ class SkillImprovementService:
         check = await self._check(run)
         if check is not None:
             result.check = await self.checks.read(ctx, run.skill_id, check.id)
-            if result.text_hidden:
-                result.check.candidate = result.check.candidate.model_copy(update={"content": ""})
             if run.status == Status.READY:
                 result.outcomes = [*result.check.outcomes]
         at_changes_or_result = run.status == Status.READY or (

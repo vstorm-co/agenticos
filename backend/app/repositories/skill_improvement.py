@@ -18,7 +18,11 @@ from app.db.models.case_score import CaseScore
 from app.db.models.eval_run import EvalRunCase
 from app.db.models.improvement import ACTIVE_STATUSES, OPEN_STATUSES
 from app.db.models.skill_check import SkillCheckAgent
-from app.db.models.skill_improvement import SkillImprovementIteration, SkillImprovementRun
+from app.db.models.skill_improvement import (
+    SkillImprovementIteration,
+    SkillImprovementRun,
+    SkillSearchProgress,
+)
 
 _ACTIVE = tuple(status.value for status in ACTIVE_STATUSES)
 _RESTING = tuple(status.value for status in OPEN_STATUSES if status not in ACTIVE_STATUSES)
@@ -275,6 +279,26 @@ async def sessions_of_checks(
             if check_id in ids:
                 found[check_id] = row.run_id
     return found
+
+
+async def searches_of_checks(
+    db: AsyncSession, check_ids: Sequence[UUID], *, organization_id: UUID
+) -> dict[UUID, SkillSearchProgress]:
+    """The search of the attempt each of these skill checks measured, for an attempt that
+    searched; others are absent. A main-alone check measures main, never a search's text."""
+    if not check_ids:
+        return {}
+    result = await db.execute(
+        select(SkillImprovementIteration.skill_check_id, SkillImprovementIteration.search).where(
+            SkillImprovementIteration.organization_id == organization_id,
+            SkillImprovementIteration.skill_check_id.in_(list(check_ids)),
+        )
+    )
+    return {
+        row.skill_check_id: row.search
+        for row in result.all()
+        if row.skill_check_id is not None and row.search is not None
+    }
 
 
 async def add_search_cost(

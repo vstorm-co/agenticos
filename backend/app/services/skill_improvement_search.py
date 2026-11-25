@@ -28,7 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.skills import SkillBody
 from app.core.exceptions import (
     AppException,
-    AuthorizationError,
     NotFoundError,
 )
 from app.core.field_errors import refused_field
@@ -68,7 +67,6 @@ from app.schemas.skill_improvement import SkillSearchVariantRead, SkillVariantSe
 from app.services.access import AGENT, accessible_ids, resolve_access
 from app.services.agent_registry import PublishedCandidate
 from app.services.background_jobs import enqueue
-from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService, scoring_hash
 from app.services.improvement_data import input_hash, split_seed
 from app.services.improvement_search import (
@@ -89,6 +87,7 @@ from app.services.improvement_search import (
 from app.services.improvement_states import SEARCH_CHOICES
 from app.services.skill_agents import LineAgent, SkillAgentService
 from app.services.skill_check import SkillCheckService
+from app.services.skill_search_access import runs_dataset
 from app.services.skill_versions import SkillVersionService
 from app.worker.jobs import (
     ADVANCE_SKILL_IMPROVEMENT,
@@ -188,7 +187,7 @@ class SkillSearchService:
                 reason = "no_run_access"
             elif dataset is None:
                 reason = "no_dataset"
-            elif not await self._runs_dataset(ctx, dataset):
+            elif not await runs_dataset(self.db, ctx, dataset):
                 reason = "no_dataset_access"
             found.append((item, dataset, reason))
         counts = await dataset_repo.train_case_counts(
@@ -474,27 +473,6 @@ class SkillSearchService:
         )
         return batch.id
 
-    async def may_see_variants(
-        self, ctx: AuthContext, iteration: SkillImprovementIteration
-    ) -> bool:
-        """Whether the caller may run the agent and the dataset the search answered from: a
-        variant is written from that dataset's questions and reference answers. Edit access
-        to the skill and `runs:view` are the caller's to have checked already."""
-        target = None if iteration.search is None else iteration.search.get("target")
-        if target is None:
-            return False
-        agent = await agent_repo.get(
-            self.db, UUID(target["agent_id"]), organization_id=ctx.organization_id
-        )
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
-        ):
-            return False
-        dataset = await dataset_repo.get(
-            self.db, UUID(target["dataset_id"]), organization_id=ctx.organization_id
-        )
-        return dataset is not None and await self._runs_dataset(ctx, dataset)
-
     async def read(
         self,
         ctx: AuthContext,
@@ -534,13 +512,6 @@ class SkillSearchService:
             if variants_text
             else [],
         )
-
-    async def _runs_dataset(self, ctx: AuthContext, dataset: Dataset) -> bool:
-        try:
-            await DatasetService(self.db).get(ctx, dataset.id, perm=Perm.DATASETS_RUN)
-        except AuthorizationError, NotFoundError:
-            return False
-        return True
 
 
 async def _variants(

@@ -942,7 +942,9 @@ class TestASearchsTextGoesOnlyToWhoMayRunItsSource:
             assert caught.value.details == {"permissions": ["agents:run", "datasets:run"]}
         assert (await _row(db, run.id)).stage == "filtering"
 
-    async def test_the_checked_text_is_read_without_its_body(self, db, monkeypatch):
+    async def test_the_session_says_its_text_is_withheld_and_lists_no_variants(
+        self, db, monkeypatch
+    ):
         line, run = await self._at_changes(db, monkeypatch)
         service = SkillImprovementService(db)
         await _next_step(db, line.ctx, run)
@@ -950,13 +952,32 @@ class TestASearchsTextGoesOnlyToWhoMayRunItsSource:
         owner = await service.read(line.ctx, line.skill.id, run.id)
         hidden = await service.read(self._without_the_dataset(line), line.skill.id, run.id)
 
-        assert not owner.text_hidden and owner.check is not None
-        assert owner.check.candidate.content != ""
+        assert not owner.text_hidden and owner.iterations[0].variant_search is not None
+        assert owner.iterations[0].variant_search.top != []
         assert hidden.text_hidden and hidden.check is not None
-        assert hidden.check.candidate.content == ""
-        assert hidden.check.candidate.description == owner.check.candidate.description
         assert hidden.iterations[0].variant_search is not None
         assert hidden.iterations[0].variant_search.top == []
+
+    async def test_the_skill_checks_api_reads_the_checked_text_without_its_body(
+        self, db, monkeypatch
+    ):
+        line, run = await self._at_changes(db, monkeypatch)
+        await _next_step(db, line.ctx, run)
+        checks = SkillCheckService(db)
+        check_id = (await _attempt(db, run)).skill_check_id
+        assert check_id is not None
+        viewer = replace(line.ctx, key_scopes=frozenset({Perm.SKILLS_VIEW, Perm.RUNS_VIEW}))
+
+        owner = await checks.read(line.ctx, line.skill.id, check_id)
+        assert not owner.text_hidden and owner.candidate.content != ""
+        for reader in (viewer, self._without_the_dataset(line)):
+            read = await checks.read(reader, line.skill.id, check_id)
+            [listed] = (
+                await checks.list_checks(reader, line.skill.id, fork_id=None, skip=0, limit=10)
+            ).items
+            for seen in (read, listed):
+                assert seen.text_hidden and seen.candidate.content == ""
+                assert seen.candidate.description == owner.candidate.description
 
 
 class TestTheLinesOwnQuestions:
@@ -1222,7 +1243,9 @@ class TestASearchThatCannotGoOn:
         run = await _to_search(db, line)
         service = SkillImprovementService(db)
 
-        with patch.object(SkillSearchService, "_runs_dataset", AsyncMock(return_value=False)):
+        with patch(
+            "app.services.skill_improvement_search.runs_dataset", AsyncMock(return_value=False)
+        ):
             await service.advance(run.id, line.ctx.organization_id)
 
         run = await _row(db, run.id)
