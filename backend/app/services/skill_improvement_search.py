@@ -553,11 +553,9 @@ class SkillBodySubject(SearchSubject[SkillImprovementRun, SkillImprovementIterat
     async def spent(self, db: AsyncSession, run: SkillImprovementRun) -> Decimal:
         return await skill_improvement_repo.spent(db, run.id, organization_id=self.organization_id)
 
-    async def record_cost(
-        self, db: AsyncSession, attempt: SkillImprovementIteration, cost: Decimal
-    ) -> None:
-        await skill_improvement_repo.update_iteration(
-            db, iteration=attempt, values={"search_cost_usd": attempt.search_cost_usd + cost}
+    async def record_cost(self, db: AsyncSession, attempt_id: UUID, cost: Decimal) -> None:
+        await skill_improvement_repo.add_search_cost(
+            db, attempt_id, organization_id=self.organization_id, cost=cost
         )
 
     async def prepare(

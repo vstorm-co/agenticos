@@ -300,7 +300,6 @@ class _Propose:
     improver_agent_id: UUID | None
     helper: DatasetHelper
     session_ref: UUID | None
-    estimate: Decimal
 
 
 @dataclass
@@ -637,8 +636,9 @@ class SearchSubject[
     async def spent(self, db: AsyncSession, run: R) -> Decimal: ...
 
     @abstractmethod
-    async def record_cost(self, db: AsyncSession, attempt: A, cost: Decimal) -> None:
-        """Count what one unit cost: what its answers, gradings or proposal spent."""
+    async def record_cost(self, db: AsyncSession, attempt_id: UUID, cost: Decimal) -> None:
+        """Count what one answer and its grading, or one round of proposals, spent - as it
+        lands, so a unit that is killed or a session stopped meanwhile loses none of it."""
 
     @abstractmethod
     async def prepare(
@@ -788,9 +788,7 @@ class AgentInstructionsSubject(SearchSubject[ImprovementRun, ImprovementIteratio
     async def spent(self, db: AsyncSession, run: ImprovementRun) -> Decimal:
         return await improvement_repo.spent(db, run.id, organization_id=self.organization_id)
 
-    async def record_cost(
-        self, db: AsyncSession, attempt: ImprovementIteration, cost: Decimal
-    ) -> None:
+    async def record_cost(self, db: AsyncSession, attempt_id: UUID, cost: Decimal) -> None:
         """An agent session's runs carry the session, so its spend already counts them."""
 
     async def prepare(
@@ -1030,7 +1028,6 @@ class SearchLoop[
             improver_agent_id=run.improver_agent_id,
             helper=helper,
             session_ref=self.subject.session_ref(run),
-            estimate=estimate,
         )
 
     async def _claimed(
@@ -1094,6 +1091,14 @@ class SearchLoop[
             return await self.subject.still_searching(db)
 
     async def _answer(self, unit: _Score, question: _Question) -> _Answered:
+        """Answer one training question with the variant and grade it, and count what that
+        cost as soon as it is known, in a session of its own."""
+        answered = await self._answered(unit, question)
+        async with self.sessions() as db:
+            await self.subject.record_cost(db, unit.iteration_id, answered.cost)
+        return answered
+
+    async def _answered(self, unit: _Score, question: _Question) -> _Answered:
         """Answer one training question with the variant and grade it, in its own session."""
         async with self.sessions() as db:
             calls: list[RecordedToolCall] = []
@@ -1182,9 +1187,6 @@ class SearchLoop[
             variant = await self.subject.get_variant(db, attempt, unit.variant_id)
             if variant is None or variant.status != SearchVariantStatus.PENDING.value:
                 return
-            await self.subject.record_cost(
-                db, attempt, sum((a.cost for a in answered.values()), Decimal(0))
-            )
             shares = [a.share for a in answered.values() if a.counted]
             spent = await self.subject.spent(db, run)
             score = sum(shares) / len(shares) if shares else None
@@ -1221,11 +1223,12 @@ class SearchLoop[
             await self.subject.update_attempt(db, attempt, {"search": updated})
             await self.subject.queue(db, run)
 
-    async def _propose(self, unit: _Propose) -> tuple[InstructionVariants | None, Decimal]:
-        """The round's variants, and what writing them cost."""
+    async def _propose(self, unit: _Propose) -> InstructionVariants | None:
+        """The round's variants, its cost counted as soon as the improver answered or failed."""
         async with self.sessions() as db:
+            runner = SystemAgentRunner(db)
             try:
-                result = await SystemAgentRunner(db).run(
+                result = await runner.run(
                     unit.ctx,
                     key=IMPROVER.key,
                     agent_id=unit.improver_agent_id,
@@ -1237,20 +1240,23 @@ class SearchLoop[
                 )
             except AppException:
                 logger.exception("A search round's proposal failed for session %s", unit.run_id)
-                # What it spent is unknown, so it is counted at what it was priced.
-                return None, unit.estimate
-            return result.output, result.run.cost_usd
+                # A refusal before the improver ran recorded no run, and so cost nothing.
+                spent, _ = await agent_run_repo.cost_of_runs(
+                    db,
+                    [] if runner.failed_run_id is None else [runner.failed_run_id],
+                    organization_id=self.organization_id,
+                )
+                await self.subject.record_cost(db, unit.iteration_id, spent)
+                return None
+            await self.subject.record_cost(db, unit.iteration_id, result.run.cost_usd)
+            return result.output
 
-    async def _record_proposal(
-        self, unit: _Propose, proposed: tuple[InstructionVariants | None, Decimal]
-    ) -> None:
-        variants, cost = proposed
+    async def _record_proposal(self, unit: _Propose, variants: InstructionVariants | None) -> None:
         async with self.sessions() as db:
             found = await self.subject.searching(db)
             if found is None or found[1].id != unit.iteration_id:
                 return
             run, attempt, progress = found
-            await self.subject.record_cost(db, attempt, cost)
             spent = await self.subject.spent(db, run)
             updated = SearchProgress(
                 **{

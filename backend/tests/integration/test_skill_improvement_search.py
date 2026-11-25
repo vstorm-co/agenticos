@@ -6,13 +6,14 @@ which agent answers, which questions it is asked, what the improver is shown, wh
 each unit costs and what reaches Changes.
 """
 
+import asyncio
 import json
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy import delete, select
@@ -65,6 +66,7 @@ from app.services.skill_check import SkillCheckService
 from app.services.skill_improvement import SkillImprovementService
 from app.services.skill_improvement_search import SkillSearchService, SkillSearchWorker
 from app.services.skills import SkillService
+from app.services.system_agent_runner import SystemAgentRunner
 from tests.integration._keys import provider_key
 from tests.integration.test_authoring import _answering, _improver, _member, _owner, _sessions
 from tests.integration.test_authoring import _environment as _environment
@@ -1285,3 +1287,70 @@ class TestTheCheckOfASearchWinner:
         )
         assert quote.proposal_check is not None and quote.proposal_check.measurement is not None
         assert copies[desk.id] in quote.proposal_check.measurement.excluded_case_ids
+
+
+class TestASearchsCostIsNeverLost:
+    async def test_a_unit_killed_before_it_records_keeps_what_its_answers_spent(
+        self, db, monkeypatch
+    ):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+
+        async def killed(self, unit, answered):
+            raise asyncio.CancelledError
+
+        with (
+            _answering(Searcher(db)),
+            _priced(),
+            patch("app.services.improvement_search.CASE_PARALLELISM", 1),
+            patch.object(SkillSearchWorker, "_record_score", new=killed),
+            pytest.raises(asyncio.CancelledError),
+        ):
+            await SkillSearchWorker(run.id, run.organization_id, sessions=_sessions(db)).run()
+
+        attempt = await _attempt(db, run)
+        assert attempt.search_cost_usd == Decimal("0.12")
+        assert await skill_improvement_repo.spent(
+            db, run.id, organization_id=run.organization_id
+        ) >= Decimal("0.12")
+
+    async def test_a_session_stopped_while_its_answers_land_still_counts_them(
+        self, db, monkeypatch
+    ):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        stopped = False
+
+        async def stop_midway(self, unit, answered):
+            nonlocal stopped
+            stopped = True
+            await SkillImprovementService(db).cancel(line.ctx, line.skill.id, run.id)
+            return await original(self, unit, answered)
+
+        original = SkillSearchWorker._record_score
+        with (
+            _answering(Searcher(db)),
+            _priced(),
+            patch("app.services.improvement_search.CASE_PARALLELISM", 1),
+            patch.object(SkillSearchWorker, "_record_score", new=stop_midway),
+        ):
+            await SkillSearchWorker(run.id, run.organization_id, sessions=_sessions(db)).run()
+
+        assert stopped and (await _row(db, run.id)).status == "cancelled"
+        assert (await _attempt(db, run)).search_cost_usd == Decimal("0.12")
+
+    async def test_a_proposal_refused_before_it_ran_costs_nothing(self, db, monkeypatch):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        refused = AsyncMock(side_effect=BadRequestError(message="No model for the improver"))
+
+        with patch.object(SystemAgentRunner, "run", new=refused):
+            await _units(db, run, Searcher(db))
+
+        attempt = await _attempt(db, run)
+        assert attempt.search is not None and attempt.search["stop_reason"] == "proposal"
+        # The starting body's twelve answers at 0.01; the refused round adds nothing.
+        assert attempt.search_cost_usd == Decimal("0.12")

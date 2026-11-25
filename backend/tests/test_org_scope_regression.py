@@ -247,6 +247,7 @@ TENANT_REQUIRED = [
     (agent_run_repo, "agents_of_runs"),
     (agent_run_repo, "conversations_of_runs"),
     (authoring_repo, "create_skill_batch"),
+    (skill_improvement_repo, "add_search_cost"),
     (skill_improvement_repo, "create_run"),
     (skill_improvement_repo, "get_run"),
     (skill_improvement_repo, "list_runs"),

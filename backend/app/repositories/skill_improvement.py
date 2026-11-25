@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import JsonValue
 from sqlalchemy import UUID as SQLUUID
-from sqlalchemy import cast, column, func, or_, select, true
+from sqlalchemy import cast, column, func, or_, select, true, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -275,6 +275,22 @@ async def sessions_of_checks(
             if check_id in ids:
                 found[check_id] = row.run_id
     return found
+
+
+async def add_search_cost(
+    db: AsyncSession, iteration_id: UUID, *, organization_id: UUID, cost: Decimal
+) -> None:
+    """Add to what an attempt's search spent, in one statement, so two answers landing at once
+    both count and none is lost to a stale read."""
+    await db.execute(
+        update(SkillImprovementIteration)
+        .where(
+            SkillImprovementIteration.id == iteration_id,
+            SkillImprovementIteration.organization_id == organization_id,
+        )
+        .values(search_cost_usd=SkillImprovementIteration.search_cost_usd + cost)
+        .execution_options(synchronize_session=False)
+    )
 
 
 async def spent(db: AsyncSession, run_id: UUID, *, organization_id: UUID) -> Decimal:
