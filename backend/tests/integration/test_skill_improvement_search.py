@@ -715,6 +715,32 @@ class TestChoosingTheAgent:
         for agent in (line.clerk, line.other):
             assert str(agent.id) not in dumped and agent.name not in dumped
 
+    async def test_a_body_longer_than_a_variant_may_be_is_refused_before_anything_is_spent(
+        self, db, monkeypatch
+    ):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        monkeypatch.setattr("app.services.skill_improvement.MAX_VARIANT_CHARS", len(_BODY) - 1)
+        service = SkillImprovementService(db)
+
+        with pytest.raises(BadRequestError, match="at most") as quoted:
+            await service.estimate(
+                line.ctx, line.skill.id, SkillImprovementTarget(mode="search", search=_options())
+            )
+        with pytest.raises(BadRequestError, match="at most"):
+            await service.start(line.ctx, line.skill.id, _searching())
+
+        assert quoted.value.details is not None
+        assert quoted.value.details["fields"][0]["field"] == "mode"
+        assert (
+            await db.scalar(
+                select(SkillImprovementRun.id).where(SkillImprovementRun.skill_id == line.skill.id)
+            )
+            is None
+        )
+        quote = await service.estimate(line.ctx, line.skill.id, SkillImprovementTarget())
+        assert quote.search_usd == 0 and quote.search_agents == []
+
     async def test_a_search_budget_above_the_limit_or_a_foreign_grading_model_is_refused(
         self, db, monkeypatch
     ):

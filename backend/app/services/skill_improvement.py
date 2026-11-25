@@ -150,6 +150,7 @@ from app.services.authoring_evidence import EvidencePack
 from app.services.background_jobs import enqueue
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.improvement_search import (
+    MAX_VARIANT_CHARS,
     MIN_TRAIN_QUESTIONS,
     check_grading_model,
     search_settings,
@@ -472,6 +473,13 @@ class SkillImprovementService:
         )
         if target.search is None:
             return estimate, seed, None
+        if len(base.content) > MAX_VARIANT_CHARS:
+            raise refused_field(
+                "mode",
+                f"A search rewrites the whole body, so it takes a body of at most "
+                f"{MAX_VARIANT_CHARS:,} characters; this one has {len(base.content):,}",
+                max_chars=MAX_VARIANT_CHARS,
+            )
         options, _ = await self.search.options(
             ctx, line.skill, line.fork_id, window_days=target.window_days
         )
