@@ -301,6 +301,12 @@ class SkillImprovementRead(BaseSchema):
     fork_id: UUID | None
     purpose: SkillImprovementPurpose = SkillImprovementPurpose.IMPROVE
     mode: ImprovementMode = ImprovementMode.STEPS
+    text_hidden: bool = Field(
+        default=False,
+        description="A search wrote an attempt's text from questions of an agent and a "
+        "dataset the caller may not run: its changes are refused, the checked text comes "
+        "without its body, and the session's next steps and decisions are refused too",
+    )
     improver_agent_id: UUID | None = Field(
         default=None, description="The helper the session's steps run on; null for the default"
     )

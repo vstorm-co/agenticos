@@ -226,6 +226,39 @@ describe("SkillImprovementPage", () => {
     expect(screen.getByText("attempt changes")).toBeVisible();
   });
 
+  it("withholds a search's text from a reader who may not run its agent and dataset", async () => {
+    const session = skillSession({
+      status: "waiting",
+      stage: "filtering",
+      mode: "search",
+      text_hidden: true,
+    });
+    state.session = {
+      ...session,
+      iterations: [
+        { ...session.iterations[0]!, number: 1, variant_search: { ...SEARCH, top: [] } },
+      ],
+    };
+    mount();
+
+    expect(
+      await screen.findByText(/A search wrote this text from questions of an agent and a dataset/),
+    ).toBeVisible();
+    expect(screen.queryByText("attempt changes")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bring to Changes instead" })).toBeNull();
+  });
+
+  it("withholds a search's checked text at the result too", async () => {
+    state.step = "result";
+    state.session = skillSession({ text_hidden: true });
+    mount();
+
+    expect(
+      await screen.findByText(/A search wrote this text from questions of an agent and a dataset/),
+    ).toBeVisible();
+    expect(screen.queryByText("measured changes")).toBeNull();
+  });
+
   it("keeps a closed session's result to read, with no decision left", async () => {
     state.step = "accept";
     state.session = skillSession({ status: "published", finished_at: "2026-11-02T11:00:00Z" });

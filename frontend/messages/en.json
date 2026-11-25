@@ -18922,7 +18922,8 @@
       "agentPending": "Answered by {agent}, as published.",
       "agentHidden": "Scored with an agent you can't see."
     },
-    "searchWorking": "Searching for a better skill text. You can close this page — we'll let you know when the best variant is ready to review."
+    "searchWorking": "Searching for a better skill text. You can close this page — we'll let you know when the best variant is ready to review.",
+    "textHidden": "A search wrote this text from questions of an agent and a dataset you can't run, so it isn't shown here, and you can't check or apply it."
   },
   "resourceAppearance": {
     "title": "Icon",

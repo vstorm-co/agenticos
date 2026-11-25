@@ -18695,7 +18695,8 @@
       "agentPending": "Odpowiada agent {agent} w opublikowanej wersji.",
       "agentHidden": "Ocenione na agencie, którego nie widzisz."
     },
-    "searchWorking": "Szukamy lepszego tekstu skilla. Możesz zamknąć tę stronę — damy znać, gdy najlepszy wariant będzie gotowy do przejrzenia."
+    "searchWorking": "Szukamy lepszego tekstu skilla. Możesz zamknąć tę stronę — damy znać, gdy najlepszy wariant będzie gotowy do przejrzenia.",
+    "textHidden": "Ten tekst napisało wyszukiwanie z pytań agenta i datasetu, których nie możesz uruchamiać, więc nie jest tu pokazany i nie możesz go sprawdzić ani zastosować."
   },
   "resourceAppearance": {
     "title": "Ikona",

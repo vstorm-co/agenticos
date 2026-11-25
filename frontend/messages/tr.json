@@ -17314,6 +17314,7 @@
       "agentPending": "{agent} yayımlanmış sürümüyle yanıtlar.",
       "agentHidden": "Göremediğiniz bir agent ile puanlandı."
     },
-    "searchWorking": "Daha iyi bir skill metni aranıyor. Bu sayfayı kapatabilirsiniz — en iyi varyant incelemeye hazır olduğunda size haber vereceğiz."
+    "searchWorking": "Daha iyi bir skill metni aranıyor. Bu sayfayı kapatabilirsiniz — en iyi varyant incelemeye hazır olduğunda size haber vereceğiz.",
+    "textHidden": "Bu metni, çalıştıramadığınız bir agent ve dataset'in sorularından bir arama yazdı; bu yüzden burada gösterilmez ve onu kontrol edemez veya uygulayamazsınız."
   }
 }

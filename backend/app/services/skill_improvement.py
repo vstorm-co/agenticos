@@ -910,6 +910,7 @@ class SkillImprovementService:
         )
         if iteration is None:
             raise NotFoundError(message="Attempt not found", details={"attempt": attempt})
+        await self._require_text(ctx, skill, iteration)
         if iteration.batch_id is None:
             return []
         base = await self.base_of(run)
@@ -992,6 +993,7 @@ class SkillImprovementService:
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
         if Status(run.status).active:
             return await self._read(ctx, run, line)
+        await self._require_text(ctx, line.skill, await self._iteration(run))
         if run.purpose != Purpose.IMPROVE.value:
             await self._continue_merge(ctx, line, run, consent)
             return await self._read(ctx, run, line)
@@ -1082,6 +1084,7 @@ class SkillImprovementService:
         newest; a move to main makes it main's newest version, taken in from the fork.
         """
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
+        await self._require_text(ctx, line.skill, await self._iteration(run))
         check_id = await self._decidable(run)
         if run.purpose == Purpose.CATCH_UP.value:
             return await self._catch_up(ctx, line, run, check_id, data)
@@ -1244,6 +1247,7 @@ class SkillImprovementService:
                 message="A merge is taken in or moved back, not made a fork",
                 details={"purpose": run.purpose},
             )
+        await self._require_text(ctx, line.skill, await self._iteration(run))
         check_id = await self._decidable(run)
         forked = await self.checks.fork(
             ctx,
@@ -1294,6 +1298,7 @@ class SkillImprovementService:
             PaymentRequiredError: The spending limit does not cover the check.
         """
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
+        await self._require_text(ctx, line.skill, await self._iteration(run))
         mode = consent.mode or await self._mode_of(run)
         quote = await self._recheck_quote(ctx, line, run, mode, budget=consent.budget_usd)
         if consent.candidate_hash != quote.candidate_hash or consent.estimate_usd < quote.total_usd:
@@ -2139,6 +2144,37 @@ class SkillImprovementService:
         )
         return list(found)
 
+    async def _may_read_text(
+        self, ctx: AuthContext, skill: Skill, iteration: SkillImprovementIteration
+    ) -> bool:
+        """Whether the caller may read an attempt's text. A search's text is written from one
+        agent's dataset questions and reference answers, so it goes only to a caller who
+        passes every gate of starting that search; any other attempt's text, to anyone."""
+        if iteration.search is None or iteration.search.get("target") is None:
+            return True
+        return (
+            ctx.has(Perm.RUNS_VIEW)
+            and await resolve_access(self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL)
+            and await self.search.may_see_variants(ctx, iteration)
+        )
+
+    async def _require_text(
+        self, ctx: AuthContext, skill: Skill, iteration: SkillImprovementIteration
+    ) -> None:
+        """Refuse a caller who may not read the attempt's text: seeing, checking or applying a
+        text are one right.
+
+        Raises:
+            AuthorizationError: The attempt searched with an agent or a dataset the caller
+                may not run.
+        """
+        if not await self._may_read_text(ctx, skill, iteration):
+            raise AuthorizationError(
+                message="This attempt's text was written from questions of an agent and a "
+                "dataset you may not run, so you may not see, check or apply it",
+                details={"permissions": [Perm.AGENTS_RUN.value, Perm.DATASETS_RUN.value]},
+            )
+
     async def _learned(self, iteration: SkillImprovementIteration) -> LearnedFrom:
         conversations = await self._evidence_conversations(iteration)
         trained = await self.search.trained_on(iteration)
@@ -2686,21 +2722,10 @@ class SkillImprovementService:
             for attempt, row in zip(result.iterations, iterations, strict=True)
             if row.search is not None
         ]
-        # A variant is written from one agent's dataset questions and reference answers, so
-        # its text goes only to a caller who passes every gate of starting the search.
-        starter = bool(searched) and (
-            ctx.has(Perm.RUNS_VIEW)
-            and await resolve_access(
-                self.db, ctx, line.skill, Perm.SKILLS_EDIT, resource_type=SKILL
-            )
-        )
         for attempt, row in searched:
-            attempt.variant_search = await self.search.read(
-                ctx,
-                run,
-                row,
-                variants_text=starter and await self.search.may_see_variants(ctx, row),
-            )
+            readable = await self._may_read_text(ctx, line.skill, row)
+            result.text_hidden = result.text_hidden or not readable
+            attempt.variant_search = await self.search.read(ctx, run, row, variants_text=readable)
         result.spent_usd = await skill_improvement_repo.spent(
             self.db, run.id, organization_id=ctx.organization_id
         )
@@ -2727,6 +2752,8 @@ class SkillImprovementService:
         check = await self._check(run)
         if check is not None:
             result.check = await self.checks.read(ctx, run.skill_id, check.id)
+            if result.text_hidden:
+                result.check.candidate = result.check.candidate.model_copy(update={"content": ""})
             if run.status == Status.READY:
                 result.outcomes = [*result.check.outcomes]
         at_changes_or_result = run.status == Status.READY or (
@@ -2870,6 +2897,7 @@ class SkillImprovementService:
             )
         iteration = await self._iteration(run)
         assert iteration.batch_id is not None, "a session waits at Changes with its batch"
+        await self._require_text(ctx, line.skill, iteration)
         return line, run, iteration
 
     async def _editable_row(

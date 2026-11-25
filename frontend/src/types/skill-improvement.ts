@@ -83,6 +83,11 @@ export interface SkillImprovement extends Omit<Improvement, "iterations"> {
   outcomes: (CheckOutcome | MergeOutcome)[];
   /** The line moved past the version the result was checked on: check again before deciding. */
   stale?: boolean;
+  /**
+   * A search wrote an attempt's text from an agent and a dataset the reader may not run: its
+   * changes and the checked body are withheld, and its steps and decisions are refused.
+   */
+  text_hidden?: boolean;
   outcome:
     "applied" | "applied_pinned" | "forked" | "discarded" | "caught_up" | "returned_to_main" | null;
   /** Absent from sessions read before merging existed, which all improve. */

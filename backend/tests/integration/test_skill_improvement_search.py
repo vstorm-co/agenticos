@@ -41,11 +41,18 @@ from app.db.models.skill_improvement import SkillImprovementIteration, SkillImpr
 from app.repositories import dataset_repo, improvement_repo, skill_improvement_repo
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
 from app.schemas.eval_run import EvalRunRequest, ProposalCheckRecord
-from app.schemas.improvement import SearchChoice, SearchOptions
+from app.schemas.improvement import (
+    ChangeEdit,
+    ImprovementSelection,
+    SearchChoice,
+    SearchOptions,
+)
 from app.schemas.skill import SkillUpdate
 from app.schemas.skill_improvement import (
     SkillContinuationConsent,
     SkillContinue,
+    SkillImprovementApply,
+    SkillImprovementFork,
     SkillImprovementStart,
     SkillImprovementTarget,
 )
@@ -837,6 +844,90 @@ class TestChoosingAVariant:
         read = await service.choose_variant(operator, line.skill.id, run.id, choice)
         assert read.iterations[0].variant_search is not None
         assert read.iterations[0].variant_search.chosen_variant_id == choice.variant_id
+
+
+class TestASearchsTextGoesOnlyToWhoMayRunItsSource:
+    """A search writes its text from one agent's dataset; someone who may not run that agent
+    and that dataset may neither read the text nor check or apply it."""
+
+    async def _at_changes(self, db, monkeypatch) -> tuple[Line, SkillImprovementRun]:
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        await _units(db, run, Searcher(db))
+        return line, await _settled(db, line, run)
+
+    @staticmethod
+    def _without_the_dataset(line: Line) -> AuthContext:
+        return replace(
+            line.ctx,
+            key_scopes=frozenset(
+                {
+                    Perm.SKILLS_VIEW,
+                    Perm.SKILLS_EDIT,
+                    Perm.RUNS_VIEW,
+                    Perm.AGENTS_VIEW,
+                    Perm.AGENTS_RUN,
+                    Perm.DATASETS_VIEW,
+                }
+            ),
+        )
+
+    async def test_the_changes_and_every_step_on_them_are_refused(self, db, monkeypatch):
+        line, run = await self._at_changes(db, monkeypatch)
+        service = SkillImprovementService(db)
+        reader = self._without_the_dataset(line)
+        owned = await service.changes(line.ctx, line.skill.id, run.id)
+        assert owned and owned[0].new_text == "Refunds take 30 days."
+        consent = SkillContinuationConsent(
+            confirmed=True,
+            estimate_usd=Decimal("1"),
+            candidate_hash="a" * 64,
+            budget_usd=Decimal("10"),
+        )
+
+        refusals = [
+            service.changes(reader, line.skill.id, run.id),
+            service.changes(reader, line.skill.id, run.id, attempt=1),
+            service.edit_change(
+                reader, line.skill.id, run.id, owned[0].id, ChangeEdit(edited_text="x")
+            ),
+            service.choose_changes(
+                reader, line.skill.id, run.id, ImprovementSelection(hunk_ids=[owned[0].id])
+            ),
+            service.continue_run(reader, line.skill.id, run.id, consent),
+            service.apply(
+                reader,
+                line.skill.id,
+                run.id,
+                SkillImprovementApply(confirmed=True, acknowledge_unknown=True),
+            ),
+            service.fork(
+                reader, line.skill.id, run.id, SkillImprovementFork(confirmed=True, name="x")
+            ),
+            service.recheck(reader, line.skill.id, run.id, consent),
+        ]
+        for refusal in refusals:
+            with pytest.raises(AuthorizationError, match="may not see, check or apply") as caught:
+                await refusal
+            assert caught.value.details == {"permissions": ["agents:run", "datasets:run"]}
+        assert (await _row(db, run.id)).stage == "filtering"
+
+    async def test_the_checked_text_is_read_without_its_body(self, db, monkeypatch):
+        line, run = await self._at_changes(db, monkeypatch)
+        service = SkillImprovementService(db)
+        await _next_step(db, line.ctx, run)
+
+        owner = await service.read(line.ctx, line.skill.id, run.id)
+        hidden = await service.read(self._without_the_dataset(line), line.skill.id, run.id)
+
+        assert not owner.text_hidden and owner.check is not None
+        assert owner.check.candidate.content != ""
+        assert hidden.text_hidden and hidden.check is not None
+        assert hidden.check.candidate.content == ""
+        assert hidden.check.candidate.description == owner.check.candidate.description
+        assert hidden.iterations[0].variant_search is not None
+        assert hidden.iterations[0].variant_search.top == []
 
 
 class TestTheLinesOwnQuestions:

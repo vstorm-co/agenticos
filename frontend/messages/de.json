@@ -18608,7 +18608,8 @@
       "agentPending": "Es antwortet {agent} in der veröffentlichten Version.",
       "agentHidden": "Bewertet mit einem Agent, den du nicht siehst."
     },
-    "searchWorking": "Wir suchen nach einem besseren Skill-Text. Du kannst diese Seite schließen — wir melden uns, wenn die beste Variante zur Prüfung bereitsteht."
+    "searchWorking": "Wir suchen nach einem besseren Skill-Text. Du kannst diese Seite schließen — wir melden uns, wenn die beste Variante zur Prüfung bereitsteht.",
+    "textHidden": "Eine Suche hat diesen Text aus Fragen eines Agents und eines Datasets geschrieben, die du nicht ausführen kannst. Er wird hier nicht gezeigt, und du kannst ihn weder prüfen noch anwenden."
   },
   "resourceAppearance": {
     "title": "Symbol",

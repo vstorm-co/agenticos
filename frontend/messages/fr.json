@@ -18228,7 +18228,8 @@
       "agentPending": "Répond : {agent}, dans sa version publiée.",
       "agentHidden": "Noté avec un agent que vous ne voyez pas."
     },
-    "searchWorking": "Recherche d'un meilleur texte du skill. Vous pouvez fermer cette page — nous vous préviendrons quand la meilleure variante sera prête à être examinée."
+    "searchWorking": "Recherche d'un meilleur texte du skill. Vous pouvez fermer cette page — nous vous préviendrons quand la meilleure variante sera prête à être examinée.",
+    "textHidden": "Une recherche a écrit ce texte à partir des questions d'un agent et d'un dataset que vous ne pouvez pas exécuter : il n'est pas affiché ici, et vous ne pouvez ni le vérifier ni l'appliquer."
   },
   "resourceAppearance": {
     "title": "Icône",

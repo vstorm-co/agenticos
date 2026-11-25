@@ -169,9 +169,10 @@ function SkillSession({
     );
   const readOnly: ReadOnlyReason | null = isClosed(session)
     ? "finished"
-    : canEdit
+    : canEdit && !session.text_hidden
       ? null
       : "viewOnly";
+  const withheld = <p className="text-muted-foreground text-sm">{t("textHidden")}</p>;
   const check = session.check;
   const chosen = session.iterations.find((round) => round.id === session.best_iteration_id);
   const measured = check ? (
@@ -284,11 +285,15 @@ function SkillSession({
                     })}
                   </h2>
                   <SkillVariantSearch session={session} choosable={readOnly === null} />
-                  <AttemptChanges
-                    session={session}
-                    editable={readOnly === null}
-                    onEditing={setWordingOpen}
-                  />
+                  {session.text_hidden ? (
+                    withheld
+                  ) : (
+                    <AttemptChanges
+                      session={session}
+                      editable={readOnly === null}
+                      onEditing={setWordingOpen}
+                    />
+                  )}
                 </section>
               ) : isActive(session) && views.changes.content === "working" ? (
                 <>
@@ -302,7 +307,7 @@ function SkillSession({
               ) : (
                 <>
                   <SkillVariantSearch session={session} choosable={false} />
-                  <TriedChanges session={session} />
+                  {session.text_hidden ? withheld : <TriedChanges session={session} />}
                 </>
               ))
             )}
@@ -332,7 +337,9 @@ function SkillSession({
                   </section>
                   {(check || chosen?.batch_id) && (
                     <ListCard title={t("workspace.skillText")}>
-                      {chosen?.batch_id ? (
+                      {session.text_hidden ? (
+                        withheld
+                      ) : chosen?.batch_id ? (
                         <AcceptedChanges session={session} round={chosen} report />
                       ) : (
                         check && (

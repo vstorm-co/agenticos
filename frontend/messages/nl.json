@@ -18806,7 +18806,8 @@
       "agentPending": "{agent} antwoordt, in de gepubliceerde versie.",
       "agentHidden": "Beoordeeld met een agent die je niet ziet."
     },
-    "searchWorking": "We zoeken naar een betere skilltekst. Je kunt deze pagina sluiten — we laten het weten zodra de beste variant klaar is om te bekijken."
+    "searchWorking": "We zoeken naar een betere skilltekst. Je kunt deze pagina sluiten — we laten het weten zodra de beste variant klaar is om te bekijken.",
+    "textHidden": "Een zoekopdracht schreef deze tekst uit vragen van een agent en een dataset die je niet kunt uitvoeren. Daarom wordt hij hier niet getoond en kun je hem niet controleren of toepassen."
   },
   "resourceAppearance": {
     "title": "Pictogram",
