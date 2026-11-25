@@ -908,7 +908,8 @@ check.
 The start lists every agent you can see with its uses and training questions. One
 with fewer than ten, that you cannot run, or whose dataset you cannot run is listed
 with the reason and cannot be picked; the API answers `422` on `mode` for too few
-questions.
+questions. A body longer than 60,000 characters cannot be searched, since every
+variant rewrites all of it; the API answers `400` on `mode`.
 
 The search runs after **Understand**, so the session still needs rated-down or
 failed answers to start. Its budget, its limits, how it ends and **Bring to
@@ -921,7 +922,9 @@ limit. An answer whose cost cannot be read counts at the most it was allowed. A
 later attempt searches again with the same agent and is priced at the search budget.
 
 The search stops as stale when its agent publishes another version or leaves the
-line, or when the dataset's grading changes. Only someone who could start it -
+line, or when the dataset's grading changes. When whoever took the step can no
+longer run the agent or its dataset, it stops for lack of access, and the same step
+runs again once the access is back. Only someone who could start it -
 with edit access to the skill, `runs:view` and the right to run the agent and its
 dataset - reads the variants' text; anyone else sees the counts, and an agent they
 cannot see is not named.

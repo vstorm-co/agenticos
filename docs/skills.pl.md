@@ -1,5 +1,5 @@
 ---
-source_sha: "e7096b53b26d"
+source_sha: "0bfe21ac3081"
 ---
 
 # Skille { #skills }
@@ -939,7 +939,9 @@ do sprawdzenia.
 Start wymienia każdego agenta, którego widzisz, z liczbą użyć i pytań treningowych.
 Agent z mniej niż dziesięcioma pytaniami, którego nie możesz uruchamiać albo którego
 datasetu nie możesz uruchamiać, jest wymieniony z powodem i nie da się go wybrać;
-przy zbyt małej liczbie pytań API odpowiada `422` na `mode`.
+przy zbyt małej liczbie pytań API odpowiada `422` na `mode`. Treści dłuższej niż
+60 000 znaków nie da się przeszukać, bo każdy wariant przepisuje ją w całości; API
+odpowiada wtedy `400` na `mode`.
 
 Wyszukiwanie rusza po **Zrozumieniu**, więc sesja nadal potrzebuje ocenionych w dół
 albo nieudanych odpowiedzi, żeby wystartować. Jego budget, limity, sposób
@@ -953,7 +955,10 @@ kwocie. Kolejna próba szuka ponownie z tym samym agentem i jest wyceniana na bu
 wyszukiwania.
 
 Wyszukiwanie zatrzymuje się jako nieaktualne, gdy jego agent opublikuje inną
-wersję albo opuści linię, albo gdy zmieni się ocenianie datasetu. Tekst wariantów
+wersję albo opuści linię, albo gdy zmieni się ocenianie datasetu. Gdy osoba, która
+wykonała krok, nie może już uruchamiać agenta albo jego datasetu, wyszukiwanie
+zatrzymuje się z braku dostępu, a ten sam krok rusza ponownie, gdy dostęp wróci.
+Tekst wariantów
 czyta tylko ktoś, kto mógłby je uruchomić - z prawem edycji skilla, `runs:view`
 oraz prawem uruchamiania agenta i jego datasetu; pozostali widzą liczby, a agent,
 którego nie widzą, nie jest nazwany.

@@ -1,5 +1,5 @@
 ---
-source_sha: "e7096b53b26d"
+source_sha: "0bfe21ac3081"
 ---
 
 # Skills { #skills }
@@ -1017,7 +1017,9 @@ Testsatz des Skills bleiben bis zur Prüfung ungesehen.
 Der Start listet jeden Agent, den Sie sehen, mit seinen Nutzungen und
 Trainingsfragen auf. Einer mit weniger als zehn, den Sie nicht ausführen können oder
 dessen Dataset Sie nicht ausführen können, steht mit dem Grund in der Liste und ist
-nicht wählbar; bei zu wenigen Fragen antwortet die API mit `422` auf `mode`.
+nicht wählbar; bei zu wenigen Fragen antwortet die API mit `422` auf `mode`. Ein
+Inhalt mit mehr als 60.000 Zeichen kann nicht durchsucht werden, da jede Variante
+ihn ganz neu schreibt; die API antwortet dann mit `400` auf `mode`.
 
 Die Suche läuft nach **Verstehen**, daher braucht die Sitzung zum Start weiterhin
 schlecht bewertete oder fehlgeschlagene Antworten. Ihr Budget, ihre Grenzen, ihr
@@ -1032,7 +1034,10 @@ höchsten erlaubten Betrag. Ein späterer Versuch sucht erneut mit demselben Age
 wird mit dem Budget der Suche bepreist.
 
 Die Suche hält als veraltet an, wenn ihr Agent eine andere Version veröffentlicht
-oder die Linie verlässt oder wenn sich die Bewertung des Datasets ändert. Den Text
+oder die Linie verlässt oder wenn sich die Bewertung des Datasets ändert. Kann, wer
+den Schritt ausgelöst hat, den Agent oder sein Dataset nicht mehr ausführen, hält sie
+mangels Zugriff an, und derselbe Schritt läuft erneut, sobald der Zugriff zurück ist.
+Den Text
 der Varianten liest nur, wer sie starten könnte - mit Bearbeitungszugriff auf den
 Skill, `runs:view` und dem Recht, den Agent und sein Dataset auszuführen; alle
 anderen sehen die Zahlen, und ein Agent, den sie nicht sehen, wird nicht genannt.

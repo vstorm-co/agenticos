@@ -1,5 +1,5 @@
 ---
-source_sha: "e7096b53b26d"
+source_sha: "0bfe21ac3081"
 ---
 
 # Skills { #skills }
@@ -962,7 +962,8 @@ skill siguen sin verse hasta la comprobación.
 El inicio lista cada agente que usted ve con sus usos y sus preguntas de
 entrenamiento. Uno con menos de diez, que usted no puede ejecutar o cuyo dataset no
 puede ejecutar, aparece con el motivo y no se puede elegir; con muy pocas preguntas
-la API responde `422` en `mode`.
+la API responde `422` en `mode`. Un contenido de más de 60.000 caracteres no se puede
+buscar, porque cada variante lo reescribe entero; la API responde `400` en `mode`.
 
 La búsqueda se ejecuta después de **Understand**, así que la sesión sigue
 necesitando respuestas valoradas negativamente o fallidas para empezar. Su budget,
@@ -977,7 +978,9 @@ máximo que se le permitía. Un intento posterior vuelve a buscar con el mismo a
 y se valora al budget de la búsqueda.
 
 La búsqueda se detiene como obsoleta cuando su agente publica otra versión o deja
-la línea, o cuando cambia la calificación del dataset. Solo quien podría iniciarla
+la línea, o cuando cambia la calificación del dataset. Cuando quien dio el paso ya no
+puede ejecutar el agente o su dataset, se detiene por falta de acceso, y el mismo paso
+vuelve a ejecutarse cuando el acceso regresa. Solo quien podría iniciarla
 - con acceso de edición al skill, `runs:view` y derecho a ejecutar el agente y su
 dataset - lee el texto de las variantes; los demás ven los recuentos, y un agente
 que no ven no se nombra.
