@@ -482,16 +482,15 @@ it("renders direct video links in documents without autoplay and leaves chat lin
   );
 });
 
-it("shows an unknown site's own favicon without any MCP connection", () => {
-  const { container } = markdown("Read [the article](https://independent.example/post).");
-  const icon = container.querySelector("img");
-  expect(icon).toHaveAttribute("src", "/api/link-icon?host=independent.example");
-  expect(icon).toHaveAttribute("referrerpolicy", "no-referrer");
-  expect(icon).toHaveAttribute("alt", "");
-  expect(screen.getByRole("link", { name: "the article" })).toHaveAttribute(
-    "rel",
-    "noopener noreferrer",
-  );
+it("marks an unknown site's link without asking anyone for its icon", () => {
+  // The host is whatever the answer names, so looking its icon up would hand
+  // a label of the model's choosing to a DNS resolver outside the deployment.
+  const { container } = markdown("Read [the article](https://k5qxg2lt.independent.example/post).");
+
+  expect(container.querySelector("img")).toBeNull();
+  const link = screen.getByRole("link", { name: "the article" });
+  expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  expect(link.querySelector(".lucide-external-link")).not.toBeNull();
 });
 
 it("does not fetch unknown-site favicons in an inert shared transcript", () => {

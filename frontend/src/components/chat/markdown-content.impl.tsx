@@ -16,7 +16,6 @@ import { rehypeStreamWords } from "@/lib/stream-words";
 import { cn } from "@/lib/utils";
 
 import { CollapsibleBlock } from "./collapsible-block";
-import { LinkFavicon } from "./link-favicon";
 import { MarkdownQuote } from "./markdown-quote";
 import { MarkdownTable } from "./markdown-table";
 import { TurnFileLink } from "./turn-file-links";
@@ -311,14 +310,8 @@ export const MarkdownContent = memo(function MarkdownContent({
                   className="inline h-[0.95em] w-[0.95em] shrink-0 translate-y-[0.1em]"
                 />
               )}
-              {external && !brand && !inertImages && (
-                <LinkFavicon
-                  url={external}
-                  className="inline h-[0.95em] w-[0.95em] translate-y-[0.1em]"
-                />
-              )}
               {label}
-              {isExternal && !brand && inertImages && (
+              {isExternal && !brand && (
                 <ExternalLink className="text-foreground/60 inline h-[0.8em] w-[0.8em] shrink-0 -translate-y-[1px]" />
               )}
             </a>
