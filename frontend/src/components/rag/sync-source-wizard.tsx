@@ -22,6 +22,8 @@ import { ConnectorStep } from "@/components/rag/sync-source-connector-step";
 import { ScheduleStep } from "@/components/rag/sync-source-schedule-step";
 import type {
   ConnectorInfo,
+  SyncSourceCheck,
+  SyncSourceCheckResult,
   SyncSourceCreate,
   SyncSourceRead,
   SyncSourceUpdate,
@@ -58,6 +60,8 @@ interface SyncSourceWizardProps {
   /** The org-integrations request failed, so the "use existing" offer is missing, not absent. */
   orgIntegrationsFailed?: boolean;
   onSubmit: (data: SyncSourceCreate) => Promise<void> | void;
+  /** Tests the connection without saving; absent, the credential step offers no test. */
+  onCheck?: (data: SyncSourceCheck) => Promise<SyncSourceCheckResult>;
   /**
    * The source being edited, which turns the wizard into its edit form: filled
    * in from the row, the connector fixed, and saved through {@link onUpdate}.
@@ -107,6 +111,7 @@ export function SyncSourceWizard({
   connectorsFailed = false,
   orgIntegrationsFailed = false,
   onSubmit,
+  onCheck,
   editing = null,
   onUpdate,
   onClone,
@@ -413,6 +418,7 @@ export function SyncSourceWizard({
                     setForm(update);
                   }}
                   error={configErrors.secret_id}
+                  onCheck={onCheck}
                 />
               )}
               {step === "schedule" && (

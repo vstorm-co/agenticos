@@ -9,6 +9,8 @@ bearer token for one outbound catalog request;
 :meth:`OrganizationSecretService.transcription_key`, which returns the key a
 transcription request names; :meth:`OrganizationSecretService.voice_call_key`,
 which opens the key a voice call was held with only to hang that call up (#54);
+:meth:`OrganizationSecretService.connector_credential`, which opens a
+sync source's credential for one connection test and hands it to the connector;
 and :meth:`OrganizationSecretService.oauth_app`, which hands
 an OAuth client's secret to the provider's own token endpoint inside the connect
 flow and to nowhere else. `smtp_email_service` opens one permitted SMTP account
@@ -873,6 +875,25 @@ class OrganizationSecretService:
         carries the envelope used by this service's internal credential paths.
         """
         return await self._get(ctx, secret_id)
+
+    async def connector_credential(
+        self, ctx: AuthContext, secret_id: UUID, *, kind: SecretKind
+    ) -> StorableSecret:
+        """Open a sync source's credential for one connection test.
+
+        The caller must be able to view it and it must be `kind`; either refusal
+        reads as "not found". The value goes to the connector and nowhere else.
+
+        Raises:
+            NotFoundError: If the caller may not see it, or it is another kind.
+        """
+        row = await self.get_usable(ctx, secret_id, kind=kind)
+        return unseal_secret(
+            row.sealed_secret,
+            kind=kind,
+            scope=VaultScope.organization(ctx.organization_id),
+            key_version=row.key_version,
+        )
 
     async def _get(
         self, ctx: AuthContext, secret_id: UUID, *, perm: Perm = Perm.SECRETS_VIEW

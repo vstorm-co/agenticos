@@ -14,6 +14,8 @@ import { getErrorMessage, parseErrorMessage } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
 import type {
   ConnectorList,
+  SyncSourceCheck,
+  SyncSourceCheckResult,
   SyncSourceCreate,
   SyncSourceList,
   SyncSourceRead,
@@ -651,6 +653,13 @@ export function useKBDetail(id: string | null) {
     [id, activeOrgId, stillSameTenant, queryClient, t],
   );
 
+  /** Test a connection for this base's wizard; a refusal is the wizard's to show. */
+  const checkSyncSource = useCallback(
+    (data: SyncSourceCheck) =>
+      apiClient.post<SyncSourceCheckResult>(`/kb/${id}/sync-sources/check`, data),
+    [id],
+  );
+
   /** Save an edit to one of this base's sources; a refusal goes back to the wizard. */
   const updateSyncSource = useCallback(
     async (sourceId: string, data: SyncSourceUpdate) => {
@@ -775,6 +784,7 @@ export function useKBDetail(id: string | null) {
     retryDocument,
     deleteCollection,
     createSyncSource,
+    checkSyncSource,
     updateSyncSource,
     cloneSyncSource,
     triggerSyncSource,

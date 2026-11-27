@@ -20,6 +20,7 @@ from app.core.exceptions import BadRequestError, ExternalServiceError
 from app.core.secret_kinds import ApiKeySecret, EntraAppSecret
 from app.services.rag.connectors import (
     CONNECTOR_REGISTRY,
+    ConnectionCheck,
     RemoteFile,
     SourceCredentialRefused,
     WithdrawnFile,
@@ -627,6 +628,49 @@ class TestTheListing:
 
         with pytest.raises(ExternalServiceError, match="with a list, not an item"):
             await _connector(tenant).list_files({"site_url": SITE}, CREDENTIAL)
+
+
+class TestTheConnectionCheck:
+    async def test_a_reachable_folder_is_ok(self) -> None:
+        result = await _connector(_handbook()).check(
+            {"site_url": SITE, "folder_path": "HR"}, CREDENTIAL
+        )
+
+        assert result == ConnectionCheck(ok=True)
+
+    @pytest.mark.parametrize(
+        ("config", "says"),
+        [
+            ({"site_url": SITE, "folder_path": "Missing"}, "has no folder 'Missing'"),
+            ({"site_url": SITE, "library": "Wiki"}, "Its libraries are: Documents, Policies"),
+            ({"site_url": "https://contoso.sharepoint.com/sites/Other"}, "Sites.Selected"),
+        ],
+    )
+    async def test_each_refusal_is_a_finding(self, config: dict[str, object], says: str) -> None:
+        result = await _connector(_handbook()).check(config, CREDENTIAL)
+
+        assert result.ok is False
+        assert says in result.findings[0]
+
+    async def test_a_missing_credential_is_a_finding(self) -> None:
+        result = await _connector(_handbook()).check({"site_url": SITE}, None)
+
+        assert result.ok is False
+        assert "has no credential" in result.findings[0]
+
+    @pytest.mark.security
+    async def test_a_refused_sign_in_is_a_finding_without_the_secret(self) -> None:
+        tenant = _handbook()
+        tenant.queue(
+            "/contoso.onmicrosoft.com/oauth2/v2.0/token",
+            httpx.Response(401, json={"error": "invalid_client"}),
+        )
+
+        result = await _connector(tenant).check({"site_url": SITE}, CREDENTIAL)
+
+        assert result.ok is False
+        assert "invalid_client" in result.findings[0]
+        assert SECRET not in result.model_dump_json()
 
 
 class TestRetries:

@@ -59,6 +59,7 @@ from app.core.secret_kinds import EntraAppSecret, SecretKind, StorableSecret
 from app.services.rag.connectors import (
     BaseSyncConnector,
     ConfigRefusal,
+    ConnectionCheck,
     ConnectorConfig,
     RemoteFile,
     RemoteListing,
@@ -682,6 +683,23 @@ class SharePointConnector(BaseSyncConnector):
                 details={"size_bytes": item.size, "limit_bytes": limit},
             )
         await graph.download(item.download_url, dest_path, what=file.name, limit=limit)
+
+    async def check(
+        self, config: ConnectorConfig, credential: StorableSecret | None
+    ) -> ConnectionCheck:
+        """Sign in, then find the library and the start folder, as a sync would.
+
+        Each refusal along the way is a finding, so the person sees why before
+        saving rather than in a sync log.
+        """
+        parsed = SharePointConfig.model_validate(config)
+        try:
+            graph = self._session(credential)
+            drive_id = await self._drive_id(graph, parsed)
+            await self._start_folder(graph, drive_id, parsed)
+        except AppException as exc:
+            return ConnectionCheck(ok=False, findings=[exc.message])
+        return ConnectionCheck(ok=True)
 
     async def aclose(self) -> None:
         """End the Graph session. Safe to call twice, and before one was opened."""

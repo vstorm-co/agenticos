@@ -30,7 +30,8 @@ from app.db.models.sync_source import SyncSource
 from app.db.vector_tables import validate_collection_name
 from app.services.access import SECRET, resolve_access
 from app.services.background_jobs import enqueue
-from app.services.rag.connectors import CONNECTOR_REGISTRY
+from app.services.organization_secret import OrganizationSecretService
+from app.services.rag.connectors import CONNECTOR_REGISTRY, BaseSyncConnector, ConnectionCheck
 from app.repositories import background_job as background_job_repo
 from app.repositories import knowledge_base_repo
 from app.repositories.sync_log import SyncLogScope
@@ -41,6 +42,7 @@ from app.schemas.rag import RAGSyncLogItem, RAGSyncLogList
 from app.schemas.sync_source import (
     ConnectorInfo,
     ConnectorList,
+    SyncSourceCheck,
     SyncSourceClone,
     SyncSourceCreate,
     SyncSourceList,
@@ -57,6 +59,8 @@ logger = logging.getLogger(__name__)
 # The credential field names the two shipped connectors used to hold in `config`.
 # Kept as a list so a caller posting the old shape is told what to do instead of
 # having the value silently dropped (#937).
+_CHECK_SECONDS = 20
+
 _RETIRED_CREDENTIAL_FIELDS = frozenset(
     {"service_account_json", "access_key_id", "secret_access_key"}
 )
@@ -334,6 +338,47 @@ class SyncSourceService:
         )
         await self._record(source, "created", ctx=ctx)
         return self._to_read(source, secret_hint=hint)
+
+    async def check_connection(self, data: SyncSourceCheck, *, ctx: AuthContext) -> ConnectionCheck:
+        """Test a connection the way a sync would reach it, storing nothing.
+
+        The refusals are create's: an unknown connector, a credential in the
+        config, a config the connector would refuse, and a credential the caller
+        may not bind. What the connector then finds is the answer; it is not an
+        error, so the wizard can list it.
+
+        Raises:
+            BadRequestError: as create, or the connector cannot test its source.
+            NotFoundError: The credential is not one the caller may see.
+        """
+        connector_cls = CONNECTOR_REGISTRY.get(data.connector_type)
+        if connector_cls is None:
+            raise BadRequestError(
+                message=f"Unknown connector type: {data.connector_type}",
+                details={"connector_type": data.connector_type},
+            )
+        await _refuse_a_credential_in_the_config(data.config, data.connector_type)
+        await _refuse_an_invalid_config(data.config, data.connector_type)
+        await self._checked_secret(data.secret_id, data.connector_type, ctx)
+        credential = await OrganizationSecretService(self.db).connector_credential(
+            ctx, data.secret_id, kind=connector_cls.SECRET_KIND
+        )
+        connector = connector_cls()
+        try:
+            async with asyncio.timeout(_CHECK_SECONDS):
+                result = await connector.check(data.config, credential)
+        except TimeoutError:
+            return ConnectionCheck(
+                ok=False, findings=[f"The check did not finish within {_CHECK_SECONDS} seconds."]
+            )
+        finally:
+            await connector.aclose()
+        if result is None:
+            raise BadRequestError(
+                message=f"A {connector_cls.DISPLAY_NAME} connection cannot be tested here.",
+                details={"connector_type": data.connector_type},
+            )
+        return result
 
     async def _target(
         self, collection_name: str | None, knowledge_base: KnowledgeBase | None, ctx: AuthContext
@@ -879,6 +924,7 @@ class SyncSourceService:
                 config_schema=connector_cls.CONFIG_MODEL.model_json_schema(),
                 secret_kind=connector_cls.SECRET_KIND.value,
                 enabled=True,
+                can_check=connector_cls.check is not BaseSyncConnector.check,
             )
             for connector_cls in CONNECTOR_REGISTRY.values()
         ]

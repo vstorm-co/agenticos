@@ -214,6 +214,21 @@ export interface ConnectorInfo {
    */
   secret_kind: string;
   enabled: boolean;
+  /** Whether the connector can test its connection before a source is saved. */
+  can_check?: boolean;
+}
+
+/** What the wizard posts to test a connection; nothing is stored. */
+export interface SyncSourceCheck {
+  connector_type: string;
+  config: Record<string, unknown>;
+  secret_id: string;
+}
+
+/** What testing found: plain sentences, never the credential. */
+export interface SyncSourceCheckResult {
+  ok: boolean;
+  findings: string[];
 }
 
 export interface ConnectorList {

@@ -670,6 +670,16 @@ CALLS: tuple[Call, ...] = (
         Perm.CONNECTIONS_MANAGE,
         body={"name": "Drive", "connector_type": "gdrive", "config": {"folder_id": "abc"}},
     ),
+    Call(
+        "POST",
+        "/org/integrations/check",
+        Perm.CONNECTIONS_MANAGE,
+        body={
+            "connector_type": "sharepoint",
+            "config": {},
+            "secret_id": "00000000-0000-0000-0000-000000000001",
+        },
+    ),
     Call("DELETE", "/org/integrations/{source_id}", Perm.CONNECTIONS_MANAGE),
     Call("POST", "/org/integrations/{source_id}/trigger", Perm.CONNECTIONS_MANAGE),
     Call("GET", "/org/integrations/{source_id}/logs", Perm.CONNECTIONS_MANAGE),

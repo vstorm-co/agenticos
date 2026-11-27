@@ -42,6 +42,8 @@ class ConnectorInfo(BaseSchema):
     )
     secret_kind: str
     enabled: bool
+    # Whether the connector can test its connection before a source is saved.
+    can_check: bool = False
 
 
 class SyncSourceCreate(BaseSchema):
@@ -73,6 +75,21 @@ class SyncSourceCreate(BaseSchema):
     schedule_minutes: int | None = None
 
     _unit_blank_is_absent = field_validator("organizational_unit")(blank_is_absent)
+
+
+class SyncSourceCheck(BaseSchema):
+    """What the wizard posts to test a connection before saving: nothing is stored."""
+
+    connector_type: str
+    config: dict[str, object]
+    secret_id: UUID
+
+
+class SyncSourceCheckResult(BaseSchema):
+    """What testing a connection found; `findings` are plain sentences, never a credential."""
+
+    ok: bool
+    findings: list[str]
 
 
 class SyncSourceClone(BaseSchema):

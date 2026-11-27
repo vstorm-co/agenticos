@@ -119,6 +119,17 @@ class ConfigRefusal(BaseModel):
     field: str | None = None
 
 
+class ConnectionCheck(BaseModel):
+    """What a connector found when asked whether it can reach a source.
+
+    `findings` are sentences this repository wrote (an `AppException.message`),
+    never a vendor's text, so they can be shown to the person filling the wizard.
+    """
+
+    ok: bool
+    findings: list[str] = []
+
+
 class BaseSyncConnector(ABC):
     """Base class for all sync source connectors.
 
@@ -210,6 +221,17 @@ class BaseSyncConnector(ABC):
         source whose own change feed trails an edit - Dropbox Paper saves its
         file some time after editing stops - is caught up by the first run after
         the feed reports it.
+        """
+        return None
+
+    async def check(
+        self, config: ConnectorConfig, credential: StorableSecret | None
+    ) -> ConnectionCheck | None:
+        """Whether this connector can reach the source with this credential, if it can say.
+
+        `None`, by default, is "this connector cannot check": the wizard then
+        offers no test. An override reaches the source the way a sync would and
+        reports each refusal as a finding rather than raising, and stores nothing.
         """
         return None
 

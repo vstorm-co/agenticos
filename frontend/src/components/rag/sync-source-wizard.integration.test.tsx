@@ -10,6 +10,8 @@ import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import type {
   ConnectorInfo,
+  SyncSourceCheck,
+  SyncSourceCheckResult,
   SyncSourceCreate,
   SyncSourceRead,
   SyncSourceUpdate,
@@ -791,5 +793,92 @@ describe("editing a source that exists", () => {
     const folderId = await screen.findByLabelText(/Google Drive Folder ID/);
     expect(folderId).toHaveAttribute("aria-invalid", "true");
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("testing the connection from the credential step", () => {
+  async function openCredentialStepWith(
+    connector: ConnectorInfo,
+    onCheck: (data: SyncSourceCheck) => Promise<SyncSourceCheckResult>,
+  ) {
+    withQuery(
+      <SyncSourceWizard
+        open
+        onOpenChange={vi.fn()}
+        connectors={[connector]}
+        collections={[{ name: "handbook", scope: "org" }]}
+        defaultCollection="handbook"
+        onSubmit={vi.fn()}
+        onCheck={onCheck}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText("Source name"), "Engineering docs");
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(connector.name) }));
+    await userEvent.click(screen.getByRole("button", { name: /Continue/ }));
+    const folder = screen.queryByLabelText(/Google Drive Folder ID/);
+    if (folder) await userEvent.type(folder, "1AbC");
+    await userEvent.click(screen.getByRole("button", { name: /Continue/ }));
+  }
+
+  const CHECKABLE: ConnectorInfo = { ...GDRIVE, can_check: true };
+
+  it("is offered only once a credential is chosen", async () => {
+    await openCredentialStepWith(CHECKABLE, vi.fn());
+
+    await screen.findByLabelText(/Vault credential/);
+    expect(screen.queryByRole("button", { name: /Test connection/ })).toBeNull();
+
+    await pickTheCredential();
+
+    expect(screen.getByRole("button", { name: /Test connection/ })).toBeVisible();
+  });
+
+  it("is not offered for a connector that cannot check", async () => {
+    await openCredentialStepWith(GDRIVE, vi.fn());
+    await pickTheCredential();
+
+    expect(screen.queryByRole("button", { name: /Test connection/ })).toBeNull();
+  });
+
+  it("is not offered for a connector with no credential", async () => {
+    await openCredentialStepWith({ ...CONNECTOR, can_check: true }, vi.fn());
+
+    expect(await screen.findByText(/needs no credential/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Test connection/ })).toBeNull();
+  });
+
+  it("posts the connector, the config and the credential's id, and lists what it found", async () => {
+    const onCheck = vi
+      .fn()
+      .mockResolvedValue({ ok: false, findings: ["The library has no folder."] });
+    await openCredentialStepWith(CHECKABLE, onCheck);
+    await pickTheCredential();
+
+    await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
+
+    expect(await screen.findByText("The library has no folder.")).toBeVisible();
+    expect(onCheck).toHaveBeenCalledWith({
+      connector_type: "gdrive",
+      config: expect.objectContaining({ folder_id: "1AbC" }),
+      secret_id: "secret-1",
+    });
+  });
+
+  it("says when the connection works", async () => {
+    await openCredentialStepWith(CHECKABLE, vi.fn().mockResolvedValue({ ok: true, findings: [] }));
+    await pickTheCredential();
+
+    await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
+
+    expect(await screen.findByText("The connection works.")).toBeVisible();
+  });
+
+  it("says so when the check itself could not run", async () => {
+    await openCredentialStepWith(CHECKABLE, vi.fn().mockRejectedValue("offline"));
+    await pickTheCredential();
+
+    await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
+
+    expect(await screen.findByText(/could not be tested/)).toBeVisible();
   });
 });
