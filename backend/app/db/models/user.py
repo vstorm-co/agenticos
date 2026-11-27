@@ -44,9 +44,8 @@ class User(Base, TimestampMixin):
     # mid-change to an address, and strands the winner behind the loser's
     # abandoned staging.
     pending_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    # Names one staging of `pending_email`: both links mailed for it - the one to
-    # confirm, and the one the current address gets to cancel - carry it, so
-    # neither works for a later staging, even of the same address.
+    # Both links mailed for one staging of `pending_email` carry it, so neither
+    # works for a later staging, even of the same address.
     email_change_nonce: Mapped[str | None] = mapped_column(String(32), nullable=True)
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Bumped on every password change; a refresh token carries the version it was

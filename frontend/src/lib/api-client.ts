@@ -274,8 +274,6 @@ class ApiClient {
       }
     }
 
-    // A sensitive action refused for want of a recent sign-in: ask the person to
-    // confirm it is them, then send it once more. Declining leaves the refusal.
     const method = await stepUpMethod(response);
     if (method !== null && (await useStepUpStore.getState().ask(method))) {
       response = await doFetch();

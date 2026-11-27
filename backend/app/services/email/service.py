@@ -19,7 +19,6 @@ class EmailKey(enum.StrEnum):
     # your account away from here".
     EMAIL_CHANGE_VERIFICATION = "email_change_verification"
     EMAIL_CHANGE_NOTICE = "email_change_notice"
-    # To the address an account has just moved away from, saying it did.
     EMAIL_CHANGE_COMPLETED = "email_change_completed"
     MAGIC_LINK = "magic_link"
     PASSWORD_RESET = "password_reset"

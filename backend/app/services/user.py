@@ -385,9 +385,8 @@ class UserService:
         by_email = await user_repo.get_by_email(self.db, email)
         if by_email is not None:
             if by_email.oauth_provider == provider and by_email.oauth_id not in (None, provider_id):
-                # The address matches, the identity does not: the account is already
-                # this provider's other account's, and an address that moved does
-                # not move that link with it.
+                # A shared address does not make another identity at this provider
+                # the account's own: the link it already has stays.
                 raise AuthorizationError(
                     message=(
                         "This account is linked to a different account at this provider. "
