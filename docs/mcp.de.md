@@ -1,5 +1,5 @@
 ---
-source_sha: "a14beaed20c4"
+source_sha: "506556cca24e"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -582,6 +582,11 @@ Auf einer Organisationszeile ist das zugleich eine Grenze zwischen
 Administratoren: Wenn ein Halter von `mcp:manage` eine Connection umlenkt, die
 ein anderer autorisiert hat, darf die Plattform dieses Token nicht an den neuen
 Host ausliefern.
+
+Ein statisches Integrations-Token bleibt ebenso bei seinem Host. Eine Connection
+auf einen anderen Host zu verschieben, braucht ihr Token erneut im selben
+Speichern, oder ein leeres, um es zu löschen; ein neuer Pfad auf demselben Host
+behält es.
 
 **Eine deaktivierte Connection gibt nirgends Tokens heraus.** Der Tool-Pfad des
 Agents überspringt sie, und die Trigger-Portale tun es auch — wer die

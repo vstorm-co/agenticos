@@ -1,5 +1,5 @@
 ---
-source_sha: "a14beaed20c4"
+source_sha: "506556cca24e"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -574,6 +574,10 @@ para uno.
 En una fila de organización esto es además una frontera entre administradores: un
 poseedor de `mcp:manage` que reapunta una conexión que autorizó otro no debe hacer
 que la plataforma entregue ese token al host nuevo.
+
+Un token de integración estático también se queda con su host. Mover una conexión
+a otro host requiere volver a introducir su token en el mismo guardado, o uno
+vacío para borrarlo; una ruta nueva en el mismo host lo conserva.
 
 **Una conexión deshabilitada no reparte tokens en ninguna parte.** El camino de
 herramientas del agent la salta, y los portales de triggers también — quien

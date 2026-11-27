@@ -1,5 +1,5 @@
 ---
-source_sha: "481ac5e647a5"
+source_sha: "b4853b89074a"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1569,6 +1569,10 @@ dozwolony, bo self-hostowany Mattermost za VPN-em to właśnie ten deployment, d
 którego to istnieje. Adresy metadanych instancji są wyjątkiem i są odrzucane.
 Granicą, która faktycznie trzyma, jest uprawnienie do zarządzania botami kanałów,
 a nie to sprawdzenie.
+
+**Token zostaje przy swoim serwerze.** Przeniesienie self-hostowanego bota -
+Mattermost, Matrix albo iMessage - na inny host wymaga ponownego podania tokenu w
+tym samym zapisie; nowa ścieżka na tym samym hoście go zachowuje.
 
 Akceptacje i pytania przychodzą jako przyciski. Mattermost wywołuje każdy przycisk
 pod `https://your-api.example.com/api/v1/mattermost/BOT_ID/actions`, więc serwer

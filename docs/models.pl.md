@@ -1,5 +1,5 @@
 ---
-source_sha: "2d90501a04c2"
+source_sha: "db21fb5ac899"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -361,6 +361,10 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
     To pole na **profilu**, a nie na kluczu. Klucz mówi, co uwierzytelnia,
     endpoint mówi, dokąd idzie żądanie — więc ten sam klucz może stać przed proxy
     stagingowym i produkcyjnym jako dwa profile.
+
+    Klucz jest wysyłany tylko do endpointu, dla którego jest zapisany. Dopisz
+    endpoint do klucza w vaulcie albo dodaj klucz z tego formularza, który zapisuje
+    go dla wpisanego tu endpointu ([Gdzie wolno wysłać klucz](secrets.md#where-a-key-may-be-sent)).
 
     Ustawisz to w **Agents → add a model → Endpoint**, które pojawia się tylko dla
     providerów oznaczonych poniżej. Zapisanie endpointu dla providera, który go

@@ -531,6 +531,10 @@ On an organization row this is also a boundary between administrators: one
 `mcp:manage` holder repointing a connection another authorized must not have the
 platform deliver that token to the new host.
 
+A static integration token stays with its host as well. Moving a connection to
+another host needs its token again in the same save, or an empty one to clear it;
+a new path on the same host keeps it.
+
 **A disabled connection hands out no tokens anywhere.** The agent tool path skips
 it, and the trigger portals do too — a caller who kept a trigger's `connection_id`
 cannot keep enumerating repositories or registering hooks with a credential an

@@ -1,5 +1,5 @@
 ---
-source_sha: "481ac5e647a5"
+source_sha: "b4853b89074a"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1601,6 +1601,10 @@ permite deliberadamente, porque un Mattermost autoalojado detrás de una VPN es
 justo el despliegue para el que existe esto. Las direcciones de metadatos de
 instancia son la excepción y se rechazan. La frontera que realmente sostiene esto
 es el permiso para gestionar bots de canal, no esta comprobación.
+
+**Un token se queda con su servidor.** Mover un bot autoalojado - Mattermost,
+Matrix o iMessage - a otro host requiere volver a introducir su token en el mismo
+guardado; una ruta nueva en el mismo host lo conserva.
 
 Las aprobaciones y las preguntas llegan como botones. Mattermost llama a cada botón
 en `https://your-api.example.com/api/v1/mattermost/BOT_ID/actions`, así que el

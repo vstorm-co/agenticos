@@ -1,5 +1,5 @@
 ---
-source_sha: "2d90501a04c2"
+source_sha: "db21fb5ac899"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -390,6 +390,11 @@ Standard-Provider verwenden die Modell- und Provider-Ableitung von Pydantic AI. 
     Es ist ein Feld am **Profile**, nicht am Key. Ein Key sagt, was authentifiziert,
     ein Endpunkt sagt, wohin die Anfrage geht — derselbe Key kann also als zwei
     Profiles einen Staging-Proxy und einen Produktions-Proxy bedienen.
+
+    Ein Key wird nur an einen Endpunkt gesendet, für den er gespeichert ist. Fügen
+    Sie den Endpunkt dem Key im Vault hinzu, oder legen Sie den Key aus diesem
+    Formular an, das ihn für den hier eingegebenen Endpunkt speichert
+    ([Wohin ein Key gesendet werden darf](secrets.md#where-a-key-may-be-sent)).
 
     Setzen Sie es unter **Agents → add a model → Endpoint**, was nur für die unten
     markierten Provider erscheint. Eines für einen Provider zu speichern, der keinen

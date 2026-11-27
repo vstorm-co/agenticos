@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c31419d2f8"
+source_sha: "5701557743aa"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -197,13 +197,32 @@ cuatro caracteres de una credencial como pista, así que un valor más corto
 quedaría publicado entero por su propia pista; el mínimo también atrapa un pegado
 truncado mientras el formulario sigue abierto.
 
+## Adónde se puede enviar una clave { #where-a-key-may-be-sent }
+
+La API propia de un provider es una dirección fija, y una clave guardada para ese
+provider puede ir allí. Varios formularios toman en cambio una dirección junto a
+una clave, escrita por quien los edita: el endpoint de un perfil de modelo, el
+endpoint de embeddings de una colección, un servicio de sandbox, un agente remoto,
+el gateway del agente de código y el servicio alojado o el proxy de un navegador.
+Ver una clave no es leerla, así que una dirección escrita junto a una clave debe
+ser una guardada con el valor de la clave.
+
+Esas direcciones son los **endpoints** de la clave: URL base introducidas con el
+valor, al añadir la clave o al reemplazar su valor, y listadas en el vault. Una
+petición sale con la clave solo bajo una de ellas, comparada por esquema, host,
+puerto y segmentos de ruta completos, así que `https://gateway.example.com/v1/acct-1`
+no cubre `.../acct-2`. Cambiarlas sin el valor se rechaza para cualquier rol, y la
+entrada de auditoría nombra sus hosts. Una clave añadida desde un formulario junto a
+una dirección queda guardada para esa dirección.
+
 ## Dónde se usan { #where-they-are-used }
 
 **Providers de modelos.** Los nombra un [perfil de modelo](models.md). El gasto se
 atribuye al secreto al que resolvió el run, y así «qué clave está costando más»
 tiene respuesta. Asignar una clave a un perfil se la presta a todos los que se
 ejecutan sobre él, así que crear o editar un perfil - su clave o su endpoint -
-requiere `secrets:view` sobre esa clave. Una clave borrada deja sus perfiles
+requiere `secrets:view` sobre esa clave, y un endpoint propio debe ser
+[uno para el que la clave esté guardada](#where-a-key-may-be-sent). Una clave borrada deja sus perfiles
 marcados con `missing_key` hasta que reciban otra, también uno delante de un
 gateway. Solo un perfil guardado sin clave a propósito sigue ejecutándose sin
 ella ([Un perfil sin clave](models.md#a-profile-without-a-key)).

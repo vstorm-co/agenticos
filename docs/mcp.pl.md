@@ -1,5 +1,5 @@
 ---
-source_sha: "a14beaed20c4"
+source_sha: "506556cca24e"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -556,6 +556,10 @@ innego.
 W wierszu organizacji jest to zarazem granica między administratorami: posiadacz
 `mcp:manage`, który przestawia połączenie autoryzowane przez innego, nie może
 sprawić, żeby platforma dostarczyła ten token na nowy host.
+
+Statyczny token integracji też zostaje przy swoim hoście. Przeniesienie
+połączenia na inny host wymaga ponownego podania tokenu w tym samym zapisie albo
+pustego, żeby go wyczyścić; nowa ścieżka na tym samym hoście go zachowuje.
 
 **Wyłączone połączenie nie wydaje tokenów nigdzie.** Ścieżka narzędzi agenta je
 pomija i portale triggerów też — wywołujący, który zachował `connection_id`
