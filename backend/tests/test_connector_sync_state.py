@@ -37,6 +37,7 @@ from app.services.rag.connectors import (
     ConnectorConfig,
     RemoteFile,
     RemoteListing,
+    SourceCredentialRefused,
 )
 from app.services.rag.models import DocumentInfo, IngestionStatus
 from app.services.sync_source import SyncState, sync_fingerprint
@@ -62,16 +63,20 @@ class _Connector(BaseSyncConnector):
         files: list[str],
         version: str | None = "sha-2",
         listing_error: Exception | None = None,
+        version_error: Exception | None = None,
         fetch_error: Exception | None = None,
+        fetch_errors: dict[str, Exception] | None = None,
         complete: bool = True,
         revisions: dict[str, str] | None = None,
     ) -> None:
         self.files = files
         self.revisions = revisions or {}
         self.downloaded: list[str] = []
-        self.fetch_error = fetch_error
+        self.fetch_errors = fetch_errors or {}
         self.complete = complete
         self.version = version
+        self.version_error = version_error
+        self.fetch_error = fetch_error
         self.listing_error = listing_error
         self.listed = 0
         self.closed = 0
@@ -81,6 +86,8 @@ class _Connector(BaseSyncConnector):
         self, config: ConnectorConfig, credential: StorableSecret | None, previous: str | None
     ) -> str | None:
         self.previous.append(previous)
+        if self.version_error is not None:
+            raise self.version_error
         return self.version
 
     async def list_files(
@@ -113,8 +120,9 @@ class _Connector(BaseSyncConnector):
         credential: StorableSecret | None,
     ) -> None:
         self.downloaded.append(file.id)
-        if self.fetch_error is not None:
-            raise self.fetch_error
+        error = self.fetch_errors.get(file.id, self.fetch_error)
+        if error is not None:
+            raise error
         dest_path.write_text(f"contents of {file.id}")
 
 
@@ -189,17 +197,21 @@ async def _sync(
     queued_target: uuid.UUID | None = KB_ID,
     refreshed_target: uuid.UUID | None = None,
     stored: DocumentInfo | None = None,
+    secret_id: uuid.UUID | None = None,
+    generations: tuple[uuid.UUID | None, ...] = (),
+    rebound_to: uuid.UUID | None = None,
+    active: bool = True,
 ) -> _Run:
     source = MagicMock(
         id=SOURCE_ID,
         knowledge_base_id=KB_ID,
-        is_active=True,
+        is_active=active,
         connector_type="fake",
         config=dict(CONFIG),
         collection_name="docs",
         sync_mode=mode,
         organization_id=ORG_ID,
-        secret_id=None,
+        secret_id=secret_id,
         organizational_unit=None,
         sync_state=stored_state,
     )
@@ -285,7 +297,18 @@ async def _sync(
             rag_tasks, "NotificationService", return_value=MagicMock(sync_failed=AsyncMock())
         ),
         patch.object(rag_tasks, "assert_organization_within_budget", new=AsyncMock()),
+        patch.object(rag_tasks, "_connector_credential", new=AsyncMock(return_value=None)),
+        patch.object(
+            rag_tasks.organization_secret_repo,
+            "authorization_generation",
+            new=AsyncMock(side_effect=list(generations)),
+        ),
         patch.object(rag_tasks, "SyncSourceService", return_value=sources),
+        patch.object(
+            rag_tasks.sync_source_repo,
+            "get_by_id",
+            AsyncMock(return_value=MagicMock(secret_id=rebound_to or secret_id)),
+        ),
         patch.object(
             rag_tasks.sync_log_repo,
             "get_by_id",
@@ -681,3 +704,103 @@ async def test_a_deleted_queued_target_cannot_restore_detached_source_status() -
     run.ingest.assert_not_awaited()
     run.after.assert_not_awaited()
     run.complete.assert_awaited_once()
+
+
+class TestARefusedCredentialIsRecordedOnTheSource:
+    REFUSED = SourceCredentialRefused("The service refused the credential.")
+    SECRET = uuid.uuid4()
+    GENERATION = uuid.uuid4()
+
+    async def _refused(self, connector: _Connector, **kwargs: Any) -> _Run:
+        return await _sync(
+            connector,
+            secret_id=self.SECRET,
+            generations=(self.GENERATION, self.GENERATION),
+            **kwargs,
+        )
+
+    @pytest.mark.parametrize("where", ["version", "listing", "fetch"])
+    async def test_a_refusal_anywhere_in_the_run_sets_the_flag_and_removes_nothing(
+        self, where: str
+    ) -> None:
+        connector = _Connector(
+            files=["a.md"],
+            version_error=self.REFUSED if where == "version" else None,
+            listing_error=self.REFUSED if where == "listing" else None,
+            fetch_error=self.REFUSED if where == "fetch" else None,
+        )
+
+        run = await self._refused(connector)
+
+        assert run.after.await_args.kwargs["credential_refused"] is True
+        assert run.after.await_args.kwargs["status"] == "error"
+        assert run.store.removed == []
+        run.documents.unlisted_by_source.assert_not_called()
+
+    async def test_a_run_that_authenticated_clears_it(self) -> None:
+        run = await self._refused(_Connector(files=["a.md"]))
+
+        assert run.after.await_args.kwargs["credential_refused"] is False
+
+    async def test_a_connector_that_never_authenticates_leaves_it_alone(self) -> None:
+        run = await _sync(_Connector(files=["a.md"], version_error=RuntimeError("down")))
+
+        assert run.after.await_args.kwargs["credential_refused"] is None
+
+    async def test_a_paused_source_leaves_it_alone(self) -> None:
+        run = await _sync(_Connector(files=["a.md"]), active=False)
+
+        assert "credential_refused" not in run.after.await_args.kwargs
+
+    async def test_a_credential_replaced_during_the_run_is_not_flagged_and_says_so(self) -> None:
+        run = await _sync(
+            _Connector(files=["a.md"], version_error=self.REFUSED),
+            secret_id=self.SECRET,
+            generations=(self.GENERATION, uuid.uuid4()),
+        )
+
+        assert run.after.await_args.kwargs["credential_refused"] is None
+        assert "replaced while this sync ran" in run.complete.await_args.kwargs["error_message"]
+
+    async def test_a_source_pointed_at_another_credential_during_the_run_is_not_flagged(
+        self,
+    ) -> None:
+        run = await _sync(
+            _Connector(files=["a.md"], version_error=self.REFUSED),
+            secret_id=self.SECRET,
+            generations=(self.GENERATION, self.GENERATION),
+            rebound_to=uuid.uuid4(),
+        )
+
+        assert run.after.await_args.kwargs["credential_refused"] is None
+        assert "replaced while this sync ran" in run.complete.await_args.kwargs["error_message"]
+
+    async def test_a_failed_listing_does_not_clear_an_earlier_refusal(self) -> None:
+        run = await self._refused(_Connector(files=["a.md"], listing_error=RuntimeError("down")))
+
+        assert run.after.await_args.kwargs["credential_refused"] is None
+
+    async def test_an_unchanged_run_still_counts_as_authenticated(self) -> None:
+        state = SyncState(
+            version="sha-2",
+            fingerprint=sync_fingerprint(CONFIG, collection_name="docs", sync_mode="new_only"),
+        ).model_dump()
+
+        run = await self._refused(_Connector(files=["a.md"]), stored_state=state)
+
+        assert run.after.await_args.kwargs["credential_refused"] is False
+
+    async def test_the_reason_the_run_stopped_is_not_hidden_behind_file_failures(self) -> None:
+        connector = _Connector(
+            files=["a.md", "b.md", "c.md", "d.md"],
+            fetch_errors={
+                "a.md": RuntimeError("one"),
+                "b.md": RuntimeError("two"),
+                "c.md": RuntimeError("three"),
+                "d.md": self.REFUSED,
+            },
+        )
+
+        run = await self._refused(connector)
+
+        assert self.REFUSED.message in run.complete.await_args.kwargs["error_message"]

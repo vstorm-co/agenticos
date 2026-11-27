@@ -18,7 +18,12 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, ExternalServiceError
 from app.core.secret_kinds import ApiKeySecret, EntraAppSecret
-from app.services.rag.connectors import CONNECTOR_REGISTRY, RemoteFile, WithdrawnFile
+from app.services.rag.connectors import (
+    CONNECTOR_REGISTRY,
+    RemoteFile,
+    SourceCredentialRefused,
+    WithdrawnFile,
+)
 from app.services.rag.connectors.sharepoint import GRAPH, SharePointConfig, SharePointConnector
 
 pytestmark = pytest.mark.anyio
@@ -428,9 +433,10 @@ class TestTheCredential:
             ),
         )
 
-        with pytest.raises(BadRequestError) as refused:
+        with pytest.raises(SourceCredentialRefused) as refused:
             await _connector(tenant).list_files({"site_url": SITE}, CREDENTIAL)
 
+        assert refused.value.details == {"code": "credential_refused"}
         assert code in refused.value.message
         assert "expired" in refused.value.message
         assert SECRET not in refused.value.message

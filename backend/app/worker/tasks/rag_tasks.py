@@ -48,7 +48,12 @@ from app.services.ingestion_config import (
 )
 from app.services.notifications import NotificationService
 from app.services.rag.config import DocumentExtensions
-from app.services.rag.connectors import CONNECTOR_REGISTRY, RemoteListing, WithdrawnFile
+from app.services.rag.connectors import (
+    CONNECTOR_REGISTRY,
+    RemoteListing,
+    SourceCredentialRefused,
+    WithdrawnFile,
+)
 from app.services.rag.docling import ParserTask
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.embeddings import EmbeddingService
@@ -1566,6 +1571,16 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         # be kept (#937). `None` here is a source with no credential, or one
         # whose secret was deleted - the connector refuses rather than reaching
         # for a deployment-wide fallback, because there is not one.
+        secret_id = source.secret_id
+        # Read before the credential is unsealed: a rotation between the two
+        # reads must make this run's refusal look old, not current.
+        generation = (
+            await organization_secret_repo.authorization_generation(
+                db, secret_id, organization_id=organization_id
+            )
+            if secret_id is not None
+            else None
+        )
         credential = await _connector_credential(db, source.secret_id, organization_id)
 
         # The log the job was queued with - a manual trigger and the schedule both
@@ -1676,6 +1691,9 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
     skipped_names: dict[str, str] = {}
     ledger = SpendLedger(organization_id=organization_id)
     version: str | None = None
+    # True once a connector reported the credential refused, False once one
+    # authenticated, None while the run learned nothing about it.
+    credential_refused: bool | None = None
 
     async with _ingestion_service(
         processor=processor, organization_id=organization_id, scope=scope
@@ -1707,6 +1725,10 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                 if unchanged
                 else await connector.list_files(config, credential)
             )
+            # The source answered, so the credential was accepted: a connector
+            # whose `remote_version` makes no request has learned nothing until
+            # here, and a failed listing must not clear an earlier refusal.
+            credential_refused = False
             # After the listing and before the files, so what it clears is
             # ingested again by this same run rather than missing until the next.
             unsettled, inherited = await _reconcile_stale_rows(
@@ -1875,6 +1897,9 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 ingested += 1
                         else:
                             failed += 1
+                    except SourceCredentialRefused:
+                        # Not a per-file problem: the outer handler records it.
+                        raise
                     except WithdrawnFile as e:
                         logger.info("Not syncing %s: %s", remote_file.name, e.message)
                         withdrawn.add(remote_file.source_path)
@@ -1944,10 +1969,14 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         except Exception as e:
             logger.exception("Source sync failed for %s", source_id)
             failed = max(failed, 1)
+            if isinstance(e, SourceCredentialRefused):
+                credential_refused = True
             # Through `failure_summary`: a connector's own refusal - robots.txt
             # unreachable, a credential of the wrong kind - is ours and kept
             # whole, and anything else is reduced to its type (#423).
-            notes.append(failure_summary(e, stage=IngestionStage.SYNC))
+            # First: per-file notes already fill the summary's named lines, and
+            # the reason the whole run stopped must not be the "And N more".
+            notes.insert(0, failure_summary(e, stage=IngestionStage.SYNC))
         finally:
             await connector.aclose()
 
@@ -1958,6 +1987,20 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         source_svc = SyncSourceService(db)
         try:
             status = "done" if not failed else "error"
+            if credential_refused and secret_id is not None:
+                live = await sync_source_repo.get_by_id(db, UUID(source_id))
+                current = await organization_secret_repo.authorization_generation(
+                    db, secret_id, organization_id=organization_id
+                )
+                if (live is not None and live.secret_id != secret_id) or current != generation:
+                    # The vault rotated the credential, or the source was pointed
+                    # at another one, under this run: the refusal belongs to the
+                    # old one.
+                    credential_refused = None
+                    notes.append(
+                        "The source's credential was replaced while this sync ran, "
+                        "so the next sync uses the new one."
+                    )
             summary = _sync_summary(failed, notes)
             # The source before its log: deleting a source holds it and then
             # reaches its logs through their foreign key, and the other order
@@ -1987,6 +2030,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                     else None
                 ),
                 expected_knowledge_base_id=knowledge_base_id,
+                credential_refused=credential_refused,
             )
             if log is not None:
                 # Attached to `complete_sync` above, not to `update_after_sync`:

@@ -194,6 +194,9 @@ class SyncSourceService:
             last_sync_at=s.last_sync_at.isoformat() if s.last_sync_at else None,
             last_sync_status=s.last_sync_status,
             last_error=s.last_error,
+            credential_refused_at=(
+                s.credential_refused_at.isoformat() if s.credential_refused_at else None
+            ),
             created_at=s.created_at.isoformat() if s.created_at else None,
         )
 
@@ -640,6 +643,10 @@ class SyncSourceService:
                 )
             checked, hint = prepared.data, prepared.secret_hint
         updates = writable(checked, over=SyncSource)
+        if "secret_id" in updates and updates["secret_id"] != existing.secret_id:
+            # A refusal belongs to the credential it came from; the next sync
+            # decides whether the new one is accepted.
+            updates["credential_refused_at"] = None
         if "collection_name" in updates:
             await self._repoint(existing, updates, knowledge_base, ctx)
 
@@ -827,11 +834,14 @@ class SyncSourceService:
         *,
         expected_knowledge_base_id: UUID | None,
         sync_state: SyncState | None = None,
+        credential_refused: bool | None = None,
     ) -> bool:
         """Settle only the target this run admitted; False means deleted or retargeted.
 
         `sync_state` is what a clean run read; omitted, the source keeps the one
         it had, so a failed run is retried in full rather than skipped as current.
+        `credential_refused` records that the credential was refused (True) or
+        accepted (False); omitted, the source keeps what it had.
         """
         updated = await sync_source_repo.update_sync_status(
             self.db,
@@ -841,6 +851,7 @@ class SyncSourceService:
             last_sync_status=status,
             last_error=error,
             sync_state=None if sync_state is None else sync_state.model_dump(),
+            credential_refused=credential_refused,
         )
 
         if updated is None:

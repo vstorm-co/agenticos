@@ -8,6 +8,7 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel
 
+from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import SecretKind, StorableSecret
 from app.services.rag.remote_names import destination_within
 
@@ -79,6 +80,17 @@ class WithdrawnFile(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
+
+
+class SourceCredentialRefused(BadRequestError):
+    """The service refused the source's credential: it was revoked, expired or is wrong.
+
+    Not a per-file or transient failure. The sync records it on the source so the
+    console can ask for the credential to be fixed.
+    """
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message=message, details={"code": "credential_refused"})
 
 
 class ConfigRefusal(BaseModel):

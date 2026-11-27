@@ -26,6 +26,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Call available workflow actions and MCP tools directly by namespace in Python with actions. Publishing freezes the callable toolset. Calls retain the workflow's permission, approval, budget, and retry checks.
 - Pass resource references and other action settings as keyword arguments to direct Python calls, including tables and published agents. The code editor offers these calls with their argument names.
 - Make workflow tools available automatically in Python with actions. Insert calls at the cursor and manage existing function bindings without an extra setup form.
+- A sync source whose credential the service refused now says so: its row in the knowledge base shows "The credential was refused on <date>. Fix it in the Vault." until a sync authenticates again (SharePoint today).
 
 ### Changed
 
@@ -425,6 +426,7 @@ Two things are versioned separately from this file and worth knowing about:
 - A LlamaParse collection now uploads new `.docx` files to LlamaParse.
 
 - A LiteParse collection now needs LibreOffice to read `.docx`. The backend image ships it; a host that runs the backend outside the image must install it.
+- Migration `0393_sync_source_cred_refused` adds `sync_sources.credential_refused_at`.
 
 ## [1.96.0] - 2026-11-28
 

@@ -176,6 +176,8 @@ export interface SyncSourceRead {
   last_sync_at: string | null;
   last_sync_status: string | null;
   last_error: string | null;
+  /** Since when the connector has reported the credential refused; null while it works. */
+  credential_refused_at?: string | null;
   created_at: string | null;
 }
 

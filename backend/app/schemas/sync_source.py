@@ -124,6 +124,8 @@ class SyncSourceRead(BaseSchema):
     last_sync_at: str | None
     last_sync_status: str | None
     last_error: str | None
+    # Since when the vault credential has been refused; `None` when it works.
+    credential_refused_at: str | None = None
     created_at: str | None
 
 

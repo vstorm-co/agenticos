@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, RotateCw, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -8,6 +8,7 @@ import { ConnectorIcon } from "@/components/rag/connector-icon";
 import { SyncSourceLogs } from "@/components/rag/sync-source-logs";
 import { RagStatusBadge } from "@/components/rag/rag-status-badge";
 import type { SyncSourceRead } from "@/lib/rag-api";
+import { ROUTES } from "@/lib/constants";
 import { formatDateTime } from "@/lib/utils";
 
 export function SyncSourceRow({
@@ -45,6 +46,27 @@ export function SyncSourceRow({
               </>
             )}
           </div>
+          {source.credential_refused_at && (
+            <p className="text-destructive mt-1 text-xs">
+              {source.secret_hint
+                ? t("credentialRefused", {
+                    hint: source.secret_hint,
+                    date: formatDateTime(source.credential_refused_at, locale),
+                  })
+                : t("credentialRefusedNoHint", {
+                    date: formatDateTime(source.credential_refused_at, locale),
+                  })}{" "}
+              <a
+                href={ROUTES.VAULT}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 underline underline-offset-2"
+              >
+                {t("credentialRefusedVault")}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </p>
+          )}
         </div>
         {source.last_sync_status && (
           <RagStatusBadge

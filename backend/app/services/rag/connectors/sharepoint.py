@@ -62,6 +62,7 @@ from app.services.rag.connectors import (
     ConnectorConfig,
     RemoteFile,
     RemoteListing,
+    SourceCredentialRefused,
     WithdrawnFile,
 )
 from app.services.rag.connectors._http import (
@@ -495,13 +496,10 @@ class _Graph:
         response = await self._with_retries(attempt, what="signing in to Microsoft Entra")
         if response.status_code in (400, 401):
             code = _error_code(response) or f"HTTP {response.status_code}"
-            raise BadRequestError(
-                message=(
-                    f"Microsoft Entra refused the app registration's credentials ({code}). Check the "
-                    "tenant id, the client id and the client secret in the Vault, and whether the "
-                    "secret has expired."
-                ),
-                details={"code": _error_code(response)},
+            raise SourceCredentialRefused(
+                f"Microsoft Entra refused the app registration's credentials ({code}). Check the "
+                "tenant id, the client id and the client secret in the Vault, and whether the "
+                "secret has expired."
             )
         if response.status_code != 200:
             raise ExternalServiceError(
