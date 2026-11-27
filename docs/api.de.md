@@ -1,5 +1,5 @@
 ---
-source_sha: "ce4c6fc377c9"
+source_sha: "651789b9c93a"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -33,7 +33,8 @@ benötigen eine angemeldete Sitzung. API-Clients lesen Unterhaltungen über `GET
 
 Ein Schlüssel wird von einem Mitglied in einer Organisation ausgestellt, unter
 **Einstellungen → API** (oder mit `POST /api/v1/api-keys` aus einer
-angemeldeten Sitzung). Er trägt die Befugnisse dieses Mitglieds, zweifach
+angemeldeten Sitzung, die zuerst [bestätigt, dass es die Person ist](#confirming-its-you)).
+Er trägt die Befugnisse dieses Mitglieds, zweifach
 eingeschränkt:
 
 - **Auf die Berechtigungen, mit denen er ausgestellt wurde.** Wählen Sie eine
@@ -183,6 +184,42 @@ HTTP-Anfrage.
 Ein Refresh startet keine neue Session — das Refresh-Token rotiert an Ort und
 Stelle und das Access-Token nennt weiterhin dieselbe —, sodass eine langlebige
 Verbindung von einem routinemäßigen Refresh nicht gekappt wird.
+
+Eine Abmeldung überall beendet Sessions und sonst nichts. API-Schlüssel, die eine
+Person ausgestellt hat, Anwendungen, die sie verbunden hat, mit ihr verknüpfte
+Chat-Konten und die Signaturgeheimnisse von Ereignis-Routinen, die als sie laufen,
+funktionieren weiter. `GET /api/v1/users/me/credentials` listet sie über alle
+Organisationen auf, und `POST /api/v1/users/me/credentials/revoke` beendet sie
+zusammen. Eine Passwortänderung (`POST /auth/password/change`) oder ein
+Zurücksetzen (`POST /auth/password-reset/confirm`) beendet sie ebenfalls, es sei
+denn, die Anfrage sendet `"revoke_credentials": false`. Das ersetzte Geheimnis
+einer Routine wird niemandem gezeigt: Rotieren Sie es erneut, um eines zum
+Einfügen beim Absender zu lesen.
+
+### Bestätigen, dass Sie es sind { #confirming-its-you }
+
+Die E-Mail-Adresse des Kontos ändern, die Eigentümerschaft einer Organisation
+übertragen, eine Organisation löschen, Personen einladen, einen API-Schlüssel
+ausstellen und eine Anwendung freigeben erfordern eine Session, die sich in den
+letzten zehn Minuten angemeldet hat. Ältere Sessions werden mit `403` und
+`STEP_UP_REQUIRED` abgelehnt:
+
+```json
+{
+  "error": {
+    "code": "STEP_UP_REQUIRED",
+    "message": "Confirm it's you to continue",
+    "details": { "method": "password", "within_minutes": 10 }
+  }
+}
+```
+
+Bei `method` `password` senden Sie das Passwort an `POST /api/v1/auth/step-up`
+(`{"password": "..."}`) und wiederholen die Anfrage. Bei `sign_in` hat das Konto
+hier kein Passwort, also melden Sie sich erneut an. Ein Refresh zählt nicht als
+Anmeldung. Ein von einer anderen Session gekoppeltes Gerät und eine
+Impersonation werden abgelehnt, bis sie bestätigen. Ein API-Schlüssel kann nicht
+bestätigen und wird daher ebenfalls abgelehnt, außer beim Einladen von Personen.
 
 ### Arbeit, die nach der Anfrage läuft { #work-that-runs-after-the-request }
 
@@ -966,7 +1003,9 @@ Aufrufer eingereicht hat, ist `details.fields` eine Liste aus
 statt einen Satz zu zeigen, für den jemand die Seite erneut absuchen muss.
 
 Ein `401` trägt `WWW-Authenticate: Bearer`. Ein Lesezugriff über Tenant-Grenzen
-hinweg antwortet mit `404`, nicht mit `403`, aus dem oben genannten Grund.
+hinweg antwortet mit `404`, nicht mit `403`, aus dem oben genannten Grund. Ein
+`403` mit `STEP_UP_REQUIRED` bittet die Person, [zu bestätigen, dass sie es
+ist](#confirming-its-you), und es erneut zu versuchen.
 
 **Ein Run, der begann und dann scheiterte, nennt sich selbst.**
 `POST /agents/{id}/run` antwortet `502` mit `MODEL_CALL_FAILED`, wenn der

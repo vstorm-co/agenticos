@@ -1,5 +1,5 @@
 ---
-source_sha: "ce4c6fc377c9"
+source_sha: "651789b9c93a"
 ---
 
 # API HTTP { #the-http-api }
@@ -30,7 +30,8 @@ Klient API czyta rozmowę przez `GET /api/v1/conversations/{id}/transcript`.
 ### Klucze API organizacji { #organization-api-keys }
 
 Klucz wydaje członek, w jednej organizacji, w **Ustawienia → API** (albo
-przez `POST /api/v1/api-keys` z zalogowanej sesji). Niesie uprawnienia tego
+przez `POST /api/v1/api-keys` z zalogowanej sesji, która najpierw
+[potwierdza, że to ta osoba](#confirming-its-you)). Niesie uprawnienia tego
 członka, zawężone dwukrotnie:
 
 - **Do uprawnień, z którymi został wydany.** Wybierz preset — _Tylko odczyt_,
@@ -170,6 +171,40 @@ tylko następne żądanie HTTP.
 Odświeżenie nie zaczyna nowej sesji — refresh token rotuje w miejscu, a access
 token dalej nazywa tę samą sesję — więc długo żyjące połączenie nie zostaje
 przerwane przez rutynowe odświeżenie.
+
+Wylogowanie się wszędzie kończy sesje i nic więcej. Klucze API wydane przez
+osobę, połączone przez nią aplikacje, powiązane z nią konta czatu i sekrety
+podpisu rutyn zdarzeniowych działających jako ona dalej działają.
+`GET /api/v1/users/me/credentials` wypisuje je ze wszystkich organizacji, a
+`POST /api/v1/users/me/credentials/revoke` kończy je razem. Zmiana hasła
+(`POST /auth/password/change`) albo jego reset (`POST /auth/password-reset/confirm`)
+też je kończą, chyba że żądanie wysyła `"revoke_credentials": false`. Wymieniony
+sekret rutyny nie jest nikomu pokazywany: zrotuj go jeszcze raz, żeby odczytać
+sekret do wklejenia u nadawcy.
+
+### Potwierdzanie, że to Ty { #confirming-its-you }
+
+Zmiana adresu e-mail konta, przekazanie własności organizacji, usunięcie
+organizacji, zapraszanie ludzi, wydanie klucza API i zatwierdzenie aplikacji
+wymagają sesji zalogowanej w ciągu ostatnich dziesięciu minut. Starsze sesje
+dostają odmowę `403` z kodem `STEP_UP_REQUIRED`:
+
+```json
+{
+  "error": {
+    "code": "STEP_UP_REQUIRED",
+    "message": "Confirm it's you to continue",
+    "details": { "method": "password", "within_minutes": 10 }
+  }
+}
+```
+
+Przy `method` równym `password` wyślij hasło do `POST /api/v1/auth/step-up`
+(`{"password": "..."}`) i powtórz żądanie. Przy `sign_in` konto nie ma tu hasła,
+więc zaloguj się ponownie. Odświeżenie nie liczy się jako logowanie. Urządzenie
+sparowane z innej sesji i impersonacja dostają odmowę, dopóki nie potwierdzą.
+Klucz API nie może potwierdzić, więc też dostaje odmowę, z wyjątkiem zapraszania
+ludzi.
 
 ### Praca, która działa po żądaniu { #work-that-runs-after-the-request }
 
@@ -910,7 +945,9 @@ oznaczyć pole zamiast pokazywać zdanie, którego ktoś musi szukać, przegląd
 stronę ponownie.
 
 Odpowiedź `401` niesie `WWW-Authenticate: Bearer`. Odczyt spoza najemcy
-odpowiada `404`, a nie `403`, z podanego wyżej powodu.
+odpowiada `404`, a nie `403`, z podanego wyżej powodu. Odpowiedź `403` z
+`STEP_UP_REQUIRED` prosi osobę, by [potwierdziła, że to ona](#confirming-its-you),
+i spróbowała ponownie.
 
 **Run, który się zaczął i nie powiódł, podaje swoje id.** `POST /agents/{id}/run`
 odpowiada `502` z `MODEL_CALL_FAILED`, gdy dostawca modelu odrzucił żądanie albo

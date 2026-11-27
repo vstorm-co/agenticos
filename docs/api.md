@@ -27,7 +27,8 @@ session. API clients read conversation messages through `GET /api/v1/conversatio
 ### Organization API keys
 
 A key is issued by a member, in one organization, from **Settings → API**
-(or `POST /api/v1/api-keys` from a signed-in session). It carries that member's
+(or `POST /api/v1/api-keys` from a signed-in session, which
+[confirms it is them](#confirming-its-you) first). It carries that member's
 authority, narrowed twice:
 
 - **To the permissions it was issued with.** Pick a preset — *Read-only*,
@@ -161,6 +162,38 @@ next frame on a revoked session closes the socket, not only the next HTTP reques
 Refreshing does not start a new session — the refresh token rotates in place and
 the access token keeps naming the same one — so a long-lived connection is not cut
 off by a routine refresh.
+
+Signing out everywhere ends sessions and nothing else. API keys a person issued,
+applications they connected, chat accounts linked to them and the signing secrets
+of event routines that run as them keep working. `GET /api/v1/users/me/credentials`
+lists them across every organization, and `POST /api/v1/users/me/credentials/revoke`
+ends them together. Changing the password (`POST /auth/password/change`) or
+resetting it (`POST /auth/password-reset/confirm`) ends them too, unless the
+request sends `"revoke_credentials": false`. A routine's replaced secret is shown to
+nobody: rotate it again to read one to paste into the sender.
+
+### Confirming it's you { #confirming-its-you }
+
+Changing the account's email, transferring an organization's ownership, deleting
+an organization, inviting people, issuing an API key and approving an application
+need a session that signed in within the last ten minutes. Older sessions are
+refused with `403` and `STEP_UP_REQUIRED`:
+
+```json
+{
+  "error": {
+    "code": "STEP_UP_REQUIRED",
+    "message": "Confirm it's you to continue",
+    "details": { "method": "password", "within_minutes": 10 }
+  }
+}
+```
+
+With `method` `password`, send the password to `POST /api/v1/auth/step-up`
+(`{"password": "..."}`) and repeat the request. With `sign_in`, the account has no
+password here, so sign in again. A refresh does not count as signing in. A device
+paired from another session and an impersonation are refused until they confirm.
+An API key cannot confirm, so it is refused too, except when inviting people.
 
 ### Work that runs after the request { #work-that-runs-after-the-request }
 
@@ -890,7 +923,8 @@ what lets a form mark the input instead of showing a sentence somebody has to
 re-scan the page for.
 
 A `401` carries `WWW-Authenticate: Bearer`. A cross-tenant read answers `404`,
-not `403`, for the reason above.
+not `403`, for the reason above. A `403` with `STEP_UP_REQUIRED` asks the person to
+[confirm it's them](#confirming-its-you) and try again.
 
 **A run that started and then failed names itself.** `POST /agents/{id}/run`
 answers `502` with `MODEL_CALL_FAILED` when the model provider refused or failed

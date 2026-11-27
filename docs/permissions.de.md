@@ -1,5 +1,5 @@
 ---
-source_sha: "b23ee95de918"
+source_sha: "264099ea480d"
 ---
 
 # Berechtigungen { #permissions }
@@ -247,7 +247,10 @@ das der Vergebende hält und sie nicht. Zwei Folgen, und beide sind gewollt:
 - **Niemand vergibt `owner`**, denn keine Rolle übertrifft sie. Eigentum wandert
   über `POST /orgs/{id}/transfer-ownership`, das den abtretenden Owner im selben
   Atemzug herabstuft; ein Rollenwechsel, der nur befördert, ließe zwei Owner
-  zurück und einen Audit-Eintrag, der `member.role_changed` liest (#672).
+  zurück und einen Audit-Eintrag, der `member.role_changed` liest (#672). Die
+  Übertragung erfordert eine [kürzliche Anmeldung](api.md#confirming-its-you),
+  wie das Löschen der Organisation und das Einladen von Personen, und wird als
+  `organization.ownership_transferred` auditiert.
 - **Niemand vergibt seine eigene Stufe.** Ein Admin darf einen Builder oder einen
   Viewer machen, nie einen zweiten Admin - einen Gleichrangigen auf die eigene
   Stufe zu heben ist eine Eigentumsentscheidung.

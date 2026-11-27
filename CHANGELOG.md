@@ -19,6 +19,19 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- Ask for a sign-in within the last ten minutes, or the password typed again, before changing the account's email address, transferring an organization's ownership, deleting an organization, inviting people, issuing an API key or approving an application. The console asks in a dialog and then completes the action; an API client answered `STEP_UP_REQUIRED` sends the password to `POST /auth/step-up` and repeats the request.
+- End what acts as a person when they recover their account: changing or resetting the password now also revokes the API keys they issued and the applications they connected, disconnects the chat accounts linked to them and replaces the signing secrets of event routines that run as them, in every organization. Account settings list all of it, and **Revoke all** ends it without changing the password.
+- Send the current address a link that cancels a requested email change without signing in, sign out every other session once a change goes through and tell the old address. Signing in with a provider no longer re-links an account that is linked to a different identity there.
+- Record ownership transfers, organization deletion and invitations - created, revoked and accepted - in the audit trail.
+
+### Upgrading
+
+- Migration `0380_account_step_up` adds `sessions.authenticated_at` and `users.email_change_nonce`. Sessions signed in before the upgrade are asked to confirm the password before their first sensitive action.
+- **BREAKING:** `POST /auth/password/change` and `POST /auth/password-reset/confirm` revoke the person's API keys, connected applications, chat account links and routine signing secrets unless the request sends `"revoke_credentials": false`. A script that changes a password and must keep its keys sends that field. Signing out everywhere still ends sessions only.
+- **BREAKING:** Transferring ownership and deleting an organization now refuse API keys, and issuing a key, approving an application, inviting people and changing the email address answer `403` with `STEP_UP_REQUIRED` for a session that signed in more than ten minutes ago. An organization API key may still invite people.
+
 ## [1.99.0] - 2026-11-29
 
 ### Added

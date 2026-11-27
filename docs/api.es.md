@@ -1,5 +1,5 @@
 ---
-source_sha: "ce4c6fc377c9"
+source_sha: "651789b9c93a"
 ---
 
 # La API HTTP { #the-http-api }
@@ -32,7 +32,8 @@ la consola requieren una sesión iniciada. Los clientes API leen conversaciones 
 ### Claves de API de la organización { #organization-api-keys }
 
 Una clave la emite un miembro, en una organización, desde **Settings → API**
-(o con `POST /api/v1/api-keys` desde una sesión iniciada). Lleva la autoridad de
+(o con `POST /api/v1/api-keys` desde una sesión iniciada, que primero
+[confirma que es esa persona](#confirming-its-you)). Lleva la autoridad de
 ese miembro, limitada dos veces:
 
 - **A los permisos con los que se emitió.** Elige una plantilla — _Read-only_,
@@ -177,6 +178,40 @@ cierra el socket, no solo la siguiente petición HTTP.
 Renovar no abre una sesión nueva — el refresh token rota en su sitio y el access
 token sigue nombrando la misma — así que una conexión de larga vida no se corta
 por una renovación rutinaria.
+
+Cerrar sesión en todas partes termina las sesiones y nada más. Las claves API que
+emitió una persona, las aplicaciones que conectó, las cuentas de chat vinculadas a
+ella y los secretos de firma de las rutinas de eventos que se ejecutan como ella
+siguen funcionando. `GET /api/v1/users/me/credentials` las enumera en todas las
+organizaciones, y `POST /api/v1/users/me/credentials/revoke` las termina juntas.
+Cambiar la contraseña (`POST /auth/password/change`) o restablecerla
+(`POST /auth/password-reset/confirm`) también las termina, salvo que la petición
+envíe `"revoke_credentials": false`. El secreto reemplazado de una rutina no se
+muestra a nadie: rótalo otra vez para leer uno que pegar en el emisor.
+
+### Confirmar que eres tú { #confirming-its-you }
+
+Cambiar el correo de la cuenta, transferir la propiedad de una organización,
+eliminar una organización, invitar a personas, emitir una clave API y aprobar una
+aplicación requieren una sesión iniciada en los últimos diez minutos. Las sesiones
+más antiguas se rechazan con `403` y `STEP_UP_REQUIRED`:
+
+```json
+{
+  "error": {
+    "code": "STEP_UP_REQUIRED",
+    "message": "Confirm it's you to continue",
+    "details": { "method": "password", "within_minutes": 10 }
+  }
+}
+```
+
+Con `method` `password`, envía la contraseña a `POST /api/v1/auth/step-up`
+(`{"password": "..."}`) y repite la petición. Con `sign_in`, la cuenta no tiene
+contraseña aquí, así que vuelve a iniciar sesión. Una renovación no cuenta como
+iniciar sesión. Un dispositivo emparejado desde otra sesión y una suplantación se
+rechazan hasta que confirmen. Una clave API no puede confirmar, así que también se
+rechaza, salvo al invitar a personas.
 
 ### Trabajo que se ejecuta después de la petición { #work-that-runs-after-the-request }
 
@@ -938,7 +973,8 @@ que permite a un formulario marcar el campo en lugar de mostrar una frase que
 alguien tiene que buscar releyendo la página.
 
 Un `401` lleva `WWW-Authenticate: Bearer`. Una lectura entre inquilinos responde
-`404`, no `403`, por el motivo de arriba.
+`404`, no `403`, por el motivo de arriba. Un `403` con `STEP_UP_REQUIRED` pide a la
+persona que [confirme que es ella](#confirming-its-you) y lo intente de nuevo.
 
 **Un run que empezó y luego falló se nombra a sí mismo.** `POST /agents/{id}/run`
 responde `502` con `MODEL_CALL_FAILED` cuando el proveedor del modelo rechazó la

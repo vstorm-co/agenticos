@@ -1,5 +1,5 @@
 ---
-source_sha: "b23ee95de918"
+source_sha: "264099ea480d"
 ---
 
 # Uprawnienia { #permissions }
@@ -235,6 +235,9 @@ przyznający trzyma, a ona nie. Dwie konsekwencje, i obie są celem:
   wędruje przez `POST /orgs/{id}/transfer-ownership`, które tym samym ruchem
   degraduje ustępującego ownera; zmiana roli, która tylko awansuje, zostawiłaby
   dwóch ownerów i wpis audytowy czytający `member.role_changed` (#672).
+  Przekazanie wymaga [niedawnego logowania](api.md#confirming-its-you), tak jak
+  usunięcie organizacji i zapraszanie ludzi, i trafia do audytu jako
+  `organization.ownership_transferred`.
 - **Nikt nie przyznaje własnego poziomu.** Admin może zrobić kogoś Builderem albo
   Viewerem, nigdy drugim Adminem — awansowanie równego sobie na własny poziom
   jest decyzją właścicielską.
