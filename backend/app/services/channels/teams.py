@@ -54,6 +54,7 @@ from app.services.channels.base import (
     OutgoingAttachment,
     OutgoingMessage,
     PromptMessage,
+    images_as_links,
     split_thread,
     thread_key,
 )
@@ -346,7 +347,7 @@ class TeamsAdapter(ChannelAdapter):
         """Post an answer: its text in pieces Teams takes, then its picture and files."""
         credentials = TeamsCredentials.decode(bot_token)
         ref, _ = await self._target(msg.platform_chat_id)
-        pieces = _chunks(msg.text) if msg.text else []
+        pieces = _chunks(images_as_links(msg.text)) if msg.text else []
         images, files = self._split_attachments(msg)
         for index, piece in enumerate(pieces):
             last = index == len(pieces) - 1
@@ -502,7 +503,7 @@ class TeamsAdapter(ChannelAdapter):
         return await self._post_activity(
             TeamsCredentials.decode(bot_token),
             msg.platform_chat_id,
-            {"type": "message", "text": msg.text, "textFormat": "markdown"},
+            {"type": "message", "text": images_as_links(msg.text), "textFormat": "markdown"},
         )
 
     async def update_reply(self, bot_token: str, msg: OutgoingMessage, handle: str) -> None:
@@ -510,7 +511,11 @@ class TeamsAdapter(ChannelAdapter):
             TeamsCredentials.decode(bot_token),
             msg.platform_chat_id,
             handle,
-            {"type": "message", "text": _chunks(msg.text)[0], "textFormat": "markdown"},
+            {
+                "type": "message",
+                "text": _chunks(images_as_links(msg.text))[0],
+                "textFormat": "markdown",
+            },
         )
 
     async def typing(self, bot_id: str, msg: OutgoingMessage) -> None:

@@ -44,6 +44,31 @@ def mentionable_text(text: str) -> str:
     return _CODE.sub("", text).replace("\uff20", "@")
 
 
+_IMAGE = re.compile(
+    r"!\[(?P<alt>(?:[^\[\]\n]|\[[^\[\]\n]*\])*)\]"
+    r"(?P<target>\((?P<url>[^)\s]*)[^)\n]*\)|\[[^\]\n]*\])"
+)
+_IMAGE_OPENER = re.compile(r"!(?=\[)")
+
+
+def images_as_links(text: str) -> str:
+    """Markdown with each image written as a link to it.
+
+    For a platform that draws a Markdown image inline: every viewer's client, or
+    the platform's own proxy, would fetch an address chosen by whatever the agent
+    read the moment the message is shown. As a link it loads when somebody opens
+    it, and an image with no alt text is named by its address. Any `![` left after
+    that is escaped, so no shape the rewrite misses is drawn. Code is rewritten
+    too: where a code span starts is the platform parser's call, and a span this
+    one misread would let an image through.
+    """
+
+    def unimaged(match: re.Match[str]) -> str:
+        return f"[{match['alt'] or match['url'] or match['target']}]{match['target']}"
+
+    return _IMAGE_OPENER.sub("!\\\\", _IMAGE.sub(unimaged, text))
+
+
 def broadcast_mentioned(platform: str, text: str) -> bool:
     """Recognize room mentions outside code; Telegram uses explicit text aliases."""
     plain = mentionable_text(text)

@@ -69,6 +69,7 @@ from app.services.channels.base import (
     PromptMessage,
     broadcast_mentioned,
     feedback_value,
+    images_as_links,
     mentionable_text,
     split_thread,
     supervise_stream,
@@ -366,7 +367,7 @@ class MattermostAdapter(ChannelAdapter):
                 upload.raise_for_status()
                 file_ids = [item["id"] for item in upload.json().get("file_infos", [])]
 
-            body: dict[str, Any] = {"channel_id": channel_id, "message": msg.text}
+            body: dict[str, Any] = {"channel_id": channel_id, "message": images_as_links(msg.text)}
             if root_id:
                 body["root_id"] = root_id
             if file_ids:
@@ -382,7 +383,7 @@ class MattermostAdapter(ChannelAdapter):
         if not msg.api_base_url:
             return None
         channel_id, root_id = split_thread(msg.platform_chat_id)
-        body: dict[str, Any] = {"channel_id": channel_id, "message": msg.text}
+        body: dict[str, Any] = {"channel_id": channel_id, "message": images_as_links(msg.text)}
         if root_id:
             body["root_id"] = root_id
 
@@ -412,7 +413,7 @@ class MattermostAdapter(ChannelAdapter):
             response = await client.put(
                 f"{base_url}/api/v4/posts/{handle}/patch",
                 headers=self._headers(bot_token),
-                json={"message": msg.text},
+                json={"message": images_as_links(msg.text)},
             )
         response.raise_for_status()
 
@@ -428,6 +429,7 @@ class MattermostAdapter(ChannelAdapter):
             raise ValueError("Mattermost bot has no server URL. Set it on the bot before sending.")
         channel_id, root_id = split_thread(prompt.platform_chat_id)
         bot_id = prompt.bot_id
+        shown = images_as_links(prompt.text)
         body: dict[str, Any] = {
             "channel_id": channel_id,
             "message": "",
@@ -435,8 +437,8 @@ class MattermostAdapter(ChannelAdapter):
                 "attachments": [
                     {
                         "title": "Your response is needed",
-                        "text": prompt.text,
-                        "fallback": prompt.text,
+                        "text": shown,
+                        "fallback": shown,
                         "color": "#6b7280",
                         "actions": [
                             {
@@ -449,7 +451,7 @@ class MattermostAdapter(ChannelAdapter):
                                     "url": inbound_actions_url(bot_id),
                                     "context": {
                                         "value": choice.value,
-                                        "text": prompt.text,
+                                        "text": shown,
                                         "signature": sign_press(bot_id, choice.value),
                                     },
                                 },
@@ -611,7 +613,8 @@ class MattermostAdapter(ChannelAdapter):
         base_url = self._base_urls.get(press.bot_id)
         if press.message_id is None or base_url is None:
             return
-        shown = f"{press.prompt_text}\n**{text}**" if press.prompt_text else f"**{text}**"
+        asked = images_as_links(press.prompt_text or "")
+        shown = f"{asked}\n**{text}**" if asked else f"**{text}**"
         async with self._client() as client:
             response = await client.put(
                 f"{base_url}/api/v4/posts/{press.message_id}/patch",
@@ -622,7 +625,7 @@ class MattermostAdapter(ChannelAdapter):
                         "attachments": [
                             {
                                 "title": text,
-                                "text": press.prompt_text or "",
+                                "text": asked,
                                 "fallback": shown,
                                 "color": "#6b7280",
                             }
