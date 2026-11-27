@@ -10668,7 +10668,12 @@
     "chatgptDeviceOpen": "Open ChatGPT",
     "chatgptDeviceWaiting": "Waiting for your approval…",
     "chatgptDeviceApproved": "Approved.",
-    "chatgptPasteInstead": "Paste an address instead"
+    "chatgptPasteInstead": "Paste an address instead",
+    "endpointsLabel": "Addresses this key may be sent to",
+    "endpointsHelp": "Only for an address somebody types beside the key: a gateway, a self-hosted server, a sandbox service. One per line, path included. A provider's own API needs none.",
+    "endpointsLine": "Line {line}: {message}",
+    "sentTo": "Sent to {endpoints}",
+    "storedForEndpoint": "Stored for {endpoint}, the address this form sends it to."
   },
   "context": {
     "created": "Created {name}",

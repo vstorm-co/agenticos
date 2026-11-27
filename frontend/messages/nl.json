@@ -10552,7 +10552,12 @@
     "chatgptDeviceOpen": "ChatGPT openen",
     "chatgptDeviceWaiting": "Wachten op je goedkeuring…",
     "chatgptDeviceApproved": "Goedgekeurd.",
-    "chatgptPasteInstead": "In plaats daarvan een adres plakken"
+    "chatgptPasteInstead": "In plaats daarvan een adres plakken",
+    "endpointsLabel": "Adressen waar deze sleutel naartoe mag worden gestuurd",
+    "endpointsHelp": "Alleen voor een adres dat iemand naast de sleutel invult: een gateway, een eigen server, een sandboxdienst. Eén per regel, inclusief pad. De eigen API van een provider heeft er geen nodig.",
+    "endpointsLine": "Regel {line}: {message}",
+    "sentTo": "Gestuurd naar {endpoints}",
+    "storedForEndpoint": "Opgeslagen voor {endpoint}, het adres waar dit formulier hem naartoe stuurt."
   },
   "context": {
     "created": "{name} aangemaakt",

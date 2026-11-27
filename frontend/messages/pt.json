@@ -10552,7 +10552,12 @@
     "chatgptDeviceOpen": "Abrir ChatGPT",
     "chatgptDeviceWaiting": "Aguardando sua aprovação…",
     "chatgptDeviceApproved": "Aprovado.",
-    "chatgptPasteInstead": "Colar um endereço"
+    "chatgptPasteInstead": "Colar um endereço",
+    "endpointsLabel": "Endereços para onde esta chave pode ser enviada",
+    "endpointsHelp": "Apenas para um endereço que alguém digita ao lado da chave: um gateway, um servidor próprio, um serviço de sandbox. Um por linha, com o caminho. A API do próprio provedor não precisa de nenhum.",
+    "endpointsLine": "Linha {line}: {message}",
+    "sentTo": "Enviada para {endpoints}",
+    "storedForEndpoint": "Guardada para {endpoint}, o endereço para onde este formulário a envia."
   },
   "context": {
     "created": "{name} criado",

@@ -13257,7 +13257,12 @@
     "chatgptDeviceOpen": "ChatGPT'yi aç",
     "chatgptDeviceWaiting": "Onayınız bekleniyor…",
     "chatgptDeviceApproved": "Onaylandı.",
-    "chatgptPasteInstead": "Bunun yerine adres yapıştır"
+    "chatgptPasteInstead": "Bunun yerine adres yapıştır",
+    "endpointsLabel": "Bu anahtarın gönderilebileceği adresler",
+    "endpointsHelp": "Yalnızca birinin anahtarın yanına yazdığı bir adres için: bir ağ geçidi, kendi sunucunuz, bir sandbox hizmeti. Her satıra bir tane, yoluyla birlikte. Sağlayıcının kendi API'si için gerekmez.",
+    "endpointsLine": "Satır {line}: {message}",
+    "sentTo": "Gönderildiği yer: {endpoints}",
+    "storedForEndpoint": "Bu formun gönderdiği adres olan {endpoint} için saklandı."
   },
   "portals": {
     "backToServices": "Hizmetlere dön",
