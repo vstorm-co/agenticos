@@ -218,6 +218,9 @@ describe("a key added beside an address", () => {
     await userEvent.type(screen.getByLabelText("Key"), "sk-live-1234");
     await userEvent.click(screen.getByRole("button", { name: "Save key" }));
 
-    expect(storeKey.mock.calls[0][0]).not.toHaveProperty("endpoints");
+    expect(storeKey).toHaveBeenCalledWith(
+      expect.not.objectContaining({ endpoints: expect.anything() }),
+      expect.anything(),
+    );
   });
 });
