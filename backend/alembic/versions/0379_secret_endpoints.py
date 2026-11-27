@@ -7,7 +7,8 @@ only to a base URL stored with it, and those are written only together with the
 key's value.
 
 The backfill stores every pairing that exists today, the full base URL without
-query or fragment, so nothing that runs now stops. It takes those pairings as
+query or fragment, so nothing that runs now stops - including the addresses an
+agent's draft or any of its versions gives the coding agent and the browser. It takes those pairings as
 they are: a key somebody has already pointed at a host it should not reach keeps
 that host until an administrator removes it by replacing the value.
 
@@ -44,19 +45,32 @@ _PAIRS = """
 """
 
 
+_SPECS = """
+    SELECT draft_spec FROM agents
+     WHERE draft_spec::text LIKE '%coding_agent%' OR draft_spec::text LIKE '%browser_use%'
+    UNION ALL
+    SELECT spec FROM agent_versions
+     WHERE spec::text LIKE '%coding_agent%' OR spec::text LIKE '%browser_use%'
+"""
+
+
 def upgrade() -> None:
     op.add_column(
         "organization_secrets",
         sa.Column("endpoints", JSONB(), server_default=sa.text("'[]'::jsonb"), nullable=False),
     )
     bind = op.get_bind()
-    endpoints: dict[Any, set[str]] = {}
+    endpoints: dict[str, set[str]] = {}
     for secret_id, url in bind.execute(sa.text(_PAIRS)):
-        endpoints.setdefault(secret_id, set()).add(_base(url))
+        endpoints.setdefault(str(secret_id), set()).add(_base(url))
+    for (spec,) in bind.execute(sa.text(_SPECS)):
+        for secret_id, url in _spec_addresses(spec):
+            endpoints.setdefault(secret_id, set()).add(_base(url))
     for secret_id, urls in endpoints.items():
         bind.execute(
             sa.text(
-                "UPDATE organization_secrets SET endpoints = CAST(:urls AS jsonb) WHERE id = :id"
+                "UPDATE organization_secrets SET endpoints = CAST(:urls AS jsonb) "
+                "WHERE id::text = :id"
             ),
             {"urls": json.dumps(sorted(urls)), "id": secret_id},
         )
@@ -68,3 +82,34 @@ def downgrade() -> None:
 
 def _base(url: str) -> str:
     return url.strip().split("#", 1)[0].split("?", 1)[0]
+
+
+def _spec_addresses(node: Any) -> list[tuple[str, str]]:
+    """Each (secret id, address) a spec's capability bindings send a key to.
+
+    Walked whole, because an inline delegate carries capability bindings of its own.
+    The coding agent sends its key to `base_url`, and the browser to its hosted
+    address or its proxy, whichever its connection uses.
+    """
+    found: list[tuple[str, str]] = []
+    if isinstance(node, list):
+        for item in node:
+            found.extend(_spec_addresses(item))
+    elif isinstance(node, dict):
+        config = node.get("config")
+        secret_id = node.get("secret_id")
+        if isinstance(config, dict) and isinstance(secret_id, str):
+            if node.get("id") == "coding_agent":
+                address = config.get("base_url")
+            elif node.get("id") == "browser_use":
+                connection = config.get("connection")
+                address = (
+                    config.get(f"{connection}_url") if connection in ("hosted", "proxy") else None
+                )
+            else:
+                address = None
+            if isinstance(address, str) and address.strip():
+                found.append((secret_id, address))
+        for value in node.values():
+            found.extend(_spec_addresses(value))
+    return found

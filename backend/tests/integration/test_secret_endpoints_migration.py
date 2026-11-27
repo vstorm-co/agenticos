@@ -121,7 +121,15 @@ def _write_pairings() -> dict[str, uuid.UUID]:
             )
             keys = {
                 name: _key(conn, org, name)
-                for name in ("gateway", "sandbox", "embedding", "agent", "unpaired")
+                for name in (
+                    "gateway",
+                    "sandbox",
+                    "embedding",
+                    "agent",
+                    "coding",
+                    "browser",
+                    "unpaired",
+                )
             }
             for number, base_url in enumerate(
                 [
@@ -171,6 +179,46 @@ def _write_pairings() -> dict[str, uuid.UUID]:
                 ),
                 {"id": uuid.uuid4(), "org": org, "key": keys["agent"]},
             )
+            # A draft binding the coding agent to a gateway, and an inline delegate
+            # whose browser reaches a hosted service: both send a key to an address.
+            draft = {
+                "name": "Coder",
+                "capabilities": [
+                    {
+                        "id": "coding_agent",
+                        "secret_id": str(keys["coding"]),
+                        "config": {
+                            "harness": "claude_code",
+                            "base_url": "https://gw.example.com/api",
+                        },
+                    }
+                ],
+                "subagents": [
+                    {
+                        "spec": {
+                            "capabilities": [
+                                {
+                                    "id": "browser_use",
+                                    "secret_id": str(keys["browser"]),
+                                    "config": {
+                                        "connection": "hosted",
+                                        "hosted_url": "wss://browser.example.com?token=x",
+                                        "proxy_url": "http://left.over:8080",
+                                    },
+                                }
+                            ]
+                        }
+                    }
+                ],
+            }
+            conn.execute(
+                text(
+                    "INSERT INTO agents (id, organization_id, visibility, slug, name, status, "
+                    "draft_spec) VALUES (:id, :org, 'org', 'coder', 'Coder', 'draft', "
+                    "CAST(:spec AS jsonb))"
+                ),
+                {"id": uuid.uuid4(), "org": org, "spec": json.dumps(draft)},
+            )
     finally:
         engine.dispose()
     return keys
@@ -214,6 +262,8 @@ def test_every_key_keeps_the_addresses_it_was_already_sent_to() -> None:
         "sandbox": ["http://sandbox.example.com:8080"],
         "embedding": ["https://embeddings.example.com/api/v1"],
         "agent": ["https://partner.example.com/a2a"],
+        "coding": ["https://gw.example.com/api"],
+        "browser": ["wss://browser.example.com"],
         "unpaired": [],
     }
 
