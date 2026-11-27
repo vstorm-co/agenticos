@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.deps import CurrentUser, MemberSvc, PathOrgAuth, require_in_path_org
+from app.api.deps import CurrentUser, MemberSvc, PathOrgAuth, RecentSignIn, require_in_path_org
 from app.api.public_api import INTERNAL, PUBLIC
 from app.core.permissions import Perm
 from app.schemas.organization import (
@@ -129,6 +129,7 @@ async def leave_organization(
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     openapi_extra=INTERNAL,
+    dependencies=[RecentSignIn],
 )
 async def transfer_ownership(
     org_id: UUID,
@@ -136,5 +137,8 @@ async def transfer_ownership(
     service: MemberSvc,
     user: CurrentUser,
 ) -> None:
-    """Transfer Owner role to another member. Caller becomes Admin."""
+    """Transfer Owner role to another member. Caller becomes Admin.
+
+    Needs a recent sign-in, or the password typed again (`POST /auth/step-up`).
+    """
     await service.transfer_ownership(org_id, data.new_owner_user_id, requester_id=user.id)

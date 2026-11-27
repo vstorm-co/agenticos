@@ -378,11 +378,14 @@ class MemberService:
         await member_repo.update_role(
             self.db, new_owner, role=OrgRole.OWNER.value, source=MembershipSource.MANUAL
         )
-        logger.info(
-            "Ownership transferred in org %s from user %s to user %s",
-            organization_id,
-            requester_id,
-            new_owner_user_id,
+        await record_audit(
+            self.db,
+            actor_user_id=requester_id,
+            organization_id=organization_id,
+            action="organization.ownership_transferred",
+            target_type="member",
+            target_id=str(new_owner_user_id),
+            details={"from_user_id": str(requester_id), "to_user_id": str(new_owner_user_id)},
         )
 
     async def _count_owners(self, organization_id: UUID) -> int:

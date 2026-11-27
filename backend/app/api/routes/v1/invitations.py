@@ -22,6 +22,7 @@ from app.api.deps import (
     InvitationStagingSvc,
     InvitationSvc,
     PathOrgAuth,
+    RecentSignInUnlessKey,
     enforce_auth_limit,
     require_in_path_org,
 )
@@ -50,8 +51,12 @@ token_router = APIRouter()
     response_model=InvitationCreated,
     status_code=status.HTTP_201_CREATED,
     # An invitation assigns a role, so it needs what a role change needs: a key
-    # narrowed to membership work must not invite an Admin.
-    dependencies=[Depends(require_in_path_org(Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE))],
+    # narrowed to membership work must not invite an Admin. A person signed in a
+    # while ago confirms it is them first.
+    dependencies=[
+        Depends(require_in_path_org(Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE)),
+        RecentSignInUnlessKey,
+    ],
 )
 async def create_invitation(
     org_id: UUID,
@@ -90,8 +95,12 @@ async def create_invitation(
     response_model=InvitationCreated,
     status_code=status.HTTP_201_CREATED,
     # An invitation assigns a role, so it needs what a role change needs: a key
-    # narrowed to membership work must not invite an Admin.
-    dependencies=[Depends(require_in_path_org(Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE))],
+    # narrowed to membership work must not invite an Admin. A person signed in a
+    # while ago confirms it is them first.
+    dependencies=[
+        Depends(require_in_path_org(Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE)),
+        RecentSignInUnlessKey,
+    ],
 )
 async def create_invite_link(
     org_id: UUID,
