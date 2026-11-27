@@ -248,6 +248,7 @@ async def _sync(
         forget_document=AsyncMock(side_effect=forget),
         claimants=AsyncMock(return_value=claimants or set()),
         claim_listed=AsyncMock(),
+        refresh_names=AsyncMock(),
         add_claims=AsyncMock(),
     )
 
@@ -510,6 +511,31 @@ class TestAFileTheSourceVouchesForIsNotDownloaded:
 
         assert connector.downloaded == ["a.md"]
         run.vector_store.set_source_revision.assert_not_awaited()
+
+
+class TestASkippedFileShowsItsCurrentName:
+    async def test_a_revision_skip_hands_over_the_name_by_stored_id(self) -> None:
+        connector = _Connector(files=["renamed.md"], revisions={"renamed.md": "r1"})
+
+        run = await _sync(connector, stored=_stored(revision="r1"))
+
+        assert connector.downloaded == []
+        assert run.documents.refresh_names.await_args.kwargs["names"] == {"vector-a": "renamed.md"}
+        assert run.documents.refresh_names.await_args.kwargs["sync_source_id"] == SOURCE_ID
+
+    async def test_a_hash_skip_hands_over_the_name_too(self) -> None:
+        connector = _Connector(files=["a.md"])
+
+        run = await _sync(connector, stored=_stored(revision=None))
+
+        assert run.documents.refresh_names.await_args.kwargs["names"] == {"vector-a": "a.md"}
+
+    async def test_a_file_that_was_ingested_is_not_renamed_by_the_refresh(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r2"})
+
+        run = await _sync(connector, stored=_stored(revision="r1", content="older text"))
+
+        assert run.documents.refresh_names.await_args.kwargs["names"] == {}
 
 
 class TestWhatADeadRunLeftIsSettledFirst:

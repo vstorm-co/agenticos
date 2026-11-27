@@ -135,6 +135,7 @@ async def _syncing(
         unlisted_by_source=AsyncMock(return_value=[]),
         stale_for_source=AsyncMock(return_value=[]),
         claim_listed=AsyncMock(),
+        refresh_names=AsyncMock(),
     )
 
     @asynccontextmanager

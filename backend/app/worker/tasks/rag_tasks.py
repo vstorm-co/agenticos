@@ -1671,6 +1671,9 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
     # source ingested them and whether or not this run gets as far as the
     # download (#1879).
     kept: set[tuple[str, str]] = set()
+    # A file skipped as unchanged keeps the name it was stored under, so a rename
+    # at the source would never show: its current name, by stored document id.
+    skipped_names: dict[str, str] = {}
     ledger = SpendLedger(organization_id=organization_id)
     version: str | None = None
 
@@ -1761,6 +1764,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             and existing.source_revision == remote_file.revision
                         ):
                             skipped += 1
+                            skipped_names[existing.document_id] = remote_file.name
                             continue
 
                         local_path = await connector.download_file(
@@ -1792,6 +1796,8 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                     collection_name, existing.document_id, remote_file.revision
                                 )
                             skipped += 1
+                            if existing.document_id:
+                                skipped_names[existing.document_id] = remote_file.name
                             continue
 
                         stat_result = await asyncio.to_thread(local_path.stat)
@@ -1913,10 +1919,16 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                 from app.services.rag_document import RAGDocumentService
 
                 async with get_worker_db_context() as db:
-                    await RAGDocumentService(db).claim_listed(
+                    listed_documents = RAGDocumentService(db)
+                    await listed_documents.claim_listed(
                         sync_source_id=UUID(source_id),
                         scope=document_scope,
                         documents=kept,
+                    )
+                    await listed_documents.refresh_names(
+                        sync_source_id=UUID(source_id),
+                        scope=document_scope,
+                        names=skipped_names,
                     )
             # An early stop listed nothing, which is no evidence anything went.
             if not unchanged:

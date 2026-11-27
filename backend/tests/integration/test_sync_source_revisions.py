@@ -14,27 +14,32 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.secret_kinds import StorableSecret
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization
+from app.db.models.rag_document import RAGDocument
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.user import User
 from app.repositories import knowledge_base_repo
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
+from app.repositories.rag_document import CollectionScope
 from app.services.rag.connectors import (
     BaseSyncConnector,
     ConnectorConfig,
     RemoteFile,
     RemoteListing,
 )
+from app.services.rag_document import RAGDocumentService
 from app.worker.tasks import rag_tasks
 from tests.integration.test_rag_vector_scope_per_base import _ingest, _kb
 from tests.integration.test_rag_vector_scope_per_base import _store as _scoped_store
+from tests.integration.test_sync_source_removal import _org, _row
+from tests.integration.test_sync_source_removal import _source as _removal_source
 from tests.integration.test_web_source_sync import _store
 
 pytestmark = pytest.mark.anyio
@@ -51,6 +56,8 @@ class _Revisioned(BaseSyncConnector):
     def __init__(self) -> None:
         self.files: dict[str, tuple[str | None, bytes]] = {}
         self.downloads: list[str] = []
+        # A file's address is its id, as a source's is, so a rename changes only this.
+        self.names: dict[str, str] = {}
 
     def put(self, name: str, revision: str | None, content: str) -> None:
         self.files[name] = (revision, content.encode())
@@ -60,7 +67,12 @@ class _Revisioned(BaseSyncConnector):
     ) -> RemoteListing:
         return RemoteListing(
             files=[
-                RemoteFile(id=name, name=name, source_path=f"{ROOT}{name}", revision=revision)
+                RemoteFile(
+                    id=name,
+                    name=self.names.get(name, name),
+                    source_path=f"{ROOT}{name}",
+                    revision=revision,
+                )
                 for name, (revision, _) in self.files.items()
             ]
         )
@@ -304,3 +316,109 @@ async def _revision_of(document_id: str, engine: AsyncEngine) -> str | None:
             {"doc": document_id},
         )
         return row.scalar_one()
+
+
+async def _filenames(db: AsyncSession) -> set[str]:
+    rows = await db.execute(
+        select(RAGDocument.filename).where(RAGDocument.collection_name == COLLECTION)
+    )
+    return set(rows.scalars().all())
+
+
+async def test_a_renamed_file_shows_its_new_name_without_being_downloaded(
+    engine: AsyncEngine, db: AsyncSession, connector: _Revisioned
+) -> None:
+    connector.put("a.md", "r1", "Annual leave is twenty days.")
+    source_id = await _source(engine)
+    await _sync(engine, source_id)
+    assert await _filenames(db) == {"a.md"}
+    connector.downloads.clear()
+
+    # The file keeps its address and its revision, as a source's must on a rename.
+    connector.names["a.md"] = "leave.md"
+    renamed = await _sync(engine, source_id)
+
+    assert connector.downloads == []
+    assert (renamed.skipped, renamed.updated, renamed.removed) == (1, 0, 0)
+    assert await _filenames(db) == {"leave.md"}
+
+
+class TestRefreshingNames:
+    async def test_a_claimed_row_takes_the_name_and_nothing_else_does(
+        self, db: AsyncSession
+    ) -> None:
+        mine_org, other_org = await _org(db), await _org(db)
+        mine = await _removal_source(db, mine_org)
+        other_base = await _removal_source(db, other_org)
+        claimed = await _row(
+            db,
+            organization_id=mine_org.id,
+            source_path="fake://a.md",
+            sync_source_id=mine.id,
+            vector_document_id="vec-a",
+        )
+        unclaimed = await _row(
+            db,
+            organization_id=mine_org.id,
+            source_path="fake://b.md",
+            sync_source_id=None,
+            vector_document_id="vec-b",
+        )
+        elsewhere = await _row(
+            db,
+            organization_id=other_org.id,
+            source_path="fake://a.md",
+            sync_source_id=other_base.id,
+            vector_document_id="vec-a",
+        )
+        for row, source in ((claimed, mine), (unclaimed, mine), (elsewhere, other_base)):
+            row.knowledge_base_id = source.knowledge_base_id
+        await db.flush()
+        scope = CollectionScope(
+            knowledge_base_id=mine.knowledge_base_id,
+            collection_name=claimed.collection_name,
+            tenant=mine_org.id,
+            takes_unfiled=False,
+        )
+
+        await RAGDocumentService(db).refresh_names(
+            sync_source_id=mine.id,
+            scope=scope,
+            names={"vec-a": "renamed.md", "vec-b": "also-renamed.md"},
+        )
+        await db.refresh(claimed)
+        await db.refresh(unclaimed)
+        await db.refresh(elsewhere)
+
+        assert claimed.filename == "renamed.md"
+        assert unclaimed.filename == "b.md", "a row this source does not claim keeps its name"
+        assert elsewhere.filename == "a.md", "another base's row with the same id is not renamed"
+
+    async def test_a_name_longer_than_the_column_is_left_out_not_fatal(
+        self, db: AsyncSession
+    ) -> None:
+        org = await _org(db)
+        mine = await _removal_source(db, org)
+        row = await _row(
+            db,
+            organization_id=org.id,
+            source_path="fake://a.md",
+            sync_source_id=mine.id,
+            vector_document_id="vec-a",
+        )
+        row.knowledge_base_id = mine.knowledge_base_id
+        await db.flush()
+        scope = CollectionScope(
+            knowledge_base_id=mine.knowledge_base_id,
+            collection_name=row.collection_name,
+            tenant=org.id,
+            takes_unfiled=False,
+        )
+
+        await RAGDocumentService(db).refresh_names(
+            sync_source_id=mine.id, scope=scope, names={"vec-a": "x" * 256}
+        )
+        await RAGDocumentService(db).refresh_names(sync_source_id=mine.id, scope=scope, names={})
+        await db.refresh(row)
+
+        assert row.filename == "a.md"
