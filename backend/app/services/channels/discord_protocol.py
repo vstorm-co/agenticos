@@ -43,6 +43,14 @@ role's `<@&id>`; Discord would ping all of them. Nothing the agent writes may
 notify anybody.
 """
 
+EPHEMERAL = 1 << 6
+SUPPRESS_EMBEDS = 1 << 2
+"""Set on everything the bot writes.
+
+An answer's links are chosen by whatever the agent read, and an embed is Discord's
+servers fetching each one as the message lands.
+"""
+
 # Channel types (https://discord.com/developers/docs/resources/channel).
 DM = 1
 PRIVATE_THREAD = 12

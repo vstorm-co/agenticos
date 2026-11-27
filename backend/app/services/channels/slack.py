@@ -64,6 +64,15 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_NO_UNFURL: dict[str, Any] = {"unfurl_links": False, "unfurl_media": False}
+"""Passed on every message the bot posts.
+
+An answer's links are chosen by whatever the agent read, and an unfurl is Slack's
+servers fetching each one as the message lands. Slack takes the flags on
+`chat.postMessage` only: an edit, a streamed answer and a file's comment carry
+none, and unfurl there as the workspace's settings decide.
+"""
+
 _SPOKEN_SUBTYPES = frozenset({"file_share"})
 """Message subtypes that are still somebody talking to the bot.
 
@@ -178,7 +187,7 @@ class SlackAdapter(ChannelAdapter):
         `send_message` splits them.
         """
         channel, thread_ts = split_thread(msg.platform_chat_id)
-        kwargs: dict[str, Any] = {"channel": channel, "text": msg.text}
+        kwargs: dict[str, Any] = {"channel": channel, "text": msg.text, **_NO_UNFURL}
         if thread_ts:
             kwargs["thread_ts"] = thread_ts
             await self._working(bot_token, channel, thread_ts)
@@ -326,7 +335,7 @@ class SlackAdapter(ChannelAdapter):
                 return False
             raise
         opened = await client.conversations_open(users=found["user"]["id"])
-        await client.chat_postMessage(channel=opened["channel"]["id"], text=text)
+        await client.chat_postMessage(channel=opened["channel"]["id"], text=text, **_NO_UNFURL)
         return True
 
     async def send_notification(
@@ -373,8 +382,7 @@ class SlackAdapter(ChannelAdapter):
                 blocks=blocks,
                 parse="none",
                 link_names=False,
-                unfurl_links=False,
-                unfurl_media=False,
+                **_NO_UNFURL,
             )
         except SlackApiError as exc:
             if exc.response.status_code == 429:
@@ -394,10 +402,7 @@ class SlackAdapter(ChannelAdapter):
 
         channel, thread_ts = split_thread(msg.platform_chat_id)
 
-        kwargs: dict[str, Any] = {
-            "channel": channel,
-            "text": msg.text,
-        }
+        kwargs: dict[str, Any] = {"channel": channel, "text": msg.text, **_NO_UNFURL}
         if thread_ts:
             kwargs["thread_ts"] = thread_ts
         if msg.image_png is not None:
@@ -439,6 +444,7 @@ class SlackAdapter(ChannelAdapter):
         kwargs: dict[str, Any] = {
             "channel": channel,
             "text": prompt.text,
+            **_NO_UNFURL,
             "blocks": [
                 {"type": "section", "text": {"type": "mrkdwn", "text": prompt.text}},
                 {

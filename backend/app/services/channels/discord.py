@@ -65,11 +65,13 @@ from app.services.channels.discord_protocol import (
     ASK,
     ASK_ABOUT,
     DM,
+    EPHEMERAL,
     GATEWAY_QUERY,
     MESSAGE_LIMIT,
     NO_MENTIONS,
     PRIVATE_THREAD,
     PUBLIC_BOT,
+    SUPPRESS_EMBEDS,
     THREAD_TYPES,
     Recent,
     Server,
@@ -324,6 +326,7 @@ class DiscordAdapter(ChannelAdapter):
         body: dict[str, Any] = {
             "content": content,
             "allowed_mentions": NO_MENTIONS,
+            "flags": SUPPRESS_EMBEDS,
             **(extra or {}),
         }
         if reference:
@@ -341,7 +344,7 @@ class DiscordAdapter(ChannelAdapter):
             "PATCH",
             f"/channels/{channel_id}/messages/{message_id}",
             bot_token,
-            body={"allowed_mentions": NO_MENTIONS, **body},
+            body={"allowed_mentions": NO_MENTIONS, "flags": SUPPRESS_EMBEDS, **body},
         )
         response.raise_for_status()
 
@@ -365,7 +368,7 @@ class DiscordAdapter(ChannelAdapter):
             "PATCH",
             f"/webhooks/{app_id}/{token}/messages/@original",
             None,
-            body={"content": pieces[0], "allowed_mentions": NO_MENTIONS},
+            body={"content": pieces[0], "flags": SUPPRESS_EMBEDS, "allowed_mentions": NO_MENTIONS},
         )
         response.raise_for_status()
         for piece in pieces[1:]:
@@ -373,7 +376,11 @@ class DiscordAdapter(ChannelAdapter):
                 "POST",
                 f"/webhooks/{app_id}/{token}",
                 None,
-                body={"content": piece, "flags": 64, "allowed_mentions": NO_MENTIONS},
+                body={
+                    "content": piece,
+                    "flags": EPHEMERAL | SUPPRESS_EMBEDS,
+                    "allowed_mentions": NO_MENTIONS,
+                },
             )
             followed.raise_for_status()
         return True
@@ -1275,7 +1282,7 @@ class DiscordAdapter(ChannelAdapter):
             "PATCH",
             f"/webhooks/{app_id}/{token}/messages/@original",
             None,
-            body={"content": content, "allowed_mentions": NO_MENTIONS},
+            body={"content": content, "flags": SUPPRESS_EMBEDS, "allowed_mentions": NO_MENTIONS},
         )
         response.raise_for_status()
 

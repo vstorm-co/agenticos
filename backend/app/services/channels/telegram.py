@@ -288,18 +288,22 @@ class TelegramAdapter(ChannelAdapter):
 
     @staticmethod
     @contextlib.asynccontextmanager
-    async def _bot(
-        bot_token: str, *, default: DefaultBotProperties | None = None
-    ) -> AsyncGenerator[Bot]:
+    async def _bot(bot_token: str, *, parse_mode: ParseMode | None = None) -> AsyncGenerator[Bot]:
         """A Telegram bot bound to one token, its TLS session closed on the way out.
 
         aiogram opens a fresh session per `Bot` and leaks the connection if it is
         not closed, so every send and every read goes through one of these rather
-        than repeating the try/finally. `default` is how the streamed replies ask
-        for Markdown parse mode while the plain sends take none; `None` builds a bot
-        with no default, the historic form the rest use.
+        than repeating the try/finally. `parse_mode` is how the streamed replies ask
+        for Markdown while the plain sends take none.
+
+        Every message it sends or edits goes without a link preview: an answer's
+        links are chosen by whatever the agent read, and a preview is Telegram's
+        servers fetching each one the moment it is posted.
         """
-        bot = Bot(token=bot_token, default=default) if default is not None else Bot(token=bot_token)
+        bot = Bot(
+            token=bot_token,
+            default=DefaultBotProperties(parse_mode=parse_mode, link_preview_is_disabled=True),
+        )
         try:
             yield bot
         finally:
@@ -620,9 +624,7 @@ class TelegramAdapter(ChannelAdapter):
         and the entry expires on a TTL, so a bot nobody messaged for fifteen
         minutes read `unknown` on the channels listing while polling fine.
         """
-        async with self._bot(
-            bot_token, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN)
-        ) as bot:
+        async with self._bot(bot_token, parse_mode=ParseMode.MARKDOWN) as bot:
             watch = _ConflictWatch(
                 lambda: self._another_poller(bot_id),
                 lambda: connection_state.record_up(bot_id),

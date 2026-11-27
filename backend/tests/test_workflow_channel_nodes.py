@@ -152,6 +152,8 @@ class TestSendIntoAThread:
             "channel": "C1",
             "text": "Deploy done",
             "thread_ts": "1700.1",
+            "unfurl_links": False,
+            "unfurl_media": False,
         }
 
     async def test_a_mattermost_reply_lands_under_its_root_post(self, bot_on, monkeypatch):

@@ -46,7 +46,9 @@ class TestSlack:
             assert await SlackAdapter().welcome("x", "ada@acme.com", "hi", api_base_url=None)
 
         client.conversations_open.assert_awaited_once_with(users="U1")
-        client.chat_postMessage.assert_awaited_once_with(channel="D1", text="hi")
+        client.chat_postMessage.assert_awaited_once_with(
+            channel="D1", text="hi", unfurl_links=False, unfurl_media=False
+        )
 
     @pytest.mark.parametrize("error", ["users_not_found", "missing_scope"])
     async def test_somebody_not_in_the_workspace_or_an_old_app_is_not_found(self, error):

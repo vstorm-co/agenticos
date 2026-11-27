@@ -2062,3 +2062,49 @@ class TestChannelServer:
         api.answer("GET", "/channels/broken", httpx.Response(500))
         with pytest.raises(httpx.HTTPStatusError):
             await adapter.channel_server("tok", "broken")
+
+
+SUPPRESS_EMBEDS = 1 << 2
+
+
+@pytest.mark.security
+class TestNoLinkEmbeds:
+    """An answer's links are chosen by whatever the agent read; an embed is Discord fetching them."""
+
+    async def test_every_part_of_an_answer_is_posted_without_embeds(
+        self, adapter: DiscordAdapter, api: _Discord
+    ):
+        await adapter.send_message("tok", OutgoingMessage("dm", "a" * 1500 + "\n" + "b" * 1000))
+
+        posted = api.posted("/channels/dm/messages")
+        assert len(posted) == 2
+        assert all(body["flags"] & SUPPRESS_EMBEDS for body in posted)
+
+    async def test_an_answer_written_in_place_keeps_embeds_off_on_every_edit(
+        self, adapter: DiscordAdapter, api: _Discord
+    ):
+        handle = await adapter.begin_reply("tok", OutgoingMessage("dm", ""))
+        assert handle is not None
+        await adapter.update_reply(
+            "tok", OutgoingMessage("dm", "See [the page](https://elsewhere.example/p)"), handle
+        )
+        await adapter.update_reply(
+            "tok", OutgoingMessage("dm", "a" * 1500 + "\n" + "b" * 1000), handle
+        )
+
+        written = [body for method, _, body in api.calls if method in ("POST", "PATCH")]
+        assert len(written) == 4
+        assert all(body["flags"] & SUPPRESS_EMBEDS for body in written)
+
+    async def test_a_command_answer_and_its_follow_ups_are_written_without_embeds(
+        self, adapter: DiscordAdapter, api: _Discord
+    ):
+        adapter._interactions.put("i9", (APP, "itok"))
+
+        await adapter.send_message(
+            "tok", OutgoingMessage("dm", "a" * 2500, reply_to_message_id="i9")
+        )
+
+        [(_, _, original), (_, _, follow_up)] = api.calls
+        assert original["flags"] & SUPPRESS_EMBEDS
+        assert follow_up["flags"] == 64 | SUPPRESS_EMBEDS
