@@ -697,6 +697,8 @@ include = [
     # Which host is sent the Entra app's secret, its Graph token or neither.
     "app/services/rag/connectors/sharepoint.py",
     "app/services/rag/connectors/_http.py",
+    # Which host is sent the app's refresh token and the access token it mints.
+    "app/services/rag/connectors/dropbox.py",
     # The query strings a knowledge search runs, and the one place an expansion
     # failure is allowed to fall back to the plain query (#1649).
     "app/services/rag/query_analysis.py",
@@ -937,6 +939,7 @@ include = [
     "app/services/bedrock_models.py",
     "app/services/openai_codex.py",
     "app/services/chatgpt_plan.py",
+    "app/services/dropbox_oauth.py",
     "app/services/runtime_tool_approvals.py",
     "app/repositories/chatgpt_registration.py",
     # Same shape and the same reason as `image_models`: what a picker offers is
@@ -1712,6 +1715,8 @@ include = [
     # Which host is sent the Entra app's secret, its Graph token or neither.
     "app/services/rag/connectors/sharepoint.py",
     "app/services/rag/connectors/_http.py",
+    # Which host is sent the app's refresh token and the access token it mints.
+    "app/services/rag/connectors/dropbox.py",
     # The query strings a knowledge search runs, and the one place an expansion
     # failure is allowed to fall back to the plain query (#1649).
     "app/services/rag/query_analysis.py",
@@ -1985,6 +1990,7 @@ include = [
     "app/services/bedrock_models.py",
     "app/services/openai_codex.py",
     "app/services/chatgpt_plan.py",
+    "app/services/dropbox_oauth.py",
     "app/services/runtime_tool_approvals.py",
     "app/repositories/chatgpt_registration.py",
     # Same shape and the same reason as `image_models`: what a picker offers is

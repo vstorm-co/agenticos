@@ -403,6 +403,7 @@ class TestWhatTheConnectorsDeclare:
             "web": "none",
             "git": "git_token",
             "sharepoint": "entra_app",
+            "dropbox": "dropbox_app",
         }
 
     def test_no_connector_config_schema_carries_a_credential_field(self):

@@ -27,7 +27,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Pass resource references and other action settings as keyword arguments to direct Python calls, including tables and published agents. The code editor offers these calls with their argument names.
 - Make workflow tools available automatically in Python with actions. Insert calls at the cursor and manage existing function bindings without an extra setup form.
 - A sync source whose credential the service refused now says so: its row in the knowledge base shows "The credential was refused on <date>. Fix it in the Vault." until a sync authenticates again (SharePoint today).
-- Test a sync source's connection from the wizard before saving it (SharePoint today).
+- Test a sync source's connection from the wizard before saving it (SharePoint and Dropbox).
+- Sync a knowledge base from Dropbox folders: choose folders, include and exclude patterns, and a schedule; unchanged runs stop after one request per folder, unchanged files are not downloaded again, and Dropbox Paper documents are read as Markdown.
 
 ### Changed
 

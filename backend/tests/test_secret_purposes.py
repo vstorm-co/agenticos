@@ -97,6 +97,15 @@ class TestTheCatalog:
         assert entry.kind is SecretKind.API_KEY
         assert entry.id in KEY_PURPOSES.values()
 
+    def test_dropbox_can_be_keyed_and_the_connector_reads_that_kind(self):
+        """The vault offers the Dropbox app under this purpose, and a Dropbox sync
+        source asks for exactly the kind the purpose stores."""
+        from app.services.rag.connectors import CONNECTOR_REGISTRY
+
+        entry = secret_purposes.get("dropbox")
+        assert entry is not None
+        assert CONNECTOR_REGISTRY["dropbox"].SECRET_KIND is entry.kind
+
     def test_custom_is_last_and_is_not_a_model_provider(self):
         purposes = secret_purposes.all_purposes()
         assert purposes[-1].id == "custom"

@@ -276,3 +276,6 @@ CONNECTOR_REGISTRY["git"] = GitConnector
 from app.services.rag.connectors.sharepoint import SharePointConnector
 
 CONNECTOR_REGISTRY["sharepoint"] = SharePointConnector
+from app.services.rag.connectors.dropbox import DropboxConnector
+
+CONNECTOR_REGISTRY["dropbox"] = DropboxConnector
