@@ -1,5 +1,5 @@
 ---
-source_sha: "481ac5e647a5"
+source_sha: "438091c633e6"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -777,11 +777,10 @@ eine Datei — PNG, JPEG, WebP oder GIF, bis 2 MB — und es kann erst hinzugef�
 werden, wenn die Seite existiert, denn ein Upload braucht eine Zeile, an die er
 sich hängen kann.
 
-Die Seite holt es von **ihrem eigenen Origin**, nicht von der API: `img-src` in
-`next.config.ts` schließt eine API auf reinem `http` aus, sodass eine Seite, die
-ein `<img>` auf eine solche richtete, in der Entwicklung und auf jedem Deployment,
-das TLS anderswo terminiert, ein kaputtes Zeichen rendert.
-`/api/embed/<key>/logo` im Frontend leitet es weiter.
+Die Seite holt es von **ihrem eigenen Origin**, nicht von der API: Das `img-src`
+der Konsole nennt diesen Origin und keinen anderen Host, sodass ein `<img>`, das
+auf die API zeigt, ein kaputtes Zeichen rendert. `/api/embed/<key>/logo` im
+Frontend leitet es weiter.
 
 **Was sie nicht annimmt, ist eine eigene URL von Ihnen.** Eine Seite, die wir
 ausliefern und die ein vom Betreiber geliefertes Bild holt, ist eine Sache mehr,
@@ -2263,6 +2262,10 @@ Oberfläche, damit Unterschiede zwischen Konsole und Mattermost sichtbar bleiben
 - **Fehlende persönliche Dienste nennen konkrete Voraussetzungen.** Benötigt der Agent einen nicht verfügbaren persönlichen MCP-Dienst, liefert `check_service_access` Grund, fehlende Schritte und gegebenenfalls einen Einstellungslink. Kanalidentität verknüpfen und Dienst verbinden sind getrennte Schritte. Es startet keine externe Operation, und weder das Konto des Veröffentlichers noch das der Organisation ersetzt das persönliche Konto des Absenders. Antworten aus persönlichen Quellen bleiben für die Teilnehmer des aktuellen Threads sichtbar.
 
 - **Diagnose trennt Konfiguration von bestätigtem Zugriff.** Die Prüfaktion in der Kanaltabelle prüft Bot, Transport, Bindung, veröffentlichten Agent und die Identität sowie persönlichen Verbindungen des angemeldeten Nutzers. Sie führt weder Modellaufrufe noch Autorisierungsproben beim Anbieter durch. Webhooks und fehlende Heartbeats bleiben unbestätigt. Das Dashboard unterscheidet getrennte, unbekannte und pausierte Bots.
+
+- **Die Adressen einer Antwort werden nicht in ihrem Namen abgerufen.** Links und Bilder in einer Antwort stammen aus dem, was der Agent gelesen hat, also bittet eine Antwort die Plattform, keine davon abzurufen. Telegram-Antworten werden mit deaktivierter Linkvorschau gesendet und bearbeitet, Discord-Antworten mit unterdrückten Embeds, und jeder Slack-Post geht mit `unfurl_links` und `unfurl_media` aus. Mattermost und Teams zeigen Markdown-Bilder direkt an, daher erhalten sie jedes Bild als Link darauf.
+
+    Manches liegt außerhalb der Reichweite einer Antwort. Slack nimmt die Flags nur bei einem neuen Post an: Eine an Ort und Stelle bearbeitete oder gestreamte Antwort und der Kommentar zu einer gesendeten Datei werden so entfaltet, wie es die Einstellungen des Workspace vorsehen. Die eigenen Linkvorschauen von Mattermost sind die Servereinstellung `EnableLinkPreviews`, und der Client eines Matrix-Lesers holt Vorschauen über seinen Homeserver, so wie dieser Client konfiguriert ist.
 
 - **Ein Bot antwortet als ein Agent.** Ein Bot-Nutzer ist eine einzige Identität
   im Chat: derselbe Avatar, derselbe Name, welcher Agent die Antwort auch erzeugt

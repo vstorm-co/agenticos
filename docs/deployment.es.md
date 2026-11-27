@@ -101,8 +101,8 @@ Cada página de la consola lleva una Content-Security-Policy y las cabeceras de
 endurecimiento habituales, definidas en `frontend/src/lib/csp.ts` y
 `frontend/src/lib/security-headers.ts`, ambas verificadas por tests. La política
 es `default-src 'self'` con un `connect-src` que nombra exactamente este origen,
-`PUBLIC_API_URL` y `PUBLIC_WS_URL`, un `img-src` que permite `data:` para los
-glifos de marca y los avatares, un `frame-src` que permite `'self'` y `blob:` para
+`PUBLIC_API_URL` y `PUBLIC_WS_URL`, un `img-src` que nombra este
+origen, `blob:` y `data:` y ningún host remoto, un `frame-src` que permite `'self'` y `blob:` para
 las vistas previas de documentos, además de la ruta de contenido de los artefactos
 (`{ARTIFACT_ORIGIN or PUBLIC_API_URL}/api/v1/artifact-content/`), `object-src
 'none'`, `base-uri 'self'` y `frame-ancestors 'none'`.

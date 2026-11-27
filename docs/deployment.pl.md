@@ -100,8 +100,8 @@ Każda strona konsoli niesie Content-Security-Policy oraz zwyczajowe nagłówki
 utwardzające, zdefiniowane w `frontend/src/lib/csp.ts` i
 `frontend/src/lib/security-headers.ts`, jedne i drugie potwierdzone testami.
 Polityka to `default-src 'self'` z `connect-src` nazywającym dokładnie ten origin,
-`PUBLIC_API_URL` i `PUBLIC_WS_URL`, `img-src` dopuszczającym `data:` dla znaków
-marki i awatarów, `frame-src` dopuszczającym `'self'` i `blob:` dla podglądów
+`PUBLIC_API_URL` i `PUBLIC_WS_URL`, `img-src` dopuszczającym ten origin, `blob:`
+i `data:`, bez żadnego zdalnego hosta, `frame-src` dopuszczającym `'self'` i `blob:` dla podglądów
 dokumentów oraz trasę treści artefaktów
 (`{ARTIFACT_ORIGIN or PUBLIC_API_URL}/api/v1/artifact-content/`), `object-src
 'none'`, `base-uri 'self'` oraz `frame-ancestors 'none'`. Trasa treści jest

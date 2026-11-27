@@ -1,5 +1,5 @@
 ---
-source_sha: "481ac5e647a5"
+source_sha: "438091c633e6"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -728,10 +728,9 @@ Trzy z tych czterech to obrazy, które ta platforma już trzyma. Czwarte przyjmu
 plik — PNG, JPEG, WebP albo GIF, do 2 MB — i można je dodać dopiero wtedy, gdy
 strona istnieje, bo upload potrzebuje wiersza, do którego się doczepi.
 
-Strona pobiera je z **własnego originu**, a nie z API: `img-src`
-w `next.config.ts` wyklucza API na gołym `http`, więc strona kierująca `<img>` na
-takie API rysowała zepsuty znaczek w dev i na każdym deploymencie terminującym
-TLS gdzie indziej. `/api/embed/<key>/logo` na frontendzie robi za proxy.
+Strona pobiera je z **własnego originu**, a nie z API: `img-src` konsoli
+dopuszcza ten origin i żaden inny host, więc `<img>` skierowany na API rysuje
+zepsuty znaczek. `/api/embed/<key>/logo` na frontendzie robi za proxy.
 
 **Czego nie przyjmuje, to twojego własnego URL-a.** Serwowana przez nas strona
 pobierająca obraz dostarczony przez operatora to jeszcze jedna rzecz do
@@ -2110,6 +2109,10 @@ więc różnica między konsolą a Mattermost pozostaje widoczna.
 - **Brak osobistej usługi zwraca konkretne wymagania.** Jeśli agent potrzebuje niedostępnej osobistej usługi MCP, `check_service_access` zwraca powód, brakujące kroki i odpowiedni link do ustawień. Powiązanie tożsamości kanału i połączenie usługi to osobne kroki. Żadna operacja zewnętrzna nie rusza, a konto publikującego lub organizacji nie zastępuje osobistego konta nadawcy. Odpowiedź oparta na osobistym źródle nadal widzą uczestnicy bieżącego wątku.
 
 - **Diagnostyka odróżnia konfigurację od potwierdzonego dostępu.** Akcja sprawdzania w tabeli kanałów ocenia bota, transport, powiązanie, opublikowanego agenta oraz tożsamość i osobiste połączenia zalogowanej osoby. Nie wywołuje modelu ani nie sprawdza autoryzacji u dostawcy. Webhook i brak heartbeat pozostają niepotwierdzone. Dashboard odróżnia rozłączenie, stan nieznany i wstrzymanie bota.
+
+- **Adresy z odpowiedzi nie są pobierane za nią.** Linki i obrazy w odpowiedzi pochodzą z tego, co agent przeczytał, więc odpowiedź nie prosi platformy o pobranie żadnego z nich. Telegram dostaje i edytuje odpowiedzi z wyłączonym podglądem linków, Discord z wyłączonymi embedami, a każdy post na Slacku idzie z wyłączonymi `unfurl_links` i `unfurl_media`. Mattermost i Teams rysują obrazy z Markdownu w treści, więc dostają każdy obraz jako link do niego.
+
+    Część z tego leży poza zasięgiem odpowiedzi. Slack przyjmuje te flagi tylko przy nowym poście: odpowiedź edytowana lub streamowana na miejscu oraz komentarz do wysłanego pliku rozwijają linki tak, jak zdecydują ustawienia workspace'u. Własne podglądy linków w Mattermost to ustawienie serwera `EnableLinkPreviews`, a klient czytelnika w Matrix pobiera podglądy przez swój homeserver tak, jak ten klient jest skonfigurowany.
 
 - **Jeden bot odpowiada jako jeden agent.** Użytkownik-bot to pojedyncza
   tożsamość w czacie: ten sam awatar, ta sama nazwa, niezależnie od tego, który

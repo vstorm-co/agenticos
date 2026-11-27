@@ -105,8 +105,8 @@ Jede Seite der Konsole trägt eine Content-Security-Policy und die üblichen
 Härtungs-Header, definiert in `frontend/src/lib/csp.ts` und
 `frontend/src/lib/security-headers.ts`, beide durch Tests abgesichert. Die Policy
 ist `default-src 'self'` mit einem `connect-src`, das genau diese Origin,
-`PUBLIC_API_URL` und `PUBLIC_WS_URL` benennt, einem `img-src`, das `data:` für
-die Markenglyphen und Avatare erlaubt, einem `frame-src`, das `'self'` und
+`PUBLIC_API_URL` und `PUBLIC_WS_URL` benennt, einem `img-src`, das diesen
+Origin, `blob:` und `data:` und keinen entfernten Host nennt, einem `frame-src`, das `'self'` und
 `blob:` für Dokumentvorschauen sowie die Inhaltsroute der Artifacts
 (`{ARTIFACT_ORIGIN or PUBLIC_API_URL}/api/v1/artifact-content/`) erlaubt,
 `object-src 'none'`, `base-uri 'self'` und `frame-ancestors 'none'`. Die

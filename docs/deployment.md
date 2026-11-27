@@ -93,8 +93,8 @@ Every console page carries a Content-Security-Policy and the usual hardening
 headers, defined in `frontend/src/lib/csp.ts` and
 `frontend/src/lib/security-headers.ts`, both asserted by tests. The policy is
 `default-src 'self'` with a `connect-src` naming exactly this origin,
-`PUBLIC_API_URL` and `PUBLIC_WS_URL`, `img-src` allowing `data:` for the brand
-glyphs and avatars, `frame-src` allowing `'self'` and `blob:` for document
+`PUBLIC_API_URL` and `PUBLIC_WS_URL`, `img-src` naming this origin, `blob:` and
+`data:` and no remote host, `frame-src` allowing `'self'` and `blob:` for document
 previews plus the artifact content route
 (`{ARTIFACT_ORIGIN or PUBLIC_API_URL}/api/v1/artifact-content/`), `object-src
 'none'`, `base-uri 'self'` and `frame-ancestors 'none'`. The content route is

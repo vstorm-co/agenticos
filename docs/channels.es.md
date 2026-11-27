@@ -1,5 +1,5 @@
 ---
-source_sha: "481ac5e647a5"
+source_sha: "438091c633e6"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -742,10 +742,9 @@ Tres de esos cuatro son imágenes que esta plataforma ya tiene. El cuarto acepta
 fichero — PNG, JPEG, WebP o GIF, hasta 2MB — y solo se puede añadir una vez que la
 página existe, porque una subida necesita una fila a la que engancharse.
 
-La página lo pide desde **su propio origen**, no desde la API: `img-src` en
-`next.config.ts` excluye una API en `http` a secas, así que una página que apuntara
-un `<img>` a una renderizaba un glifo roto en desarrollo y en cualquier despliegue
-que termine TLS en otro sitio. `/api/embed/<key>/logo` en el frontend hace de proxy.
+La página lo pide desde **su propio origen**, no desde la API: el `img-src` de la
+consola nombra ese origen y ningún otro host, así que un `<img>` que apunte a la API
+renderiza un glifo roto. `/api/embed/<key>/logo` en el frontend hace de proxy.
 
 **Lo que no acepta es una URL tuya.** Una página que servimos nosotros pidiendo una
 imagen suministrada por el operador es una cosa más que hay que asegurar. Y la ruta
@@ -2163,6 +2162,10 @@ para mostrar diferencias entre la consola y Mattermost.
 - **Los servicios personales ausentes explican sus requisitos.** Si el agent necesita un servicio MCP personal no disponible, `check_service_access` devuelve motivo, pasos pendientes y, cuando corresponde, un enlace a ajustes. Vincular la identidad del canal y conectar el servicio son pasos distintos. No empieza ninguna operación externa y ninguna cuenta del publicador o de la organización sustituye la cuenta personal del remitente. Una respuesta basada en una fuente personal sigue visible para los participantes del hilo actual.
 
 - **El diagnóstico separa configuración de acceso confirmado.** La acción de inspección de la tabla de canales comprueba bot, transporte, vinculación, agent publicado y la identidad y conexiones personales de quien inició sesión. No llama al modelo ni prueba la autorización en el proveedor. Los webhooks y la ausencia de heartbeat quedan sin confirmar. El dashboard distingue bots desconectados, desconocidos y pausados.
+
+- **Las direcciones de una respuesta no se piden en su nombre.** Los enlaces y las imágenes de una respuesta vienen de lo que el agent leyó, así que una respuesta no pide a la plataforma que traiga ninguno. Las respuestas de Telegram se envían y editan con la vista previa de enlaces desactivada, las de Discord con los embeds suprimidos, y cada mensaje de Slack sale con `unfurl_links` y `unfurl_media` desactivados. Mattermost y Teams dibujan las imágenes de Markdown en línea, así que reciben cada imagen como un enlace a ella.
+
+    Una parte queda fuera del alcance de una respuesta. Slack solo acepta esas marcas en un mensaje nuevo: una respuesta editada o transmitida en su sitio, y el comentario de un archivo enviado, se despliegan según los ajustes del workspace. Las vistas previas propias de Mattermost son el ajuste de servidor `EnableLinkPreviews`, y el cliente de un lector de Matrix pide las vistas previas a través de su homeserver según cómo esté configurado.
 
 - **Un bot responde como un agent.** Un usuario bot es una única identidad en el
   chat: el mismo avatar, el mismo nombre, sea cual sea el agent que produjo la

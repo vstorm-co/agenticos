@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- Draw every image in rendered Markdown as a link, so an answer, a shared transcript or a document preview loads nothing until the reader opens it. Links in answers show a bundled brand mark or an external-link marker instead of a looked-up site icon, and the console loads images only from its own origin.
+
+- Send Telegram, Slack and Discord replies without link previews, and Markdown images to Mattermost and Teams as links. Slack takes the setting only on a new post, so an answer it edits or streams in place unfurls as the workspace decides.
+
 ## [1.99.0] - 2026-11-29
 
 ### Added

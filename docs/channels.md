@@ -711,10 +711,9 @@ Three of those four are images this platform already holds. The fourth takes a
 file — PNG, JPEG, WebP or GIF, up to 2MB — and it can only be added once the page
 exists, because an upload needs a row to attach to.
 
-The page fetches it from **its own origin**, not from the API: `img-src` in
-`next.config.ts` excludes an API on plain `http`, so a page pointing an `<img>` at
-one rendered a broken glyph in dev and on any deployment terminating TLS elsewhere.
-`/api/embed/<key>/logo` on the frontend proxies it.
+The page fetches it from **its own origin**, not from the API: the console's
+`img-src` names that origin and no other host, so an `<img>` pointed at the API
+renders a broken glyph. `/api/embed/<key>/logo` on the frontend proxies it.
 
 **What it does not take is a URL of your own.** A page we serve fetching an
 operator-supplied image is one more thing to make safe. And the stored path is a
@@ -2054,6 +2053,10 @@ surface, so a difference between the console and Mattermost remains visible.
 - **Missing personal services explain their requirements.** If the agent needs a personal MCP service that is unavailable, `check_service_access` returns a reason, the missing steps and a settings link where appropriate. Linking the channel identity and connecting the service are separate steps. No remote operation starts and no publisher's or organization's account substitutes for the sender's personal account. A response using a personal source still goes to the participants in the current thread.
 
 - **Readiness separates configuration from confirmed access.** The Channels table's inspection action checks the bot, transport, binding, published agent and the signed-in caller's linked identity and personal connections. It performs no model call or provider authorization probe. Webhooks and missing heartbeats are unconfirmed, rather than a claim that delivery works. The dashboard also distinguishes disconnected, unknown and paused bots.
+
+- **An answer's addresses are not fetched on its behalf.** The links and images in an answer come from whatever the agent read, so a reply asks the platform to fetch none of them. Telegram replies are sent and edited with link previews disabled, Discord replies with embeds suppressed, and every Slack post goes with `unfurl_links` and `unfurl_media` off. Mattermost and Teams draw Markdown images inline, so they receive each image as a link to it.
+
+    Some of it is outside a reply's reach. Slack takes its flags only on a new post: an answer edited or streamed into place, and the comment on a posted file, unfurl as the workspace's settings decide. Mattermost's own link previews are the server's `EnableLinkPreviews` setting, and a Matrix reader's client fetches previews through its homeserver as that client is configured.
 
 - **One bot answers as one agent.** A bot user is a single identity in the chat:
   the same avatar, the same name, whichever agent produced the reply. So a bot
