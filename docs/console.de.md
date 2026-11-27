@@ -1,5 +1,5 @@
 ---
-source_sha: "c5e385cc1fea"
+source_sha: "701cca9f6649"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -193,7 +193,7 @@ Standardagenten schließen einmalige Anfragen ab, ohne die Antwort durch eine op
 
 Die kompakte Quellen-Schaltfläche unter einer Antwort schaltet Sources neben dem Gespräch um, auf dem Smartphone als vollbreites Panel. Erneutes Anklicken schließt das Panel; eine andere Antwort wechselt die Quellen. Zitate öffnen das Panel und fokussieren die zitierte Passage. Browserkarten schalten ebenfalls ihr Seitenpanel um; die Auswahl eines Tabs darin lässt es geöffnet. Files und Sources teilen sich den Seitenbereich: Das Öffnen eines Panels ersetzt das andere. Webquellen zeigen das ohne Referrer geladene Favicon oder ein bekanntes Dienstlogo; bei fehlendem Symbol bleibt der Globus. Wissensquellen behalten ihre Dateisymbole und die Originaldokumentansicht.
 
-Website-Symbole für Quellen und Browserbesuche werden über den Proxy unter derselben Origin wie die Konsole und den festen Symboldienst von DuckDuckGo geladen. Dieser erhält nur den Hostnamen, keine Cookies oder IP-Adresse des Lesers, URL-Pfade oder Abfrageparameter. Der Proxy verweigert Weiterleitungen, nicht-rasterbasierte Inhalte und Symbole über 64 KiB; das Zeitlimit beträgt drei Sekunden. Bei fehlenden oder nicht erreichbaren Symbolen erscheint ein Globus.
+Website-Symbole für Quellen und für Seiten, deren Öffnen der Browser meldet, werden über den Proxy unter derselben Origin wie die Konsole und den festen Symboldienst von DuckDuckGo geladen. Dieser erhält nur den Hostnamen, keine Cookies oder IP-Adresse des Lesers, URL-Pfade oder Abfrageparameter. Der Proxy verweigert Weiterleitungen, nicht-rasterbasierte Inhalte und Symbole über 64 KiB; das Zeitlimit beträgt drei Sekunden. Bei fehlenden oder nicht erreichbaren Symbolen erscheint ein Globus.
 
 Ein Link in einer Antwort beginnt mit dem Logo eines bekannten Dienstes oder einer Markierung für externe Links, und die Konsole sucht für ihn kein Symbol einer anderen Website: Den Host hat bestimmt, was der Agent gelesen hat, und eine Suche würde diesen Namen aus dem Deployment hinaus senden. Ein in Markdown geschriebenes Bild, in einer Antwort oder überall sonst, wo die Konsole Markdown darstellt, erscheint als Link auf das Bild, und nichts wird geladen, bevor der Leser ihn öffnet. Bilder, Sprache und Videos, die der Agent erzeugt, zeigen weiterhin ihre eigenen Karten.
 

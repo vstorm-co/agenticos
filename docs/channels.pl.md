@@ -1,5 +1,5 @@
 ---
-source_sha: "438091c633e6"
+source_sha: "3671023d2d37"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2112,7 +2112,7 @@ więc różnica między konsolą a Mattermost pozostaje widoczna.
 
 - **Adresy z odpowiedzi nie są pobierane za nią.** Linki i obrazy w odpowiedzi pochodzą z tego, co agent przeczytał, więc odpowiedź nie prosi platformy o pobranie żadnego z nich. Telegram dostaje i edytuje odpowiedzi z wyłączonym podglądem linków, Discord z wyłączonymi embedami, a każdy post na Slacku idzie z wyłączonymi `unfurl_links` i `unfurl_media`. Mattermost i Teams rysują obrazy z Markdownu w treści, więc dostają każdy obraz jako link do niego.
 
-    Część z tego leży poza zasięgiem odpowiedzi. Slack przyjmuje te flagi tylko przy nowym poście: odpowiedź edytowana lub streamowana na miejscu oraz komentarz do wysłanego pliku rozwijają linki tak, jak zdecydują ustawienia workspace'u. Własne podglądy linków w Mattermost to ustawienie serwera `EnableLinkPreviews`, a klient czytelnika w Matrix pobiera podglądy przez swój homeserver tak, jak ten klient jest skonfigurowany.
+    Część z tego leży poza zasięgiem odpowiedzi. Slack przyjmuje te flagi tylko przy nowym poście: odpowiedź edytowana lub streamowana na miejscu oraz komentarz do wysłanego pliku rozwijają linki tak, jak zdecydują ustawienia workspace'u. Własne podglądy linków w Mattermost to ustawienie serwera `EnableLinkPreviews`, klient czytelnika w Matrix pobiera podglądy przez swój homeserver tak, jak ten klient jest skonfigurowany, a klienci Teams i iMessage sami rysują podglądy linków według własnych ustawień.
 
 - **Jeden bot odpowiada jako jeden agent.** Użytkownik-bot to pojedyncza
   tożsamość w czacie: ten sam awatar, ta sama nazwa, niezależnie od tego, który

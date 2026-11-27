@@ -1,5 +1,5 @@
 ---
-source_sha: "c5e385cc1fea"
+source_sha: "701cca9f6649"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -193,7 +193,7 @@ Los agentes predeterminados terminan una solicitud puntual sin mantener abierta 
 
 El botón compacto bajo una respuesta alterna Sources junto a la conversación y ocupa todo el ancho en el móvil. Pulsarlo otra vez cierra el panel; elegir otra respuesta cambia sus fuentes. Las citas abren el panel y enfocan el fragmento citado. Las tarjetas del navegador también alternan su panel lateral; elegir una pestaña dentro del panel lo mantiene abierto. Files y Sources comparten el área lateral: abrir uno sustituye al otro. Las fuentes web muestran el favicon del sitio, solicitado sin Referer, o un logotipo conocido; aparece un globo si el icono no está disponible. Las fuentes de conocimiento conservan sus iconos de archivo y el visor del documento original.
 
-Los iconos de sitios de las fuentes y de las visitas del navegador pasan por el proxy del mismo origen de la consola y el servicio fijo de iconos de DuckDuckGo. Este solo recibe el nombre de host, nunca las cookies o la dirección IP del lector, la ruta ni los parámetros de URL. El proxy rechaza redirecciones, contenido no rasterizado e iconos de más de 64 KiB; el tiempo límite es de tres segundos. Si falta el icono o no está disponible, aparece un globo.
+Los iconos de sitios de las fuentes, y de las páginas que el navegador informa haber abierto, pasan por el proxy del mismo origen de la consola y el servicio fijo de iconos de DuckDuckGo. Este solo recibe el nombre de host, nunca las cookies o la dirección IP del lector, la ruta ni los parámetros de URL. El proxy rechaza redirecciones, contenido no rasterizado e iconos de más de 64 KiB; el tiempo límite es de tres segundos. Si falta el icono o no está disponible, aparece un globo.
 
 Un enlace en una respuesta lleva el logotipo de un servicio conocido o una marca de enlace externo, y la consola no busca para él el icono de ningún otro sitio: el host lo eligió lo que el agent leyó, y buscarlo enviaría ese nombre fuera del despliegue. Una imagen escrita en Markdown, en una respuesta o en cualquier otro lugar donde la consola muestra Markdown, se dibuja como un enlace a la imagen, y nada se carga hasta que el lector lo abre. Las imágenes, la voz y el vídeo que genera el agent siguen mostrándose en sus propias tarjetas.
 

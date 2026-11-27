@@ -1,5 +1,5 @@
 ---
-source_sha: "c5e385cc1fea"
+source_sha: "701cca9f6649"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów w onboardingu pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -190,7 +190,7 @@ Domyślni agenci kończą jednorazowe zadanie bez przedłużania odpowiedzi pyta
 
 Przycisk źródeł pod odpowiedzią przełącza panel Sources obok rozmowy, na telefonie na pełną szerokość. Ponowne kliknięcie zamyka panel, a wybór innej odpowiedzi zmienia jego źródła. Cytat otwiera panel i wskazuje cytowany fragment. Karty przeglądarki również przełączają swój panel boczny; wybór karty wewnątrz panelu pozostawia go otwartym. Files i Sources dzielą boczny obszar: otwarcie jednego zastępuje drugi. Źródła internetowe używają favicon witryny pobieranej bez nagłówka Referer lub znanego logo usługi; globus pozostaje, gdy ikona jest niedostępna. Źródła z bazy wiedzy zachowują ikony plików i podgląd oryginalnego dokumentu.
 
-Ikony witryn dla źródeł i odwiedzin przeglądarki przechodzą przez proxy konsoli w tym samym originie i stały serwis ikon DuckDuckGo. Serwis otrzymuje tylko nazwę hosta, bez cookies i adresu IP czytelnika, ścieżki ani parametrów URL. Proxy odrzuca przekierowania, obrazy inne niż rastrowe i ikony ponad 64 KiB; limit czasu wynosi trzy sekundy. Brak lub niedostępność ikony zastępuje globus.
+Ikony witryn dla źródeł i dla stron, których otwarcie zgłosiła przeglądarka, przechodzą przez proxy konsoli w tym samym originie i stały serwis ikon DuckDuckGo. Serwis otrzymuje tylko nazwę hosta, bez cookies i adresu IP czytelnika, ścieżki ani parametrów URL. Proxy odrzuca przekierowania, obrazy inne niż rastrowe i ikony ponad 64 KiB; limit czasu wynosi trzy sekundy. Brak lub niedostępność ikony zastępuje globus.
 
 Link w odpowiedzi zaczyna się od logo znanej usługi albo od znacznika linku zewnętrznego, a konsola nie szuka dla niego ikony żadnej innej strony: host wybrało to, co agent przeczytał, a wyszukanie ikony wysłałoby tę nazwę poza wdrożenie. Obraz zapisany w Markdownie, w odpowiedzi albo w dowolnym innym miejscu, w którym konsola renderuje Markdown, jest rysowany jako link do obrazu i nic się nie ładuje, dopóki czytelnik go nie otworzy. Obrazy, mowa i wideo generowane przez agenta mają, jak dotąd, własne karty.
 

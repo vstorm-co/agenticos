@@ -1,5 +1,5 @@
 ---
-source_sha: "438091c633e6"
+source_sha: "3671023d2d37"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -2165,7 +2165,7 @@ para mostrar diferencias entre la consola y Mattermost.
 
 - **Las direcciones de una respuesta no se piden en su nombre.** Los enlaces y las imágenes de una respuesta vienen de lo que el agent leyó, así que una respuesta no pide a la plataforma que traiga ninguno. Las respuestas de Telegram se envían y editan con la vista previa de enlaces desactivada, las de Discord con los embeds suprimidos, y cada mensaje de Slack sale con `unfurl_links` y `unfurl_media` desactivados. Mattermost y Teams dibujan las imágenes de Markdown en línea, así que reciben cada imagen como un enlace a ella.
 
-    Una parte queda fuera del alcance de una respuesta. Slack solo acepta esas marcas en un mensaje nuevo: una respuesta editada o transmitida en su sitio, y el comentario de un archivo enviado, se despliegan según los ajustes del workspace. Las vistas previas propias de Mattermost son el ajuste de servidor `EnableLinkPreviews`, y el cliente de un lector de Matrix pide las vistas previas a través de su homeserver según cómo esté configurado.
+    Una parte queda fuera del alcance de una respuesta. Slack solo acepta esas marcas en un mensaje nuevo: una respuesta editada o transmitida en su sitio, y el comentario de un archivo enviado, se despliegan según los ajustes del workspace. Las vistas previas propias de Mattermost son el ajuste de servidor `EnableLinkPreviews`, el cliente de un lector de Matrix pide las vistas previas a través de su homeserver según cómo esté configurado, y los clientes de Teams e iMessage dibujan sus propias vistas previas de enlaces según sus ajustes.
 
 - **Un bot responde como un agent.** Un usuario bot es una única identidad en el
   chat: el mismo avatar, el mismo nombre, sea cual sea el agent que produjo la

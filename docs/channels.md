@@ -2056,7 +2056,7 @@ surface, so a difference between the console and Mattermost remains visible.
 
 - **An answer's addresses are not fetched on its behalf.** The links and images in an answer come from whatever the agent read, so a reply asks the platform to fetch none of them. Telegram replies are sent and edited with link previews disabled, Discord replies with embeds suppressed, and every Slack post goes with `unfurl_links` and `unfurl_media` off. Mattermost and Teams draw Markdown images inline, so they receive each image as a link to it.
 
-    Some of it is outside a reply's reach. Slack takes its flags only on a new post: an answer edited or streamed into place, and the comment on a posted file, unfurl as the workspace's settings decide. Mattermost's own link previews are the server's `EnableLinkPreviews` setting, and a Matrix reader's client fetches previews through its homeserver as that client is configured.
+    Some of it is outside a reply's reach. Slack takes its flags only on a new post: an answer edited or streamed into place, and the comment on a posted file, unfurl as the workspace's settings decide. Mattermost's own link previews are the server's `EnableLinkPreviews` setting, a Matrix reader's client fetches previews through its homeserver as that client is configured, and Teams and iMessage clients draw their own link previews as each is set up.
 
 - **One bot answers as one agent.** A bot user is a single identity in the chat:
   the same avatar, the same name, whichever agent produced the reply. So a bot

@@ -1,5 +1,5 @@
 ---
-source_sha: "02fa31bb1dcc"
+source_sha: "9aa5ba5872ed"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
