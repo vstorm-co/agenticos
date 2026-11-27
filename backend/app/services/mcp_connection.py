@@ -1101,9 +1101,8 @@ class McpConnectionService:
         connection = await mcp_connection_repo.update(
             self.db, db_connection=db_connection, update_data=update_data
         )
-        # A member's own connection holds their own credential, and repointing or
-        # re-keying it is as much a security event as on a shared one. The field
-        # names only: the token is sealed and must not reach the log.
+        # Repointing or re-keying a member's own credential is a security event too.
+        # Field names only: the token is sealed and must not reach the log.
         await record_audit(
             self.db,
             actor_user_id=user_id,

@@ -192,8 +192,7 @@ def _profile(
     profile.provider = provider
     profile.model = model
     profile.secret_id = secret.id if secret else uuid.uuid4()
-    # The key is stored for the endpoint its profile already uses, as the 0379
-    # backfill leaves every pairing that existed before keys carried endpoints.
+    # A profile's key is stored for the endpoint the profile already uses.
     if secret is not None and base_url is not None and base_url not in secret.endpoints:
         secret.endpoints.append(base_url)
     profile.base_url = base_url
