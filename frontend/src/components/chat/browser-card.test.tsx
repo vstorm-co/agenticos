@@ -277,6 +277,49 @@ describe("TurnBrowses - a browse as a browser under its message", () => {
     expect(screen.getByText("Browsed bing.com")).toBeVisible();
   });
 
+  it("looks up no icon for a page the browser never opened", () => {
+    // A call still waiting for approval, refused or failed names only the
+    // address the model asked for; its host is the model's choice.
+    const { container } = render(
+      <BrowserCards
+        browses={[]}
+        calls={[
+          {
+            id: "asked",
+            name: "browser_open",
+            args: { url: "https://k5qxg2lt.elsewhere.example/p" },
+            status: "awaiting_approval",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Browsed k5qxg2lt.elsewhere.example")).toBeVisible();
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".lucide-globe")).not.toBeNull();
+  });
+
+  it("looks up the icon of a page the browser reported opening", () => {
+    const { container } = render(
+      <BrowserCards
+        browses={[]}
+        calls={[
+          {
+            ...call("read"),
+            name: "browser_open",
+            args: { url: "https://independent.example/start" },
+            result: "PAGE: Article - https://independent.example/article",
+          },
+        ]}
+      />,
+    );
+
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      "/api/link-icon?host=independent.example",
+    );
+  });
+
   it("says the agent browsed the web when the call named no page", () => {
     render(<BrowserCards browses={[]} calls={[call("old")]} />);
 

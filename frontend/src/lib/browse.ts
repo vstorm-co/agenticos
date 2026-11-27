@@ -240,24 +240,36 @@ export function latestBrowserTabs(browses: Browse[]): Browse[] {
   return Array.from(tabs.values()).slice(-8);
 }
 
-/** Read page identity from the direct tools' stored report, accepting only web links. */
+/**
+ * Read page identity from the direct tools' stored report, accepting only web links.
+ *
+ * `reported` is whether the browser's own report named the page. Without one the
+ * address is only what the model asked for - a call awaiting approval, refused or
+ * failed - and no page was opened.
+ */
 export function recordedBrowserPage(call: Pick<ToolCall, "args" | "result">): {
   url: string | null;
   title: string | null;
+  reported: boolean;
 } {
   const report =
     typeof call.result === "string"
       ? /^PAGE: (.+) - (https?:\/\/\S+)\s*$/m.exec(call.result)
       : null;
   const candidate = report?.[2] ?? call.args.start_url ?? call.args.url;
-  if (typeof candidate !== "string") return { url: null, title: null };
+  const none = { url: null, title: null, reported: false };
+  if (typeof candidate !== "string") return none;
   try {
     const url = new URL(candidate);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return { url: null, title: null };
+    if (url.protocol !== "https:" && url.protocol !== "http:") return none;
     const title = report?.[1];
-    return { url: url.href, title: title && title !== "(untitled)" ? title.slice(0, 300) : null };
+    return {
+      url: url.href,
+      title: title && title !== "(untitled)" ? title.slice(0, 300) : null,
+      reported: report !== null,
+    };
   } catch {
-    return { url: null, title: null };
+    return none;
   }
 }
 

@@ -97,14 +97,18 @@ export function TurnBrowses({ calls }: { calls: ToolCall[] }) {
 function RecordedBrowse({ call }: { call: ToolCall }) {
   const t = useTranslations("chat");
   const openCurrent = useCurrentBrowserAdmission();
-  if (!isDesktop(call))
+  if (!isDesktop(call)) {
+    const page = recordedBrowserPage(call);
     return (
       <BrowserVisit
-        {...recordedBrowserPage(call)}
+        url={page.url}
+        title={page.title}
+        visited={page.reported}
         onOpen={openCurrent ?? undefined}
         openLabel={openCurrent ? t("browserOpenCurrent") : undefined}
       />
     );
+  }
   return (
     <div className="text-muted-foreground flex items-center gap-2 py-1 text-xs">
       <Monitor className="size-4" aria-hidden />
@@ -197,6 +201,7 @@ function BrowserLink({ browse }: { browse: Browse }) {
     <BrowserVisit
       url={page.url}
       title={browse.title}
+      visited
       expanded={expanded}
       onOpen={() => {
         if (owned && workspace) {

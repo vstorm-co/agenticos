@@ -344,29 +344,32 @@ describe("recordedBrowserPage", () => {
   it.each([
     [
       { args: {}, result: "PAGE: A - title - https://example.com/article\n" },
-      { url: "https://example.com/article", title: "A - title" },
+      { url: "https://example.com/article", title: "A - title", reported: true },
     ],
     [
       { args: { url: "https://old.example" }, result: "PAGE: New page - https://example.com/new" },
-      { url: "https://example.com/new", title: "New page" },
+      { url: "https://example.com/new", title: "New page", reported: true },
     ],
-    [{ args: { start_url: "http://example.com" } }, { url: "http://example.com/", title: null }],
+    [
+      { args: { start_url: "http://example.com" } },
+      { url: "http://example.com/", title: null, reported: false },
+    ],
     [
       { args: { url: "https://example.com" }, result: { text: "not a report" } },
-      { url: "https://example.com/", title: null },
+      { url: "https://example.com/", title: null, reported: false },
     ],
     [
       { args: {}, result: "PAGE: (untitled) - https://example.com" },
-      { url: "https://example.com/", title: null },
+      { url: "https://example.com/", title: null, reported: true },
     ],
     [
       { args: {}, result: "PAGE: Invalid - https://[broken" },
-      { url: null, title: null },
+      { url: null, title: null, reported: false },
     ],
-    [{ args: { url: "javascript:alert(1)" } }, { url: null, title: null }],
-    [{ args: { url: "file:///etc/passwd" } }, { url: null, title: null }],
-    [{ args: { url: 123 } }, { url: null, title: null }],
-    [{ args: {} }, { url: null, title: null }],
+    [{ args: { url: "javascript:alert(1)" } }, { url: null, title: null, reported: false }],
+    [{ args: { url: "file:///etc/passwd" } }, { url: null, title: null, reported: false }],
+    [{ args: { url: 123 } }, { url: null, title: null, reported: false }],
+    [{ args: {} }, { url: null, title: null, reported: false }],
   ])("extracts a safe page identity from %j", (call, expected) => {
     expect(recordedBrowserPage(call)).toEqual(expected);
   });
