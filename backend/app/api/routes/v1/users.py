@@ -10,6 +10,7 @@ from app.api.deps import (
     AccessPayload,
     Auth,
     ConsoleExperienceSvc,
+    CredentialRevocationSvc,
     CurrentAppAdmin,
     CurrentSessionId,
     CurrentUser,
@@ -26,7 +27,7 @@ from app.api.routes.v1._stored_bytes import stored_image_response
 from app.api.routes.v1.admin_users import delete_user as admin_delete_user
 from app.api.routes.v1.admin_users import update_user as admin_update_user
 from app.core.config import settings
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import Perm
 from app.schemas.console_experience import (
     ConsoleExperienceRead,
@@ -34,8 +35,10 @@ from app.schemas.console_experience import (
     SidebarPromotionClient,
     SidebarPromotionsRead,
 )
+from app.schemas.credential_revocation import ActingCredentialList, CredentialsRevoked
 from app.schemas.user import UserAgentContext, UserLocale, UserPreferences, UserRead, UserUpdate
 from app.services.email.service import get_email_service
+from app.services.impersonation import current_impersonation
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +119,37 @@ async def update_current_user(
         except Exception:
             logger.exception("email_change_mail_failed", extra={"user_id": str(updated.id)})
     return updated
+
+
+@router.get("/me/credentials", response_model=ActingCredentialList)
+async def list_acting_credentials(
+    current_user: CurrentUser, credentials: CredentialRevocationSvc
+) -> Any:
+    """What acts as me without a session, in every organization I belong to.
+
+    API keys I issued, applications I connected, chat accounts linked to me, and
+    the signing secrets of routines that run as me - what revoking everything,
+    or changing my password, would end.
+    """
+    return await credentials.list_for(current_user.id)
+
+
+@router.post("/me/credentials/revoke", response_model=CredentialsRevoked)
+async def revoke_acting_credentials(
+    current_user: CurrentUser, credentials: CredentialRevocationSvc
+) -> Any:
+    """Revoke everything that acts as me without a session, at once.
+
+    Signing out everywhere ends sessions only; this ends the rest. An
+    administrator impersonating the person cannot do it for them.
+    """
+    if current_impersonation() is not None:
+        raise AuthorizationError(
+            message="Only the person themselves can do this, not while impersonating them"
+        )
+    return await credentials.revoke_all(
+        current_user.id, reason="requested", actor_user_id=current_user.id
+    )
 
 
 @router.get(

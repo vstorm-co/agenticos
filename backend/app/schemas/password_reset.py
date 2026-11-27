@@ -37,6 +37,13 @@ class PasswordResetConfirm(BaseSchema):
 
     token: str = Field(..., min_length=10)
     new_password: str = Field(..., min_length=8, max_length=128)
+    revoke_credentials: bool = Field(
+        default=True,
+        description=(
+            "Also revoke the API keys, connected applications, chat accounts and routine "
+            "signing secrets that act as this person. Send false to keep them"
+        ),
+    )
 
 
 class PasswordChangeRequest(BaseSchema):
@@ -49,6 +56,13 @@ class PasswordChangeRequest(BaseSchema):
 
     current_password: str = Field(..., min_length=1)
     new_password: str = Field(..., min_length=8, max_length=128)
+    revoke_credentials: bool = Field(
+        default=True,
+        description=(
+            "Also revoke the API keys, connected applications, chat accounts and routine "
+            "signing secrets that act as this person. Send false to keep them"
+        ),
+    )
 
 
 class StepUpRequest(BaseSchema):

@@ -16,6 +16,7 @@ from app.db.models.oauth import (
     OAuthGrant,
     OAuthRefreshToken,
 )
+from app.db.models.organization import Organization
 from app.db.models.user import User
 
 
@@ -309,3 +310,33 @@ async def revoke_grants_for_member(
         .values(revoked_at=at)
     )
     await db.flush()
+
+
+async def list_live_grants_of(
+    db: AsyncSession, *, user_id: UUID
+) -> list[tuple[OAuthGrant, OAuthClient, str]]:
+    """Live grants one person gave, in every organization, with the client and the
+    organization's name, newest first."""
+    result = await db.execute(
+        select(OAuthGrant, OAuthClient, Organization.name)
+        .join(OAuthClient, OAuthClient.client_id == OAuthGrant.client_id)
+        .join(Organization, Organization.id == OAuthGrant.organization_id)
+        .where(OAuthGrant.user_id == user_id, OAuthGrant.revoked_at.is_(None))
+        .order_by(OAuthGrant.created_at.desc())
+    )
+    return [(grant, client, name) for grant, client, name in result.all()]
+
+
+async def revoke_grants_of(db: AsyncSession, *, user_id: UUID, at: datetime) -> list[UUID]:
+    """Revoke every grant one person gave, in every organization, and return the
+    organization of each. Their tokens are keys, revoked by
+    `api_key.revoke_issued_by` after this - grants first, as `revoke_grant` orders it."""
+    result = await db.execute(
+        sql_update(OAuthGrant)
+        .where(OAuthGrant.user_id == user_id, OAuthGrant.revoked_at.is_(None))
+        .values(revoked_at=at)
+        .returning(OAuthGrant.organization_id)
+    )
+    revoked = list(result.scalars().all())
+    await db.flush()
+    return revoked

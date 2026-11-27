@@ -87,6 +87,7 @@ from app.services.mentions import MentionService
 from app.services.personal_data import PersonalDataService
 from app.services.browser_sign_in import BrowserSignInService
 from app.services.user import UserService
+from app.services.credential_revocation import CredentialRevocationService
 from app.services.session import SessionService
 from app.services.web_push import WebPushService
 from app.services.apns import ApnsService
@@ -124,6 +125,10 @@ def get_session_service(db: DBSession) -> SessionService:
     return SessionService(db)
 
 
+def get_credential_revocation_service(db: DBSession) -> CredentialRevocationService:
+    return CredentialRevocationService(db)
+
+
 def get_impersonation_service(db: DBSession) -> ImpersonationService:
     """Create ImpersonationService instance with database session."""
     return ImpersonationService(db)
@@ -142,6 +147,9 @@ def get_device_pairing_service(redis: Redis, db: DBSession) -> DevicePairingServ
 UserSvc = Annotated[UserService, Depends(get_user_service)]
 PersonalDataSvc = Annotated[PersonalDataService, Depends(get_personal_data_service)]
 SessionSvc = Annotated[SessionService, Depends(get_session_service)]
+CredentialRevocationSvc = Annotated[
+    CredentialRevocationService, Depends(get_credential_revocation_service)
+]
 ImpersonationSvc = Annotated[ImpersonationService, Depends(get_impersonation_service)]
 OAuthExchangeSvc = Annotated[OAuthExchangeService, Depends(get_oauth_exchange_service)]
 DevicePairingSvc = Annotated[DevicePairingService, Depends(get_device_pairing_service)]
