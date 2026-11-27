@@ -1,5 +1,12 @@
-/** An API key, a connected application, a linked chat account or a routine's signing secret. */
-export type CredentialKind = "api_key" | "connected_app" | "chat_account" | "routine_secret";
+/** Something that acts as the person without a session. */
+export type CredentialKind =
+  | "api_key"
+  | "connected_app"
+  | "chat_account"
+  | "routine_secret"
+  | "workflow_secret"
+  | "event_source"
+  | "source_subscription";
 
 /** Something that acts as the signed-in person without a session. */
 export interface ActingCredential {
@@ -25,4 +32,7 @@ export interface CredentialsRevoked {
   connected_apps: number;
   chat_accounts: number;
   routine_secrets: number;
+  workflow_secrets: number;
+  event_sources: number;
+  source_subscriptions: number;
 }

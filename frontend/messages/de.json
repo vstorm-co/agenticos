@@ -22663,7 +22663,10 @@
       "api_key": "API-Schlüssel",
       "connected_app": "Verbundene Anwendung",
       "chat_account": "Chat-Konto",
-      "routine_secret": "Signaturgeheimnis einer Routine"
+      "routine_secret": "Signaturgeheimnis einer Routine",
+      "workflow_secret": "Signaturgeheimnis eines Workflows",
+      "event_source": "Ereignisquelle",
+      "source_subscription": "Routine an einer geteilten Quelle"
     },
     "inOrganization": "in {organization}",
     "revokeAll": "Alles widerrufen",

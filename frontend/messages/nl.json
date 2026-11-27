@@ -22861,7 +22861,10 @@
       "api_key": "API-sleutel",
       "connected_app": "Gekoppelde applicatie",
       "chat_account": "Chataccount",
-      "routine_secret": "Ondertekeningsgeheim van een routine"
+      "routine_secret": "Ondertekeningsgeheim van een routine",
+      "workflow_secret": "Ondertekeningsgeheim van een workflow",
+      "event_source": "Gebeurtenisbron",
+      "source_subscription": "Routine op een gedeelde bron"
     },
     "inOrganization": "in {organization}",
     "revokeAll": "Alles intrekken",

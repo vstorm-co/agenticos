@@ -22861,7 +22861,10 @@
       "api_key": "Chave de API",
       "connected_app": "Aplicativo conectado",
       "chat_account": "Conta de chat",
-      "routine_secret": "Segredo de assinatura de rotina"
+      "routine_secret": "Segredo de assinatura de rotina",
+      "workflow_secret": "Segredo de assinatura de workflow",
+      "event_source": "Fonte de eventos",
+      "source_subscription": "Rotina em uma fonte compartilhada"
     },
     "inOrganization": "em {organization}",
     "revokeAll": "Revogar tudo",

@@ -22977,7 +22977,10 @@
       "api_key": "API key",
       "connected_app": "Connected application",
       "chat_account": "Chat account",
-      "routine_secret": "Routine signing secret"
+      "routine_secret": "Routine signing secret",
+      "workflow_secret": "Workflow signing secret",
+      "event_source": "Event source",
+      "source_subscription": "Routine on a shared source"
     },
     "inOrganization": "in {organization}",
     "revokeAll": "Revoke all",

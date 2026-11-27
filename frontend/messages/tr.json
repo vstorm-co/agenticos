@@ -20258,7 +20258,10 @@
       "api_key": "API anahtarı",
       "connected_app": "Bağlı uygulama",
       "chat_account": "Sohbet hesabı",
-      "routine_secret": "Rutin imza sırrı"
+      "routine_secret": "Rutin imza sırrı",
+      "workflow_secret": "Workflow imza sırrı",
+      "event_source": "Olay kaynağı",
+      "source_subscription": "Paylaşılan kaynaktaki rutin"
     },
     "inOrganization": "{organization} içinde",
     "revokeAll": "Tümünü iptal et",

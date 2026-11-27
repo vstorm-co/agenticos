@@ -22750,7 +22750,10 @@
       "api_key": "Klucz API",
       "connected_app": "Połączona aplikacja",
       "chat_account": "Konto czatu",
-      "routine_secret": "Sekret podpisu rutyny"
+      "routine_secret": "Sekret podpisu rutyny",
+      "workflow_secret": "Sekret podpisu workflow",
+      "event_source": "Źródło zdarzeń",
+      "source_subscription": "Rutyna na współdzielonym źródle"
     },
     "inOrganization": "w {organization}",
     "revokeAll": "Odetnij wszystko",

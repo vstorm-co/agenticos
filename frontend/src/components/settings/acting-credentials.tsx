@@ -60,11 +60,7 @@ export function ActingCredentialsSection() {
       const revoked = await revoke.mutateAsync();
       toast.success(
         t("revoked", {
-          count:
-            revoked.api_keys +
-            revoked.connected_apps +
-            revoked.chat_accounts +
-            revoked.routine_secrets,
+          count: Object.values(revoked).reduce((total, count) => total + count, 0),
         }),
       );
     } catch {

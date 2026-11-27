@@ -68,6 +68,9 @@ describe("ActingCredentialsSection", () => {
       connected_apps: 0,
       chat_accounts: 1,
       routine_secrets: 0,
+      workflow_secrets: 0,
+      event_sources: 1,
+      source_subscriptions: 0,
     });
     render(<ActingCredentialsSection />);
 
@@ -77,7 +80,7 @@ describe("ActingCredentialsSection", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Revoke all" }));
 
     expect(mutateAsync).toHaveBeenCalled();
-    expect(success).toHaveBeenCalledWith("Revoked 2 credentials");
+    expect(success).toHaveBeenCalledWith("Revoked 3 credentials");
   });
 
   it("says when revoking failed", async () => {
