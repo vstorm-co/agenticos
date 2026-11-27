@@ -124,6 +124,7 @@ class TestListing:
             "google_oauth_app",
             "git_token",
             "entra_app",
+            "dropbox_app",
             "http_credential",
             "microsoft_oauth_app",
             "mcp_oauth_client",

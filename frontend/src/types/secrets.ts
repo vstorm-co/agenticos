@@ -21,6 +21,7 @@ export type SecretKind =
   | "mcp_oauth_client"
   | "git_token"
   | "entra_app"
+  | "dropbox_app"
   | "http_credential"
   | "webhook_credentials"
   | "smtp_account"

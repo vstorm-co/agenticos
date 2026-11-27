@@ -64,6 +64,7 @@ class TestTheCatalog:
         would ask for an API key and store something Bedrock cannot use."""
         assert secret_purposes.get("bedrock").kind is SecretKind.AWS_CREDENTIALS
         assert secret_purposes.get("openai").kind is SecretKind.API_KEY
+        assert secret_purposes.get("dropbox").kind is SecretKind.DROPBOX_APP
 
     def test_the_search_services_a_capability_consumes_are_all_offered(self):
         """Web search names these three ids; a purpose missing here is a method
