@@ -96,7 +96,7 @@ function Value({ value, field }: { value: unknown; field: string }) {
     if (field === "description" || field === "notes") {
       return (
         <div className="text-sm leading-relaxed [&_p]:my-1 [&_ul]:my-1">
-          <MarkdownContent content={value} inertImages />
+          <MarkdownContent content={value} />
         </div>
       );
     }

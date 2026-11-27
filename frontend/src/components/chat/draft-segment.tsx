@@ -29,7 +29,7 @@ export function DraftSegment({ field, named }: { field: DraftField; named: boole
       </div>
       {previewing ? (
         <div className="min-w-0 py-1 text-sm break-words">
-          <MarkdownContent content={field.text} inertImages bareCode />
+          <MarkdownContent content={field.text} bareCode />
         </div>
       ) : (
         <p

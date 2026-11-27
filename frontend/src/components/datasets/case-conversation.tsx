@@ -37,7 +37,7 @@ function CaseTurn({
         </div>
       ) : (
         <div className="prose-sm w-full min-w-0 text-[15px] leading-relaxed wrap-anywhere">
-          <MarkdownContent content={text} inertImages />
+          <MarkdownContent content={text} />
         </div>
       )}
     </li>

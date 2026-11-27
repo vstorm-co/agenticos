@@ -119,7 +119,7 @@ export function AcceptedChanges({
             {["instructions", "skill_body", "skill_description"].includes(hunk.kind) &&
               hunk.new_text && (
                 <div className="bg-muted/40 rounded-lg p-4 text-sm leading-relaxed wrap-anywhere">
-                  <MarkdownContent content={measuredHunk(hunk).new_text} inertImages />
+                  <MarkdownContent content={measuredHunk(hunk).new_text} />
                 </div>
               )}
             <NativeDisclosure className="text-sm">

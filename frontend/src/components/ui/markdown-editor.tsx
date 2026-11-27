@@ -67,12 +67,6 @@ interface MarkdownEditorProps {
   toolbar?: ReactNode;
   /** Fit document view actions beside a caller-owned compact section heading. */
   compactToolbar?: boolean;
-  /**
-   * Draw images in the preview as links instead of fetching them, for text a
-   * caller did not write - a model's, or another person's - where an image is a
-   * request to a host of the writer's choosing.
-   */
-  inertImages?: boolean;
 }
 
 /**
@@ -104,7 +98,6 @@ export function MarkdownEditor({
   maxLength,
   onKeyDown,
   mode: controlledMode,
-  inertImages,
   suggestions,
   toolbar,
   compactToolbar = false,
@@ -117,7 +110,7 @@ export function MarkdownEditor({
     value.trim() === "" ? (
       <p className="text-muted-foreground text-sm">{t("nothingWrittenYet")}</p>
     ) : (
-      <MarkdownContent content={value} inertImages={inertImages} />
+      <MarkdownContent content={value} />
     );
 
   return (

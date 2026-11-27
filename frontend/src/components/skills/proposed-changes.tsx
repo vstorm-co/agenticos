@@ -355,7 +355,7 @@ function ChangeRow({ change, disabled, onApply, onDiscard }: ChangeRowProps) {
                     !(selectedFile in change.resources) ? (
                       <Skeleton className="h-40 w-full" />
                     ) : selectedFile === null || /\.mdx?$/i.test(selectedFile) ? (
-                      <MarkdownContent content={after} inertImages highlightVariables />
+                      <MarkdownContent content={after} highlightVariables />
                     ) : (
                       <pre className="font-mono text-xs break-words whitespace-pre-wrap">
                         {after}

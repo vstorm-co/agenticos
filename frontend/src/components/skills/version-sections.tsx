@@ -25,7 +25,7 @@ export function VersionSections({ version }: { version: SkillVersionRead }) {
         </div>
         {mode === "preview" ? (
           <div className="max-h-[32rem] overflow-auto rounded-xl border p-4">
-            <MarkdownContent content={version.content} inertImages />
+            <MarkdownContent content={version.content} />
           </div>
         ) : (
           <DiffView before={version.content} after={version.content} modes={false} />

@@ -23,7 +23,7 @@ export function DatasetSourcePreview({ question, answer }: { question: string; a
         <div className="space-y-1">
           <p className="text-muted-foreground text-xs font-medium">{t("sourceAgentAnswer")}</p>
           <div className="max-h-40 scrollbar-thin overflow-y-auto text-sm break-words">
-            <MarkdownContent content={answer} inertImages />
+            <MarkdownContent content={answer} />
           </div>
         </div>
       </div>

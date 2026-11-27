@@ -78,7 +78,7 @@ function AccountReleaseNotes({ userId }: { userId: string }) {
           <DialogDescription>{t("whatsNewDescription")}</DialogDescription>
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto py-2 pr-2">
-          <MarkdownContent content={notes} inertImages bareCode />
+          <MarkdownContent content={notes} bareCode />
         </div>
         <DialogFooter>
           <a

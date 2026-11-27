@@ -90,7 +90,7 @@ function Passage({ item, highlighted }: { item: SourceItem; highlighted: boolean
                   "max-h-28 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent)]",
               )}
             >
-              <MarkdownContent content={item.content} bareCode inertImages />
+              <MarkdownContent content={item.content} bareCode />
             </div>
             {!highlighted && (
               <button

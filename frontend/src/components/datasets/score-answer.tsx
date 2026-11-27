@@ -40,7 +40,7 @@ export function ScoreAnswer({
               long && !open && "line-clamp-3",
             )}
           >
-            <MarkdownContent content={answer} inertImages />
+            <MarkdownContent content={answer} />
           </div>
           {long && (
             <Button

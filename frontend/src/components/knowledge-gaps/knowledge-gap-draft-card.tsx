@@ -44,7 +44,7 @@ export function KnowledgeGapDraftCard({
               : t("draftNotice")}
         </p>
         <div className="text-foreground text-sm">
-          <MarkdownContent content={draft.content} inertImages />
+          <MarkdownContent content={draft.content} />
         </div>
         <KnowledgeGapDraftMeta draft={draft} />
       </AlertDescription>

@@ -142,7 +142,7 @@ export function PublicForm({ page, token, onSubmitValues, preview = false }: Pub
         <h1 className="text-3xl font-semibold tracking-tight break-words">{page.title}</h1>
         {page.description !== null && (
           <div className="text-muted-foreground text-sm leading-relaxed">
-            <MarkdownContent content={page.description} inertImages />
+            <MarkdownContent content={page.description} />
           </div>
         )}
       </header>

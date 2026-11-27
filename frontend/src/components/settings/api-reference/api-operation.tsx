@@ -47,7 +47,7 @@ export function ApiOperation({
         <p className="text-sm font-medium md:hidden">{operation.summary}</p>
         {operation.description && (
           <div className="text-muted-foreground text-sm">
-            <MarkdownContent content={operation.description} inertImages />
+            <MarkdownContent content={operation.description} />
           </div>
         )}
         {operation.parameters.length > 0 && (

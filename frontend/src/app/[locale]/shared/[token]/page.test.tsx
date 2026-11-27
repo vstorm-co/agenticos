@@ -20,9 +20,7 @@ vi.mock("@/lib/server-api", async (load) => ({
 }));
 
 vi.mock("@/components/chat/markdown-content", () => ({
-  MarkdownContent: ({ content, inertImages }: { content: string; inertImages?: boolean }) => (
-    <span data-inert-images={inertImages}>{content}</span>
-  ),
+  MarkdownContent: ({ content }: { content: string }) => <span data-markdown>{content}</span>,
 }));
 
 const open = (token = "share-example") =>
@@ -58,8 +56,8 @@ it("renders the transcript and passes only agent replies to the Markdown rendere
   if (!question || !answer) throw new Error("Missing conversation messages");
   expect(within(question).getByText("User")).toBeVisible();
   expect(question).toHaveTextContent("Keep `1.2.0` as written.");
-  expect(within(answer).getByText(/## Summary/)).toHaveAttribute("data-inert-images", "true");
-  expect(question.querySelector("[data-inert-images]")).toBeNull();
+  expect(within(answer).getByText(/## Summary/)).toHaveAttribute("data-markdown");
+  expect(question.querySelector("[data-markdown]")).toBeNull();
   expect(screen.queryByRole("contentinfo")).toBeNull();
   expect(backendFetch).toHaveBeenCalledWith("/api/v1/conversations/shared/share-example", {
     cache: "no-store",

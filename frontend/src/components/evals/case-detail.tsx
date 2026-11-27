@@ -94,7 +94,7 @@ function Attempt({ attempt }: { attempt: EvalAttempt }) {
       <div className="space-y-2 p-3">
         {attempt.answer !== null && (
           <div className="prose-sm min-w-0 text-sm leading-relaxed wrap-anywhere">
-            <MarkdownContent content={attempt.answer} inertImages />
+            <MarkdownContent content={attempt.answer} />
           </div>
         )}
         {attempt.error && (

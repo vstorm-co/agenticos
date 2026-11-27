@@ -102,7 +102,6 @@ export function HelperSettings({
             toolbar={<h3 className="text-sm font-medium">{t("guidance")}</h3>}
             value={draft.instructions ?? ""}
             rows={8}
-            inertImages
             disabled={disabled}
             onChange={(text) =>
               setDraft((current) => ({ ...current, instructions: text.trim() ? text : null }))

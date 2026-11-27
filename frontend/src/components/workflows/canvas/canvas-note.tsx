@@ -209,7 +209,7 @@ export function CanvasNoteCard({ data, selected }: NodeProps<CanvasNoteNode>) {
           </DialogHeader>
           <div className={DIALOG_BODY}>
             {readOnly ? (
-              <MarkdownContent content={note.text} inertImages />
+              <MarkdownContent content={note.text} />
             ) : (
               <Textarea
                 aria-label={t("noteLabel")}
@@ -252,7 +252,7 @@ export function CanvasNoteCard({ data, selected }: NodeProps<CanvasNoteNode>) {
         <p className="text-muted-foreground">{readOnly ? "" : t("noteEmpty")}</p>
       ) : (
         <div className="prose-sm max-w-none">
-          <MarkdownContent content={note.text} inertImages />
+          <MarkdownContent content={note.text} />
         </div>
       )}
     </div>

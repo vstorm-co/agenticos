@@ -167,7 +167,6 @@ export function StepApprovalRow({
               label={heading}
               rows={8}
               disabled={notYours}
-              inertImages
             />
           ) : (
             <Textarea
@@ -224,7 +223,7 @@ export function StepApprovalRow({
           <div className="space-y-1">
             <h3 className="text-sm font-medium">{heading}</h3>
             {approval.proposal_format === "markdown" ? (
-              <MarkdownContent content={approval.proposal} inertImages />
+              <MarkdownContent content={approval.proposal} />
             ) : (
               <p className="text-foreground/80 text-sm whitespace-pre-wrap">{approval.proposal}</p>
             )}

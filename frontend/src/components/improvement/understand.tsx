@@ -254,7 +254,7 @@ function TopicCard({ items }: { items: ImprovementEvidenceItem[] }) {
         </summary>
         <div className="space-y-3 border-t p-3">
           <div className="prose-sm min-w-0 leading-relaxed wrap-anywhere">
-            <MarkdownContent content={item.answer || t("unavailableAnswer")} inertImages />
+            <MarkdownContent content={item.answer || t("unavailableAnswer")} />
           </div>
           {comments.map((comment, index) => (
             <blockquote

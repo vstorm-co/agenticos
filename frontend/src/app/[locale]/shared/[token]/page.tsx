@@ -128,7 +128,7 @@ export default async function SharedConversationPage({ params }: SharedConversat
                           : "w-full",
                       )}
                     >
-                      {isUser ? msg.content : <MarkdownContent content={msg.content} inertImages />}
+                      {isUser ? msg.content : <MarkdownContent content={msg.content} />}
                     </div>
                   )}
                   {(!!msg.visuals?.length || !!msg.drafts?.length) && (

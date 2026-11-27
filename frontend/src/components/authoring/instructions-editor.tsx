@@ -54,13 +54,7 @@ export function InstructionsEditor({
   const proposedPane = (
     <div className="min-w-0 space-y-1">
       <h4 className="text-muted-foreground text-xs font-medium">{t("proposed")}</h4>
-      <MarkdownEditor
-        label={t("proposed")}
-        value={value}
-        onChange={onChange}
-        rows={8}
-        inertImages
-      />
+      <MarkdownEditor label={t("proposed")} value={value} onChange={onChange} rows={8} />
     </div>
   );
   return (

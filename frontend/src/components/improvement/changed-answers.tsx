@@ -149,7 +149,7 @@ function ChangedRow({
           <div key={v.label} className="bg-background/50 min-w-0 rounded-lg p-4">
             <p className="text-muted-foreground text-xs">{v.label}</p>
             <div className="prose-sm mt-2 text-sm leading-relaxed wrap-anywhere">
-              <MarkdownContent content={v.value ?? t("unavailableAnswer")} inertImages />
+              <MarkdownContent content={v.value ?? t("unavailableAnswer")} />
             </div>
           </div>
         ))}

@@ -11,10 +11,8 @@ const state = vi.hoisted(() => ({
   enabled: [] as boolean[],
 }));
 vi.mock("@/components/chat/markdown-content", () => ({
-  MarkdownContent: ({ content, inertImages }: { content: string; inertImages?: boolean }) => (
-    <div data-testid="markdown" data-inert-images={String(inertImages)}>
-      {content}
-    </div>
+  MarkdownContent: ({ content }: { content: string }) => (
+    <div data-testid="markdown">{content}</div>
   ),
 }));
 vi.mock("@/hooks/use-permissions", () => ({
@@ -75,11 +73,9 @@ describe("KnowledgeGapDraftCard", () => {
     expect(screen.getByText(/Drafted by a model from the questions above/)).toBeInTheDocument();
   });
 
-  it("renders the draft as Markdown without fetching the images in it", () => {
+  it("renders the draft as Markdown", () => {
     render(<KnowledgeGapDraftCard draft={DRAFT} />);
-    const body = screen.getByTestId("markdown");
-    expect(body).toHaveTextContent("Parents may take [weeks] weeks.");
-    expect(body).toHaveAttribute("data-inert-images", "true");
+    expect(screen.getByTestId("markdown")).toHaveTextContent("Parents may take [weeks] weeks.");
   });
 
   it("shows the draft without offering an editable helper agent", () => {

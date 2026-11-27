@@ -181,7 +181,7 @@ export function DelegationSheet({
                 {tTools("delegationAnswer")}
               </h3>
               <div className="text-sm">
-                <MarkdownContent content={item.answer} inertImages />
+                <MarkdownContent content={item.answer} />
               </div>
             </section>
           )}

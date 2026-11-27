@@ -37,7 +37,7 @@ function ReferenceAnswer({ answer }: { answer: string }) {
           long && !open && "line-clamp-3",
         )}
       >
-        <MarkdownContent content={answer} inertImages />
+        <MarkdownContent content={answer} />
       </div>
       {long && (
         <Button

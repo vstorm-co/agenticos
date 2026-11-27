@@ -77,7 +77,6 @@ export function JudgeSettings({
             onChange={(instructions) => onJudge({ ...judge, instructions })}
             rows={8}
             disabled={disabled}
-            inertImages
           />
         </MoreOptions>
       </div>

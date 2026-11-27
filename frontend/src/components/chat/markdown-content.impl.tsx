@@ -131,7 +131,6 @@ export const MarkdownContent = memo(function MarkdownContent({
   content,
   onCiteClick,
   bareCode,
-  inertImages,
   documentMedia,
   streaming,
   highlightVariables,
@@ -202,18 +201,9 @@ export const MarkdownContent = memo(function MarkdownContent({
         );
       },
       img({ src, alt }) {
-        // A remote image in text somebody else wrote is a tracking pixel.
-        // `inertImages` is set where the reader is not the author - the run
-        // timeline, where an operator reviews a colleague's conversation - so
-        // a `![](https://attacker/px.png)` appended to a run would otherwise
-        // fetch on review and hand over the reviewer's address, agent and the
-        // fact that this run was read. Drawn as a link instead: the reader
-        // decides, and nothing loads until they do.
+        // The text's writer chose the address - a model steered by what it read, a colleague,
+        // a document's author - so an image is a link, and nothing loads until it is opened.
         const address = typeof src === "string" ? src : "";
-        if (!inertImages) {
-          // eslint-disable-next-line @next/next/no-img-element
-          return <img src={address} alt={alt ?? ""} className="my-2 max-w-full rounded-lg" />;
-        }
         return (
           <a
             href={address}
@@ -433,7 +423,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, documentMedia, citable],
+    [t, bareCode, documentMedia, citable],
   );
 
   return (

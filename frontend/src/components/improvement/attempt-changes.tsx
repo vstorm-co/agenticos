@@ -174,13 +174,7 @@ function Rewording({
     );
   return (
     <div className="space-y-2">
-      <MarkdownEditor
-        label={t("wording", { number })}
-        value={draft}
-        onChange={setDraft}
-        rows={6}
-        inertImages
-      />
+      <MarkdownEditor label={t("wording", { number })} value={draft} onChange={setDraft} rows={6} />
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"

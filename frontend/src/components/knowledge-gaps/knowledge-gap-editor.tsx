@@ -93,7 +93,6 @@ export function KnowledgeGapEditor({
         value={content}
         rows={10}
         maxLength={20_000}
-        inertImages
         mode={editing ? "source" : "preview"}
         editorHeight={editing ? undefined : "auto"}
         onChange={(next) => edit(() => setContent(next))}

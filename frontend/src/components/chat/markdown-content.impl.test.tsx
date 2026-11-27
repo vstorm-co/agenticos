@@ -439,30 +439,32 @@ describe("citations", () => {
   });
 });
 
-describe("images, and who is reading them", () => {
-  it("loads an image in a thread the reader wrote", () => {
-    const { container } = render(<MarkdownContent content="![a chart](https://cdn.test/c.png)" />);
-
-    const image = container.querySelector("img");
-    expect(image).toHaveAttribute("src", "https://cdn.test/c.png");
-  });
-
-  it("draws it as a link where the reader is not the author", () => {
-    // A remote image in somebody else's text is a tracking pixel: reviewing a
-    // colleague's run would otherwise hand its host the reviewer's address,
-    // their agent and the fact that the run was read.
+describe("images", () => {
+  // Whoever wrote the text chose the address, so loading it would send the
+  // reader's browser, and anything packed into the address, to their host.
+  it("draws an image in an answer as a link, and loads nothing", () => {
     const { container } = render(
-      <MarkdownContent content="![a chart](https://attacker.test/px.png)" inertImages />,
+      <MarkdownContent content="Here is the policy. ![a chart](https://attacker.test/px.png?d=1)" />,
     );
 
     expect(container.querySelector("img")).toBeNull();
     const link = screen.getByRole("link", { name: /a chart/ });
-    expect(link).toHaveAttribute("href", "https://attacker.test/px.png");
+    expect(link).toHaveAttribute("href", "https://attacker.test/px.png?d=1");
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });
 
-  it("names an inert image that carries no alt text", () => {
-    render(<MarkdownContent content="![](https://attacker.test/px.png)" inertImages />);
+  it("does not load an image on this console's own origin either", () => {
+    const { container } = render(<MarkdownContent content="![chart](/api/generated/chart.png)" />);
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByRole("link", { name: /chart/ })).toHaveAttribute(
+      "href",
+      "/api/generated/chart.png",
+    );
+  });
+
+  it("names an image that carries no alt text", () => {
+    render(<MarkdownContent content="![](https://attacker.test/px.png)" />);
 
     expect(screen.getByRole("link", { name: /not loaded/i })).toBeInTheDocument();
   });
@@ -491,17 +493,6 @@ it("marks an unknown site's link without asking anyone for its icon", () => {
   const link = screen.getByRole("link", { name: "the article" });
   expect(link).toHaveAttribute("rel", "noopener noreferrer");
   expect(link.querySelector(".lucide-external-link")).not.toBeNull();
-});
-
-it("does not fetch unknown-site favicons in an inert shared transcript", () => {
-  const { container } = render(
-    <MarkdownContent content="[the article](https://independent.example/post)" inertImages />,
-  );
-  expect(container.querySelector("img")).toBeNull();
-  expect(screen.getByRole("link", { name: "the article" })).toHaveAttribute(
-    "href",
-    "https://independent.example/post",
-  );
 });
 
 it("highlights prompt variables only when requested and preserves code and URLs", () => {

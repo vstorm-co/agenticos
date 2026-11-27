@@ -149,7 +149,7 @@ function PromptReader({ manifest }: { manifest: RunManifest }) {
                   </>
                 ) : (
                   <div className="text-sm leading-relaxed [overflow-wrap:anywhere] break-words">
-                    <MarkdownContent content={block.text} inertImages highlightVariables />
+                    <MarkdownContent content={block.text} highlightVariables />
                   </div>
                 )}
               </div>

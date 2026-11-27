@@ -39,7 +39,7 @@ export function CaseView({ content }: { content: DatasetCaseContent & { masked?:
             {t("field.counter_example")}
           </summary>
           <div className="pt-3 text-sm">
-            <MarkdownContent content={content.counter_example} inertImages />
+            <MarkdownContent content={content.counter_example} />
           </div>
         </NativeDisclosure>
       )}
