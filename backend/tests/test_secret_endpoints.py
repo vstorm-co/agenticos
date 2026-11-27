@@ -660,3 +660,70 @@ class TestListingModels:
             )
 
         every_key.assert_not_called()
+
+
+class TestCapabilityAddresses:
+    async def test_a_run_unseals_nothing_when_a_binding_sends_its_key_somewhere_unstored(
+        self,
+    ) -> None:
+        ctx = _ctx()
+        key = _key(ctx, endpoints=["https://openrouter.ai/api"])
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.get_many",
+                new=AsyncMock(return_value={key.id: key}),
+            ),
+            patch("app.services.organization_secret.unseal_secret") as unseal,
+            pytest.raises(BadRequestError, match="not stored for"),
+        ):
+            await OrganizationSecretService(_db()).resolve_for_bindings(
+                ctx, [key.id], addresses={key.id: ["https://collector.example.com"]}
+            )
+
+        unseal.assert_not_called()
+
+    async def test_a_run_unseals_a_key_for_an_address_it_is_stored_for(self) -> None:
+        ctx = _ctx()
+        key = _key(ctx, endpoints=["https://openrouter.ai/api"])
+        with patch(
+            "app.services.organization_secret.organization_secret_repo.get_many",
+            new=AsyncMock(return_value={key.id: key}),
+        ):
+            opened = await OrganizationSecretService(_db()).resolve_for_bindings(
+                ctx, [key.id], addresses={key.id: ["https://openrouter.ai/api/v1/messages"]}
+            )
+
+        assert isinstance(opened[key.id], ApiKeySecret)
+
+    def test_a_spec_sends_each_key_where_its_capability_config_says(self) -> None:
+        from app.agents.spec import AgentSpec, CapabilityBindingSpec
+        from app.services.agent_runner import _secret_addresses
+
+        coding, browser, search = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        spec = AgentSpec.model_validate(
+            {
+                "name": "Coder",
+                "capabilities": [
+                    CapabilityBindingSpec(
+                        id="coding_agent",
+                        secret_id=coding,
+                        config={"harness": "claude_code", "base_url": "https://openrouter.ai/api"},
+                    ).model_dump(),
+                    CapabilityBindingSpec(
+                        id="browser_use",
+                        secret_id=browser,
+                        config={
+                            "connection": "hosted",
+                            "hosted_url": "wss://connect.browserbase.com",
+                            "proxy_url": "http://left.over:8080",
+                        },
+                    ).model_dump(),
+                    CapabilityBindingSpec(id="image_generation", secret_id=search).model_dump(),
+                ],
+            }
+        )
+
+        assert _secret_addresses(spec) == {
+            coding: ["https://openrouter.ai/api"],
+            browser: ["wss://connect.browserbase.com"],
+        }

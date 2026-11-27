@@ -91,7 +91,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import field_problems, refused_field
 from app.core.permissions import AuthContext, Perm, Scope
-from app.core.secret_kinds import SecretKind
+from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
@@ -3420,6 +3420,13 @@ class AgentRegistryService:
             return [
                 f"Capability '{binding.id}' is set to use {' or '.join(purposes)}, but "
                 f"'{secret.name}' is a key for {secret.purpose}"
+            ]
+        # An address in the config is typed by whoever edits the agent, and seeing
+        # a key is not reading it: the key goes only where it was stored to go.
+        if any(not may_send(secret.endpoints, url) for url in requirement.addresses(config)):
+            return [
+                f"Capability '{binding.id}' sends '{secret.name}' to an address the key is "
+                f"not stored for. {NOT_STORED_FOR_ADDRESS}"
             ]
         return []
 

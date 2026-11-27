@@ -359,7 +359,16 @@ class GitTokenSecret(_SecretBase):
 MAX_SECRET_ENDPOINTS = 20
 """How many base URLs one key may be stored with."""
 
+NOT_STORED_FOR_ADDRESS = (
+    "A key is sent only to the addresses stored with it. To send it here, replace its "
+    "value in the vault and add this address, or choose a key stored for it."
+)
+
 _PATH_SAFE = "!$&'()*+,;=:@-._~"
+
+_DEFAULT_PORTS = {"http": 80, "https": 443, "ws": 80, "wss": 443, "socks5": 1080}
+"""The schemes a key can be sent over to a typed address: HTTP, a browser's
+WebSocket, and a proxy's SOCKS."""
 
 
 def stored_endpoint(url: str) -> str:
@@ -371,9 +380,10 @@ def stored_endpoint(url: str) -> str:
     goes, so they are dropped.
 
     Raises:
-        ValueError: For anything but an http(s) URL with a host, for credentials in
-            it, and for a path segment a server could read as leaving the prefix:
-            `.`, `..`, or one hiding a slash behind percent-encoding.
+        ValueError: For anything but an http(s), ws(s) or socks5 URL with a host,
+            for credentials in it, and for a path segment a server could read as
+            leaving the prefix: `.`, `..`, or one hiding a slash behind
+            percent-encoding.
     """
     return _spelled(*_endpoint_parts(url))
 
@@ -413,8 +423,8 @@ def _endpoint_parts(url: str) -> tuple[str, str, int | None, tuple[str, ...]]:
     except ValueError:
         raise ValueError("Use a valid http(s) URL") from None
     scheme = parts.scheme.lower()
-    if scheme not in ("http", "https") or not parts.hostname:
-        raise ValueError("Use an http(s) URL with a host")
+    if scheme not in _DEFAULT_PORTS or not parts.hostname:
+        raise ValueError("Use an http(s), ws(s) or socks5 URL with a host")
     if parts.username is not None or parts.password is not None:
         raise ValueError("Leave credentials out of the URL")
     host = parts.hostname.rstrip(".")
@@ -423,7 +433,7 @@ def _endpoint_parts(url: str) -> tuple[str, str, int | None, tuple[str, ...]]:
             host = host.encode("idna").decode("ascii").lower()
         except UnicodeError:
             raise ValueError("Use a valid host name") from None
-    if port == (443 if scheme == "https" else 80):
+    if port == _DEFAULT_PORTS[scheme]:
         port = None
     segments: list[str] = []
     for raw in parts.path.split("/"):
@@ -1128,6 +1138,21 @@ class PurposesByValue(BaseModel):
     )
 
 
+class SentTo(BaseModel):
+    """A config field holding an address the capability sends its key to.
+
+    Typed by whoever edits the spec, so the key goes there only when it is stored
+    for it - publish and the build both ask `SecretRequirement.addresses`.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    field: str = Field(description="The config field holding the address")
+    when: SecretCondition | None = Field(
+        default=None, description="The configurations that send the key there; null means all"
+    )
+
+
 class SecretRequirement(BaseModel):
     """A secret a capability needs, as it declares it in `register(...)`.
 
@@ -1181,6 +1206,24 @@ class SecretRequirement(BaseModel):
             "agent takes an API key or a ChatGPT sign-in, and the Builder offers both."
         ),
     )
+    sent_to: tuple[SentTo, ...] = Field(
+        default=(),
+        description=(
+            "Config fields naming an address the key is sent to - a gateway, a hosted "
+            "browser, a proxy. The key goes there only when it is stored for it."
+        ),
+    )
+
+    def addresses(self, config: BaseModel | None) -> list[str]:
+        """The addresses this configuration sends the key to, as typed."""
+        if config is None:
+            return []
+        return [
+            str(address)
+            for target in self.sent_to
+            if (target.when is None or target.when.is_met(config))
+            and (address := getattr(config, target.field, None))
+        ]
 
     def accepts(self, kind: str) -> bool:
         """Whether a secret of `kind` satisfies this requirement."""

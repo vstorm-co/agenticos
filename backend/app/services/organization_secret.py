@@ -36,6 +36,7 @@ from app.core.exceptions import (
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import (
+    NOT_STORED_FOR_ADDRESS,
     ApiKeySecret,
     AwsCredentialsSecret,
     GithubOAuthAppSecret,
@@ -86,12 +87,6 @@ if TYPE_CHECKING:
 # The credentials a connect flow spends: separate kinds even where the fields are
 # identical, because a kind names what a credential is for.
 OAuthAppSecret = GithubOAuthAppSecret | GoogleOAuthAppSecret | MicrosoftOAuthAppSecret
-
-
-NOT_STORED_FOR_ADDRESS = (
-    "A key is sent only to the addresses stored with it. To send it here, replace its "
-    "value in the vault and add this address, or choose a key stored for it."
-)
 
 
 class OrganizationSecretService:
@@ -463,7 +458,11 @@ class OrganizationSecretService:
         await notifications.security_event(entry, recipients=audience)
 
     async def resolve_for_bindings(
-        self, ctx: AuthContext, secret_ids: list[UUID]
+        self,
+        ctx: AuthContext,
+        secret_ids: list[UUID],
+        *,
+        addresses: dict[UUID, list[str]] | None = None,
     ) -> dict[UUID, StorableSecret]:
         """Unseal the secrets a run's bindings reference.
 
@@ -472,10 +471,27 @@ class OrganizationSecretService:
         absent from the result; the capability registry turns a missing *required*
         secret into a refusal, and it is the one place that knows which bindings
         actually needed one.
+
+        `addresses` are where a binding's configuration sends each key, as typed
+        by whoever edited it. A key goes to them only when stored for them.
+
+        Raises:
+            BadRequestError: If a key would be sent to an address it is not
+                stored for; nothing is unsealed.
         """
         rows = await organization_secret_repo.get_many(
             self.db, secret_ids, organization_id=ctx.organization_id
         )
+        for secret_id, urls in (addresses or {}).items():
+            row = rows.get(secret_id)
+            if row is not None and any(not may_send(row.endpoints, url) for url in urls):
+                raise BadRequestError(
+                    message=(
+                        f"The key '{row.name}' is not stored for an address this agent's "
+                        f"configuration sends it to. {NOT_STORED_FOR_ADDRESS}"
+                    ),
+                    details={"secret_id": secret_id},
+                )
         scope = VaultScope.organization(ctx.organization_id)
         return {
             secret_id: unseal_secret(

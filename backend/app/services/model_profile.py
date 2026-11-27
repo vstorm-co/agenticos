@@ -41,6 +41,7 @@ from app.core.exceptions import (
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import (
+    NOT_STORED_FOR_ADDRESS,
     AwsCredentialsSecret,
     AzureOpenAISecret,
     GcpServiceAccountSecret,
@@ -72,7 +73,7 @@ from app.services.currency import CurrencyService
 from app.services.model_catalog import CUSTOM_LISTINGS, CatalogModel, models_for
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.openai_codex import VaultCodexCredentials
-from app.services.organization_secret import NOT_STORED_FOR_ADDRESS, OrganizationSecretService
+from app.services.organization_secret import OrganizationSecretService
 from app.services.subscription_accounts import bind_to_person
 
 if TYPE_CHECKING:

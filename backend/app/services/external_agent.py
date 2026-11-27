@@ -23,7 +23,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm, Scope
-from app.core.secret_kinds import SecretKind, may_send
+from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.models.external_agent import ExternalAgent
 from app.repositories import external_agent_repo
 from app.schemas.a2a import AgentCard
@@ -35,7 +35,7 @@ from app.schemas.external_agent import (
 )
 from app.services.a2a_client import A2AClientError, fetch_card
 from app.services.agent_registry import slugify
-from app.services.organization_secret import NOT_STORED_FOR_ADDRESS, OrganizationSecretService
+from app.services.organization_secret import OrganizationSecretService
 
 MAX_DESCRIPTION_CHARS = 1000
 """How much of a card's description is kept. It is the remote host's text, read
