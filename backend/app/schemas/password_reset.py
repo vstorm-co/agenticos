@@ -109,6 +109,23 @@ class EmailChangeConfirm(BaseSchema):
     token: str = Field(..., min_length=10)
 
 
+class EmailChangeCancel(BaseSchema):
+    """The link the account's current address was sent to cancel a requested change.
+
+    Unauthenticated, like the confirm: whoever asked for the change may hold the
+    session, and the person reading the old address must still be able to stop it.
+    """
+
+    token: str = Field(..., min_length=10)
+
+
+class EmailChangeCancelResponse(BaseSchema):
+    """Returned once the requested change is cancelled."""
+
+    success: bool = True
+    message: str = "The email change was cancelled. The account keeps its current address."
+
+
 class EmailChangeConfirmResponse(BaseSchema):
     """Returned after a successful confirm - the address is now the account's."""
 

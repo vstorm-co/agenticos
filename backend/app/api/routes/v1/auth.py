@@ -27,6 +27,8 @@ from app.core.security import (
     verify_token,
 )
 from app.schemas.password_reset import (
+    EmailChangeCancel,
+    EmailChangeCancelResponse,
     EmailChangeConfirm,
     EmailChangeConfirmResponse,
     MagicLinkRequest,
@@ -388,6 +390,7 @@ async def confirm_email_change(
     request: Request,
     body: EmailChangeConfirm,
     user_service: UserSvc,
+    branding: DeploymentSettingsSvc,
 ) -> Any:
     """Move a staged address across, using the token mailed to it.
 
@@ -396,10 +399,39 @@ async def confirm_email_change(
     that asked for the change. The token is the whole of the proof, and it is
     refused unless the address it names is still the one staged on that account
     (#1772).
+
+    Every other session of the account is signed out once the address moves, and
+    the address it moved away from is told it did.
     """
     await enforce_auth_limit(request, surface="auth_email_change_confirm")
-    await user_service.confirm_email_change(body.token)
+    moved, previous = await user_service.confirm_email_change(body.token)
+    try:
+        await get_email_service().send_email_change_completed(
+            to=previous,
+            name=moved.full_name or moved.email,
+            new_email=moved.email,
+            app_name=await branding.effective_app_name(),
+        )
+    except Exception:
+        logger.exception("email_change_completed_mail_failed", extra={"user_id": str(moved.id)})
     return EmailChangeConfirmResponse()
+
+
+@router.post("/email-change/cancel", response_model=EmailChangeCancelResponse)
+async def cancel_email_change(
+    request: Request,
+    body: EmailChangeCancel,
+    user_service: UserSvc,
+) -> Any:
+    """Cancel a requested address change, from the link the current address was sent.
+
+    Unauthenticated: whoever asked for the change may be holding the session, and
+    the person reading the account's current address must still be able to stop
+    it. The link works once, for that one request.
+    """
+    await enforce_auth_limit(request, surface="auth_email_change_cancel")
+    await user_service.cancel_email_change(body.token)
+    return EmailChangeCancelResponse()
 
 
 @router.post("/magic-link/request", response_model=PasswordResetResponse)

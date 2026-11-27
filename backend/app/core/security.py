@@ -175,6 +175,9 @@ def create_email_change_token(
     new_email: str,
     credential_version: int,
     expires_delta: timedelta | None = None,
+    *,
+    nonce: str | None = None,
+    session_id: str | None = None,
 ) -> str:
     """Proof that whoever holds it can read `new_email`. Short-lived (1h).
 
@@ -191,14 +194,43 @@ def create_email_change_token(
     at the moment the person acts on the warning, rather than moving the account
     to the attacker afterwards. It is the same claim the refresh gate uses, for
     the same reason.
+
+    `n` names the staging it was minted for (`users.email_change_nonce`), and
+    `sid` the session that asked, which is the one confirming spares while every
+    other session of the account is signed out.
     """
     expire = datetime.now(UTC) + (expires_delta or timedelta(hours=1))
-    to_encode = {
+    to_encode: dict[str, Any] = {
         "exp": expire,
         "sub": str(subject),
         "type": "email_change",
         "new": new_email,
         "cv": credential_version,
+    }
+    if nonce is not None:
+        to_encode["n"] = nonce
+    if session_id is not None:
+        to_encode["sid"] = session_id
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def create_email_change_cancel_token(
+    subject: str | Any, pending_email: str, nonce: str, expires_delta: timedelta | None = None
+) -> str:
+    """The link the account's current address is sent to cancel a requested change.
+
+    Works without signing in, so the person whose session was taken can act on
+    it. It cancels the one staging it was minted for - the address and the
+    `email_change_nonce` both have to match - and lasts as long as the link to
+    confirm it, so it can neither be replayed nor cancel a later request.
+    """
+    expire = datetime.now(UTC) + (expires_delta or timedelta(hours=1))
+    to_encode = {
+        "exp": expire,
+        "sub": str(subject),
+        "type": "email_change_cancel",
+        "new": pending_email,
+        "n": nonce,
     }
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 

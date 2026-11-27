@@ -3,7 +3,7 @@
 
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 ServiceMock = AsyncMock
 from uuid import uuid4
@@ -11,7 +11,12 @@ from uuid import uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from app.api.deps import get_current_session_id, get_current_user, get_user_service
+from app.api.deps import (
+    get_current_session_id,
+    get_current_user,
+    get_deployment_settings_service,
+    get_user_service,
+)
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, AuthenticationError
 from app.core.security import create_access_token, create_refresh_token, verify_token
@@ -496,22 +501,33 @@ async def test_confirming_an_email_change_needs_no_session(
     """The link is followed from the new address, routinely in a different
     browser from the one that asked for the change - so the token is the whole
     of the proof and the route is open (#1772)."""
-    mock_user_service.confirm_email_change = AsyncMock(return_value=mock_user)
+    mock_user_service.confirm_email_change = AsyncMock(
+        return_value=(mock_user, "previous@example.com")
+    )
+    emails = MagicMock()
+    emails.send_email_change_completed = AsyncMock(side_effect=RuntimeError("smtp is down"))
+    branding = MagicMock()
+    branding.effective_app_name = AsyncMock(return_value="AgenticOS")
     app.dependency_overrides[get_user_service] = lambda: mock_user_service
     app.dependency_overrides[get_redis] = lambda: mock_redis
     app.dependency_overrides[get_db_session] = lambda: mock_db_session
+    app.dependency_overrides[get_deployment_settings_service] = lambda: branding
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            resp = await client.post(
-                f"{settings.API_V1_STR}/auth/email-change/confirm",
-                json={"token": "a-token-long-enough"},
-            )
+        with patch("app.api.routes.v1.auth.get_email_service", return_value=emails):
+            async with AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                resp = await client.post(
+                    f"{settings.API_V1_STR}/auth/email-change/confirm",
+                    json={"token": "a-token-long-enough"},
+                )
     finally:
         app.dependency_overrides.clear()
 
     assert resp.status_code == 200
     assert resp.json()["success"] is True
     mock_user_service.confirm_email_change.assert_awaited_once_with("a-token-long-enough")
+    assert emails.send_email_change_completed.await_args.kwargs["to"] == "previous@example.com"
 
 
 @pytest.mark.anyio

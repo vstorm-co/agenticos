@@ -27,10 +27,12 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.security import (
+    create_email_change_cancel_token,
     create_email_change_token,
     create_magic_link_token,
     create_password_reset_token,
     get_password_hash,
+    read_uuid_claim,
     verify_password,
     verify_special_token,
 )
@@ -382,6 +384,16 @@ class UserService:
 
         by_email = await user_repo.get_by_email(self.db, email)
         if by_email is not None:
+            if by_email.oauth_provider == provider and by_email.oauth_id not in (None, provider_id):
+                # The address matches, the identity does not: the account is already
+                # this provider's other account's, and an address that moved does
+                # not move that link with it.
+                raise AuthorizationError(
+                    message=(
+                        "This account is linked to a different account at this provider. "
+                        "Sign in with that one, or with your password."
+                    )
+                )
             await user_repo.update(
                 self.db,
                 db_user=by_email,
@@ -466,6 +478,7 @@ class UserService:
         # only here, because it bumps no version (#1772).
         if password_changed or update_data.get("email") is not None:
             update_data["pending_email"] = None
+            update_data["email_change_nonce"] = None
         updated = await user_repo.update(self.db, db_user=user, update_data=update_data)
         if password_changed:
             # A changed password revokes the account's other sessions so a stolen
@@ -523,9 +536,11 @@ class UserService:
             user_in.model_copy(update={"email": None}),
             current_session_id=current_session_id,
         )
-        return await self.request_email_change(updated, email)
+        return await self.request_email_change(updated, email, session_id=current_session_id)
 
-    async def request_email_change(self, user: User, new_email: str) -> tuple[User, str | None]:
+    async def request_email_change(
+        self, user: User, new_email: str, *, session_id: UUID | None = None
+    ) -> tuple[User, str | None]:
         """Stage an address change and mint the proof it waits for.
 
         Returns the user and the token to mail to the new address, or a `None`
@@ -559,7 +574,9 @@ class UserService:
         """
         if new_email == user.email:
             return await user_repo.update(
-                self.db, db_user=user, update_data={"pending_email": None}
+                self.db,
+                db_user=user,
+                update_data={"pending_email": None, "email_change_nonce": None},
             ), None
         if new_email == user.pending_email:
             # Already staged, and the link for it is already in that inbox. A
@@ -581,8 +598,11 @@ class UserService:
                 message="Too many email change requests. Try again shortly.",
                 details={"retry_after_seconds": decision.retry_after_seconds},
             )
+        nonce = secrets.token_urlsafe(16)
         updated = await user_repo.update(
-            self.db, db_user=user, update_data={"pending_email": new_email}
+            self.db,
+            db_user=user,
+            update_data={"pending_email": new_email, "email_change_nonce": nonce},
         )
         await record_audit(
             self.db,
@@ -596,10 +616,62 @@ class UserService:
             subject=str(user.id),
             new_email=new_email,
             credential_version=user.credential_version,
+            nonce=nonce,
+            session_id=None if session_id is None else str(session_id),
         )
 
-    async def confirm_email_change(self, token: str) -> User:
+    @staticmethod
+    def email_change_cancel_token(user: User) -> str | None:
+        """The link the current address is sent to cancel the change staged on `user`."""
+        if user.pending_email is None or user.email_change_nonce is None:
+            return None
+        return create_email_change_cancel_token(
+            subject=str(user.id), pending_email=user.pending_email, nonce=user.email_change_nonce
+        )
+
+    async def cancel_email_change(self, token: str) -> User:
+        """Drop a staged address change, from the link mailed to the current address.
+
+        Raises:
+            AuthenticationError: the link is invalid, expired, used, or for a
+                staging that is no longer the one on the account.
+        """
+        refused = AuthenticationError(message="This link is invalid or has expired")
+        payload = verify_special_token(token, expected_type="email_change_cancel")
+        if payload is None:
+            raise refused
+        try:
+            user_id = UUID(str(payload.get("sub")))
+        except ValueError as exc:
+            raise refused from exc
+        user = await user_repo.get_by_id_for_update(self.db, user_id)
+        if (
+            user is None
+            or user.pending_email is None
+            or user.email_change_nonce is None
+            or payload.get("new") != user.pending_email
+            or not secrets.compare_digest(str(payload.get("n", "")), user.email_change_nonce)
+        ):
+            raise refused
+        cancelled = user.pending_email
+        updated = await user_repo.update(
+            self.db, db_user=user, update_data={"pending_email": None, "email_change_nonce": None}
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=None,
+            action="user.email_change_cancelled",
+            target_type="user",
+            target_id=str(user.id),
+            details={"pending_email": cancelled},
+        )
+        return updated
+
+    async def confirm_email_change(self, token: str) -> tuple[User, str]:
         """Move a staged address across, once its own link comes back.
+
+        Returns the account and the address it moved away from, which the route
+        tells the change happened.
 
         Single-use without a second table: the move clears `pending_email`, so a
         replayed token finds nothing staged and is refused by the same branch a
@@ -635,6 +707,8 @@ class UserService:
             raise AuthenticationError(message="This link is invalid or has expired")
         if payload["cv"] != user.credential_version:
             raise AuthenticationError(message="This link is invalid or has expired")
+        if payload.get("n") != user.email_change_nonce:
+            raise AuthenticationError(message="This link is invalid or has expired")
 
         taken = await user_repo.get_by_email(self.db, user.pending_email)
         if taken is not None:
@@ -653,7 +727,11 @@ class UserService:
                 updated = await user_repo.update(
                     self.db,
                     db_user=user,
-                    update_data={"email": claimed, "pending_email": None},
+                    update_data={
+                        "email": claimed,
+                        "pending_email": None,
+                        "email_change_nonce": None,
+                    },
                 )
         except IntegrityError as exc:
             raise AlreadyExistsError(
@@ -667,7 +745,12 @@ class UserService:
             target_id=str(user.id),
             details={"previous_email": previous, "email": updated.email},
         )
-        return updated
+        # Every other sign-in ends with the move: one that was not the person's own
+        # would otherwise keep acting on an account that now answers elsewhere.
+        await session_repo.deactivate_all_user_sessions(
+            self.db, user.id, except_session_id=read_uuid_claim(payload, "sid")
+        )
+        return updated, previous
 
     async def change_password(
         self, user: User, *, current_password: str, new_password: str
@@ -1292,6 +1375,7 @@ class UserService:
                 # And the staging itself goes, so the console stops showing an
                 # address the recovered account is no longer moving to.
                 "pending_email": None,
+                "email_change_nonce": None,
             },
         )
         # Revoke any active sessions so a previously-issued refresh token cannot
