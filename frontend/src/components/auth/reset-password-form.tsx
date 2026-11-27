@@ -11,7 +11,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { useBranding } from "@/components/branding/branding-provider";
 import { ProviderSignIn } from "@/components/auth/provider-sign-in";
 import { AuthHeading } from "@/components/auth/auth-heading";
-import { Button, Input, Label } from "@/components/ui";
+import { Button, Checkbox, Input, Label } from "@/components/ui";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
 import { getPasswordStrength } from "@/lib/utils";
@@ -30,6 +30,7 @@ export function ResetPasswordForm({ token }: Props) {
   const [confirm, setConfirm] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [revokeCredentials, setRevokeCredentials] = useState(true);
 
   const { score } = useMemo(() => getPasswordStrength(password), [password]);
   const strengthLabel = useMemo(() => {
@@ -57,6 +58,7 @@ export function ResetPasswordForm({ token }: Props) {
       await apiClient.post("/auth/password-reset/confirm", {
         token,
         new_password: password,
+        revoke_credentials: revokeCredentials,
       });
       toast.success(t("successToast"));
       router.push(ROUTES.LOGIN);
@@ -143,6 +145,18 @@ export function ResetPasswordForm({ token }: Props) {
               {t("passwordsMatch")}
             </p>
           )}
+        </div>
+
+        <div className="flex items-start gap-2">
+          <Checkbox
+            id="revoke-credentials"
+            checked={revokeCredentials}
+            disabled={submitting}
+            onCheckedChange={(checked) => setRevokeCredentials(checked === true)}
+          />
+          <Label htmlFor="revoke-credentials" className="text-sm leading-snug font-normal">
+            {t("revokeCredentials")}
+          </Label>
         </div>
 
         {error && (

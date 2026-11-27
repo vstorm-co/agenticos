@@ -1290,7 +1290,8 @@
       "strengthWeak": "Faible",
       "submit": "Mettre à jour le mot de passe",
       "submitting": "Mise à jour…",
-      "successToast": "Mot de passe mis à jour. Connectez-vous pour continuer."
+      "successToast": "Mot de passe mis à jour. Connectez-vous pour continuer.",
+      "revokeCredentials": "Révoquer aussi tout ce qui agit en mon nom : clés API, applications connectées, comptes de chat et secrets de signature des routines"
     },
     "sendResetLink": "Envoyer le lien de réinitialisation",
     "sending": "Envoi…",
@@ -1313,7 +1314,16 @@
     "nativeLogoutFailed": "Déconnecté, mais l’application n’a pas pu effacer l’accès local.",
     "providerSignInOnly": "Connectez-vous via le fournisseur d’identité de votre organisation. Les mots de passe locaux et les liens de connexion par e-mail sont désactivés.",
     "providerSignInUnavailable": "Aucun fournisseur d’identité n’est disponible. Contactez l’administrateur du déploiement.",
-    "chooseSignInMethod": "Choisir une autre méthode de connexion"
+    "chooseSignInMethod": "Choisir une autre méthode de connexion",
+    "emailChangeCancel": {
+      "cancelling": "Annulation de la modification…",
+      "errorHeading": "Impossible d'annuler la modification",
+      "errorInvalid": "Ce lien est invalide, a expiré ou a déjà été utilisé.",
+      "errorMissingToken": "Aucun jeton dans ce lien.",
+      "signIn": "Aller à la connexion",
+      "success": "Modification annulée",
+      "successHint": "Votre compte conserve cette adresse. Si vous n'avez pas demandé la modification, changez votre mot de passe maintenant."
+    }
   },
   "billing": {
     "description": "Gérez votre abonnement pour {org}.",
@@ -8639,7 +8649,8 @@
       "notificationClearSearch": "Effacer la recherche",
       "notificationEventCount": "{count, plural, =1 {1 événement} other {# événements}}",
       "mobileAccountHint": "Utilisez AgenticOS sur votre téléphone avec le même compte.",
-      "openMobileApp": "Configurer l’application mobile"
+      "openMobileApp": "Configurer l’application mobile",
+      "revokeCredentialsOnChange": "Révoquer aussi tout ce qui agit en mon nom : clés API, applications connectées, comptes de chat et secrets de signature des routines"
     },
     "skills": {
       "allCategories": "Toutes les catégories",
@@ -22316,5 +22327,35 @@
   "subscriptionAccounts": {
     "disabledTitle": "Les abonnements ne sont pas activés ici",
     "disabledDescription": "Cette installation ne dispose pas de passerelle d’abonnement configurée. Demandez à l’administrateur de l’activer avant de connecter un abonnement personnel."
+  },
+  "stepUp": {
+    "title": "Confirmez que c'est vous",
+    "passwordDescription": "Cette modification dure plus longtemps que votre session : saisissez à nouveau votre mot de passe pour l'effectuer.",
+    "signInDescription": "Cette modification dure plus longtemps que votre session. Reconnectez-vous, puis effectuez-la à nouveau.",
+    "password": "Mot de passe",
+    "wrongPassword": "Ce mot de passe est incorrect.",
+    "failed": "Impossible de confirmer que c'est vous. Réessayez.",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "signInAgain": "Se reconnecter"
+  },
+  "actingCredentials": {
+    "title": "Ce qui agit en votre nom",
+    "description": "Les clés API, les applications connectées, les comptes de chat liés et les routines qui s'exécutent en votre nom continuent de fonctionner après une déconnexion de partout.",
+    "none": "Rien n'agit en votre nom en dehors de vos sessions.",
+    "kind": {
+      "api_key": "Clé API",
+      "connected_app": "Application connectée",
+      "chat_account": "Compte de chat",
+      "routine_secret": "Secret de signature d'une routine"
+    },
+    "inOrganization": "dans {organization}",
+    "revokeAll": "Tout révoquer",
+    "confirmTitle": "Révoquer tout ce qui agit en votre nom ?",
+    "confirmDescription": "Les clés et les applications cessent de fonctionner, les comptes de chat sont déconnectés et chaque routine reçoit un nouveau secret de signature, que vous lisez en le renouvelant à nouveau. Tout ce que vous avez configuré avec eux doit l'être de nouveau.",
+    "cancel": "Annuler",
+    "revoked": "{count, plural, =0 {Rien à révoquer} =1 {1 identifiant révoqué} other {# identifiants révoqués}}",
+    "failedRevoke": "Impossible de les révoquer. Réessayez.",
+    "failedLoad": "Impossible de charger ce qui agit en votre nom."
   }
 }

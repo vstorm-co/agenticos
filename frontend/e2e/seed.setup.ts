@@ -36,6 +36,7 @@ import {
   SEEDED_SKILL_DESCRIPTION,
   SEEDED_SKILL_NAME,
   chooseEmbeddingKey,
+  confirmItIsYou,
   json,
   nowListed,
   nowMatching,
@@ -543,6 +544,7 @@ async function registerColleague(request: APIRequestContext): Promise<void> {
  */
 async function ensurePendingInvitation(page: Page, organizationId: string): Promise<string> {
   await revokeAnyPendingInvitation(page, organizationId);
+  await confirmItIsYou(page);
 
   await page.goto(`/orgs/${organizationId}/members`);
   await page.getByRole("button", { name: "Invite teammate" }).first().click();

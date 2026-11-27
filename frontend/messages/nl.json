@@ -1284,7 +1284,8 @@
       "strengthWeak": "Zwak",
       "submit": "Wachtwoord bijwerken",
       "submitting": "Bijwerken…",
-      "successToast": "Wachtwoord bijgewerkt. Log in om verder te gaan."
+      "successToast": "Wachtwoord bijgewerkt. Log in om verder te gaan.",
+      "revokeCredentials": "Ook alles intrekken wat namens mij handelt: API-sleutels, gekoppelde applicaties, chataccounts en ondertekeningsgeheimen van routines"
     },
     "sendResetLink": "Resetlink versturen",
     "sending": "Versturen…",
@@ -1307,7 +1308,16 @@
     "nativeLogoutFailed": "Uitgelogd, maar de app kon de lokale toegang niet wissen.",
     "providerSignInOnly": "Meld u aan via de identiteitsprovider van uw organisatie. Lokale wachtwoorden en aanmeldlinks per e-mail zijn uitgeschakeld.",
     "providerSignInUnavailable": "Er is geen identiteitsprovider beschikbaar. Neem contact op met uw beheerder.",
-    "chooseSignInMethod": "Een andere aanmeldmethode kiezen"
+    "chooseSignInMethod": "Een andere aanmeldmethode kiezen",
+    "emailChangeCancel": {
+      "cancelling": "Wijziging wordt geannuleerd…",
+      "errorHeading": "Kon de wijziging niet annuleren",
+      "errorInvalid": "Deze link is ongeldig, verlopen of al gebruikt.",
+      "errorMissingToken": "Deze link bevat geen token.",
+      "signIn": "Naar aanmelden",
+      "success": "Wijziging geannuleerd",
+      "successHint": "Je account houdt dit adres. Heb je de wijziging niet aangevraagd, wijzig dan nu je wachtwoord."
+    }
   },
   "billing": {
     "description": "Beheer je abonnement voor {org}.",
@@ -8757,7 +8767,8 @@
       "notificationClearSearch": "Zoekopdracht wissen",
       "notificationEventCount": "{count, plural, =1 {1 gebeurtenis} other {# gebeurtenissen}}",
       "mobileAccountHint": "Gebruik AgenticOS op je telefoon met hetzelfde account.",
-      "openMobileApp": "Mobiele app instellen"
+      "openMobileApp": "Mobiele app instellen",
+      "revokeCredentialsOnChange": "Ook alles intrekken wat namens mij handelt: API-sleutels, gekoppelde applicaties, chataccounts en ondertekeningsgeheimen van routines"
     },
     "skills": {
       "allCategories": "Alle categorieën",
@@ -22830,5 +22841,35 @@
     "eventPreset": "Gebeurtenissen voor deze routine",
     "currentFilters": "Huidige of standaardfilters",
     "presetError": "De voorinstellingen voor gebeurtenissen konden niet worden geladen."
+  },
+  "stepUp": {
+    "title": "Bevestig dat jij het bent",
+    "passwordDescription": "Deze wijziging duurt langer dan je sessie, dus typ je wachtwoord opnieuw om haar door te voeren.",
+    "signInDescription": "Deze wijziging duurt langer dan je sessie. Meld je opnieuw aan en voer haar daarna nog een keer door.",
+    "password": "Wachtwoord",
+    "wrongPassword": "Dat wachtwoord klopt niet.",
+    "failed": "Kon niet bevestigen dat jij het bent. Probeer het opnieuw.",
+    "cancel": "Annuleren",
+    "confirm": "Bevestigen",
+    "signInAgain": "Opnieuw aanmelden"
+  },
+  "actingCredentials": {
+    "title": "Wat namens jou handelt",
+    "description": "API-sleutels, gekoppelde applicaties, gekoppelde chataccounts en routines die als jou draaien, blijven werken nadat je je overal hebt afgemeld.",
+    "none": "Buiten je sessies handelt niets namens jou.",
+    "kind": {
+      "api_key": "API-sleutel",
+      "connected_app": "Gekoppelde applicatie",
+      "chat_account": "Chataccount",
+      "routine_secret": "Ondertekeningsgeheim van een routine"
+    },
+    "inOrganization": "in {organization}",
+    "revokeAll": "Alles intrekken",
+    "confirmTitle": "Alles intrekken wat namens jou handelt?",
+    "confirmDescription": "Sleutels en applicaties werken niet meer, chataccounts worden ontkoppeld en elke routine krijgt een nieuw ondertekeningsgeheim, dat je leest door opnieuw te roteren. Alles wat je ermee hebt ingesteld, moet opnieuw worden ingesteld.",
+    "cancel": "Annuleren",
+    "revoked": "{count, plural, =0 {Niets in te trekken} =1 {1 referentie ingetrokken} other {# referenties ingetrokken}}",
+    "failedRevoke": "Intrekken mislukt. Probeer het opnieuw.",
+    "failedLoad": "Kon niet laden wat namens jou handelt."
   }
 }

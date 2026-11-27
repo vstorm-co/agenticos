@@ -1284,7 +1284,8 @@
       "strengthWeak": "Weak",
       "submit": "Update password",
       "submitting": "Updating…",
-      "successToast": "Password updated. Sign in to continue."
+      "successToast": "Password updated. Sign in to continue.",
+      "revokeCredentials": "Also revoke everything that acts as me: API keys, connected applications, chat accounts and routine signing secrets"
     },
     "sendResetLink": "Send reset link",
     "sending": "Sending…",
@@ -1307,7 +1308,16 @@
     "nativeLogoutFailed": "Signed out, but the app could not clear local access.",
     "providerSignInOnly": "Sign in through your organization’s identity provider. Local passwords and email sign-in links are disabled.",
     "providerSignInUnavailable": "No identity provider is available. Contact your deployment administrator.",
-    "chooseSignInMethod": "Choose another sign-in method"
+    "chooseSignInMethod": "Choose another sign-in method",
+    "emailChangeCancel": {
+      "cancelling": "Cancelling the change…",
+      "errorHeading": "Couldn't cancel the change",
+      "errorInvalid": "This link is invalid, has expired, or has already been used.",
+      "errorMissingToken": "No token in this link.",
+      "signIn": "Go to sign in",
+      "success": "Change cancelled",
+      "successHint": "Your account keeps this address. If you didn't ask for the change, change your password now."
+    }
   },
   "billing": {
     "description": "Manage your subscription for {org}.",
@@ -8873,7 +8883,8 @@
       "notificationClearSearch": "Clear search",
       "notificationEventCount": "{count, plural, =1 {1 event} other {# events}}",
       "mobileAccountHint": "Use AgenticOS on your phone with the same account.",
-      "openMobileApp": "Set up mobile app"
+      "openMobileApp": "Set up mobile app",
+      "revokeCredentialsOnChange": "Also revoke everything that acts as me: API keys, connected applications, chat accounts and routine signing secrets"
     },
     "skills": {
       "allCategories": "All categories",
@@ -22946,5 +22957,35 @@
       "stalled": "The assistant stopped without finishing. Try again.",
       "withdrawn": "The request was cancelled before it started. Try again."
     }
+  },
+  "stepUp": {
+    "title": "Confirm it's you",
+    "passwordDescription": "This change outlasts your session, so type your password again to make it.",
+    "signInDescription": "This change outlasts your session. Sign in again, then make it once more.",
+    "password": "Password",
+    "wrongPassword": "That password is not right.",
+    "failed": "Couldn't confirm it's you. Try again.",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "signInAgain": "Sign in again"
+  },
+  "actingCredentials": {
+    "title": "What acts as you",
+    "description": "API keys, connected applications, linked chat accounts and routines that run as you keep working after you sign out everywhere.",
+    "none": "Nothing acts as you outside your sessions.",
+    "kind": {
+      "api_key": "API key",
+      "connected_app": "Connected application",
+      "chat_account": "Chat account",
+      "routine_secret": "Routine signing secret"
+    },
+    "inOrganization": "in {organization}",
+    "revokeAll": "Revoke all",
+    "confirmTitle": "Revoke everything that acts as you?",
+    "confirmDescription": "Keys and applications stop working, chat accounts are disconnected and each routine gets a new signing secret, which you rotate again to read. Anything you set up with them has to be set up again.",
+    "cancel": "Cancel",
+    "revoked": "{count, plural, =0 {Nothing to revoke} =1 {Revoked 1 credential} other {Revoked # credentials}}",
+    "failedRevoke": "Couldn't revoke them. Try again.",
+    "failedLoad": "Couldn't load what acts as you."
   }
 }

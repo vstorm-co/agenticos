@@ -7,7 +7,8 @@
 import { ApiError, parseErrorMessage } from "@/lib/api-error";
 import { markRefreshed, refreshedRecently, withAuthLock } from "@/lib/auth-lock";
 import { CONSOLE_TAB, CONSOLE_TAB_HEADER } from "@/lib/console-tab";
-import { useAuthStore, useOrgStore } from "@/stores";
+import { stepUpMethod } from "@/lib/step-up";
+import { useAuthStore, useOrgStore, useStepUpStore } from "@/stores";
 
 // Re-exported because this module was where `ApiError` lived and where the rest
 // of the app still imports it from. Its definition moved to `api-error.ts` so
@@ -117,6 +118,7 @@ const NO_REFRESH_RETRY: ReadonlySet<string> = new Set([
   "/auth/password-reset/confirm",
   "/auth/magic-link/verify",
   "/auth/email-change/confirm",
+  "/auth/email-change/cancel",
   "/auth/oauth-callback",
 ]);
 
@@ -270,6 +272,13 @@ class ApiClient {
         retriedAfterRefresh = true;
         response = await doFetch();
       }
+    }
+
+    // A sensitive action refused for want of a recent sign-in: ask the person to
+    // confirm it is them, then send it once more. Declining leaves the refusal.
+    const method = await stepUpMethod(response);
+    if (method !== null && (await useStepUpStore.getState().ask(method))) {
+      response = await doFetch();
     }
 
     if (!response.ok) {
