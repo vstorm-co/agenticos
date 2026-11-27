@@ -121,6 +121,13 @@ describe("the console's content security policy", () => {
     ]);
   });
 
+  it("loads images from this origin and from bytes it already holds, and nowhere else", () => {
+    // An image loads with no click, from an address someone else wrote; the exact
+    // list makes widening it a decision somebody states here.
+    expect(directives["img-src"]).toEqual(["'self'", "blob:", "data:"]);
+    expect(cspDirectives(SPLIT_ORIGIN, NONCE)["img-src"]).toEqual(["'self'", "blob:", "data:"]);
+  });
+
   it("names no scheme-wide source and no wildcard host anywhere", () => {
     // `wss:` alone is every WebSocket server there is; `*` in any directive is
     // the policy switched off for that resource type.

@@ -21,11 +21,10 @@ const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif
 /**
  * A hosted page's logo, served from this origin.
  *
- * The page used to point an `<img>` straight at the API, and the browser refused
- * it: `img-src 'self' blob: data: https:` in `next.config.ts` excludes an API on
- * plain `http`, which is every development checkout and any self-hosted deployment
- * that terminates TLS elsewhere. The result was a broken-image glyph in the header
- * and in every assistant turn's gutter, with nothing in the UI saying why.
+ * The console's `img-src` (`src/lib/csp.ts`) names this origin and no other host,
+ * so an `<img>` pointed straight at the API is refused wherever the API lives,
+ * and the header and every assistant turn's gutter draw a broken-image glyph with
+ * nothing in the UI saying why.
  *
  * Proxied rather than answered by widening the policy, because the policy is not
  * the thing that is wrong: an image on a page we serve should come from the origin

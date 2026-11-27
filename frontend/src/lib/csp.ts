@@ -78,10 +78,10 @@ export function cspDirectives(
     // no nonce to carry - outright. `'self'` only: no `blob:` worker.
     "worker-src": ["'self'"],
     "style-src": ["'self'", "'unsafe-inline'"],
-    // `blob:` for a canvas export and for bytes fetched then handed to an `img`;
-    // `https:` because a model provider's avatar and a connector's brand mark are
-    // remote.
-    "img-src": ["'self'", "blob:", "data:", "https:"],
+    // `blob:` for a canvas export and for fetched bytes, `data:` for bundled marks and
+    // thumbnails. No remote host: an image address in chat is whoever wrote the text's
+    // choice, and avatars and generated media come through this origin's routes.
+    "img-src": ["'self'", "blob:", "data:"],
     // File previews play bytes already fetched through the authorized file API.
     "media-src": ["'self'", "blob:"],
     // A document the viewer cannot render itself - a PDF, an HTML page - goes in

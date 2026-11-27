@@ -384,10 +384,8 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
   const tDictation = useTranslations("hosted.dictation");
   const tVoice = useTranslations("hosted.voice");
   const { apiUrl, wsUrl } = usePublicConfig();
-  // Same origin, not the address the API gave. `img-src 'self' blob: data: https:`
-  // excludes an API on plain `http`, which is every development checkout and any
-  // deployment that terminates TLS elsewhere - so the header and every turn's
-  // gutter rendered a broken-image glyph with nothing saying why. `logo_url` stays
+  // Same origin, not the address the API gave: `img-src` names this origin and no
+  // other host, so an image straight from the API is refused. `logo_url` stays
   // the answer to *whether* there is one: the reasons there might not be - `none`
   // chosen, `custom` with nothing uploaded, an avatar whose file has gone - are the
   // backend's to know, and it already decided them.
