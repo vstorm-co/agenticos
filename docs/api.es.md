@@ -1,5 +1,5 @@
 ---
-source_sha: "651789b9c93a"
+source_sha: "9312fe44cfa2"
 ---
 
 # La API HTTP { #the-http-api }
@@ -186,8 +186,13 @@ siguen funcionando. `GET /api/v1/users/me/credentials` las enumera en todas las
 organizaciones, y `POST /api/v1/users/me/credentials/revoke` las termina juntas.
 Cambiar la contraseña (`POST /auth/password/change`) o restablecerla
 (`POST /auth/password-reset/confirm`) también las termina, salvo que la petición
-envíe `"revoke_credentials": false`. El secreto reemplazado de una rutina no se
-muestra a nadie: rótalo otra vez para leer uno que pegar en el emisor.
+envíe `"revoke_credentials": false`.
+
+El secreto reemplazado de una rutina no se
+muestra a nadie: rótalo otra vez para leer uno que pegar en el emisor. Los webhooks
+de workflow que se ejecutan como la persona reciben un secreto nuevo de la misma
+forma, las fuentes de eventos que le pertenecen dejan de admitir entregas, y sus
+rutinas y workflows alimentados por una fuente de otra persona se pausan.
 
 ### Confirmar que eres tú { #confirming-its-you }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "651789b9c93a"
+source_sha: "9312fe44cfa2"
 ---
 
 # API HTTP { #the-http-api }
@@ -178,9 +178,14 @@ podpisu rutyn zdarzeniowych działających jako ona dalej działają.
 `GET /api/v1/users/me/credentials` wypisuje je ze wszystkich organizacji, a
 `POST /api/v1/users/me/credentials/revoke` kończy je razem. Zmiana hasła
 (`POST /auth/password/change`) albo jego reset (`POST /auth/password-reset/confirm`)
-też je kończą, chyba że żądanie wysyła `"revoke_credentials": false`. Wymieniony
+też je kończą, chyba że żądanie wysyła `"revoke_credentials": false`.
+
+Wymieniony
 sekret rutyny nie jest nikomu pokazywany: zrotuj go jeszcze raz, żeby odczytać
-sekret do wklejenia u nadawcy.
+sekret do wklejenia u nadawcy. Webhooki workflow działające jako ta osoba dostają
+nowy sekret w ten sam sposób, źródła zdarzeń, których jest właścicielem, przestają
+przyjmować dostawy, a jej rutyny i workflow zasilane ze źródła należącego do kogoś
+innego zostają wstrzymane.
 
 ### Potwierdzanie, że to Ty { #confirming-its-you }
 
