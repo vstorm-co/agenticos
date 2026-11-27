@@ -769,12 +769,16 @@ async def require_recent_sign_in(
 async def require_recent_sign_in_unless_key(
     request: Request, user: CurrentUser, payload: AccessPayload, sessions: SessionSvc
 ) -> None:
-    """:func:`require_recent_sign_in`, except that an organization API key passes.
+    """:func:`require_recent_sign_in`, except that a key a person issued, or an
+    application they connected, passes.
 
-    For inviting people only: a key is issued by a person who confirmed it was
-    them at the time, and provisioning members is what scripts use one for.
+    For inviting people only: issuing that key and connecting that application
+    both needed the person to confirm it was them, and provisioning members is
+    what scripts use one for. A key the platform minted for a run passes nothing:
+    it carries whatever session started the run.
     """
-    if _key_caller(request) is not None:
+    caller = _key_caller(request)
+    if caller is not None and not caller.context.key_internal:
         return
     await require_recent_sign_in(user, payload, sessions)
 

@@ -176,6 +176,31 @@ class TestARecentSignInIsNeeded:
         assert invited.status_code == 201
 
 
+class TestAKeyMintedForARun:
+    async def test_cannot_invite_whatever_it_holds(
+        self, db: AsyncSession, api: AsyncClient, org: _Org
+    ) -> None:
+        """A run's key carries the session that started the run, which may not have
+        confirmed anything - unlike a key a person issued."""
+        ctx = AuthContext(user_id=org.owner.id, organization_id=org.organization.id, role="owner")
+        key = await ApiKeyService(db).issue_for_run(ctx)
+        assert key is not None
+        headers = {"Authorization": f"Bearer {key}"}
+        o = org.organization.id
+
+        emailed = await api.post(
+            _url(f"/orgs/{o}/invitations"),
+            json={"email": "newcomer@example.com", "role": "admin"},
+            headers=headers,
+        )
+        link = await api.post(
+            _url(f"/orgs/{o}/invitations/link"), json={"role": "admin"}, headers=headers
+        )
+
+        assert (emailed.status_code, link.status_code) == (403, 403)
+        assert await _actions(db, org.organization) == []
+
+
 class TestWhatTheTrailRecords:
     async def test_handing_over_ownership_is_recorded_with_both_people(
         self, db: AsyncSession, api: AsyncClient, org: _Org

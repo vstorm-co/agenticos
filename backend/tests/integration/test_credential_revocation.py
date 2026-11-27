@@ -305,6 +305,9 @@ class TestRevokingEverything:
             "connected_apps": 1,
             "chat_accounts": 1,
             "routine_secrets": 1,
+            "workflow_secrets": 0,
+            "event_sources": 0,
+            "source_subscriptions": 0,
         }
         assert not await _works(api, world.acme_key)
         assert not await _works(api, world.globex_key)
@@ -370,6 +373,9 @@ class TestRevokingEverything:
             "connected_apps": 1,
             "chat_accounts": 1,
             "routine_secrets": 1,
+            "workflow_secrets": 0,
+            "event_sources": 0,
+            "source_subscriptions": 0,
         }
 
     async def test_a_routine_its_creator_can_no_longer_run_is_paused(
