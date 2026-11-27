@@ -59,10 +59,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
 from app.core.field_errors import field_problems, refused_field
+from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import ApiKeySecret, SecretKind, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
 from app.repositories import organization_secret_repo, service_connection_repo
+from app.services.access import SECRET, resolve_access
 from app.services.model_profile import ModelProfileService
 from app.services.rag import embedding_providers
 from app.services.rag.config import (
@@ -709,7 +711,7 @@ class IngestionConfigService:
         )
 
     async def check_llamaparse_secret(
-        self, organization_id: UUID | None, config: IngestionConfig
+        self, organization_id: UUID | None, config: IngestionConfig, *, ctx: AuthContext
     ) -> None:
         """Refuse a LlamaParse collection with no key, or with one it may not use.
 
@@ -718,10 +720,15 @@ class IngestionConfigService:
         with no vault key is one whose first document fails, and the person who
         can fix that is the one filling in this form.
 
+        Naming a key lends it to every upload into the collection, so the caller
+        has to be able to see it. One they cannot see reads as one the vault does
+        not hold, so the refusal cannot map another member's private keys.
+
         Raises:
             BadRequestError: If the parser is LlamaParse and no key is named, the
-                named key is missing from the vault, or is for something other
-                than LlamaParse - each on the field that was wrong.
+                named key is missing from the vault or not the caller's to see, or
+                is for something other than LlamaParse - each on the field that
+                was wrong.
         """
         if config.pdf_parser is not PdfParserName.LLAMAPARSE:
             return
@@ -739,7 +746,9 @@ class IngestionConfigService:
         row = await organization_secret_repo.get(
             self.db, config.llamaparse_secret_id, organization_id=organization_id
         )
-        if row is None:
+        if row is None or not await resolve_access(
+            self.db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET
+        ):
             raise refused_field(
                 "llamaparse_secret_id", "That key is not in this organization's vault."
             )

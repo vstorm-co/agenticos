@@ -11,7 +11,7 @@ from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
-from app.core.secret_kinds import may_send
+from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, may_send
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
@@ -45,7 +45,6 @@ from app.services.ingestion_config import (
     deployment_defaults,
 )
 from app.services.model_profile import validate_endpoint_url
-from app.services.organization_secret import NOT_STORED_FOR_ADDRESS
 from app.services.rag import embedding_providers
 from app.services.resource_usage import agents_using, groups_sharing, shared_with_group
 from app.services.service_connection import DOCLING_PROVIDER, ServiceConnectionService
@@ -1464,7 +1463,7 @@ class KnowledgeBaseService:
         owner = None if app_scoped else ctx.organization_id
         service = IngestionConfigService(self.db)
         await service.resolved_image_model(ctx.organization_id, chosen)
-        await service.check_llamaparse_secret(owner, chosen)
+        await service.check_llamaparse_secret(owner, chosen, ctx=ctx)
         await service.check_ocr_endpoint(owner, chosen)
         await service.check_docling_connection(owner, chosen)
         if chosen.docling_connection_id is not None and str(chosen.docling_connection_id) != str(
