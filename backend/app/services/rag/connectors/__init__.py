@@ -39,6 +39,10 @@ class RemoteFile(BaseModel):
     size: int | None = None
     modified_at: datetime | None = None
     source_path: str  # Dedup key: "gdrive://file_id", "s3://bucket/key"
+    # An opaque value the source changes whenever it reports the file's content or its
+    # suffix changed; `None` means unknown, and the file is downloaded and hashed. It
+    # must follow content, not location: a rename or a move must not change it.
+    revision: str | None = None
 
 
 class RemoteListing(BaseModel):
@@ -189,8 +193,11 @@ class BaseSyncConnector(ABC):
         has; one that can say where it is outright, as a commit does, ignores it.
 
         `None`, the default, means the source cannot say, and every run lists.
-        A connector that answers must answer a *different* value whenever any
-        listed file's bytes, or the listing itself, could have changed.
+        A connector that answers must answer a *different* value whenever the
+        source has reported a change to any listed file or to the listing. A
+        source whose own change feed trails an edit - Dropbox Paper saves its
+        file some time after editing stops - is caught up by the first run after
+        the feed reports it.
         """
         return None
 

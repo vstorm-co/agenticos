@@ -1750,6 +1750,19 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             skipped += 1
                             continue
 
+                        # Likewise when the source vouches for the file as stored:
+                        # its revision follows content, so an equal one is the
+                        # same bytes without the transfer a hash would need. Never
+                        # in `full`, and never without a stored document to match.
+                        if (
+                            sync_mode != "full"
+                            and remote_file.revision
+                            and existing.document_id
+                            and existing.source_revision == remote_file.revision
+                        ):
+                            skipped += 1
+                            continue
+
                         local_path = await connector.download_file(
                             remote_file, Path(tmp_dir), config=config, credential=credential
                         )
@@ -1768,6 +1781,16 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 == existing.content_hash
                             )
                         ):
+                            if (
+                                remote_file.revision
+                                and existing.document_id
+                                and existing.source_revision != remote_file.revision
+                            ):
+                                # Same bytes under a new revision: remember it, so
+                                # the next run skips without the download.
+                                await ingester.record_source_revision(
+                                    collection_name, existing.document_id, remote_file.revision
+                                )
                             skipped += 1
                             continue
 
@@ -1825,6 +1848,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 # correct, tested, and with no data behind it
                                 # (#1777).
                                 organizational_unit=source.organizational_unit,
+                                source_revision=remote_file.revision or "",
                             )
 
                         settled = await _settle_document_row(

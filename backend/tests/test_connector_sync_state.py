@@ -17,6 +17,7 @@ The connector here is a real `BaseSyncConnector` subclass, so the hooks it does
 not override are the base's own answers rather than a mock's.
 """
 
+import hashlib
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -37,7 +38,7 @@ from app.services.rag.connectors import (
     RemoteFile,
     RemoteListing,
 )
-from app.services.rag.models import IngestionStatus
+from app.services.rag.models import DocumentInfo, IngestionStatus
 from app.services.sync_source import SyncState, sync_fingerprint
 from app.worker.tasks import rag_tasks
 
@@ -63,8 +64,11 @@ class _Connector(BaseSyncConnector):
         listing_error: Exception | None = None,
         fetch_error: Exception | None = None,
         complete: bool = True,
+        revisions: dict[str, str] | None = None,
     ) -> None:
         self.files = files
+        self.revisions = revisions or {}
+        self.downloaded: list[str] = []
         self.fetch_error = fetch_error
         self.complete = complete
         self.version = version
@@ -87,7 +91,13 @@ class _Connector(BaseSyncConnector):
             raise self.listing_error
         return RemoteListing(
             files=[
-                RemoteFile(id=name, name=name, source_path=f"{ROOT}{name}") for name in self.files
+                RemoteFile(
+                    id=name,
+                    name=name,
+                    source_path=f"{ROOT}{name}",
+                    revision=self.revisions.get(name),
+                )
+                for name in self.files
             ],
             complete=self.complete,
         )
@@ -102,6 +112,7 @@ class _Connector(BaseSyncConnector):
         config: ConnectorConfig,
         credential: StorableSecret | None,
     ) -> None:
+        self.downloaded.append(file.id)
         if self.fetch_error is not None:
             raise self.fetch_error
         dest_path.write_text(f"contents of {file.id}")
@@ -146,6 +157,7 @@ class _Run:
     after: AsyncMock
     documents: MagicMock
     store: _Store
+    vector_store: MagicMock
     forgotten: list[str] = field(default_factory=list)
 
     @property
@@ -176,6 +188,7 @@ async def _sync(
     claimants: set[uuid.UUID] | None = None,
     queued_target: uuid.UUID | None = KB_ID,
     refreshed_target: uuid.UUID | None = None,
+    stored: DocumentInfo | None = None,
 ) -> _Run:
     source = MagicMock(
         id=SOURCE_ID,
@@ -193,7 +206,10 @@ async def _sync(
     after = AsyncMock()
     sources = MagicMock(get_source=AsyncMock(return_value=source), update_after_sync=after)
     complete = AsyncMock(return_value=None)
-    vector_store = MagicMock(find_existing_document=AsyncMock(return_value=None))
+    vector_store = MagicMock(
+        find_existing_document=AsyncMock(return_value=stored),
+        set_source_revision=AsyncMock(),
+    )
     ingest = AsyncMock(
         return_value=MagicMock(
             status=ingest_status,
@@ -212,6 +228,7 @@ async def _sync(
         after=after,
         documents=MagicMock(),
         store=held,
+        vector_store=vector_store,
     )
 
     async def forget(row_id: str) -> None:
@@ -422,6 +439,77 @@ class TestAFileThatFailsBeforeItIsReadSaysWhy:
 
         summary = run.complete.await_args.kwargs["error_message"]
         assert summary.index("could not be listed completely") < summary.index("a.md:")
+
+
+def _stored(*, revision: str | None, content: str = "contents of a.md") -> DocumentInfo:
+    return DocumentInfo(
+        document_id="vector-a",
+        additional_info={
+            "content_hash": hashlib.sha256(content.encode()).hexdigest(),
+            "source_revision": revision or "",
+        },
+    )
+
+
+class TestAFileTheSourceVouchesForIsNotDownloaded:
+    async def test_the_stored_revision_skips_the_download(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r1"})
+
+        run = await _sync(connector, stored=_stored(revision="r1"))
+
+        assert connector.downloaded == []
+        run.ingest.assert_not_awaited()
+        assert run.answer["skipped"] == 1
+
+    async def test_a_new_revision_downloads_and_stores_the_file_again(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r2"})
+
+        run = await _sync(connector, stored=_stored(revision="r1", content="older text"))
+
+        assert connector.downloaded == ["a.md"]
+        assert run.ingest.await_args.kwargs["source_revision"] == "r2"
+
+    async def test_a_full_run_downloads_whatever_the_revision(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r1"})
+
+        await _sync(connector, mode="full", stored=_stored(revision="r1"))
+
+        assert connector.downloaded == ["a.md"]
+
+    async def test_an_equal_revision_with_no_stored_document_is_downloaded(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r1"})
+
+        run = await _sync(connector)
+
+        assert connector.downloaded == ["a.md"]
+        assert run.ingest.await_args.kwargs["source_revision"] == "r1"
+
+    async def test_a_file_with_no_revision_is_downloaded_and_ingested_with_none(self) -> None:
+        connector = _Connector(files=["a.md"])
+
+        run = await _sync(connector)
+
+        assert connector.downloaded == ["a.md"]
+        assert run.ingest.await_args.kwargs["source_revision"] == ""
+
+    async def test_a_hash_skip_stores_the_new_revision(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r2"})
+
+        run = await _sync(connector, stored=_stored(revision="r1"))
+
+        assert connector.downloaded == ["a.md"]
+        run.ingest.assert_not_awaited()
+        run.vector_store.set_source_revision.assert_awaited_once()
+        kwargs = run.vector_store.set_source_revision.await_args.kwargs
+        assert (kwargs["document_id"], kwargs["revision"]) == ("vector-a", "r2")
+
+    async def test_a_hash_skip_with_no_revision_stores_nothing(self) -> None:
+        connector = _Connector(files=["a.md"])
+
+        run = await _sync(connector, stored=_stored(revision=None))
+
+        assert connector.downloaded == ["a.md"]
+        run.vector_store.set_source_revision.assert_not_awaited()
 
 
 class TestWhatADeadRunLeftIsSettledFirst:

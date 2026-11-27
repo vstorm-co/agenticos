@@ -38,6 +38,7 @@ class StoredDocument:
 
     document_id: str | None = None
     content_hash: str | None = None
+    source_revision: str | None = None
 
 
 def _stored(doc: DocumentInfo) -> StoredDocument:
@@ -45,6 +46,7 @@ def _stored(doc: DocumentInfo) -> StoredDocument:
     return StoredDocument(
         document_id=doc.document_id,
         content_hash=meta.get("content_hash") or None,
+        source_revision=meta.get("source_revision") or None,
     )
 
 
@@ -116,6 +118,18 @@ class IngestionService:
             return StoredDocument()
         return _stored(doc) if doc is not None else StoredDocument()
 
+    async def record_source_revision(
+        self, collection_name: str, document_id: str, revision: str
+    ) -> None:
+        """Remember the source's revision of a document whose bytes were found unchanged.
+
+        Written after a hash skip, so the next run can skip the download too. A
+        document ingested before revisions existed adopts one this way.
+        """
+        await self.store.set_source_revision(
+            collection_name, document_id=document_id, revision=revision, scope=self._scope
+        )
+
     async def document_ids_at(self, collection_name: str, source_path: str) -> list[str]:
         """Every stored document at exactly this address, in the ingester's scope.
 
@@ -140,6 +154,7 @@ class IngestionService:
         source: str | None = None,
         organizational_unit: str | None = None,
         doc_date: str | None = None,
+        source_revision: str = "",
     ) -> IngestionResult:
         """`source_path` accepts URI schemes like gdrive://id or s3://bucket/key.
 
@@ -205,6 +220,7 @@ class IngestionService:
             document.metadata.source = source
             document.metadata.organizational_unit = organizational_unit
             document.metadata.doc_date = doc_date
+            document.metadata.source_revision = source_revision
             # document_type is the stored filetype/extension, a pure derivation
             # (FA-039 P1). A richer semantic document_category is deferred pending
             # issue-owner confirmation - do not overload document_type with it.
