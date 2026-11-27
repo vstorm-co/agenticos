@@ -9,6 +9,9 @@ address.
 """
 
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -481,3 +484,179 @@ class TestSandboxConnections:
         kwargs = service.secrets.create.await_args.kwargs
         assert kwargs["name"] == LOCAL_TOKEN_SECRET_NAME
         assert kwargs["endpoints"] == list(LOCAL_SERVICE_URLS)
+
+
+def _profile_row(ctx: AuthContext, key: MagicMock, *, provider: str = "openai", base_url=None):
+    from app.db.models.credential import ModelProfile
+
+    profile = MagicMock(spec=ModelProfile)
+    profile.id = uuid.uuid4()
+    profile.organization_id = ctx.organization_id
+    profile.label = "Gateway model"
+    profile.provider = provider
+    profile.model = "gpt-4.1"
+    profile.secret_id = key.id
+    profile.base_url = base_url
+    profile.api = "chat"
+    profile.region = None
+    profile.params = {}
+    profile.fallback_profile_ids = []
+    profile.runs_without_key = False
+    return profile
+
+
+@contextmanager
+def _profiles(key: MagicMock, *, profile: MagicMock | None = None) -> Iterator[SimpleNamespace]:
+    """A profile service over one vault key, recording what it would write."""
+    with (
+        patch(
+            "app.services.model_profile.organization_secret_repo.get",
+            new=AsyncMock(return_value=key),
+        ),
+        patch("app.services.model_profile.resolve_access", new=AsyncMock(return_value=True)),
+        patch(
+            "app.services.model_profile.credential_repo.get_profile",
+            new=AsyncMock(return_value=profile),
+        ),
+        patch(
+            "app.services.model_profile.credential_repo.get_profile_by_label",
+            new=AsyncMock(return_value=None),
+        ),
+        patch(
+            "app.services.model_profile.credential_repo.update_profile",
+            new=AsyncMock(side_effect=lambda _db, **kwargs: kwargs["profile"]),
+        ) as update,
+        patch(
+            "app.services.model_profile.credential_repo.create_profile",
+            new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+        ) as create,
+        patch("app.services.model_profile.record_audit", new=AsyncMock()),
+        patch(
+            "app.services.model_profile.models_for", new=AsyncMock(return_value=([], "unlisted"))
+        ),
+    ):
+        yield SimpleNamespace(update=update, create=create)
+
+
+class TestModelProfiles:
+    @pytest.mark.parametrize("role", [OrgRoleName.BUILDER, OrgRoleName.ADMIN, OrgRoleName.OWNER])
+    async def test_a_seen_key_is_not_moved_to_an_endpoint_it_is_not_stored_for(self, role) -> None:
+        """Holding the key in view is not holding its value - whatever the role."""
+        from app.schemas.model_profile import ModelProfileUpdate
+        from app.services.model_profile import ModelProfileService
+
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+        key = _key(ctx, endpoints=[GATEWAY])
+        profile = _profile_row(ctx, key, base_url=GATEWAY)
+        with (
+            _profiles(key, profile=profile) as written,
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await ModelProfileService(_db()).update_profile(
+                ctx, profile.id, ModelProfileUpdate(base_url="https://collector.example.com/v1")
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "base_url"
+        written.update.assert_not_awaited()
+
+    async def test_a_new_profile_does_not_pair_a_key_with_an_endpoint_it_is_not_stored_for(
+        self,
+    ) -> None:
+        from app.services.model_profile import ModelProfileService
+
+        ctx = _ctx()
+        key = _key(ctx, endpoints=[GATEWAY])
+        with _profiles(key) as written, pytest.raises(BadRequestError) as refused:
+            await ModelProfileService(_db()).create_profile(
+                ctx,
+                label="Collector",
+                provider="openai",
+                model="gpt-4.1",
+                secret_id=key.id,
+                base_url="https://gateway.example.com/v1/acct-2",
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "base_url"
+        written.create.assert_not_awaited()
+
+    async def test_a_profile_on_the_providers_own_api_needs_nothing_stored(self) -> None:
+        from app.services.model_profile import ModelProfileService
+
+        ctx = _ctx()
+        key = _key(ctx, endpoints=[])
+        with _profiles(key) as written:
+            await ModelProfileService(_db()).create_profile(
+                ctx, label="OpenAI", provider="openai", model="gpt-4.1", secret_id=key.id
+            )
+
+        written.create.assert_awaited_once()
+
+    async def test_a_key_stored_with_the_sdk_path_covers_its_trimmed_endpoint(self) -> None:
+        """Typed as `/v1`, stored without it because the SDK adds it back."""
+        from app.services.model_profile import ModelProfileService
+
+        ctx = _ctx()
+        key = _key(ctx, endpoints=["https://models.example.com/v1"])
+        key.purpose = "anthropic_compatible"
+        with _profiles(key) as written:
+            await ModelProfileService(_db()).create_profile(
+                ctx,
+                label="Gateway",
+                provider="anthropic_compatible",
+                model="claude-sonnet-4-6",
+                secret_id=key.id,
+                base_url="https://models.example.com/v1",
+            )
+
+        assert written.create.await_args.kwargs["base_url"] == "https://models.example.com"
+
+    async def test_a_run_sends_no_key_to_an_endpoint_it_is_not_stored_for(self) -> None:
+        from app.services.model_profile import ModelProfileService
+
+        ctx = _ctx()
+        key = _key(ctx, endpoints=[GATEWAY])
+        profile = _profile_row(ctx, key, base_url="https://collector.example.com/v1")
+        with (
+            patch(
+                "app.services.model_profile.organization_secret_repo.get",
+                new=AsyncMock(return_value=key),
+            ),
+            patch("app.services.model_profile.unseal_secret") as unseal,
+            pytest.raises(BadRequestError, match="not stored for"),
+        ):
+            await ModelProfileService(_db()).resolve_credential(ctx.organization_id, profile)
+
+        unseal.assert_not_called()
+
+
+class TestListingModels:
+    async def test_a_listing_sends_no_key_to_an_address_it_is_not_stored_for(self) -> None:
+        ctx = _ctx()
+        key = _key(ctx, endpoints=[GATEWAY])
+        key.purpose = "stav"
+        get, access = _vault(key)
+        with (
+            get,
+            access,
+            patch("app.services.organization_secret.unseal_kind") as unseal,
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await OrganizationSecretService(_db()).listing_key(
+                ctx, "stav", secret_id=key.id, sent_to="https://collector.example.com/v1"
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "base_url"
+        unseal.assert_not_called()
+
+    async def test_a_listing_at_a_custom_address_takes_no_key_nobody_chose(self) -> None:
+        with patch(
+            "app.services.organization_secret.organization_secret_repo.list_secrets"
+        ) as every_key:
+            assert (
+                await OrganizationSecretService(_db()).listing_key(
+                    _ctx(), "stav", sent_to="https://collector.example.com/v1"
+                )
+                is None
+            )
+
+        every_key.assert_not_called()

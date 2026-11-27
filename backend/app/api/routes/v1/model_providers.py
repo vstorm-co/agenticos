@@ -515,9 +515,18 @@ async def list_provider_models(
     if base_url is not None and sends_key and secret_id is None:
         raise refused_field("secret_id", "Choose a vault key before listing this endpoint")
     api_key = (
-        await secrets.listing_key(ctx, provider, secret_id=secret_id)
-        if sends_key and secret_id is not None
-        else await secrets.listing_key(ctx, provider)
+        await secrets.listing_key(
+            ctx,
+            provider,
+            secret_id=secret_id,
+            sent_to=(
+                None
+                if base_url is None
+                else spec.sent_to(base_url)
+                if (spec := PROVIDERS.get(provider)) is not None
+                else base_url
+            ),
+        )
         if sends_key
         else None
     )

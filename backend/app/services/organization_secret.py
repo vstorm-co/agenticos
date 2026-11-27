@@ -579,9 +579,22 @@ class OrganizationSecretService:
         )
 
     async def listing_key(
-        self, ctx: AuthContext, provider: str, *, secret_id: UUID | None = None
+        self,
+        ctx: AuthContext,
+        provider: str,
+        *,
+        secret_id: UUID | None = None,
+        sent_to: str | None = None,
     ) -> str | None:
-        """Open a visible selected key, or an organization key for a fixed provider URL."""
+        """Open a visible selected key, or an organization key for a fixed provider URL.
+
+        A listing sent to a custom address, `sent_to`, gets only a selected key
+        stored for it, never an unselected one: nobody chose to lend that key there.
+
+        Raises:
+            BadRequestError: If the selected key is not the caller's to see, not an
+                API key for this provider, or not stored for `sent_to`.
+        """
         if secret_id is not None:
             secret = await organization_secret_repo.get(
                 self.db, secret_id, organization_id=ctx.organization_id
@@ -592,6 +605,8 @@ class OrganizationSecretService:
                 raise BadRequestError(message="That key is not in this organization's vault")
             if secret.purpose != provider or secret.kind != SecretKind.API_KEY.value:
                 raise BadRequestError(message="Choose an API key for this provider")
+            if sent_to is not None and not may_send(secret.endpoints, sent_to):
+                raise refused_field("base_url", NOT_STORED_FOR_ADDRESS)
             value = unseal_kind(
                 secret.sealed_secret,
                 model=ApiKeySecret,
@@ -599,6 +614,8 @@ class OrganizationSecretService:
                 key_version=secret.key_version,
             )
             return value.api_key.get_secret_value()
+        if sent_to is not None:
+            return None
         secrets = await organization_secret_repo.list_secrets(
             self.db, organization_id=ctx.organization_id, purposes=[provider]
         )

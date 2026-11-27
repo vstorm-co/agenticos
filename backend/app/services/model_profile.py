@@ -49,6 +49,7 @@ from app.core.secret_kinds import (
     OpenAICodexSecret,
     SecretKind,
     SecretValue,
+    may_send,
     unseal_secret,
 )
 from app.core.vault import VaultScope
@@ -71,7 +72,7 @@ from app.services.currency import CurrencyService
 from app.services.model_catalog import CUSTOM_LISTINGS, CatalogModel, models_for
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.openai_codex import VaultCodexCredentials
-from app.services.organization_secret import OrganizationSecretService
+from app.services.organization_secret import NOT_STORED_FOR_ADDRESS, OrganizationSecretService
 from app.services.subscription_accounts import bind_to_person
 
 if TYPE_CHECKING:
@@ -411,7 +412,12 @@ class ModelProfileService:
             if custom_pricing is not None:
                 # Keep the validated credential stable until the approval commits.
                 await hold_subject(self.db, LockScope.MODEL_PRICING_PER_SECRET, secret_id)
-            await self._check_key(ctx, secret_id, provider=provider)
+            await self._check_key(
+                ctx,
+                secret_id,
+                provider=provider,
+                sent_to=spec.sent_to(base_url) if base_url is not None else None,
+            )
         listed = await self._listed_model(ctx, provider, model, base_url, secret_id, api=api)
         if not api_given and spec.api_from_model and listed is not None:
             # The model's own listing says which API it is served on (Stav.ai):
@@ -474,7 +480,12 @@ class ModelProfileService:
         endpoint = base_url if CUSTOM_LISTINGS.get(provider) else None
         secrets = OrganizationSecretService(self.db)
         api_key = (
-            await secrets.listing_key(ctx, provider, secret_id=secret_id)
+            await secrets.listing_key(
+                ctx,
+                provider,
+                secret_id=secret_id,
+                sent_to=None if endpoint is None else get_provider(provider).sent_to(endpoint),
+            )
             if CUSTOM_LISTINGS.get(provider)
             else await secrets.listing_key(ctx, provider)
         )
@@ -495,8 +506,11 @@ class ModelProfileService:
                 details={"label": label},
             )
 
-    async def _check_key(self, ctx: AuthContext, secret_id: UUID, *, provider: str) -> None:
-        """The key has to be this organization's, the caller's to lend, and for this provider.
+    async def _check_key(
+        self, ctx: AuthContext, secret_id: UUID, *, provider: str, sent_to: str | None
+    ) -> None:
+        """The key has to be this organization's, the caller's to lend, for this
+        provider, and stored for the endpoint it will be sent to.
 
         A Tavily key behind an OpenAI model authenticates against nothing. And a
         model is shared with everyone who can pick it, so keying one with a secret
@@ -504,6 +518,9 @@ class ModelProfileService:
         vault themselves. The picker only offers what they can see, but the API
         takes an id. A key they cannot see is refused in the same words as one
         that does not exist, so the refusal cannot be used to map the vault.
+
+        Seeing a key is not reading it, so an endpoint of the caller's choosing
+        must be one stored with the key's value; the provider's own API needs none.
         """
         secret = await organization_secret_repo.get(
             self.db, secret_id, organization_id=ctx.organization_id
@@ -520,6 +537,8 @@ class ModelProfileService:
                 message=f"That key is for {secret.purpose}, not {provider}",
                 details={"secret_purpose": secret.purpose, "provider": provider},
             )
+        if sent_to is not None and not may_send(secret.endpoints, sent_to):
+            raise refused_field("base_url", NOT_STORED_FOR_ADDRESS)
 
     async def _get_profile(self, ctx: AuthContext, profile_id: UUID) -> ModelProfile:
         """The profile, locked until this transaction ends: every caller writes it."""
@@ -665,7 +684,12 @@ class ModelProfileService:
         ):
             await hold_subject(self.db, LockScope.MODEL_PRICING_PER_SECRET, secret_id)
         if secret_id is not None and ("secret_id" in update_data or "base_url" in update_data):
-            await self._check_key(ctx, secret_id, provider=profile.provider)
+            await self._check_key(
+                ctx,
+                secret_id,
+                provider=profile.provider,
+                sent_to=spec.sent_to(base_url) if base_url is not None else None,
+            )
         updated = await credential_repo.update_profile(
             self.db, organization_id=ctx.organization_id, profile=profile, update_data=update_data
         )
@@ -841,6 +865,16 @@ class ModelProfileService:
         if secret is None:
             raise BadRequestError(
                 message=f"Model '{profile.label}' points at a key this organization no longer has",
+                details={"profile_id": str(profile.id)},
+            )
+        if profile.base_url is not None and not may_send(
+            secret.endpoints, get_provider(profile.provider).sent_to(profile.base_url)
+        ):
+            raise BadRequestError(
+                message=(
+                    f"Model '{profile.label}' sends its key to an endpoint the key is not "
+                    f"stored for. {NOT_STORED_FOR_ADDRESS}"
+                ),
                 details={"profile_id": str(profile.id)},
             )
         value = unseal_secret(

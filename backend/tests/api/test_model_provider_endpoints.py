@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.agents.model_resolver import PROVIDERS
 from app.api.routes.v1.model_providers import list_provider_models
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext
@@ -73,7 +74,9 @@ async def test_a_custom_authenticated_listing_sends_the_selected_key(provider: s
         api=None,
         refresh=False,
     )
-    secrets.listing_key.assert_awaited_once_with(ctx, provider, secret_id=secret_id)
+    secrets.listing_key.assert_awaited_once_with(
+        ctx, provider, secret_id=secret_id, sent_to="https://staging-api.stav.ai/v1"
+    )
 
 
 async def test_a_stav_listing_says_which_apis_each_model_is_served_on():
@@ -203,7 +206,12 @@ async def test_a_custom_provider_lists_the_endpoint_it_is_given(provider: str) -
         api=None,
         refresh=False,
     )
-    secrets.listing_key.assert_awaited_once_with(ctx, provider, secret_id=secret_id)
+    secrets.listing_key.assert_awaited_once_with(
+        ctx,
+        provider,
+        secret_id=secret_id,
+        sent_to=PROVIDERS[provider].sent_to("https://models.example"),
+    )
 
 
 async def test_a_custom_listing_is_asked_where_the_sdk_reaches_it() -> None:
