@@ -1852,7 +1852,14 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                     except Exception as e:
                         logger.warning("Failed to sync %s: %s", remote_file.name, e)
                         failed += 1
-                        if row_id is not None:
+                        if row_id is None:
+                            # Nothing was opened to carry a reason - a refused
+                            # download, a size cap - so the sync log names it.
+                            notes.append(
+                                f"{remote_file.name}: "
+                                f"{failure_summary(e, stage=IngestionStage.FETCH)}"
+                            )
+                        else:
                             # A row `_open_document_row` already opened, left
                             # `PROCESSING` for ever with no per-file
                             # `INGESTION_FAILED` if `ingest_file` (or anything

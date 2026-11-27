@@ -352,6 +352,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Retrying a failed document no longer removes another upload of the same file; it replaces only what its own failed attempt left.
 
 - An app-scoped knowledge base is checked as itself when it is created or edited: its parser connection and OCR server must be deployment-wide and it cannot use a LlamaParse key, because its syncs resolve them with no organization. Before, a connection only the creator's organization could see was accepted and every sync then failed to find it.
+- A synced file that fails before it is read, for example one over the size limit, now names its reason on the sync log.
 
 ### Upgrading
 

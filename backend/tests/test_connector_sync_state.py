@@ -27,6 +27,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import StorableSecret
 from app.db.models.rag_document import DocumentStatus
 from app.db.vector_tables import VectorScope
@@ -60,8 +61,12 @@ class _Connector(BaseSyncConnector):
         files: list[str],
         version: str | None = "sha-2",
         listing_error: Exception | None = None,
+        fetch_error: Exception | None = None,
+        complete: bool = True,
     ) -> None:
         self.files = files
+        self.fetch_error = fetch_error
+        self.complete = complete
         self.version = version
         self.listing_error = listing_error
         self.listed = 0
@@ -83,7 +88,8 @@ class _Connector(BaseSyncConnector):
         return RemoteListing(
             files=[
                 RemoteFile(id=name, name=name, source_path=f"{ROOT}{name}") for name in self.files
-            ]
+            ],
+            complete=self.complete,
         )
 
     async def aclose(self) -> None:
@@ -96,6 +102,8 @@ class _Connector(BaseSyncConnector):
         config: ConnectorConfig,
         credential: StorableSecret | None,
     ) -> None:
+        if self.fetch_error is not None:
+            raise self.fetch_error
         dest_path.write_text(f"contents of {file.id}")
 
 
@@ -383,6 +391,37 @@ class TestAnUnchangedSourceStopsEarly:
         await _sync(broken)
 
         assert (ok.closed, broken.closed) == (1, 1)
+
+
+class TestAFileThatFailsBeforeItIsReadSaysWhy:
+    async def test_our_own_refusal_is_named_with_the_file_it_was_about(self) -> None:
+        refusal = BadRequestError(message="big.pdf is larger than the 5 MB a synced file may be.")
+        run = await _sync(_Connector(files=["big.pdf"], fetch_error=refusal))
+
+        summary = run.complete.await_args.kwargs["error_message"]
+        assert summary == (
+            "1 files failed. big.pdf: big.pdf is larger than the 5 MB a synced file may be."
+        )
+
+    async def test_a_foreign_exception_names_only_its_type(self) -> None:
+        run = await _sync(
+            _Connector(files=["a.md"], fetch_error=KeyError("https://x?token=s3cret"))
+        )
+
+        summary = run.complete.await_args.kwargs["error_message"]
+        assert summary.startswith(
+            "1 files failed. a.md: The file could not be read from its source"
+        )
+        assert "s3cret" not in summary
+        assert "KeyError" in summary
+
+    async def test_the_note_does_not_displace_the_incomplete_listing_note(self) -> None:
+        run = await _sync(
+            _Connector(files=["a.md"], fetch_error=BadRequestError(message="no"), complete=False)
+        )
+
+        summary = run.complete.await_args.kwargs["error_message"]
+        assert summary.index("could not be listed completely") < summary.index("a.md:")
 
 
 class TestWhatADeadRunLeftIsSettledFirst:
