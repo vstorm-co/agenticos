@@ -1,4 +1,3 @@
-import logging
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -25,8 +24,6 @@ from app.repositories import (
 from app.repositories import coding_account as coding_account_repo
 from app.repositories import telephony as telephony_repo
 from app.services.organization import OrganizationService
-
-logger = logging.getLogger(__name__)
 
 
 async def end_membership(db: AsyncSession, membership: OrganizationMember) -> None:
