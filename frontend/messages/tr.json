@@ -6832,6 +6832,7 @@
     "secretMissingFromVault": "Burada seçilen gizli bilgi kuruluşun Vault'unda yok; silinmiş veya başka bir kuruluşa göre yazılmış bir spec'ten gelmiş olabilir. Yayınlama reddedilir.",
     "secretOfWrongKind": "\"{name}\" {kind} türünde; bu capability {needed} gerektiriyor. Yayınlama reddedilir.",
     "secretUnchanged": "Saklanan gizli bilgiyi korumak için boş bırakın",
+    "onePerLine": "Satır başına bir tane",
     "separateWithCommas": "Virgülle ayırın",
     "separatesStagingTrafficFrom": "Aynı projedeki staging trafiğini gerçek trafikten ayırır.",
     "traceContent": "İzleme içeriği",

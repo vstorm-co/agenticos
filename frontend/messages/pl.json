@@ -10401,6 +10401,7 @@
     "secretMissingFromVault": "Sekret wybrany tutaj nie znajduje się w vault tej organizacji - został usunięty albo spec napisano dla innej organizacji. Publikowanie go odrzuca.",
     "secretOfWrongKind": "„{name}” jest rodzaju {kind}; ta capability potrzebuje {needed}. Publikowanie to odrzuca.",
     "secretUnchanged": "Pozostaw puste, aby zachować zapisany sekret",
+    "onePerLine": "Jeden w wierszu",
     "separateWithCommas": "Oddzielaj przecinkami",
     "separatesStagingTrafficFrom": "Oddziela ruch staging od prawdziwego w tym samym projekcie.",
     "traceContent": "Zawartość trace'ów",

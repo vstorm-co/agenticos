@@ -565,6 +565,7 @@
     "secretMissingFromVault": "Das hier gewählte Secret liegt nicht im Vault dieser Organisation – es wurde gelöscht, oder der Spec wurde für eine andere Organisation geschrieben. Das Veröffentlichen lehnt es ab.",
     "secretOfWrongKind": "„{name}“ ist von der Art {kind}; diese Capability braucht {needed}. Das Veröffentlichen lehnt es ab.",
     "secretUnchanged": "Leer lassen, um das gespeicherte Secret zu behalten",
+    "onePerLine": "Eine pro Zeile",
     "separateWithCommas": "Mit Kommas trennen",
     "separatesStagingTrafficFrom": "Trennt Staging-Verkehr im selben Projekt vom echten.",
     "traceContent": "Trace-Inhalt",

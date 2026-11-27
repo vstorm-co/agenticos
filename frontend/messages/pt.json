@@ -562,6 +562,7 @@
     "secretMissingFromVault": "O segredo selecionado aqui não está no vault desta organização - foi excluído, ou a spec foi escrita para outra organização. A publicação o recusa.",
     "secretOfWrongKind": "\"{name}\" é do tipo {kind}; esta capacidade precisa de {needed}. A publicação o recusa.",
     "secretUnchanged": "Deixe em branco para manter o segredo armazenado",
+    "onePerLine": "Um por linha",
     "separateWithCommas": "Separe com vírgulas",
     "separatesStagingTrafficFrom": "Separa o tráfego de staging do tráfego real no mesmo projeto.",
     "traceContent": "Conteúdo do trace",

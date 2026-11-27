@@ -565,6 +565,7 @@
     "secretMissingFromVault": "The secret selected here is not in this organization's vault - it was deleted, or the spec was written against another organization. Publishing refuses it.",
     "secretOfWrongKind": "\"{name}\" is of kind {kind}; this capability needs {needed}. Publishing refuses it.",
     "secretUnchanged": "Leave blank to keep the stored secret",
+    "onePerLine": "One per line",
     "separateWithCommas": "Separate with commas",
     "separatesStagingTrafficFrom": "Separates staging traffic from the real thing in the same project.",
     "traceContent": "Trace content",

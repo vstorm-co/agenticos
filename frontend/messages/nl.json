@@ -562,6 +562,7 @@
     "secretMissingFromVault": "Het hier gekozen geheim staat niet in de vault van deze organisatie - het is verwijderd, of de spec is geschreven voor een andere organisatie. Publiceren weigert het.",
     "secretOfWrongKind": "\"{name}\" is van het type {kind}; deze capability heeft {needed} nodig. Publiceren weigert het.",
     "secretUnchanged": "Laat leeg om het opgeslagen geheim te behouden",
+    "onePerLine": "Eén per regel",
     "separateWithCommas": "Scheiden met komma's",
     "separatesStagingTrafficFrom": "Scheidt stagingverkeer van het echte werk in hetzelfde project.",
     "traceContent": "Inhoud van traces",

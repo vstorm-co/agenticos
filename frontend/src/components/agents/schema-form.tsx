@@ -287,7 +287,9 @@ function SchemaField({
   // A list is edited as text and stored as an array, so the text is state of its
   // own. Deriving it from the array instead would re-render the separator away
   // the moment it is typed, leaving a field nobody can put a second entry in.
-  const [listText, setListText] = useState(() => (Array.isArray(value) ? value.join(", ") : ""));
+  const [listText, setListText] = useState(() =>
+    Array.isArray(value) ? value.join(kind === "lineList" ? "\n" : ", ") : "",
+  );
   const errorId = `${id}-error`;
   const invalid =
     error === undefined ? undefined : { "aria-invalid": true, "aria-describedby": errorId };
@@ -497,6 +499,23 @@ function SchemaField({
         />
       )}
 
+      {kind === "lineList" && (
+        <Textarea
+          id={id}
+          rows={4}
+          value={listText}
+          placeholder={t("onePerLine")}
+          disabled={disabled}
+          spellCheck={false}
+          className="font-mono text-base md:text-xs"
+          onChange={(event) => {
+            setListText(event.target.value);
+            onChange(parseLines(event.target.value));
+          }}
+          {...invalid}
+        />
+      )}
+
       {kind === "modelProfile" && (
         <SchemaModelProfile
           value={typeof value === "string" ? value : null}
@@ -662,6 +681,7 @@ type FieldKind =
   | "enum"
   | "suggested"
   | "stringList"
+  | "lineList"
   | "choiceList"
   | "modelProfile";
 
@@ -696,7 +716,9 @@ function resolveKind(property: JsonSchemaProperty): FieldKind {
   // for a closed set of values is a way to type one the backend will refuse.
   if (enumChoices(property) !== null) return "enum";
   if (listChoices(property) !== null) return "choiceList";
-  if (isStringList(property)) return "stringList";
+  // A path or a pattern can hold a space or a comma, so a field that says it is
+  // edited a line at a time must not be split on either.
+  if (isStringList(property)) return property["x-textarea"] === true ? "lineList" : "stringList";
 
   const candidates = property.anyOf
     ? property.anyOf.map((entry) => entry.type)
@@ -755,6 +777,15 @@ function isStringList(property: JsonSchemaProperty): boolean {
 /** The entries typed into a list field, or `undefined` when it is blank. */
 function parseList(text: string): string[] | undefined {
   const entries = text.split(/[\s,]+/).filter((entry) => entry !== "");
+  return entries.length === 0 ? undefined : entries;
+}
+
+/** The entries typed one per line, or `undefined` when it is blank. */
+function parseLines(text: string): string[] | undefined {
+  const entries = text
+    .split(/\r?\n/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
   return entries.length === 0 ? undefined : entries;
 }
 
