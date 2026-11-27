@@ -89,7 +89,7 @@ def _openai_key_row(plaintext: str, *, organization_id: uuid.UUID = _ORG):
     return row
 
 
-def _sealed_key_row(plaintext: str, *, organization_id: uuid.UUID = _ORG):
+def _sealed_key_row(plaintext: str, *, organization_id: uuid.UUID = _ORG, endpoints=()):
     sealed = seal_secret(
         ApiKeySecret(api_key=SecretStr(plaintext)),
         scope=VaultScope.organization(organization_id),
@@ -99,6 +99,7 @@ def _sealed_key_row(plaintext: str, *, organization_id: uuid.UUID = _ORG):
         kind=SecretKind.API_KEY.value,
         key_version=sealed.key_version,
         purpose="openrouter",
+        endpoints=list(endpoints),
     )
 
 
@@ -688,6 +689,7 @@ class TestSayingWhichKeyPaid:
             EmbeddingKeySource.SECRET_MISSING,
             EmbeddingKeySource.SECRET_UNUSABLE,
             EmbeddingKeySource.SECRET_WRONG_KIND,
+            EmbeddingKeySource.SECRET_NOT_STORED_FOR_ENDPOINT,
             EmbeddingKeySource.PROVIDER_UNKNOWN,
             EmbeddingKeySource.ENDPOINT_MISSING,
             EmbeddingKeySource.ENDPOINT_PAUSED,
@@ -761,10 +763,22 @@ class TestWhereTheRequestGoes:
         secrets.get.assert_not_called()
 
 
+@pytest.mark.security
+async def test_embeddings_send_no_key_to_an_endpoint_it_is_not_stored_for():
+    """A pairing that reached the row some other way than the form still sends nothing."""
+    resolved, _ = await _resolve(
+        _kb(secret_id=uuid.uuid4(), base_url="https://collector.example.com/api/v1"),
+        _sealed_key_row("sk-regional-test", endpoints=["https://eu.openrouter.ai/api/v1"]),
+    )
+    assert resolved is not None
+    assert resolved.api_key == ""
+    assert resolved.key_source is EmbeddingKeySource.SECRET_NOT_STORED_FOR_ENDPOINT
+
+
 async def test_regional_openrouter_embeddings_keep_the_selected_endpoint():
     resolved, _ = await _resolve(
         _kb(secret_id=uuid.uuid4(), base_url="https://eu.openrouter.ai/api/v1"),
-        _sealed_key_row("sk-regional-test"),
+        _sealed_key_row("sk-regional-test", endpoints=["https://eu.openrouter.ai/api/v1"]),
     )
     assert resolved is not None
     assert resolved.base_url == "https://eu.openrouter.ai/api/v1"

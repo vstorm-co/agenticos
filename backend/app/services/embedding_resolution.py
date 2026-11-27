@@ -45,7 +45,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.secret_kinds import ApiKeySecret, SecretKind, unseal_secret
+from app.core.secret_kinds import ApiKeySecret, SecretKind, may_send, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.service_connection import ServiceConnection
@@ -98,12 +98,14 @@ class EmbeddingKeySource(StrEnum):
     SECRET_MISSING = "secret_missing"
     SECRET_UNUSABLE = "secret_unusable"
     SECRET_WRONG_KIND = "secret_wrong_kind"
+    SECRET_NOT_STORED_FOR_ENDPOINT = "secret_not_stored_for_endpoint"
     PROVIDER_UNKNOWN = "provider_unknown"
     ENDPOINT_MISSING = "endpoint_missing"
     ENDPOINT_PAUSED = "endpoint_paused"
     CONNECTION = "connection"
     CONNECTION_KEY_MISSING = "connection_key_missing"
     CONNECTION_KEY_UNUSABLE = "connection_key_unusable"
+    CONNECTION_KEY_NOT_STORED_FOR_ENDPOINT = "connection_key_not_stored_for_endpoint"
 
     @property
     def explanation(self) -> str:
@@ -143,6 +145,10 @@ _EXPLANATIONS = {
     EmbeddingKeySource.SECRET_WRONG_KIND: (
         "no key at all, because the vault entry the collection chose does not hold an API key"
     ),
+    EmbeddingKeySource.SECRET_NOT_STORED_FOR_ENDPOINT: (
+        "no key at all, because the vault key the collection chose is not stored for its "
+        "embedding endpoint - replace the key's value in the vault and add the endpoint"
+    ),
     EmbeddingKeySource.PROVIDER_UNKNOWN: (
         "no key at all, because that provider is no longer in this build's catalog - move the "
         "collection to one that is, and give it a key for that one"
@@ -162,6 +168,11 @@ _EXPLANATIONS = {
     EmbeddingKeySource.CONNECTION_KEY_UNUSABLE: (
         "no address, because the vault key of the service connection the collection names "
         "could not be opened or does not hold an API key - give it another under Knowledge"
+    ),
+    EmbeddingKeySource.CONNECTION_KEY_NOT_STORED_FOR_ENDPOINT: (
+        "no key at all, because the vault key of the service connection the collection names "
+        "is not stored for the connection's address - replace the key's value in the vault "
+        "and add the address"
     ),
 }
 
@@ -521,6 +532,9 @@ async def open_target(
     if row is None:
         logger.warning("embedding_secret_missing", extra={"collection": collection})
         return _degraded(identity, missing)
+    if _typed_address(identity) and not may_send(row.endpoints, identity.base_url):
+        logger.warning("embedding_secret_not_stored_for_endpoint", extra={"collection": collection})
+        return _degraded(identity, _NOT_STORED[identity.key_source])
     try:
         secret = unseal_secret(
             row.sealed_secret,
@@ -538,6 +552,27 @@ async def open_target(
 
 
 _KEYED = frozenset({EmbeddingKeySource.ORGANIZATION, EmbeddingKeySource.CONNECTION})
+
+# What a keyed source degrades to when its key is not stored for the address it would reach.
+_NOT_STORED = {
+    EmbeddingKeySource.ORGANIZATION: EmbeddingKeySource.SECRET_NOT_STORED_FOR_ENDPOINT,
+    EmbeddingKeySource.CONNECTION: EmbeddingKeySource.CONNECTION_KEY_NOT_STORED_FOR_ENDPOINT,
+}
+
+
+def _typed_address(identity: TargetIdentity) -> bool:
+    """Whether the key would go to an address a member typed, not a provider's own.
+
+    A service connection's address is always typed; a collection's is when it is
+    not its provider's catalog address.
+    """
+    if identity.key_source is EmbeddingKeySource.CONNECTION:
+        return True
+    provider = embedding_providers.get(identity.provider)
+    return bool(identity.base_url) and (
+        provider is None or identity.base_url != (provider.base_url or "")
+    )
+
 
 # What a keyed source degrades to when its row is gone, and when it cannot be opened.
 _KEY_FAILURES = {
