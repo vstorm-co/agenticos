@@ -330,6 +330,7 @@ class TestStoringASecret:
             "name": name,
             "kind": "api_key",
             "hint": "4242",
+            "endpoints": [],
         }
 
     @pytest.mark.anyio

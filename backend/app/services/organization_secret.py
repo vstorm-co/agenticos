@@ -33,6 +33,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
+from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import (
     ApiKeySecret,
@@ -47,6 +48,8 @@ from app.core.secret_kinds import (
     StorableSecret,
     WebhookCredentialsSecret,
     describe_kind,
+    endpoint_origin,
+    may_send,
     normalized_mcp_server,
     seal_secret,
     unseal_kind,
@@ -83,6 +86,12 @@ if TYPE_CHECKING:
 # The credentials a connect flow spends: separate kinds even where the fields are
 # identical, because a kind names what a credential is for.
 OAuthAppSecret = GithubOAuthAppSecret | GoogleOAuthAppSecret | MicrosoftOAuthAppSecret
+
+
+NOT_STORED_FOR_ADDRESS = (
+    "A key is sent only to the addresses stored with it. To send it here, replace its "
+    "value in the vault and add this address, or choose a key stored for it."
+)
 
 
 class OrganizationSecretService:
@@ -232,6 +241,7 @@ class OrganizationSecretService:
         purpose: str = CUSTOM,
         visibility: Visibility = Visibility.ORG,
         _deployment_managed: bool = False,
+        endpoints: list[str] | None = None,
     ) -> OrganizationSecret:
         """Seal and store a secret.
 
@@ -245,6 +255,11 @@ class OrganizationSecretService:
         legitimate: a shared OpenAI account and somebody's own trial key are
         different things, and forcing either into the other's shape is what the
         single-visibility vault did.
+
+        `endpoints` are the base URLs a member may later point the key at - a
+        gateway, a self-hosted server. They are taken here, from whoever types
+        the value, because pairing the key with an address afterwards would let
+        somebody who cannot read it have it sent where they can.
 
         Raises:
             AlreadyExistsError: If the name is taken. The name plus four
@@ -263,6 +278,7 @@ class OrganizationSecretService:
         self._check_purpose(purpose, value.kind)
         await self._refuse_duplicate_name(ctx, name)
         sealed = seal_secret(value, scope=VaultScope.organization(ctx.organization_id))
+        stored_endpoints = _distinct(endpoints)
         secret = await organization_secret_repo.create(
             self.db,
             organization_id=ctx.organization_id,
@@ -279,6 +295,7 @@ class OrganizationSecretService:
             hint=sealed.hint,
             key_version=sealed.key_version,
             created_by_user_id=ctx.user_id,
+            endpoints=stored_endpoints,
             **(
                 {"mcp_oauth_server": value.server_url}
                 if isinstance(value, McpOAuthClientSecret)
@@ -299,7 +316,12 @@ class OrganizationSecretService:
             target_type="secret",
             target_id=str(secret.id),
             # The value never reaches the audit log; the hint is what identifies it.
-            details={"name": name, "kind": value.kind.value, "hint": sealed.hint},
+            details={
+                "name": name,
+                "kind": value.kind.value,
+                "hint": sealed.hint,
+                "endpoints": _origins(stored_endpoints),
+            },
         )
         await notifications.security_event(entry, recipients=audience)
         return secret
@@ -313,6 +335,7 @@ class OrganizationSecretService:
         description: str | None = None,
         value: StorableSecret | None = None,
         _deployment_managed: bool = False,
+        endpoints: list[str] | None = None,
     ) -> OrganizationSecret:
         """Rename, re-describe or rotate a secret.
 
@@ -321,13 +344,21 @@ class OrganizationSecretService:
         key pair under a stable id would break them at run time with nothing
         pointing back at this edit. Changing shape means a new secret.
 
+        `endpoints` change only with a new value, for the reason `create` takes
+        them from whoever types it. A rotation that omits them keeps the old ones.
+
         Raises:
             NotFoundError: If no such secret exists in this organization.
-            BadRequestError: If a rotation would change the secret's kind.
+            BadRequestError: If a rotation would change the secret's kind, or
+                endpoints arrive without a value.
             AuthorizationError: If a rotation would change the credential of a
                 custom-priced model without budget permission.
             AlreadyExistsError: If the new name is taken.
         """
+        if endpoints is not None and value is None:
+            raise refused_field(
+                "endpoints", "Enter the key's value again to change where it may be sent"
+            )
         secret = await self._get(ctx, secret_id, perm=Perm.SECRETS_EDIT)
         if not _deployment_managed and (
             (
@@ -370,6 +401,8 @@ class OrganizationSecretService:
             update_data["sealed_secret"] = sealed.ciphertext
             update_data["hint"] = sealed.hint
             update_data["key_version"] = sealed.key_version
+            if endpoints is not None:
+                update_data["endpoints"] = _distinct(endpoints)
 
         if not update_data:
             return secret
@@ -390,7 +423,12 @@ class OrganizationSecretService:
             action="secret.rotated" if value is not None else "secret.updated",
             target_type="secret",
             target_id=str(secret.id),
-            details={"name": secret.name, "kind": secret.kind, "hint": secret.hint},
+            details={
+                "name": secret.name,
+                "kind": secret.kind,
+                "hint": secret.hint,
+                **({"endpoints": _origins(secret.endpoints)} if value is not None else {}),
+            },
         )
         await notifications.security_event(entry, recipients=audience)
         return secret
@@ -448,6 +486,62 @@ class OrganizationSecretService:
             )
             for secret_id, row in rows.items()
         }
+
+    async def check_sendable(
+        self, ctx: AuthContext, secret_id: UUID, url: str | None, *, field: str
+    ) -> OrganizationSecret:
+        """A key the caller may see, stored for the address a member typed beside it.
+
+        For a form that pairs a key with an address. Seeing a key is what lets a
+        member lend it to the address; the address being one stored with the key
+        is what keeps a member from lending it somewhere they can read it. `None`
+        is a provider's own fixed address, which any key for it may reach.
+
+        Raises:
+            BadRequestError: Naming `secret_id` if the key is not this
+                organization's or not the caller's to see (read alike), or naming
+                `field` if the address is not under one stored with the key.
+        """
+        secret = await organization_secret_repo.get(
+            self.db, secret_id, organization_id=ctx.organization_id
+        )
+        if secret is None or not await resolve_access(
+            self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
+        ):
+            raise refused_field("secret_id", "That key is not in this organization's vault")
+        if url is not None and not may_send(secret.endpoints, url):
+            raise refused_field(field, NOT_STORED_FOR_ADDRESS)
+        return secret
+
+    async def open_for_address(
+        self, ctx: AuthContext, secret_id: UUID, url: str
+    ) -> StorableSecret | None:
+        """Unseal a key for a request to an address a member chose, at run time.
+
+        No access check, as for `resolve_for_bindings`: a run spends what its
+        configuration names. The address is checked instead, so a pairing that
+        reached the database some other way than the forms still sends nothing.
+        `None` when the key is gone.
+
+        Raises:
+            BadRequestError: If the address is not under one stored with the key.
+        """
+        secret = await organization_secret_repo.get(
+            self.db, secret_id, organization_id=ctx.organization_id
+        )
+        if secret is None:
+            return None
+        if not may_send(secret.endpoints, url):
+            raise BadRequestError(
+                message=f"The key '{secret.name}' is not stored for this address. {NOT_STORED_FOR_ADDRESS}",
+                details={"secret_id": secret.id},
+            )
+        return unseal_secret(
+            secret.sealed_secret,
+            kind=SecretKind(secret.kind),
+            scope=VaultScope.organization(ctx.organization_id),
+            key_version=secret.key_version,
+        )
 
     async def chatgpt_models(self, ctx: AuthContext, secret_id: UUID) -> list[CatalogModel]:
         """List only the selected visible official ChatGPT account's models."""
@@ -942,3 +1036,12 @@ class SecretSharingGuard:
 
 
 register_sharing_guard(SECRET, SecretSharingGuard())
+
+
+def _distinct(endpoints: list[str] | None) -> list[str]:
+    return list(dict.fromkeys(endpoints or []))
+
+
+def _origins(endpoints: list[str]) -> list[str]:
+    """Where a key may go, as hosts: an audit entry names servers, not tenant paths."""
+    return sorted({endpoint_origin(endpoint) for endpoint in endpoints})

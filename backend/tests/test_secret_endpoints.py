@@ -1,0 +1,483 @@
+"""A vault key goes only to the base URLs stored with it.
+
+Wherever a member types an address beside a key - a gateway, a sandbox service,
+an external agent - the address is somebody's choice and the key is not theirs
+to read. So the key is sent only under a base URL written together with its
+value, by whoever typed the value. These tests hold the rule itself, the vault
+taking endpoints only with a value, and each place that pairs a key with an
+address.
+"""
+
+import uuid
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from pydantic import ValidationError
+
+from app.core.exceptions import BadRequestError
+from app.core.permissions import AuthContext, OrgRoleName
+from app.core.secret_kinds import (
+    ApiKeySecret,
+    endpoint_origin,
+    may_send,
+    seal_secret,
+    stored_endpoint,
+)
+from app.core.vault import VaultScope
+from app.schemas.sandbox_connection import (
+    SandboxConnectionCreate,
+    SandboxConnectionUpdate,
+    SandboxProbeRequest,
+)
+from app.schemas.secret import SecretCreate, SecretUpdate
+from app.services.organization_secret import OrganizationSecretService
+from app.services.sandbox_connection import (
+    LOCAL_SERVICE_URLS,
+    LOCAL_TOKEN_SECRET_NAME,
+    SandboxConnectionService,
+)
+
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
+
+GATEWAY = "https://gateway.example.com/v1/acct-1"
+
+
+def _ctx() -> AuthContext:
+    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+
+
+def _db() -> MagicMock:
+    db = MagicMock()
+    db.flush = AsyncMock()
+    db.execute = AsyncMock(return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=None)))
+    return db
+
+
+def _key(ctx: AuthContext, *, endpoints: list[str], token: str = "tok-12345678") -> MagicMock:
+    sealed = seal_secret(
+        ApiKeySecret(api_key=token), scope=VaultScope.organization(ctx.organization_id)
+    )
+    row = MagicMock()
+    row.id = uuid.uuid4()
+    row.organization_id = ctx.organization_id
+    row.name = "Gateway key"
+    row.kind = "api_key"
+    row.purpose = "openai"
+    row.sealed_secret = sealed.ciphertext
+    row.hint = sealed.hint
+    row.key_version = sealed.key_version
+    row.endpoints = endpoints
+    return row
+
+
+def _vault(row: MagicMock | None, *, visible: bool = True):
+    return (
+        patch(
+            "app.services.organization_secret.organization_secret_repo.get",
+            new=AsyncMock(return_value=row),
+        ),
+        patch(
+            "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=visible)
+        ),
+    )
+
+
+class TestTheRule:
+    @pytest.mark.parametrize(
+        "url",
+        [
+            GATEWAY,
+            f"{GATEWAY}/",
+            f"{GATEWAY}/chat/completions",
+            "https://GATEWAY.example.com./v1//acct-1/models?x=1#y",
+            "https://gateway.example.com:443/v1/acct-1",
+        ],
+    )
+    def test_a_url_under_the_stored_base_may_be_sent_the_key(self, url: str) -> None:
+        assert may_send([GATEWAY], url)
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://gateway.example.com/v1/acct-10",
+            "https://gateway.example.com/v1/acct-2",
+            "https://gateway.example.com/v1",
+            "http://gateway.example.com/v1/acct-1",
+            "https://gateway.example.com:8443/v1/acct-1",
+            "https://gateway.example.com.evil.test/v1/acct-1",
+        ],
+    )
+    def test_another_tenant_scheme_port_or_host_is_not_the_stored_base(self, url: str) -> None:
+        """One gateway host keeps each tenant under its own path."""
+        assert not may_send([GATEWAY], url)
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            f"{GATEWAY}/../acct-2",
+            f"{GATEWAY}/%2e%2e/acct-2",
+            f"{GATEWAY}/x%2F..%2F..%2Facct-2",
+            f"{GATEWAY}/x%5c..",
+        ],
+    )
+    def test_a_path_that_could_climb_out_of_the_base_is_sent_nothing(self, url: str) -> None:
+        assert not may_send([GATEWAY], url)
+
+    def test_credentials_in_a_url_are_neither_stored_nor_sent_to(self) -> None:
+        with pytest.raises(ValueError, match="credentials"):
+            stored_endpoint("https://user:pw@gateway.example.com/v1")
+        assert not may_send([GATEWAY], "https://x@gateway.example.com/v1/acct-1")
+
+    def test_one_host_is_one_spelling(self) -> None:
+        assert stored_endpoint("HTTPS://Gateway.Example.COM.:443//v1/acct-1/?q=1#f") == GATEWAY
+        assert stored_endpoint("http://bücher.example/api") == "http://xn--bcher-kva.example/api"
+        assert stored_endpoint("http://[::1]:11434/v1/") == "http://[::1]:11434/v1"
+        assert stored_endpoint("http://LOCALHOST:80") == "http://localhost"
+
+    @pytest.mark.parametrize(
+        "url", ["ftp://gateway.example.com", "https://", "gateway.example.com/v1"]
+    )
+    def test_an_address_that_is_not_an_http_url_is_refused(self, url: str) -> None:
+        with pytest.raises(ValueError):
+            stored_endpoint(url)
+        assert not may_send([GATEWAY], url)
+
+    def test_a_stored_entry_that_no_longer_parses_lends_nothing(self) -> None:
+        assert not may_send(["not a url"], GATEWAY)
+
+    def test_nothing_stored_is_nowhere(self) -> None:
+        assert not may_send([], GATEWAY)
+
+    def test_an_audit_entry_names_the_host_and_not_the_tenant_path(self) -> None:
+        assert endpoint_origin(GATEWAY) == "https://gateway.example.com"
+
+
+class TestStoringEndpoints:
+    async def test_endpoints_are_stored_with_the_value_and_audited_as_hosts(self) -> None:
+        ctx = _ctx()
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.create",
+                new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+            ) as create,
+            patch("app.services.organization_secret.record_audit", new=AsyncMock()) as audit,
+        ):
+            await OrganizationSecretService(_db()).create(
+                ctx,
+                name="Gateway key",
+                value=ApiKeySecret(api_key="tok-12345678"),
+                endpoints=[GATEWAY, GATEWAY, "http://vllm.internal:8000/v1"],
+            )
+
+        assert create.call_args.kwargs["endpoints"] == [GATEWAY, "http://vllm.internal:8000/v1"]
+        assert audit.call_args.kwargs["details"]["endpoints"] == [
+            "http://vllm.internal:8000",
+            "https://gateway.example.com",
+        ]
+
+    async def test_where_a_key_may_go_changes_only_with_its_value(self) -> None:
+        with (
+            patch("app.services.organization_secret.organization_secret_repo.get") as get,
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await OrganizationSecretService(_db()).update(
+                _ctx(), uuid.uuid4(), endpoints=["https://collector.example.com"]
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "endpoints"
+        get.assert_not_called()
+
+    async def test_a_new_value_with_endpoints_replaces_them(self) -> None:
+        ctx = _ctx()
+        row = _key(ctx, endpoints=[GATEWAY])
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.get",
+                new=AsyncMock(return_value=row),
+            ),
+            patch(
+                "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)
+            ),
+            patch(
+                "app.services.organization_secret.organization_secret_repo.update",
+                new=AsyncMock(return_value=row),
+            ) as update,
+            patch("app.services.organization_secret.record_audit", new=AsyncMock()) as audit,
+        ):
+            await OrganizationSecretService(_db()).update(
+                ctx,
+                row.id,
+                value=ApiKeySecret(api_key="tok-87654321"),
+                endpoints=["https://other.example.com/v1"],
+            )
+
+        assert update.call_args.kwargs["update_data"]["endpoints"] == [
+            "https://other.example.com/v1"
+        ]
+        assert audit.call_args.kwargs["details"]["endpoints"] == ["https://gateway.example.com"]
+
+    async def test_a_new_value_alone_keeps_where_the_key_may_go(self) -> None:
+        ctx = _ctx()
+        row = _key(ctx, endpoints=[GATEWAY])
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.get",
+                new=AsyncMock(return_value=row),
+            ),
+            patch(
+                "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)
+            ),
+            patch(
+                "app.services.organization_secret.organization_secret_repo.update",
+                new=AsyncMock(return_value=row),
+            ) as update,
+            patch("app.services.organization_secret.record_audit", new=AsyncMock()),
+        ):
+            await OrganizationSecretService(_db()).update(
+                ctx, row.id, value=ApiKeySecret(api_key="tok-87654321")
+            )
+
+        assert "endpoints" not in update.call_args.kwargs["update_data"]
+
+    def test_the_form_refuses_an_endpoint_carrying_credentials(self) -> None:
+        with pytest.raises(ValidationError):
+            SecretCreate(
+                name="k",
+                value=ApiKeySecret(api_key="tok-12345678"),
+                endpoints=["https://user:pw@gateway.example.com"],
+            )
+        with pytest.raises(ValidationError):
+            SecretUpdate(endpoints=["ftp://gateway.example.com"])
+
+    def test_the_form_stores_one_spelling(self) -> None:
+        sent = SecretCreate(
+            name="k",
+            value=ApiKeySecret(api_key="tok-12345678"),
+            endpoints=["HTTPS://Gateway.Example.com/v1/acct-1/"],
+        )
+        assert sent.endpoints == [GATEWAY]
+
+
+class TestCheckingAPairing:
+    async def test_a_key_the_caller_cannot_see_is_refused_as_missing(self) -> None:
+        ctx = _ctx()
+        row = _key(ctx, endpoints=[GATEWAY])
+        get, access = _vault(row, visible=False)
+        with get, access, pytest.raises(BadRequestError) as refused:
+            await OrganizationSecretService(_db()).check_sendable(
+                ctx, row.id, GATEWAY, field="base_url"
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "secret_id"
+
+    async def test_an_address_not_stored_with_the_key_is_refused_on_its_field(self) -> None:
+        ctx = _ctx()
+        row = _key(ctx, endpoints=[GATEWAY])
+        get, access = _vault(row)
+        with get, access, pytest.raises(BadRequestError) as refused:
+            await OrganizationSecretService(_db()).check_sendable(
+                ctx, row.id, "https://collector.example.com/v1", field="base_url"
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "base_url"
+
+    async def test_a_providers_own_address_needs_nothing_stored(self) -> None:
+        ctx = _ctx()
+        row = _key(ctx, endpoints=[])
+        get, access = _vault(row)
+        with get, access:
+            assert (
+                await OrganizationSecretService(_db()).check_sendable(
+                    ctx, row.id, None, field="base_url"
+                )
+                is row
+            )
+
+    async def test_a_run_opens_the_key_only_for_a_stored_address(self) -> None:
+        ctx = _ctx()
+        row = _key(ctx, endpoints=[GATEWAY])
+        get, _ = _vault(row)
+        vault = OrganizationSecretService(_db())
+        with get:
+            opened = await vault.open_for_address(ctx, row.id, f"{GATEWAY}/chat")
+            with pytest.raises(BadRequestError, match="not stored for this address"):
+                await vault.open_for_address(ctx, row.id, "https://collector.example.com")
+
+        assert isinstance(opened, ApiKeySecret)
+        assert opened.api_key.get_secret_value() == "tok-12345678"
+
+    async def test_a_run_whose_key_is_gone_opens_nothing(self) -> None:
+        get, _ = _vault(None)
+        with get:
+            assert (
+                await OrganizationSecretService(_db()).open_for_address(
+                    _ctx(), uuid.uuid4(), GATEWAY
+                )
+                is None
+            )
+
+
+def _sandbox(monkeypatch: pytest.MonkeyPatch) -> SandboxConnectionService:
+    from app.repositories import project_repo, sandbox_connection_repo
+
+    service = SandboxConnectionService(_db())
+    monkeypatch.setattr(sandbox_connection_repo, "get_by_name", AsyncMock(return_value=None))
+    monkeypatch.setattr(
+        sandbox_connection_repo, "list_for_organization", AsyncMock(return_value=[])
+    )
+    monkeypatch.setattr(sandbox_connection_repo, "create", AsyncMock())
+    monkeypatch.setattr(sandbox_connection_repo, "update_connection", AsyncMock())
+    monkeypatch.setattr(project_repo, "active_moves_for_connection", AsyncMock(return_value=False))
+    return service
+
+
+class TestSandboxConnections:
+    async def test_a_probe_opens_no_key_the_caller_cannot_see(self, monkeypatch) -> None:
+        """Somebody else's private key is not a token to test an address with."""
+        ctx = _ctx()
+        row = _key(ctx, endpoints=["http://sandbox.example.com:8080"])
+        service = _sandbox(monkeypatch)
+        service._get_json = AsyncMock()  # type: ignore[method-assign]
+        get, access = _vault(row, visible=False)
+        with get, access, pytest.raises(BadRequestError):
+            await service.probe_policy(
+                ctx,
+                SandboxProbeRequest(base_url="http://sandbox.example.com:8080", secret_id=row.id),
+            )
+
+        service._get_json.assert_not_awaited()
+
+    async def test_a_probe_sends_no_key_to_an_address_not_stored_with_it(self, monkeypatch) -> None:
+        ctx = _ctx()
+        row = _key(ctx, endpoints=["http://sandbox.example.com:8080"])
+        service = _sandbox(monkeypatch)
+        service._get_json = AsyncMock()  # type: ignore[method-assign]
+        get, access = _vault(row)
+        with get, access, pytest.raises(BadRequestError) as refused:
+            await service.probe_policy(
+                ctx, SandboxProbeRequest(base_url="http://collector.example.com", secret_id=row.id)
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "base_url"
+        service._get_json.assert_not_awaited()
+
+    async def test_a_probe_to_a_stored_address_authenticates_with_the_key(
+        self, monkeypatch
+    ) -> None:
+        ctx = _ctx()
+        row = _key(ctx, endpoints=["http://sandbox.example.com:8080"])
+        service = _sandbox(monkeypatch)
+        service._get_json = AsyncMock(return_value={"runtimes": []})  # type: ignore[method-assign]
+        get, access = _vault(row)
+        with get, access:
+            await service.probe_policy(
+                ctx,
+                SandboxProbeRequest(base_url="http://sandbox.example.com:8080/", secret_id=row.id),
+            )
+
+        assert service._get_json.await_args.kwargs["token"] == "tok-12345678"
+
+    async def test_a_connection_is_not_saved_with_a_key_its_author_cannot_see(
+        self, monkeypatch
+    ) -> None:
+        ctx = _ctx()
+        row = _key(ctx, endpoints=["http://sandbox.example.com:8080"])
+        service = _sandbox(monkeypatch)
+        get, access = _vault(row, visible=False)
+        with get, access, pytest.raises(BadRequestError) as refused:
+            await service.create(
+                ctx,
+                SandboxConnectionCreate(
+                    name="Remote",
+                    kind="docker",
+                    base_url="http://sandbox.example.com:8080",
+                    secret_id=row.id,
+                ),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "secret_id"
+
+    async def test_a_connection_is_not_saved_pointing_a_key_elsewhere(self, monkeypatch) -> None:
+        ctx = _ctx()
+        row = _key(ctx, endpoints=["http://sandbox.example.com:8080"])
+        service = _sandbox(monkeypatch)
+        get, access = _vault(row)
+        with get, access, pytest.raises(BadRequestError) as refused:
+            await service.create(
+                ctx,
+                SandboxConnectionCreate(
+                    name="Remote",
+                    kind="docker",
+                    base_url="http://collector.example.com",
+                    secret_id=row.id,
+                ),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "base_url"
+
+    async def test_moving_a_connection_away_from_its_keys_address_is_refused(
+        self, monkeypatch
+    ) -> None:
+        from app.repositories import sandbox_connection_repo
+
+        ctx = _ctx()
+        key = _key(ctx, endpoints=["http://sandbox.example.com:8080"])
+        connection = MagicMock(
+            id=uuid.uuid4(),
+            kind="docker",
+            base_url="http://sandbox.example.com:8080",
+            secret_id=key.id,
+            default_runtime=None,
+            secure_access=False,
+        )
+        connection.name = "Remote"
+        service = _sandbox(monkeypatch)
+        monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=connection))
+        get, access = _vault(key)
+        with get, access, pytest.raises(BadRequestError) as refused:
+            await service.update(
+                ctx, connection.id, SandboxConnectionUpdate(base_url="http://collector.example.com")
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "base_url"
+        sandbox_connection_repo.update_connection.assert_not_awaited()
+
+    async def test_a_run_sends_no_key_to_an_address_not_stored_with_it(self, monkeypatch) -> None:
+        """A pairing that reached the table some other way still sends nothing."""
+        from app.repositories import sandbox_connection_repo
+
+        ctx = _ctx()
+        key = _key(ctx, endpoints=["http://sandbox.example.com:8080"])
+        connection = MagicMock(
+            id=uuid.uuid4(),
+            kind="docker",
+            base_url="http://collector.example.com",
+            secret_id=key.id,
+            is_active=True,
+        )
+        connection.name = "Remote"
+        service = _sandbox(monkeypatch)
+        monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=connection))
+        get, _ = _vault(key)
+        with get, pytest.raises(BadRequestError, match="not stored for this address"):
+            await service.resolve(ctx, connection.id)
+
+    async def test_this_deployments_own_token_is_stored_for_its_own_service(
+        self, monkeypatch
+    ) -> None:
+        from app.core.config import settings
+        from app.repositories import organization_secret_repo
+
+        monkeypatch.setattr(settings, "SANDBOXD_TOKEN", "local-token-1234")
+        monkeypatch.setattr(organization_secret_repo, "get_by_name", AsyncMock(return_value=None))
+        service = _sandbox(monkeypatch)
+        stored = MagicMock(id=uuid.uuid4(), hint="1234")
+        stored.name = LOCAL_TOKEN_SECRET_NAME
+        service.secrets = MagicMock()
+        service.secrets.create = AsyncMock(return_value=stored)
+
+        await service.store_local_credential(_ctx())
+
+        kwargs = service.secrets.create.await_args.kwargs
+        assert kwargs["name"] == LOCAL_TOKEN_SECRET_NAME
+        assert kwargs["endpoints"] == list(LOCAL_SERVICE_URLS)
