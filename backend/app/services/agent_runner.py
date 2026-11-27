@@ -6521,12 +6521,14 @@ class AgentRunnerService:
                 details={"external_agent_ids": missing},
             )
         held = delegation.isolation is not None
-        secret_ids = [row.secret_id for row in rows.values() if row.secret_id is not None]
-        secrets = {} if held else await self.secrets.resolve_for_bindings(ctx, secret_ids)
         resolved: list[ResolvedSubagent] = []
         for ref in refs:
             row = rows[ref.external_agent_id]
-            secret = secrets.get(row.secret_id) if row.secret_id is not None else None
+            secret = (
+                await self.secrets.open_for_address(ctx, row.secret_id, row.endpoint_url)
+                if row.secret_id is not None and not held
+                else None
+            )
             bearer = secret.api_key.get_secret_value() if isinstance(secret, ApiKeySecret) else None
             resolved.append(
                 ResolvedSubagent(
