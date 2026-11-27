@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.deps import (
+    AccessPayload,
     CurrentSessionId,
     CurrentUser,
     DeploymentSettingsSvc,
@@ -35,6 +36,7 @@ from app.schemas.password_reset import (
     PasswordResetConfirmResponse,
     PasswordResetRequest,
     PasswordResetResponse,
+    StepUpRequest,
 )
 from app.schemas.token import (
     MagicLinkToken,
@@ -77,6 +79,7 @@ async def login(
         refresh_token=refresh_token,
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
+        signed_in=True,
     )
     access_token = create_access_token(subject=str(user.id), sid=str(session.id))
     return Token(access_token=access_token, refresh_token=refresh_token)
@@ -274,9 +277,32 @@ async def change_password(
         refresh_token=refresh_token,
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
+        signed_in=True,
     )
     access_token = create_access_token(subject=str(updated.id), sid=str(session.id))
     return Token(access_token=access_token, refresh_token=refresh_token)
+
+
+@router.post("/step-up", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+async def step_up(
+    request: Request,
+    body: StepUpRequest,
+    current_user: CurrentUser,
+    payload: AccessPayload,
+    user_service: UserSvc,
+    session_service: SessionSvc,
+) -> None:
+    """Confirm it's you by typing your password again.
+
+    Changing the account's email, handing over or deleting an organization,
+    inviting people, issuing an API key and connecting an application are
+    allowed only for a few minutes after signing in, or after this. The proof
+    belongs to the session that gave it. An account with no password here
+    confirms by signing in again instead.
+    """
+    await enforce_auth_limit(request, surface="auth_step_up", identifier=str(current_user.id))
+    await user_service.prove_password(current_user, body.password)
+    await session_service.confirm_identity(payload=payload, user=current_user)
 
 
 @router.get("/me", response_model=MeRead)
@@ -433,6 +459,7 @@ async def verify_magic_link(
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
         proved_email=proved_email,
+        signed_in=True,
     )
     access_token = create_access_token(subject=str(user.id), sid=str(session.id))
     return MagicLinkToken(

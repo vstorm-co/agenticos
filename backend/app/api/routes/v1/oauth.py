@@ -276,6 +276,7 @@ async def provider_callback(
             user_agent=request.headers.get("User-Agent"),
             session_id=session_id,
             proved_email=email,
+            signed_in=True,
         )
         return RedirectResponse(url=_return_url(request, code))
 

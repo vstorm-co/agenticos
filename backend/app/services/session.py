@@ -12,14 +12,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.config import settings
-from app.core.exceptions import AuthenticationError, NotFoundError
+from app.core.exceptions import (
+    AuthenticationError,
+    AuthorizationError,
+    NotFoundError,
+    StepUpRequiredError,
+)
 from app.core.security import create_refresh_token, read_uuid_claim
 from app.db.models.session import Session
+from app.db.models.user import User
 from app.repositories import push_subscription as push_repo
 from app.repositories import session_repo
 from app.schemas.session import SessionAppUpdate, SessionListResponse, SessionRead
 
 logger = logging.getLogger(__name__)
+
+STEP_UP_WINDOW = timedelta(minutes=10)
+"""How long proving who you are lasts for the sensitive account actions."""
 
 
 def hash_token(token: str) -> str:
@@ -77,6 +86,17 @@ def _parse_user_agent(user_agent: str | None) -> tuple[str | None, str | None]:
     return device_name, device_type
 
 
+def step_up_required(user: User) -> StepUpRequiredError:
+    """The refusal asking `user` to prove who they are, the way their account can."""
+    return StepUpRequiredError(
+        message="Confirm it's you to continue",
+        details={
+            "method": "password" if user.hashed_password else "sign_in",
+            "within_minutes": int(STEP_UP_WINDOW.total_seconds() // 60),
+        },
+    )
+
+
 class SessionService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -90,6 +110,7 @@ class SessionService:
         *,
         session_id: UUID | None = None,
         proved_email: str | None = None,
+        signed_in: bool = False,
     ) -> Session:
         """The row a sign-in is tracked by, whose id the access token names in `sid`.
 
@@ -99,9 +120,15 @@ class SessionService:
         failure issuing the code leaves no phantom session behind. Left `None`, the
         row's own default assigns the id (login and magic-link read it back off the
         returned row).
+
+        `signed_in` says the person proved who they are to open it, which starts
+        the window for sensitive actions (:meth:`require_recent_sign_in`). A
+        session opened on another one's word - a paired device - leaves it unset
+        and confirms the password itself before such an action.
         """
         device_name, device_type = _parse_user_agent(user_agent)
-        expires_at = datetime.now(UTC) + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)
+        now = datetime.now(UTC)
+        expires_at = now + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)
 
         return await session_repo.create(
             self.db,
@@ -114,6 +141,7 @@ class SessionService:
             user_agent=user_agent,
             session_id=session_id,
             proved_email=proved_email,
+            authenticated_at=now if signed_in else None,
         )
 
     async def has_mailbox_proof(self, user_id: UUID, email: str, session_id: UUID | None) -> bool:
@@ -219,6 +247,63 @@ class SessionService:
             or str(row.user_id) != subject
         ):
             raise AuthenticationError(message="Session has ended")
+
+    async def _own_session(self, payload: dict[str, Any] | None, user: User) -> Session | None:
+        """The live, ordinary session the token names, if it is `user`'s own."""
+        session_id = None if payload is None else read_uuid_claim(payload, "sid")
+        if session_id is None:
+            return None
+        row = await session_repo.get_by_id(self.db, session_id)
+        if (
+            row is None
+            or not row.is_active
+            or row.expires_at <= datetime.now(UTC)
+            or row.impersonator_user_id is not None
+            or row.user_id != user.id
+        ):
+            return None
+        return row
+
+    async def require_recent_sign_in(self, *, payload: dict[str, Any] | None, user: User) -> None:
+        """Refuse a sensitive account action unless this session proved who it is lately.
+
+        Proof is a sign-in or the password typed again (:meth:`confirm_identity`),
+        within :data:`STEP_UP_WINDOW`. A token for no session of the person's own -
+        one minted before tokens named their session - proves nothing.
+
+        Raises:
+            AuthorizationError: The token is an impersonation. These actions are the
+                person's own to take, and an administrator acting as them cannot.
+            StepUpRequiredError: The session has no recent proof; `details` says
+                how to give it.
+        """
+        if payload is not None and read_uuid_claim(payload, "act") is not None:
+            raise AuthorizationError(
+                message="Only the person themselves can do this, not while impersonating them"
+            )
+        row = await self._own_session(payload, user)
+        if (
+            row is None
+            or row.authenticated_at is None
+            or row.authenticated_at < datetime.now(UTC) - STEP_UP_WINDOW
+        ):
+            raise step_up_required(user)
+
+    async def confirm_identity(self, *, payload: dict[str, Any] | None, user: User) -> None:
+        """Start the window for sensitive actions in this session, once the password is proved.
+
+        Raises:
+            AuthorizationError: The token is an impersonation.
+            AuthenticationError: The token names no live session of the person's own.
+        """
+        if payload is not None and read_uuid_claim(payload, "act") is not None:
+            raise AuthorizationError(
+                message="Only the person themselves can do this, not while impersonating them"
+            )
+        row = await self._own_session(payload, user)
+        if row is None:
+            raise AuthenticationError(message="Session has ended")
+        await session_repo.mark_authenticated(self.db, row, at=datetime.now(UTC))
 
     async def validate_refresh_token(self, refresh_token: str) -> Session | None:
         """The session a refresh token belongs to, or None for one that cannot refresh.

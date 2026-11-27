@@ -25,6 +25,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
+from app.core.field_errors import refused_field
 from app.core.security import (
     create_email_change_token,
     create_magic_link_token,
@@ -705,6 +706,21 @@ class UserService:
         if not ok:
             raise AuthenticationError(message="Current password is incorrect")
         return await self.update(locked.id, UserUpdate(password=new_password))
+
+    async def prove_password(self, user: User, password: str) -> None:
+        """Check `user`'s own password, to confirm it is them before a sensitive action.
+
+        Raises:
+            BadRequestError: The account has no password here - it confirms by
+                signing in again - or the password is wrong, named on `password`.
+        """
+        if not user.hashed_password:
+            raise BadRequestError(
+                message="This account has no password here. Sign in again to confirm it's you.",
+                details={"method": "sign_in"},
+            )
+        if not await asyncio.to_thread(verify_password, password, user.hashed_password):
+            raise refused_field("password", "That password is not right")
 
     async def update_avatar(self, user_id: UUID, file_data: bytes, content_type: str) -> User:
         ALLOWED_AVATAR_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}

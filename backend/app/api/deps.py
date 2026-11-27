@@ -15,7 +15,7 @@ is why every write in this API used to be acknowledged before it was durable
 
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends
 from fastapi import Header
@@ -724,6 +724,55 @@ async def get_current_session_id(
 
 
 CurrentSessionId = Annotated[UUID | None, Depends(get_current_session_id)]
+
+
+async def get_access_payload(
+    token: Annotated[str | None, Depends(oauth2_scheme_optional)],
+) -> dict[str, Any] | None:
+    """The claims of the caller's access token, or None for an API key or no token.
+
+    Read beside `CurrentUser`, which has already refused a token that does not
+    verify, so this only re-reads what that dependency accepted.
+    """
+    if token is None or is_api_key(token):
+        return None
+    return verify_token(token)
+
+
+AccessPayload = Annotated[dict[str, Any] | None, Depends(get_access_payload)]
+
+
+async def require_recent_sign_in(
+    user: CurrentUser, payload: AccessPayload, sessions: SessionSvc
+) -> None:
+    """Refuse a sensitive account action unless the caller signed in, or confirmed it is them, lately.
+
+    An API key has no session to prove anything in, so it is refused as well.
+
+    Raises:
+        AuthorizationError: An API key, or an impersonation.
+        StepUpRequiredError: The session has no recent proof of who it is.
+    """
+    if payload is None:
+        raise AuthorizationError(message="Sign in to do this; an API key cannot")
+    await sessions.require_recent_sign_in(payload=payload, user=user)
+
+
+async def require_recent_sign_in_unless_key(
+    request: Request, user: CurrentUser, payload: AccessPayload, sessions: SessionSvc
+) -> None:
+    """:func:`require_recent_sign_in`, except that an organization API key passes.
+
+    For inviting people only: a key is issued by a person who confirmed it was
+    them at the time, and provisioning members is what scripts use one for.
+    """
+    if _key_caller(request) is not None:
+        return
+    await require_recent_sign_in(user, payload, sessions)
+
+
+RecentSignIn = Depends(require_recent_sign_in)
+RecentSignInUnlessKey = Depends(require_recent_sign_in_unless_key)
 from app.db.models.organization import Organization, OrganizationMember, OrgRole
 
 # Module-level alias so tests can patch via `app.api.deps._member_repo`.

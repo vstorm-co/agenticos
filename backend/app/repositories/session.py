@@ -196,6 +196,7 @@ async def create(
     impersonator_user_id: UUID | None = None,
     session_id: UUID | None = None,
     proved_email: str | None = None,
+    authenticated_at: datetime | None = None,
 ) -> Session:
     """Create a new session.
 
@@ -213,6 +214,7 @@ async def create(
         user_agent=user_agent,
         proved_email=proved_email,
         impersonator_user_id=impersonator_user_id,
+        authenticated_at=authenticated_at,
     )
     if session_id is not None:
         session.id = session_id
@@ -285,6 +287,14 @@ async def rotate(
     session.ip_address = ip_address
     session.user_agent = user_agent
     db.add(session)
+    await db.flush()
+    await db.refresh(session)
+    return session
+
+
+async def mark_authenticated(db: AsyncSession, session: Session, *, at: datetime) -> Session:
+    """Record that the person proved who they are in this session at `at`."""
+    session.authenticated_at = at
     await db.flush()
     await db.refresh(session)
     return session

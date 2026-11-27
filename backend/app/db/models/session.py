@@ -117,6 +117,18 @@ class Session(Base):
     browser engine and not the app (#2305, #2097).
     """
     app_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    authenticated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    """When the person last proved who they are in this session: signing in, or
+    confirming their password since.
+
+    The sensitive account actions are allowed only shortly after it. Null on a row
+    that never had that proof here - a device paired from another session, an
+    impersonation, a session opened before this column existed - so those ask
+    for it before such an action. A refresh rotates the row in place and leaves
+    it as it was.
+    """
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False

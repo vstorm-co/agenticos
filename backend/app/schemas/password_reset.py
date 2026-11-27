@@ -51,6 +51,12 @@ class PasswordChangeRequest(BaseSchema):
     new_password: str = Field(..., min_length=8, max_length=128)
 
 
+class StepUpRequest(BaseSchema):
+    """A signed-in person typing their password again before a sensitive action."""
+
+    password: str = Field(..., min_length=1, max_length=128)
+
+
 class PasswordResetResponse(BaseSchema):
     """Symmetric response for both request + confirm to avoid email enumeration."""
 
