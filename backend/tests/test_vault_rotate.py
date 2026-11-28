@@ -670,3 +670,32 @@ async def test_retained_environment_cleanup_credentials_rotate_after_owner_scope
         unseal(row.resource_ciphertext, scope=scope, key_version=2)
         == "private-provider-cleanup-credential"
     )
+
+
+@pytest.mark.security
+async def test_private_browser_profile_key_rotates_under_original_person_after_deletion(
+    monkeypatch,
+):
+    from app.db.models.browser_profile import BrowserProfile
+
+    owner = uuid.uuid4()
+    scope = VaultScope.user(owner)
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
+    sealed = seal("private-browser-profile-key", scope=scope)
+    row = BrowserProfile(
+        id=uuid.uuid4(),
+        organization_id=None,
+        user_id=None,
+        vault_organization_id=uuid.uuid4(),
+        vault_user_id=owner,
+        sealed_state=sealed.ciphertext,
+        secret_key_version=sealed.key_version,
+    )
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
+    report = Report()
+    await _rotate_table(
+        _db_returning([row]), _spec("browser_profiles"), target=2, dry_run=False, report=report
+    )
+    assert report.rotated == 1 and not report.failures
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {2: KEY_B})
+    assert unseal(row.sealed_state, scope=scope, key_version=2) == "private-browser-profile-key"

@@ -35,6 +35,7 @@ from app.core.secret_kinds import (
     unseal_kind,
     unseal_secret,
 )
+from app.core.secret_purposes import LOCAL_SANDBOX_TOKEN_NAME
 from app.core.vault import VaultScope, seal
 from app.repositories import member_repo
 from app.services.organization_secret import OrganizationSecretService
@@ -300,8 +301,10 @@ class TestSealAndOpen:
 
 class TestStoringASecret:
     @pytest.mark.anyio
-    async def test_the_value_is_sealed_and_only_a_hint_is_kept(self):
+    @pytest.mark.parametrize("managed", [False, True])
+    async def test_the_value_is_sealed_and_only_a_hint_is_kept(self, managed):
         ctx = _ctx()
+        name = LOCAL_SANDBOX_TOKEN_NAME if managed else "Weather API"
         with (
             patch(
                 "app.services.organization_secret.organization_secret_repo.create",
@@ -310,7 +313,11 @@ class TestStoringASecret:
             patch("app.services.organization_secret.record_audit", new=AsyncMock()) as audit,
         ):
             await OrganizationSecretService(_db()).create(
-                ctx, name="Weather API", value=ApiKeySecret(api_key="wx-live-abcd4242")
+                ctx,
+                name=name,
+                value=ApiKeySecret(api_key="wx-live-abcd4242"),
+                purpose="sandboxd" if managed else "custom",
+                _deployment_managed=managed,
             )
 
         stored = create.call_args.kwargs
@@ -319,7 +326,7 @@ class TestStoringASecret:
         assert stored["kind"] == "api_key"
         # The audit trail records what identifies the secret, never the secret.
         assert audit.call_args.kwargs["details"] == {
-            "name": "Weather API",
+            "name": name,
             "kind": "api_key",
             "hint": "4242",
         }
@@ -356,7 +363,8 @@ class TestStoringASecret:
         assert listed.call_args.kwargs["organization_id"] == ctx.organization_id
 
     @pytest.mark.anyio
-    async def test_the_listing_carries_the_authors_id_for_a_stable_avatar_colour(self):
+    @pytest.mark.parametrize("managed", [False, True])
+    async def test_the_listing_carries_the_authors_id_for_a_stable_avatar_colour(self, managed):
         """The "Added by" column draws a fallback avatar, and its colour is seeded
         on the author's id - so it must be on the row, not just their email. Seeding
         on the email instead gave the same person a different hue here than in
@@ -364,6 +372,7 @@ class TestStoringASecret:
         ctx = _ctx()
         author_id = uuid.uuid4()
         secret = _row(ctx, ApiKeySecret(api_key="wx-live-4242"))
+        secret.name = LOCAL_SANDBOX_TOKEN_NAME if managed else "Weather API"
         secret.description = None
         secret.purpose = "custom"
         secret.visibility = "org"
@@ -399,13 +408,18 @@ class TestStoringASecret:
 
         assert rows[0].created_by_user_id == author_id
         assert rows[0].created_by_email == "ada@acme.test"
+        assert rows[0].can_edit is (not managed)
+        assert rows[0].can_rotate is (not managed)
 
 
 class TestRotatingASecret:
     @pytest.mark.anyio
-    async def test_a_new_value_replaces_the_envelope_and_the_hint(self):
+    @pytest.mark.parametrize("managed", [False, True])
+    async def test_a_new_value_replaces_the_envelope_and_the_hint(self, managed):
         ctx = _ctx()
         row = _row(ctx, ApiKeySecret(api_key="wx-old-0000"))
+        if managed:
+            row.name = LOCAL_SANDBOX_TOKEN_NAME
 
         with (
             patch(
@@ -419,7 +433,7 @@ class TestRotatingASecret:
             patch("app.services.organization_secret.record_audit", new=AsyncMock()) as audit,
         ):
             await OrganizationSecretService(_db()).update(
-                ctx, row.id, value=ApiKeySecret(api_key="wx-new-9999")
+                ctx, row.id, value=ApiKeySecret(api_key="wx-new-9999"), _deployment_managed=managed
             )
 
         written = update.call_args.kwargs["update_data"]
@@ -1047,3 +1061,45 @@ async def test_selected_listing_key_refuses_a_missing_or_foreign_tenant_key() ->
     assert get.await_args.kwargs == {"organization_id": ctx.organization_id}
     access.assert_not_called()
     unseal.assert_not_called()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("operation", ["rename", "rotate", "claim_name"])
+async def test_ordinary_secret_edits_cannot_remove_or_claim_deployment_token_identity(operation):
+    from app.core.secret_purposes import LOCAL_SANDBOX_TOKEN_NAME
+
+    ctx = _ctx()
+    row = _row(ctx, ApiKeySecret(api_key="original-private-value"))
+    row.name = (
+        "Explicit custom credential" if operation == "claim_name" else LOCAL_SANDBOX_TOKEN_NAME
+    )
+    with (
+        patch(
+            "app.services.organization_secret.organization_secret_repo.get",
+            new=AsyncMock(return_value=row),
+        ),
+        pytest.raises(BadRequestError, match="managed by the deployment"),
+    ):
+        await OrganizationSecretService(_db()).update(
+            ctx,
+            row.id,
+            **(
+                {"value": ApiKeySecret(api_key="changed-private-value")}
+                if operation == "rotate"
+                else {"name": LOCAL_SANDBOX_TOKEN_NAME if operation == "claim_name" else "Renamed"}
+            ),
+        )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("purpose", ["custom", "sandboxd"])
+async def test_ordinary_creation_cannot_claim_deployment_name_using_another_purpose(purpose):
+    from app.core.secret_purposes import LOCAL_SANDBOX_TOKEN_NAME
+
+    with pytest.raises(BadRequestError, match="reserved for the deployment"):
+        await OrganizationSecretService(_db()).create(
+            _ctx(),
+            name=LOCAL_SANDBOX_TOKEN_NAME,
+            purpose=purpose,
+            value=ApiKeySecret(api_key="explicit-private-value"),
+        )

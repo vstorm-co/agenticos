@@ -2735,7 +2735,7 @@
     },
     "signIns": {
       "cancel": "İptal",
-      "description": "Agentlarınız sizin adınıza işlem yaparken tarayıcılarının oturum açmış olarak açtığı siteler. Yalnızca tarayıcıyı, Keep me signed in seçili olarak geri verdiğinizde saklanır.",
+      "description": "Sizin adınıza çalışan ajanlarınız için kaydedilen siteler. Bir siteyi unutmak, bu kuruluştaki tüm kişisel yönetilen tarayıcı profillerinizi de sıfırlar ve bu profillerdeki diğer sitelerde oturumunuzu kapatır.",
       "empty": "Saklanan oturum açma bilgisi yok",
       "emptyHint": "Buradan bir sitede oturum açın veya browse sırasında tarayıcıyı devralıp Keep me signed in seçili olarak geri verin; site burada görünür.",
       "forget": "Unut",
@@ -5192,7 +5192,7 @@
       "localServiceAlreadyConnected": "{url} adresinde bir sandbox service yanıt verdi ve bu kuruluşta zaten oraya yönelen bir bağlantı var.",
       "localServiceFound": "{url} adresinde bir sandbox service yanıt verdi; adres yukarıya eklendi.",
       "name": "Ad",
-      "namePlaceholder": "Yerel Docker",
+      "namePlaceholder": "Sandbox sunucusu",
       "pickFromVault": "Vault'tan key seçin",
       "save": "Kaydet",
       "secretNameDaytona": "Daytona API key",
@@ -5202,8 +5202,8 @@
       "turningOffRefusesNew": "Kapatmak burada yeni sandbox'ları engeller; Agent'ların orada yaptıklarının kaydını silmez.",
       "useByDefault": "Varsayılan olarak kullan",
       "whatAgentAuthorsWill": "Agent yazarlarının host seçerken göreceği açıklama.",
-      "whereOrganizationAposS": "Bu kuruluşun Agent'larının shell komutlarını çalıştırıp dosyalarını tuttuğu yer.",
-      "whereSandboxServiceAnswers": "Docker socket'i burada bulunur; ağınızın dışından erişilememelidir.",
+      "whereOrganizationAposS": "Ajanların bu sunucuda veya başka bir sunucuda komut çalıştırdığı, dosya sakladığı ve desteklenen Browser/Desktop ortamlarını kullandığı yer.",
+      "whereSandboxServiceAnswers": "Bu veya başka bir sunucudaki sandboxd adresi. API erişebilmelidir; bu sunucunun Vault kimlik bilgisini seçin.",
       "willUseDeploymentToken": "Boş bırakılırsa, deployment'ın kendi sandbox service'i başlatılırken kullanılan token Vault'ta saklanır ve kullanılır.",
       "kindE2b": "E2B cloud",
       "e2bKeyHint": "E2B dashboard'unuzdaki bir API key. Sandbox'lar bu hesapta çalışır ve ücretlendirilir.",
@@ -5249,7 +5249,7 @@
       "network": "Ağ",
       "notKept": "Kaldırılır",
       "perOrganization": "Kuruluş başına sandbox sayısı",
-      "readFromServiceItself": "Service'ten okunur ve yalnızca orada değiştirilebilir - kendi ortamı, compose dosyanızın başlattığı yer. Bunları yazmak için bilerek bir endpoint yoktur: Docker socket'ini tutan süreci yeniden yapılandırabilen bir uygulama host'un sahibi olur.",
+      "readFromServiceItself": "Seçilen sandbox sunucusundan okunur ve yalnızca o sunucunun operatör yapılandırmasında değiştirilebilir. Sunucu başka bir makinede çalışabilir. AgenticOS bu ayarları yazmak için bilerek bir uç nokta sağlamaz.",
       "runtimesHeading": "Agent'ın isteyebileceği runtime'lar",
       "sandboxdIdleTimeout": "SANDBOXD_IDLE_TIMEOUT",
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
@@ -5271,7 +5271,7 @@
       "placeholder": "service'in kendi",
       "selectedNotOnThisHost": "Bu host seçilen runtime'ı belirtmedi. İzin verdiği bir runtime seçin; yoksa bu varsayılanı kullanan Agent ilk tool çağrısında başarısız olur.",
       "serviceDefault": "Service'in varsayılanı",
-      "shipped": "Bu deployment ile gelen runtime'lar bunlardır.",
+      "shipped": "Yerel katalog önerileri. Uzak sunucu farklı çalışma zamanlarına izin verebilir; gerçek ilkesini okumak için sunucuyu test edin.",
       "test": "Bu host'u test edip denetle",
       "typeAlias": "Bunun yerine bir alias yazın"
     },
@@ -5406,7 +5406,7 @@
     "browser_use": {
       "cdp_url": {
         "title": "DevTools uç noktası",
-        "description": "Tarayıcıyı yönetmek için Chromium DevTools uç noktası - API container'ında çalışan bir süreç değil, operatörün çalıştırdığı bir browser service."
+        "description": "İsteğe bağlı onaylı Chromium DevTools uç noktası. Yönetilen Built in modunda seçilen Sandbox sunucusunu otomatik kullanmak için boş bırakın."
       },
       "allowed_domains": {
         "title": "İzin verilen domain'ler",
@@ -5438,7 +5438,7 @@
       },
       "connection": {
         "title": "Browser web'e nasıl bağlanır",
-        "description": "Yerleşik seçenek deployment'ın browser'ını ve adresini kullanır. Proxy, browse isteklerini kendi adresiniz üzerinden gönderir; siteler residential veya bölgesel adresleri daha az engeller. Hosted browser, ücretini ödediğiniz browser service üzerinde çalışır ve CDP üzerinden erişilir. Bu bilgisayar seçeneği eşleştirilmiş desktop ve bu chat için yerel browse seçilmesini gerektirir."
+        "description": "Built in yapılandırılmış Browser hizmetini kullanır. Yönetilen modda ajanın seçtiği Sandbox sunucusunu veya kuruluşun varsayılanını otomatik seçer. Açık uç noktalar isteğe bağlı geçersiz kılmalardır. Proxy seçtiğiniz proxy’yi, barındırılan tarayıcı harici CDP hizmetini kullanır. Bu bilgisayar eşleştirilmiş masaüstü gerektirir."
       },
       "proxy_url": {
         "title": "Proxy adresi",
@@ -6358,6 +6358,33 @@
       "needs": "Projeye ve dosyalarına güncel erişim. Komut çalıştırmak ayrıca Sandbox ve kullanılabilir bir yürütme ortamı gerektirir.",
       "never": "Bağlam seçmek sohbeti taşımaz, dosyaları agent çalışma alanına bağlamaz veya komut yetkisi vermez. Erişim kuralları ve onaylar geçerliliğini korur."
     }
+  },
+  "environmentConnection": {
+    "needsSandbox": "Bu ajanın Sandbox ayarlarında bir hizmet bağlantısı ve desktop çalışma zamanını seçin.",
+    "askAdministrator": "Bir yönetici bu sunucuyu Bağlantılar → Sandbox’lar altında doğrulayabilir.",
+    "checking": "Yapılandırılmış sunucular okunuyor…",
+    "cannotRead": "Bağlantılar okunamıyor: {error}",
+    "missingConnection": "Seçilen sunucu bu kuruluşta kayıtlı değil. Bağlantılar → Sandbox’lar altından ekleyin.",
+    "disabled": "{name} sunucusu devre dışı.",
+    "requiresSandboxd": "Yönetilen tarayıcı için {name} sunucusu bir sandboxd bağlantısı olmalı.",
+    "providerRuntime": "Bu sağlayıcı kendi çalışma zamanı veya şablon ayarlarını kullanır.",
+    "checkingHost": "{name} sunucusu kontrol ediliyor…",
+    "hostUnavailable": "{name} sunucusu doğrulanamadı: {error}",
+    "runtimeMissing": "{name} sunucusu {runtime} çalışma zamanına izin vermiyor.",
+    "selectDesktop": "Bu ajanın Sandbox ayarlarında desktop çalışma zamanını seçin.",
+    "ready": "{name} sunucusu {runtime} kullanımına izin veriyor. Ortam istek üzerine başlar; bu kontrol kapsayıcı başlatmaz.",
+    "managedBrowser": "DevTools URL’si veya ayrı tarayıcı anahtarı gerekmez. Ajanın Sandbox hizmet bağlantısını ya da kuruluşun varsayılan sunucusunu kullanır. Açık bir DevTools uç noktası Gelişmiş ayarlarda kullanılabilir.",
+    "interactiveUnavailable": "Bu sunucu yönetilen Browser ortamlarını etkinleştirmiyor. sandboxd sürümünü ve etkileşimli ayarları kontrol edin.",
+    "profilesUnavailable": "Özel tarayıcı oturumlarını saklamadan önce bu sunucuda şifreli tarayıcı profili kalıcılığını etkinleştirin.",
+    "homeNotPersistent": "Bu sunucuda masaüstü HOME kalıcılığı kapalı; uygulama ayarları uykudan sonra kaybolabilir.",
+    "managedEnvironments": "Yönetilen ortamlar",
+    "browserProfiles": "Şifreli tarayıcı profilleri",
+    "desktopHome": "Masaüstü HOME kalıcılığı",
+    "enabledValue": "Etkin",
+    "disabledValue": "Devre dışı",
+    "desktopPageAlt": "Ajanın şu anki masaüstü",
+    "desktopWatching": "Ajanın masaüstü",
+    "desktopHolding": "Ajanın masaüstü — kontrol sizde: burada tıklayın, yazın ve kaydırın"
   },
   "agents": {
     "profileDefaults": "Model varsayılanları",
@@ -10808,7 +10835,7 @@
       "phase": {
         "expired": {
           "title": "Ortam sonlandı",
-          "description": "Devam etmek için yeni bir ortam açın."
+          "description": "Devam etmek için yeniden açın."
         },
         "failed": {
           "title": "Ortam kullanılamıyor",
@@ -10850,7 +10877,8 @@
       "lifetime": "Ne zaman kapanır",
       "checked": "Kullanılabilirlik kontrol edildi: {status}.",
       "ready": "Hazır"
-    }
+    },
+    "browserOpenCurrent": "Geçerli tarayıcıyı aç"
   },
   "admin": {
     "actions": "Eylemler",
@@ -14049,7 +14077,7 @@
         "built_in": {
           "label": "Yerleşik",
           "summary": "Bu dağıtıma dâhil olan browser.",
-          "description": "Bu dağıtıma dâhil browser servisini kullanır. DevTools adresi aşağıdan yapılandırılır."
+          "description": "Yapılandırılmış Browser hizmetini kullanın. Yönetilen mod, DevTools URL’si veya ayrı tarayıcı anahtarı olmadan seçilen Sandbox sunucusunu otomatik belirler. Açık uç nokta isteğe bağlıdır."
         },
         "proxy": {
           "label": "Proxy üzerinden",

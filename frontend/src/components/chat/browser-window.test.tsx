@@ -660,7 +660,7 @@ it("allows an explicit retry after a takeover was refused", async () => {
 it("keeps control status off the toolbar and uses accessible icon actions", () => {
   const live = control();
   const view = render(<BrowserWindow browse={browse()} control={live} controlState="none" />);
-  expect(screen.getByText("View only")).toHaveClass("sr-only");
+  expect(screen.queryByText("View only")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Take over" })).toHaveTextContent(/^$/);
   expect(screen.getByRole("button", { name: "Take over" })).toHaveAttribute(
     "aria-pressed",
@@ -718,3 +718,17 @@ it("fits latest geometry after busy control becomes idle without replacing the p
   });
   expect(screen.getByRole("img")).toBe(image);
 });
+
+it.each(["browser", "desktop"] as const)(
+  "omits idle view-only status from the %s header",
+  (surface) => {
+    render(
+      <BrowserWindow browse={browse()} surface={surface} control={control()} controlState="none" />,
+    );
+    expect(screen.queryByText("View only")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Take over" })).toHaveAttribute(
+      "title",
+      "The agent pauses after its current step and the page is yours until you hand it back.",
+    );
+  },
+);

@@ -35,6 +35,7 @@ from app.core.vault import VaultScope, current_key_version, needs_rotation, rewr
 from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.background_job import BackgroundJob
+from app.db.models.browser_profile import BrowserProfile
 from app.db.models.browser_sign_in import BrowserSignIn
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.coding_account import CodingAccount
@@ -66,6 +67,10 @@ def _org_scope(
 
 def _person_scope(row: BrowserSignIn | CodingAccount | PersonalModelKey) -> VaultScope:
     return VaultScope.user(row.user_id)
+
+
+def _profile_scope(row: BrowserProfile) -> VaultScope:
+    return VaultScope.user(row.vault_user_id)
 
 
 def _environment_scope(row: ConversationEnvironment) -> VaultScope:
@@ -102,6 +107,7 @@ class SealedTable:
         | EventSourceCredential
         | ProjectFilesystemBinding
         | BrowserSignIn
+        | BrowserProfile
         | ConversationEnvironment
         | CodingAccount
         | PersonalModelKey
@@ -182,6 +188,13 @@ SEALED_TABLES: tuple[SealedTable, ...] = (
         columns=("sealed_secret",),
         version_attr="key_version",
         scope=_person_scope,
+    ),
+    SealedTable(
+        label="browser_profiles",
+        model=BrowserProfile,
+        columns=("sealed_state",),
+        version_attr="secret_key_version",
+        scope=_profile_scope,
     ),
     SealedTable(
         label="browser_sign_ins",

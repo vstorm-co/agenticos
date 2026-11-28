@@ -336,3 +336,41 @@ async def test_idle_human_lease_does_not_delay_queued_cleanup(case, monkeypatch)
     )
     assert await case.service.cleanup_resource(case.payload) == case.resource
     assert case.row.state == "expired"
+
+
+@pytest.mark.parametrize("revoked", [False, True])
+async def test_all_live_agent_and_driver_paths_reauthorize_private_profile_before_touch(
+    case, monkeypatch, revoked
+):
+    from app.services import browser_profile
+    from app.services.conversation_environment_resources import ManagedBrowserResource
+
+    case.row.state = "ready"
+    original_expiry = case.row.expires_at
+    case.resource.managed = ManagedBrowserResource(
+        connection_id=uuid4(),
+        service_url="http://sandbox:8080",
+        credential="opaque-session-token",
+        session_id="private-profile-session",
+        profile_id=uuid4(),
+    )
+    monkeypatch.setattr(
+        lifecycle.ConversationEnvironmentService, "resource", lambda *_: case.resource
+    )
+    require = AsyncMock(
+        side_effect=EnvironmentNotReady("environment_changed", "Profile was forgotten")
+        if revoked
+        else None
+    )
+    monkeypatch.setattr(browser_profile, "require_profile", require)
+    if revoked:
+        with pytest.raises(EnvironmentNotReady):
+            await case.service.live(
+                case.ctx, case.row.conversation_id, case.row.id, "agent", touch=True
+            )
+        assert case.row.expires_at == original_expiry
+    else:
+        await case.service.live(
+            case.ctx, case.row.conversation_id, case.row.id, "agent", touch=True
+        )
+    require.assert_awaited_once_with(case.db, case.resolved, case.resource.managed.profile_id)

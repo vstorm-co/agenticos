@@ -164,6 +164,7 @@ def case(monkeypatch):
     )
     monkeypatch.setattr(adapter.runtime, "start_environment", AsyncMock())
     monkeypatch.setattr(adapter.runtime, "dispose", AsyncMock())
+    monkeypatch.setattr(adapter.runtime, "dispose_browser_tabs", AsyncMock())
     return fixture
 
 
@@ -345,11 +346,11 @@ async def test_tabs_selection_and_close_preserve_journal_until_disposal_succeeds
     assert case.resource.active == "second"
     with pytest.raises(EnvironmentNotReady):
         await case.owner.select("unknown")
-    adapter.runtime.dispose.side_effect = OSError("Disconnected")
+    adapter.runtime.dispose_browser_tabs.side_effect = OSError("Disconnected")
     with pytest.raises(OSError):
         await case.owner.close_tab("second")
     assert case.resource.tabs["second"] == second
-    adapter.runtime.dispose.side_effect = None
+    adapter.runtime.dispose_browser_tabs.side_effect = None
     await case.owner.close_tab("second")
     assert tuple(case.resource.tabs) == ("main",) and case.resource.active == "main"
     await case.owner.close_tab("unknown")
@@ -663,3 +664,22 @@ async def test_closing_background_tab_preserves_current_manual_selection(case):
     assert case.resource.active == "main"
     await case.owner.close_tab("second")
     assert case.resource.active == "main" and tuple(case.resource.tabs) == ("main",)
+
+
+async def test_closing_one_managed_tab_does_not_end_the_container_or_its_siblings(case):
+    from app.services.conversation_environment_resources import ManagedBrowserResource
+
+    await case.owner.acquire()
+    case.resource.managed = ManagedBrowserResource(
+        connection_id=uuid4(),
+        service_url="http://sandbox:8080",
+        credential="session-private-token",
+        session_id="browser-retained",
+        proxy_enforced=True,
+    )
+    case.resource.tabs["second"] = BrowserTarget(context_id="second", target_id="second-page")
+    await case.owner.close_tab("second")
+    assert tuple(case.resource.tabs) == ("main",)
+    adapter.runtime.dispose.assert_not_awaited()
+    adapter.runtime.dispose_browser_tabs.assert_awaited_once()
+    assert tuple(adapter.runtime.dispose_browser_tabs.await_args.args[0].tabs) == ("second",)

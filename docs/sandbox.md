@@ -832,3 +832,36 @@ A retained private Docker desktop can keep a separate [Project files
 path](projects.md#what-an-agent-gets-in-a-project) after its agent run ends. The first
 actual Project tool may prepare that desktop. Its file requests never extend idle
 expiry; ending the environment revokes the path.
+
+## State after browser and desktop sleep
+
+Persistence is opt-in on sandboxd: enable `SANDBOXD_PERSIST_BROWSER_PROFILES` with a durable `SANDBOXD_WORKSPACE_ROOT`. The shipped compose files enable that flag; AgenticOS still requires `BROWSER_SANDBOX_ENABLED`. Persistent modes require one sandboxd process to own the workspace root.
+
+The managed browser keeps a private, encrypted Chromium profile across GUI sleep: cookies, local storage and IndexedDB. Its encryption key is sealed in the person's Vault scope. User scope remains per person **per agent**, matching executor files rather than sharing one browser across all agents. The logical identity follows the executor's conversation, user or agent scope, additionally partitioned by person and connection. Without a Sandbox capability it defaults to the conversation. Run/channel scopes and shared project or editable shared conversations use ephemeral profiles without saved personal sign-ins.
+
+An expired live target never wakes on a read. Open the environment explicitly to start a new generation from its stored profile. Do not rely on unsaved forms, JavaScript memory or running processes surviving GUI sleep. Closing one conversation's environment closes its own tabs; another conversation using the same private profile remains available. Closing the panel only detaches the viewer.
+
+Existing explicitly remembered sign-ins seed the first new empty private profile only. Later starts preserve the profile's current logout state instead of importing old login cookies again. If the initial preparation fails before that first import, sign in manually on retry. Forgetting a saved sign-in revokes all of your managed profiles in that organization, preventing the old archive from restoring it. Cleanup receipts survive owner deletion and provider outages until remote erasure succeeds.
+
+For desktop runtimes, `SANDBOXD_PERSIST_DESKTOP_HOME=true` preserves HOME and application settings separately from `/workspace`. The runtime catalogue declares the writable `home_path`; the shipped desktop uses `/home/agent`. This data follows the executor's existing sharing scope: an agent or project desktop is shared, including its application settings. Project files keep their separate authorization and mount.
+
+Desktop HOME is kept outside the Files workspace and its downloads/archives, so application configuration is not silently published as an agent file.
+
+Managed Browser and Desktop can run on a remote sandboxd host. Register its service URL and Vault token under Connections → Sandboxes. Both use the agent’s selected service Sandbox connection; without one, Browser uses the organization’s default. Local service detection is an optional setup convenience, not a requirement.
+
+The Builder reads the selected host’s authenticated policy without creating a container. It distinguishes an unavailable host from a missing browser or desktop runtime. An allowed runtime means it can be started on demand, not that a GUI is already running. Managed Built in needs no DevTools URL or separate browser key. An explicit approved CDP endpoint remains editable under Advanced settings and selects the legacy browser route.
+
+### Testing an unpublished local build
+
+Build the SDK wheel in its checkout with `uv build --wheel`. Set `BACKEND_WHEEL` to its absolute path and `SDK_CHECKOUT` to the SDK checkout. Run the following from AgenticOS `backend/` after its normal dependency sync. The separate sandboxd environment installs the SDK lockfile’s `server` and `docker` extras, including profile encryption via `cryptography`. Overlay the exact wheel with `--no-deps` in both environments: installing it must not re-resolve or upgrade the application’s Pydantic AI dependencies. Keep existing sandboxd settings and credentials in its environment.
+
+```bash
+uv pip install --python .venv/bin/python --reinstall --no-deps "$BACKEND_WHEEL"
+UV_PROJECT_ENVIRONMENT=/tmp/agenticos-local-sandboxd \
+  uv sync --project "$SDK_CHECKOUT" --locked --no-dev --extra server --extra docker
+uv pip install --python /tmp/agenticos-local-sandboxd/bin/python --reinstall --no-deps "$BACKEND_WHEEL"
+/tmp/agenticos-local-sandboxd/bin/python -c "import cryptography, docker; print(cryptography.__version__)"
+/tmp/agenticos-local-sandboxd/bin/python -m pydantic_ai_backends.remote.server
+```
+
+Launch the API and worker with their existing commands using `.venv/bin/python`, or set `UV_NO_SYNC=1` when using `uv run`. A normal sync reinstalls the published dependency from `uv.lock` (currently 0.2.40), replacing the local build. Do not change the lockfile to an unpublished version. Restart sandboxd with its own environment’s Python after installing the same wheel; do not run two persistent servers against one workspace root.

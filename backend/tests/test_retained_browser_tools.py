@@ -233,3 +233,50 @@ async def test_step_browse_adopts_retained_dom_without_reopening_start_url():
         assert "Pro is 9 USD" in result
         assert tools.session.page is owner.pages["c"]
         assert [url for _, url, _ in owner.opened] == [None, None, None]
+
+
+@pytest.mark.parametrize("tool", ["browser_open", "browse_web"])
+@pytest.mark.parametrize("prepared", [False, True])
+async def test_registered_capability_defers_empty_endpoint_to_its_owned_browser(
+    tool, prepared, monkeypatch
+):
+    from unittest.mock import AsyncMock
+
+    from app.core.config import settings
+    from tests.test_browser_use import DONE_ARGS, _browsing_model, _build_capability
+
+    monkeypatch.setattr(settings, "BROWSER_SIGN_IN_CDP_URL", "")
+    owner = LiveTabs()
+    resource = owner.resource()
+    if not prepared:
+        owner.pages.clear()
+        resource = RetainedBrowser(
+            resource.page_factory,
+            AsyncMock(return_value=None),
+            resource.select,
+            resource.close,
+            resource.finish,
+        )
+    capability = _build_capability(
+        {"preview": False, "vision": False}, {"conversation_browser": resource}
+    )
+    tools = capability.get_toolset()
+    assert tools is not None
+    ctx = RunContext(
+        deps=AgentDeps(),
+        model=_browsing_model(DONE_ARGS),
+        usage=RunUsage(),
+        tool_call_id="owned-dynamic-endpoint",
+    )
+    async with tools:
+        offered = await tools.get_tools(ctx)
+        args = (
+            {"task": "read the retained page", "start_url": "https://example.com/next"}
+            if tool == "browse_web"
+            else {"url": "https://example.com/next"}
+        )
+        result = await tools.call_tool(tool, args, ctx, offered[tool])
+        assert owner.opened
+        assert tools.session.page is owner.pages[owner.active]
+        assert "Pro is 9 USD" in result if tool == "browse_web" else "PAGE:" in result
+    assert owner.finished == 1

@@ -1827,7 +1827,7 @@
       "phase": {
         "expired": {
           "title": "Środowisko zakończone",
-          "description": "Otwórz nowe środowisko, aby kontynuować."
+          "description": "Otwórz ponownie, aby kontynuować."
         },
         "failed": {
           "title": "Środowisko niedostępne",
@@ -1869,7 +1869,8 @@
       "lifetime": "Kiedy się zamyka",
       "checked": "Sprawdzono dostępność: {status}.",
       "ready": "Gotowe"
-    }
+    },
+    "browserOpenCurrent": "Otwórz bieżącą przeglądarkę"
   },
   "errors": {
     "authorizationFailed": "Autoryzacja nie powiodła się",
@@ -4895,7 +4896,7 @@
     },
     "signIns": {
       "cancel": "Anuluj",
-      "description": "Strony, na których przeglądarka Twoich agentów startuje zalogowana, gdy działa w Twoim imieniu. Zapamiętywane tylko wtedy, gdy oddajesz przeglądarkę z zaznaczonym Zapamiętaj logowanie.",
+      "description": "Witryny zapamiętane dla agentów działających w Twoim imieniu. Zapomnienie jednej witryny resetuje też wszystkie Twoje osobiste zarządzane profile przeglądarki w tej organizacji i wylogowuje Cię z innych witryn w tych profilach.",
       "empty": "Brak zapamiętanych logowań",
       "emptyHint": "Zaloguj się tutaj do strony albo przejmij przeglądarkę podczas przeglądania i oddaj ją z zaznaczonym Keep me signed in - strona pojawi się tutaj.",
       "forget": "Zapomnij",
@@ -6690,7 +6691,7 @@
       "localServiceAlreadyConnected": "Usługa sandboxów odpowiedziała pod {url}, a ta organizacja ma już połączenie, które tam wskazuje.",
       "localServiceFound": "Usługa sandboxów odpowiedziała pod {url}, więc ten adres jest wpisany powyżej.",
       "name": "Nazwa",
-      "namePlaceholder": "Lokalny Docker",
+      "namePlaceholder": "Host sandboxa",
       "pickFromVault": "Wybierz klucz z vault",
       "save": "Zapisz",
       "secretNameDaytona": "Klucz API Daytona",
@@ -6700,8 +6701,8 @@
       "turningOffRefusesNew": "Wyłączenie odrzuca tu nowe sandboxy, nie usuwając zapisu tego, co na nim robili agenci.",
       "useByDefault": "Używaj domyślnie",
       "whatAgentAuthorsWill": "Co zobaczą autorzy agentów przy wyborze hosta.",
-      "whereOrganizationAposS": "Gdzie agenci tej organizacji uruchamiają polecenia powłoki i trzymają pliki.",
-      "whereSandboxServiceAnswers": "Trzyma gniazdo Dockera, więc nie powinno być osiągalne spoza Twojej sieci.",
+      "whereOrganizationAposS": "Miejsce wykonywania poleceń, przechowywania plików i obsługiwanych środowisk Browser/Desktop agentów — na tym lub innym serwerze.",
+      "whereSandboxServiceAnswers": "Adres sandboxd na tym lub innym serwerze. API musi mieć do niego dostęp; wybierz poświadczenie tego hosta z Vault.",
       "willUseDeploymentToken": "Jeśli zostawisz puste, token, z którym uruchomiono własną usługę sandboxów tego wdrożenia, zostanie zapisany w vault i użyty.",
       "kindE2b": "Chmura E2B",
       "e2bKeyHint": "Klucz API z panelu E2B. Piaskownice działają na tym koncie i są na nie rozliczane.",
@@ -6747,7 +6748,7 @@
       "network": "Sieć",
       "notKept": "Usuwany",
       "perOrganization": "Sandboxy na organizację",
-      "readFromServiceItself": "Odczytane z usługi i zmienialne tylko tam - w jej własnym środowisku, gdzie uruchamia ją Twój plik compose. Celowo nie ma endpointu do ich zapisu: aplikacja, która mogłaby przekonfigurować proces trzymający gniazdo Dockera, przejęłaby host.",
+      "readFromServiceItself": "Odczytane z wybranego hosta sandboxa; zmienia się je wyłącznie tam, w konfiguracji operatora. Host może działać na innym serwerze. AgenticOS celowo nie udostępnia endpointu do zapisu tych ustawień.",
       "runtimesHeading": "Runtime'y, o które agent może poprosić",
       "sandboxdIdleTimeout": "SANDBOXD_IDLE_TIMEOUT",
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
@@ -6769,7 +6770,7 @@
       "placeholder": "własny usługi",
       "selectedNotOnThisHost": "Ten host nie wymienił wybranego runtime'u. Wybierz któryś z wymienionych, inaczej agent korzystający z tego ustawienia domyślnego zakończy się błędem przy pierwszym wywołaniu narzędzia.",
       "serviceDefault": "Domyślny usługi",
-      "shipped": "To runtime'y dostarczane z tym wdrożeniem.",
+      "shipped": "Propozycje z lokalnego katalogu. Zdalny host może udostępniać inne runtime; przetestuj go, aby odczytać jego rzeczywistą politykę.",
       "test": "Przetestuj i sprawdź ten host",
       "typeAlias": "Wpisz alias zamiast tego"
     },
@@ -9910,6 +9911,33 @@
       "anyone": "Wszystkie powiązania autorów, także osoby wnoszące pierwszy wkład i bez wcześniejszego wkładu. Boty i podłączone konto nadal są wykluczone."
     }
   },
+  "environmentConnection": {
+    "needsSandbox": "Wybierz połączenie z usługą i runtime desktop w ustawieniach Sandbox tego agenta.",
+    "askAdministrator": "Administrator może sprawdzić host w Połączenia → Sandboxy.",
+    "checking": "Odczytywanie skonfigurowanych hostów…",
+    "cannotRead": "Nie można odczytać połączeń: {error}",
+    "missingConnection": "Wybrany host nie jest zarejestrowany w organizacji. Dodaj go w Połączenia → Sandboxy.",
+    "disabled": "Host {name} jest wyłączony.",
+    "requiresSandboxd": "Host {name} musi być połączeniem sandboxd dla zarządzanej przeglądarki.",
+    "providerRuntime": "Ten dostawca ma własne ustawienia runtime lub szablonu.",
+    "checkingHost": "Sprawdzanie hosta {name}…",
+    "hostUnavailable": "Nie udało się zweryfikować hosta {name}: {error}",
+    "runtimeMissing": "Host {name} nie udostępnia runtime {runtime}.",
+    "selectDesktop": "Wybierz runtime desktop w ustawieniach Sandbox tego agenta.",
+    "ready": "Host {name} udostępnia {runtime}. Środowisko uruchamia się na żądanie; to sprawdzenie nie uruchamia kontenera.",
+    "managedBrowser": "Nie potrzebujesz URL DevTools ani osobnego klucza przeglądarki. Używane jest połączenie usługi Sandbox agenta albo domyślny host organizacji. Własny endpoint DevTools pozostaje dostępny w ustawieniach zaawansowanych.",
+    "interactiveUnavailable": "Ten host nie obsługuje zarządzanych środowisk Browser. Sprawdź wersję sandboxd i ustawienia interaktywne.",
+    "profilesUnavailable": "Włącz szyfrowane trwałe profile przeglądarki na tym hoście przed użyciem zachowywanej prywatnej przeglądarki.",
+    "homeNotPersistent": "Trwałość HOME pulpitu jest wyłączona na tym hoście; ustawienia aplikacji mogą zniknąć po uśpieniu.",
+    "managedEnvironments": "Środowiska zarządzane",
+    "browserProfiles": "Szyfrowane profile przeglądarki",
+    "desktopHome": "Trwałość HOME pulpitu",
+    "enabledValue": "Włączone",
+    "disabledValue": "Wyłączone",
+    "desktopPageAlt": "Bieżący pulpit agenta",
+    "desktopWatching": "Pulpit agenta",
+    "desktopHolding": "Pulpit agenta — sterujesz: klikaj, pisz i przewijaj tutaj"
+  },
   "agents": {
     "profileDefaults": "Domyślne parametry modelu",
     "profileDefaultsHint": "Te ustawienia obowiązują wszędzie, gdzie używany jest zapisany model. Poszczególni agenci mogą je nadpisać. Dla nieobsługiwanych parametrów pozostaw wartości dostawcy.",
@@ -11013,7 +11041,7 @@
     "browser_use": {
       "cdp_url": {
         "title": "Endpoint DevTools",
-        "description": "Endpoint DevTools Chromium, którym agent steruje - usługa przeglądarki uruchomiona przez operatora, nie proces w kontenerze API."
+        "description": "Opcjonalny zatwierdzony endpoint Chromium DevTools. Pozostaw puste w zarządzanym trybie Built in, aby automatycznie używać wybranego hosta Sandbox."
       },
       "allowed_domains": {
         "title": "Dozwolone domeny",
@@ -11045,7 +11073,7 @@
       },
       "connection": {
         "title": "Jak przeglądarka wychodzi do sieci",
-        "description": "Wbudowana używa przeglądarki wdrożenia i jego adresu. Proxy wysyła przeglądanie przez Twój własny adres - domowy albo regionalny, który strony blokują rzadziej. Hostowana przeglądarka uruchamia je w płatnej usłudze przeglądarki, z którą łączy się przez CDP. Opcja „Ten komputer” wymaga sparowanej aplikacji desktopowej i wybrania lokalnej przeglądarki dla tego czatu."
+        "description": "Built in używa skonfigurowanej usługi Browser. W trybie zarządzanym automatycznie wybiera host Sandbox agenta albo domyślny host organizacji. Własny endpoint jest opcjonalnym nadpisaniem. Proxy używa wybranego proxy, a hostowana przeglądarka zewnętrznej usługi CDP. Ten komputer wymaga sparowanego pulpitu."
       },
       "proxy_url": {
         "title": "Adres proxy",
@@ -15538,7 +15566,7 @@
         "built_in": {
           "label": "Wbudowana",
           "summary": "Przeglądarka dołączona do tego wdrożenia.",
-          "description": "Używa przeglądarki dołączonej do wdrożenia. Jej adres DevTools ustawisz poniżej."
+          "description": "Użyj skonfigurowanej usługi Browser. Tryb zarządzany automatycznie wybiera host Sandbox, bez URL DevTools i osobnego klucza przeglądarki. Własny endpoint jest opcjonalnym nadpisaniem."
         },
         "proxy": {
           "label": "Przez proxy",

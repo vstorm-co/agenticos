@@ -21,6 +21,7 @@ from app.db.models.sync_source import SyncSource
 from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.browser_sign_in import BrowserSignIn
+from app.db.models.browser_profile import BrowserProfile
 from app.db.models.coding_account import CodingAccount
 from app.db.models.personal_model_key import PersonalModelKey
 from app.db.models.personal_model_generation import PersonalModelGeneration
@@ -252,6 +253,7 @@ __all__ = [
     "Visual",
     "ApiKey",
     "BrowserSignIn",
+    "BrowserProfile",
     "CodingAccount",
     "PersonalModelKey",
     "PersonalModelGeneration",

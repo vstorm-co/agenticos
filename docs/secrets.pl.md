@@ -1,5 +1,5 @@
 ---
-source_sha: "b10ab946c123"
+source_sha: "a0c31419d2f8"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -443,3 +443,7 @@ Przed każdym żądaniem modelu osobiste dane Copilota są sprawdzane względem 
 Typ `mcp_oauth_client` szyfruje razem URL serwera, publiczny identyfikator klienta i opcjonalny sekret. Dodając go w Vault, wybierz przeznaczenie `custom`. W automatycznym logowaniu MCP uczestniczą wyłącznie instancje widoczne dla organizacji. Baza przechowuje znormalizowaną tożsamość serwera do jednoznacznego dopasowania; nigdy nie zapisuje sekretu klienta jawnym tekstem. Udostępnienie prywatnego klienta całej organizacji jest odrzucane, jeśli miejsce dla tego serwera zajmuje już inny klient.
 
 Osobiste autoryzacje OAuth zapisują organizację źródłową, identyfikator sekretu i generację autoryzacji we własnym zaszyfrowanym ładunku. Rotacja, usunięcie lub utrata widoczności źródła dla organizacji unieważnia te autoryzacje. Zachowanie połączeń opisują [współdzielone klienty OAuth MCP](mcp.md#shared-mcp-oauth-clients).
+
+Klucze prywatnych profili zarządzanej przeglądarki używają `VaultScope.user`; zaszyfrowana koperta zawiera też organizację, połączenie i logiczną tożsamość profilu. Nie są sekretami organizacji i nie trafiają do specyfikacji, odpowiedzi API ani audytu. Rotacja Vault obejmuje potwierdzenia sprzątania osieroconych profili oraz profile aktywne. Zaszyfrowane archiwum pozostaje w magazynie sandboxd; [uśpienie i usuwanie przeglądarki](sandbox.md#state-after-browser-and-desktop-sleep) opisują jego czas życia.
+
+Automatycznie zapisane poświadczenie sandboxa wdrożenia ma zastrzeżoną nazwę w Vault. Zwykłe tworzenie, zmiana nazwy i ręczna rotacja nie mogą przejąć ani zmienić tej tożsamości; konfiguracja wdrożenia rotuje ją zaufaną ścieżką. Jest akceptowana wyłącznie dla znanych lokalnych URL sandboxd tego wdrożenia, także podczas testowania i rozwiązywania połączeń przy uruchomieniu. Zdalny host wymaga osobnego, jawnie wybranego wpisu Vault, nawet gdy operator celowo ustawi jednakowe wartości tokenów. Odpięcie poświadczenia połączenia nadal jest możliwe i uniemożliwia jego użycie. Starsze wpisy przemianowane przed tą ochroną nie mają niezmiennego oznaczenia pochodzenia i nie można ich wstecznie uznać za automatyczne.

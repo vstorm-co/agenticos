@@ -1,5 +1,6 @@
 """Authenticated views of owned live environments; disconnect only detaches."""
 
+import logging
 import time
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
@@ -11,6 +12,7 @@ import anyio
 import httpx
 from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic_ai_backends.desktop import DesktopUnavailableError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.websockets import WebSocketState
 
@@ -22,6 +24,7 @@ from app.core.exceptions import (
     AppException,
     AuthorizationError,
     BadRequestError,
+    ConfigurationError,
     ConflictError,
     NotFoundError,
 )
@@ -37,7 +40,11 @@ from app.schemas.conversation_environment import (
 from app.schemas.project_context import ProjectExecutionTarget
 from app.services import conversation_environment_runtime as runtime
 from app.services.conversation_environment_driver import EnvironmentDriver
-from app.services.conversation_environment_policy import EnvironmentSettings, current_actor
+from app.services.conversation_environment_policy import (
+    EnvironmentNotReady,
+    EnvironmentSettings,
+    current_actor,
+)
 from app.services.conversation_environment_resources import (
     BrowserEnvironmentResource,
     EnvironmentResource,
@@ -59,6 +66,45 @@ class EnvironmentBrowserFrame(BaseModel):
 class EnvironmentTabsFrame(BaseModel):
     type: Literal["environment_tabs"] = "environment_tabs"
     data: ConversationBrowserTabs
+
+
+logger = logging.getLogger(__name__)
+
+
+def _stream_failure(error: Exception) -> tuple[int, str]:
+    """Keep revoked authority distinct from exact loss and provider transport failure."""
+    if isinstance(error, EnvironmentNotReady):
+        if error.refusal.code in (
+            "environment_expired",
+            "environment_changed",
+            "capability_not_enabled",
+        ):
+            return 4404, "The original environment is no longer available"
+        if error.refusal.code in ("connection_unavailable", "workspace_unavailable"):
+            return 1013, "The environment connection is temporarily unavailable"
+        return 1011, "The environment could not be streamed"
+    if isinstance(error, ConfigurationError):
+        return 1011, "The environment could not be streamed"
+    status = (
+        error.status_code
+        if isinstance(error, AppException)
+        else error.response.status_code
+        if isinstance(error, httpx.HTTPStatusError)
+        else None
+    )
+    if status == 401:
+        return 4401, "Environment authentication is no longer valid"
+    if status == 403 or isinstance(error, DomainRefused):
+        return 4403, "Access to this environment is no longer allowed"
+    if status in (404, 410):
+        return 4404, "The original environment is no longer available"
+    if (
+        status in (409, 429, 502, 503, 504)
+        or (isinstance(error, httpx.HTTPStatusError) and status is not None and status >= 500)
+        or isinstance(error, (DesktopUnavailableError, httpx.TransportError, OSError))
+    ):
+        return 1013, "The environment connection is temporarily unavailable"
+    return 1011, "The environment could not be streamed"
 
 
 _ENVIRONMENT_COMMAND = TypeAdapter(BrowserCommand | ActivateEnvironmentTab)
@@ -321,6 +367,23 @@ async def stream_environment(
             if driver is None:
                 await candidate.close()
 
+    async def close_failed(error: Exception) -> None:
+        code, reason = _stream_failure(error)
+        if code in (1011, 1013):
+            logger.warning(
+                "environment_stream_unavailable",
+                extra={
+                    "environment_id": str(environment_id),
+                    "error_type": type(error).__name__,
+                    "close_code": code,
+                },
+            )
+        if (
+            websocket.application_state is not WebSocketState.DISCONNECTED
+            and websocket.client_state is not WebSocketState.DISCONNECTED
+        ):
+            await websocket.close(code=code, reason=reason)
+
     async def commands() -> None:
         nonlocal driver
         while True:
@@ -406,15 +469,8 @@ async def stream_environment(
                     DomainRefused,
                     httpx.HTTPError,
                     OSError,
-                ):
-                    if (
-                        websocket.application_state is not WebSocketState.DISCONNECTED
-                        and websocket.client_state is not WebSocketState.DISCONNECTED
-                    ):
-                        await websocket.close(
-                            code=4403,
-                            reason="The original environment is unavailable or access changed",
-                        )
+                ) as error:
+                    await close_failed(error)
                 finally:
                     tasks.cancel_scope.cancel()
 
@@ -422,14 +478,15 @@ async def stream_environment(
             tasks.start_soon(guarded, frames)
     except WebSocketDisconnect:
         pass
-    except AppException, ComputerError, EndpointError, DomainRefused, httpx.HTTPError, OSError:
-        if (
-            websocket.application_state is not WebSocketState.DISCONNECTED
-            and websocket.client_state is not WebSocketState.DISCONNECTED
-        ):
-            await websocket.close(
-                code=4403, reason="The original environment is unavailable or access changed"
-            )
+    except (
+        AppException,
+        ComputerError,
+        EndpointError,
+        DomainRefused,
+        httpx.HTTPError,
+        OSError,
+    ) as error:
+        await close_failed(error)
     finally:
 
         async def detach() -> None:

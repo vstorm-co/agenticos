@@ -6,6 +6,7 @@ vetted - and that every point it names lands where it meant on a screen of a
 different size.
 """
 
+import base64
 import io
 import json
 import runpy
@@ -39,6 +40,7 @@ from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
 from pydantic_ai.workspaces import CommandResult, Workspace, WorkspaceError
 from pydantic_ai_backends import StateBackend
+from pydantic_ai_backends.desktop import apps as _desktop_apps
 
 from app.agents.browser_events import BrowserEvent
 from app.agents.capabilities import CapabilityBinding, CapabilityBuildContext, get
@@ -48,7 +50,6 @@ from app.agents.capabilities.computer_use import (
     ComputerUse,
     ComputerUseConfig,
     _daemon_url_form,
-    _desktop_apps,
     validate_daemon_url,
 )
 from app.agents.capabilities.computer_use._actions import (
@@ -297,7 +298,7 @@ class TestX11:
         assert png_size(_png(30, 20)) == (30, 20)
 
     def test_something_that_is_not_a_png_is_refused(self):
-        with pytest.raises(ComputerError, match="not a screenshot"):
+        with pytest.raises(ComputerError, match="PNG screenshot"):
             png_size(b"<html>")
 
     def test_key_names_are_spelled_the_way_xdotool_wants(self):
@@ -750,19 +751,19 @@ class TestTheDaemon:
 
     async def test_a_daemon_without_a_launcher_says_what_to_do_instead(self):
         refused = httpx.Response(400, json={"error": NO_LAUNCH})
-        with pytest.raises(ComputerError, match="cannot open applications by name"):
+        with pytest.raises(ComputerError, match="HTTP 400"):
             await _daemon(lambda request: refused).apps()
 
     @pytest.mark.parametrize(
         ("response", "message"),
         [
-            (httpx.Response(401), "refused this deployment's token"),
+            (httpx.Response(401), "HTTP 401"),
             (
                 httpx.Response(400, json={"error": "unknown action"}),
-                "refused the action: unknown action",
+                "HTTP 400",
             ),
             (httpx.Response(400, json={"done": 0}), "HTTP 400"),
-            (httpx.Response(500, text="boom"), "HTTP 500"),
+            (httpx.Response(500, text="boom"), "temporarily unavailable"),
         ],
     )
     async def test_a_refusal_is_told_to_the_model_in_a_sentence(
@@ -777,10 +778,7 @@ class TestTheDaemon:
 
         with pytest.raises(ComputerError) as raised:
             await _daemon(handler).capture()
-        assert (
-            str(raised.value)
-            == "The desktop could not be reached. It may be stopped or restarting."
-        )
+        assert str(raised.value) == "The desktop could not be reached."
 
     def test_a_default_client_is_made_when_none_is_given(self):
         assert DaemonComputer("http://desk", "tok")._client is not None
@@ -800,7 +798,7 @@ class _Box:
     """A sandbox's shell: what it was asked to run, and what each command answers.
 
     Only the members the desktop touches - `run` makes it a `SupportsCommands`
-    backend, and the screenshot comes back through `read_bytes`.
+    backend. Small screenshots arrive inline; large ones use `read_bytes`.
     """
 
     def __init__(
@@ -811,6 +809,7 @@ class _Box:
         stderr: str = "",
         fails: bool = False,
         attached: bool = True,
+        spill_screenshot: bool = False,
     ) -> None:
         self.ran: list[tuple[Any, bool, dict[str, str]]] = []
         self.exit_code = exit_code
@@ -818,10 +817,12 @@ class _Box:
         self.stderr = stderr
         self.fails = fails
         self.attached = attached
+        self.spill_screenshot = spill_screenshot
         self.backend = self
         self.unreadable = False
         self.undeletable = False
         self.removed: list[str] = []
+        self.read: list[str] = []
 
     async def run(
         self,
@@ -834,12 +835,36 @@ class _Box:
         if self.fails:
             raise WorkspaceError("sandbox gone")
         self.ran.append((command, shell, dict(env or {})))
+        if (
+            isinstance(command, list)
+            and len(command) == 4
+            and command[:2] == ["python3", "-c"]
+            and command[3].startswith("/tmp/pydantic-desktop-screen-")  # noqa: S108 - sandbox
+        ):
+            image = self._screenshot()
+            reply = (
+                {"mode": "spill", "size": len(image)}
+                if self.spill_screenshot
+                else {
+                    "mode": "inline",
+                    "size": len(image),
+                    "image_b64": base64.b64encode(image).decode(),
+                }
+            )
+            return CommandResult(
+                exit_code=self.exit_code, stdout=json.dumps(reply), stderr=self.stderr
+            )
         return CommandResult(exit_code=self.exit_code, stdout=self.stdout, stderr=self.stderr)
 
+    def _screenshot(self) -> bytes:
+        image = _png(1024, 768)
+        return image + bytes(512 * 1024) if self.spill_screenshot else image
+
     async def read_bytes(self, path: str) -> bytes:
+        self.read.append(path)
         if self.unreadable:
             raise WorkspaceError(f"shell filesystem read failed for {path!r}")
-        return _png(1024, 768)
+        return self._screenshot()
 
     async def remove(self, path: str) -> None:
         if self.undeletable:
@@ -852,21 +877,22 @@ def _on(box: _Box) -> SandboxComputer:
 
 
 class TestTheSandboxDesktop:
-    async def test_a_screenshot_is_taken_on_the_sandboxes_display_and_read_back(self):
+    async def test_a_small_screenshot_is_taken_on_the_sandboxes_display_in_one_command(self):
         box = _Box()
         capture = await _on(box).capture()
 
         assert (capture.width, capture.height) == (1024, 768)
         [(argv, shell, env)] = box.ran
-        assert argv[:3] == ["scrot", "--overwrite", "--pointer"]
-        assert argv[3].startswith("/tmp/agenticos-screen-")  # noqa: S108 - a path in the sandbox
+        assert argv[:2] == ["python3", "-c"]
+        assert argv[3].startswith("/tmp/pydantic-desktop-screen-")  # noqa: S108 - a path in the sandbox
         assert (shell, env) == (False, {"DISPLAY": ":0"})
-        assert box.removed == [argv[3]]
+        assert box.read == []
+        assert box.removed == []
 
     @pytest.mark.security
     async def test_a_screenshot_is_not_left_in_the_sandbox_even_unread(self):
         """A later shell there - a delegate's, the next run's - finds no picture of the screen."""
-        box = _Box()
+        box = _Box(spill_screenshot=True)
         box.unreadable = True
         with pytest.raises(ComputerError):
             await _on(box).capture()
@@ -875,11 +901,11 @@ class TestTheSandboxDesktop:
     async def test_a_screenshot_that_cannot_be_removed_is_still_shown(
         self, caplog: pytest.LogCaptureFixture
     ):
-        box = _Box()
+        box = _Box(spill_screenshot=True)
         box.undeletable = True
         capture = await _on(box).capture()
         assert (capture.width, capture.height) == (1024, 768)
-        assert "sandbox screenshot not removed: WorkspaceError" in caplog.text
+        assert "desktop_screenshot_cleanup_failed: SandboxUnavailableError" in caplog.text
 
     async def test_the_sandbox_desktop_holds_nothing_to_close(self):
         box = _Box()
@@ -921,7 +947,9 @@ class TestTheSandboxDesktop:
 
     async def test_a_launch_the_sandbox_refuses_is_its_own_sentence(self):
         said = "No application is called 'gimp'. Call computer_apps for the installed ones."
-        with pytest.raises(ComputerError, match=rf"^The desktop refused to open gimp: {said}$"):
+        with pytest.raises(
+            ComputerError, match=rf"^The desktop refused to open application: {said}$"
+        ):
             await _on(_Box(exit_code=1, stderr=f"{said}\n")).perform(Launch(app="gimp"))
 
     @pytest.mark.parametrize("listing", ["", "not json", '[{"id": "x"}]', '{"apps": []}'])
@@ -934,17 +962,17 @@ class TestTheSandboxDesktop:
     async def test_a_refused_command_tells_the_model_what_the_desktop_said(self):
         with pytest.raises(ComputerError, match="refused to run the click action: no display"):
             await _on(_Box(exit_code=1, stderr="no display\n")).perform(Click(x=1, y=1))
-        with pytest.raises(ComputerError, match="refused to take a screenshot: exit 2"):
+        with pytest.raises(ComputerError, match="refused to capture its screen: exit 2"):
             await _on(_Box(exit_code=2)).capture()
 
     async def test_a_sandbox_that_is_gone_is_a_sentence_for_the_model(self):
-        with pytest.raises(ComputerError, match="could not take a screenshot"):
+        with pytest.raises(ComputerError, match="could not capture its screen"):
             await _on(_Box(fails=True)).capture()
 
     async def test_a_screenshot_that_cannot_be_read_back_is_a_sentence(self):
-        box = _Box()
+        box = _Box(spill_screenshot=True)
         box.unreadable = True
-        with pytest.raises(ComputerError, match="did not return the screenshot it took"):
+        with pytest.raises(ComputerError, match="screenshot could not be read"):
             await _on(box).capture()
 
 
@@ -979,9 +1007,9 @@ class TestOpeningTheSandboxDesktop:
     @pytest.mark.parametrize(
         ("box", "message"),
         [
-            (_Box(exit_code=3), "Run the agent's sandbox on the `desktop` runtime"),
+            (_Box(exit_code=3), "no desktop programs installed"),
             (_Box(exit_code=1), "did not start"),
-            (_Box(fails=True), "could not be reached to start its desktop"),
+            (_Box(fails=True), "could not start its desktop"),
         ],
     )
     async def test_a_desktop_that_does_not_come_up_says_why(self, box: _Box, message: str):
@@ -1597,7 +1625,8 @@ class TestTheCapability:
         await toolset.tools["computer_screenshot"].function(ctx)  # ty: ignore[unresolved-attribute] - a ComputerToolset
         await toolset.session.close_view()  # ty: ignore[unresolved-attribute] - a ComputerToolset
 
-        assert [argv[0] for argv, _, _ in box.ran[1:]] == ["scrot"]
+        assert [argv[:2] for argv, _, _ in box.ran[1:]] == [["python3", "-c"]]
+        assert box.read == []
 
     def test_the_toolset_is_built_once_and_the_instructions_distrust_the_screen(self):
         capability = ComputerUse(factory=lambda workspace: None)  # ty: ignore[invalid-argument-type] - never awaited here
@@ -2008,6 +2037,7 @@ async def test_live_takeover_discards_the_agents_old_coordinates(
             assert module.TOLD in _said(answer)[0]
     assert desktop.performed == []
     assert desktop.closed == 1
+    assert opened.await_args is not None
     metadata = opened.await_args.args[2]
     assert metadata.organization_id == ctx.deps.organization_id
     assert metadata.user_id == ctx.deps.user_id

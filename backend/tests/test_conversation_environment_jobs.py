@@ -163,8 +163,15 @@ async def test_a_maintenance_bug_is_observable_and_not_disguised_as_expiry(case)
     jobs.ConversationEnvironmentService.expire.assert_not_awaited()
 
 
-async def test_sweep_and_interrupted_provision_settlement_reuse_durable_service_contract(case):
+async def test_sweep_and_interrupted_provision_settlement_reuse_durable_service_contract(
+    case, monkeypatch
+):
+    from app.services import browser_profile
+
+    profile_sweep = AsyncMock()
+    monkeypatch.setattr(browser_profile, "sweep", profile_sweep)
     await jobs.sweep_environments()
+    profile_sweep.assert_awaited_once_with(case.db)
     jobs.ConversationEnvironmentService.sweep.assert_awaited_once()
     await jobs.settle_environment(case.payload, "Worker stopped")
     jobs.ConversationEnvironmentService.failed.assert_awaited_once_with(case.payload)
@@ -226,3 +233,51 @@ async def test_maintenance_failure_logs_only_safe_correlation_and_keeps_cleanup(
     assert case.closed == [True]
     jobs.ConversationEnvironmentService.expire.assert_awaited_once_with(case.row)
     jobs.runtime.dispose.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "failure,expires",
+    [
+        (None, False),
+        ("connection_unavailable", False),
+        ("environment_expired", True),
+        ("environment_changed", True),
+    ],
+)
+async def test_managed_health_never_captures_and_only_authoritative_loss_expires(
+    case, monkeypatch, failure, expires
+):
+    from app.services import conversation_environment_managed_browser as managed
+    from app.services.conversation_environment_resources import (
+        BrowserEnvironmentResource,
+        ManagedBrowserResource,
+    )
+
+    resource = BrowserEnvironmentResource(
+        environment_id=case.payload.environment_id,
+        organization_id=case.payload.organization_id,
+        cdp_url="ws://sandbox:8080/sessions/browser-private/browser/cdp",
+        managed=ManagedBrowserResource(
+            connection_id=uuid4(),
+            service_url="http://sandbox:8080",
+            credential="private-token",
+            session_id="browser-private",
+            proxy_enforced=True,
+        ),
+    )
+    jobs.ConversationEnvironmentService.live.return_value = (case.row, SimpleNamespace(), resource)
+    initial_expiry = case.row.expires_at
+    health = AsyncMock(
+        side_effect=None
+        if failure is None
+        else EnvironmentNotReady(failure, "Provider unavailable")
+    )
+    monkeypatch.setattr(managed, "inspect", health)
+    await jobs.maintain_environment(case.payload)
+    health.assert_awaited_once_with(resource.managed)
+    jobs.runtime.picture.assert_not_awaited()
+    assert case.row.expires_at == initial_expiry
+    if expires:
+        jobs.ConversationEnvironmentService.expire.assert_awaited_once_with(case.row)
+    else:
+        jobs.ConversationEnvironmentService.expire.assert_not_awaited()

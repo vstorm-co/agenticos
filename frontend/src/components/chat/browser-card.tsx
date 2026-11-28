@@ -25,6 +25,7 @@ import type { ToolCall } from "@/types";
 import type { PageComment } from "./browser-comment";
 import { BrowserWindow, hostOf } from "./browser-window";
 import { BrowserVisit } from "./browser-visit";
+import { useCurrentBrowserAdmission } from "./current-browser-admission";
 import { useChatWorkspace } from "./chat-workspace-context";
 
 /** The browses running in this chat, and where a comment on one of their pages goes. */
@@ -95,7 +96,15 @@ export function TurnBrowses({ calls }: { calls: ToolCall[] }) {
 /** A browse from an earlier turn: where it went, and the way there. */
 function RecordedBrowse({ call }: { call: ToolCall }) {
   const t = useTranslations("chat");
-  if (!isDesktop(call)) return <BrowserVisit {...recordedBrowserPage(call)} />;
+  const openCurrent = useCurrentBrowserAdmission();
+  if (!isDesktop(call))
+    return (
+      <BrowserVisit
+        {...recordedBrowserPage(call)}
+        onOpen={openCurrent ?? undefined}
+        openLabel={openCurrent ? t("browserOpenCurrent") : undefined}
+      />
+    );
   return (
     <div className="text-muted-foreground flex items-center gap-2 py-1 text-xs">
       <Monitor className="size-4" aria-hidden />
@@ -172,14 +181,32 @@ function BrowserLink({ browse }: { browse: Browse }) {
   const open = useBrowserPanelStore((state) => state.open);
   const selected = useBrowserPanelStore((state) => state.openCallId === browse.callId);
   const workspace = useChatWorkspace();
-  const expanded = selected && (!workspace?.shared || workspace.activePanel === "browser");
+  const owned = Boolean(
+    browse.environmentId &&
+    !browse.nativeId &&
+    workspace?.shared &&
+    workspace.environmentPanels.includes("browser"),
+  );
+  const expanded = owned
+    ? workspace?.activePanel === "browser" && workspace.environment === "browser"
+    : selected &&
+      (!workspace?.shared ||
+        (workspace.activePanel === "browser" && workspace.environment !== "browser"));
   const page = recordedBrowserPage({ args: { url: browse.url }, result: undefined });
   return (
     <BrowserVisit
       url={page.url}
       title={browse.title}
       expanded={expanded}
-      onOpen={() => (expanded ? toggle(browse.callId) : open(browse.callId))}
+      onOpen={() => {
+        if (owned && workspace) {
+          if (expanded) workspace.close();
+          else workspace.openEnvironment("browser");
+          return;
+        }
+        if (expanded) toggle(browse.callId);
+        else open(browse.callId);
+      }}
     />
   );
 }

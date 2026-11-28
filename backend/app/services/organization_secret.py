@@ -51,7 +51,7 @@ from app.core.secret_kinds import (
     unseal_kind,
     unseal_secret,
 )
-from app.core.secret_purposes import CUSTOM
+from app.core.secret_purposes import CUSTOM, LOCAL_SANDBOX_TOKEN_NAME
 from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.organization_secret import OrganizationSecret
@@ -196,8 +196,10 @@ class OrganizationSecretService:
             rows.append(
                 SecretSummary(
                     id=secret.id,
-                    can_edit=secret.id in editable,
-                    can_rotate=secret.id in editable and secret.id not in protected,
+                    can_edit=secret.id in editable and secret.name != LOCAL_SANDBOX_TOKEN_NAME,
+                    can_rotate=secret.id in editable
+                    and secret.id not in protected
+                    and secret.name != LOCAL_SANDBOX_TOKEN_NAME,
                     name=secret.name,
                     description=secret.description,
                     kind=SecretKind(secret.kind),
@@ -228,6 +230,7 @@ class OrganizationSecretService:
         description: str | None = None,
         purpose: str = CUSTOM,
         visibility: Visibility = Visibility.ORG,
+        _deployment_managed: bool = False,
     ) -> OrganizationSecret:
         """Seal and store a secret.
 
@@ -252,6 +255,10 @@ class OrganizationSecretService:
         """
         if isinstance(value, McpOAuthClientSecret) and visibility is Visibility.ORG:
             await self._refuse_duplicate_mcp_client(ctx.organization_id, value.server_url)
+        if name == LOCAL_SANDBOX_TOKEN_NAME and not _deployment_managed:
+            raise BadRequestError(
+                message="This Vault name is reserved for the deployment's automatic sandbox credential"
+            )
         self._check_purpose(purpose, value.kind)
         await self._refuse_duplicate_name(ctx, name)
         sealed = seal_secret(value, scope=VaultScope.organization(ctx.organization_id))
@@ -304,6 +311,7 @@ class OrganizationSecretService:
         name: str | None = None,
         description: str | None = None,
         value: StorableSecret | None = None,
+        _deployment_managed: bool = False,
     ) -> OrganizationSecret:
         """Rename, re-describe or rotate a secret.
 
@@ -320,6 +328,16 @@ class OrganizationSecretService:
             AlreadyExistsError: If the new name is taken.
         """
         secret = await self._get(ctx, secret_id, perm=Perm.SECRETS_EDIT)
+        if not _deployment_managed and (
+            (
+                secret.name == LOCAL_SANDBOX_TOKEN_NAME
+                and (name not in (None, secret.name) or value is not None)
+            )
+            or (name == LOCAL_SANDBOX_TOKEN_NAME and secret.name != LOCAL_SANDBOX_TOKEN_NAME)
+        ):
+            raise BadRequestError(
+                message="The automatic deployment sandbox credential is managed by the deployment; create a separate Vault credential for another host"
+            )
         update_data: dict[str, object] = {}
 
         if name is not None and name != secret.name:

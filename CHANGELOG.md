@@ -49,6 +49,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Private managed-browser profiles preserve cookies, local storage and IndexedDB across GUI sleep with user-sealed encryption keys. Desktop HOME and application settings can persist with the existing executor scope. Shared chats and run-scoped browsers remain ephemeral; reads never wake an expired target.
+
 - Select real open pages in a retained Browser from a compact live tab strip, and open the last chat workspace view with one click. Selecting a page preserves its live state and respects the current controller; observing the page list does not extend its idle lifetime.
 
 - Add the community Turkish README, with reciprocal language links and the same source-fingerprint, section and link checks as other README translations. Documentation links fall back to English where no Turkish page exists.

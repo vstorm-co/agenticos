@@ -1,5 +1,6 @@
 """Owner-scoped rows and fenced drivers; lifecycle policy stays in the service."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -21,6 +22,22 @@ from app.schemas.conversation_environment import (
 
 async def lock_owner(db: AsyncSession, organization_id: UUID, user_id: UUID) -> None:
     await hold_name(db, LockScope.CONVERSATION_ENVIRONMENT, f"{organization_id}/{user_id}")
+
+
+async def browsers_for_owner(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+) -> Sequence[ConversationEnvironment]:
+    result = await db.execute(
+        select(ConversationEnvironment)
+        .where(
+            ConversationEnvironment.organization_id == organization_id,
+            ConversationEnvironment.user_id == user_id,
+            ConversationEnvironment.kind == "browser",
+            ConversationEnvironment.state != "expired",
+        )
+        .with_for_update()
+    )
+    return result.scalars().all()
 
 
 async def latest(

@@ -1,5 +1,5 @@
 ---
-source_sha: "02102d3462c1"
+source_sha: "002083c353c7"
 ---
 
 # Sandbox { #the-sandbox }
@@ -863,3 +863,36 @@ Zachowany prywatny pulpit Docker może utrzymywać osobną [ścieżkę plików
 projektu](projects.pl.md#what-an-agent-gets-in-a-project) po zakończeniu runu agenta.
 Pierwsze rzeczywiste narzędzie projektu może przygotować pulpit. Operacje na plikach nie
 przedłużają bezczynności; zakończenie środowiska cofa dostęp do ścieżki.
+
+## Stan po uśpieniu przeglądarki i pulpitu { #state-after-browser-and-desktop-sleep }
+
+Trwałość wymaga włączenia `SANDBOXD_PERSIST_BROWSER_PROFILES` w sandboxd i trwałego `SANDBOXD_WORKSPACE_ROOT`. Dostarczone pliki compose włączają tę flagę; AgenticOS nadal wymaga `BROWSER_SANDBOX_ENABLED`. Tryby trwałe wymagają jednego procesu sandboxd zarządzającego danym katalogiem roboczym.
+
+Zarządzana przeglądarka zachowuje prywatny, zaszyfrowany profil Chromium po uśpieniu GUI: cookies, local storage i IndexedDB. Klucz szyfrowania jest zapieczętowany w osobistym zakresie Vault. Zakres user pozostaje osobny dla osoby **i agenta**, tak jak pliki executora; nie oznacza jednej wspólnej przeglądarki dla wszystkich agentów. Tożsamość logiczna wynika z zakresu executora: rozmowy, użytkownika lub agenta, z dodatkowym podziałem według osoby i połączenia. Bez capability Sandbox domyślnym zakresem jest rozmowa. Zakresy run/channel oraz współdzielone projekty i rozmowy udostępnione do edycji używają profili tymczasowych bez osobistych zapisanych logowań.
+
+Odczyt wygasłego celu nie budzi przeglądarki. Otwórz środowisko jawnie, aby uruchomić nową generację z zapisanego profilu. Nie zakładaj, że niezapisane formularze, pamięć JavaScript lub uruchomione procesy przetrwają uśpienie GUI. Zakończenie środowiska jednej rozmowy zamyka jej zakładki; inna rozmowa używająca tego samego prywatnego profilu pozostaje dostępna. Zamknięcie panelu jedynie odłącza podgląd.
+
+Wcześniej jawnie zapamiętane logowania zasilają wyłącznie pierwszy nowy pusty profil prywatny. Kolejne uruchomienia zachowują bieżący stan wylogowania zamiast ponownie importować stare cookies logowania. Jeżeli pierwsze przygotowanie nie powiedzie się przed importem, zaloguj się ręcznie przy ponowieniu. Usunięcie zapamiętanego logowania unieważnia wszystkie Twoje zarządzane profile w tej organizacji, aby stare archiwum go nie odtworzyło. Potwierdzenia sprzątania przetrwają usunięcie właściciela i awarie providera do czasu skutecznego usunięcia zdalnych danych.
+
+Dla runtime pulpitu `SANDBOXD_PERSIST_DESKTOP_HOME=true` zachowuje HOME i ustawienia aplikacji niezależnie od `/workspace`. Katalog runtime określa zapisywalny `home_path`; dostarczony pulpit używa `/home/agent`. Dane podlegają istniejącemu zakresowi współdzielenia executora: pulpit agenta lub projektu jest współdzielony wraz z ustawieniami aplikacji. Pliki projektu zachowują oddzielną autoryzację i montowanie.
+
+HOME pulpitu pozostaje poza przestrzenią Files i jej pobieranymi archiwami, więc konfiguracja aplikacji nie jest automatycznie publikowana jako plik agenta.
+
+Zarządzana przeglądarka i pulpit mogą działać na zdalnym hoście sandboxd. Zarejestruj URL usługi i token z Vault w Połączenia → Sandboxy. Oba używają wybranego połączenia usługi Sandbox agenta; bez niego przeglądarka korzysta z domyślnego hosta organizacji. Wykrywanie lokalnej usługi jest opcjonalnym ułatwieniem konfiguracji.
+
+Builder odczytuje uwierzytelnioną politykę wybranego hosta bez tworzenia kontenera. Rozróżnia niedostępny host od brakującego runtime przeglądarki lub pulpitu. Dostępny runtime można uruchomić na żądanie; nie oznacza to działającego GUI. Zarządzany tryb Built in nie wymaga URL DevTools ani osobnego klucza przeglądarki. Własny zatwierdzony endpoint CDP pozostaje edytowalny w ustawieniach zaawansowanych i wybiera dotychczasową ścieżkę przeglądarki.
+
+### Testowanie nieopublikowanego buildu lokalnego { #testing-an-unpublished-local-build }
+
+Zbuduj wheel SDK w jego repozytorium poleceniem `uv build --wheel`. Ustaw `BACKEND_WHEEL` na jego bezwzględną ścieżkę, a `SDK_CHECKOUT` na repozytorium SDK. Poniższe polecenia uruchom z `backend/` AgenticOS po zwykłej synchronizacji zależności. Oddzielne środowisko sandboxd instaluje z lockfile SDK dodatki `server` i `docker`, w tym szyfrowanie profili przez `cryptography`. W obu środowiskach nałóż dokładnie ten wheel z `--no-deps`: instalacja nie może ponownie rozwiązywać ani aktualizować zależności Pydantic AI aplikacji. Zachowaj istniejące ustawienia i poświadczenia sandboxd w jego środowisku.
+
+```bash
+uv pip install --python .venv/bin/python --reinstall --no-deps "$BACKEND_WHEEL"
+UV_PROJECT_ENVIRONMENT=/tmp/agenticos-local-sandboxd \
+  uv sync --project "$SDK_CHECKOUT" --locked --no-dev --extra server --extra docker
+uv pip install --python /tmp/agenticos-local-sandboxd/bin/python --reinstall --no-deps "$BACKEND_WHEEL"
+/tmp/agenticos-local-sandboxd/bin/python -c "import cryptography, docker; print(cryptography.__version__)"
+/tmp/agenticos-local-sandboxd/bin/python -m pydantic_ai_backends.remote.server
+```
+
+Uruchamiaj API i worker dotychczasowymi poleceniami przez `.venv/bin/python` albo ustaw `UV_NO_SYNC=1` dla `uv run`. Zwykła synchronizacja przywraca opublikowaną zależność z `uv.lock` (obecnie 0.2.40), zastępując lokalny build. Nie wpisuj nieopublikowanej wersji do lockfile. Po instalacji tego samego wheel uruchom ponownie sandboxd interpreterem jego środowiska; nie uruchamiaj dwóch trwałych serwerów z jednym katalogiem roboczym.

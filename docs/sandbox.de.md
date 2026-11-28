@@ -1,5 +1,5 @@
 ---
-source_sha: "02102d3462c1"
+source_sha: "002083c353c7"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -907,3 +907,36 @@ Ein erhaltener privater Docker-Desktop kann nach dem Agentenlauf einen eigenen
 [Projektdateipfad](projects.de.md#what-an-agent-gets-in-a-project) behalten. Das erste
 tatsächliche Projektwerkzeug kann diesen Desktop vorbereiten. Dateizugriffe verlängern
 den Leerlauf nicht; das Beenden der Umgebung widerruft den Pfad.
+
+## Zustand nach dem Ruhezustand von Browser und Desktop { #state-after-browser-and-desktop-sleep }
+
+Persistenz ist in sandboxd optional: Aktivieren Sie `SANDBOXD_PERSIST_BROWSER_PROFILES` mit einem dauerhaften `SANDBOXD_WORKSPACE_ROOT`. Die mitgelieferten Compose-Dateien aktivieren diese Option; AgenticOS benötigt weiterhin `BROWSER_SANDBOX_ENABLED`. Persistente Modi erfordern einen einzigen sandboxd-Prozess als Eigentümer des Arbeitsverzeichnisses.
+
+Der verwaltete Browser bewahrt ein privates, verschlüsseltes Chromium-Profil über den GUI-Ruhezustand hinweg: Cookies, Local Storage und IndexedDB. Der Schlüssel wird im persönlichen Vault-Bereich versiegelt. Der Benutzerbereich gilt weiterhin pro Person **und Agent**, entsprechend den Executor-Dateien, nicht für einen globalen Browser aller Agenten. Die logische Identität folgt dem Gesprächs-, Benutzer- oder Agentenbereich des Executors, zusätzlich getrennt nach Person und Verbindung. Ohne Sandbox-Capability gilt der Gesprächsbereich. Run-/Channel-Bereiche sowie gemeinsame Projekte und zur Bearbeitung geteilte Gespräche verwenden flüchtige Profile ohne gespeicherte persönliche Anmeldungen.
+
+Das Lesen eines abgelaufenen Ziels weckt den Browser nicht. Öffnen Sie die Umgebung ausdrücklich, um eine neue Generation aus dem gespeicherten Profil zu starten. Verlassen Sie sich nicht darauf, dass ungespeicherte Formulare, JavaScript-Speicher oder laufende Prozesse den GUI-Ruhezustand überleben. Das Beenden einer Gesprächsumgebung schließt nur deren Tabs; ein anderes Gespräch mit demselben privaten Profil bleibt verfügbar. Das Schließen des Panels trennt nur die Ansicht.
+
+Bereits ausdrücklich gespeicherte Anmeldungen werden nur in das erste neue leere Privatprofil importiert. Spätere Starts erhalten den aktuellen Abmeldestatus, statt alte Anmelde-Cookies erneut einzuspielen. Scheitert die erste Vorbereitung vor dem Import, melden Sie sich beim Wiederholen manuell an. Das Vergessen einer gespeicherten Anmeldung widerruft alle Ihre verwalteten Profile in dieser Organisation, damit das alte Archiv sie nicht wiederherstellt. Bereinigungsbelege bleiben nach Eigentümerlöschung und Anbieterfehlern erhalten, bis die entfernten Daten erfolgreich gelöscht wurden.
+
+Bei Desktop-Runtimes bewahrt `SANDBOXD_PERSIST_DESKTOP_HOME=true` HOME und Anwendungseinstellungen getrennt von `/workspace`. Der Runtime-Katalog definiert den beschreibbaren `home_path`; der mitgelieferte Desktop verwendet `/home/agent`. Diese Daten folgen dem vorhandenen Freigabebereich des Executors: Ein Agenten- oder Projekt-Desktop ist einschließlich seiner Anwendungseinstellungen gemeinsam. Projektdateien behalten ihre eigene Autorisierung und Einbindung.
+
+Desktop-HOME bleibt außerhalb des Files-Arbeitsbereichs und seiner Downloads/Archive, damit Anwendungskonfiguration nicht unbemerkt als Agentendatei veröffentlicht wird.
+
+Verwalteter Browser und Desktop können auf einem entfernten sandboxd-Host laufen. Registriere dessen Dienst-URL und Vault-Token unter Verbindungen → Sandboxes. Beide verwenden die ausgewählte Sandbox-Dienstverbindung des Agenten; ohne diese nutzt der Browser den Standardhost der Organisation. Die lokale Diensterkennung ist eine optionale Einrichtungshilfe.
+
+Der Builder liest die authentifizierte Richtlinie des ausgewählten Hosts, ohne einen Container anzulegen. Er unterscheidet einen unerreichbaren Host von einer fehlenden Browser- oder Desktop-Laufzeit. Eine erlaubte Laufzeit kann bei Bedarf gestartet werden; das bedeutet keine bereits laufende GUI. Verwaltetes Built in benötigt keine DevTools-URL und keinen separaten Browserschlüssel. Ein expliziter genehmigter CDP-Endpunkt bleibt in den erweiterten Einstellungen bearbeitbar und wählt den bisherigen Browserpfad.
+
+### Einen unveröffentlichten lokalen Build testen { #testing-an-unpublished-local-build }
+
+Baue das SDK-Wheel im SDK-Checkout mit `uv build --wheel`. Setze `BACKEND_WHEEL` auf dessen absoluten Pfad und `SDK_CHECKOUT` auf den SDK-Checkout. Die folgenden Befehle nach der normalen Abhängigkeitssynchronisierung in AgenticOS `backend/` ausführen. Die separate sandboxd-Umgebung installiert die Extras `server` und `docker` aus der SDK-Lockdatei, einschließlich Profilverschlüsselung durch `cryptography`. Das genaue Wheel in beiden Umgebungen mit `--no-deps` darüberinstallieren: Dies darf die Pydantic-AI-Abhängigkeiten der Anwendung nicht neu auflösen oder aktualisieren. Bestehende sandboxd-Einstellungen und Zugangsdaten in dessen Umgebung beibehalten.
+
+```bash
+uv pip install --python .venv/bin/python --reinstall --no-deps "$BACKEND_WHEEL"
+UV_PROJECT_ENVIRONMENT=/tmp/agenticos-local-sandboxd \
+  uv sync --project "$SDK_CHECKOUT" --locked --no-dev --extra server --extra docker
+uv pip install --python /tmp/agenticos-local-sandboxd/bin/python --reinstall --no-deps "$BACKEND_WHEEL"
+/tmp/agenticos-local-sandboxd/bin/python -c "import cryptography, docker; print(cryptography.__version__)"
+/tmp/agenticos-local-sandboxd/bin/python -m pydantic_ai_backends.remote.server
+```
+
+API und Worker mit ihren bestehenden Befehlen über `.venv/bin/python` starten oder für `uv run` die Variable `UV_NO_SYNC=1` setzen. Eine normale Synchronisierung ersetzt den lokalen Build durch die veröffentlichte Abhängigkeit aus `uv.lock` (derzeit 0.2.40). Keine unveröffentlichte Version in die Lockdatei eintragen. sandboxd nach Installation desselben Wheels mit dem Python seiner Umgebung neu starten; keine zwei persistenten Server auf dasselbe Arbeitsverzeichnis zugreifen lassen.

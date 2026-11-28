@@ -88,6 +88,33 @@
     "sessions": "Sitzungen",
     "sessionsCouldNotBeRead": "Die Sitzungen konnten nicht gelesen werden."
   },
+  "environmentConnection": {
+    "needsSandbox": "Wähle eine Dienstverbindung und die Laufzeit desktop in den Sandbox-Einstellungen dieses Agenten.",
+    "askAdministrator": "Ein Administrator kann diesen Host unter Verbindungen → Sandboxes prüfen.",
+    "checking": "Konfigurierte Hosts werden gelesen…",
+    "cannotRead": "Verbindungen können nicht gelesen werden: {error}",
+    "missingConnection": "Der ausgewählte Host ist in dieser Organisation nicht registriert. Füge ihn unter Verbindungen → Sandboxes hinzu.",
+    "disabled": "Host {name} ist deaktiviert.",
+    "requiresSandboxd": "Host {name} muss für den verwalteten Browser eine sandboxd-Verbindung sein.",
+    "providerRuntime": "Dieser Anbieter verwendet eigene Laufzeit- oder Vorlageneinstellungen.",
+    "checkingHost": "Host {name} wird geprüft…",
+    "hostUnavailable": "Host {name} konnte nicht geprüft werden: {error}",
+    "runtimeMissing": "Host {name} erlaubt die Laufzeit {runtime} nicht.",
+    "selectDesktop": "Wähle die Laufzeit desktop in den Sandbox-Einstellungen dieses Agenten.",
+    "ready": "Host {name} erlaubt {runtime}. Die Umgebung startet bei Bedarf; diese Prüfung startet keinen Container.",
+    "managedBrowser": "Keine DevTools-URL und kein separater Browserschlüssel erforderlich. Verwendet die Sandbox-Dienstverbindung des Agenten oder den Standardhost der Organisation. Ein eigener DevTools-Endpunkt bleibt unter Erweiterte Einstellungen verfügbar.",
+    "interactiveUnavailable": "Dieser Host aktiviert keine verwalteten Browser-Umgebungen. Prüfe sandboxd-Version und interaktive Einstellungen.",
+    "profilesUnavailable": "Aktiviere verschlüsselte dauerhafte Browserprofile auf diesem Host, bevor du private Browsersitzungen aufbewahrst.",
+    "homeNotPersistent": "Desktop-HOME wird auf diesem Host nicht dauerhaft gespeichert; Anwendungseinstellungen können nach dem Ruhezustand verloren gehen.",
+    "managedEnvironments": "Verwaltete Umgebungen",
+    "browserProfiles": "Verschlüsselte Browserprofile",
+    "desktopHome": "Dauerhaftes Desktop-HOME",
+    "enabledValue": "Aktiviert",
+    "disabledValue": "Deaktiviert",
+    "desktopPageAlt": "Der aktuelle Desktop des Agenten",
+    "desktopWatching": "Desktop des Agenten",
+    "desktopHolding": "Desktop des Agenten — du steuerst: hier klicken, tippen und scrollen"
+  },
   "agents": {
     "profileDefaults": "Modellvorgaben",
     "profileDefaultsHint": "Diese Vorgaben gelten überall, wo dieses gespeicherte Modell verwendet wird. Einzelne Agenten können sie überschreiben. Belassen Sie nicht unterstützte Parameter bei den Anbietervorgaben.",
@@ -2827,7 +2854,7 @@
       "phase": {
         "expired": {
           "title": "Umgebung beendet",
-          "description": "Öffne eine neue Umgebung, um fortzufahren."
+          "description": "Zum Fortfahren erneut öffnen."
         },
         "failed": {
           "title": "Umgebung nicht verfügbar",
@@ -2869,7 +2896,8 @@
       "lifetime": "Wann sie geschlossen wird",
       "checked": "Verfügbarkeit geprüft: {status}.",
       "ready": "Bereit"
-    }
+    },
+    "browserOpenCurrent": "Aktuellen Browser öffnen"
   },
   "approvalFeedback": {
     "savedApproval": "Bereits genehmigt: {action}",
@@ -8222,7 +8250,7 @@
     },
     "signIns": {
       "cancel": "Abbrechen",
-      "description": "Seiten, auf denen der Browser deiner Agents angemeldet startet, wenn er für dich handelt. Nur behalten, wenn du den Browser mit Angemeldet bleiben zurückgibst.",
+      "description": "Gespeicherte Websites für Agenten, die in deinem Namen handeln. Wenn du eine Website vergisst, werden auch alle deine persönlichen verwalteten Browserprofile in dieser Organisation zurückgesetzt. Dadurch wirst du in diesen Profilen auch von anderen Websites abgemeldet.",
       "empty": "Keine Anmeldungen behalten",
       "emptyHint": "Melden Sie sich hier bei einer Website an, oder übernehmen Sie den Browser während eines Browse und geben Sie ihn mit Keep me signed in zurück - die Website erscheint dann hier.",
       "forget": "Vergessen",
@@ -9338,7 +9366,7 @@
       "localServiceAlreadyConnected": "Unter {url} hat ein Sandbox-Dienst geantwortet, und diese Organisation hat bereits eine Verbindung, die dorthin zeigt.",
       "localServiceFound": "Unter {url} hat ein Sandbox-Dienst geantwortet, deshalb steht das oben schon eingetragen.",
       "name": "Name",
-      "namePlaceholder": "Lokales Docker",
+      "namePlaceholder": "Sandbox-Host",
       "pickFromVault": "Schlüssel aus dem Vault wählen",
       "save": "Speichern",
       "secretNameDaytona": "Daytona-API-Schlüssel",
@@ -9348,8 +9376,8 @@
       "turningOffRefusesNew": "Sie auszuschalten verweigert hier neue Sandboxes, ohne die Aufzeichnung dessen zu löschen, was Agents darauf getan haben.",
       "useByDefault": "Diese standardmäßig verwenden",
       "whatAgentAuthorsWill": "Was Agent-Autoren sehen, wenn sie einen Host wählen.",
-      "whereOrganizationAposS": "Wo die Agents dieser Organisation Shell-Befehle ausführen und Dateien aufbewahren.",
-      "whereSandboxServiceAnswers": "Er hält das Docker-Socket, er sollte also von außerhalb Ihres Netzes nicht erreichbar sein.",
+      "whereOrganizationAposS": "Wo Agenten Befehle ausführen, Dateien speichern und unterstützte Browser-/Desktop-Umgebungen nutzen, auf diesem oder einem anderen Server.",
+      "whereSandboxServiceAnswers": "Adresse von sandboxd auf diesem oder einem anderen Server. Die API muss ihn erreichen können; wähle dessen Vault-Zugangsdaten.",
       "willUseDeploymentToken": "Bleibt es leer, wird das Token, mit dem der eigene Sandbox-Dienst dieses Deployments gestartet wurde, im Vault gespeichert und verwendet.",
       "kindE2b": "E2B-Cloud",
       "e2bKeyHint": "Ein API-Schlüssel aus Ihrem E2B-Dashboard. Sandboxes laufen auf diesem Konto und werden darüber abgerechnet.",
@@ -9395,7 +9423,7 @@
       "network": "Netzwerk",
       "notKept": "Entfernt",
       "perOrganization": "Sandboxes pro Organisation",
-      "readFromServiceItself": "Wird aus dem Dienst gelesen und ist nur dort änderbar - in seiner eigenen Umgebung, wo Ihre Compose-Datei ihn startet. Es gibt bewusst keinen Endpunkt, um dies zu schreiben: Eine Anwendung, die den Prozess mit dem Docker-Socket umkonfigurieren könnte, hätte den Host in der Hand.",
+      "readFromServiceItself": "Vom ausgewählten Sandbox-Host gelesen und nur dort in der Betreiberkonfiguration änderbar. Dieser Host kann auf einem anderen Server laufen. AgenticOS bietet bewusst keinen Endpunkt zum Schreiben dieser Einstellungen.",
       "runtimesHeading": "Runtimes, die ein Agent anfordern darf",
       "sandboxdIdleTimeout": "SANDBOXD_IDLE_TIMEOUT",
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
@@ -9417,7 +9445,7 @@
       "placeholder": "der Standard des Dienstes",
       "selectedNotOnThisHost": "Dieser Host hat die gewählte Runtime nicht genannt. Wählen Sie eine, die er genannt hat, sonst scheitert ein Agent mit diesem Standard an seinem ersten Tool-Aufruf.",
       "serviceDefault": "Was immer der Dienst als Standard hat",
-      "shipped": "Das sind die Runtimes, die dieses Deployment mitliefert.",
+      "shipped": "Vorschläge aus dem lokalen Katalog. Ein entfernter Host kann andere Laufzeiten erlauben; teste ihn, um seine tatsächliche Richtlinie zu lesen.",
       "test": "Diesen Host testen und prüfen",
       "typeAlias": "Stattdessen einen Alias eingeben"
     },
@@ -11531,7 +11559,7 @@
         "built_in": {
           "label": "Integriert",
           "summary": "Der Browser dieser Bereitstellung.",
-          "description": "Verwendet den mitgelieferten Browser. Seine DevTools-Adresse wird unten konfiguriert."
+          "description": "Den konfigurierten Browser-Dienst verwenden. Der verwaltete Modus bestimmt den ausgewählten Sandbox-Host automatisch, ohne DevTools-URL oder separaten Browserschlüssel. Ein expliziter Endpunkt ist optional."
         },
         "proxy": {
           "label": "Über einen Proxy",
@@ -14185,7 +14213,7 @@
     "browser_use": {
       "cdp_url": {
         "title": "DevTools-Endpunkt",
-        "description": "Chromium-DevTools-Endpunkt, den der Agent steuert - ein Browser-Dienst des Betreibers, kein Prozess im API-Container."
+        "description": "Optionaler genehmigter Chromium-DevTools-Endpunkt. Im verwalteten Built-in-Modus leer lassen, um den ausgewählten Sandbox-Host automatisch zu verwenden."
       },
       "allowed_domains": {
         "title": "Erlaubte Domains",
@@ -14217,7 +14245,7 @@
       },
       "connection": {
         "title": "Wie der Browser ins Netz geht",
-        "description": "Eingebaut nutzt den Browser des Deployments und dessen Adresse. Ein Proxy schickt die Browses über eine eigene Adresse - eine private oder regionale, die Websites seltener sperren. Ein gehosteter Browser führt sie in einem bezahlten Browser-Dienst aus, erreicht über CDP. „Dieser Computer“ erfordert eine gekoppelte Desktop-App und lokales Browsing für diesen Chat."
+        "description": "Built in verwendet den konfigurierten Browser-Dienst. Im verwalteten Modus wird automatisch der ausgewählte Sandbox-Host des Agenten oder der Standardhost der Organisation verwendet. Explizite Endpunkte sind optionale Überschreibungen. Ein Proxy verwendet den gewählten Proxy; ein gehosteter Browser nutzt einen externen CDP-Dienst. Dieser Computer benötigt einen gekoppelten Desktop."
       },
       "proxy_url": {
         "title": "Proxy-Adresse",

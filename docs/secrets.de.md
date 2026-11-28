@@ -1,5 +1,5 @@
 ---
-source_sha: "b10ab946c123"
+source_sha: "a0c31419d2f8"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -463,3 +463,7 @@ Vor jeder Modellanfrage werden persönliche Copilot-Zugangsdaten gegen die gespe
 Der Typ `mcp_oauth_client` verschlüsselt Server-URL, öffentliche Client-ID und optionales Client-Secret zusammen. Wähle beim Anlegen im Vault den Zweck `custom`. Nur organisationsweit sichtbare Instanzen werden für die automatische MCP-Anmeldung verwendet. Die Datenbank hält eine normalisierte Serveridentität für die eindeutige Zuordnung; das Client-Secret wird niemals im Klartext gespeichert. Die organisationsweite Freigabe eines privaten Clients wird verweigert, wenn bereits ein anderer Client für diesen Server existiert.
 
 Persönliche OAuth-Autorisierungen halten Quellorganisation, Secret-ID und Autorisierungsgeneration in ihrem eigenen verschlüsselten Payload fest. Rotation, Löschung oder Verlust der organisationsweiten Sichtbarkeit der Quelle machen diese Autorisierungen ungültig. Das Verbindungsverhalten beschreiben [gemeinsame MCP-OAuth-Clients](mcp.md#shared-mcp-oauth-clients).
+
+Schlüssel privater verwalteter Browserprofile verwenden `VaultScope.user`; Organisation, Verbindung und logische Profilidentität stehen ebenfalls im verschlüsselten Umschlag. Sie sind keine Organisationsgeheimnisse und gelangen weder in Specs noch API-Antworten oder Audit-Nutzdaten. Die Vault-Rotation umfasst verwaiste Bereinigungsbelege und aktive Profile. Das verschlüsselte Archiv bleibt im sandboxd-Speicher; [Browser-Ruhezustand und Löschung](sandbox.md#state-after-browser-and-desktop-sleep) beschreiben seine Lebensdauer.
+
+Das automatisch gespeicherte Sandbox-Zugangsdatum des Deployments besitzt einen reservierten Vault-Namen. Gewöhnliches Anlegen, Umbenennen und manuelles Rotieren können diese Identität weder übernehmen noch verändern; die Deployment-Einrichtung rotiert sie über ihren vertrauenswürdigen Pfad. Sie gilt nur für bekannte lokale sandboxd-URLs dieses Deployments, auch bei Prüfung und Laufzeitauflösung. Ein entfernter Host benötigt einen separaten, ausdrücklich gewählten Vault-Eintrag, selbst wenn ein Betreiber absichtlich gleiche Tokenwerte konfiguriert. Das Abtrennen der Zugangsdaten einer Verbindung bleibt möglich und verhindert ihre Nutzung. Früher umbenannte Einträge besitzen keine unveränderliche Herkunftsmarkierung und können rückwirkend nicht als automatisch klassifiziert werden.

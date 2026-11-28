@@ -3218,3 +3218,13 @@ def test_regular_pages_are_not_load_error_pages(url):
 def test_chromium_network_errors_do_not_claim_the_domain_was_refused():
     with pytest.raises(_endpoint.EndpointError, match="could not load"):
         _endpoint.check_navigation("chrome-error://chromewebdata/")
+
+
+@pytest.mark.parametrize("managed", [False, True])
+def test_managed_builtin_endpoint_is_optional_advanced_configuration(monkeypatch, managed):
+    monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", managed)
+    schema = WebBrowserConfig.model_json_schema()["properties"]["cdp_url"]
+    assert schema.get("x-managed-browser", False) is managed
+    assert schema.get("x-advanced", False) is managed
+    assert schema["default"] == ""
+    assert schema["x-visible-when"]["equals"] == ["built_in", "proxy"]

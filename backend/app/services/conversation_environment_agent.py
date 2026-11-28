@@ -28,6 +28,7 @@ from app.agents.capabilities.computer_use._backends import (
 )
 from app.agents.capabilities.computer_use._desktop_apps import App
 from app.agents.capabilities.sandbox import WorkspaceIdentity
+from app.core.config import settings
 from app.core.exceptions import ConflictError
 from app.core.permissions import AuthContext
 from app.db.models.conversation_environment import ConversationEnvironment
@@ -136,10 +137,25 @@ class AgentEnvironment:
                 state = await service.read(
                     self.ctx, self.conversation_id, self.agent_id, self.kind, self.target
                 )
+                managed_browser = False
+                if self.kind == "browser" and settings.BROWSER_SANDBOX_ENABLED:
+                    admitted = await authority(
+                        db,
+                        self.ctx,
+                        conversation_id=self.conversation_id,
+                        agent_id=self.agent_id,
+                        execution_target=self.target,
+                    )
+                    browser_settings = await settings_for(db, admitted, "browser")
+                    managed_browser = (
+                        isinstance(browser_settings, BrowserEnvironmentSettings)
+                        and browser_settings.managed is not None
+                    )
                 if (
                     self.kind == "browser"
                     and state.session_lifetime == "run"
                     and state.state != "ready"
+                    and not managed_browser
                 ):
                     self._fallback = True
                     return False
@@ -394,7 +410,7 @@ class AgentEnvironment:
             return
         # Keep the target journaled until disposal succeeds, so cancellation or
         # transport failure leaves durable cleanup rather than an orphan.
-        await runtime.dispose(resource.model_copy(update={"tabs": {tab_id: target}}))
+        await runtime.dispose_browser_tabs(resource.model_copy(update={"tabs": {tab_id: target}}))
         del resource.tabs[tab_id]
         if resource.active == tab_id:
             resource.active = next(reversed(resource.tabs), "main")
@@ -437,6 +453,10 @@ class AgentEnvironment:
             async with get_db_context() as db:
                 row, _, _ = await self.live(db)
                 payload = ConversationEnvironmentService(db).payload(row)
+            if resource.managed is not None:
+                from app.services.conversation_environment_managed_browser import runtime_settings
+
+                resolved = runtime_settings(resolved, resource)
             target = await retain_tab(resolved, payload, start_url=start_url, keep=keep)
         async with open_page(
             cdp_url=resource.cdp_url,

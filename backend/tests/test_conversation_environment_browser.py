@@ -242,3 +242,34 @@ async def test_old_guard_cannot_expire_a_replacement_or_already_ended_environmen
         case.row.state = "expired"
     await browser._ended(case.payload, case.target)
     browser.ConversationEnvironmentService.expire.assert_not_awaited()
+
+
+@pytest.mark.parametrize("shared,restored", [(True, False), (False, True)])
+async def test_managed_shared_or_restored_profile_never_reloads_saved_person_logins(
+    case, monkeypatch, shared, restored
+):
+    from dataclasses import replace
+
+    from pydantic import SecretStr
+
+    from app.agents.capabilities.browser_use._route import BrowserRoute
+
+    route = BrowserRoute(
+        remote_url=SecretStr("ws://sandbox/browser/cdp"),
+        managed_proxy_enforced=True,
+        managed_skip_sign_ins=restored,
+    )
+    resolved = replace(case.resolved, route=route, private_sign_ins=not shared)
+
+    @asynccontextmanager
+    async def page(**options):
+        assert options["sign_ins"] == []
+        await options["keep"](case.target)
+        yield AsyncMock()
+
+    monkeypatch.setattr(browser, "open_page", page)
+    assert (
+        await browser.retain_tab(resolved, case.payload, start_url=None, keep=AsyncMock())
+        == case.target
+    )
+    browser.browser_sign_in.load_for.assert_not_awaited()

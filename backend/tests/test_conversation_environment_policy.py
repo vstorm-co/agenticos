@@ -70,12 +70,14 @@ async def test_removed_or_inactive_owner_cannot_open_or_keep_control(case, monke
         await policy.current_actor(db, admitted.ctx.organization_id, admitted.ctx.user_id)
 
 
-@pytest.mark.parametrize("kind", ["key", "fallback", "anonymous"])
+@pytest.mark.parametrize("kind", ["key", "delegated", "fallback", "anonymous"])
 async def test_non_personal_authority_is_refused_before_resource_resolution(case, kind):
     admitted, db = case
     ctx = (
         replace(admitted.ctx, api_key_id=uuid4())
         if kind == "key"
+        else replace(admitted.ctx, key_scopes=frozenset({"agents:run"}))
+        if kind == "delegated"
         else replace(admitted.ctx, subject_is_publisher_fallback=True)
         if kind == "fallback"
         else replace(admitted.ctx, user_id=None)
@@ -319,3 +321,130 @@ async def test_deployment_browser_endpoint_and_egress_policy_changes_invalidate_
     monkeypatch.setattr(settings, "BROWSER_EGRESS_PROXY", "http://egress:3128")
     restricted = await policy.settings_for(db, admitted, "browser")
     assert restricted.fingerprint != moved.fingerprint
+
+
+async def test_managed_browser_opt_in_uses_sandbox_authority_without_legacy_cdp(case, monkeypatch):
+    from app.repositories import conversation_share
+
+    monkeypatch.setattr(conversation_share, "has_edit_share", AsyncMock(return_value=False))
+    admitted, db = case
+    monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", True)
+    spec = admitted.spec.model_copy(
+        update={
+            "capabilities": [
+                CapabilityBindingSpec(id="browser_use", config={"session_idle_seconds": 3600})
+            ]
+        }
+    )
+    admitted = replace(admitted, spec=spec)
+    managed = policy.ManagedBrowserAdmission(
+        uuid4(), "http://sandbox:8080", "private-token", "identity"
+    )
+    resolve = AsyncMock(return_value=managed)
+    monkeypatch.setattr(policy.managed_browser, "resolve", resolve)
+    first = await policy.settings_for(db, admitted, "browser")
+    assert first.managed is managed
+    assert first.config.session_idle_seconds == 900
+    assert first.cdp_url == "" and first.route is None
+    assert first.persistent_profile and first.private_sign_ins
+    resolve.assert_awaited_once_with(db, admitted.ctx, None)
+    resolve.return_value = replace(managed, fingerprint="rotated")
+    assert (await policy.settings_for(db, admitted, "browser")).fingerprint != first.fingerprint
+
+
+async def test_explicit_cdp_keeps_its_existing_route_even_with_managed_browser_enabled(
+    case, monkeypatch
+):
+    admitted, db = case
+    monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", True)
+    spec = admitted.spec.model_copy(
+        update={
+            "capabilities": [
+                CapabilityBindingSpec(id="browser_use", config={"cdp_url": "http://browser:9222"})
+            ]
+        }
+    )
+    resolve = AsyncMock(side_effect=AssertionError("Explicit CDP must not create a sandbox"))
+    monkeypatch.setattr(policy.managed_browser, "resolve", resolve)
+    resolved = await policy.settings_for(db, replace(admitted, spec=spec), "browser")
+    assert resolved.managed is None and resolved.cdp_url == "http://browser:9222"
+    resolve.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "scope,shared,retained",
+    [
+        ("conversation", False, True),
+        ("user", False, True),
+        ("agent", False, True),
+        ("run", False, False),
+        ("channel", False, False),
+        ("user", True, False),
+    ],
+)
+async def test_browser_profile_reuses_executor_policy_but_never_shared_auth(
+    case, monkeypatch, scope, shared, retained
+):
+    from app.repositories import conversation_share
+
+    admitted, db = case
+    monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", True)
+    monkeypatch.setattr(conversation_share, "has_edit_share", AsyncMock(return_value=shared))
+    monkeypatch.setattr(
+        policy.managed_browser,
+        "resolve",
+        AsyncMock(
+            return_value=policy.ManagedBrowserAdmission(
+                uuid4(), "http://sandbox:8080", "private-token", "identity"
+            )
+        ),
+    )
+    configured = admitted.spec.model_copy(
+        update={
+            "capabilities": [
+                CapabilityBindingSpec(id="browser_use", config={}),
+                CapabilityBindingSpec(
+                    id="sandbox", config={"backend": "service", "session_scope": scope}
+                ),
+            ]
+        }
+    )
+    resolved = await policy.settings_for(db, replace(admitted, spec=configured), "browser")
+    assert resolved.persistent_profile is retained
+    assert resolved.private_sign_ins is not shared
+
+
+@pytest.mark.parametrize("backend", ["service", "state"])
+async def test_managed_browser_uses_selected_service_host_without_cross_host_fallback(
+    case, monkeypatch, backend
+):
+    from app.repositories import conversation_share
+
+    admitted, db = case
+    selected = uuid4()
+    monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", True)
+    monkeypatch.setattr(conversation_share, "has_edit_share", AsyncMock(return_value=False))
+    spec = admitted.spec.model_copy(
+        update={
+            "capabilities": [
+                CapabilityBindingSpec(id="browser_use", config={}),
+                CapabilityBindingSpec(
+                    id="sandbox",
+                    config={
+                        "backend": backend,
+                        **({"connection_id": str(selected)} if backend == "service" else {}),
+                    },
+                ),
+            ]
+        }
+    )
+    admitted = replace(admitted, spec=spec)
+    resolve = AsyncMock(
+        side_effect=policy.EnvironmentNotReady(
+            "connection_unavailable", "Selected host unavailable"
+        )
+    )
+    monkeypatch.setattr(policy.managed_browser, "resolve", resolve)
+    with pytest.raises(policy.EnvironmentNotReady, match="Selected host unavailable"):
+        await policy.settings_for(db, admitted, "browser")
+    resolve.assert_awaited_once_with(db, admitted.ctx, selected if backend == "service" else None)

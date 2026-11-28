@@ -534,3 +534,46 @@ it("keeps compact page links together in a wrapping row", () => {
   );
   expect(container.querySelector("[data-browser-visits]")).not.toHaveClass("md:grid-cols-2");
 });
+
+it("opens a completed retained browser in its live workspace instead of a historical preview", async () => {
+  useBrowserPanelStore.getState().open("old-history");
+  const retained = browse({
+    navigable: true,
+    outcome: "done",
+    environmentId: "22222222-2222-4222-8222-222222222222",
+  });
+  render(
+    <ChatWorkspaceProvider shared environmentPanels={["browser"]}>
+      <DesktopRouting />
+      <BrowserCards browses={[retained]} />
+    </ChatWorkspaceProvider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Pricing" }));
+  expect(screen.getByLabelText("Desktop routing")).toHaveTextContent("browser:browser");
+  expect(useBrowserPanelStore.getState().openCallId).toBe("old-history");
+  expect(screen.getByRole("button", { name: "Pricing" })).toHaveAttribute("aria-expanded", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Pricing" }));
+  expect(screen.getByLabelText("Desktop routing")).toHaveTextContent(":browser");
+});
+
+it.each([false, true])(
+  "keeps historical preview routing without an authorized Browser pane (native: %s)",
+  async (native) => {
+    const retained = browse({
+      navigable: true,
+      outcome: "done",
+      environmentId: "22222222-2222-4222-8222-222222222222",
+      nativeId: native ? "local-tab" : undefined,
+    });
+    render(
+      <ChatWorkspaceProvider shared environmentPanels={native ? ["browser"] : ["desktop"]}>
+        <DesktopRouting />
+        <BrowserCards browses={[retained]} />
+      </ChatWorkspaceProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Pricing" }));
+    expect(screen.getByLabelText("Desktop routing")).toHaveTextContent("browser:");
+    expect(screen.getByLabelText("Desktop routing")).not.toHaveTextContent("browser:browser");
+    expect(useBrowserPanelStore.getState().openCallId).toBe("c1");
+  },
+);

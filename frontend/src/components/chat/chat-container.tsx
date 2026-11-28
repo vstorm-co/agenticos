@@ -42,6 +42,7 @@ import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { Browse } from "@/lib/browse";
 import { BrowserPanelAutoOpen, LiveBrowsesProvider } from "./browser-card";
+import { CurrentBrowserAdmissionProvider } from "./current-browser-admission";
 import { ConversationVisualsProvider } from "./visual-panel";
 import { ChatWorkspaceProvider, VisualWorkspaceSlot } from "./chat-workspace-context";
 import { BrowserPanel } from "./browser-panel";
@@ -1132,7 +1133,13 @@ function ChatUI(props: ChatUIProps) {
       conversationId={props.conversationId}
       environmentPanels={props.environmentControls?.panels}
     >
-      <ChatUIContent {...props} />
+      <CurrentBrowserAdmissionProvider
+        conversationId={props.conversationId}
+        agentId={props.environmentControls?.agentId ?? null}
+        target={props.environmentControls?.target}
+      >
+        <ChatUIContent {...props} />
+      </CurrentBrowserAdmissionProvider>
     </ChatWorkspaceProvider>
   );
 }

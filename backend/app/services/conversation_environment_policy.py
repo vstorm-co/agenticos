@@ -43,8 +43,10 @@ from app.schemas.conversation_environment import (
     ConversationEnvironmentRefusalCode,
 )
 from app.schemas.project_context import ProjectExecutionTarget
+from app.services import conversation_environment_managed_browser as managed_browser
 from app.services.agent_registry import AgentRegistryService
 from app.services.conversation import ConversationService
+from app.services.conversation_environment_managed_browser import ManagedBrowserAdmission
 from app.services.organization_secret import OrganizationSecretService
 from app.services.project import ProjectService
 from app.services.sandbox_connection import SandboxConnectionService
@@ -78,6 +80,9 @@ class BrowserEnvironmentSettings:
     fingerprint: str
     cdp_url: str = field(repr=False)
     route: BrowserRoute | None = field(repr=False)
+    managed: ManagedBrowserAdmission | None = field(default=None, repr=False)
+    persistent_profile: bool = False
+    private_sign_ins: bool = True
 
 
 @dataclass(frozen=True)
@@ -114,7 +119,12 @@ async def authority(
     agent_id: UUID,
     execution_target: ProjectExecutionTarget = "agent",
 ) -> EnvironmentAuthority:
-    if ctx.user_id is None or ctx.api_key_id is not None or ctx.subject_is_publisher_fallback:
+    if (
+        ctx.user_id is None
+        or ctx.api_key_id is not None
+        or ctx.key_scopes is not None
+        or ctx.subject_is_publisher_fallback
+    ):
         raise AuthorizationError(message="A manual environment belongs to a signed-in person")
     ctx = await current_actor(db, ctx.organization_id, ctx.user_id)
     conversation = await ConversationService(db).get_conversation(
@@ -248,6 +258,56 @@ async def settings_for(
             if config.connection == "local":
                 raise EnvironmentNotReady(
                     "local_device_required", "Open this browser through your paired desktop app."
+                )
+            if (
+                settings.BROWSER_SANDBOX_ENABLED
+                and config.connection == "built_in"
+                and not config.cdp_url.strip()
+            ):
+                profile_config = sandbox_config(admitted.spec)
+                managed = await managed_browser.resolve(
+                    db,
+                    admitted.ctx,
+                    profile_config.connection_id
+                    if profile_config is not None and profile_config.backend == "service"
+                    else None,
+                )
+                fingerprint = hashlib.sha256(
+                    f"{fingerprint}:managed:{managed.fingerprint}".encode()
+                ).hexdigest()
+                effective = WebBrowserConfig.model_validate(
+                    {
+                        **config.model_dump(),
+                        "session_idle_seconds": min(config.session_idle_seconds, 900),
+                    }
+                )
+                from app.repositories import conversation_share
+
+                private = admitted.project is None and not await conversation_share.has_edit_share(
+                    db, admitted.conversation.id, organization_id=admitted.ctx.organization_id
+                )
+                retained_profile = private and (
+                    profile_config is None or profile_config.session_scope not in ("run", "channel")
+                )
+                if private:
+                    from app.agents.audience import run_impersonated
+                    from app.core.audit import current_impersonator
+                    from app.services.impersonation import refuse_binding_while_impersonating
+
+                    refuse_binding_while_impersonating("Using personal browser authentication")
+                    if current_impersonator() is not None or run_impersonated():
+                        raise AuthorizationError(
+                            message="Personal browser authentication is not allowed while impersonating"
+                        )
+                return BrowserEnvironmentSettings(
+                    admitted,
+                    effective,
+                    fingerprint,
+                    "",
+                    None,
+                    managed,
+                    persistent_profile=retained_profile,
+                    private_sign_ins=private,
                 )
             validate_cdp_url(config)
             route = route_for(

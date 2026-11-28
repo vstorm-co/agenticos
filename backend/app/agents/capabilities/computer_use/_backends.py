@@ -37,30 +37,42 @@ way that chat's file and shell tools are, so it needs no address and no token.
 
 import base64
 import logging
-import shlex
-import struct
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlsplit
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import anyio
-import httpx
-from pydantic import TypeAdapter, ValidationError
-from pydantic_ai.workspaces import SupportsCommands, Workspace, WorkspaceError
+from pydantic_ai.workspaces import CommandResult, SupportsCommands, Workspace, WorkspaceError
+from pydantic_ai_backends.desktop import (
+    TEXT_INPUT_ENV,
+    Capture,
+    DaemonDesktop,
+    SandboxDesktop,
+    desktop_start,
+    png_size,
+)
+from pydantic_ai_backends.desktop import (
+    DesktopError as ComputerError,
+)
+from pydantic_ai_backends.desktop import (
+    open_sandbox_desktop as start_desktop,
+)
+from pydantic_ai_backends.desktop import (
+    read_apps as read_apps,
+)
+from pydantic_ai_backends.desktop import (
+    x11_keys as x11_keys,
+)
+from pydantic_ai_backends.desktop import (
+    xdotool as desktop_command,
+)
+from pydantic_ai_backends.protocol import SandboxUnavailableError
 
-from app.agents.capabilities.computer_use import _desktop_apps, _desktop_session
 from app.agents.capabilities.computer_use._actions import (
     AnyAction,
-    Click,
-    Drag,
-    Key,
     Launch,
-    Move,
-    Scroll,
-    TypeText,
     Wait,
 )
 from app.agents.capabilities.computer_use._desktop_apps import App
@@ -77,6 +89,10 @@ from app.services.device_hub import (
 
 logger = logging.getLogger(__name__)
 
+DaemonComputer = DaemonDesktop
+_desktop_start = desktop_start
+_PRIVATE_TEXT_ENV = TEXT_INPUT_ENV
+
 NativeAction = AnyAction
 """An action whose points `_actions.to_native` has moved into the backend's own space."""
 
@@ -85,27 +101,6 @@ DISPLAY = ":0"
 
 NO_DESKTOP = 3
 """The start script's exit code for a sandbox without the desktop's programs."""
-
-
-class ComputerError(Exception):
-    """The desktop could not be reached or refused an action.
-
-    Its text is written for the model - it is returned as the tool's answer - so
-    it never carries a URL, a token or a provider's raw response.
-    """
-
-
-@dataclass(frozen=True)
-class Capture:
-    """A screenshot as the backend took it, and the space its pointer moves in.
-
-    The two sizes differ on a Retina Mac, where the picture is in pixels and the
-    pointer in points; on X11 they are the same.
-    """
-
-    image: bytes
-    width: int
-    height: int
 
 
 class Computer(Protocol):
@@ -151,126 +146,17 @@ class ComputerFactoryDecorator:
 """Opens the run's desktop; handed the run's workspace, which only the sandbox uses."""
 
 
-def png_size(data: bytes) -> tuple[int, int]:
-    """The width and height in a PNG's header, without decoding the picture."""
-    if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n":
-        raise ComputerError("The desktop answered with something that is not a screenshot.")
-    width, height = struct.unpack(">II", data[16:24])
-    return width, height
-
-
-_X11_KEYS = {
-    "enter": "Return",
-    "return": "Return",
-    "esc": "Escape",
-    "escape": "Escape",
-    "tab": "Tab",
-    "space": "space",
-    "backspace": "BackSpace",
-    "delete": "Delete",
-    "del": "Delete",
-    "home": "Home",
-    "end": "End",
-    "pageup": "Prior",
-    "page_up": "Prior",
-    "pagedown": "Next",
-    "page_down": "Next",
-    "up": "Up",
-    "down": "Down",
-    "left": "Left",
-    "right": "Right",
-    "insert": "Insert",
-    "ctrl": "ctrl",
-    "control": "ctrl",
-    "alt": "alt",
-    "option": "alt",
-    "shift": "shift",
-    "cmd": "super",
-    "command": "super",
-    "super": "super",
-    "meta": "super",
-    "win": "super",
-}
-
-_SCROLL_BUTTONS = {"up": 4, "down": 5, "left": 6, "right": 7}
-_MOUSE_BUTTONS = {"left": 1, "middle": 2, "right": 3}
-
-
-def x11_keys(chord: str) -> str:
-    """A chord as `xdotool key` spells it: `ctrl+shift+t`, `Return`, `super`."""
-    parts = [part.strip() for part in chord.split("+") if part.strip()]
-    if not parts:
-        raise ComputerError(f"{chord!r} names no key.")
-    return "+".join(_X11_KEYS.get(part.lower(), part) for part in parts)
-
-
-_PRIVATE_TEXT_ENV = "AGENTICOS_DESKTOP_INPUT_TEXT"
-_PRIVATE_TEXT_COMMAND = (
-    "import os,subprocess,sys; "
-    "payload=os.environ.pop('AGENTICOS_DESKTOP_INPUT_TEXT').encode('utf-8'); "
-    "result=subprocess.run(['xdotool','type','--clearmodifiers','--file','-'],input=payload,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); "
-    "sys.exit(result.returncode)"
-)
-
-
 def xdotool(action: NativeAction) -> list[str] | None:
-    """The `xdotool` command that carries out an action on an X11 display.
+    """Convert native input through the shared desktop backend."""
+    if isinstance(action, Launch | Wait):
+        return None
+    return desktop_command(action)
 
-    `None` for a wait, which is a sleep here rather than a process on the desktop,
-    and for a launch, which `_desktop_apps` carries out.
-
-    Fixed arguments rather than a shell line. Typed text is supplied separately
-    through the workspace environment and piped to xdotool, never audited argv.
-    """
-    match action:
-        case Click():
-            return [
-                *("xdotool", "mousemove", "--sync", str(action.x), str(action.y)),
-                *("click", "--repeat", str(action.count), str(_MOUSE_BUTTONS[action.button])),
-            ]
-        case Move():
-            return ["xdotool", "mousemove", "--sync", str(action.x), str(action.y)]
-        case Drag():
-            return [
-                *("xdotool", "mousemove", "--sync", str(action.x), str(action.y), "mousedown", "1"),
-                *("mousemove", "--sync", str(action.to_x), str(action.to_y), "mouseup", "1"),
-            ]
-        case Scroll():
-            return [
-                *("xdotool", "mousemove", "--sync", str(action.x), str(action.y)),
-                *("click", "--repeat", str(action.amount), str(_SCROLL_BUTTONS[action.direction])),
-            ]
-        case TypeText():
-            return ["python3", "-c", _PRIVATE_TEXT_COMMAND]
-        case Key():
-            return ["xdotool", "key", "--", x11_keys(action.keys)]
-        case _:
-            return None
-
-
-_DESKTOP_APPS = Path(_desktop_apps.__file__).read_text()
-_DESKTOP_SESSION = Path(_desktop_session.__file__).read_text() + f"\nretire({DISPLAY!r})\n"
-"""`_desktop_apps`' source, which a sandbox runs with `python3 -c`: one lookup for every Linux desktop."""
-
-_APPS: TypeAdapter[list[App]] = TypeAdapter(list[App])
 
 NO_LAUNCH = (
     "This desktop cannot open applications by name. Use its own launcher: cmd+space "
     "and the name on a Mac, the Start menu elsewhere."
 )
-"""The refusal of a desktop that cannot launch; computerd without its launcher says the same."""
-
-
-def read_apps(listing: str | bytes) -> list[App]:
-    """The applications a desktop listed, as `_desktop_apps.main` prints them.
-
-    Raises:
-        ComputerError: The listing is not one.
-    """
-    try:
-        return _APPS.validate_json(listing)
-    except ValidationError as exc:
-        raise ComputerError("The desktop's list of applications could not be read.") from exc
 
 
 def check_daemon_url(url: str) -> None:
@@ -314,74 +200,6 @@ def check_daemon_url(url: str) -> None:
             f"This deployment does not allow computer use against '{parsed.hostname}'. "
             f"Add it to COMPUTER_DAEMON_ALLOWED_HOSTS"
         )
-
-
-class DaemonComputer:
-    """A desktop served by `computerd` - see `deploy/computer/README.md`."""
-
-    def __init__(
-        self, base_url: str, token: str, *, client: httpx.AsyncClient | None = None
-    ) -> None:
-        self._owned = client is None
-        self._client = client or httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0))
-        self._base = base_url.rstrip("/")
-        self._headers = {"Authorization": f"Bearer {token}"}
-        self.label = "Desktop"
-
-    async def _request(
-        self, method: str, path: str, json: dict[str, object] | None = None
-    ) -> httpx.Response:
-        try:
-            response = await self._client.request(
-                method, f"{self._base}{path}", headers=self._headers, json=json
-            )
-        except httpx.HTTPError as exc:
-            logger.warning("computerd unreachable: %s", type(exc).__name__)
-            raise ComputerError(
-                "The desktop could not be reached. It may be stopped or restarting."
-            ) from exc
-        if response.status_code == 401:
-            raise ComputerError("The desktop refused this deployment's token.")
-        if response.status_code >= 400:
-            raise ComputerError(f"The desktop refused the action: {_error_text(response)}")
-        return response
-
-    async def capture(self) -> Capture:
-        """Take a screenshot; the daemon names its input space in two headers."""
-        response = await self._request("GET", "/screenshot")
-        platform = response.headers.get("x-platform")
-        if platform:
-            self.label = platform
-        image = response.content
-        width, height = png_size(image)
-        return Capture(
-            image=image,
-            width=int(response.headers.get("x-screen-width", width)),
-            height=int(response.headers.get("x-screen-height", height)),
-        )
-
-    async def perform(self, action: NativeAction) -> None:
-        """Send one action; the daemon answers once it has been carried out."""
-        await self._request("POST", "/actions", json={"actions": [action.model_dump()]})
-
-    async def apps(self) -> list[App]:
-        """The daemon's list, from its desktop's own account."""
-        return read_apps((await self._request("GET", "/apps")).content)
-
-    async def close(self) -> None:
-        """Close the client this desktop made; one it was handed is its caller's."""
-        if self._owned:
-            await self._client.aclose()
-
-
-def _error_text(response: httpx.Response) -> str:
-    """The daemon's own one-line reason, or the status when it gave none."""
-    try:
-        body = response.json()
-    except ValueError:
-        return f"HTTP {response.status_code}"
-    error = body.get("error") if isinstance(body, dict) else None
-    return str(error)[:200] if error else f"HTTP {response.status_code}"
 
 
 E2B_DESKTOP_TEMPLATE = "desktop"
@@ -528,162 +346,55 @@ def open_local_desktop(workspace: Workspace) -> LocalComputer:
     return LocalComputer(backend.session_id)
 
 
-def _desktop_start(width: int, height: int, *, reset_session: bool = False) -> str:
-    """The script that starts the sandbox's display and desktop, unless they already run.
-
-    Run on every run's first use rather than once per sandbox: a sandbox that
-    hibernated or restarted between turns kept its files and lost its processes.
-    A restarted container keeps its `/tmp` too, and Xvfb refuses a display whose
-    lock survived the last one. Both are started with `setsid nohup`, so they
-    outlive the command that started them.
-
-    Each half is checked on its own, so a display that survived its desktop gets
-    the desktop back rather than screenshots of an empty screen. The desktop is
-    its session: `xfce4-session` restarts the window manager and the desktop
-    when one crashes, so a session still running is left to do that.
-    """
-    display = f"xdpyinfo -display {DISPLAY} >/dev/null 2>&1"
-    reset = (
-        f"python3 -c {shlex.quote(_DESKTOP_SESSION)} || exit 1\nif {display}; then exit 1; fi\n"
-        if reset_session
-        else ""
-    )
-    return reset + (
-        f"{display} && pgrep -x xfce4-session >/dev/null && exit 0\n"
-        f"for tool in Xvfb xdpyinfo startxfce4 xdotool scrot; do command -v $tool >/dev/null || exit {NO_DESKTOP}; done\n"
-        f"if ! {display}; then\n"
-        f"rm -f /tmp/.X{DISPLAY[1:]}-lock /tmp/.X11-unix/X{DISPLAY[1:]}\n"
-        f"setsid nohup Xvfb {DISPLAY} -ac -screen 0 {width}x{height}x24 -nolisten tcp >/dev/null 2>&1 &\n"
-        f"for _ in $(seq 100); do {display} && break; sleep 0.1; done\n"
-        "fi\n"
-        "if ! pgrep -x xfce4-session >/dev/null; then\n"
-        f"DISPLAY={DISPLAY} setsid nohup dbus-launch --exit-with-session startxfce4 >/tmp/xfce.log 2>&1 &\n"
-        "fi\n"
-        "for _ in $(seq 600); do pgrep -x xfwm4 >/dev/null && pgrep -x xfdesktop >/dev/null && exit 0; sleep 0.1; done\n"
-        "exit 1\n"
-    )
-
-
-class SandboxComputer:
-    """The desktop in the run's sandbox, driven by commands run there.
-
-    A click is one command round trip, which is what E2B's own desktop SDK does
-    too. The screenshot is written under `/tmp` rather than the working directory,
-    so it never shows up among the files the agent and the person see, and removed
-    once read, so a later shell in the same sandbox - the agent's, a delegate's,
-    the next run's - finds no picture of the screen there.
-    """
-
-    label = "Linux"
+class _DesktopWorkspace:
+    """Translate Pydantic AI workspace failures at the shared desktop boundary."""
 
     def __init__(self, workspace: Workspace) -> None:
-        self._workspace = workspace
-        # One file per run's desktop: runs sharing a workspace share its `/tmp`.
-        self._shot = f"/tmp/agenticos-screen-{uuid4().hex}.png"  # noqa: S108 - inside the sandbox
+        self.workspace = workspace
 
-    async def _run(
-        self, argv: list[str], what: str, *, env: Mapping[str, str] | None = None
-    ) -> str:
+    async def run(
+        self,
+        command: Sequence[str] | str,
+        *,
+        shell: bool = False,
+        env: Mapping[str, str] | None = None,
+        timeout: float | None = None,
+    ) -> CommandResult:
         try:
-            result = await self._workspace.run(
-                argv, env={"DISPLAY": DISPLAY, **(env or {})}, timeout=60
-            )
-        except (WorkspaceError, OSError) as exc:
-            logger.warning("sandbox desktop %s failed: %s", what, type(exc).__name__)
-            raise ComputerError(
-                f"The sandbox could not {what}. It may be stopped or restarting."
-            ) from exc
-        if result.exit_code != 0:
-            said = (
-                f"exit {result.exit_code}"
-                if env is not None and _PRIVATE_TEXT_ENV in env
-                else (result.stderr or result.stdout).strip()[:200] or f"exit {result.exit_code}"
-            )
-            raise ComputerError(f"The desktop refused to {what}: {said}")
-        return result.stdout
+            return await self.workspace.run(command, shell=shell, env=env, timeout=timeout)
+        except WorkspaceError as exc:
+            raise SandboxUnavailableError("The desktop workspace is unavailable.") from exc
 
-    async def capture(self) -> Capture:
-        """Take a screenshot; on X11 the picture and the pointer share one space."""
-        await self._run(["scrot", "--overwrite", "--pointer", self._shot], "take a screenshot")
+    async def read_bytes(self, path: str) -> bytes:
         try:
-            image = await self._workspace.read_bytes(self._shot)
-        except (WorkspaceError, OSError) as exc:
-            logger.warning("sandbox screenshot unreadable: %s", type(exc).__name__)
-            raise ComputerError("The sandbox did not return the screenshot it took.") from exc
-        finally:
-            await self._discard()
-        width, height = png_size(image)
-        return Capture(image=image, width=width, height=height)
+            return await self.workspace.read_bytes(path)
+        except WorkspaceError as exc:
+            raise SandboxUnavailableError("The screenshot workspace is unavailable.") from exc
 
-    async def _discard(self) -> None:
+    async def remove(self, path: str) -> None:
         try:
-            await self._workspace.remove(self._shot)
-        except (WorkspaceError, OSError) as exc:
-            # Failing the screenshot over a copy left behind would only make the
-            # model take another, and leave that one behind too.
-            logger.warning("sandbox screenshot not removed: %s", type(exc).__name__)
+            await self.workspace.remove(path)
+        except WorkspaceError as exc:
+            raise SandboxUnavailableError("The screenshot workspace is unavailable.") from exc
 
-    async def close(self) -> None:
-        """Nothing is held open: each screenshot is removed once read."""
 
-    async def perform(self, action: NativeAction) -> None:
-        """Carry out one action with `xdotool` inside the sandbox."""
-        if isinstance(action, TypeText) and "\x00" in action.text:
-            raise ComputerError("Text input cannot contain a null character.")
-        if isinstance(action, Launch):
-            await self._run(
-                ["python3", "-c", _DESKTOP_APPS, "launch", action.app], f"open {action.app}"
-            )
-            return
-        argv = xdotool(action)
-        if argv is None:
-            assert isinstance(action, Wait)
-            await anyio.sleep(action.seconds)
-            return
-        await self._run(
-            argv,
-            f"run the {action.action} action",
-            env={_PRIVATE_TEXT_ENV: action.text} if isinstance(action, TypeText) else None,
-        )
+class SandboxComputer(SandboxDesktop):
+    """Adapt the app's Pydantic AI workspace to the shared desktop backend."""
 
-    async def apps(self) -> list[App]:
-        """The sandbox's own list, read where its menu is."""
-        return read_apps(
-            await self._run(["python3", "-c", _DESKTOP_APPS, "list"], "list its applications")
-        )
+    def __init__(self, workspace: Workspace) -> None:
+        super().__init__(_DesktopWorkspace(workspace))
 
 
 async def open_sandbox_desktop(
     workspace: Workspace, *, width: int, height: int, reset_session: bool = False
 ) -> SandboxComputer:
-    """The desktop in the run's sandbox, started if it is not running.
-
-    A fresh owned Project admission resets only the GUI session while its caller
-    holds the physical driver lease. Otherwise launchers inherit the revoked
-    Project directory from the previous admission. Reattaching never resets it.
-
-    Raises:
-        ComputerError: The run has no sandbox that runs commands, its runtime has
-            no desktop installed, or the desktop did not come up. The model is
-            told which.
-    """
+    """Start/reuse the selected workspace's desktop without changing its owner."""
     if not workspace.attached or not isinstance(workspace.backend, SupportsCommands):
         raise ComputerError(
             "Computer use works on the agent's sandbox, and this run has none that runs "
             "commands. Add the Sandbox capability on a sandbox connection."
         )
-    try:
-        result = await workspace.run(  # noqa: S604 - static desktop lifecycle script
-            _desktop_start(width, height, reset_session=reset_session), shell=True, timeout=90
-        )
-    except (WorkspaceError, OSError) as exc:
-        logger.warning("sandbox desktop could not start: %s", type(exc).__name__)
-        raise ComputerError("The sandbox could not be reached to start its desktop.") from exc
-    if result.exit_code == NO_DESKTOP:
-        raise ComputerError(
-            "This sandbox has no desktop installed. Run the agent's sandbox on the "
-            "`desktop` runtime."
-        )
-    if result.exit_code != 0:
-        raise ComputerError("The desktop in the sandbox did not start.")
+    await start_desktop(
+        _DesktopWorkspace(workspace), width=width, height=height, reset_session=reset_session
+    )
     return SandboxComputer(workspace)

@@ -28,6 +28,7 @@ from app.schemas.conversation_environment import (
 from app.schemas.project_context import ProjectExecutionTarget
 from app.services.background_jobs import enqueue
 from app.services.conversation_environment_policy import (
+    BrowserEnvironmentSettings,
     EnvironmentNotReady,
     EnvironmentSettings,
     authority,
@@ -36,6 +37,7 @@ from app.services.conversation_environment_policy import (
 )
 from app.services.conversation_environment_resources import (
     ENVIRONMENT_RESOURCE,
+    BrowserEnvironmentResource,
     EnvironmentResource,
 )
 from app.worker.jobs import (
@@ -57,7 +59,12 @@ def idle_until(seconds: int = 900) -> datetime:
 
 
 def personal_owner(ctx: AuthContext) -> UUID:
-    if ctx.user_id is None or ctx.api_key_id is not None or ctx.subject_is_publisher_fallback:
+    if (
+        ctx.user_id is None
+        or ctx.api_key_id is not None
+        or ctx.key_scopes is not None
+        or ctx.subject_is_publisher_fallback
+    ):
         raise AuthorizationError(message="A manual environment belongs to a signed-in person")
     return ctx.user_id
 
@@ -328,7 +335,7 @@ class ConversationEnvironmentService:
             state = "expired"
             refusal = refusal or ConversationEnvironmentRefusal(
                 code="environment_expired",
-                message="This environment expired. Open it again to continue in a new session.",
+                message="This environment expired. Open it again to continue.",
             )
         elif refusal is not None and refusal.code != "environment_changed":
             state = "failed"
@@ -616,6 +623,18 @@ class ConversationEnvironmentService:
                 resolved, authority=replace(resolved.authority, producer_run_id=row.source_run_id)
             )
         resource = self.resource(row, ctx.organization_id)
+        if (
+            isinstance(resource, BrowserEnvironmentResource)
+            and resource.managed is not None
+            and resource.managed.profile_id is not None
+        ):
+            from app.services.browser_profile import require_profile
+
+            if not isinstance(resolved, BrowserEnvironmentSettings):
+                raise EnvironmentNotReady(
+                    "environment_changed", "The private browser resource changed kind."
+                )
+            await require_profile(self.db, resolved, resource.managed.profile_id)
         if touch:
             row.expires_at = idle_until(row.idle_seconds)
             await self.db.flush()

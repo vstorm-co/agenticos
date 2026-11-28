@@ -616,3 +616,12 @@ async def test_starter_greeting_initiative_has_private_read_and_consent_boundari
     assert "A blocked call did not display a proposal card" in instructions
     assert "A proposal is not activation" in instructions
     assert "A greeting stays a greeting" not in instructions
+
+
+def test_managed_browser_template_does_not_pin_the_legacy_shared_endpoint(monkeypatch):
+    monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", True)
+    monkeypatch.setattr(settings, "BROWSER_SIGN_IN_CDP_URL", "http://legacy-browser:9222")
+    binding = {"id": "browser_use", "config": {}}
+    assert agent_templates.for_this_deployment((binding,), container_workspace=True) == [binding]
+    explicit = {"id": "browser_use", "config": {"cdp_url": "https://approved.example"}}
+    assert agent_templates.for_this_deployment((explicit,), container_workspace=True) == [explicit]

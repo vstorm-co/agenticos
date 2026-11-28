@@ -88,6 +88,33 @@
     "sessions": "Sessions",
     "sessionsCouldNotBeRead": "Les sessions n’ont pas pu être lues."
   },
+  "environmentConnection": {
+    "needsSandbox": "Choisissez une connexion au service et le runtime desktop dans les paramètres Sandbox de cet agent.",
+    "askAdministrator": "Un administrateur peut vérifier cet hôte dans Connexions → Sandboxes.",
+    "checking": "Lecture des hôtes configurés…",
+    "cannotRead": "Impossible de lire les connexions : {error}",
+    "missingConnection": "L’hôte sélectionné n’est pas enregistré dans cette organisation. Ajoutez-le dans Connexions → Sandboxes.",
+    "disabled": "L’hôte {name} est désactivé.",
+    "requiresSandboxd": "L’hôte {name} doit être une connexion sandboxd pour le navigateur géré.",
+    "providerRuntime": "Ce fournisseur utilise ses propres paramètres de runtime ou de modèle.",
+    "checkingHost": "Vérification de l’hôte {name}…",
+    "hostUnavailable": "L’hôte {name} n’a pas pu être vérifié : {error}",
+    "runtimeMissing": "L’hôte {name} n’autorise pas le runtime {runtime}.",
+    "selectDesktop": "Sélectionnez le runtime desktop dans les paramètres Sandbox de cet agent.",
+    "ready": "L’hôte {name} autorise {runtime}. L’environnement démarre à la demande ; cette vérification ne démarre aucun conteneur.",
+    "managedBrowser": "Aucune URL DevTools ni clé de navigateur distincte n’est nécessaire. Utilise la connexion Sandbox de l’agent ou l’hôte par défaut de l’organisation. Un point d’accès DevTools explicite reste disponible dans les paramètres avancés.",
+    "interactiveUnavailable": "Cet hôte n’active pas les environnements Browser gérés. Vérifiez la version de sandboxd et ses paramètres interactifs.",
+    "profilesUnavailable": "Activez la conservation chiffrée des profils sur cet hôte avant de garder les sessions privées du navigateur.",
+    "homeNotPersistent": "La persistance du HOME du bureau est désactivée sur cet hôte ; les paramètres des applications peuvent être perdus après la veille.",
+    "managedEnvironments": "Environnements gérés",
+    "browserProfiles": "Profils de navigateur chiffrés",
+    "desktopHome": "Persistance du HOME du bureau",
+    "enabledValue": "Activé",
+    "disabledValue": "Désactivé",
+    "desktopPageAlt": "Le bureau actuel de l’agent",
+    "desktopWatching": "Le bureau de l’agent",
+    "desktopHolding": "Le bureau de l’agent — vous contrôlez : cliquez, saisissez et faites défiler ici"
+  },
   "agents": {
     "profileDefaults": "Paramètres par défaut du modèle",
     "profileDefaultsHint": "Ces valeurs par défaut s’appliquent partout où ce modèle enregistré est utilisé. Chaque agent peut les remplacer. Laissez les paramètres non pris en charge aux valeurs par défaut du fournisseur.",
@@ -2790,7 +2817,7 @@
       "phase": {
         "expired": {
           "title": "Environnement terminé",
-          "description": "Ouvrez un nouvel environnement pour continuer."
+          "description": "Rouvrez-le pour continuer."
         },
         "failed": {
           "title": "Environnement indisponible",
@@ -2832,7 +2859,8 @@
       "lifetime": "Quand il se ferme",
       "checked": "Disponibilité vérifiée : {status}.",
       "ready": "Prêt"
-    }
+    },
+    "browserOpenCurrent": "Ouvrir le navigateur actuel"
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",
@@ -8716,7 +8744,7 @@
     },
     "signIns": {
       "cancel": "Annuler",
-      "description": "Les sites sur lesquels le navigateur de vos agents démarre déjà connecté lorsqu’il agit pour vous. Conservés uniquement si vous rendez le navigateur avec Rester connecté coché.",
+      "description": "Sites enregistrés pour vos agents lorsqu’ils agissent en votre nom. Oublier un site réinitialise aussi tous vos profils personnels du navigateur géré dans cette organisation et vous déconnecte des autres sites de ces profils.",
       "empty": "Aucune connexion conservée",
       "emptyHint": "Connectez-vous à un site ici, ou prenez la main sur le navigateur pendant une navigation et rendez-le avec Rester connecté coché - le site apparaît ici.",
       "forget": "Oublier",
@@ -9223,7 +9251,7 @@
       "localServiceAlreadyConnected": "Un service sandbox a répondu à {url}, et cette organisation a déjà une connexion qui y pointe.",
       "localServiceFound": "Un service sandbox a répondu à {url} ; il est donc renseigné ci-dessus.",
       "name": "Nom",
-      "namePlaceholder": "Docker local",
+      "namePlaceholder": "Hôte sandbox",
       "pickFromVault": "Choisir une clé dans le vault",
       "save": "Enregistrer",
       "secretNameDaytona": "Clé API Daytona",
@@ -9233,8 +9261,8 @@
       "turningOffRefusesNew": "La désactiver refuse les nouvelles sandboxes ici sans supprimer l’historique de ce que les agents y ont fait.",
       "useByDefault": "Utiliser celle-ci par défaut",
       "whatAgentAuthorsWill": "Ce que verront les auteurs d’agents lorsqu’ils choisiront un hôte.",
-      "whereOrganizationAposS": "L’endroit où les agents de cette organisation exécutent des commandes shell et conservent des fichiers.",
-      "whereSandboxServiceAnswers": "Il détient le socket Docker ; il ne doit donc pas être joignable depuis l’extérieur de votre réseau.",
+      "whereOrganizationAposS": "Où les agents exécutent des commandes, conservent des fichiers et utilisent les environnements Browser/Desktop pris en charge, sur ce serveur ou un autre hôte.",
+      "whereSandboxServiceAnswers": "Adresse de sandboxd sur ce serveur ou un autre. L’API doit pouvoir le joindre ; sélectionnez ses identifiants Vault.",
       "willUseDeploymentToken": "Laissé vide, le token avec lequel le service sandbox propre à ce déploiement a été démarré est stocké dans le vault et utilisé.",
       "kindE2b": "E2B cloud",
       "e2bKeyHint": "Une clé API de votre tableau de bord E2B. Les sandboxes s’exécutent, et sont facturées, sur ce compte.",
@@ -9280,7 +9308,7 @@
       "network": "Réseau",
       "notKept": "Supprimé",
       "perOrganization": "Sandboxes par organisation",
-      "readFromServiceItself": "Lu depuis le service et modifiable uniquement là - son propre environnement, où votre fichier compose le démarre. Il n’existe volontairement aucun endpoint pour l’écrire : une application capable de reconfigurer le processus qui détient le socket Docker serait maître de l’hôte.",
+      "readFromServiceItself": "Lu depuis l’hôte sandbox sélectionné et modifiable uniquement dans sa configuration opérateur. Cet hôte peut être un autre serveur. AgenticOS ne fournit volontairement aucun endpoint pour écrire ces paramètres.",
       "runtimesHeading": "Runtimes qu’un agent peut demander",
       "sandboxdIdleTimeout": "SANDBOXD_IDLE_TIMEOUT",
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
@@ -9302,7 +9330,7 @@
       "placeholder": "celui du service",
       "selectedNotOnThisHost": "Cet hôte n’a pas nommé le runtime sélectionné. Choisissez-en un qu’il a nommé, sinon un agent qui prend cette valeur par défaut échoue dès son premier appel d’outil.",
       "serviceDefault": "La valeur par défaut du service",
-      "shipped": "Ce sont les runtimes fournis avec ce déploiement.",
+      "shipped": "Suggestions du catalogue local. Un hôte distant peut autoriser d’autres runtimes ; testez-le pour lire sa politique réelle.",
       "test": "Tester et vérifier cet hôte",
       "typeAlias": "Saisir plutôt un alias"
     },
@@ -11504,7 +11532,7 @@
         "built_in": {
           "label": "Intégré",
           "summary": "Le navigateur inclus dans ce déploiement.",
-          "description": "Utilise le service de navigateur inclus dans ce déploiement. Son adresse DevTools est configurée ci-dessous."
+          "description": "Utiliser le service Browser configuré. Le mode géré choisit automatiquement l’hôte Sandbox, sans URL DevTools ni clé de navigateur distincte. Un endpoint explicite est facultatif."
         },
         "proxy": {
           "label": "Via un proxy",
@@ -14128,7 +14156,7 @@
     "browser_use": {
       "cdp_url": {
         "title": "Point de terminaison DevTools",
-        "description": "Point de terminaison DevTools de Chromium à piloter - un service de navigateur géré par l’opérateur, pas un processus du conteneur API."
+        "description": "Endpoint Chromium DevTools approuvé facultatif. Laisser vide en mode Built in géré pour utiliser automatiquement l’hôte Sandbox sélectionné."
       },
       "allowed_domains": {
         "title": "Domaines autorisés",
@@ -14160,7 +14188,7 @@
       },
       "connection": {
         "title": "Comment le navigateur accède au web",
-        "description": "Intégré utilise le navigateur du déploiement et son adresse. Un proxy fait passer les navigations par une adresse de votre choix - une adresse résidentielle ou régionale est moins bloquée par les sites. Un navigateur hébergé les exécute dans un service de navigateur payant, joint via CDP. Cet ordinateur exige un bureau associé et la navigation locale sélectionnée pour ce chat."
+        "description": "Built in utilise le service Browser configuré. En mode géré, il choisit automatiquement l’hôte Sandbox de l’agent ou celui par défaut de l’organisation. Les endpoints explicites sont des remplacements facultatifs. Un proxy utilise le proxy choisi ; un navigateur hébergé utilise un service CDP externe. Cet ordinateur nécessite un bureau appairé."
       },
       "proxy_url": {
         "title": "Adresse du proxy",

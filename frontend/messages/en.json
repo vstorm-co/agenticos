@@ -88,6 +88,33 @@
     "sessions": "Sessions",
     "sessionsCouldNotBeRead": "The sessions could not be read."
   },
+  "environmentConnection": {
+    "needsSandbox": "Choose a service connection and the desktop runtime in this agent’s Sandbox settings.",
+    "askAdministrator": "An administrator can verify this host under Connections → Sandboxes.",
+    "checking": "Reading configured hosts…",
+    "cannotRead": "Cannot read connections: {error}",
+    "missingConnection": "No selected host is registered in this organization. Add one under Connections → Sandboxes.",
+    "disabled": "Host {name} is disabled.",
+    "requiresSandboxd": "Host {name} must be a sandboxd connection for managed browsing.",
+    "providerRuntime": "This provider uses its own runtime or template settings.",
+    "checkingHost": "Checking host {name}…",
+    "hostUnavailable": "Host {name} could not be verified: {error}",
+    "runtimeMissing": "Host {name} does not allow the {runtime} runtime.",
+    "selectDesktop": "Select the desktop runtime in this agent’s Sandbox settings.",
+    "ready": "Host {name} allows {runtime}. The environment starts on demand; this check starts no container.",
+    "managedBrowser": "No DevTools URL or separate browser key is needed. Uses the agent’s Sandbox service connection, or the organization’s default host. An explicit DevTools endpoint remains available in Advanced settings.",
+    "interactiveUnavailable": "This host does not enable managed Browser environments. Check its sandboxd version and interactive settings.",
+    "profilesUnavailable": "Enable encrypted browser profile persistence on this host before using retained private browsing.",
+    "homeNotPersistent": "Desktop HOME persistence is disabled on this host; application settings may be lost after sleep.",
+    "managedEnvironments": "Managed environments",
+    "browserProfiles": "Encrypted browser profiles",
+    "desktopHome": "Desktop HOME persistence",
+    "enabledValue": "Enabled",
+    "disabledValue": "Disabled",
+    "desktopPageAlt": "The agent’s desktop, as it is now",
+    "desktopWatching": "The agent’s desktop",
+    "desktopHolding": "The agent’s desktop — you have control: click, type and scroll here"
+  },
   "agents": {
     "profileDefaults": "Model defaults",
     "profileDefaultsHint": "These defaults apply everywhere this saved model is used. Individual agents can override them. Leave unsupported parameters at provider defaults.",
@@ -2827,7 +2854,7 @@
       "phase": {
         "expired": {
           "title": "Environment ended",
-          "description": "Open a new environment to continue."
+          "description": "Open it again to continue."
         },
         "failed": {
           "title": "Environment unavailable",
@@ -2869,7 +2896,8 @@
       "lifetime": "When it closes",
       "checked": "Availability checked: {status}.",
       "ready": "Ready"
-    }
+    },
+    "browserOpenCurrent": "Open current browser"
   },
   "approvalFeedback": {
     "savedApproval": "Already approved: {action}",
@@ -8952,7 +8980,7 @@
     },
     "signIns": {
       "cancel": "Cancel",
-      "description": "Sites your agents' browser starts signed in to when it acts for you. Kept only when you hand the browser back with Keep me signed in ticked.",
+      "description": "Sites saved for your agents when they act for you. Forgetting one site also resets all of your personal managed browser profiles in this organization, signing you out of other sites in those profiles.",
       "empty": "No sign-ins kept",
       "emptyHint": "Sign in to a site here, or take the browser over during a browse and hand it back with Keep me signed in ticked - the site appears here.",
       "forget": "Forget",
@@ -9459,7 +9487,7 @@
       "localServiceAlreadyConnected": "A sandbox service answered at {url}, and this organization already has a connection pointing there.",
       "localServiceFound": "A sandbox service answered at {url}, so that is filled in above.",
       "name": "Name",
-      "namePlaceholder": "Local Docker",
+      "namePlaceholder": "Sandbox host",
       "pickFromVault": "Pick a key from the vault",
       "save": "Save",
       "secretNameDaytona": "Daytona API key",
@@ -9469,8 +9497,8 @@
       "turningOffRefusesNew": "Turning it off refuses new sandboxes here without deleting the record of what agents did on it.",
       "useByDefault": "Use this by default",
       "whatAgentAuthorsWill": "What agent authors will see when they pick a host.",
-      "whereOrganizationAposS": "Where this organization's agents run shell commands and keep files.",
-      "whereSandboxServiceAnswers": "It holds the Docker socket, so it should not be reachable from outside your network.",
+      "whereOrganizationAposS": "Where agents run commands, keep files and use supported Browser/Desktop environments, on this server or another host.",
+      "whereSandboxServiceAnswers": "Address of sandboxd on this or another server. The API must reach it; select that host’s Vault credential.",
       "willUseDeploymentToken": "Left empty, the token this deployment's own sandbox service was started with is stored in the vault and used.",
       "kindE2b": "E2B cloud",
       "e2bKeyHint": "An API key from your E2B dashboard. Sandboxes run, and are billed, on that account.",
@@ -9516,7 +9544,7 @@
       "network": "Network",
       "notKept": "Removed",
       "perOrganization": "Sandboxes per organization",
-      "readFromServiceItself": "Read from the service and changeable only there - its own environment, where your compose file starts it. There is deliberately no endpoint to write these: an application that could reconfigure the process holding the Docker socket would own the host.",
+      "readFromServiceItself": "Read from the selected sandbox host and changeable only there, in its operator configuration. This may be another server. There is deliberately no endpoint to write these settings from AgenticOS.",
       "runtimesHeading": "Runtimes an agent may ask for",
       "sandboxdIdleTimeout": "SANDBOXD_IDLE_TIMEOUT",
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
@@ -9538,7 +9566,7 @@
       "placeholder": "the service's own",
       "selectedNotOnThisHost": "This host did not name the runtime selected. Pick one it did, or an agent taking this default fails on its first tool call.",
       "serviceDefault": "Whatever the service defaults to",
-      "shipped": "These are the runtimes this deployment ships.",
+      "shipped": "Local catalogue suggestions. A remote host may allow different runtimes; test this host to read its actual policy.",
       "test": "Test and check this host",
       "typeAlias": "Type an alias instead"
     },
@@ -11845,7 +11873,7 @@
         "built_in": {
           "label": "Built in",
           "summary": "The browser included with this deployment.",
-          "description": "Use the browser service included in this deployment. Its DevTools address is configured below."
+          "description": "Use the configured Browser service. Managed mode resolves the selected Sandbox host automatically, with no DevTools URL or separate browser key. An explicit endpoint is an optional override."
         },
         "proxy": {
           "label": "Through a proxy",
@@ -14499,7 +14527,7 @@
     "browser_use": {
       "cdp_url": {
         "title": "DevTools endpoint",
-        "description": "Chromium DevTools endpoint to drive - a browser service the operator runs, not a process in the API container."
+        "description": "Optional approved Chromium DevTools endpoint. Leave empty in managed Built in mode to use the selected Sandbox host automatically."
       },
       "allowed_domains": {
         "title": "Allowed domains",
@@ -14531,7 +14559,7 @@
       },
       "connection": {
         "title": "How the browser reaches the web",
-        "description": "Built in uses the deployment's browser and its address. A proxy sends the browses through an address of your own - a residential or regional one sites block less. A hosted browser runs them in a browser service you pay for, reached over CDP. This computer requires a paired desktop and local browsing selected for this chat."
+        "description": "Built in uses the configured Browser service. In managed mode it resolves the agent's selected Sandbox host or the organization's default automatically. Explicit endpoints are optional overrides. A proxy uses your chosen proxy; a hosted browser uses an external CDP service. This computer requires a paired desktop."
       },
       "proxy_url": {
         "title": "Proxy address",

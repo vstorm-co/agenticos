@@ -88,6 +88,33 @@
     "sessions": "Sessões",
     "sessionsCouldNotBeRead": "Não foi possível ler as sessões."
   },
+  "environmentConnection": {
+    "needsSandbox": "Escolha uma ligação ao serviço e o runtime desktop nas definições Sandbox deste agente.",
+    "askAdministrator": "Um administrador pode verificar este anfitrião em Ligações → Sandboxes.",
+    "checking": "A ler anfitriões configurados…",
+    "cannotRead": "Não é possível ler as ligações: {error}",
+    "missingConnection": "O anfitrião selecionado não está registado nesta organização. Adicione-o em Ligações → Sandboxes.",
+    "disabled": "O anfitrião {name} está desativado.",
+    "requiresSandboxd": "O anfitrião {name} tem de ser uma ligação sandboxd para navegação gerida.",
+    "providerRuntime": "Este fornecedor utiliza as suas próprias definições de runtime ou modelo.",
+    "checkingHost": "A verificar o anfitrião {name}…",
+    "hostUnavailable": "Não foi possível verificar o anfitrião {name}: {error}",
+    "runtimeMissing": "O anfitrião {name} não permite o runtime {runtime}.",
+    "selectDesktop": "Selecione o runtime desktop nas definições Sandbox deste agente.",
+    "ready": "O anfitrião {name} permite {runtime}. O ambiente inicia a pedido; esta verificação não inicia nenhum contentor.",
+    "managedBrowser": "Não precisa de URL DevTools nem de uma chave de navegador separada. Usa a ligação Sandbox do agente ou o anfitrião predefinido da organização. Um endpoint DevTools explícito continua disponível nas definições avançadas.",
+    "interactiveUnavailable": "Este anfitrião não ativa ambientes Browser geridos. Verifique a versão do sandboxd e as definições interativas.",
+    "profilesUnavailable": "Ative a persistência cifrada dos perfis do navegador neste anfitrião antes de reter sessões privadas.",
+    "homeNotPersistent": "A persistência do HOME do ambiente de trabalho está desativada neste anfitrião; as definições das aplicações podem perder-se após suspensão.",
+    "managedEnvironments": "Ambientes geridos",
+    "browserProfiles": "Perfis cifrados do navegador",
+    "desktopHome": "Persistência do HOME do ambiente de trabalho",
+    "enabledValue": "Ativado",
+    "disabledValue": "Desativado",
+    "desktopPageAlt": "O ambiente de trabalho atual do agente",
+    "desktopWatching": "O ambiente de trabalho do agente",
+    "desktopHolding": "O ambiente de trabalho do agente — tem o controlo: clique, escreva e desloque aqui"
+  },
   "agents": {
     "pricedModelConnectionLocked": "Alterar a chave ou o endpoint de um modelo com preços personalizados exige permissão para gerenciar orçamentos.",
     "profileDefaults": "Padrões do modelo",
@@ -2827,7 +2854,7 @@
       "phase": {
         "expired": {
           "title": "Ambiente terminado",
-          "description": "Abra um novo ambiente para continuar."
+          "description": "Abra-o novamente para continuar."
         },
         "failed": {
           "title": "Ambiente indisponível",
@@ -2869,7 +2896,8 @@
       "lifetime": "Quando é fechado",
       "checked": "Disponibilidade verificada: {status}.",
       "ready": "Pronto"
-    }
+    },
+    "browserOpenCurrent": "Abrir o navegador atual"
   },
   "approvalFeedback": {
     "savedApproval": "Já aprovada: {action}",
@@ -8836,7 +8864,7 @@
     },
     "signIns": {
       "cancel": "Cancelar",
-      "description": "Sites nos quais o navegador dos seus agentes começa já autenticado quando age por você. Só são mantidos quando você devolve o navegador com \"Mantenha-me conectado\" marcado.",
+      "description": "Sites guardados para os agentes que atuam em seu nome. Esquecer um site também redefine todos os seus perfis pessoais do navegador gerido nesta organização e termina as suas sessões noutros sites desses perfis.",
       "empty": "Nenhum login mantido",
       "emptyHint": "Entre em um site aqui, ou assuma o navegador durante uma navegação e devolva-o com \"Mantenha-me conectado\" marcado: o site aparecerá aqui.",
       "forget": "Esquecer",
@@ -9343,7 +9371,7 @@
       "localServiceAlreadyConnected": "Um serviço de sandbox respondeu em {url}, e esta organização já tem uma conexão apontando para lá.",
       "localServiceFound": "Um serviço de sandbox respondeu em {url}, então o campo acima foi preenchido.",
       "name": "Nome",
-      "namePlaceholder": "Docker local",
+      "namePlaceholder": "Anfitrião sandbox",
       "pickFromVault": "Escolher uma chave do cofre",
       "save": "Salvar",
       "secretNameDaytona": "Chave de API do Daytona",
@@ -9353,8 +9381,8 @@
       "turningOffRefusesNew": "Desativar isto recusa novas sandboxes aqui, sem apagar o registro do que os agentes fizeram nela.",
       "useByDefault": "Usar isto por padrão",
       "whatAgentAuthorsWill": "O que os autores de agentes verão ao escolher um host.",
-      "whereOrganizationAposS": "Onde os agentes desta organização executam comandos de shell e mantêm arquivos.",
-      "whereSandboxServiceAnswers": "Ele guarda o socket do Docker, então não deve ser acessível de fora da sua rede.",
+      "whereOrganizationAposS": "Onde os agentes executam comandos, guardam ficheiros e utilizam ambientes Browser/Desktop suportados, neste servidor ou noutro anfitrião.",
+      "whereSandboxServiceAnswers": "Endereço do sandboxd neste ou noutro servidor. A API tem de o alcançar; selecione as credenciais Vault desse anfitrião.",
       "willUseDeploymentToken": "Se deixado vazio, o token com que o próprio serviço de sandbox desta implantação foi iniciado será armazenado no cofre e usado.",
       "kindE2b": "E2B na nuvem",
       "e2bKeyHint": "Uma chave de API do seu painel E2B. As sandboxes são executadas e cobradas nessa conta.",
@@ -9400,7 +9428,7 @@
       "network": "Rede",
       "notKept": "Removido",
       "perOrganization": "Sandboxes por organização",
-      "readFromServiceItself": "Lido do próprio serviço e alterável somente ali - no seu ambiente, onde seu arquivo compose o inicia. Não há endpoint de escrita de propósito: uma aplicação que pudesse reconfigurar o processo que detém o socket do Docker controlaria o host.",
+      "readFromServiceItself": "Lido do anfitrião sandbox selecionado e alterável apenas na configuração do seu operador. Pode ser outro servidor. O AgenticOS não disponibiliza deliberadamente um endpoint para escrever estas definições.",
       "runtimesHeading": "Runtimes que um agente pode solicitar",
       "sandboxdIdleTimeout": "SANDBOXD_IDLE_TIMEOUT",
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
@@ -9422,7 +9450,7 @@
       "placeholder": "o próprio do serviço",
       "selectedNotOnThisHost": "Este host não informou o runtime selecionado. Escolha um que ele informe, ou um agente que use este padrão falhará na primeira chamada de ferramenta.",
       "serviceDefault": "O que o serviço usar por padrão",
-      "shipped": "Estes são os runtimes incluídos nesta implantação.",
+      "shipped": "Sugestões do catálogo local. Um anfitrião remoto pode permitir outros runtimes; teste-o para ler a política real.",
       "test": "Testar e verificar este host",
       "typeAlias": "Digite um alias"
     },
@@ -11729,7 +11757,7 @@
         "built_in": {
           "label": "Integrado",
           "summary": "O navegador incluído nesta implantação.",
-          "description": "Use o serviço de navegador incluído nesta implantação. O endereço do DevTools dele está configurado abaixo."
+          "description": "Utilizar o serviço Browser configurado. O modo gerido seleciona automaticamente o anfitrião Sandbox, sem URL DevTools nem chave de navegador separada. Um endpoint explícito é opcional."
         },
         "proxy": {
           "label": "Por meio de um proxy",
@@ -14377,7 +14405,7 @@
     "browser_use": {
       "cdp_url": {
         "title": "Endpoint do DevTools",
-        "description": "Endpoint do Chromium DevTools a ser controlado - um serviço de navegador executado pelo operador, não um processo no contêiner da API."
+        "description": "Endpoint Chromium DevTools aprovado opcional. Deixe vazio no modo Built in gerido para utilizar automaticamente o anfitrião Sandbox selecionado."
       },
       "allowed_domains": {
         "title": "Domínios permitidos",
@@ -14409,7 +14437,7 @@
       },
       "connection": {
         "title": "Como o navegador acessa a web",
-        "description": "Integrado usa o navegador e o endereço da implantação. Um proxy envia as navegações por um endereço próprio, como um residencial ou regional, que os sites bloqueiam com menos frequência. Um navegador hospedado executa as navegações em um serviço de navegador pago, acessado por CDP. Este computador exige um desktop pareado e navegação local selecionada para este chat."
+        "description": "Built in utiliza o serviço Browser configurado. No modo gerido, seleciona automaticamente o anfitrião Sandbox do agente ou o predefinido da organização. Endpoints explícitos são substituições opcionais. Um proxy utiliza o proxy escolhido; um navegador alojado utiliza um serviço CDP externo. Este computador requer um ambiente de trabalho emparelhado."
       },
       "proxy_url": {
         "title": "Endereço do proxy",

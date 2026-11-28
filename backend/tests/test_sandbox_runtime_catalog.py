@@ -167,8 +167,8 @@ def test_the_catalogue_file_is_what_the_product_offers() -> None:
     needs. A deployment adding a third is expected to change this deliberately.
     """
     path = Path(__file__).parents[1] / "app" / "core" / "catalog" / "sandbox_runtimes.json"
-    assert len(json.loads(path.read_text())) == len(CATALOG) == 2
-    assert [runtime.alias for runtime in CATALOG] == ["workbench", "desktop"]
+    assert len(json.loads(path.read_text())) == len(CATALOG) == 3
+    assert [runtime.alias for runtime in CATALOG] == ["workbench", "desktop", "browser"]
 
 
 def test_the_runtime_publish_requires_for_a_desktop_has_one() -> None:
@@ -317,7 +317,14 @@ class TestWritingTheComposeFiles:
 
         sandbox_runtimes.callback(write=True)
 
-        assert "network_mode" not in (tmp_path / COMPOSE_FILES[0]).read_text()
+        import yaml
+
+        content = yaml.safe_load((tmp_path / COMPOSE_FILES[0]).read_text())
+        entries = json.loads(content["services"]["sandboxd"]["environment"]["SANDBOXD_RUNTIMES"])
+        assert "network_mode" not in entries["workbench"]
+        assert entries["browser"]["network_mode"] == (
+            "${AGENTICOS_BROWSER_NETWORK:-agenticos_browser_sessions}"
+        )
 
     def test_a_file_with_no_such_key_is_refused_rather_than_appended_to(
         self, tmp_path, monkeypatch
@@ -550,3 +557,12 @@ def test_the_desktop_keeps_the_workbenchs_coding_and_document_tools() -> None:
     assert set(workbench.packages) <= set(desktop.packages)
     assert set(workbench.setup_commands) <= set(desktop.setup_commands)
     assert workbench.env_vars.items() <= desktop.env_vars.items()
+
+
+@pytest.mark.parametrize("name", COMPOSE_FILES)
+def test_desktop_home_persistence_is_operator_selected_and_matches_runtime(name: str) -> None:
+    environment = _sandboxd_environment(name)
+    assert environment["SANDBOXD_PERSIST_DESKTOP_HOME"] == "true"
+    assert environment["SANDBOXD_PERSIST_BROWSER_PROFILES"] == "true"
+    assert json.loads(allowlist_value())[DESKTOP_RUNTIME]["home_path"] == "/home/agent"
+    assert "home_path" not in json.loads(allowlist_value())["browser"]

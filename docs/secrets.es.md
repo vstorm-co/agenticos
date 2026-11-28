@@ -1,5 +1,5 @@
 ---
-source_sha: "b10ab946c123"
+source_sha: "a0c31419d2f8"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -446,3 +446,9 @@ Antes de cada solicitud al modelo, las credenciales personales de Copilot se com
 El tipo `mcp_oauth_client` cifra juntos la URL del servidor, el ID público del cliente y su secreto opcional. Selecciona el propósito `custom` al añadirlo en Vault. Solo las instancias visibles para la organización participan en el inicio de sesión MCP automático. La base de datos conserva una identidad de servidor normalizada para una coincidencia única; nunca guarda el secreto del cliente en texto plano. Se rechaza hacer visible un cliente privado para toda la organización si otro cliente ya ocupa el espacio de ese servidor.
 
 Las autorizaciones OAuth personales guardan la organización de origen, el ID del secreto y la generación de autorización dentro de su propia carga cifrada. La rotación, eliminación o pérdida de visibilidad organizativa del origen invalida estas autorizaciones. Consulta [clientes OAuth MCP compartidos](mcp.md#shared-mcp-oauth-clients) para el comportamiento de las conexiones.
+
+Las claves de perfiles privados del navegador administrado usan `VaultScope.user`; el sobre cifrado también contiene la organización, la conexión y la identidad lógica del perfil. No son secretos de organización ni aparecen en especificaciones, respuestas API o auditorías. La rotación de Vault incluye registros de limpieza huérfanos y perfiles activos. El archivo cifrado permanece en sandboxd; [suspensión y borrado del navegador](sandbox.md#state-after-browser-and-desktop-sleep) describen su duración.
+
+La credencial sandbox almacenada automáticamente por el despliegue tiene un nombre reservado en Vault. La creación, el cambio de nombre y la rotación manual ordinarios no pueden apropiarse de esa identidad ni alterarla; la configuración del despliegue la rota mediante su ruta de confianza. Solo se acepta para las URL locales sandboxd conocidas de este despliegue, tanto en las pruebas como al resolver conexiones durante la ejecución. Un host remoto requiere una entrada Vault separada y seleccionada explícitamente, incluso si el operador configura intencionadamente valores de token iguales. Desvincular la credencial de una conexión sigue siendo posible e impide su uso.
+
+Las entradas renombradas antes de esta protección carecen de procedencia inmutable y no pueden clasificarse retrospectivamente como automáticas.

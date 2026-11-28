@@ -1493,7 +1493,9 @@ async def _browser_client(  # pragma: no cover - optional CDP transport
             response.raise_for_status()
             socket = websocket_url(endpoint, response.json())
 
-    client = CDPClient(socket)
+    client = CDPClient(
+        socket, additional_headers=route.headers if route and route.headers else None
+    )
     try:
         await client.start()
         yield client
@@ -1507,9 +1509,18 @@ async def dispose_browser_target(  # pragma: no cover - optional CDP transport
     cdp_url: str,
     route: BrowserRoute | None,
     target: BrowserTarget,
+    target_only: bool = False,
 ) -> None:
     """Dispose the owned context; an already absent context is an idempotent end."""
     async with _browser_client(cdp_url, route) as client:
+        if target_only:
+            targets = _TargetListing.model_validate(await client.send.Target.getTargets())
+            if any(
+                item.target_id == target.target_id and item.context_id == target.context_id
+                for item in targets.targets
+            ):
+                await client.send.Target.closeTarget(params={"targetId": target.target_id})
+            return
         contexts = _BrowserContexts.model_validate(await client.send.Target.getBrowserContexts())
         if target.context_id in contexts.contexts:
             await client.send.Target.disposeBrowserContext(
@@ -1634,7 +1645,8 @@ async def open_page(  # pragma: no cover - needs a live browser
                     await client.send.Emulation.setTimezoneOverride(
                         params={"timezoneId": route.timezone}, session_id=session
                     )
-            await _intercept(client, session, route, policy.allowed_domains)
+            if route is None or not route.managed_proxy_enforced:
+                await _intercept(client, session, route, policy.allowed_domains)
             await client.send.Page.addScriptToEvaluateOnNewDocument(
                 params={"source": _STEALTH_JS}, session_id=session
             )
@@ -1693,7 +1705,9 @@ async def open_page(  # pragma: no cover - needs a live browser
                         if target is not None:
                             await client.send.Target.closeTarget(params={"targetId": target})
                     finally:
-                        if context_id is not None:
+                        if context_id is not None and not (
+                            route is not None and route.managed_profile
+                        ):
                             await client.send.Target.disposeBrowserContext(
                                 params={"browserContextId": context_id}
                             )

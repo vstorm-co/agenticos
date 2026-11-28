@@ -500,7 +500,12 @@ def build_toolset(
         """
         # Refused at publish, so reaching this means an agent published before the
         # check or edited around it. A sentence the model can relay, not a raise.
-        if page_factory is None and not cdp_url and (route is None or route.remote_url is None):
+        if (
+            retained is None
+            and page_factory is None
+            and not cdp_url
+            and (route is None or route.remote_url is None)
+        ):
             return NO_ENDPOINT
 
         await toolset.stop_watching()
@@ -771,7 +776,12 @@ def build_toolset(
             The page's address and title, a numbered table of what can be acted
             on, and its text.
         """
-        if page_factory is None and not cdp_url and (route is None or route.remote_url is None):
+        if (
+            retained is None
+            and page_factory is None
+            and not cdp_url
+            and (route is None or route.remote_url is None)
+        ):
             return NO_ENDPOINT
         try:
             if retained is not None and not toolset.restore_checked:

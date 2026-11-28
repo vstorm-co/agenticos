@@ -13,11 +13,13 @@ export function BrowserVisit({
   title,
   onOpen,
   expanded,
+  openLabel,
 }: {
   url: string | null;
   title: string | null;
   onOpen?: () => void;
   expanded?: boolean;
+  openLabel?: string;
 }) {
   const t = useTranslations("chat");
   const host = url ? new URL(url).hostname.replace(/^www\./, "") : null;
@@ -49,11 +51,11 @@ export function BrowserVisit({
     return (
       <button
         type="button"
-        aria-label={label}
+        aria-label={openLabel ?? label}
         onClick={onOpen}
         aria-expanded={expanded}
         className={surface}
-        title={t(expanded ? "browserClose" : "browserOpenPanel")}
+        title={openLabel ?? t(expanded ? "browserClose" : "browserOpenPanel")}
       >
         {content}
       </button>

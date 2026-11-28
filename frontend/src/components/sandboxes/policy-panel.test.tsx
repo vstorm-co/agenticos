@@ -175,3 +175,18 @@ describe("PolicyPanel", () => {
     expect(await screen.findByText(/would own the host/)).toBeVisible();
   });
 });
+
+it("shows interactive and persistence policy separately from running container state", () => {
+  state.policy = policy({
+    interactive_environments: true,
+    persist_browser_profiles: true,
+    persist_desktop_home: false,
+  });
+  render(<PolicyPanel connection={connection()} onOpenChange={vi.fn()} />);
+  expect(screen.getByText("Managed environments")).toBeVisible();
+  expect(screen.getByText("Encrypted browser profiles")).toBeVisible();
+  expect(screen.getByText("Desktop HOME persistence")).toBeVisible();
+  expect(screen.getAllByText("Enabled")).toHaveLength(2);
+  expect(screen.getByText("Disabled")).toBeVisible();
+  expect(screen.getByText("SANDBOXD_PERSIST_BROWSER_PROFILES")).toBeVisible();
+});

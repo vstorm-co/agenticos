@@ -88,6 +88,33 @@
     "sessions": "Sessies",
     "sessionsCouldNotBeRead": "De sessies konden niet worden gelezen."
   },
+  "environmentConnection": {
+    "needsSandbox": "Kies een serviceverbinding en de desktop-runtime in de Sandbox-instellingen van deze agent.",
+    "askAdministrator": "Een beheerder kan deze host controleren onder Verbindingen → Sandboxes.",
+    "checking": "Geconfigureerde hosts lezen…",
+    "cannotRead": "Kan verbindingen niet lezen: {error}",
+    "missingConnection": "De geselecteerde host is niet geregistreerd in deze organisatie. Voeg deze toe onder Verbindingen → Sandboxes.",
+    "disabled": "Host {name} is uitgeschakeld.",
+    "requiresSandboxd": "Host {name} moet voor beheerd browsen een sandboxd-verbinding zijn.",
+    "providerRuntime": "Deze provider gebruikt eigen runtime- of sjablooninstellingen.",
+    "checkingHost": "Host {name} controleren…",
+    "hostUnavailable": "Host {name} kon niet worden gecontroleerd: {error}",
+    "runtimeMissing": "Host {name} staat de runtime {runtime} niet toe.",
+    "selectDesktop": "Selecteer de desktop-runtime in de Sandbox-instellingen van deze agent.",
+    "ready": "Host {name} staat {runtime} toe. De omgeving start op verzoek; deze controle start geen container.",
+    "managedBrowser": "Geen DevTools-URL of aparte browsersleutel nodig. Gebruikt de Sandbox-serviceverbinding van de agent of de standaardhost van de organisatie. Een expliciet DevTools-eindpunt blijft beschikbaar bij Geavanceerde instellingen.",
+    "interactiveUnavailable": "Deze host schakelt geen beheerde Browser-omgevingen in. Controleer de sandboxd-versie en interactieve instellingen.",
+    "profilesUnavailable": "Schakel versleutelde opslag van browserprofielen op deze host in voordat je privébrowsersessies bewaart.",
+    "homeNotPersistent": "Desktop-HOME wordt op deze host niet bewaard; toepassingsinstellingen kunnen na slaap verloren gaan.",
+    "managedEnvironments": "Beheerde omgevingen",
+    "browserProfiles": "Versleutelde browserprofielen",
+    "desktopHome": "Desktop-HOME bewaren",
+    "enabledValue": "Ingeschakeld",
+    "disabledValue": "Uitgeschakeld",
+    "desktopPageAlt": "Het huidige bureaublad van de agent",
+    "desktopWatching": "Het bureaublad van de agent",
+    "desktopHolding": "Het bureaublad van de agent — jij bestuurt: klik, typ en scrol hier"
+  },
   "agents": {
     "pricedModelConnectionLocked": "Je hebt budgetrechten nodig om de sleutel of het eindpunt van een model met aangepaste prijzen te wijzigen.",
     "profileDefaults": "Modelstandaarden",
@@ -2827,7 +2854,7 @@
       "phase": {
         "expired": {
           "title": "Omgeving beëindigd",
-          "description": "Open een nieuwe omgeving om door te gaan."
+          "description": "Open het opnieuw om verder te gaan."
         },
         "failed": {
           "title": "Omgeving niet beschikbaar",
@@ -2869,7 +2896,8 @@
       "lifetime": "Wanneer deze sluit",
       "checked": "Beschikbaarheid gecontroleerd: {status}.",
       "ready": "Gereed"
-    }
+    },
+    "browserOpenCurrent": "Huidige browser openen"
   },
   "approvalFeedback": {
     "savedApproval": "Al goedgekeurd: {action}",
@@ -8836,7 +8864,7 @@
     },
     "signIns": {
       "cancel": "Annuleren",
-      "description": "Sites waarop de browser van je agents al ingelogd is wanneer hij namens jou werkt. Alleen bewaard als je de browser teruggeeft met Ingelogd blijven aangevinkt.",
+      "description": "Opgeslagen websites voor agents die namens jou handelen. Als je één site vergeet, worden ook al je persoonlijke beheerde browserprofielen in deze organisatie gereset en word je afgemeld bij andere sites in die profielen.",
       "empty": "Geen logins bewaard",
       "emptyHint": "Log hier in op een site, of neem de browser over tijdens het surfen en geef hem terug met Ingelogd blijven aangevinkt - de site verschijnt hier.",
       "forget": "Vergeten",
@@ -9343,7 +9371,7 @@
       "localServiceAlreadyConnected": "Er antwoordde een sandboxservice op {url}, en deze organisatie heeft al een koppeling die daarnaar wijst.",
       "localServiceFound": "Er antwoordde een sandboxservice op {url}, dus dat is hierboven ingevuld.",
       "name": "Naam",
-      "namePlaceholder": "Lokale Docker",
+      "namePlaceholder": "Sandbox-host",
       "pickFromVault": "Een sleutel uit de vault kiezen",
       "save": "Opslaan",
       "secretNameDaytona": "Daytona-API-sleutel",
@@ -9353,8 +9381,8 @@
       "turningOffRefusesNew": "Als je dit uitschakelt, worden hier geen nieuwe sandboxes meer gestart, zonder het verslag te verwijderen van wat agents erop deden.",
       "useByDefault": "Standaard gebruiken",
       "whatAgentAuthorsWill": "Wat auteurs van agents zien wanneer ze een host kiezen.",
-      "whereOrganizationAposS": "Waar de agents van deze organisatie shellcommando's uitvoeren en bestanden bewaren.",
-      "whereSandboxServiceAnswers": "Hij beheert de Docker-socket, dus hij mag niet bereikbaar zijn van buiten je netwerk.",
+      "whereOrganizationAposS": "Waar agents opdrachten uitvoeren, bestanden bewaren en ondersteunde Browser/Desktop-omgevingen gebruiken, op deze server of een andere host.",
+      "whereSandboxServiceAnswers": "Adres van sandboxd op deze of een andere server. De API moet deze kunnen bereiken; kies de Vault-inloggegevens van die host.",
       "willUseDeploymentToken": "Als je dit leeg laat, wordt het token waarmee de eigen sandboxservice van deze installatie werd gestart, in de vault opgeslagen en gebruikt.",
       "kindE2b": "E2B-cloud",
       "e2bKeyHint": "Een API-sleutel uit je E2B-dashboard. Sandboxes draaien op dat account en worden erop gefactureerd.",
@@ -9400,7 +9428,7 @@
       "network": "Netwerk",
       "notKept": "Verwijderd",
       "perOrganization": "Sandboxes per organisatie",
-      "readFromServiceItself": "Gelezen van de service en alleen daar te wijzigen - in zijn eigen omgeving, waar je compose-bestand hem start. Er is bewust geen endpoint om deze te schrijven: een applicatie die het proces met de Docker-socket kan herconfigureren, zou de host in handen hebben.",
+      "readFromServiceItself": "Gelezen van de geselecteerde sandbox-host en alleen daar te wijzigen, in de beheerconfiguratie. Dit kan een andere server zijn. AgenticOS biedt bewust geen eindpunt om deze instellingen te schrijven.",
       "runtimesHeading": "Runtimes die een agent mag aanvragen",
       "sandboxdIdleTimeout": "SANDBOXD_IDLE_TIMEOUT",
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
@@ -9422,7 +9450,7 @@
       "placeholder": "die van de service zelf",
       "selectedNotOnThisHost": "Deze host biedt de geselecteerde runtime niet aan. Kies een runtime die de host wel aanbiedt. Anders mislukt de eerste toolaanroep van elke agent die deze standaardruntime gebruikt.",
       "serviceDefault": "De standaard van de service",
-      "shipped": "Dit zijn de runtimes die deze installatie meelevert.",
+      "shipped": "Suggesties uit de lokale catalogus. Een externe host kan andere runtimes toestaan; test deze host om het werkelijke beleid te lezen.",
       "test": "Deze host testen en controleren",
       "typeAlias": "In plaats daarvan een alias typen"
     },
@@ -11729,7 +11757,7 @@
         "built_in": {
           "label": "Ingebouwd",
           "summary": "De browser die bij deze installatie hoort.",
-          "description": "Gebruik de browserservice die bij deze installatie hoort. Het DevTools-adres ervan wordt hieronder ingesteld."
+          "description": "Gebruik de geconfigureerde Browser-service. Beheerde modus kiest automatisch de geselecteerde Sandbox-host, zonder DevTools-URL of aparte browsersleutel. Een expliciet eindpunt is optioneel."
         },
         "proxy": {
           "label": "Via een proxy",
@@ -14377,7 +14405,7 @@
     "browser_use": {
       "cdp_url": {
         "title": "DevTools-endpoint",
-        "description": "Chromium DevTools-endpoint om aan te sturen - een browserservice die de operator draait, geen proces in de API-container."
+        "description": "Optioneel goedgekeurd Chromium DevTools-eindpunt. Laat leeg in beheerde Built in-modus om automatisch de geselecteerde Sandbox-host te gebruiken."
       },
       "allowed_domains": {
         "title": "Toegestane domeinen",
@@ -14409,7 +14437,7 @@
       },
       "connection": {
         "title": "Hoe de browser het web bereikt",
-        "description": "Ingebouwd gebruikt de browser van de installatie en het adres ervan. Een proxy stuurt het surfen via een eigen adres - een residentieel of regionaal adres dat sites minder blokkeren. Een gehoste browser laat het draaien in een browserservice waarvoor je betaalt, bereikt via CDP. Voor Deze computer zijn een gekoppelde desktop en lokaal surfen in deze chat nodig."
+        "description": "Built in gebruikt de geconfigureerde Browser-service. In beheerde modus kiest deze automatisch de Sandbox-host van de agent of de standaardhost van de organisatie. Expliciete eindpunten zijn optionele overrides. Een proxy gebruikt de gekozen proxy; een gehoste browser gebruikt een externe CDP-service. Deze computer vereist een gekoppeld bureaublad."
       },
       "proxy_url": {
         "title": "Proxyadres",

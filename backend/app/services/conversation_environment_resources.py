@@ -22,6 +22,12 @@ class StoredBrowserRoute(BaseModel):
     remote_address: str | None = Field(default=None, repr=False)
     timezone: str | None = None
     locale: str | None = None
+    headers: dict[str, str] = Field(
+        default_factory=dict, repr=False, exclude_if=lambda value: not value
+    )
+    managed_proxy_enforced: bool = Field(default=False, exclude_if=lambda value: not value)
+    managed_skip_sign_ins: bool = Field(default=False, exclude_if=lambda value: not value)
+    managed_profile: bool = Field(default=False, exclude_if=lambda value: not value)
 
     @classmethod
     def capture(cls, route: BrowserRoute | None) -> StoredBrowserRoute | None:
@@ -37,6 +43,10 @@ class StoredBrowserRoute(BaseModel):
             remote_address=route.remote_address,
             timezone=route.timezone,
             locale=route.locale,
+            headers=dict(route.headers),
+            managed_proxy_enforced=route.managed_proxy_enforced,
+            managed_skip_sign_ins=route.managed_skip_sign_ins,
+            managed_profile=route.managed_profile,
         )
 
     def restore(self) -> BrowserRoute:
@@ -50,7 +60,23 @@ class StoredBrowserRoute(BaseModel):
             remote_address=self.remote_address,
             timezone=self.timezone,
             locale=self.locale,
+            headers=dict(self.headers),
+            managed_proxy_enforced=self.managed_proxy_enforced,
+            managed_skip_sign_ins=self.managed_skip_sign_ins,
+            managed_profile=self.managed_profile,
         )
+
+
+class ManagedBrowserResource(BaseModel):
+    """Service references and credential inside the existing vault-sealed resource."""
+
+    model_config = ConfigDict(extra="forbid")
+    connection_id: UUID
+    service_url: str = Field(repr=False)
+    credential: str = Field(repr=False)
+    session_id: str
+    proxy_enforced: bool = False
+    profile_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class BrowserEnvironmentResource(BaseModel):
@@ -63,6 +89,9 @@ class BrowserEnvironmentResource(BaseModel):
     route: StoredBrowserRoute | None = Field(default=None, repr=False)
     tabs: dict[str, BrowserTarget] = Field(default_factory=dict, max_length=8)
     active: str = "main"
+    managed: ManagedBrowserResource | None = Field(
+        default=None, repr=False, exclude_if=lambda value: value is None
+    )
 
 
 class DesktopEnvironmentResource(BaseModel):

@@ -117,3 +117,16 @@ it("maps a tall proportional viewport to native screenshot pixels without croppi
   fireEvent.click(image, { clientX: 160, clientY: 600 });
   expect(onCommand).toHaveBeenCalledWith({ type: "click", x: 320, y: 1200 });
 });
+
+it.each([false, true])(
+  "labels a desktop frame and control surface as a desktop (holding: %s)",
+  (holding) => {
+    render(
+      <LiveViewport browse={browse()} surface="desktop" holding={holding} onCommand={vi.fn()} />,
+    );
+    expect(screen.getByRole("img")).toHaveAttribute("alt", "The agent’s desktop, as it is now");
+    expect(screen.getByRole("application")).toHaveAccessibleName(
+      holding ? /desktop — you have control/ : "The agent’s desktop",
+    );
+  },
+);

@@ -155,8 +155,12 @@ async def provision(
 ) -> None:
     environment_id = payload.environment_id
     if isinstance(resolved, BrowserEnvironmentSettings):
+        from app.services import conversation_environment_managed_browser as managed_browser
         from app.services.conversation_environment_browser import retain_tab
 
+        if resolved.managed is not None:
+            await managed_browser.provision(resolved, payload, store, drive)
+            return
         route = resolved.route
 
         async def keep(target: BrowserTarget) -> None:
@@ -487,6 +491,16 @@ async def open_view(
             raise EnvironmentNotReady(
                 "environment_expired", "The original browser tab is unavailable."
             )
+        if resource.managed is not None:
+            from app.services import conversation_environment_managed_browser as managed_browser
+
+            resolved = managed_browser.runtime_settings(resolved, resource)
+            if resource.managed.profile_id is not None:
+                from app.services.browser_profile import require_profile
+
+                async with get_worker_db_context() as db:
+                    await require_profile(db, resolved, resource.managed.profile_id)
+            await managed_browser.inspect(resource.managed)
         route = None if resolved.route is None else await recheck(resolved.route)
         async with open_page(
             cdp_url=resolved.cdp_url,
@@ -563,16 +577,41 @@ async def open_view(
             await transport()
 
 
+async def dispose_browser_tabs(resource: BrowserEnvironmentResource) -> None:
+    """Close only the registered contexts, leaving their managed container alive."""
+    route = None if resource.route is None else resource.route.restore()
+    seen: set[str] = set()
+    for target in resource.tabs.values():
+        persistent = resource.managed is not None and resource.managed.profile_id is not None
+        if not persistent and target.context_id in seen:
+            continue
+        if persistent:
+            await dispose_browser_target(
+                cdp_url=resource.cdp_url, route=route, target=target, target_only=True
+            )
+        else:
+            await dispose_browser_target(cdp_url=resource.cdp_url, route=route, target=target)
+        seen.add(target.context_id)
+
+
 async def dispose(resource: EnvironmentResource) -> None:
     """Destroy owned resources; a shared sandbox and its files are never purged here."""
     if isinstance(resource, BrowserEnvironmentResource):
-        route = None if resource.route is None else resource.route.restore()
-        seen: set[str] = set()
-        for target in resource.tabs.values():
-            if target.context_id in seen:
-                continue
-            await dispose_browser_target(cdp_url=resource.cdp_url, route=route, target=target)
-            seen.add(target.context_id)
+        if resource.managed is not None:
+            from app.services import conversation_environment_managed_browser as managed_browser
+
+            if resource.managed.profile_id is not None:
+                try:
+                    await managed_browser.inspect(resource.managed)
+                except EnvironmentNotReady as error:
+                    if error.refusal.code in ("environment_expired", "environment_changed"):
+                        return
+                    raise
+                await dispose_browser_tabs(resource)
+                return
+            await managed_browser.purge_ephemeral(resource)
+            return
+        await dispose_browser_tabs(resource)
     elif resource.backend == "e2b" and resource.workspace_ref is not None:
         await E2BWorkspace(api_key=resource.credential, template=E2B_DESKTOP_TEMPLATE).destroy(
             resource.workspace_ref

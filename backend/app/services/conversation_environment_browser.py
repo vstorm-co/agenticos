@@ -42,6 +42,32 @@ async def retain_tab(
     """
     from app.services.conversation_environment_runtime import browser_policy
 
+    if resolved.route is not None and resolved.route.managed_proxy_enforced:
+        target: BrowserTarget | None = None
+
+        async def journal_managed(created: BrowserTarget) -> None:
+            nonlocal target
+            target = created
+            await keep(created)
+
+        owner = resolved.authority.ctx.user_id
+        sign_ins = (
+            []
+            if owner is None
+            or not resolved.private_sign_ins
+            or resolved.route.managed_skip_sign_ins
+            else await browser_sign_in.load_for(payload.organization_id, owner)
+        )
+        async with open_page(
+            cdp_url=resolved.cdp_url,
+            start_url=start_url,
+            policy=browser_policy(resolved),
+            route=resolved.route,
+            sign_ins=sign_ins,
+            keep=journal_managed,
+        ):
+            return _require_target(target)
+
     ready: asyncio.Future[BrowserTarget] = asyncio.get_running_loop().create_future()
 
     async def own() -> None:

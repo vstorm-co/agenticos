@@ -77,6 +77,9 @@ def _cdp_url_form(schema: dict[str, JsonValue]) -> None:
     """
     # A hosted browser is its own endpoint, so the field says nothing there.
     schema["x-visible-when"] = {"field": "connection", "equals": ["built_in", "proxy"]}
+    if settings.BROWSER_SANDBOX_ENABLED:
+        schema["x-managed-browser"] = True
+        schema["x-advanced"] = True
     hosts = [host.strip() for host in settings.BROWSER_CDP_ALLOWED_HOSTS if host.strip()]
     if not hosts:
         schema["x-placeholder"] = "Set BROWSER_CDP_ALLOWED_HOSTS first"
@@ -96,13 +99,7 @@ class WebBrowserConfig(BaseModel):
     connection: Connection = Field(
         title="How the browser reaches the web",
         default="built_in",
-        description=(
-            "Built in uses the deployment's browser and its address. A proxy sends "
-            "the browses through an address of your own - a residential or regional "
-            "one sites block less. A hosted browser runs them in a browser service "
-            "you pay for, reached over CDP. This computer requires a paired desktop "
-            "and local browsing selected for this chat."
-        ),
+        description="Built in uses the configured Browser service. In managed mode it resolves the agent's selected Sandbox host or the organization's default automatically. Explicit endpoints are optional overrides. A proxy uses your chosen proxy; a hosted browser uses an external CDP service. This computer requires a paired desktop.",
         json_schema_extra={
             "x-widget": "browser-connection",
             "x-enum-labels": {
@@ -117,10 +114,7 @@ class WebBrowserConfig(BaseModel):
         title="DevTools endpoint",
         default="",
         json_schema_extra=_cdp_url_form,
-        description=(
-            "Chromium DevTools endpoint to drive - a browser service the operator "
-            "runs, not a process in the API container."
-        ),
+        description="Optional approved Chromium DevTools endpoint. Leave empty in managed Built in mode to use the selected Sandbox host automatically.",
     )
     """Built in inherits the deployment endpoint when this value is empty.
 

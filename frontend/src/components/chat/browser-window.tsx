@@ -362,7 +362,7 @@ export function BrowserWindow({
         ? tb("otherViewerControls")
         : controlState === "agent" || (controlState === undefined && running)
           ? tb("agentControls")
-          : tb("viewOnly");
+          : null;
   // Pointing at the page and driving it are two gestures on one picture; while
   // somebody holds the tab, a click is theirs to send to it.
   const canComment = onComment !== undefined && browse.image !== null && fitted && !hold.holding;
@@ -424,9 +424,11 @@ export function BrowserWindow({
           )}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <span role="status" className="sr-only">
-            {controlLabel}
-          </span>
+          {controlLabel !== null && (
+            <span role="status" className="sr-only">
+              {controlLabel}
+            </span>
+          )}
           {browse.outcome && <OutcomeBadge outcome={browse.outcome} />}
           {canDrive &&
             (hold.holding ? (
@@ -573,6 +575,7 @@ export function BrowserWindow({
             <div className="relative">
               <LiveViewport
                 browse={browse}
+                surface={surface}
                 holding={hold.holding && canDrive}
                 onCommand={(command) => control?.send(command)}
                 flush

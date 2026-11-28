@@ -158,7 +158,7 @@ async def test_api_key_cannot_reuse_issuer_identity_after_successful_handshake(c
     stream.authenticate_socket_token.assert_not_awaited()
     stream.environments.for_socket.assert_not_awaited()
     case.socket.close.assert_awaited_once_with(
-        code=4403, reason="The original environment is unavailable or access changed"
+        code=4403, reason="Access to this environment is no longer allowed"
     )
     assert not case.frames and not case.closed
 
@@ -167,7 +167,7 @@ async def test_unknown_environment_is_refused_without_opening_provider(case):
     stream.environments.for_socket.return_value = None
     await run(case)
     assert not case.closed and not case.frames
-    assert case.socket.close.await_args.kwargs["code"] == 4403
+    assert case.socket.close.await_args.kwargs["code"] == 4404
 
 
 async def test_authority_revocation_closes_existing_view_and_sends_no_more_frames(case):
@@ -327,7 +327,7 @@ async def test_passive_frames_and_periodic_reauthentication_do_not_renew_idle(
     assert clock.touches == []
     assert case.row.expires_at == start + timedelta(seconds=60)
     assert stream.runtime.picture.await_count == 2
-    assert case.socket.close.await_args.kwargs["code"] == 4403
+    assert case.socket.close.await_args.kwargs["code"] == 4404
 
 
 async def test_held_identity_acknowledges_only_this_sockets_successful_claim(clock_case):
@@ -586,3 +586,106 @@ async def test_fit_reopens_the_current_resource_after_its_driver_claim_before_re
     assert stream.runtime.perform.await_args.args[0] is selected
     assert stream.runtime.perform.await_args.args[1].height == 1500
     assert clock.driver.closed == 1
+
+
+@pytest.mark.parametrize("phase", ["attach", "frames"])
+async def test_transient_provider_failure_is_not_reported_as_revoked_authority(case, phase, caplog):
+    import httpx
+
+    failure = httpx.ReadTimeout("private-provider-token-in-error")
+    if phase == "attach":
+        stream.runtime.picture.side_effect = failure
+    else:
+        stream.runtime.picture.side_effect = [
+            stream.runtime.EnvironmentPicture(image="data:image/jpeg;base64,AA=="),
+            failure,
+        ]
+
+    async def receive():
+        await anyio.sleep_forever()
+
+    case.socket.receive_text.side_effect = receive
+    with anyio.fail_after(3):
+        await run(case)
+    assert case.socket.close.await_args.kwargs["code"] == 1013
+    assert case.closed == [True]
+    assert "private-provider-token" not in str(case.socket.close.await_args)
+    assert "private-provider-token" not in caplog.text
+    assert "environment_stream_unavailable" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "status,code",
+    [
+        (401, 4401),
+        (403, 4403),
+        (404, 4404),
+        (410, 4404),
+        (409, 1013),
+        (429, 1013),
+        (503, 1013),
+        (400, 1011),
+    ],
+)
+async def test_initial_provider_http_failure_preserves_its_domain_classification(
+    case, status, code
+):
+    import httpx
+
+    response = httpx.Response(
+        status, request=httpx.Request("GET", "https://private-provider.invalid?token=secret")
+    )
+    stream.runtime.picture.side_effect = httpx.HTTPStatusError(
+        "private-error", request=response.request, response=response
+    )
+    await run(case)
+    assert case.socket.close.await_args.kwargs["code"] == code
+    assert "secret" not in str(case.socket.close.await_args)
+
+
+@pytest.mark.parametrize(
+    "reason,code",
+    [
+        ("environment_expired", 4404),
+        ("environment_changed", 4404),
+        ("capability_not_enabled", 4404),
+        ("connection_unavailable", 1013),
+        ("workspace_unavailable", 1013),
+        ("backend_not_supported", 1011),
+    ],
+)
+def test_environment_domain_refusal_preserves_recovery_semantics(reason, code):
+    failure = stream.EnvironmentNotReady(reason, "private-detail")
+    assert stream._stream_failure(failure)[0] == code
+    assert "private-detail" not in stream._stream_failure(failure)[1]
+
+
+@pytest.mark.parametrize(
+    "kind,code",
+    [
+        ("desktop", 1011),
+        ("desktop_unavailable", 1013),
+        ("endpoint", 1011),
+        ("domain", 4403),
+        ("os", 1013),
+        ("http", 1011),
+        ("configuration", 1011),
+    ],
+)
+def test_provider_protocol_failure_never_becomes_a_person_permission_refusal(kind, code):
+    import httpx
+    from pydantic_ai_backends.desktop import DesktopUnavailableError
+
+    from app.core.exceptions import ConfigurationError
+
+    failures = {
+        "desktop": stream.ComputerError("private-detail"),
+        "desktop_unavailable": DesktopUnavailableError("private-detail"),
+        "endpoint": stream.EndpointError("private-detail"),
+        "domain": stream.DomainRefused("private-detail"),
+        "os": OSError("private-detail"),
+        "http": httpx.HTTPError("private-detail"),
+        "configuration": ConfigurationError(message="private-detail"),
+    }
+    assert stream._stream_failure(failures[kind])[0] == code
+    assert "private-detail" not in stream._stream_failure(failures[kind])[1]
