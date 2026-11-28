@@ -117,6 +117,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Offer an immediate reopen action when a Browser or Desktop live view confirms that its environment ended, even while cached readiness still says ready. Reopening retires the old admission before explicitly starting another environment.
+
 - Keep Workspace beside the agent in narrow composers, group compact visited-page links without full-width grid gaps, and replace Browser control labels with one accessible icon.
 
 - Count a single answer in the singular throughout the skill Improve Understand summary, in every console language (#3483).

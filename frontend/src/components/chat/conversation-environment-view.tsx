@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Clock3, Globe, Monitor, MoreHorizontal, RefreshCw, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -18,6 +18,8 @@ import {
 import { useChanged } from "@/hooks/use-changed";
 import { useLiveConversationEnvironment } from "@/hooks/use-live-conversation-environment";
 import type { ConversationEnvironment } from "@/lib/conversation-environments-api";
+import { useAuthStore } from "@/stores/auth-store";
+import { useOrgStore } from "@/stores/org-store";
 import { BrowserWindow } from "./browser-window";
 
 interface Props {
@@ -34,10 +36,47 @@ interface Props {
 
 /** A persistent environment's view; only explicit Start/End changes its lifetime. */
 export function ConversationEnvironmentView(props: Props) {
+  const actor = useAuthStore((state) => state.user?.id ?? null);
+  const owner = useAuthStore((state) => state.sessionOwnerId ?? state.user?.id ?? null);
+  const org = useOrgStore((state) => state.activeOrgId);
+  const generation = useRef<object | null>(null);
+  useLayoutEffect(() => {
+    generation.current = {};
+    return () => {
+      generation.current = null;
+    };
+  }, [
+    actor,
+    owner,
+    org,
+    props.conversationId,
+    props.environment.agent_id,
+    props.environment.execution_target,
+    props.visible,
+  ]);
+
+  async function reopen(): Promise<ConversationEnvironment | null> {
+    const admitted = generation.current;
+    if (admitted === null || !props.visible) return null;
+    const authenticated = Boolean(useAuthStore.getState().accessToken);
+    await props.onEnd();
+    const identity = useAuthStore.getState();
+    if (
+      generation.current !== admitted ||
+      actor !== (identity.user?.id ?? null) ||
+      owner !== (identity.sessionOwnerId ?? identity.user?.id ?? null) ||
+      org !== useOrgStore.getState().activeOrgId ||
+      authenticated !== Boolean(identity.accessToken)
+    )
+      return null;
+    return props.onStart();
+  }
+
   return (
     <EnvironmentView
       key={`${props.conversationId}:${props.environment.agent_id}:${props.environment.id}:${props.environment.execution_target}`}
       {...props}
+      onReopen={reopen}
     />
   );
 }
@@ -52,7 +91,8 @@ function EnvironmentView({
   onRefresh,
   isStarting,
   isEnding,
-}: Props) {
+  onReopen,
+}: Props & { onReopen: () => Promise<ConversationEnvironment | null> }) {
   const t = useTranslations("chat.environmentView");
   const live = useLiveConversationEnvironment(conversationId, environment, visible);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -84,7 +124,13 @@ function EnvironmentView({
     setChecked(false);
     try {
       if (next === "start") {
-        const result = await onStart();
+        // A terminal socket can precede the cached admission's expiry. Retire
+        // that admission explicitly before Start can otherwise reuse it.
+        const result =
+          live.status === "gone" && ["starting", "ready"].includes(authority.state)
+            ? await onReopen()
+            : await onStart();
+        if (result === null) return;
         if (result.refusal !== null || !["starting", "ready"].includes(result.state)) {
           setStartRefusal(result.refusal?.message ?? null);
           setFailure("start");
@@ -120,7 +166,8 @@ function EnvironmentView({
     authority.refusal === null &&
     live.status === "live" &&
     live.browse !== null;
-  const terminal = authority.state === "expired" || authority.state === "failed";
+  const terminal =
+    authority.state === "expired" || authority.state === "failed" || live.status === "gone";
   const blocked = authority.refusal !== null;
   const canStart =
     live.status !== "forbidden" &&
@@ -129,7 +176,10 @@ function EnvironmentView({
       (code) => authority.refusal?.code === code,
     );
   const canEnd =
-    authority.id !== null && authority.state !== "expired" && live.status !== "forbidden";
+    authority.id !== null &&
+    authority.state !== "expired" &&
+    live.status !== "forbidden" &&
+    live.status !== "gone";
   const endAllowed = visible && canEnd;
   if (useChanged(endAllowed) && !endAllowed) setConfirmEnd(false);
   const retryStream =

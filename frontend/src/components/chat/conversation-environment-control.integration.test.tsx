@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useWebSocket } from "@/hooks/use-websocket";
@@ -114,3 +114,40 @@ it("fits idle and acknowledged browsers, not equivalent authority frames that on
   }
   expect(resizes()).toHaveLength(2);
 });
+
+it.each(["browser", "desktop"] as const)(
+  "offers explicit %s reopening immediately after a terminal socket closes with cached ready admission",
+  async (kind) => {
+    const onStart = vi.fn().mockResolvedValue({ ...environment, kind, state: "starting" });
+    const onEnd = vi.fn().mockResolvedValue(undefined);
+    const onRefresh = vi.fn();
+    render(
+      <ConversationEnvironmentView
+        conversationId="chat"
+        environment={{ ...environment, kind }}
+        visible
+        onState={vi.fn().mockResolvedValue(undefined)}
+        onStart={onStart}
+        onEnd={onEnd}
+        onRefresh={onRefresh}
+        isStarting={false}
+        isEnding={false}
+      />,
+    );
+    state({ kind });
+    event("browser_opened");
+    event("browser_frame", { image: "data:image/jpeg;base64,AA==", title: "Before sleep" });
+    act(() => options.onClose?.(new CloseEvent("close", { code: 4404 })));
+
+    expect(screen.getByRole("heading", { name: "Environment ended" })).toBeVisible();
+    expect(screen.queryByRole("application")).not.toBeInTheDocument();
+    expect(onStart).not.toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Open new environment" }));
+
+    await waitFor(() => expect(onStart).toHaveBeenCalledOnce());
+    expect(onEnd).toHaveBeenCalledOnce();
+    expect(onEnd.mock.invocationCallOrder[0]).toBeLessThan(onStart.mock.invocationCallOrder[0]!);
+    expect(onRefresh).not.toHaveBeenCalled();
+  },
+);

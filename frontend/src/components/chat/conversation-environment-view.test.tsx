@@ -8,6 +8,8 @@ import type { ConversationEnvironment } from "@/lib/conversation-environments-ap
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui";
 import { BrowserWindow } from "./browser-window";
 import { ConversationEnvironmentView } from "./conversation-environment-view";
+import { useAuthStore } from "@/stores/auth-store";
+import { useOrgStore } from "@/stores/org-store";
 
 vi.mock("@/hooks/use-live-conversation-environment", () => ({
   useLiveConversationEnvironment: vi.fn(),
@@ -82,6 +84,12 @@ async function openEndConfirmation() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useAuthStore.setState({
+    accessToken: "token",
+    sessionOwnerId: "owner",
+    user: { id: "actor", email: "actor@example.com", is_active: true, created_at: "2026-01-01" },
+  });
+  useOrgStore.setState({ activeOrgId: "org" });
   live = {
     status: "live",
     environment: ready,
@@ -190,6 +198,111 @@ it("starts a new expired environment explicitly without reusing its old picture"
   expect(screen.queryByRole("menuitem", { name: "End environment" })).not.toBeInTheDocument();
   await userEvent.keyboard("{Escape}");
   await userEvent.click(screen.getByRole("button", { name: "Open new environment" }));
+  expect(received.onStart).toHaveBeenCalledOnce();
+});
+
+it("does not reopen a gone environment when retiring its stale admission is refused", async () => {
+  live = { ...live, status: "gone", environment: ready, browse: null };
+  const received = props();
+  received.onEnd.mockRejectedValue(new Error("private-provider-error"));
+  render(<ConversationEnvironmentView {...received} />);
+
+  await openOptions();
+  expect(screen.queryByRole("menuitem", { name: "End environment" })).not.toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
+  await userEvent.click(screen.getByRole("button", { name: "Open new environment" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not open the environment");
+  expect(received.onEnd).toHaveBeenCalledOnce();
+  expect(received.onStart).not.toHaveBeenCalled();
+  expect(received.onRefresh).not.toHaveBeenCalled();
+  expect(screen.queryByText(/private-provider/)).not.toBeInTheDocument();
+});
+
+it.each([
+  "hidden",
+  "conversation",
+  "agent",
+  "target",
+  "actor",
+  "owner",
+  "org",
+  "logout",
+  "unmounted",
+] as const)("cancels pending reopening when its %s scope changes", async (change) => {
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  live = { ...live, status: "gone", environment: ready, browse: null };
+  const received = props();
+  received.onEnd.mockReturnValue(pending);
+  const view = render(<ConversationEnvironmentView {...received} />);
+  await userEvent.click(screen.getByRole("button", { name: "Open new environment" }));
+  expect(received.onEnd).toHaveBeenCalledOnce();
+  expect(received.onStart).not.toHaveBeenCalled();
+
+  if (change === "hidden")
+    view.rerender(<ConversationEnvironmentView {...received} visible={false} />);
+  else if (change === "conversation")
+    view.rerender(<ConversationEnvironmentView {...received} conversationId="another-chat" />);
+  else if (change === "agent")
+    view.rerender(
+      <ConversationEnvironmentView
+        {...received}
+        environment={{ ...ready, agent_id: "another-agent" }}
+      />,
+    );
+  else if (change === "target")
+    view.rerender(
+      <ConversationEnvironmentView
+        {...received}
+        environment={{ ...ready, execution_target: "project" }}
+      />,
+    );
+  else if (change === "unmounted") view.unmount();
+  else
+    act(() => {
+      if (change === "org") useOrgStore.setState({ activeOrgId: "another-org" });
+      else if (change === "owner") useAuthStore.setState({ sessionOwnerId: "another-owner" });
+      else if (change === "logout") useAuthStore.setState({ accessToken: null });
+      else
+        useAuthStore.setState({
+          user: {
+            id: "another-actor",
+            email: "other@example.com",
+            is_active: true,
+            created_at: "2026-01-01",
+          },
+        });
+    });
+  await act(async () => {
+    finish();
+    await pending;
+  });
+  expect(received.onStart).not.toHaveBeenCalled();
+});
+
+it("continues explicit reopening after End invalidates only the old admission id", async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  live = { ...live, status: "gone", environment: ready, browse: null };
+  const received = props();
+  received.onEnd.mockReturnValue(pending);
+  const view = render(<ConversationEnvironmentView {...received} />);
+  await userEvent.click(screen.getByRole("button", { name: "Open new environment" }));
+  view.rerender(
+    <ConversationEnvironmentView
+      {...received}
+      environment={{ ...ready, id: null, state: "not_started" }}
+    />,
+  );
+  await act(async () => {
+    finish();
+    await pending;
+  });
   expect(received.onStart).toHaveBeenCalledOnce();
 });
 
