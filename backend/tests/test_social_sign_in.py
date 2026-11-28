@@ -1,7 +1,6 @@
 """Branded sign-in preserves verified identities and the existing admission path."""
 
 from collections.abc import Callable
-from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlparse
 from uuid import UUID, uuid4
@@ -14,8 +13,9 @@ from app.core import oauth as oauth_module
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, NotFoundError
 from app.core.oauth import identity_key, redirect_uri_for, sign_in_client
+from app.db.models.user import User
 from app.services.sign_in_identity import github_claims
-from app.services.user import UserService
+from app.services.user import OAuthAccount, UserService
 
 pytestmark = pytest.mark.anyio
 _TENANT = UUID("047458cc-1745-4f32-93f5-fd1ddaf8aa29")
@@ -198,8 +198,13 @@ async def test_callback_issues_only_a_local_exchange_code(
             )
 
         _github_http(monkeypatch, handler)
-    created = AsyncMock(return_value=SimpleNamespace(id=uuid4(), is_active=True))
-    monkeypatch.setattr(UserService, "get_or_create_oauth_user", created)
+    created = AsyncMock(
+        return_value=OAuthAccount(
+            user=User(id=uuid4(), email="primary@example.com", is_active=True),
+            is_new_user=False,
+        )
+    )
+    monkeypatch.setattr(UserService, "get_or_create_oauth_account", created)
     response = await client.get(f"{settings.API_V1_STR}/oauth/{provider}/callback")
     query = parse_qs(urlparse(response.headers["location"]).query)
     assert response.status_code == 307
@@ -215,7 +220,7 @@ async def test_callback_without_browser_state_cannot_create_an_account(
     provider: str, configured: None, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     created = AsyncMock()
-    monkeypatch.setattr(UserService, "get_or_create_oauth_user", created)
+    monkeypatch.setattr(UserService, "get_or_create_oauth_account", created)
     response = await client.get(
         f"{settings.API_V1_STR}/oauth/{provider}/callback?code=intercepted&state=other"
     )
@@ -238,7 +243,7 @@ async def test_unverified_microsoft_email_never_reaches_account_creation(
         ),
     )
     created = AsyncMock()
-    monkeypatch.setattr(UserService, "get_or_create_oauth_user", created)
+    monkeypatch.setattr(UserService, "get_or_create_oauth_account", created)
     response = await client.get(f"{settings.API_V1_STR}/oauth/microsoft/callback")
     assert "error=" in response.headers["location"]
     created.assert_not_awaited()
@@ -262,9 +267,12 @@ async def test_microsoft_does_not_read_the_generic_oidc_directory_groups(
     monkeypatch.setattr(provider, "userinfo", userinfo)
     monkeypatch.setattr(
         UserService,
-        "get_or_create_oauth_user",
+        "get_or_create_oauth_account",
         AsyncMock(
-            return_value=SimpleNamespace(id=uuid4(), is_active=True),
+            return_value=OAuthAccount(
+                user=User(id=uuid4(), email="primary@example.com", is_active=True),
+                is_new_user=False,
+            )
         ),
     )
     response = await client.get(f"{settings.API_V1_STR}/oauth/microsoft/callback")
