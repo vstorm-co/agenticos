@@ -117,6 +117,10 @@ Two things are versioned separately from this file and worth knowing about:
 - Invalid channel-bot CLI configuration returns a credential-free validation
   error, with token lengths checked against the bot API limits before registration.
 
+### Changed
+
+- Refresh every comparison guide against 1.95: Microsoft Teams, Discord, Matrix, SMS, email, iMessage and telephone calls, evals, and the desktop and phone apps are no longer listed as gaps. Add guides for Kortix, LobeHub, Onyx, Open WebUI and LibreChat, Agno AgentOS, OpenAgents, OpenHuman, Langdock, Dust, Mistral, deepset and agents in Slack, plus a DIY stack comparison and a licence terms page, in all four languages.
+
 ### Upgrading
 
 - Native integration triggers and WhatsApp apply after `0374_case_from_conversation.py`.
