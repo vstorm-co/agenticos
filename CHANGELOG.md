@@ -101,6 +101,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Managed Desktop capture reduces ordinary screenshot calls from seven to one. A controlled local A/B on the same 1280×800 desktop measured a median of 284.52 → 123.88 ms across 50 calls per implementation (56.46% lower, 2.30× faster). Tail latency was not consistently better; this measures capture, not model or conversation latency, and establishes no CPU/RAM saving.
+
+- Managed Browser profile archives omit Chromium's reinstallable top-level component download cache. One measured encrypted profile shrank from 57,896,993 to 29,552,673 bytes (48.96%), with cookies, localStorage and IndexedDB preserved across restore. This is a one-profile size comparison, not a resume-time or capacity guarantee. [Benchmark methods and raw results](https://github.com/vstorm-co/pydantic-ai-backend/blob/7c6282167fcad741225654c33c23833b660bc5ad/benchmarks/managed_environments/README.md#follow-up-application-acceptance-and-current-desktop-ab).
+
 - Keep narrow chat composers to one control row, with model, permissions and usage in floating chat settings. Stack the model source picker on phones, preserve focus rings inside project tracking, and compact secondary dashboard and table controls.
 
 - Keep an eval run’s accepted quote, suite ceiling or remaining skill-check allowance while the worker admits answers, grading and confirming reruns. Stop further paid work with a distinct quote reason; an already admitted request can still exceed its estimate (#3467).
