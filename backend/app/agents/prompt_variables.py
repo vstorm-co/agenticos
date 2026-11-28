@@ -41,6 +41,7 @@ LANGUAGE_NAMES = {
     "fr": "French",
     "nl": "Dutch",
     "pt": "Brazilian Portuguese",
+    "uk": "Ukrainian",
 }
 """The account's console locales, rendered as language names for instructions."""
 

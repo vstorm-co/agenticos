@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 
 import { CHAT_NOTIFICATION_CHANNELS } from "../src/lib/notification-preferences-api";
@@ -10,6 +11,7 @@ import tr from "./tr.json";
 import fr from "./fr.json";
 import nl from "./nl.json";
 import pt from "./pt.json";
+import uk from "./uk.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -163,6 +165,7 @@ describe.each([
   ["fr.json", fr],
   ["nl.json", nl],
   ["pt.json", pt],
+  ["uk.json", uk],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -357,6 +360,7 @@ it("French preserves the arguments, rich-text links and selector values supplied
 it.each([
   ["Dutch", nl],
   ["Portuguese", pt],
+  ["Ukrainian", uk],
 ])(
   "%s preserves the arguments, rich-text links and selector values supplied by callers",
   (_language, catalog) => {
@@ -387,6 +391,29 @@ describe.each([
         .sort(),
     ).toEqual(expected);
   });
+});
+
+it("covers sign-in, navigation, onboarding preferences and consent controls in Ukrainian", () => {
+  const sourceKeys = new Set(entries(en).map(([key]) => key));
+  const translatedKeys = new Set(entries(uk).map(([key]) => key));
+  expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
+  const core = /^(auth|nav|common|start\.preferences)\./;
+  expect([...sourceKeys].filter((key) => core.test(key) && !translatedKeys.has(key))).toEqual([]);
+
+  const t = createTranslator({ locale: "uk", messages: uk.legal });
+  expect(t("acceptAll")).toBe("Прийняти всі");
+  expect(t("rejectOptional")).toBe("Відхилити необов’язкові");
+  expect(t("savePreferences")).toBe("Зберегти налаштування");
+});
+
+it("formats Ukrainian plural branches with the actual count", () => {
+  const t = createTranslator({ locale: "uk", messages: { inboxCount: uk.nav.inboxCount } });
+
+  expect(t("inboxCount", { count: 1 })).toBe("1 очікує");
+  expect(t("inboxCount", { count: 21 })).toBe("21 очікує");
+  expect(t("inboxCount", { count: 22 })).toBe("22 очікують");
+  expect(t("inboxCount", { count: 25 })).toBe("25 очікують");
+  expect(t("inboxCount", { count: 1.5 })).toBe("1,5 очікує");
 });
 
 describe.each([
