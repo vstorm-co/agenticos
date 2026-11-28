@@ -87,6 +87,11 @@ describe("a path that names a locale", () => {
     expect(cookieSetTo(response)).toBe("pl");
   });
 
+  it("remembers Ukrainian and redirects later unprefixed links", () => {
+    expect(cookieSetTo(middleware(request("/uk/orgs")))).toBe("uk");
+    expect(redirectedTo(middleware(request("/orgs", { locale: "uk" })))).toBe("/uk/orgs");
+  });
+
   it("is remembered for a browser that asked for nothing in particular", () => {
     expect(cookieSetTo(middleware(request("/pl/orgs")))).toBe("pl");
   });
