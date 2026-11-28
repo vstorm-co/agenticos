@@ -19,12 +19,13 @@ sign-in is not this issue's to do.
 """
 
 from collections.abc import Mapping
-from typing import Any, Literal
+from typing import Any
 
 from authlib.integrations.starlette_client import OAuth, StarletteOAuth2App
 
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, NotFoundError
+from app.core.sign_in_methods import BrandedSignInProvider, branded_sign_in_configured
 
 #: The provider a route may name. Not every one is configured - `sign_in_client`
 #: answers that - but a name outside this tuple never reaches authlib at all.
@@ -52,11 +53,11 @@ _oidc_client: tuple[tuple[str, str], Any] | None = None
 _branded_clients: dict[str, tuple[tuple[str, ...], StarletteOAuth2App]] = {}
 
 
-def _branded(provider: Literal["microsoft", "github"]) -> StarletteOAuth2App | None:
+def _branded(provider: BrandedSignInProvider) -> StarletteOAuth2App | None:
     """Build a configured sign-in client, retaining Authlib's discovery/JWKS cache."""
+    if not branded_sign_in_configured(settings, provider):
+        return None
     if provider == "microsoft":
-        if settings.MICROSOFT_TENANT_ID is None:
-            return None
         key = (
             str(settings.MICROSOFT_TENANT_ID),
             settings.MICROSOFT_CLIENT_ID,
@@ -64,8 +65,6 @@ def _branded(provider: Literal["microsoft", "github"]) -> StarletteOAuth2App | N
         )
     else:
         key = (settings.GITHUB_CLIENT_ID, settings.GITHUB_CLIENT_SECRET.get_secret_value())
-    if not all(key):
-        return None
     cached = _branded_clients.get(provider)
     if cached is not None and cached[0] == key:
         return cached[1]
