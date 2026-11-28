@@ -8,7 +8,12 @@ from pydantic import TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError
+from app.core.exceptions import (
+    AuthorizationError,
+    ConflictError,
+    EnvironmentCapacityError,
+    NotFoundError,
+)
 from app.core.permissions import AuthContext
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.agent_run import RunSurface
@@ -340,13 +345,14 @@ class ConversationEnvironmentService:
         elif refusal is not None and refusal.code != "environment_changed":
             state = "failed"
         elif row is not None and row.refusal_code is not None:
+            message = "The environment is unavailable. Check its connection and open it again."
+            if row.refusal_code == "backend_not_supported":
+                message = "Manual desktop preparation requires a conversation-, user-, agent- or project-scoped executor."
+            elif row.refusal_code == "capacity_reached":
+                message = EnvironmentCapacityError.message
             refusal = ConversationEnvironmentRefusal(
                 code=_REASON.validate_python(row.refusal_code),
-                message=(
-                    "Manual desktop preparation requires a conversation-, user-, agent- or project-scoped executor."
-                    if row.refusal_code == "backend_not_supported"
-                    else "The environment is unavailable. Check its connection and open it again."
-                ),
+                message=message,
             )
         held = (
             None

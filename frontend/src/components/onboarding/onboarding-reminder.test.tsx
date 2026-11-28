@@ -176,11 +176,10 @@ it("does not navigate to an invalid hint even if stale UI state contains one", (
 it("offers a distinct visible setup action below meaningful guidance", () => {
   render(<OnboardingReminder />);
   expect(screen.getByRole("heading", { name: "Make this workspace yours" })).toBeVisible();
-  expect(
-    screen.getByText("Add your details, choose how agents help, and try your first task."),
-  ).toBeVisible();
+  expect(screen.getByText("Your profile, connections and preferences.")).toBeVisible();
   const link = screen.getByRole("link", { name: "Finish setup" });
   expect(link).toBeVisible();
+  expect(link).toHaveTextContent("Continue");
   expect(link).not.toContainElement(screen.getByRole("heading"));
 });
 

@@ -18487,14 +18487,16 @@
     },
     "sidebarReminder": {
       "title": "Einrichtung abschließen",
-      "hint": "Ergänzen Sie Ihr Profil, wählen Sie die Hilfe der Agenten und starten Sie Ihre erste Aufgabe.",
+      "hint": "Dein Profil, deine Verbindungen und Einstellungen.",
       "snooze": "Morgen erinnern",
       "saveFailed": "Die Erinnerung konnte nicht ausgeblendet werden. Versuchen Sie es erneut.",
       "heading": "Gestalten Sie Ihren Arbeitsbereich",
       "manualTitle": "Geführte Einrichtung",
       "manualHint": "Kehren Sie jederzeit zur Einrichtung zurück, auch bei ausgeschalteten Erinnerungen.",
       "manualAction": "Einrichtung öffnen",
-      "snoozeDays": "{days, plural, one {Morgen erinnern} other {In # Tagen erinnern}}"
+      "snoozeDays": "{days, plural, one {Morgen erinnern} other {In # Tagen erinnern}}",
+      "deploymentHint": "Richte diese Installation einmalig ein.",
+      "organizationHint": "Lege gemeinsame Vorgaben für dein Team fest."
     },
     "administration": {
       "title": "Bereiten Sie die Organisation für Ihr Team vor",

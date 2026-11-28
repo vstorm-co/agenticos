@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 import anyio
+import httpx
 from pydantic_ai.workspaces import Workspace
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,7 +30,7 @@ from app.agents.capabilities.computer_use._backends import (
 from app.agents.capabilities.computer_use._desktop_apps import App
 from app.agents.capabilities.sandbox import WorkspaceIdentity
 from app.core.config import settings
-from app.core.exceptions import ConflictError
+from app.core.exceptions import ConflictError, EnvironmentCapacityError
 from app.core.permissions import AuthContext
 from app.db.models.conversation_environment import ConversationEnvironment
 from app.db.session import get_db_context
@@ -164,6 +165,10 @@ class AgentEnvironment:
                     "environment_changed",
                     "provisioning_failed",
                 ):
+                    if state.refusal.code == "capacity_reached":
+                        raise EnvironmentCapacityError(
+                            message=state.refusal.message, details={"reason": "capacity_reached"}
+                        )
                     raise EnvironmentNotReady(state.refusal.code, state.refusal.message)
                 if state.state != "ready":
                     state = await service.ensure(
@@ -176,6 +181,11 @@ class AgentEnvironment:
                         producer_run_id=self.run_id,
                     )
                     if state.id is None:
+                        if state.refusal is not None and state.refusal.code == "capacity_reached":
+                            raise EnvironmentCapacityError(
+                                message=state.refusal.message,
+                                details={"reason": "capacity_reached"},
+                            )
                         raise EnvironmentNotReady(
                             "provisioning_failed", "The environment could not be admitted."
                         )
@@ -199,7 +209,14 @@ class AgentEnvironment:
             if payload is not None:
                 # A real RUNNING row already exists. Provider effects happen only
                 # on the first actual tool use, after its admission was committed.
-                await runtime.start_environment(payload, attempt=1)
+                try:
+                    await runtime.start_environment(payload, attempt=1)
+                except httpx.HTTPStatusError as error:
+                    if runtime.session_capacity_refused(error):
+                        raise EnvironmentCapacityError(
+                            details={"reason": "capacity_reached"}
+                        ) from error
+                    raise
             async with get_db_context() as db:
                 row, _, _ = await self.live(db)
                 if row.resource_key is None:

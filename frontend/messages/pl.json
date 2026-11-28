@@ -18574,14 +18574,16 @@
     },
     "sidebarReminder": {
       "title": "Dokończ konfigurację",
-      "hint": "Uzupełnij profil, wybierz pomoc agentów i wykonaj pierwsze zadanie.",
+      "hint": "Profil, połączenia i preferencje.",
       "snooze": "Przypomnij mi jutro",
       "saveFailed": "Nie udało się ukryć przypomnienia. Spróbuj ponownie.",
       "heading": "Dopasuj obszar pracy do siebie",
       "manualTitle": "Konfiguracja z przewodnikiem",
       "manualHint": "Wróć do konfiguracji w dowolnym momencie, także przy wyłączonych przypomnieniach.",
       "manualAction": "Otwórz konfigurację",
-      "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}"
+      "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}",
+      "deploymentHint": "Skonfiguruj tę instalację.",
+      "organizationHint": "Ustaw wspólne opcje dla zespołu."
     },
     "administration": {
       "title": "Przygotuj organizację dla swojego zespołu",

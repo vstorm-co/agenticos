@@ -4,6 +4,7 @@ import json
 from typing import Any
 from uuid import UUID
 
+import httpx
 import pytest
 from pydantic import BaseModel, JsonValue, TypeAdapter
 from pydantic_ai import Agent, RunContext
@@ -24,7 +25,7 @@ from app.agents.tool_errors import (
     _field_schema,
 )
 from app.agents.voice import AnswerUnknownTools
-from app.core.exceptions import AuthorizationError, RateLimitError
+from app.core.exceptions import AuthorizationError, EnvironmentCapacityError, RateLimitError
 from app.services.transcript import tool_calls_in
 
 pytestmark = pytest.mark.anyio
@@ -175,6 +176,55 @@ async def test_execution_failures_keep_outcomes_uncertain_and_diagnostics_privat
     assert error.id in caplog.text
     (part,) = [p for m in result.all_messages() for p in m.parts if isinstance(p, ToolReturnPart)]
     assert (part.metadata or {}).get(TOOL_ERROR_METADATA) is True
+
+
+@pytest.mark.parametrize("tool_name", ["browse_web", "computer"])
+async def test_environment_capacity_refusal_is_a_known_unstarted_action(tool_name: str) -> None:
+    calls: list[str] = []
+    agent = Agent[AgentDeps, str](
+        _model(ToolCallPart(tool_name, {}, "call")), capabilities=[ToolErrors()]
+    )
+
+    def refused() -> str:
+        calls.append(tool_name)
+        raise EnvironmentCapacityError(details={"reason": "capacity_reached"})
+
+    agent.tool_plain(refused, name=tool_name)
+    result = await agent.run("use the environment", deps=AgentDeps())
+    (envelope,) = _errors(result.all_messages())
+    assert envelope.error.code == "tool_unavailable"
+    assert envelope.error.execution == "not_started"
+    assert envelope.error.recovery == "stop"
+    assert EnvironmentCapacityError.message in envelope.error.message
+    assert "outcome is unknown" not in envelope.error.message
+    assert calls == [tool_name]
+    (part,) = [p for m in result.all_messages() for p in m.parts if isinstance(p, ToolReturnPart)]
+    assert (part.metadata or {}).get(TOOL_ERROR_METADATA) is True
+
+
+async def test_raw_provider_rate_limit_after_a_real_action_keeps_its_outcome_unknown() -> None:
+    actions: list[str] = []
+    failure = httpx.HTTPStatusError(
+        "private-provider-error",
+        request=httpx.Request("POST", "http://user:private-token@host/sessions"),
+        response=httpx.Response(429, json={"detail": "private-provider-error"}),
+    )
+    agent = Agent[AgentDeps, str](
+        _model(ToolCallPart("submit", {}, "call")), capabilities=[ToolErrors()]
+    )
+
+    @agent.tool_plain
+    def submit() -> str:
+        actions.append("submitted")
+        raise failure
+
+    result = await agent.run("submit", deps=AgentDeps())
+    (envelope,) = _errors(result.all_messages())
+    assert actions == ["submitted"]
+    assert envelope.error.code == "execution_unknown"
+    assert envelope.error.execution == "unknown"
+    assert envelope.error.recovery == "inspect_execution_status"
+    assert "private" not in envelope.error.message
 
 
 class _McpSchemaTools(AbstractToolset[AgentDeps]):

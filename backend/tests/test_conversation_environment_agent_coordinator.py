@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
+import httpx
 import pytest
 
 from app.agents.capabilities.browser_use import WebBrowserConfig
@@ -14,7 +15,7 @@ from app.agents.capabilities.browser_use._loop import PageSession
 from app.agents.capabilities.browser_use._page import BrowserTarget, PagePolicy
 from app.agents.capabilities.computer_use._actions import TypeText
 from app.agents.spec import AgentSpec
-from app.core.exceptions import ConflictError
+from app.core.exceptions import ConflictError, EnvironmentCapacityError
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
@@ -192,9 +193,83 @@ async def test_nonrecoverable_readiness_refusal_does_not_provision(case):
         state="failed",
         refusal=ConversationEnvironmentRefusal(code="capacity_reached", message="Full"),
     )
-    with pytest.raises(EnvironmentNotReady, match="Full"):
+    with pytest.raises(EnvironmentCapacityError, match="Full"):
         await case.owner.acquire()
     case.service.ensure.assert_not_awaited()
+
+
+@pytest.mark.parametrize("kind", ["browser", "desktop"])
+@pytest.mark.parametrize("stage", ["first_provider", "stored", "admission"])
+async def test_known_capacity_refusal_precedes_any_browser_or_desktop_action(
+    case, monkeypatch, kind, stage
+):
+    case.owner.kind = kind
+    if kind == "desktop":
+        monkeypatch.setattr(adapter, "authority", AsyncMock(return_value=case.resolved.authority))
+        monkeypatch.setattr(adapter, "legacy_run_desktop", AsyncMock(return_value=False))
+    case.service.read.return_value = case.state(kind=kind, state="expired")
+    failure = httpx.HTTPStatusError(
+        "private-provider-error",
+        request=httpx.Request("POST", "http://user:private-token@host/sessions"),
+        response=httpx.Response(429, json={"detail": "private-provider-error"}),
+    )
+    if stage == "first_provider":
+        adapter.runtime.start_environment.side_effect = failure
+    elif stage == "stored":
+        case.service.read.return_value = case.state(
+            kind=kind,
+            state="failed",
+            refusal=ConversationEnvironmentRefusal(
+                code="capacity_reached", message="No capacity available"
+            ),
+        )
+    else:
+        case.service.ensure.return_value = case.state(
+            kind=kind,
+            id=None,
+            state="not_started",
+            refusal=ConversationEnvironmentRefusal(
+                code="capacity_reached", message="No capacity available"
+            ),
+        )
+    with pytest.raises(EnvironmentCapacityError) as caught:
+        await case.owner.acquire()
+    assert caught.value.details == {"reason": "capacity_reached"}
+    assert "private" not in caught.value.message
+    if stage == "first_provider":
+        assert caught.value.__cause__ is failure
+        assert caught.value.message == EnvironmentCapacityError.message
+        adapter.runtime.start_environment.assert_awaited_once()
+    else:
+        assert caught.value.message == "No capacity available"
+        adapter.runtime.start_environment.assert_not_awaited()
+    case.driver.acquire.assert_not_awaited()
+    assert case.owner.driver is None
+
+
+@pytest.mark.parametrize(
+    "method,path,status",
+    [
+        ("GET", "/policy", 429),
+        ("POST", "/sessions/session/run", 429),
+        ("POST", "/sessions", 409),
+        ("POST", "/sessions", 503),
+    ],
+)
+async def test_unknown_provider_failure_is_not_promoted_to_pre_execution_refusal(
+    case, method, path, status
+):
+    case.service.read.return_value = case.state(state="expired")
+    failure = httpx.HTTPStatusError(
+        "private-provider-error",
+        request=httpx.Request(method, "http://user:private-token@host" + path),
+        response=httpx.Response(status),
+    )
+    adapter.runtime.start_environment.side_effect = failure
+    with pytest.raises(httpx.HTTPStatusError) as caught:
+        await case.owner.acquire()
+    assert caught.value is failure
+    case.driver.acquire.assert_not_awaited()
 
 
 @pytest.mark.parametrize("missing", ["id", "row", "producer"])

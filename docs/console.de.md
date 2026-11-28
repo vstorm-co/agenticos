@@ -1,5 +1,5 @@
 ---
-source_sha: "475e74d4c418"
+source_sha: "bdc664d0cf72"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -25,7 +25,7 @@ Nutzungs- und Ausgabenaggregate des Dashboards verwenden dieselbe Antwort im Arb
 
 Ist das Onboarding Ihrer aktuellen Organisation noch nicht abgeschlossen, führt **Einrichtung abschließen** zur geführten Einrichtung zurück. Das Ausblenden pausiert die Erinnerung für das wirksame Intervall von 1, 3 oder 7 Tagen (standardmäßig einen Tag). Abschluss und Aufschub werden für Ihre Mitgliedschaft auf dem Server gespeichert. Während des Ladens oder bei fehlgeschlagenen Fortschrittsabfragen wird die Einrichtung nicht als unvollständig bezeichnet.
 
-**Einstellungen → Profil** behält immer einen manuellen Einrichtungslink, auch bei ausgeschalteten Erinnerungen. Die Erinnerung hat eine klare Aktion und eine kurze, begrenzte Illustration; reduzierte Bewegung hält sie still. Kein Rundgang startet automatisch. Im selben Browser merkt sich der Link den letzten zulässigen Schritt für dieses Konto und diese Organisation, ohne Formularwerte zu speichern.
+**Einstellungen → Profil** behält immer einen manuellen Einrichtungslink, auch bei ausgeschalteten Erinnerungen. Die Erinnerung verwendet eine neutrale, leicht angehobene Karte mit kurzem Hinweis und einer kompakten Aktion **Weiter**. Kein Rundgang startet automatisch. Im selben Browser merkt sich der Link den letzten zulässigen Schritt für dieses Konto und diese Organisation, ohne Formularwerte zu speichern.
 
 Die Einladung zur Desktop-App verwendet denselben Seitenleisten-Kartenstil wie die Einrichtung. Wenn beide verfügbar sind, erscheint jeweils eine Karte, die bei sichtbarer Anzeige alle acht Sekunden wechselt. Zurück, Weiter und Pause bleiben verfügbar. Beim Darüberfahren pausiert der Wechsel; Tastaturfokus pausiert ihn bis zur ausdrücklichen Fortsetzung. Reduzierte Bewegung deaktiviert den automatischen Wechsel. Abschluss, Erinnerungsaufschub, Erkennung nativer Apps und das Ausblenden der Desktop-Einladung behalten ihre bisherigen Regeln.
 
@@ -35,7 +35,7 @@ Ein Schritt vor der Auswahl einer Organisation oder dem Beitritt wird nicht als 
 
 Der Posteingang verwendet in Alle, Dringend, Routinen-Ergebnisse, Vorschläge und Erledigt denselben Listenrahmen, Zeilenabstand, dieselben Quellenmarkierungen, Titel- und Beschreibungsschriften sowie dieselbe responsive Anordnung der Aktionen. Erledigte Einträge behalten ihren Entscheidungsstatus und die Wiederherstellung abgelehnter Einträge; Quelle und Zeit bleiben auch auf dem Telefon sichtbar. Freigabeformulare verwenden denselben äußeren Abstand und behalten ihre Pflichtfelder und Berechtigungsprüfungen.
 
-Dateien und Quellen verwenden dasselbe kompakte Seitenpanel: anfangs 400px, verstellbar von 360 bis 420px und auf 38% der angedockten Chatbreite begrenzt. Wenn der angedockte Chat zu schmal ist, um die Panelbreite zu ändern, wählen Sie in der Kopfzeile des Panels **Maximieren (Maximize)**. Auf schmalen Desktopfenstern können sie die Gesprächsliste vorübergehend einklappen. Beim Schließen wird die frühere Auswahl wiederhergestellt, sofern Sie sie nicht manuell geändert haben. Der Browser behält mehr Arbeitsfläche: anfangs 55%, verstellbar von 35% bis 65%. Ein Zitat scrollt nur die Quellenliste und lässt den Gesprächsverlauf an seiner Position.
+Browser, Desktop und Dateien teilen sich eine Workspace-Breite: anfangs 55%, verstellbar von 35% bis 65%. Beim Wechsel zwischen Tabs oder Vollbild bleiben diese Breite und Ihre manuelle Auswahl für die Gesprächsliste erhalten. Schmale Desktop-Panels bleiben innerhalb des Chats; auf Telefonen füllen sie den Bildschirm. Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste und erhält die Position des Gesprächsverlaufs.
 
 Meldet Dateien einen noch nicht erstellten oder nicht mehr aufbewahrten Arbeitsbereich, ist das von einem Verbindungsfehler getrennt und beweist nicht, dass dort nie Dateien lagen. Gesprächsanhänge bleiben verfügbar. Hängen Sie eine Datei im Eingabefeld an und senden Sie sie, oder bitten Sie den Agenten, eine Datei zu erstellen. Echte Verbindungs- und Archivfehler bleiben ausdrücklich sichtbar. Im Chat öffnet ein Dateilink mit passendem erfolgreichem Werkzeugbeleg die Arbeitsbereichsvorschau. Unbestätigte Pfade bleiben gewöhnliche Links; ein nicht verfügbarer privater Dateiursprung wird nicht verlinkt.
 

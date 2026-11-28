@@ -45,9 +45,6 @@ import {
   useChatSidebarStore,
   useWorkingStore,
 } from "@/stores";
-import { useChatPanelStore } from "@/stores/chat-panel-store";
-import { useSourcesPanelStore } from "@/stores/sources-panel-store";
-import { useChanged } from "@/hooks/use-changed";
 import {
   DEFAULT_COLLAPSED_BANDS,
   LONG_LIST,
@@ -1077,41 +1074,14 @@ interface ConversationSidebarProps {
 
 export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const ts = useTranslations("chat.sidebar");
-  const [preferredCollapsed, setPreferredCollapsed] = useState(false);
-  const sourcesOpen = useSourcesPanelStore((state) => state.isOpen);
-  const filesOpen = useChatPanelStore((state) => state.filesOpen);
-  const browserOpen = useChatPanelStore((state) => state.browserOpen);
-  const panelOpen = sourcesOpen || filesOpen || browserOpen;
-  const [panelOverride, setPanelOverride] = useState(false);
-  const [tight, setTight] = useState(false);
-  const [desktop, setDesktop] = useState(false);
-  const sidebar = useRef<HTMLElement>(null);
-  const panelChanged = useChanged(panelOpen);
-  const browserChanged = useChanged(browserOpen);
-  if (panelChanged || browserChanged) setPanelOverride(false);
-  useLayoutEffect(() => {
-    const container = sidebar.current?.parentElement;
-    if (!container) return;
-    const measure = () => {
-      const width = container.getBoundingClientRect().width;
-      const desktop = window.innerWidth >= 768;
-      setDesktop(desktop);
-      setTight(desktop && width > 0 && width < 1240);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
-  const needsRoom = (browserOpen && desktop) || ((sourcesOpen || filesOpen) && tight);
-  const isCollapsed = preferredCollapsed || (needsRoom && !panelOverride);
+  const [isCollapsed, setCollapsed] = useState(false);
   const userId = useAuthStore((state) => state.user?.id);
   const grouped = useChatListPreferencesStore((state) =>
     userId ? (state.groupedByUser[userId] ?? true) : true,
   );
   const setGrouped = useChatListPreferencesStore((state) => state.setGrouped);
   const [searchOpen, setSearchOpen] = useState(false);
-  const collapse = () => setPreferredCollapsed(true);
+  const collapse = () => setCollapsed(true);
   const { isOpen, close } = useChatSidebarStore();
   // Seeded from the URL and written back to it, so a reload lands on the list
   // somebody was reading rather than on the default one. Written with
@@ -1363,10 +1333,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
         <CollapsedSidebar
           {...listProps}
           toolbar={toolbar(undefined, true)}
-          onExpand={() => {
-            setPreferredCollapsed(false);
-            setPanelOverride(true);
-          }}
+          onExpand={() => setCollapsed(false)}
           className={className}
         />
       </>
@@ -1376,7 +1343,6 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   return (
     <>
       <aside
-        ref={sidebar}
         data-conversation-sidebar={layout}
         className={cn(
           "bg-sidebar-secondary hidden min-h-0 w-64 shrink-0 flex-col md:flex xl:w-72",

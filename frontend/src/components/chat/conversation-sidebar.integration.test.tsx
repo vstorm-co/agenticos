@@ -13,7 +13,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTranslator } from "next-intl";
@@ -25,7 +25,7 @@ import tr from "@/../messages/tr.json";
 import type { Conversation } from "@/types/conversation";
 import { ConversationSidebar } from "./conversation-sidebar";
 import { apiClient } from "@/lib/api-client";
-import { useChatPanelStore } from "@/stores/chat-panel-store";
+import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { useChatListPreferencesStore } from "@/stores/chat-sidebar-store";
 import { toast } from "sonner";
@@ -118,12 +118,44 @@ function listRequests(): string[] {
     );
 }
 
-function mount() {
+let workspaceForTest: ReturnType<typeof useRequiredChatWorkspace> | null = null;
+function WorkspaceControls() {
+  const workspace = useRequiredChatWorkspace();
+  useEffect(() => {
+    workspaceForTest = workspace;
+    return () => {
+      workspaceForTest = null;
+    };
+  }, [workspace]);
+  return (
+    <>
+      <button onClick={() => workspace.openEnvironment("browser")}>Open test Browser</button>
+      <button onClick={() => workspace.openEnvironment("desktop")}>Open test Desktop</button>
+      <button onClick={() => workspace.openPanel("files")}>Open test Files</button>
+      <button onClick={workspace.close}>Close test workspace</button>
+    </>
+  );
+}
+
+function mount(withWorkspace = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return { ...render(<ConversationSidebar />, { wrapper }), client };
+  return {
+    ...render(
+      withWorkspace ? (
+        <ChatWorkspaceProvider shared environmentPanels={["browser", "desktop"]}>
+          <ConversationSidebar />
+          <WorkspaceControls />
+        </ChatWorkspaceProvider>
+      ) : (
+        <ConversationSidebar />
+      ),
+      { wrapper },
+    ),
+    client,
+  };
 }
 
 /** The desktop list. `ConversationSidebar` also renders a mobile sheet. */
@@ -138,7 +170,6 @@ beforeEach(() => {
   useAuthStore.setState({ user: null });
   useChatListPreferencesStore.setState({ groupedByUser: {} });
   useChatSidebarStore.getState().close();
-  useChatPanelStore.setState({ browserOpen: false, filesOpen: false });
   urlParams = new URLSearchParams();
   window.history.replaceState({}, "", "/chat");
   useConversationStore.getState().reset();
@@ -1260,164 +1291,53 @@ describe("sidebar layout previews", () => {
   });
 });
 
-describe("making temporary room for Browser", () => {
-  it("collapses wide desktop lists but respects reopening throughout the Browser session", async () => {
+describe("preserving the conversation list while switching workspace panels", () => {
+  it.each([1100, 1500])("preserves manual expansion and collapse at %s px", async (width) => {
     const bounds = vi
       .spyOn(Element.prototype, "getBoundingClientRect")
-      .mockReturnValue(new DOMRect(0, 0, 1500, 800));
+      .mockReturnValue(new DOMRect(0, 0, width, 800));
     try {
-      mount();
+      mount(true);
       await screen.findByRole("button", { name: "Collapse conversations sidebar" });
-      act(() => useChatPanelStore.getState().setBrowserOpen(true));
-      await userEvent.click(screen.getByRole("button", { name: "Expand conversations sidebar" }));
-      act(() => useChatPanelStore.getState().setBrowserOpen(true));
-      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
-      act(() => useChatPanelStore.getState().setBrowserOpen(false));
-      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
-      act(() => useChatPanelStore.getState().setBrowserOpen(true));
+      for (const panel of ["Browser", "Desktop", "Files"]) {
+        await userEvent.click(screen.getByRole("button", { name: `Open test ${panel}` }));
+        expect(
+          screen.getByRole("button", { name: "Collapse conversations sidebar" }),
+        ).toBeVisible();
+      }
+      await userEvent.click(screen.getByRole("button", { name: "Collapse conversations sidebar" }));
+      for (const panel of ["Browser", "Desktop", "Files"]) {
+        await userEvent.click(screen.getByRole("button", { name: `Open test ${panel}` }));
+        expect(screen.getByRole("button", { name: "Expand conversations sidebar" })).toBeVisible();
+      }
+      await userEvent.click(screen.getByRole("button", { name: "Close test workspace" }));
       expect(screen.getByRole("button", { name: "Expand conversations sidebar" })).toBeVisible();
+      await userEvent.click(screen.getByRole("button", { name: "Expand conversations sidebar" }));
+      act(() => useSourcesPanelStore.getState().open([]));
+      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
+      act(() => useSourcesPanelStore.getState().close());
+      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
     } finally {
-      act(() => useChatPanelStore.getState().setBrowserOpen(false));
       bounds.mockRestore();
     }
   });
 
-  it("keeps a deliberate collapse when Browser closes", async () => {
-    mount();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Collapse conversations sidebar" }),
-    );
-    act(() => useChatPanelStore.getState().setBrowserOpen(true));
-    act(() => useChatPanelStore.getState().setBrowserOpen(false));
-    expect(screen.getByRole("button", { name: "Expand conversations sidebar" })).toBeVisible();
-  });
-
-  it("leaves the phone conversation drawer open", async () => {
+  it("keeps the phone drawer state independent of workspace navigation", async () => {
     const previousWidth = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 393 });
     try {
-      mount();
+      mount(true);
       await screen.findByRole("button", { name: "Collapse conversations sidebar" });
       act(() => useChatSidebarStore.getState().open());
-      act(() => useChatPanelStore.getState().setBrowserOpen(true));
-      expect(useChatSidebarStore.getState().isOpen).toBe(true);
-      act(() => useChatSidebarStore.getState().close());
-      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
+      const workspace = workspaceForTest;
+      if (workspace === null) throw new Error("The test workspace was not mounted");
+      for (const panel of ["browser", "desktop", "files"] as const) {
+        act(() => workspace.openPanel(panel));
+        expect(useChatSidebarStore.getState().isOpen).toBe(true);
+      }
     } finally {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: previousWidth });
-      act(() => useChatPanelStore.getState().setBrowserOpen(false));
       act(() => useChatSidebarStore.getState().close());
-    }
-  });
-});
-
-describe("making temporary room for Sources", () => {
-  it("temporarily collapses a narrow conversation list and restores its prior choice", async () => {
-    const bounds = vi
-      .spyOn(Element.prototype, "getBoundingClientRect")
-      .mockReturnValue(new DOMRect(0, 0, 1100, 800));
-    try {
-      mount();
-      await screen.findByRole("button", { name: "Collapse conversations sidebar" });
-      act(() => useSourcesPanelStore.getState().open([]));
-      expect(screen.getByRole("button", { name: "Expand conversations sidebar" })).toBeVisible();
-      act(() => useSourcesPanelStore.getState().close());
-      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
-      await userEvent.click(screen.getByRole("button", { name: "Collapse conversations sidebar" }));
-      act(() => useSourcesPanelStore.getState().open([]));
-      act(() => useSourcesPanelStore.getState().close());
-      expect(screen.getByRole("button", { name: "Expand conversations sidebar" })).toBeVisible();
-    } finally {
-      act(() => useSourcesPanelStore.getState().close());
-      bounds.mockRestore();
-    }
-  });
-
-  it("respects an explicit expansion for this Sources session and resets only the temporary override", async () => {
-    const bounds = vi
-      .spyOn(Element.prototype, "getBoundingClientRect")
-      .mockReturnValue(new DOMRect(0, 0, 1100, 800));
-    try {
-      mount();
-      await screen.findByRole("button", { name: "Collapse conversations sidebar" });
-      act(() => useSourcesPanelStore.getState().open([]));
-      await userEvent.click(screen.getByRole("button", { name: "Expand conversations sidebar" }));
-      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
-      act(() => useSourcesPanelStore.getState().close());
-      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
-      act(() => useSourcesPanelStore.getState().open([]));
-      expect(screen.getByRole("button", { name: "Expand conversations sidebar" })).toBeVisible();
-    } finally {
-      act(() => useSourcesPanelStore.getState().close());
-      bounds.mockRestore();
-    }
-  });
-
-  it("responds to container resizing without losing an explicit list preference", async () => {
-    let width = 1500;
-    const resize: Array<() => void> = [];
-    const originalObserver = global.ResizeObserver;
-    class Observer implements ResizeObserver {
-      constructor(private readonly callback: ResizeObserverCallback) {}
-      observe(target: Element) {
-        if (target.querySelector("[data-conversation-sidebar]")) {
-          resize.push(() => this.callback([], this));
-        }
-      }
-      unobserve() {}
-      disconnect() {}
-    }
-    global.ResizeObserver = Observer;
-    const bounds = vi
-      .spyOn(Element.prototype, "getBoundingClientRect")
-      .mockImplementation(() => new DOMRect(0, 0, width, 800));
-    try {
-      mount();
-      await screen.findByRole("button", { name: "Collapse conversations sidebar" });
-      act(() => useSourcesPanelStore.getState().open([]));
-      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
-      width = 1100;
-      act(() => resize.forEach((notify) => notify()));
-      expect(screen.getByRole("button", { name: "Expand conversations sidebar" })).toBeVisible();
-      width = 1500;
-      act(() => resize.forEach((notify) => notify()));
-      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
-    } finally {
-      act(() => useSourcesPanelStore.getState().close());
-      global.ResizeObserver = originalObserver;
-      bounds.mockRestore();
-    }
-  });
-
-  it("makes the same temporary room for Files without changing a deliberate collapse", async () => {
-    const bounds = vi
-      .spyOn(Element.prototype, "getBoundingClientRect")
-      .mockReturnValue(new DOMRect(0, 0, 1100, 800));
-    try {
-      mount();
-      await screen.findByRole("button", { name: "Collapse conversations sidebar" });
-      act(() => useChatPanelStore.getState().setFilesOpen(true));
-      expect(screen.getByRole("button", { name: "Expand conversations sidebar" })).toBeVisible();
-      act(() => useChatPanelStore.getState().setFilesOpen(false));
-      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
-    } finally {
-      act(() => useChatPanelStore.getState().setFilesOpen(false));
-      bounds.mockRestore();
-    }
-  });
-
-  it("keeps the list expanded when the desktop chat has enough width", async () => {
-    const bounds = vi
-      .spyOn(Element.prototype, "getBoundingClientRect")
-      .mockReturnValue(new DOMRect(0, 0, 1500, 800));
-    try {
-      mount();
-      await screen.findByRole("button", { name: "Collapse conversations sidebar" });
-      act(() => useSourcesPanelStore.getState().open([]));
-      expect(screen.getByRole("button", { name: "Collapse conversations sidebar" })).toBeVisible();
-    } finally {
-      act(() => useSourcesPanelStore.getState().close());
-      bounds.mockRestore();
     }
   });
 });

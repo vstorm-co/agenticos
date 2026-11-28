@@ -9,7 +9,6 @@ import { ChatWorkspaceProvider } from "./chat-workspace-context";
 import { useFilePreviewStore } from "@/stores/file-preview-store";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
 
-import { useChatPanelStore } from "@/stores/chat-panel-store";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { useWorkOnStore } from "@/stores/work-on-store";
 const localInvoke = vi.hoisted(() => vi.fn());
@@ -102,7 +101,7 @@ beforeEach(() => {
  * has a copy of is one file rather than two.
  */
 describe("the workspace panel", () => {
-  it("docks in the shared workspace profile and releases temporary list pressure on close", async () => {
+  it("docks in the shared workspace profile and hides its view on close", async () => {
     draw(
       <WorkspaceFiles
         buttonSlot={document.body}
@@ -115,9 +114,10 @@ describe("the workspace panel", () => {
     expect(screen.getByRole("tabpanel", { name: "Files" })).toHaveStyle({
       "--browser-panel-width": "55%",
     });
-    expect(useChatPanelStore.getState().filesOpen).toBe(true);
+    const panel = screen.getByRole("tabpanel", { name: "Files" });
+    expect(panel).toHaveClass("md:absolute");
     await userEvent.click(screen.getByRole("button", { name: "Close workspace" }));
-    expect(useChatPanelStore.getState().filesOpen).toBe(false);
+    expect(panel).not.toBeVisible();
   });
 
   it("keeps an embedded overlay from folding the main conversation list", async () => {
@@ -131,7 +131,6 @@ describe("the workspace panel", () => {
       />,
     );
     await openPanel();
-    expect(useChatPanelStore.getState().filesOpen).toBe(false);
     const panel = screen.getByRole("tabpanel", { name: "Files" });
     expect(panel).toHaveClass("absolute");
     expect(panel).not.toHaveClass("fixed");

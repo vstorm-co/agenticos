@@ -18801,14 +18801,16 @@
     },
     "sidebarReminder": {
       "title": "Finish setup",
-      "hint": "Add your details, choose how agents help, and try your first task.",
+      "hint": "Your profile, connections and preferences.",
       "snooze": "Remind me tomorrow",
       "saveFailed": "Could not hide the reminder. Try again.",
       "heading": "Make this workspace yours",
       "manualTitle": "Guided setup",
       "manualHint": "Return to setup whenever you need, even with reminders turned off.",
       "manualAction": "Open setup",
-      "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}"
+      "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}",
+      "deploymentHint": "Configure this installation once.",
+      "organizationHint": "Set shared defaults for your team."
     },
     "administration": {
       "title": "Prepare your organization for your team",

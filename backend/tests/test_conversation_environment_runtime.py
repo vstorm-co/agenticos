@@ -1,11 +1,13 @@
 """Provider adapters preserve original target/ref and settle partial provisioning."""
 
+import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
+import httpx
 import pytest
 from pydantic_ai.workspaces import (
     Workspace,
@@ -13,6 +15,7 @@ from pydantic_ai.workspaces import (
     WorkspaceRef,
     WorkspaceUnavailableError,
 )
+from pydantic_ai_backends.browser import BrowserConflictError
 
 from app.agents.capabilities.browser_use import WebBrowserConfig
 from app.agents.capabilities.browser_use._page import BrowserTarget
@@ -525,37 +528,83 @@ async def test_stale_provision_admission_never_contacts_any_provider(case, monke
     provision.assert_not_awaited()
 
 
+@pytest.mark.parametrize("kind", ["browser", "desktop"])
 @pytest.mark.parametrize(
-    "failure",
+    "failure,reason",
     [
-        ComputerError("First picture failed"),
-        EnvironmentNotReady("backend_not_supported", "Unsupported manual scope"),
+        (ComputerError("First picture failed"), "provisioning_failed"),
+        (
+            EnvironmentNotReady("backend_not_supported", "Unsupported manual scope"),
+            "backend_not_supported",
+        ),
+        (RuntimeError("private-provider-error"), "provisioning_failed"),
+        (asyncio.CancelledError("private-provider-error"), "provisioning_failed"),
+        (BrowserConflictError("private-provider-error"), "provisioning_failed"),
+        *[
+            (
+                httpx.HTTPStatusError(
+                    "private-provider-error",
+                    request=httpx.Request(method, "http://user:private-token@host" + path),
+                    response=httpx.Response(status, json={"detail": "private-provider-error"}),
+                ),
+                reason,
+            )
+            for method, path, status, reason in [
+                ("POST", "/sessions", 429, "capacity_reached"),
+                ("POST", "/sandbox-proxy/sessions", 429, "capacity_reached"),
+                ("POST", "/sessions", 409, "provisioning_failed"),
+                ("POST", "/sessions", 503, "provisioning_failed"),
+                ("GET", "/policy", 429, "provisioning_failed"),
+                ("GET", "/sessions", 429, "provisioning_failed"),
+                ("POST", "/sessions/original-session/run", 429, "provisioning_failed"),
+            ]
+        ],
     ],
 )
 async def test_provision_failure_settles_a_typed_reason_without_replaying_provider_effects(
-    case, monkeypatch, failure
+    case, monkeypatch, kind, failure, reason
 ):
     from app.services.conversation_environments import ConversationEnvironmentService
 
     monkeypatch.setattr(
-        ConversationEnvironmentService, "claim", AsyncMock(return_value=case.desktop)
+        ConversationEnvironmentService, "claim", AsyncMock(return_value=getattr(case, kind))
     )
     monkeypatch.setattr(ConversationEnvironmentService, "failed", AsyncMock())
+    monkeypatch.setattr(ConversationEnvironmentService, "ready", AsyncMock())
     monkeypatch.setattr(runtime, "provision", AsyncMock(side_effect=failure))
-    with pytest.raises(type(failure)):
+    with pytest.raises(type(failure)) as caught:
         await runtime.start_environment(case.payload, attempt=1)
-    reason = (
-        failure.refusal.code if isinstance(failure, EnvironmentNotReady) else "provisioning_failed"
-    )
+    assert caught.value is failure
     ConversationEnvironmentService.failed.assert_awaited_once_with(case.payload, reason=reason)
+    ConversationEnvironmentService.ready.assert_not_awaited()
     assert runtime.provision.await_count == 1
+
+
+async def test_non_provider_rate_limit_does_not_claim_sandbox_capacity_was_reached(
+    case, monkeypatch
+):
+    from app.services.conversation_environments import ConversationEnvironmentService
+
+    failure = httpx.HTTPStatusError(
+        "private-provider-error",
+        request=httpx.Request("GET", "http://user:private-token@host/policy"),
+        response=httpx.Response(429),
+    )
+    monkeypatch.setattr(ConversationEnvironmentService, "claim", AsyncMock(side_effect=failure))
+    monkeypatch.setattr(ConversationEnvironmentService, "failed", AsyncMock())
+    monkeypatch.setattr(runtime, "provision", AsyncMock())
+    with pytest.raises(httpx.HTTPStatusError) as caught:
+        await runtime.start_environment(case.payload, attempt=1)
+    assert caught.value is failure
+    ConversationEnvironmentService.failed.assert_awaited_once_with(
+        case.payload, reason="provisioning_failed"
+    )
+    runtime.provision.assert_not_awaited()
 
 
 async def test_database_failure_during_settlement_cannot_replace_caller_cancellation(
     case, monkeypatch, caplog
 ):
-    import asyncio
-
     from app.services.conversation_environments import ConversationEnvironmentService
 
     monkeypatch.setattr(

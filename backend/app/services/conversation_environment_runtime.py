@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from uuid import UUID
 
 import anyio
+import httpx
 from pydantic_ai.workspaces import (
     Workspace,
     WorkspaceError,
@@ -46,7 +47,11 @@ from app.core.exceptions import ConflictError
 from app.db.session import get_worker_db_context
 from app.repositories import agent_workspace as workspace_repo
 from app.repositories import pending_sandbox_destroy as pending_destroy_repo
-from app.schemas.conversation_environment import ConversationBrowserTab, ConversationBrowserTabs
+from app.schemas.conversation_environment import (
+    ConversationBrowserTab,
+    ConversationBrowserTabs,
+    ConversationEnvironmentRefusalCode,
+)
 from app.services.conversation_environment_policy import (
     BrowserEnvironmentSettings,
     DesktopEnvironmentSettings,
@@ -618,10 +623,20 @@ async def dispose(resource: EnvironmentResource) -> None:
         )
 
 
+def session_capacity_refused(error: httpx.HTTPStatusError) -> bool:
+    """Distinguish sandbox session admission from policy and command rate limits."""
+    return (
+        error.response.status_code == 429
+        and error.request.method == "POST"
+        and error.request.url.path.endswith("/sessions")
+    )
+
+
 async def start_environment(payload: ConversationEnvironmentPayload, *, attempt: int) -> None:
     """Provision after admission commits, fencing both durable jobs and real runs."""
     from app.services.conversation_environments import ConversationEnvironmentService
 
+    reason: ConversationEnvironmentRefusalCode = "provisioning_failed"
     try:
         async with get_worker_db_context() as db:
             resolved = await ConversationEnvironmentService(db).claim(payload, attempt)
@@ -648,15 +663,17 @@ async def start_environment(payload: ConversationEnvironmentPayload, *, attempt:
             finally:
                 await driver.close()
 
-        await provision(resolved, payload, store, drive, attempt=attempt)
+        try:
+            await provision(resolved, payload, store, drive, attempt=attempt)
+        except httpx.HTTPStatusError as error:
+            if session_capacity_refused(error):
+                reason = "capacity_reached"
+            raise
         async with get_worker_db_context() as db:
             await ConversationEnvironmentService(db).ready(payload, attempt)
     except BaseException as failure:
-        reason = (
-            failure.refusal.code
-            if isinstance(failure, EnvironmentNotReady)
-            else "provisioning_failed"
-        )
+        if isinstance(failure, EnvironmentNotReady):
+            reason = failure.refusal.code
         with anyio.move_on_after(15, shield=True):
             try:
                 async with get_worker_db_context() as db:

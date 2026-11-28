@@ -121,6 +121,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Keep Browser, Desktop and Files within the same workspace frame and preserve the conversation list's manual collapsed or expanded state when switching panels. Use lighter neutral setup and desktop-invitation cards with compact actions.
+
+- Identify a sandbox host's session-admission limit separately from connection failures, with an explicit capacity refusal and administrator recovery guidance instead of the generic environment-unavailable message. Agent tools report this admission refusal as not started; failures after an action retain their uncertain outcome.
+
 - Offer an immediate reopen action when a Browser or Desktop live view confirms that its environment ended, even while cached readiness still says ready. Reopening retires the old admission before explicitly starting another environment.
 
 - Keep Workspace beside the agent in narrow composers, group compact visited-page links without full-width grid gaps, and replace Browser control labels with one accessible icon.

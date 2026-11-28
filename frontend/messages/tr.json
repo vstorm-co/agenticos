@@ -14438,14 +14438,16 @@
   "start": {
     "sidebarReminder": {
       "title": "Kurulumu tamamlayın",
-      "hint": "Profilinizi tamamlayın, ajanların nasıl yardımcı olacağını seçin ve ilk görevinizi deneyin.",
+      "hint": "Profiliniz, bağlantılarınız ve tercihleriniz.",
       "snooze": "Yarın hatırlat",
       "saveFailed": "Hatırlatıcı gizlenemedi. Tekrar deneyin.",
       "heading": "Çalışma alanınızı size uyarlayın",
       "manualTitle": "Rehberli kurulum",
       "manualHint": "Hatırlatıcılar kapalıyken bile istediğiniz zaman kuruluma dönebilirsiniz.",
       "manualAction": "Kurulumu aç",
-      "snoozeDays": "{days, plural, one {Yarın hatırlat} other {# gün sonra hatırlat}}"
+      "snoozeDays": "{days, plural, one {Yarın hatırlat} other {# gün sonra hatırlat}}",
+      "deploymentHint": "Bu kurulumu bir kez yapılandırın.",
+      "organizationHint": "Ekibiniz için ortak varsayılanları belirleyin."
     },
     "administration": {
       "title": "Organizasyonu ekibiniz için hazırlayın",

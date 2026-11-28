@@ -34,7 +34,7 @@ from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.deps import AgentDeps
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.tool_schema_validation import SchemaValidationUnavailable, validate_tool_schema
-from app.core.exceptions import AppException
+from app.core.exceptions import AppException, EnvironmentCapacityError
 
 logger = logging.getLogger(__name__)
 
@@ -522,7 +522,10 @@ class ToolErrors(AbstractCapability[AgentDeps]):
             raise error
         code: ErrorCode = "execution_unknown"
         recovery: Recovery = "inspect_execution_status"
-        if isinstance(error, PermissionError) or (
+        execution: ExecutionDisposition = "unknown"
+        if isinstance(error, EnvironmentCapacityError):
+            code, recovery, execution = "tool_unavailable", "stop", "not_started"
+        elif isinstance(error, PermissionError) or (
             isinstance(error, AppException) and error.status_code in (401, 403)
         ):
             code, recovery = "permission_denied", "stop"
@@ -535,13 +538,17 @@ class ToolErrors(AbstractCapability[AgentDeps]):
             if isinstance(error, AppException)
             else f"Tool execution failed: {type(error).__name__}."
         )
+        disposition = (
+            " The requested action did not start. Stop until environment capacity is available."
+            if execution == "not_started"
+            else " The execution outcome is unknown; check its status before retrying."
+        )
         raise ToolFailed(
             tool_error(
                 tool=call.tool_name,
                 code=code,
-                execution="unknown",
-                message=message
-                + " The execution outcome is unknown; check its status before retrying.",
+                execution=execution,
+                message=message + disposition,
                 recovery=recovery,
                 exception_type=type(error).__name__,
                 error=error,

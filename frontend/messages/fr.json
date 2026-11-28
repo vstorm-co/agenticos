@@ -18280,14 +18280,16 @@
   "start": {
     "sidebarReminder": {
       "title": "Terminer la configuration",
-      "hint": "Ajoutez vos informations, choisissez comment les agents vous aident et essayez votre première tâche.",
+      "hint": "Votre profil, vos connexions et vos préférences.",
       "snooze": "Me le rappeler demain",
       "saveFailed": "Impossible de masquer le rappel. Réessayez.",
       "heading": "Appropriez-vous ce workspace",
       "manualTitle": "Configuration guidée",
       "manualHint": "Revenez à la configuration quand vous le souhaitez, même avec les rappels désactivés.",
       "manualAction": "Ouvrir la configuration",
-      "snoozeDays": "{days, plural, one {Me le rappeler demain} other {Me le rappeler dans # jours}}"
+      "snoozeDays": "{days, plural, one {Me le rappeler demain} other {Me le rappeler dans # jours}}",
+      "deploymentHint": "Configurez cette installation une seule fois.",
+      "organizationHint": "Définissez les paramètres communs de votre équipe."
     },
     "administration": {
       "title": "Préparez votre organisation pour votre équipe",

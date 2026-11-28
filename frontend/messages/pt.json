@@ -18685,14 +18685,16 @@
     },
     "sidebarReminder": {
       "title": "Concluir configuração",
-      "hint": "Adicione seus dados, escolha como os agentes vão ajudar e experimente sua primeira tarefa.",
+      "hint": "Seu perfil, conexões e preferências.",
       "snooze": "Lembrar amanhã",
       "saveFailed": "Não foi possível ocultar o lembrete. Tente novamente.",
       "heading": "Deixe este workspace com a sua cara",
       "manualTitle": "Configuração guiada",
       "manualHint": "Volte à configuração sempre que precisar, mesmo com os lembretes desativados.",
       "manualAction": "Abrir configuração",
-      "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}"
+      "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}",
+      "deploymentHint": "Configure esta instalação uma única vez.",
+      "organizationHint": "Defina as configurações compartilhadas da equipe."
     },
     "administration": {
       "title": "Prepare sua organização para sua equipe",

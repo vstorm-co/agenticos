@@ -131,6 +131,16 @@ class RateLimitError(AppException):
     status_code = 429
 
 
+class EnvironmentCapacityError(RateLimitError):
+    """Environment admission was refused before the requested GUI action started."""
+
+    message = (
+        "The sandbox host has reached its session limit. Ask an administrator to release "
+        "an unused session or increase capacity, then open it again."
+    )
+    code = "ENVIRONMENT_CAPACITY_REACHED"
+
+
 class ConcurrentChangeError(AppException):
     """Something this operation had to hold was held by another transaction (409).
 

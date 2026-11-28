@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import { Download, FolderOpen, Maximize2, Minimize2, X } from "lucide-react";
 import { toast } from "sonner";
 import { WorkspaceReadNotice } from "./workspace-read-notice";
-import { useChatPanelStore } from "@/stores/chat-panel-store";
 
 import {
   Select,
@@ -115,11 +114,6 @@ function Files({
   const closeAttachment = useFilePreviewStore((state) => state.close);
   const selectAttachment = useFilePreviewStore((state) => state.select);
   const visible = host.activePanel === "files" && !beforeFirstMessage;
-  useEffect(() => {
-    if (overlay) return;
-    useChatPanelStore.getState().setFilesOpen(visible);
-    return () => useChatPanelStore.getState().setFilesOpen(false);
-  }, [visible, overlay]);
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
   const panelId = `${host.id}-panel-files`;

@@ -75,6 +75,21 @@ async def test_expired_and_failed_read_shapes_never_offer_control(case):
     assert read.refusal.code == "provisioning_failed"
 
 
+async def test_stored_capacity_refusal_explains_host_limit_without_waking_or_disclosing_provider(
+    case,
+):
+    case.row.state = "failed"
+    case.row.refusal_code = "capacity_reached"
+    read = await case.service.read(case.ctx, case.row.conversation_id, case.row.agent_id, "browser")
+    assert read.state == "failed" and read.refusal.code == "capacity_reached"
+    assert read.refusal.message == (
+        "The sandbox host has reached its session limit. Ask an administrator to release "
+        "an unused session or increase capacity, then open it again."
+    )
+    assert not read.can_control
+    lifecycle.enqueue.assert_not_awaited()
+
+
 @pytest.mark.parametrize(
     "mutation", ["missing", "state", "user_id", "conversation_id", "agent_id", "expiry"]
 )

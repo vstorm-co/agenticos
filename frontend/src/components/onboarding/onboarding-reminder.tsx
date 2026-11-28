@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, Compass, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { AvatarFace } from "@/components/ui/avatar-face";
 import { cn } from "@/lib/utils";
 import { pendingSharedStart, startIsComplete } from "@/lib/onboarding/scopes";
 import styles from "./onboarding-reminder.module.css";
@@ -86,8 +85,7 @@ export function OnboardingReminderCard({
     <section aria-label={title} className={cn(styles.card, embedded && styles.embedded)}>
       <div className={styles.heading}>
         <span className={styles.artwork} aria-hidden="true">
-          <AvatarFace seed="agenticos" background={false} />
-          <span className={styles.spark} />
+          <Compass className="size-4" />
         </span>
         <h3>{shared ? scopes(`${shared}.title`) : t("heading")}</h3>
         {!shared && (
@@ -103,9 +101,15 @@ export function OnboardingReminderCard({
           </button>
         )}
       </div>
-      <p className={styles.hint}>{shared ? scopes(`${shared}.hint`) : t("hint")}</p>
-      <Link href={href} onClick={onNavigate} className={styles.action}>
-        {title}
+      <p className={styles.hint}>
+        {shared === "deployment"
+          ? t("deploymentHint")
+          : shared === "organization"
+            ? t("organizationHint")
+            : t("hint")}
+      </p>
+      <Link href={href} onClick={onNavigate} aria-label={title} className={styles.action}>
+        {scopes("continueShort")}
         <ArrowRight className="size-3.5" aria-hidden />
       </Link>
       {!shared && state.save.isError && (

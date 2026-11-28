@@ -18685,14 +18685,16 @@
     },
     "sidebarReminder": {
       "title": "Instellen afronden",
-      "hint": "Voeg je gegevens toe, kies hoe agents helpen en probeer je eerste taak.",
+      "hint": "Je profiel, verbindingen en voorkeuren.",
       "snooze": "Herinner me morgen",
       "saveFailed": "Kon de herinnering niet verbergen. Probeer het opnieuw.",
       "heading": "Maak deze workspace van jou",
       "manualTitle": "Begeleide configuratie",
       "manualHint": "Keer terug naar de configuratie wanneer je wilt, ook met herinneringen uit.",
       "manualAction": "Configuratie openen",
-      "snoozeDays": "{days, plural, one {Herinner me morgen} other {Herinner me over # dagen}}"
+      "snoozeDays": "{days, plural, one {Herinner me morgen} other {Herinner me over # dagen}}",
+      "deploymentHint": "Configureer deze installatie eenmalig.",
+      "organizationHint": "Stel gedeelde voorkeuren voor je team in."
     },
     "administration": {
       "title": "Je organisatie klaarmaken voor je team",
