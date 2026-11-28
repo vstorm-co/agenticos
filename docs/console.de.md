@@ -1,5 +1,5 @@
 ---
-source_sha: "d9973864c59a"
+source_sha: "b098a55f647e"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1202,8 +1202,8 @@ Gespeicherte Browser-Anmeldungen stehen in einem kompakten Einstellungsbereich �
 
 ## Sprachen { #languages }
 
-Die Konsole spricht Englisch, Polnisch, Deutsch, Türkisch, Französisch, Niederländisch und
-brasilianisches Portugiesisch. Die erste Karte des Rundgangs bietet alle sieben an, und das
+Die Konsole spricht Englisch, Polnisch, Deutsch, Türkisch, Französisch, Niederländisch,
+brasilianisches Portugiesisch und Ukrainisch. Die erste Karte des Rundgangs bietet alle Sprachen an, und das
 Kontomenü wechselt die Sprache jederzeit;
 die Wahl wird in Ihrem
 Konto gespeichert, sodass die Konsole auf jedem Gerät, auf dem Sie sich anmelden,
@@ -1211,6 +1211,8 @@ in ihr öffnet. Sie können auch einen Agent bitten - "auf Englisch umstellen" -
 die Seite wechselt, während er antwortet, ohne Neuladen. Jeder Agent antwortet in
 ihr, außer Sie bitten ausdrücklich um eine andere Sprache. Produktwörter - Agent, Skill, Run, Budget, MCP und der Rest der Liste
 unter [Übersetzen](howto/translate.md) - bleiben in jeder Sprache Englisch.
+
+In der ukrainischen Version sind die Cookie-Einstellungen übersetzt. Die Rechtstexte erscheinen auf Englisch.
 
 Dieselbe Karte fragt, was Sie tun, und **Einstellungen → Profil (Settings →
 Profile)** hält den Rest dessen, was Agents über Sie wissen: Ihre Rolle, woran Sie

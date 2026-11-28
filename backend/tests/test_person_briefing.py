@@ -41,6 +41,11 @@ class TestTheSection:
         )
         assert "unless they explicitly request another language" in briefing
 
+    def test_ukrainian_console_informs_the_agent_of_the_users_language(self) -> None:
+        briefing = person_briefing(Person(locale="uk"))
+        assert briefing is not None
+        assert "Their preferred language is Ukrainian: answer in Ukrainian" in briefing
+
     @pytest.mark.parametrize("locale", [None, "es"])
     def test_an_account_without_a_supported_preference_uses_english(self, locale):
         assert "preferred language is English" in person_briefing(Person(locale=locale))
