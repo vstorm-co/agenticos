@@ -393,17 +393,25 @@ describe.each([
   });
 });
 
-it("covers sign-in, navigation, onboarding preferences and consent controls in Ukrainian", () => {
+it("covers the Ukrainian console and consent controls", () => {
   const sourceKeys = new Set(entries(en).map(([key]) => key));
   const translatedKeys = new Set(entries(uk).map(([key]) => key));
   expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
-  const core = /^(auth|nav|common|start\.preferences)\./;
-  expect([...sourceKeys].filter((key) => core.test(key) && !translatedKeys.has(key))).toEqual([]);
+  expect(
+    [...sourceKeys].filter((key) => !key.startsWith("legal.") && !translatedKeys.has(key)),
+  ).toEqual([]);
 
   const t = createTranslator({ locale: "uk", messages: uk.legal });
   expect(t("acceptAll")).toBe("Прийняти всі");
   expect(t("rejectOptional")).toBe("Відхилити необов’язкові");
   expect(t("savePreferences")).toBe("Зберегти налаштування");
+});
+
+it("keeps technical identifiers and all choices in the Ukrainian onboarding example", () => {
+  expect(uk.eventSources.auth.hmac).toContain("SHA-256");
+  expect(uk.start.examples.compare.prompt.match(/€\d+/g)).toEqual(
+    en.start.examples.compare.prompt.match(/€\d+/g),
+  );
 });
 
 it("formats Ukrainian plural branches with the actual count", () => {

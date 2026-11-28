@@ -482,7 +482,9 @@ fn connection_target(typed: &str) -> Result<(Url, Option<String>), String> {
     let segments: Vec<_> = server.path().trim_matches('/').split('/').collect();
     let invitation = match segments.as_slice() {
         ["invitations", token] => Some(*token),
-        [locale, "invitations", token] if ["en", "pl", "de", "tr", "fr", "nl", "pt", "uk"].contains(locale) => Some(*token),
+        [locale, "invitations", token] if ["en", "pl", "de", "tr", "fr", "nl", "pt", "uk"].contains(locale) => {
+            Some(*token)
+        }
         _ => None,
     };
     if let Some(token) = invitation {
