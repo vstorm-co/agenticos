@@ -897,9 +897,20 @@ def is_bedrock_anthropic(model: str) -> bool:
     """Whether a Bedrock model or inference profile id names an Anthropic model.
 
     Foundation model ids start `anthropic.`; cross-Region profiles put their
-    geography in front (`eu.anthropic.`, `global.anthropic.`).
+    geography in front (`eu.anthropic.`, `global.anthropic.`). Recognized Bedrock
+    foundation-model and inference-profile ARNs carry the same identifier.
     """
-    return model.startswith("anthropic.") or ".anthropic." in model
+    if model.startswith("arn:"):
+        arn = model.split(":", 5)
+        if len(arn) != 6 or arn[2] != "bedrock":
+            return False
+        resource, separator, identifier = arn[5].partition("/")
+        if not separator or resource not in {"foundation-model", "inference-profile"}:
+            # Application/custom profiles have opaque IDs: the ARN alone does
+            # not establish which model they invoke.
+            return False
+        model = identifier
+    return model.startswith("anthropic.") or model.partition(".")[2].startswith("anthropic.")
 
 
 def build_model(credential: ResolvedCredential, model: str, session: str | None = None) -> Model:

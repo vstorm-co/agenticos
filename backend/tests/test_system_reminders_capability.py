@@ -691,3 +691,21 @@ async def test_an_all_anthropic_fallback_chain_keeps_the_reminder_cache_point() 
     reminder = _tail_reminder(request)
     assert reminder is not None
     assert isinstance(reminder.content[0], CachePoint)
+
+
+@pytest.mark.parametrize(
+    "model_id",
+    [
+        "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-4-5",
+        "arn:aws:bedrock:eu-west-1:123456789012:inference-profile/eu.anthropic.claude-sonnet-4-6",
+    ],
+)
+async def test_an_identifiable_claude_arn_keeps_the_reminder_cache_point(model_id: str) -> None:
+    request = await _run(
+        _reminders(reminders=[{"content": "focus"}]),
+        [_user_request()],
+        model=WrapperModel(TestCachePointOnBedrock._bedrock(model_id)),
+    )
+    reminder = _tail_reminder(request)
+    assert reminder is not None
+    assert isinstance(reminder.content[0], CachePoint)
