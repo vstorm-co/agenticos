@@ -253,10 +253,16 @@ Per profile, and overridable per agent through the spec's `model_settings`:
 schemas and the whole history, so the stable prefix and the conversation are
 marked as cache breakpoints and each request reads the one before it from cache.
 It applies wherever a provider takes explicit caching - Anthropic, Bedrock's
-Anthropic and Nova models, OpenRouter's Anthropic and Gemini models, OpenAI from
-GPT-5.6 - and changes nothing on one that caches by itself, such as Google. A
-profile turns it off with `cache: false`, or caches only the instructions and
-tools with `cache: {"messages": false}`. A provider-specific flag a profile
+Anthropic models, OpenRouter's Anthropic and Gemini models, OpenAI from GPT-5.6 -
+and changes nothing on one that caches by itself, such as Google. Bedrock's other
+models, Nova among them, refuse a cache point inside a message, so for them only
+the instructions and tools are cached. A fallback chain containing one of these
+models uses the same prefix-only policy for every candidate, even when a profile
+requests full caching. Explicit `cache: false` remains off; a conflicting
+`bedrock_cache_messages` setting is disabled.
+
+A profile turns it off with `cache: false`, or caches only the instructions and
+tools with `cache: {"messages": false}`. Other provider-specific flags a profile
 already sets, such as `anthropic_cache_messages`, still wins for that profile.
 
 Daily briefing, suggestions and memory maintenance expose these defaults in the

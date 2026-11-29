@@ -19,8 +19,10 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from mirage import Workspace
-from mirage.policy import CommandsBlock, PathsBlock, SessionProfile
-from mirage.policy.types import CommandRule
+from mirage.cache.file.config import CacheConfig
+from mirage.policy import SessionProfile
+from mirage.policy.profile import PathsBlock
+from mirage.policy.types import CommandNode, Outcome, RuleLeaf
 from mirage.vfs.ram import RAMVFS
 from pydantic_ai import DeferredToolRequests, RunContext
 from pydantic_ai.agent import AgentRunResult
@@ -113,7 +115,7 @@ class Mirage(AbstractCapability[AgentDeps]):
                     self._ram[path] = mount.vfs
             self._workspace = Workspace(
                 dict(mounts),
-                cache_limit="16MB",
+                cache=CacheConfig(limit="16MB"),
                 max_memory="16MB",
                 policies=[WriteApproval(gated)] if gated else [],
                 on_ask=ask,
@@ -167,17 +169,24 @@ def _profile(allowed_commands: Sequence[str], hidden_paths: Sequence[str]) -> Se
     An unstated allowlist admits virtual commands; raw HTTP clients cannot bypass
     the platform's web capabilities or the deployment's mount allowlist.
     """
-    return SessionProfile(
-        commands=CommandsBlock(
-            allow=tuple(allowed_commands) or None,
-            deny=tuple(
-                CommandRule(
-                    reason="Use a mounted service or a web capability for network access",
-                    commands=(command,),
+    commands = {
+        command: CommandNode(decision=(RuleLeaf(decision=Outcome.ALLOW),))
+        for command in allowed_commands
+    }
+    for command in ("curl", "wget"):
+        if not allowed_commands or command in allowed_commands:
+            commands[command] = CommandNode(
+                decision=(
+                    RuleLeaf(
+                        decision=Outcome.DENY,
+                        reason="Use a mounted service or a web capability for network access",
+                    ),
                 )
-                for command in ("curl", "wget")
-                if not allowed_commands or command in allowed_commands
-            ),
+            )
+    return SessionProfile(
+        commands=CommandNode(
+            decision=(RuleLeaf(decision=Outcome.DENY),) if allowed_commands else (),
+            subcommands=commands,
         ),
         paths=PathsBlock(hide=tuple(hidden_paths)),
     )

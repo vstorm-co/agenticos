@@ -1,5 +1,5 @@
 ---
-source_sha: "de2e271964f3"
+source_sha: "1f3fa4266e65"
 ---
 
 # Workflows { #workflows }
@@ -1079,7 +1079,7 @@ lectura del flujo. Los frames están en [La API HTTP](api.md#following-a-run-ove
 
 ### Fuentes de webhooks reutilizables { #reusable-webhook-sources }
 
-El selector enlaza a la administración de fuentes sin añadir otro destino predeterminado a la barra lateral. Las credenciales de una fuente nueva se seleccionan o crean en Vault: `api_key` visible para la organización para claves de firma y tokens, o `webhook_credentials` para Basic Auth entrante. El workflow conserva solo su vínculo con la fuente; la rotación de credenciales permanece en Vault.
+El selector enlaza a **Fuentes de eventos**, que también está disponible en la barra lateral. Las credenciales de una fuente nueva se seleccionan o crean en Vault: `api_key` visible para la organización para claves de firma y tokens, o `webhook_credentials` para Basic Auth entrante. El workflow conserva solo su vínculo con la fuente; la rotación de credenciales permanece en Vault.
 
 Los pasos **Webhook** nuevos en el editor de workflows empiezan pidiéndote que elijas o crees una fuente de eventos. Puedes guardar el borrador y probarlo con JSON pegado antes de elegir una fuente, pero para publicar debes seleccionar una fuente o elegir expresamente un **endpoint dedicado**. Elige un endpoint dedicado cuando el remitente necesite una respuesta síncrona. Los pasos dedicados existentes conservan su configuración y sus URL.
 

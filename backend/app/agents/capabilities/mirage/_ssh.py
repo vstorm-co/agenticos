@@ -1,6 +1,6 @@
 """Vault-only SSH transport for pinned Mirage: no host config, agent or local keys.
 
-Mirage 0.0.8 has no connection-factory hook. This adapter overrides its accessor's
+Mirage 0.1 has no connection-factory hook. This adapter overrides its accessor's
 connection setup and retains the inherited SFTP operations and connection cleanup.
 The protected connection fields are pinned by transport and lifecycle tests.
 """
@@ -21,6 +21,7 @@ from app.agents.capabilities.mirage._resolved import MountValue
 class VaultSSHConfig(LibrarySSHConfig):
     username: str = Field(min_length=1)
     password: SecretStr = Field(...)
+    private_key: None = None
     host_key: str = Field(
         max_length=16384,
         description="The server's public SSH host key, e.g. ssh-ed25519 AAAA…; not a private key or file path.",
