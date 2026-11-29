@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.99.0] - 2026-11-29
+
 ### Added
 
 - Show the interactive page an MCP server returns with a tool result ([MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)) under the answer in web chat, live and after a reload. Switch it on per connection in its Edit dialog; it is off by default. The page runs in an opaque sandbox without native dialogs; external access is off unless the connection explicitly approves origins declared by that page. Relayed calls keep the recorded and current tool policies. Actions needing approval wait in the existing queue, bind the exact arguments, requester and connection, and permit one dispatch without resuming the source run. Unknown remote outcomes are never automatically replayed. Channels, the API, the embed and voice keep the text result. (#3450)
@@ -23440,7 +23442,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.98.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...HEAD
+[1.99.0]: https://github.com/vstorm-co/agenticos/compare/v1.98.0...v1.99.0
 [1.98.0]: https://github.com/vstorm-co/agenticos/compare/v1.97.0...v1.98.0
 [1.97.0]: https://github.com/vstorm-co/agenticos/compare/v1.96.0...v1.97.0
 [1.96.0]: https://github.com/vstorm-co/agenticos/compare/v1.95.0...v1.96.0
