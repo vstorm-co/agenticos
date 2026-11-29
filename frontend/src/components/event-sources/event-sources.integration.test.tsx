@@ -13,6 +13,8 @@ import {
 } from "@/components/workflows/validation/fixtures";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
+import { useLiveUpdates } from "@/hooks/use-live-updates";
+import { useAuthStore, useOrgStore } from "@/stores";
 import type {
   EventSource,
   EventSourceDelivery,
@@ -23,6 +25,22 @@ import { SourceForm } from "./source-form";
 import { SourceManager } from "./source-manager";
 import { SourceSelector } from "./source-selector";
 import { LiveSample, PasteSample } from "./live-sample";
+
+const liveSocket = vi.hoisted(() => ({
+  onMessage: null as ((message: MessageEvent) => void) | null,
+  connect: vi.fn(),
+  disconnect: vi.fn(),
+}));
+vi.mock("@/hooks/use-websocket", () => ({
+  useWebSocket: (options: { onMessage: (message: MessageEvent) => void }) => {
+    liveSocket.onMessage = options.onMessage;
+    return { connect: liveSocket.connect, disconnect: liveSocket.disconnect };
+  },
+}));
+function SourceManagerWithFeed() {
+  useLiveUpdates();
+  return <SourceManager />;
+}
 
 vi.mock("@/lib/api-client", async () => ({
   ...(await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client")),
@@ -426,8 +444,16 @@ describe("event source management", () => {
   it.each([
     ["close", false],
     ["close", true],
-    ["revoke", false],
-    ["revoke", true],
+    ["member", false],
+    ["member", true],
+    ["group", false],
+    ["group", true],
+    ["organization", false],
+    ["organization", true],
+    ["organization-hidden", false],
+    ["organization-hidden", true],
+    ["member-hidden", false],
+    ["member-hidden", true],
   ] as const)("discards payloads and pending reads on %s (pending=%s)", async (ending, pending) => {
     const user = userEvent.setup();
     const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -463,7 +489,9 @@ describe("event source management", () => {
       }
       return previous(path, options);
     });
-    render(<SourceManager />, {
+    useOrgStore.setState({ activeOrgId: "org-1" });
+    useAuthStore.setState({ accessToken: "synthetic-session" });
+    render(<SourceManagerWithFeed />, {
       wrapper: ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={cache}>{children}</QueryClientProvider>
       ),
@@ -486,15 +514,40 @@ describe("event source management", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
       await waitFor(() => expect(open).toHaveFocus());
     } else {
-      items = [{ ...source, can_use: false }];
-      act(() => cache.setQueryData(qk.eventSources.list(), { items, total: 1 }));
-      await waitFor(() =>
-        expect(screen.getByRole("dialog", { name: "Recent deliveries for Issues" })).toBeVisible(),
+      const hidden = ending.endsWith("-hidden");
+      items = hidden ? [] : [{ ...source, can_use: false }];
+      if (ending === "member-hidden") permissions = [];
+      const event = {
+        organization_id: "org-1",
+        resource: ending.startsWith("organization")
+          ? "organization"
+          : ending.startsWith("member")
+            ? "member"
+            : "group",
+        id: ending.startsWith("organization") ? null : "changed-directory-row",
+        action: "updated",
+        surface: "console",
+        actor_user_id: null,
+        actor_name: null,
+        origin_tab: null,
+      };
+      expect(liveSocket.onMessage).not.toBeNull();
+      act(() =>
+        liveSocket.onMessage?.(new MessageEvent("message", { data: JSON.stringify(event) })),
       );
+      if (hidden) {
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      } else {
+        await waitFor(() =>
+          expect(
+            screen.getByRole("dialog", { name: "Recent deliveries for Issues" }),
+          ).toBeVisible(),
+        );
+        await waitFor(() =>
+          expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true),
+        );
+      }
       expect(screen.queryByRole("button", { name: /Inspect delivery/ })).not.toBeInTheDocument();
-      await waitFor(() =>
-        expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true),
-      );
     }
     await waitFor(() =>
       expect(
