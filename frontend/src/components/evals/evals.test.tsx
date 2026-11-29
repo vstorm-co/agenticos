@@ -825,6 +825,30 @@ describe("VerdictChip", () => {
 });
 
 describe("CaseDetail", () => {
+  it.each([
+    ["external", "not executed (would have reached outside)"],
+    ["needs_approval", "not executed (needs approval)"],
+    ["writes", "not executed (would have written data)"],
+    [null, "not executed (would have written data)"],
+  ] as const)("names the actual %s reason a call was held", (reason, label) => {
+    render(
+      <CaseDetail
+        arms={[arm()]}
+        attempts={[
+          attempt({
+            calls: [{ tool: "lookup", args: { query: "kept" }, outcome: "blocked", reason }],
+          }),
+        ]}
+        expectation={null}
+        datasetId="ds-1"
+        caseId="case-1"
+      />,
+    );
+    expect(screen.getByText(label)).toBeVisible();
+    if (reason === "external" || reason === "needs_approval")
+      expect(screen.queryByText("not executed (would have written data)")).not.toBeInTheDocument();
+    expect(screen.getByText('lookup({"query":"kept"})')).toBeVisible();
+  });
   it("shows each arm's answers, calls and scorer reasons side by side", () => {
     render(
       <CaseDetail
