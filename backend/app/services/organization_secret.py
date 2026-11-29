@@ -472,7 +472,7 @@ class OrganizationSecretService:
             self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
         ):
             raise BadRequestError(message="That key is not in this organization's vault")
-        if secret.kind != SecretKind.AWS_CREDENTIALS.value:
+        if secret.purpose != "bedrock" or secret.kind != SecretKind.AWS_CREDENTIALS.value:
             raise BadRequestError(message="Choose AWS credentials for this provider")
         value = unseal_kind(
             secret.sealed_secret,

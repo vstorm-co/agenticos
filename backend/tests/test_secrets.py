@@ -1203,3 +1203,28 @@ class TestTheKeyPairThatListsBedrock:
             pytest.raises(BadRequestError, match="Choose AWS credentials"),
         ):
             await OrganizationSecretService(_db()).bedrock_models(ctx, row.id)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("purpose", ["s3", "custom", None])
+async def test_bedrock_listing_refuses_other_aws_purposes_before_unseal(
+    purpose: str | None,
+) -> None:
+    ctx = _ctx()
+    row = TestTheKeyPairThatListsBedrock._pair(ctx)
+    row.purpose = purpose
+    with (
+        patch(
+            "app.services.organization_secret.organization_secret_repo.get",
+            new=AsyncMock(return_value=row),
+        ),
+        patch("app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)),
+        patch("app.services.organization_secret.unseal_kind", wraps=unseal_kind) as unseal,
+        patch(
+            "app.services.bedrock_models.list_bedrock_models", new=AsyncMock(return_value=[])
+        ) as list_models,
+        pytest.raises(BadRequestError, match="Choose AWS credentials for this provider"),
+    ):
+        await OrganizationSecretService(_db()).bedrock_models(ctx, row.id)
+    unseal.assert_not_called()
+    list_models.assert_not_awaited()
