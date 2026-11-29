@@ -20,6 +20,7 @@ from dataclasses import replace
 import pytest
 from pydantic import SecretStr, ValidationError
 from pydantic_ai.capabilities import Thinking
+from pydantic_ai.settings import CacheConfig, CacheSetting, ModelSettings
 
 from app.agents.capabilities import CapabilityBinding, build, get, load_builtins
 from app.agents.capabilities.thinking import ThinkingConfig
@@ -502,3 +503,43 @@ def test_a_bedrock_fallback_chain_with_nova_defaults_to_prefix_only_cache(nova_f
 )
 def test_opaque_or_unrelated_arns_do_not_claim_anthropic_cache_support(model: str) -> None:
     assert is_bedrock_anthropic(model) is False
+
+
+@pytest.mark.parametrize("nova_first", [False, True])
+@pytest.mark.parametrize(
+    "cache,expected",
+    [
+        (True, {"messages": False}),
+        (
+            CacheConfig(messages=True, retention="1h"),
+            {"messages": False, "retention": "1h"},
+        ),
+        (False, False),
+        ("1h", {"messages": False, "retention": "1h"}),
+    ],
+)
+def test_profile_cache_settings_cannot_reenable_unsupported_nova_messages(
+    nova_first: bool, cache: CacheSetting, expected: CacheSetting
+) -> None:
+    nova = _bedrock_spec("eu.amazon.nova-pro-v1:0")
+    claude = _bedrock_spec("eu.anthropic.claude-sonnet-4-6")
+    primary, fallback = (nova, claude) if nova_first else (claude, nova)
+    spec = replace(
+        primary, params={"cache": cache}, fallbacks=[(fallback.credential, fallback.model)]
+    )
+    settings = build_agent(
+        AgentSpec(name="x"), spec, organization_id=uuid.uuid4()
+    ).agent.model_settings
+    assert settings is not None
+    assert settings["cache"] == expected
+
+
+@pytest.mark.parametrize("cache", [True, False])
+def test_native_bedrock_flags_cannot_reenable_unsupported_message_cache(cache: bool) -> None:
+    settings = prompt_cache_for(
+        "bedrock",
+        "amazon.nova-pro-v1:0",
+        settings=ModelSettings(cache=cache, bedrock_cache_messages="1h"),
+    )
+    assert settings.get("bedrock_cache_messages") is False
+    assert settings["cache"] == ({"messages": False} if cache else False)

@@ -653,16 +653,11 @@ def build_agent(
     # directions: it cannot blank out a value the model profile set, and it
     # cannot send `temperature: null` to a reasoning model, which rejects the
     # parameter however it is spelled. See `ModelSettingsSpec`.
-    model_settings = ModelSettings(
-        **{
-            **prompt_cache_for(
-                model_spec.provider,
-                model_spec.model,
-                model_spec.fallbacks,
-            ),
-            **model_spec.params,
-            **spec.model_settings.model_dump(),
-        }
+    model_settings = prompt_cache_for(
+        model_spec.provider,
+        model_spec.model,
+        model_spec.fallbacks,
+        settings=ModelSettings(**{**model_spec.params, **spec.model_settings.model_dump()}),
     )
 
     # A provider that routes by conversation (OpenCode Go) sees one session per

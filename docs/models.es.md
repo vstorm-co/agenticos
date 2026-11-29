@@ -1,5 +1,5 @@
 ---
-source_sha: "4dbac18adee7"
+source_sha: "ea49ed2c5fe0"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -277,11 +277,14 @@ Gemini de OpenRouter, OpenAI desde GPT-5.6 - y no cambia nada en uno que cachea
 por su cuenta, como Google. Los demás modelos de Bedrock, Nova entre ellos,
 rechazan un punto de caché dentro de un mensaje, así que en ellos solo se cachean
 las instrucciones y las herramientas. Si una cadena de modelos de respaldo incluye
-uno de estos modelos, todos sus candidatos usan por defecto solo la caché del prefijo.
+uno de estos modelos, todos sus candidatos usan solo la caché del prefijo, incluso
+si un perfil solicita la caché completa. `cache: false` sigue desactivándola; se
+desactiva cualquier `bedrock_cache_messages` incompatible.
+
 Un perfil lo apaga con `cache: false`, o
-cachea solo instrucciones y herramientas con `cache: {"messages": false}`. Un
-indicador propio de un proveedor que el perfil ya fija, como
-`anthropic_cache_messages`, sigue mandando para ese perfil.
+cachea solo instrucciones y herramientas con `cache: {"messages": false}`. Otros
+indicadores propios de un proveedor que el perfil ya fija, como
+`anthropic_cache_messages`, siguen mandando para ese perfil.
 
 El resumen diario, las sugerencias y el mantenimiento de memoria muestran estos
 valores y el esfuerzo de razonamiento en el selector de modelo de la organización.

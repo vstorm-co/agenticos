@@ -1,5 +1,5 @@
 ---
-source_sha: "4dbac18adee7"
+source_sha: "ea49ed2c5fe0"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -296,10 +296,14 @@ und Gemini-Modelle bei OpenRouter, OpenAI ab GPT-5.6 - und ändert nichts bei
 einem, der selbst cacht, wie Google. Die übrigen Bedrock-Modelle, Nova
 eingeschlossen, lehnen einen Cache-Punkt innerhalb einer Nachricht ab, deshalb
 werden bei ihnen nur Anweisungen und Tools gecacht. Enthält eine Fallback-Kette
-ein solches Modell, gilt dieser Standard für alle Kandidaten. Ein Profile schaltet es mit
+ein solches Modell, gilt die Präfixregel für alle Kandidaten, auch wenn ein Profil
+vollständiges Caching anfordert. Explizites `cache: false` bleibt ausgeschaltet;
+ein widersprechendes `bedrock_cache_messages` wird deaktiviert.
+
+Ein Profil schaltet es mit
 `cache: false` ab oder cacht mit `cache: {"messages": false}` nur Anweisungen und
-Tools. Ein anbieterspezifisches Flag, das ein Profile schon setzt, etwa
-`anthropic_cache_messages`, hat für dieses Profile weiter Vorrang.
+Tools. Andere anbieterspezifische Flags, die ein Profil schon setzt, etwa
+`anthropic_cache_messages`, haben für dieses Profil weiter Vorrang.
 
 Tägliches Briefing, Vorschläge und Speicherpflege bieten diese Vorgaben zusammen
 mit dem Reasoning-Aufwand in der Modellauswahl der Organisation an. Änderungen

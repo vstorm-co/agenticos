@@ -84,6 +84,7 @@ from app.core.secret_kinds import (
 from app.schemas.token_pricing import TokenPricing
 
 if TYPE_CHECKING:
+    from pydantic_ai.models.bedrock import BedrockModelSettings
     from pydantic_ai.providers.openai_codex import OpenAICodexCredentialSource
 
     from app.services.chatgpt_plan import VaultChatGPTCredentials
@@ -870,7 +871,11 @@ whole setting for that request, as Pydantic AI defines it.
 
 
 def prompt_cache_for(
-    provider: str, model: str, fallbacks: Sequence[tuple[ResolvedCredential, str]] = ()
+    provider: str,
+    model: str,
+    fallbacks: Sequence[tuple[ResolvedCredential, str]] = (),
+    *,
+    settings: ModelSettings | None = None,
 ) -> ModelSettings:
     """`PROMPT_CACHE`, narrowed where a provider refuses message-level breakpoints.
 
@@ -879,7 +884,12 @@ def prompt_cache_for(
     the Converse API answers "extraneous key [cachePoint] is not permitted" as
     soon as a conversation carries a tool result, so every tool-using run failed.
     Their prefix is still cached; only the conversation breakpoint is dropped.
+    Compatibility is applied after caller settings, preserving explicit cache
+    disablement and all other cache options.
     """
+    merged = ModelSettings(**PROMPT_CACHE)
+    if settings is not None:
+        merged.update(settings)
     # Agent settings reach every candidate in a fallback chain. A breakpoint
     # must be valid for all of them, even if the primary is Anthropic.
     candidates = [
@@ -889,8 +899,18 @@ def prompt_cache_for(
     if any(
         provider == "bedrock" and not is_bedrock_anthropic(name) for provider, name in candidates
     ):
-        return ModelSettings(cache=CacheConfig(messages=False))
-    return ModelSettings(**PROMPT_CACHE)
+        cache = merged.get("cache")
+        if cache is not False:
+            prefix: CacheConfig = {**cache} if isinstance(cache, dict) else {}
+            if isinstance(cache, str):
+                prefix["retention"] = cache
+            prefix["messages"] = False
+            merged["cache"] = prefix
+        if "bedrock_cache_messages" in merged:
+            # Native provider flags override the portable cache configuration.
+            compatible: BedrockModelSettings = {**merged, "bedrock_cache_messages": False}
+            merged = compatible
+    return merged
 
 
 def is_bedrock_anthropic(model: str) -> bool:
