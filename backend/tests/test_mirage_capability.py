@@ -11,7 +11,7 @@ import tomllib
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pydantic import SecretStr, ValidationError
@@ -255,6 +255,28 @@ def test_a_secret_hidden_in_an_any_of_is_still_a_secret() -> None:
 def test_a_mount_that_does_not_fit_its_backend_is_refused(fields, message) -> None:
     with pytest.raises(ValidationError, match=message):
         _mount(**fields)
+
+
+@pytest.mark.parametrize(
+    ("backend_name", "message"),
+    [
+        ("ssh", "SSH needs a secret for password"),
+        ("postgres", "PostgreSQL needs a secret for dsn"),
+    ],
+)
+def test_required_vault_credentials_are_refused_before_building_a_terminal(
+    monkeypatch: pytest.MonkeyPatch, backend_name: str, message: str
+) -> None:
+    build_mount = MagicMock()
+    monkeypatch.setattr(ResolvedMount, "build", build_mount)
+
+    with pytest.raises(ValidationError, match=message) as refused:
+        MirageConfig.model_validate(
+            {"mounts": [{"path": "/private/", "backend": backend_name, "secrets": {}}]}
+        )
+
+    assert refused.value.errors()[0]["loc"] == ("mounts", 0)
+    build_mount.assert_not_called()
 
 
 def test_mounts_that_fit_their_backends_validate() -> None:
