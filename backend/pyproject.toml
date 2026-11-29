@@ -933,6 +933,7 @@ include = [
     # through publish (#2487).
     "app/services/model_outputs.py",
     "app/services/organization_secret.py",
+    "app/services/bedrock_models.py",
     "app/services/openai_codex.py",
     "app/services/chatgpt_plan.py",
     "app/services/runtime_tool_approvals.py",
@@ -1975,6 +1976,7 @@ include = [
     # through publish (#2487).
     "app/services/model_outputs.py",
     "app/services/organization_secret.py",
+    "app/services/bedrock_models.py",
     "app/services/openai_codex.py",
     "app/services/chatgpt_plan.py",
     "app/services/runtime_tool_approvals.py",

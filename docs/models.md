@@ -706,14 +706,13 @@ for seven providers, which the answer says out loud.
 
 ### Live
 
-Thirty-one providers publish a list endpoint, and it is the only source that knows
-about a model released this morning:
+Live catalog endpoints provide the current model lists for these providers:
 
 `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `together`,
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`.
+`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with
@@ -725,16 +724,29 @@ for an hour; these lists move on the order of weeks.
 fills in before anybody has stored a key for that provider. The remaining providers are
 asked with the organization's own key when there is one.
 
-Six providers still publish nothing this can read: `github` (its catalog path is
-gone), `heroku`, `azure`, `bedrock`, `google_cloud`, and a `litellm` proxy whose
-list is whatever the deployment put behind it. `ollama` answers on the deployment's
-own network rather than at a fixed host, so it is not listed either.
+Five providers still publish nothing this can read: `github` (its catalog path is
+gone), `heroku`, `azure`, `google_cloud`, and a `litellm` proxy whose list is
+whatever the deployment put behind it. `ollama` answers on the deployment's own
+network rather than at a fixed host, so it is not listed either.
+
+**Bedrock reads availability metadata with the selected key pair.** An AWS key pair is not a bearer token. The picker calls `ListInferenceProfiles`, `ListFoundationModels` and `GetFoundationModelAvailability` in the selected key's Region. It keeps active system profiles returned for that source Region, including `au.` profiles from Sydney, without inferring availability from an ID prefix. See [AWS source-region profiles](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
+
+Destination foundation-model ARNs identify each profile's model. Missing or inconsistent profile identities produce a metadata error. Direct models are offered only when metadata declares `ON_DEMAND`, no retained profile covers them, and local Region availability is confirmed. Unavailable account or agreement status excludes either kind; a system profile may route to other Regions when direct inference is unavailable locally.
+
+The foundation catalog is read without a `TEXT` filter. Profiles inherit output modalities only from matching model metadata. Declared `EMBEDDING`- or `IMAGE`-only choices are marked not chat-capable. Missing modalities remain unknown and do not establish `Converse` support. Listing never calls `Converse` or `InvokeModel`, submits a prompt, or creates a Marketplace agreement.
+
+Availability metadata does **not** prove effective invocation IAM/SCP permissions,
+cross-Region routing or quotas. Verify the chosen profile through an explicit
+agent test or run before relying on it. Results are cached for an hour per
+organization and full credential version; refreshing rereads metadata. Without a
+selected key pair, Bedrock stays `unlisted`.
 
 !!! warning "An empty modality list means *not stated*, never 'text only'"
 
     `openrouter` and the Hugging Face router both carry
     `architecture.output_modalities`, and a listing entry may name that path.
-    Nobody else states it.
+    Bedrock also reads `outputModalities` from foundation-model metadata.
+    Inference profiles inherit them only when matching metadata states them.
 
     A client filtering on it must treat absence as unknown, or it hides models that
     work. It is metadata a client may narrow on; it is *not* how the image
@@ -784,8 +796,9 @@ The subscription picker reads the deployment’s curated list when opened. It ha
 
 ### Neither, and it says so
 
-Seven providers publish no listing this platform can read and have no curated entry
-— `github`, `heroku`, `ollama`, `litellm`, `azure`, `bedrock` and `google_cloud`.
+Six providers publish no listing this platform can read and have no curated entry
+— `github`, `heroku`, `ollama`, `litellm`, `azure` and `google_cloud` — and so
+does `bedrock` until a key pair is selected.
 
 The response's `source` is `unlisted` for those, **not** `curated`. An empty
 shortlist is not a shortlist, and claiming one is what turns "this platform cannot

@@ -1,5 +1,5 @@
 ---
-source_sha: "1451051996dc"
+source_sha: "2d90501a04c2"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -769,14 +769,13 @@ und bei sieben Providern aus keiner von beiden, was die Antwort laut ausspricht.
 
 ### Live { #live }
 
-Einunddreißig Provider veröffentlichen einen Listen-Endpunkt, und das ist die einzige
-Quelle, die von einem heute Morgen veröffentlichten Modell weiß:
+Live-Katalog-Endpunkte liefern aktuelle Modelllisten für diese Provider:
 
 `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `together`,
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`.
+`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Die Antwortformen sind uneinheitlich — das Array liegt bei `data`, bei `models`
 oder in der Dokumentwurzel; die Id ist `id`, `name` oder `model`; Gemini stellt
@@ -790,18 +789,30 @@ wertvoll: die Auswahl füllt sich, bevor irgendjemand einen Key für diesen
 Provider hinterlegt hat. Die übrigen Provider werden mit dem eigenen Key der
 Organisation gefragt, sofern es einen gibt.
 
-Sechs Provider veröffentlichen weiterhin nichts, was sich hier lesen ließe:
+Fünf Provider veröffentlichen weiterhin nichts, was sich hier lesen ließe:
 `github` (der Pfad seines Katalogs ist verschwunden), `heroku`, `azure`,
-`bedrock`, `google_cloud`, und ein `litellm`-Proxy, dessen Liste das ist, was das
-Deployment dahintergesetzt hat. `ollama` antwortet im eigenen Netz des
-Deployments statt unter einem festen Host und ist deshalb ebenfalls nicht
-aufgeführt.
+`google_cloud`, und ein `litellm`-Proxy, dessen Liste das ist, was das Deployment
+dahintergesetzt hat. `ollama` antwortet im eigenen Netz des Deployments statt
+unter einem festen Host und ist deshalb ebenfalls nicht aufgeführt.
+
+**Bedrock liest Verfügbarkeitsmetadaten mit dem gewählten Schlüsselpaar.** Ein AWS-Schlüsselpaar ist kein Bearer-Token. Die Auswahl ruft `ListInferenceProfiles`, `ListFoundationModels` und `GetFoundationModelAvailability` in der Region des gewählten Schlüssels auf. Sie behält die aktiven Systemprofile, die für diese Quellregion zurückgegeben werden, einschließlich `au.`-Profilen aus Sydney, ohne die Verfügbarkeit aus einem ID-Präfix abzuleiten. Siehe [AWS-Profile nach Quellregion](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
+
+Die ARNs der Basismodelle in den Zielregionen bestimmen das Modell jedes Profils. Fehlende oder widersprüchliche Modellidentitäten führen zu einem Metadatenfehler. Direkte Modelle werden nur angeboten, wenn die Metadaten `ON_DEMAND` angeben, kein beibehaltenes Profil sie abdeckt und die lokale regionale Verfügbarkeit bestätigt ist. Ein nicht verfügbares Konto oder Abkommen schließt beide Arten aus; ein Systemprofil kann in andere Regionen routen, wenn direkte Inferenz lokal nicht verfügbar ist.
+
+Der Basismodellkatalog wird ohne `TEXT`-Filter gelesen. Profile übernehmen Ausgabemodalitäten nur aus passenden Modellmetadaten. Einträge mit ausschließlich `EMBEDDING` oder `IMAGE` werden als nicht chatfähig gekennzeichnet. Fehlende Modalitäten bleiben unbekannt und belegen keine `Converse`-Unterstützung. Das Listing ruft weder `Converse` noch `InvokeModel` auf, sendet keinen Prompt und legt kein Marketplace-Abkommen an.
+
+Diese Metadaten **beweisen keine** wirksamen IAM/SCP-Rechte für Inferenz,
+regionsübergreifendes Routing oder verfügbare Kontingente. Prüfe das gewählte
+Profil mit einem ausdrücklichen Agententest oder Lauf. Ergebnisse werden eine
+Stunde je Organisation und vollständiger Credential-Version gecacht; Aktualisieren
+liest die Metadaten erneut. Ohne gewähltes Schlüsselpaar bleibt Bedrock `unlisted`.
 
 !!! warning "Eine leere Modalitätsliste bedeutet *nicht angegeben*, niemals 'nur Text'"
 
     `openrouter` und der Hugging-Face-Router tragen beide
     `architecture.output_modalities`, und ein Listing-Eintrag kann diesen Pfad
-    benennen. Sonst gibt ihn niemand an.
+    benennen. Bedrock liest außerdem `outputModalities` aus den Metadaten der
+    Basismodelle. Inferenzprofile übernehmen sie nur, wenn passende Metadaten sie angeben.
 
     Ein Client, der danach filtert, muss Abwesenheit als unbekannt behandeln, sonst
     verbirgt er Modelle, die funktionieren. Es sind Metadaten, auf die ein Client
@@ -856,9 +867,10 @@ Die Modellauswahl verwendet beim Öffnen die Liste des Deployments. Ein kontospe
 
 ### Keins von beiden, und es sagt das auch { #neither-and-it-says-so }
 
-Sieben Provider veröffentlichen kein Listing, das diese Plattform lesen kann, und
+Sechs Provider veröffentlichen kein Listing, das diese Plattform lesen kann, und
 haben keinen kuratierten Eintrag — `github`, `heroku`, `ollama`, `litellm`,
-`azure`, `bedrock` und `google_cloud`.
+`azure` und `google_cloud` — und ebenso `bedrock`, solange kein Schlüsselpaar
+gewählt ist.
 
 Das `source` der Antwort lautet für diese `unlisted`, **nicht** `curated`. Eine
 leere Auswahlliste ist keine Auswahlliste, und eine zu behaupten ist das, was aus

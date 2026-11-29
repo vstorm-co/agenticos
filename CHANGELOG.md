@@ -21,12 +21,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- List Bedrock model and account availability metadata with a selected AWS key pair, without implicit inference requests. Verify invocation permissions through an explicit agent test or run.
 - Add MartLLM as an OpenAI-compatible model provider with its vault-backed catalog and explicit custom pricing; marketplace rates are never inferred from the model maker. Preserve unpriced usage through fallbacks and nested or streamed accounting.
 - Open Event sources directly from the sidebar and check recent webhook receipts and subscriber dispatch outcomes for each source. Members who can use a source can inspect retained request data and the endpoint's acknowledgment for each delivery.
 - Open a subscribed routine or workflow directly from the Event sources **Subscribers** dialog.
 
 ### Fixed
 
+- Refresh provider model catalogs after credential creation, rotation, deletion or remote changes; discard late responses for the previous account.
 - Adapt the virtual terminal to Mirage 0.1 while preserving command policy, bounded output, password-only SSH and vault-only credentials. GitHub mounts can read public repositories anonymously; nested GitHub App private keys remain refused in spec options.
 
 - Keep Bedrock Nova tool loops working by caching only instructions and tools; omit message cache points for non-Anthropic Bedrock models and fallback chains containing them.

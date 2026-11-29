@@ -1,5 +1,5 @@
 ---
-source_sha: "1451051996dc"
+source_sha: "2d90501a04c2"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -742,14 +742,13 @@ ninguna de las dos para siete providers, cosa que la respuesta dice en voz alta.
 
 ### En vivo { #live }
 
-Treinta y un providers publican un endpoint de listado, y es la única fuente que sabe
-de un modelo publicado esta mañana:
+Los endpoints de catálogo ofrecen las listas actuales de modelos de estos providers:
 
 `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `together`,
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`.
+`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Las formas de la respuesta no coinciden — el array está en `data`, en `models` o
 en la raíz del documento; el id es `id`, `name` o `model`; Gemini lo prefija con
@@ -762,17 +761,29 @@ selector se rellena antes de que nadie haya guardado una clave para ese provider
 A los demás providers se les pregunta con la clave propia de la organización cuando
 la hay.
 
-Seis providers siguen sin publicar nada que esto pueda leer: `github` (su ruta de
-catálogo ya no está), `heroku`, `azure`, `bedrock`, `google_cloud`, y un proxy
-`litellm` cuya lista es lo que el despliegue haya puesto detrás. `ollama`
-responde en la red del propio despliegue y no en un host fijo, así que tampoco
-está en la lista.
+Cinco providers siguen sin publicar nada que esto pueda leer: `github` (su ruta
+de catálogo ya no está), `heroku`, `azure`, `google_cloud`, y un proxy `litellm`
+cuya lista es lo que el despliegue haya puesto detrás. `ollama` responde en la red
+del propio despliegue y no en un host fijo, así que tampoco está en la lista.
+
+**Bedrock consulta metadatos de disponibilidad con el par de claves elegido.** Un par de claves AWS no es un token bearer. El selector llama a `ListInferenceProfiles`, `ListFoundationModels` y `GetFoundationModelAvailability` en la región de la clave elegida. Conserva los perfiles de sistema activos devueltos para esa región de origen, incluidos los perfiles `au.` de Sídney, sin deducir su disponibilidad del prefijo del ID. Consulta [los perfiles de AWS por región de origen](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
+
+Los ARN de los modelos base en las regiones de destino identifican el modelo de cada perfil. Las identidades de modelo ausentes o contradictorias producen un error de metadatos. Solo se ofrecen modelos directos si los metadatos indican `ON_DEMAND`, ningún perfil conservado los cubre y se confirma su disponibilidad en la región local. Una cuenta o un acuerdo no disponible excluye ambos tipos; un perfil de sistema puede dirigir peticiones a otras regiones cuando la inferencia directa no está disponible localmente.
+
+El catálogo de modelos base se consulta sin filtro `TEXT`. Los perfiles solo heredan modalidades de salida de metadatos de modelo coincidentes. Las opciones que declaran únicamente `EMBEDDING` o `IMAGE` se marcan como no aptas para chat. Las modalidades ausentes siguen siendo desconocidas y no demuestran compatibilidad con `Converse`. El listado nunca llama a `Converse` ni `InvokeModel`, envía prompts ni crea acuerdos de Marketplace.
+
+Los metadatos **no demuestran** permisos IAM/SCP efectivos para inferencia,
+rutas entre regiones ni cuotas disponibles. Comprueba el perfil elegido mediante
+una prueba explícita del agente o una ejecución. Los resultados se guardan una
+hora por organización y versión completa de las credenciales; actualizar vuelve
+a leer los metadatos. Sin un par de claves elegido, Bedrock sigue `unlisted`.
 
 !!! warning "Una lista de modalidades vacía significa *no declarado*, nunca «solo texto»"
 
     `openrouter` y el router de Hugging Face llevan los dos
     `architecture.output_modalities`, y una entrada de listado puede nombrar esa
-    ruta. Nadie más lo declara.
+    ruta. Bedrock también lee `outputModalities` de los metadatos de modelos base.
+    Los perfiles de inferencia las heredan solo cuando los metadatos correspondientes las indican.
 
     Un cliente que filtre por ella tiene que tratar la ausencia como desconocido,
     o esconderá modelos que funcionan. Son metadatos por los que un cliente puede
@@ -826,9 +837,9 @@ Al abrir el selector de la suscripción se carga la lista incluida en el desplie
 
 ### Ninguna de las dos, y lo dice { #neither-and-it-says-so }
 
-Siete providers no publican ningún listado que esta plataforma pueda leer y no
-tienen entrada curada — `github`, `heroku`, `ollama`, `litellm`, `azure`,
-`bedrock` y `google_cloud`.
+Seis providers no publican ningún listado que esta plataforma pueda leer y no
+tienen entrada curada — `github`, `heroku`, `ollama`, `litellm`, `azure` y
+`google_cloud` —, y tampoco `bedrock` mientras no se elija un par de claves.
 
 Para esos, el `source` de la respuesta es `unlisted`, **no** `curated`. Una lista
 corta vacía no es una lista corta, y afirmar que lo es es lo que convierte «esta

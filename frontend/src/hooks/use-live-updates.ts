@@ -7,6 +7,7 @@ import { usePublicConfig } from "@/components/public-config/public-config-provid
 import { useWebSocket } from "@/hooks/use-websocket";
 import { invalidateSoon } from "@/lib/coalesced-invalidation";
 import { announceChange, staleQueries } from "@/lib/live-updates";
+import { resetCredentialCatalogs } from "@/lib/provider-catalog-cache";
 import { resetTenantState, useAuthStore, useLiveFeedStore, useOrgStore } from "@/stores";
 import type { ChangeEvent } from "@/types/change-events";
 
@@ -46,6 +47,9 @@ export function useLiveUpdates(): void {
   const onMessage = useCallback(
     (message: MessageEvent) => {
       const event = JSON.parse(String(message.data)) as ChangeEvent;
+      // Invalidating alone keeps the previous account's models visible while
+      // refetching; reset also cancels old reads and clears mounted observers.
+      if (event.resource === "secret") void resetCredentialCatalogs(queryClient, event.id);
       // Gathered with this tab's own refreshes: the feed echoes the change the
       // tab just made, and both used to refetch the same list.
       for (const queryKey of staleQueries(event)) {

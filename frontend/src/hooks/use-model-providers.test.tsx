@@ -747,3 +747,34 @@ it.each([
     expect(result.current.canRefresh).toBe(false);
   },
 );
+
+it("partitions Bedrock metadata and refresh by the selected AWS vault credential", async () => {
+  vi.mocked(apiClient.get).mockImplementation(async (path) => ({
+    items: [
+      {
+        id: String(path).includes("secret_id=aws-b") ? "amazon.nova-b" : "amazon.nova-a",
+        name: "Nova",
+      },
+    ],
+    total: 1,
+    source: "live",
+  }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  function localWrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+  const { result, rerender } = renderHook(
+    ({ secretId }: { secretId: string }) => useProviderModels("bedrock", undefined, secretId),
+    { wrapper: localWrapper, initialProps: { secretId: "aws-a" } },
+  );
+  await waitFor(() => expect(result.current.models[0]?.id).toBe("amazon.nova-a"));
+  expect(apiClient.get).toHaveBeenCalledWith("/providers/bedrock/models?secret_id=aws-a");
+  rerender({ secretId: "aws-b" });
+  await waitFor(() => expect(result.current.models[0]?.id).toBe("amazon.nova-b"));
+  await act(async () => {
+    await result.current.refetch();
+  });
+  expect(apiClient.get).toHaveBeenLastCalledWith(
+    "/providers/bedrock/models?secret_id=aws-b&refresh=true",
+  );
+});
