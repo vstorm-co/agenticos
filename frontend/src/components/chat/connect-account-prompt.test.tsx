@@ -100,6 +100,7 @@ function own(overrides: Partial<McpConnectionRecord> = {}): McpConnectionRecord 
     is_enabled: true,
     include_instructions: false,
     mcp_apps: false,
+    mcp_app_domains: [],
     auth_type: "oauth",
     oauth_authorized: true,
     authorized: true,

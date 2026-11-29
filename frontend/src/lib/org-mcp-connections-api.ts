@@ -88,6 +88,7 @@ export interface OrgMcpConnectionPatch {
   is_enabled?: boolean;
   include_instructions?: boolean;
   mcp_apps?: boolean;
+  mcp_app_domains?: string[];
   /** `""` clears it, back to showing the slug. */
   label?: string;
   trust_read_only_hints?: boolean;

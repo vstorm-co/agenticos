@@ -427,7 +427,10 @@ async def test_api_key_header_does_not_become_delivery_metadata(db, source, repo
     assert receipt.external_id is None
 
 
-async def test_github_event_header_is_preserved_for_subscription_filtering(db, source, repos):
+@pytest.mark.security
+async def test_github_event_header_is_preserved_without_using_reserved_signature_as_id(
+    db, source, repos
+):
     source.provider = "github"
     source.auth = SourceAuth(method="provider").model_dump()
     # Older source configurations could name the provider's signature as their delivery ID.
@@ -437,6 +440,7 @@ async def test_github_event_header_is_preserved_for_subscription_filtering(db, s
         body=b"{}",
         headers={
             "x-hub-signature-256": signed(b"{}")["x-signature-256"],
+            "x-hub-signature": "sha1=fixture",
             "x-github-event": "issues",
             "x-github-delivery": "event-123",
         },
@@ -492,3 +496,20 @@ async def test_a_filtered_routine_marks_its_dispatch_skipped(db, source, repos):
     ):
         await EventSourceService(db).dispatch(source.organization_id, row.id)
     assert row.status == "skipped"
+
+
+@pytest.mark.parametrize("api_prefix", ["/api/v1", "/custom/v2"])
+@pytest.mark.usefixtures("repos")
+async def test_source_read_uses_the_public_api_prefix_without_a_double_slash(
+    db: AsyncMock,
+    ctx: AuthContext,
+    source: EventSource,
+    monkeypatch: pytest.MonkeyPatch,
+    api_prefix: str,
+) -> None:
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "PUBLIC_BASE_URL", "https://hooks.example.test/")
+    monkeypatch.setattr(settings, "API_V1_STR", api_prefix)
+    read = await EventSourceService(db).read(ctx, source)
+    assert read.webhook_url == f"https://hooks.example.test{api_prefix}/webhooks/{source.id}"

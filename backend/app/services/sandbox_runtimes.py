@@ -76,6 +76,12 @@ class SandboxRuntimeDefinition(BaseModel):
     agent - a run that has to remember them is a run that will not.
     """
 
+    home_path: str | None = Field(default=None, pattern=r"^/[A-Za-z0-9_./-]+$")
+    """Operator-selected writable HOME for desktop state, separate from workspace files."""
+
+    isolated_network: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$")
+    """An operator-owned internal bridge, rather than direct Internet access."""
+
     briefing: list[str] = Field(default_factory=list)
     """What a model is told about this runtime, beyond the derivable.
 
@@ -144,9 +150,13 @@ def allowlist_value(*, network_mode: Literal["none", "bridge"] = "none") -> str:
                 "packages": runtime.packages,
                 "env_vars": runtime.env_vars,
             }
+        if runtime.home_path is not None:
+            entry["home_path"] = runtime.home_path
         if runtime.mem_limit is not None:
             entry["mem_limit"] = runtime.mem_limit
-        if runtime.needs_network and network_mode != "bridge":
+        if runtime.isolated_network is not None:
+            entry["network_mode"] = runtime.isolated_network
+        elif runtime.needs_network and network_mode != "bridge":
             entry["network_mode"] = "bridge"
         entries[runtime.alias] = entry
     return json.dumps(entries, separators=(",", ":"), sort_keys=False)

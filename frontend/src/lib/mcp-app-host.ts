@@ -33,6 +33,7 @@ export interface HostContext {
   locale: string;
   /** The tool the page is shown for, as the model called it. */
   toolName: string;
+  toolInputSchema: Record<string, unknown>;
 }
 
 /** What the host does for a page; the frame supplies each against the backend and the person. */
@@ -45,16 +46,15 @@ export interface HostActions {
 
 /** A message from the page, when it is one: JSON-RPC 2.0, with a method or an id. */
 export function asMessage(data: unknown): JsonRpcMessage | null {
-  if (typeof data !== "object" || data === null) return null;
-  const message = data as Record<string, unknown>;
+  if (!isObject(data)) return null;
+  const message = data;
   if (message.jsonrpc !== "2.0") return null;
   const params = message.params;
   return {
     jsonrpc: "2.0",
     id: typeof message.id === "string" || typeof message.id === "number" ? message.id : undefined,
     method: typeof message.method === "string" ? message.method : undefined,
-    params:
-      typeof params === "object" && params !== null ? (params as Record<string, unknown>) : {},
+    params: isObject(params) ? params : {},
   };
 }
 
@@ -74,7 +74,7 @@ export function hostContext(context: HostContext) {
     locale: context.locale,
     displayMode: "inline",
     availableDisplayModes: ["inline"],
-    toolInfo: { tool: { name: context.toolName } },
+    toolInfo: { tool: { name: context.toolName, inputSchema: context.toolInputSchema } },
   };
 }
 
@@ -154,9 +154,12 @@ async function relayed(id: string | number, call: () => Promise<unknown>): Promi
     return reply(id, await call());
   } catch (error) {
     // The backend's refusal says why ("needs a person's approval"); anything else
-    // is the network's, and the page needs only to know the call did not happen.
+    // may have lost the reply after the server accepted the call.
     // i18n-exempt: a JSON-RPC error to the page, never shown to a person
-    const text = error instanceof ApiError ? error.message : "The request did not reach the server";
+    const text =
+      error instanceof ApiError
+        ? error.message
+        : "The result could not be confirmed. Check the server before trying again.";
     return failure(id, SERVER_ERROR, text);
   }
 }

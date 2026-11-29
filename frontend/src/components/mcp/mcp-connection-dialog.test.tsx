@@ -233,6 +233,36 @@ describe("the server's own pages (MCP Apps)", () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ mcpApps: true }));
   });
 
+  it("blocks external origins by default and submits an explicit allowlist", async () => {
+    const onSubmit = open(editing(true));
+    const origins = screen.getByRole("textbox", { name: "Allowed page origins" });
+    expect(origins).toHaveValue("");
+    await userEvent.type(origins, "https://viewer.diagrams.net{Enter}https://icons.diagrams.net");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mcpAppDomains: ["https://viewer.diagrams.net", "https://icons.diagrams.net"],
+      }),
+    );
+  });
+
+  it("keeps the approved origins when pages are temporarily switched off", async () => {
+    const draft = editing(true);
+    draft.existing!.mcp_app_domains = ["https://viewer.diagrams.net"];
+    const onSubmit = open(draft);
+    await userEvent.click(screen.getByRole("switch", { name: /server's own pages/ }));
+    expect(screen.queryByRole("textbox", { name: "Allowed page origins" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mcpApps: false,
+        mcpAppDomains: ["https://viewer.diagrams.net"],
+      }),
+    );
+  });
+
   it("shows a connection that has it on as on", () => {
     open(editing(true));
 

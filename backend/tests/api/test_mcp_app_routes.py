@@ -18,9 +18,13 @@ from app.api import deps
 from app.core.config import settings
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
+from app.schemas.mcp_app import McpAppApprovalRead
 from app.services.mcp_app import McpAppFrame, McpAppPage
+from app.services.mcp_app_policy import page_policy
 
 pytestmark = pytest.mark.anyio
+
+MESSAGE_ID = uuid.uuid4()
 
 type OpenClient = Any
 
@@ -28,18 +32,32 @@ type OpenClient = Any
 @pytest.fixture
 def service() -> MagicMock:
     return MagicMock(
-        frame=AsyncMock(return_value=McpAppFrame(url="https://content.example.com/x")),
-        page=AsyncMock(return_value=McpAppPage(document=b"<!doctype html><script>1</script>")),
+        frame=AsyncMock(
+            return_value=McpAppFrame(url="https://content.example.com/x", bridge_nonce="n" * 43)
+        ),
+        page=AsyncMock(
+            return_value=McpAppPage(
+                document=b"<!doctype html><script>1</script>", policy=page_policy({}, [])
+            )
+        ),
         call_tool=AsyncMock(return_value={"content": [], "isError": False}),
         read_resource=AsyncMock(return_value={"contents": []}),
+        action_approval=AsyncMock(
+            return_value=McpAppApprovalRead(status="pending", can_decide=False)
+        ),
     )
 
 
 @pytest.fixture
-def client(service: MagicMock, mock_redis: MagicMock) -> Iterator[OpenClient]:
+def client(
+    service: MagicMock, mock_redis: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[OpenClient]:
     context = AuthContext(
         user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER
     )
+    # Route contract tests stub the unrelated deployment gate rather than
+    # opening a database connection through middleware outside the overrides.
+    monkeypatch.setattr("app.core.maintenance._verdict", AsyncMock(return_value=(False, None)))
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis
     app.dependency_overrides[deps.get_mcp_app_service] = lambda: service
@@ -56,7 +74,7 @@ def client(service: MagicMock, mock_redis: MagicMock) -> Iterator[OpenClient]:
 
 
 def _app_url(conversation_id: uuid.UUID, suffix: str = "") -> str:
-    return f"{settings.API_V1_STR}/conversations/{conversation_id}/tool-calls/toolu_01/app{suffix}"
+    return f"{settings.API_V1_STR}/conversations/{conversation_id}/tool-calls/toolu_01/app{suffix}?message_id={MESSAGE_ID}"
 
 
 class TestThePage:
@@ -92,10 +110,11 @@ class TestTheRelays:
             response = await http.post(_app_url(conversation_id))
 
         assert response.status_code == 200
-        assert response.json() == {"url": "https://content.example.com/x"}
+        assert response.json() == {"url": "https://content.example.com/x", "bridge_nonce": "n" * 43}
         kwargs = service.frame.await_args.kwargs
         assert kwargs["conversation_id"] == conversation_id
         assert kwargs["tool_call_id"] == "toolu_01"
+        assert kwargs["message_id"] == MESSAGE_ID
 
     async def test_a_tool_call_is_relayed_with_its_arguments(
         self, client: OpenClient, service: MagicMock
@@ -110,6 +129,7 @@ class TestTheRelays:
         assert response.json() == {"content": [], "isError": False}
         kwargs = service.call_tool.await_args.kwargs
         assert (kwargs["name"], kwargs["arguments"]) == ("widget_data", {"widget_id": "w1"})
+        assert kwargs["message_id"] == MESSAGE_ID
 
     async def test_a_tool_call_without_a_name_is_refused_before_the_service(
         self, client: OpenClient, service: MagicMock
@@ -128,3 +148,85 @@ class TestTheRelays:
 
         assert response.status_code == 200
         assert service.read_resource.await_args.kwargs["uri"] == "ui://charts/x.html"
+        assert service.read_resource.await_args.kwargs["message_id"] == MESSAGE_ID
+
+
+@pytest.mark.parametrize("suffix", ["", "/tools-call", "/resources-read"])
+async def test_an_app_request_must_identify_the_saved_turn(
+    client: OpenClient, service: MagicMock, suffix: str
+) -> None:
+    async with client() as http:
+        response = await http.post(
+            _app_url(uuid.uuid4(), suffix).split("?")[0],
+            json={"name": "widget_data", "uri": "ui://charts/x.html"},
+        )
+    assert response.status_code == 422
+    service.frame.assert_not_awaited()
+    service.call_tool.assert_not_awaited()
+    service.read_resource.assert_not_awaited()
+
+
+@pytest.mark.security
+async def test_the_page_reads_its_own_action_approval(
+    client: OpenClient, service: MagicMock
+) -> None:
+    conversation_id = uuid.uuid4()
+    approval_id = uuid.uuid4()
+    async with client() as http:
+        response = await http.get(_app_url(conversation_id, f"/approvals/{approval_id}"))
+    assert response.status_code == 200
+    assert response.json() == {"status": "pending", "can_decide": False}
+    assert service.action_approval.await_args.kwargs == {
+        "conversation_id": conversation_id,
+        "message_id": MESSAGE_ID,
+        "tool_call_id": "toolu_01",
+        "approval_id": approval_id,
+    }
+
+
+@pytest.mark.security
+async def test_a_tool_call_passes_the_one_use_approval_identity(
+    client: OpenClient, service: MagicMock
+) -> None:
+    approval_id = uuid.uuid4()
+    async with client() as http:
+        response = await http.post(
+            _app_url(uuid.uuid4(), "/tools-call"),
+            json={"name": "update", "arguments": {}, "approval_id": str(approval_id)},
+        )
+    assert response.status_code == 200
+    assert service.call_tool.await_args.kwargs["approval_id"] == approval_id
+
+
+@pytest.mark.security
+async def test_a_page_action_preserves_opaque_json_strings_exactly(
+    client: OpenClient, service: MagicMock
+) -> None:
+    arguments = {"password": " secret ", "nested": [{"text": "  untouched\n"}, " trailing "]}
+    async with client() as http:
+        response = await http.post(
+            _app_url(uuid.uuid4(), "/tools-call"), json={"name": "login", "arguments": arguments}
+        )
+    assert response.status_code == 200
+    assert service.call_tool.await_args.kwargs["arguments"] == arguments
+
+
+@pytest.mark.parametrize(
+    ("suffix", "method", "service_method"),
+    [
+        ("", "POST", "frame"),
+        ("/tools-call", "POST", "call_tool"),
+        ("/resources-read", "POST", "read_resource"),
+        (f"/approvals/{uuid.uuid4()}", "GET", "action_approval"),
+    ],
+)
+async def test_provider_call_identity_is_an_opaque_path_value(
+    client: OpenClient, service: MagicMock, suffix: str, method: str, service_method: str
+) -> None:
+    url = _app_url(uuid.uuid4(), suffix).replace("toolu_01", "call%2F1%3Fx")
+    async with client() as http:
+        response = await http.request(
+            method, url, json={"name": "widget_data", "uri": "ui://charts/x.html"}
+        )
+    assert response.status_code == 200
+    assert getattr(service, service_method).await_args.kwargs["tool_call_id"] == "call/1?x"

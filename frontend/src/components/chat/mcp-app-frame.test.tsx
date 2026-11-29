@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ToolCall } from "@/types/chat";
 
@@ -7,13 +7,19 @@ const api = vi.hoisted(() => ({
   mcpAppFrameUrl: vi.fn(),
   mcpAppCallTool: vi.fn(),
   mcpAppReadResource: vi.fn(),
+  mcpAppApprovalStatus: vi.fn(),
 }));
 vi.mock("@/lib/mcp-apps-api", () => api);
 
-import { McpAppFrame, TurnMcpApps } from "./mcp-app-frame";
+import { INITIALIZATION_TIMEOUT_MS, McpAppFrame, TurnMcpApps } from "./mcp-app-frame";
 import { ConversationVisualsProvider } from "./visual-panel";
 
 const page = {
+  tool_name: "data_query",
+  tool_input_schema: {
+    type: "object",
+    properties: { source: { type: "string" }, limit: { type: "number" } },
+  },
   resource_uri: "ui://charts/viewer.html",
   tool_input: { source: "asset:1", limit: 5 },
   result: {
@@ -39,31 +45,83 @@ function frameOf(): HTMLIFrameElement {
   return document.querySelector("iframe") as HTMLIFrameElement;
 }
 
-/** The page saying something to the console, as its own window. */
-function say(data: unknown, source: MessageEventSource | null = frameOf().contentWindow) {
-  act(() => {
-    window.dispatchEvent(new MessageEvent("message", { data, source }));
+let pagePort: MessagePort | null = null;
+let hostPort: MessagePort | null = null;
+let pageWindow: Window | null = null;
+const ports: MessagePort[] = [];
+
+async function windowSay(
+  data: unknown,
+  source: MessageEventSource | null,
+  transferred: MessagePort[] = [],
+) {
+  await act(async () => {
+    window.dispatchEvent(new MessageEvent("message", { data, source, ports: transferred }));
+  });
+}
+
+/** The page's SDK speaks on its authenticated document's port. */
+async function say(data: unknown, source: MessageEventSource | null = pageWindow) {
+  if (source !== pageWindow || frameOf() === null || !pagePort || !hostPort) {
+    return windowSay(data, source);
+  }
+  const sent = pagePort;
+  const received = hostPort;
+  await act(async () => {
+    await new Promise<void>((resolve) => {
+      received.addEventListener("message", () => resolve(), { once: true });
+      sent.postMessage(data);
+    });
   });
 }
 
 async function shown() {
-  render(<McpAppFrame conversationId="conv-1" call={call()} />);
+  render(
+    <McpAppFrame
+      conversationId="conv-1"
+      messageId="message-1"
+      call={{ ...call(), mcp_app: page }}
+    />,
+  );
   await waitFor(() => expect(frameOf()).not.toBeNull());
-  return vi.spyOn(frameOf().contentWindow as Window, "postMessage");
+  const channel = new MessageChannel();
+  pagePort = channel.port1;
+  hostPort = channel.port2;
+  pageWindow = frameOf().contentWindow;
+  ports.push(pagePort, hostPort);
+  const posted = vi.fn();
+  pagePort.onmessage = (event) => posted(event.data);
+  pagePort.start();
+  await windowSay({ method: "agenticos/bridge", nonce: "nonce-1" }, pageWindow, [hostPort]);
+  await waitFor(() =>
+    expect(posted).toHaveBeenCalledWith({
+      method: "agenticos/bridge-ready",
+      origin: window.location.origin,
+    }),
+  );
+  posted.mockClear();
+  return posted;
 }
+
+afterEach(() => {
+  for (const port of ports.splice(0)) port.close();
+  pagePort = hostPort = null;
+  pageWindow = null;
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.mcpAppFrameUrl.mockResolvedValue(
-    "https://content.example.com/api/v1/artifact-content/mcp-app/tok",
-  );
+  api.mcpAppFrameUrl.mockResolvedValue({
+    url: "https://content.example.com/api/v1/artifact-content/mcp-app/tok",
+    bridge_nonce: "nonce-1",
+  });
 });
 
 describe("McpAppFrame", () => {
   it("frames the page from its signed address, under a sandbox with scripts alone", async () => {
     await shown();
 
-    expect(api.mcpAppFrameUrl).toHaveBeenCalledWith("conv-1", "call-1");
+    expect(api.mcpAppFrameUrl).toHaveBeenCalledWith("conv-1", "message-1", "call-1");
     expect(frameOf().getAttribute("src")).toBe(
       "https://content.example.com/api/v1/artifact-content/mcp-app/tok",
     );
@@ -71,31 +129,88 @@ describe("McpAppFrame", () => {
     expect(frameOf()).toHaveAccessibleName("Page from charts_data_query");
   });
 
+  it("introduces the original server tool and its real schema, without the agent prefix", async () => {
+    const posted = await shown();
+    await say({ jsonrpc: "2.0", id: 27, method: "ui/initialize", params: {} });
+    await waitFor(() =>
+      expect(posted).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 27,
+          result: expect.objectContaining({
+            hostContext: expect.objectContaining({
+              toolInfo: {
+                tool: { name: "data_query", inputSchema: page.tool_input_schema },
+              },
+            }),
+          }),
+        }),
+      ),
+    );
+  });
+
   it("hands the page the call's input and result once it says it is ready", async () => {
     const posted = await shown();
 
-    say({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} });
+    await say({ jsonrpc: "2.0", id: 1, method: "ui/initialize", params: {} });
+    await say({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} });
 
-    expect(posted).toHaveBeenCalledWith(
-      {
+    await waitFor(() =>
+      expect(posted).toHaveBeenCalledWith({
         jsonrpc: "2.0",
         method: "ui/notifications/tool-input",
         params: { arguments: page.tool_input },
-      },
-      "*",
+      }),
     );
-    expect(posted).toHaveBeenCalledWith(
-      { jsonrpc: "2.0", method: "ui/notifications/tool-result", params: page.result },
-      "*",
+    await waitFor(() =>
+      expect(posted).toHaveBeenCalledWith({
+        jsonrpc: "2.0",
+        method: "ui/notifications/tool-result",
+        params: page.result,
+      }),
     );
   });
 
   it("listens to its own frame alone", async () => {
     const posted = await shown();
 
-    say({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }, window);
-    say({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "x" } }, null);
+    await say({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }, window);
+    await say({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "x" } }, null);
 
+    expect(posted).not.toHaveBeenCalled();
+    expect(api.mcpAppCallTool).not.toHaveBeenCalled();
+  });
+
+  it("ignores window RPC messages even from the expected frame", async () => {
+    const posted = await shown();
+    await windowSay({ jsonrpc: "2.0", id: 7, method: "ui/initialize" }, pageWindow);
+    await windowSay(
+      { jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "write" } },
+      pageWindow,
+    );
+    expect(posted).not.toHaveBeenCalled();
+    expect(api.mcpAppCallTool).not.toHaveBeenCalled();
+  });
+
+  it("does not accept a bridge with a wrong nonce", async () => {
+    render(
+      <McpAppFrame
+        conversationId="conv-1"
+        messageId="message-1"
+        call={{ ...call(), mcp_app: page }}
+      />,
+    );
+    await waitFor(() => expect(frameOf()).not.toBeNull());
+    const channel = new MessageChannel();
+    ports.push(channel.port1, channel.port2);
+    const posted = vi.fn();
+    channel.port1.onmessage = (event) => posted(event.data);
+    await windowSay({ method: "agenticos/bridge", nonce: "wrong" }, frameOf().contentWindow, [
+      channel.port2,
+    ]);
+    await windowSay(
+      { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "write" } },
+      frameOf().contentWindow,
+    );
     expect(posted).not.toHaveBeenCalled();
     expect(api.mcpAppCallTool).not.toHaveBeenCalled();
   });
@@ -104,7 +219,9 @@ describe("McpAppFrame", () => {
     api.mcpAppCallTool.mockResolvedValue({ structuredContent: { value: 3 }, isError: false });
     const posted = await shown();
 
-    say({
+    await say({ jsonrpc: "2.0", id: 1, method: "ui/initialize", params: {} });
+    await say({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} });
+    await say({
       jsonrpc: "2.0",
       id: 9,
       method: "tools/call",
@@ -112,22 +229,45 @@ describe("McpAppFrame", () => {
     });
 
     await waitFor(() =>
-      expect(posted).toHaveBeenCalledWith(
-        { jsonrpc: "2.0", id: 9, result: { structuredContent: { value: 3 }, isError: false } },
-        "*",
-      ),
+      expect(posted).toHaveBeenCalledWith({
+        jsonrpc: "2.0",
+        id: 9,
+        result: { structuredContent: { value: 3 }, isError: false },
+      }),
     );
-    expect(api.mcpAppCallTool).toHaveBeenCalledWith("conv-1", "call-1", "widget_data", { w: 1 });
+    expect(api.mcpAppCallTool).toHaveBeenCalledWith(
+      "conv-1",
+      "message-1",
+      "call-1",
+      "widget_data",
+      { w: 1 },
+    );
+  });
+
+  it("does not relay a call before the page completes initialization", async () => {
+    await shown();
+    await say({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "write" } });
+    await say({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} });
+    await say({ jsonrpc: "2.0", id: 10, method: "tools/call", params: { name: "write" } });
+    expect(api.mcpAppCallTool).not.toHaveBeenCalled();
   });
 
   it("takes the height the page reports, within bounds", async () => {
     await shown();
     const box = frameOf().parentElement as HTMLElement;
 
-    say({ jsonrpc: "2.0", method: "ui/notifications/size-changed", params: { height: 412.2 } });
+    await say({
+      jsonrpc: "2.0",
+      method: "ui/notifications/size-changed",
+      params: { height: 412.2 },
+    });
     expect(box.style.height).toBe("413px");
 
-    say({ jsonrpc: "2.0", method: "ui/notifications/size-changed", params: { height: 99999 } });
+    await say({
+      jsonrpc: "2.0",
+      method: "ui/notifications/size-changed",
+      params: { height: 99999 },
+    });
     expect(box.style.height).toBe("900px");
   });
 
@@ -148,51 +288,73 @@ describe("McpAppFrame", () => {
 
   it("takes the frame down when a page introduces itself a second time", async () => {
     await shown();
-    say({ jsonrpc: "2.0", id: 1, method: "ui/initialize", params: {} });
+    await say({ jsonrpc: "2.0", id: 1, method: "ui/initialize", params: {} });
     const source = frameOf().contentWindow;
 
-    say({ jsonrpc: "2.0", id: 2, method: "ui/initialize", params: {} }, source);
-    say({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "widget_data" } }, source);
+    await say({ jsonrpc: "2.0", id: 2, method: "ui/initialize", params: {} }, source);
+    await say(
+      { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "widget_data" } },
+      source,
+    );
 
     expect(document.querySelector("iframe")).toBeNull();
     expect(api.mcpAppCallTool).not.toHaveBeenCalled();
   });
 
-  it("asks again for an address the turn's row was not saved for yet", async () => {
+  it("stops waiting at the initialization deadline when a page cannot start", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      api.mcpAppFrameUrl
-        .mockRejectedValueOnce(new Error("404"))
-        .mockResolvedValueOnce("https://content.example.com/api/v1/artifact-content/mcp-app/tok");
-      render(<McpAppFrame conversationId="conv-1" call={call()} />);
-
+      render(
+        <McpAppFrame
+          conversationId="conv-1"
+          messageId="message-1"
+          call={{ ...call(), mcp_app: page }}
+        />,
+      );
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1000);
+        await vi.advanceTimersByTimeAsync(INITIALIZATION_TIMEOUT_MS - 1);
       });
-
-      await waitFor(() => expect(frameOf()).not.toBeNull());
-      expect(api.mcpAppFrameUrl).toHaveBeenCalledTimes(2);
+      expect(frameOf()).not.toBeNull();
+      expect(screen.queryByText("This result's page could not be loaded.")).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(frameOf()).toBeNull();
+      expect(screen.getByText("This result's page could not be loaded.")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("says so when the page cannot be had after asking a few times", async () => {
+  it("clears the initialization deadline once the page is ready", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      api.mcpAppFrameUrl.mockRejectedValue(new Error("404"));
-      render(<McpAppFrame conversationId="conv-1" call={call()} />);
-
+      await shown();
+      await say({ jsonrpc: "2.0", id: 1, method: "ui/initialize", params: {} });
+      await say({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} });
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(10_000);
+        await vi.advanceTimersByTimeAsync(INITIALIZATION_TIMEOUT_MS * 2);
       });
-
-      expect(screen.getByText("This result's page could not be loaded.")).toBeInTheDocument();
-      expect(api.mcpAppFrameUrl).toHaveBeenCalledTimes(4);
-      expect(document.querySelector("iframe")).toBeNull();
+      expect(frameOf()).not.toBeNull();
+      expect(screen.queryByText("This result's page could not be loaded.")).toBeNull();
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("shows an unavailable page without retrying authorization failures", async () => {
+    api.mcpAppFrameUrl.mockRejectedValue(new Error("403"));
+    render(
+      <McpAppFrame
+        conversationId="conv-1"
+        messageId="message-1"
+        call={{ ...call(), mcp_app: page }}
+      />,
+    );
+
+    await screen.findByText("This result's page could not be loaded.");
+    expect(api.mcpAppFrameUrl).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("iframe")).toBeNull();
   });
 });
 
@@ -206,20 +368,34 @@ describe("TurnMcpApps", () => {
   }
 
   it("waits for the turn to be saved before reading a page", () => {
-    inConversation(<TurnMcpApps calls={[call()]} saved={false} />);
+    inConversation(<TurnMcpApps messageId="message-1" calls={[call()]} saved={false} />);
 
     expect(api.mcpAppFrameUrl).not.toHaveBeenCalled();
   });
 
   it("shows nothing on a surface with no conversation to read from", () => {
-    inConversation(<TurnMcpApps calls={[call()]} saved />, null);
+    inConversation(<TurnMcpApps messageId="message-1" calls={[call()]} saved />, null);
 
     expect(api.mcpAppFrameUrl).not.toHaveBeenCalled();
+  });
+
+  it("addresses reused provider call ids through their own saved message", async () => {
+    inConversation(
+      <>
+        <TurnMcpApps messageId="message-1" calls={[call()]} saved />
+        <TurnMcpApps messageId="message-2" calls={[call()]} saved />
+      </>,
+    );
+
+    await waitFor(() => expect(api.mcpAppFrameUrl).toHaveBeenCalledTimes(2));
+    expect(api.mcpAppFrameUrl).toHaveBeenCalledWith("conv-1", "message-1", "call-1");
+    expect(api.mcpAppFrameUrl).toHaveBeenCalledWith("conv-1", "message-2", "call-1");
   });
 
   it("frames each completed call with a page, and none without", async () => {
     inConversation(
       <TurnMcpApps
+        messageId="message-1"
         calls={[
           call(),
           call({ id: "call-2", mcp_app: null }),
@@ -230,6 +406,6 @@ describe("TurnMcpApps", () => {
     );
 
     await waitFor(() => expect(api.mcpAppFrameUrl).toHaveBeenCalledTimes(1));
-    expect(api.mcpAppFrameUrl).toHaveBeenCalledWith("conv-1", "call-1");
+    expect(api.mcpAppFrameUrl).toHaveBeenCalledWith("conv-1", "message-1", "call-1");
   });
 });

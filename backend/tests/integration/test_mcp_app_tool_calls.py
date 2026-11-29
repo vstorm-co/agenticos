@@ -23,6 +23,7 @@ _START = datetime(2026, 11, 26, 9, 0, tzinfo=UTC)
 def _record(marker: str) -> dict[str, object]:
     return {
         "resource_uri": f"ui://charts/{marker}.html",
+        "tool_input_schema": {"type": "object"},
         "tool_input": {},
         "result": {"content": [], "isError": False},
         "connection_id": str(uuid.uuid4()),
@@ -34,6 +35,9 @@ def _record(marker: str) -> dict[str, object]:
         "authorization_generation": None,
         "agent_id": None,
         "binding_key": None,
+        "ceiling_connection_id": None,
+        "ceiling_endpoint_hash": None,
+        "ceiling_authorization_generation": None,
     }
 
 
@@ -78,10 +82,10 @@ async def _call(
     )
 
 
-async def test_the_newest_call_with_a_page_in_this_conversation_is_found(db) -> None:
+async def test_each_turn_keeps_its_own_page_when_provider_ids_repeat(db) -> None:
     conversation = await _conversation(db)
     other = await _conversation(db)
-    await _call(db, conversation, at=_START, mcp_app=_record("older"))
+    older = await _call(db, conversation, at=_START, mcp_app=_record("older"))
     newest = await _call(
         db, conversation, at=_START + timedelta(minutes=2), mcp_app=_record("newer")
     )
@@ -89,12 +93,23 @@ async def test_the_newest_call_with_a_page_in_this_conversation_is_found(db) -> 
     await _call(db, other, at=_START + timedelta(minutes=4), mcp_app=_record("elsewhere"))
 
     found = await conversation_repo.get_app_tool_call(
-        db, conversation_id=conversation.id, tool_call_id="toolu_01"
+        db, conversation_id=conversation.id, message_id=newest.message_id, tool_call_id="toolu_01"
     )
 
     assert found is not None
     assert found.id == newest.id
     assert found.mcp_app == _record("newer") | {"connection_id": newest.mcp_app["connection_id"]}
+    previous = await conversation_repo.get_app_tool_call(
+        db, conversation_id=conversation.id, message_id=older.message_id, tool_call_id="toolu_01"
+    )
+    assert previous is not None and previous.id == older.id
+    assert previous.mcp_app["resource_uri"].endswith("older.html")
+    assert (
+        await conversation_repo.get_app_tool_call(
+            db, conversation_id=other.id, message_id=older.message_id, tool_call_id="toolu_01"
+        )
+        is None
+    )
 
 
 async def test_a_call_stored_without_a_page_is_not_one_to_read_a_page_through(db) -> None:
@@ -103,7 +118,10 @@ async def test_a_call_stored_without_a_page_is_not_one_to_read_a_page_through(db
 
     assert (
         await conversation_repo.get_app_tool_call(
-            db, conversation_id=conversation.id, tool_call_id="toolu_01"
+            db,
+            conversation_id=conversation.id,
+            message_id=plain.message_id,
+            tool_call_id="toolu_01",
         )
         is None
     )
@@ -120,7 +138,7 @@ async def test_a_parked_call_gets_its_page_when_it_completes(db) -> None:
     )
 
     found = await conversation_repo.get_app_tool_call(
-        db, conversation_id=conversation.id, tool_call_id="toolu_01"
+        db, conversation_id=conversation.id, message_id=parked.message_id, tool_call_id="toolu_01"
     )
     assert found is not None and found.id == parked.id
 
@@ -138,7 +156,7 @@ async def test_a_fork_keeps_the_call_but_not_its_page(db) -> None:
 
     assert (
         await conversation_repo.get_app_tool_call(
-            db, conversation_id=fork.id, tool_call_id="toolu_01"
+            db, conversation_id=fork.id, message_id=shown.message_id, tool_call_id="toolu_01"
         )
         is None
     )

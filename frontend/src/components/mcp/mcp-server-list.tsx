@@ -590,6 +590,10 @@ export function McpServerList({
             ? { include_instructions: values.includeInstructions }
             : {}),
           ...(values.mcpApps !== existing.mcp_apps ? { mcp_apps: values.mcpApps } : {}),
+          ...(JSON.stringify(values.mcpAppDomains) !==
+          JSON.stringify(existing.mcp_app_domains ?? [])
+            ? { mcp_app_domains: values.mcpAppDomains }
+            : {}),
         });
         toast.success(t("serverUpdated", { name }));
         closeDraft();

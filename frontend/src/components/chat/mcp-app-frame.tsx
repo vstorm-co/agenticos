@@ -1,13 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LinkRequestDialog } from "@/components/artifacts/artifact-frame";
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
+import { useMcpAppRelay } from "@/hooks/use-mcp-app-relay";
+import { useDecideApproval } from "@/hooks/use-runs";
+import { ToolApprovalDialog } from "./tool-approval-dialog";
+import type { ActionRequest } from "@/types/chat";
 import { useAskingGate } from "@/hooks/use-artifact-actions";
 import { answer, asMessage, hostContext, type HostContext } from "@/lib/mcp-app-host";
-import { mcpAppCallTool, mcpAppFrameUrl, mcpAppReadResource } from "@/lib/mcp-apps-api";
+import {
+  mcpAppFrameUrl,
+  mcpAppReadResource,
+  type McpAppAddress,
+  type McpAppData,
+} from "@/lib/mcp-apps-api";
 import { cn } from "@/lib/utils";
 import type { ToolCall } from "@/types/chat";
 import { getResolvedTheme, useThemeStore } from "@/stores/theme-store";
@@ -25,95 +34,103 @@ const INITIAL_HEIGHT = 320;
 /** The tallest a page stands under the message; past this it scrolls inside its frame. */
 const MAX_HEIGHT = 900;
 const MIN_HEIGHT = 80;
-/** How often a page's address is asked for before the frame gives up, and the first wait. */
-const FRAME_ATTEMPTS = 4;
-const FRAME_RETRY_MS = 750;
+/** A page that cannot initialize must stop waiting, including blocked external dependencies. */
+export const INITIALIZATION_TIMEOUT_MS = 30_000;
+type AppToolCall = ToolCall & { mcp_app: McpAppData };
 
 /**
  * One MCP Apps page under the message whose tool call it belongs to (#3450).
  *
  * The page is the server's own HTML, served from a signed content address under
- * the app sandbox: an opaque origin, no network. It talks to this host alone, over
- * `postMessage`, and only messages from its own frame are read. Its tool calls and
+ * the app sandbox: an opaque origin, with external resources denied unless the
+ * connection approves their exact server-requested origins. It talks over
+ * a nonce-authenticated, document-bound port. Window messages only bootstrap that
+ * port, so navigation cannot inherit the page's relay authority. Its tool calls and
  * resource reads go to the backend, which relays them with the connection's
  * credential; a link it asks to open is put to the person first.
  */
-export function McpAppFrame({ conversationId, call }: { conversationId: string; call: ToolCall }) {
+export function McpAppFrame({
+  conversationId,
+  messageId,
+  call,
+}: {
+  conversationId: string;
+  messageId: string;
+  call: AppToolCall;
+}) {
   const t = useTranslations("chat.mcpApp");
   const locale = useLocale();
   const theme = getResolvedTheme(useThemeStore((state) => state.theme));
   const frame = useRef<HTMLIFrameElement>(null);
-  const [url, setUrl] = useState<string | null>(null);
+  const [address, setAddress] = useState<McpAppAddress | null>(null);
   const [failed, setFailed] = useState(false);
   const [height, setHeight] = useState(INITIAL_HEIGHT);
   const [shown, setShown] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const asking = useAskingGate();
   const app = call.mcp_app;
+  const relay = useMcpAppRelay(conversationId, messageId, call.id);
   // The page answered once. A frame that loads again, or a page that introduces
   // itself again, has navigated away from the server's page: whatever runs there
   // now is not the page this host relays for, so the frame is taken down.
   const loads = useRef(0);
   const introduced = useRef(false);
+  const initialized = useRef(false);
+  const bridge = useRef<MessagePort | null>(null);
   const gone = useRef(false);
-  const leave = () => {
+  const cancelRelay = relay.cancel;
+  const leave = useCallback(() => {
     gone.current = true;
+    bridge.current?.close();
+    bridge.current = null;
+    cancelRelay();
     setFailed(true);
-  };
+  }, [cancelRelay]);
 
-  // The turn's end reaches the browser a moment before its row is saved, so an
-  // address asked for at once can be refused: ask again a few times before
-  // saying the page cannot be had.
   useEffect(() => {
     let current = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const ask = (attempt: number) => {
-      mcpAppFrameUrl(conversationId, call.id).then(
-        (address) => current && setUrl(address),
-        () => {
-          if (!current) return;
-          if (attempt + 1 >= FRAME_ATTEMPTS) setFailed(true);
-          else timer = setTimeout(() => ask(attempt + 1), FRAME_RETRY_MS * (attempt + 1));
-        },
-      );
-    };
-    ask(0);
+    mcpAppFrameUrl(conversationId, messageId, call.id).then(
+      (address) => current && !gone.current && setAddress(address),
+      () => current && leave(),
+    );
     return () => {
       current = false;
-      clearTimeout(timer);
     };
-  }, [conversationId, call.id]);
+  }, [conversationId, messageId, call.id, leave]);
 
   const context: HostContext = useMemo(
-    () => ({ theme, locale, toolName: call.name }),
-    [theme, locale, call.name],
+    () => ({ theme, locale, toolName: app.tool_name, toolInputSchema: app.tool_input_schema }),
+    [theme, locale, app.tool_name, app.tool_input_schema],
   );
   // Read by the listener, which is set up once per page.
-  const latest = useRef({ context, app });
+  const latest = useRef({ context, app, callTool: relay.callTool });
   useEffect(() => {
-    latest.current = { context, app };
+    latest.current = { context, app, callTool: relay.callTool };
   });
 
-  useEffect(() => {
-    if (url === null) return;
-    const post = (message: unknown) => frame.current?.contentWindow?.postMessage(message, "*");
-    const listen = (event: MessageEvent) => {
+  // The page transfers its port once. Install before iframe scripts can run,
+  // including a cached response that can beat a passive effect.
+  useLayoutEffect(() => {
+    if (address === null) return;
+    let channel: MessagePort | null = null;
+    const post = (message: unknown) => channel?.postMessage(message);
+    const receive = (event: MessageEvent) => {
       if (gone.current) return;
-      if (frame.current === null || event.source !== frame.current.contentWindow) return;
       const message = asMessage(event.data);
       if (message === null) return;
       const { method, id, params = {} } = message;
       if (method === "ui/initialize") {
         if (introduced.current) {
-          gone.current = true;
-          setFailed(true);
+          leave();
           return;
         }
+        if (id === undefined) return;
         introduced.current = true;
       }
       if (method === "ui/notifications/initialized") {
+        if (!introduced.current || initialized.current) return;
+        initialized.current = true;
         const data = latest.current.app;
-        if (!data) return;
         setShown(true);
         post({
           jsonrpc: "2.0",
@@ -126,9 +143,18 @@ export function McpAppFrame({ conversationId, call }: { conversationId: string; 
           setHeight(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.ceil(params.height))));
         }
       } else if (method !== undefined && id !== undefined) {
+        if (!initialized.current && method !== "ui/initialize" && method !== "ping") {
+          // i18n-exempt: protocol error sent to the third-party page
+          post({
+            jsonrpc: "2.0",
+            id,
+            error: { code: -32000, message: "The page must initialize first" },
+          });
+          return;
+        }
         void answer({ ...message, id, method }, latest.current.context, {
-          callTool: (name, args) => mcpAppCallTool(conversationId, call.id, name, args),
-          readResource: (uri) => mcpAppReadResource(conversationId, call.id, uri),
+          callTool: (name, args) => latest.current.callTool(name, args),
+          readResource: (uri) => mcpAppReadResource(conversationId, messageId, call.id, uri),
           openLink: (href) => {
             // Dropped while the console is already asking about something else.
             if (asking.take("link")) setLink(href);
@@ -138,46 +164,84 @@ export function McpAppFrame({ conversationId, call }: { conversationId: string; 
         });
       }
     };
-    window.addEventListener("message", listen);
-    return () => window.removeEventListener("message", listen);
-  }, [url, conversationId, call.id, asking]);
+    const bootstrap = (event: MessageEvent) => {
+      if (gone.current || channel !== null) return;
+      if (frame.current === null || event.source !== frame.current.contentWindow) return;
+      const data: unknown = event.data;
+      if (
+        typeof data !== "object" ||
+        data === null ||
+        !("method" in data) ||
+        data.method !== "agenticos/bridge" ||
+        !("nonce" in data) ||
+        data.nonce !== address.bridge_nonce ||
+        event.ports.length !== 1
+      )
+        return;
+      channel = event.ports[0]!;
+      bridge.current = channel;
+      channel.onmessage = receive;
+      channel.start();
+      channel.postMessage({ method: "agenticos/bridge-ready", origin: window.location.origin });
+    };
+    window.addEventListener("message", bootstrap);
+    return () => {
+      window.removeEventListener("message", bootstrap);
+      bridge.current = null;
+      if (channel) {
+        channel.onmessage = null;
+        channel.close();
+      }
+    };
+  }, [address, conversationId, messageId, call.id, asking, leave]);
+
+  useEffect(() => {
+    if (shown || failed) return;
+    const deadline = setTimeout(leave, INITIALIZATION_TIMEOUT_MS);
+    return () => clearTimeout(deadline);
+  }, [shown, failed, leave]);
 
   useEffect(() => {
     if (!shown) return;
-    frame.current?.contentWindow?.postMessage(
-      {
-        jsonrpc: "2.0",
-        method: "ui/notifications/host-context-changed",
-        params: hostContext(context),
-      },
-      "*",
-    );
+    bridge.current?.postMessage({
+      jsonrpc: "2.0",
+      method: "ui/notifications/host-context-changed",
+      params: hostContext(context),
+    });
   }, [shown, context]);
 
   if (failed) {
     return <p className="text-muted-foreground text-xs">{t("unavailable")}</p>;
   }
   return (
-    <div className="relative w-full overflow-hidden rounded-md border" style={{ height }}>
-      {url !== null && (
-        <iframe
-          ref={frame}
-          src={url}
-          onLoad={() => {
-            loads.current += 1;
-            if (loads.current > 1) leave();
-          }}
-          title={t("title", { tool: call.name })}
-          sandbox={MCP_APP_SANDBOX}
-          referrerPolicy="no-referrer"
-          style={{ colorScheme: theme }}
-          className={cn(
-            "block h-full w-full border-0 transition-opacity duration-300 motion-reduce:transition-none",
-            shown ? "opacity-100" : "opacity-0",
-          )}
-        />
-      )}
-      {!shown && <PreviewSkeleton />}
+    <div className="space-y-2">
+      <p data-tour="chat-mcp-app" className="text-muted-foreground text-xs">
+        {t("title", { tool: call.name })}
+      </p>
+      {relay.pending.map((request) => (
+        <McpAppApproval key={request.id} request={request} />
+      ))}
+      <div className="relative w-full overflow-hidden rounded-md border" style={{ height }}>
+        {address !== null && (
+          <iframe
+            ref={frame}
+            src={address.url}
+            onLoad={() => {
+              loads.current += 1;
+              if (loads.current > 1) leave();
+            }}
+            title={t("title", { tool: call.name })}
+            sandbox={MCP_APP_SANDBOX}
+            referrerPolicy="no-referrer"
+            style={{ colorScheme: theme }}
+            className={cn(
+              "block h-full w-full border-0 transition-opacity duration-300 motion-reduce:transition-none",
+              shown ? "opacity-100" : "opacity-0",
+            )}
+          />
+        )}
+        {!shown && <PreviewSkeleton />}
+      </div>
       <LinkRequestDialog
         pending={link}
         onDone={() => {
@@ -193,26 +257,56 @@ export function McpAppFrame({ conversationId, call }: { conversationId: string; 
 export function TurnMcpApps({
   calls,
   saved,
+  messageId,
 }: {
   calls: ToolCall[];
+  messageId?: string;
   /** The turn has ended and is stored: a page is read through its stored call. */
   saved: boolean;
 }) {
-  const shown = calls.filter((call) => call.mcp_app && call.status === "completed");
-  if (!saved || shown.length === 0) return null;
-  return <McpAppPages calls={shown} />;
+  const shown = calls.filter(
+    (call): call is AppToolCall => call.mcp_app != null && call.status === "completed",
+  );
+  if (!saved || !messageId || shown.length === 0) return null;
+  return <McpAppPages calls={shown} messageId={messageId} />;
 }
 
 /** The pages themselves, read through the conversation on screen. */
-function McpAppPages({ calls }: { calls: ToolCall[] }) {
+function McpAppPages({ calls, messageId }: { calls: AppToolCall[]; messageId: string }) {
   // Null on a surface that cannot read a stored call - a hosted page, the widget.
   const conversationId = useConversationOnScreen();
   if (conversationId === null) return null;
   return (
     <div className="flex w-full min-w-0 flex-col gap-4 py-2.5">
       {calls.map((call) => (
-        <McpAppFrame key={call.id} conversationId={conversationId} call={call} />
+        <McpAppFrame
+          key={`${messageId}:${call.id}`}
+          conversationId={conversationId}
+          messageId={messageId}
+          call={call}
+        />
       ))}
     </div>
+  );
+}
+
+/** Reuse the console's approval controls without resuming the completed source run. */
+function McpAppApproval({ request }: { request: ActionRequest }) {
+  const decision = useDecideApproval();
+  return (
+    <ToolApprovalDialog
+      actionRequests={[request]}
+      reviewConfigs={[]}
+      disabled={decision.isPending}
+      onDecisions={(decisions) => {
+        const answer = decisions[0];
+        if (answer)
+          decision.mutate({
+            id: request.id,
+            approved: answer.type === "approve",
+            note: answer.note,
+          });
+      }}
+    />
   );
 }

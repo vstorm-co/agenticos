@@ -199,6 +199,9 @@ export function useWebSocket({
     };
 
     ws.onclose = (event) => {
+      // A queued close can outlive an organization/account switch or reopen.
+      // It must not invoke the replacement socket's auth-revocation callback.
+      if (wantedSigRef.current !== sig || wsRef.current !== ws) return;
       inbox.flush();
       setIsConnected(false);
 

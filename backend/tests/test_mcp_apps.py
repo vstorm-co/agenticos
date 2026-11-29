@@ -19,7 +19,13 @@ from mcp.types import Tool
 from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.messages import ToolReturn
 
-from app.agents.mcp import McpServerSpec, _make_toolset, apps_served, probe_mcp_server
+from app.agents.mcp import (
+    McpServerSpec,
+    McpSourceIdentity,
+    _make_toolset,
+    apps_served,
+    probe_mcp_server,
+)
 from app.agents.mcp_apps import (
     APP_MIME_TYPE,
     MAX_PAGE_EVENT_BYTES,
@@ -44,6 +50,7 @@ def _raw(**result: Any) -> dict[str, Any]:
     """What `MCPToolset` attaches under `metadata["mcp_app"]` for a tool with a page."""
     return {
         "resource_uri": PAGE,
+        "tool_input_schema": {"type": "object"},
         "tool_input": {"source": "asset:1"},
         "result": {"content": [{"type": "text", "text": "5 rows"}], "isError": False, **result},
         "toolset_id": "mcp-charts",
@@ -53,6 +60,7 @@ def _raw(**result: Any) -> dict[str, Any]:
 def _stored(**overrides: Any) -> dict[str, Any]:
     return {
         "resource_uri": PAGE,
+        "tool_input_schema": {"type": "object"},
         "tool_input": {"source": "asset:1"},
         "result": {"content": [], "isError": False},
         "connection_id": str(uuid4()),
@@ -64,6 +72,9 @@ def _stored(**overrides: Any) -> dict[str, Any]:
         "authorization_generation": None,
         "agent_id": None,
         "binding_key": None,
+        "ceiling_connection_id": None,
+        "ceiling_endpoint_hash": None,
+        "ceiling_authorization_generation": None,
         **overrides,
     }
 
@@ -74,8 +85,13 @@ def _wrapping(returned: Any, **fields: Any) -> McpAppResults:
     return McpAppResults(inner, **fields)
 
 
-async def _call(toolset: McpAppResults) -> Any:
-    return await toolset.call_tool("data_query", {"source": "asset:1"}, MagicMock(), MagicMock())
+async def _call(toolset: McpAppResults, *, schema: dict[str, object] | None = None) -> Any:
+    definition = MagicMock(
+        parameters_json_schema=schema if schema is not None else {"type": "object"}
+    )
+    return await toolset.call_tool(
+        "data_query", {"source": "asset:1"}, MagicMock(), MagicMock(tool_def=definition)
+    )
 
 
 class TestReadingARecord:
@@ -101,6 +117,8 @@ class TestReadingARecord:
 
         assert page_view(stored_record(record)) == {  # type: ignore[arg-type]
             "resource_uri": PAGE,
+            "tool_input_schema": {"type": "object"},
+            "tool_name": record["tool_name"],
             "tool_input": record["tool_input"],
             "result": record["result"],
         }
@@ -214,6 +232,7 @@ class TestAppResults:
         assert result.metadata["trace"] == 1
         assert app_record(result.metadata) == {
             "resource_uri": PAGE,
+            "tool_input_schema": {"type": "object"},
             "tool_input": {"source": "asset:1"},
             "result": {"content": [{"type": "text", "text": "5 rows"}], "isError": False},
             "connection_id": str(connection),
@@ -225,6 +244,9 @@ class TestAppResults:
             "authorization_generation": str(generation),
             "agent_id": str(agent),
             "binding_key": f"organization:{connection}",
+            "ceiling_connection_id": None,
+            "ceiling_endpoint_hash": None,
+            "ceiling_authorization_generation": None,
         }
 
     async def test_binary_content_is_not_kept_for_the_page(self):
@@ -332,3 +354,71 @@ class TestServing:
         [extension] = client._extensions_arg  # the extensions this client advertises
         assert extension.identifier == UI_EXTENSION
         assert extension.settings() == {"mimeTypes": [APP_MIME_TYPE]}
+
+
+async def test_an_environment_substitution_keeps_its_production_account_ceiling() -> None:
+    production, generation = uuid4(), uuid4()
+    identity = McpSourceIdentity(endpoint_hash="f" * 64, authorization_generation=generation)
+    result = await _call(
+        _wrapping(
+            ToolReturn(return_value="rows", metadata={"mcp_app": _raw()}),
+            connection_id=uuid4(),
+            ceiling_source=(production, identity),
+        )
+    )
+    record = app_record(result.metadata)
+    assert record is not None
+    assert record["ceiling_connection_id"] == str(production)
+    assert record["ceiling_endpoint_hash"] == identity.endpoint_hash
+    assert record["ceiling_authorization_generation"] == str(generation)
+
+
+def test_the_environment_ceiling_reaches_the_toolset_wrapper() -> None:
+    identity = McpSourceIdentity(endpoint_hash="f" * 64, authorization_generation=uuid4())
+    spec = McpServerSpec(
+        name="charts",
+        url="https://charts.example.com/mcp",
+        mcp_apps=True,
+        source_connection_id=uuid4(),
+        ceiling_source=(uuid4(), identity),
+    )
+    toolset = _make_toolset(spec)
+    apps = toolset.wrapped.wrapped.wrapped.wrapped
+    assert isinstance(apps, McpAppResults)
+    assert apps.ceiling_source == spec.ceiling_source
+
+
+async def test_the_original_server_tool_schema_reaches_the_app_host() -> None:
+    schema: dict[str, object] = {
+        "type": "object",
+        "properties": {"query": {"type": "string"}},
+        "required": ["query"],
+        "additionalProperties": False,
+    }
+    result = await _call(
+        _wrapping(
+            ToolReturn(return_value="rows", metadata={"mcp_app": _raw()}),
+            connection_id=uuid4(),
+        ),
+        schema=schema,
+    )
+    record = app_record(result.metadata)
+    assert record is not None
+    assert record["tool_input_schema"] == schema
+    assert page_view(record)["tool_input_schema"] == schema
+    assert page_view(record)["tool_name"] == "data_query"
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf"), object()])
+async def test_an_unserializable_app_result_keeps_the_text_answer_without_its_page(
+    bad_value: object,
+) -> None:
+    raw = _raw()
+    raw["result"]["structuredContent"] = {"nested": {"bad": bad_value}}
+    result = await _call(
+        _wrapping(
+            ToolReturn(return_value="5 rows", metadata={"mcp_app": raw}),
+            connection_id=uuid4(),
+        )
+    )
+    assert result == "5 rows"

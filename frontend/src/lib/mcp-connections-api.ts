@@ -22,6 +22,8 @@ export interface McpConnectionRecord {
   include_instructions: boolean;
   /** Whether a tool's MCP Apps page shows in web chat and may call the server. Off unless someone opted in. */
   mcp_apps: boolean;
+  /** Administrator-approved exact HTTPS origins for server-requested page resources. */
+  mcp_app_domains: string[];
   /** "bearer" (static token) or "oauth" (authorization-code flow). */
   auth_type: "bearer" | "oauth";
   /** OAuth connection that finished consent and has usable tokens. */
@@ -143,6 +145,7 @@ export async function updateMcpConnection(
     is_enabled?: boolean;
     include_instructions?: boolean;
     mcp_apps?: boolean;
+    mcp_app_domains?: string[];
     /** Speak as this one where an agent asked for the member's own account. */
     is_default?: boolean;
     /** `""` clears it, back to showing the slug. */

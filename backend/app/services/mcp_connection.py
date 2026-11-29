@@ -3075,8 +3075,13 @@ async def build_toolsets_for_agent(
     taken_names: Mapping[str, str] | None = None,
     recheck_sources: bool = False,
     agent_id: UUID | None = None,
+    allow_mcp_apps: bool = False,
 ) -> ResolvedMcpToolsets:
     """Agent toolsets for a published agent: exactly the servers its spec names.
+
+    `allow_mcp_apps` is explicit only for authenticated text web chat. Other
+    surfaces keep the ordinary MCP client and text result, even when the account
+    opted into pages, so the server sees the same host capabilities as before.
 
     Deliberately never the servers the person running the turn has enabled:
     what an agent can reach is part of the agent, and one that answers
@@ -3174,7 +3179,7 @@ async def build_toolsets_for_agent(
                 organization_id=organization_id,
             )
             for account in own:
-                own_spec = _bound(account.spec, agent_id, ref)
+                own_spec = _bound(account.spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps)
                 specs.append(own_spec)
                 bindings[id(own_spec)] = f"each person's own {ref.catalog_key}"
                 reaches[id(own_spec)] = AccountNote(
@@ -3203,7 +3208,7 @@ async def build_toolsets_for_agent(
                 found=found,
             )
             if spec is not None:
-                spec = _bound(spec, agent_id, ref)
+                spec = _bound(spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps)
                 specs.append(spec)
                 bindings[id(spec)] = f"the connection {spec.name!r}"
             continue
@@ -3251,7 +3256,7 @@ async def build_toolsets_for_agent(
             approval=ref.approval,
             tool_approval=ref.tool_approval,
             include_instructions=connection.include_instructions,
-            mcp_apps=connection.mcp_apps,
+            mcp_apps=allow_mcp_apps and connection.mcp_apps,
             # Its label, where it has one: an organization holding two accounts on a
             # service names the second (#2125), and an approval should say which.
             account=connection.label,
@@ -3758,9 +3763,16 @@ def presented_tool_names(
     ]
 
 
-def _bound(spec: McpServerSpec, agent_id: UUID | None, ref: McpServerRef) -> McpServerSpec:
+def _bound(
+    spec: McpServerSpec, agent_id: UUID | None, ref: McpServerRef, *, allow_mcp_apps: bool = False
+) -> McpServerSpec:
     """`spec`, naming the agent and the binding of its spec it was attached by."""
-    return replace(spec, agent_id=agent_id, binding_key=binding_key(ref))
+    return replace(
+        spec,
+        agent_id=agent_id,
+        binding_key=binding_key(ref),
+        mcp_apps=allow_mcp_apps and spec.mcp_apps,
+    )
 
 
 def _narrowed_tools(connection: list[str] | None, binding: list[str] | None) -> list[str] | None:

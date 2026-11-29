@@ -554,6 +554,7 @@ def _make_toolset(spec: McpServerSpec) -> Any:
         authorization_generation=spec.authorization_generation,
         agent_id=spec.agent_id,
         binding_key=spec.binding_key,
+        ceiling_source=spec.ceiling_source,
     )
     if spec.source_connection_id is not None and spec.authorization_generation is not None:
         server = SourceStamped(

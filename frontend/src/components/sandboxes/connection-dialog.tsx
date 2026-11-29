@@ -270,7 +270,10 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
    * the local token would undo it.
    */
   const usesDeploymentToken =
-    form.kind === "docker" && local?.token_available === true && form.secretId === null;
+    form.kind === "docker" &&
+    local?.token_available === true &&
+    form.secretId === null &&
+    address === knownAddress;
 
   async function submit(): Promise<void> {
     setSaving(true);
@@ -582,7 +585,14 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("cancel")}
           </Button>
-          <Button onClick={submit} disabled={saving || !isComplete(form, baseUrl)}>
+          <Button
+            onClick={submit}
+            disabled={
+              saving ||
+              !isComplete(form, baseUrl) ||
+              (editing === null && form.kind === "docker" && !form.secretId && !usesDeploymentToken)
+            }
+          >
             {editing ? t("save") : t("add")}
           </Button>
         </DialogFooter>

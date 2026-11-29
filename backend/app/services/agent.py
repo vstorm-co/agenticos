@@ -536,6 +536,7 @@ async def persist_assistant_turn(
                         presentation_kind=tc.get("presentation_kind")
                         or ("draft" if tc["tool_name"] in draft_tools else None),
                         mcp_app=tc.get("mcp_app"),
+                        script_calls=tc.get("script_calls"),
                     )
                     result = tc.get("result")
                     if stopped and (

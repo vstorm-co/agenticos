@@ -44,6 +44,7 @@ function connection(overrides: Partial<OrgMcpConnectionRecord> = {}): OrgMcpConn
     is_enabled: true,
     include_instructions: false,
     mcp_apps: false,
+    mcp_app_domains: [],
     auth_type: "bearer",
     oauth_authorized: false,
     authorized: true,

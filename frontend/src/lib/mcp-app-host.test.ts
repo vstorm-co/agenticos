@@ -12,7 +12,12 @@ import {
   type HostActions,
 } from "./mcp-app-host";
 
-const context = { theme: "dark" as const, locale: "de", toolName: "charts_data_query" };
+const context = {
+  theme: "dark" as const,
+  locale: "de",
+  toolName: "charts_data_query",
+  toolInputSchema: { type: "object", properties: { query: { type: "string" } } },
+};
 
 function actions(overrides: Partial<HostActions> = {}): HostActions {
   return {
@@ -36,6 +41,15 @@ describe("asMessage", () => {
     expect(asMessage({ type: "agenticos:visual-ready" })).toBeNull();
     expect(asMessage("ping")).toBeNull();
     expect(asMessage(null)).toBeNull();
+    expect(asMessage([])).toBeNull();
+    expect(asMessage({ jsonrpc: "2.0", id: "request-a" })).toEqual({
+      jsonrpc: "2.0",
+      id: "request-a",
+      method: undefined,
+      params: {},
+    });
+    expect(asMessage({ jsonrpc: "2.0", method: "ping", params: null })?.params).toEqual({});
+    expect(asMessage({ jsonrpc: "2.0", method: "ping", params: ["x"] })?.params).toEqual({});
   });
 
   it("drops an id or params of the wrong shape rather than passing them on", () => {
@@ -61,7 +75,7 @@ describe("answer", () => {
           theme: "dark",
           locale: "de",
           displayMode: "inline",
-          toolInfo: { tool: { name: "charts_data_query" } },
+          toolInfo: { tool: { name: "charts_data_query", inputSchema: context.toolInputSchema } },
         },
       },
     });
@@ -117,7 +131,12 @@ describe("answer", () => {
       actions({ callTool }),
     );
 
-    expect(reply).toMatchObject({ error: { code: SERVER_ERROR } });
+    expect(reply).toMatchObject({
+      error: {
+        code: SERVER_ERROR,
+        message: "The result could not be confirmed. Check the server before trying again.",
+      },
+    });
     expect(JSON.stringify(reply)).not.toContain("internal");
   });
 

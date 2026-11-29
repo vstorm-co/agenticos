@@ -229,6 +229,34 @@ def create_magic_link_token(
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
+def create_embedding_probe_token(
+    *,
+    subject: UUID,
+    organization_id: UUID | None,
+    purpose: str,
+    fingerprint: str,
+    dim: int | None,
+    expires_in: timedelta,
+) -> str:
+    """A short-lived proof that one caller's embedding test passed for exact settings.
+
+    `aud` is the purpose the test was for, so a proof for one save is not read as
+    another's. `fp` is a digest of the settings that were tested and `dim` the
+    width that was measured; neither the address nor the key is in the token, and
+    it authenticates nothing - an access token is `type="access"` and this is not.
+    """
+    to_encode: dict[str, Any] = {
+        "exp": datetime.now(UTC) + expires_in,
+        "sub": str(subject),
+        "type": "embedding_probe",
+        "aud": purpose,
+        "org": None if organization_id is None else str(organization_id),
+        "fp": fingerprint,
+        "dim": dim,
+    }
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
 ArtifactTokenAudience = Literal["member", "public"]
 """Who an artifact content address was minted for: a signed-in member, or a public link."""
 
@@ -302,13 +330,18 @@ def create_artifact_view_token(
 
 
 def create_mcp_app_view_token(
-    tool_call_id: UUID, *, user_id: UUID, organization_id: UUID, expires_in: timedelta
+    tool_call_id: UUID,
+    *,
+    user_id: UUID,
+    organization_id: UUID,
+    bridge_nonce: str,
+    expires_in: timedelta,
 ) -> str:
     """A short-lived address for the MCP Apps page shown with one tool call (#3450).
 
-    Like an artifact's: the page is served where no cookie reaches, so access to
-    the conversation is decided when the address is minted, for its few minutes.
-    The content route checks the connection afresh on every load.
+    The page is served without console cookies. Claims identify its source row,
+    reader and document-bound bridge nonce; the content service rechecks current
+    membership, conversation access and connection authority on every load.
     """
     return jwt.encode(
         {
@@ -317,6 +350,7 @@ def create_mcp_app_view_token(
             "type": "mcp_app_view",
             "uid": str(user_id),
             "org": str(organization_id),
+            "bridge_nonce": bridge_nonce,
         },
         settings.SECRET_KEY,
         algorithm=settings.ALGORITHM,

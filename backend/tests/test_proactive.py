@@ -2011,12 +2011,21 @@ class TestMemoryMaintenanceAllowance:
         originating.assert_awaited_once_with(db, source.id, organization_id=ORG)
 
 
-def test_turkish_briefing_text_keeps_the_count_and_console_link() -> None:
+@pytest.mark.parametrize(
+    "locale, heading, more",
+    [
+        ("tr", "Watch'larınızdan 7 yeni bulgu:", "…ve 2 bulgu daha."),
+        ("uk", "Нові результати ваших спостережень (7):", "…і ще 2."),  # noqa: RUF001 - Ukrainian Cyrillic
+    ],
+)
+def test_localized_briefing_keeps_the_count_and_console_link(
+    locale: str, heading: str, more: str
+) -> None:
     from app.services.proactive._briefing import _message
 
     titles = [f"Finding {index}" for index in range(7)]
-    message = _message("tr", titles, "https://console.example/inbox")
-    assert message.startswith("Watch'larınızdan 7 yeni bulgu:")
-    assert "…ve 2 bulgu daha." in message
+    message = _message(locale, titles, "https://console.example/inbox")
+    assert message.startswith(heading)
+    assert more in message
     assert "https://console.example/inbox" in message
     assert "Finding 4" in message and "Finding 5" not in message

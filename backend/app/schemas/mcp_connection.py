@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 from app.core.secret_kinds import CredentialStr
 from app.db.models.mcp_connection import McpConnection
 from app.schemas.base import BaseSchema, TimestampSchema
+from app.schemas.mcp_app import McpAppDomain
 from app.schemas.resource_grant import AudienceChoice
 from app.schemas.resource_usage import AgentUsage
 
@@ -80,6 +81,11 @@ class McpConnectionUpdate(BaseSchema):
             "default: they are the server operator's text, read as the agent's own."
         ),
     )
+    mcp_app_domains: list[McpAppDomain] | None = Field(
+        default=None,
+        max_length=32,
+        description="Approved external HTTPS origins for MCP Apps; empty denies all.",
+    )
     mcp_apps: bool | None = Field(
         default=None,
         description=(
@@ -118,6 +124,7 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
     is_enabled: bool
     include_instructions: bool = False
     mcp_apps: bool = False
+    mcp_app_domains: list[str] = Field(default_factory=list)
     # "bearer" or "oauth".
     auth_type: str
     # OAuth connection that has completed the consent flow (has usable tokens).
@@ -176,6 +183,7 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
             is_enabled=connection.is_enabled,
             include_instructions=connection.include_instructions,
             mcp_apps=connection.mcp_apps,
+            mcp_app_domains=connection.mcp_app_domains,
             auth_type=connection.auth_type,
             oauth_authorized=oauth_authorized,
             # An expired grant reads as one to authorize again, on the list and in
@@ -301,6 +309,11 @@ class OrgMcpConnectionUpdate(BaseSchema):
             "Add the server's own `initialize` instructions to the agent's. Off by "
             "default: they are the server operator's text, read as the agent's own."
         ),
+    )
+    mcp_app_domains: list[McpAppDomain] | None = Field(
+        default=None,
+        max_length=32,
+        description="Approved external HTTPS origins for MCP Apps; empty denies all.",
     )
     mcp_apps: bool | None = Field(
         default=None,

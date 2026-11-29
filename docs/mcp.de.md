@@ -1,5 +1,5 @@
 ---
-source_sha: "40d5ddda13e6"
+source_sha: "73a4dba33985"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -654,11 +654,21 @@ die Produktion wird nie stattdessen erreicht.
 
 In einem Eval wird jeder Aufruf einer Produktionsverbindung angehalten und mit
 seinen Argumenten aufgezeichnet statt ausgeführt. Die einzige Ausnahme ist ein
-Tool, das der Server mit `readOnlyHint` markiert, auf einer Verbindung, die
-dieser Markierung vertraut. Die Markierung ist die eigene Angabe des Servers,
-deshalb ist das Vertrauen auf jeder Verbindung aus. Eingeschaltet wird es im
-Dialog **Tools** der Verbindung. Der Dialog nennt, wie viele Tools die
-Markierung beanspruchen, und die Änderung wird mit dieser Zahl im Audit erfasst.
+Tool, das der Server sowohl mit `readOnlyHint: true` als auch mit
+`openWorldHint: false` markiert - es liest nur und erreicht nichts jenseits
+dieses Servers -, auf einer Verbindung, die diesen Markierungen vertraut. Ein
+Tool, das nur liest, aber `openWorldHint` weglässt oder auf true setzt, wird mit
+dem Grund `external` angehalten: Ein Open-World-Tool wie eine Websuche gibt
+seine Argumente an alles weiter, was es erreicht, und ein Eval führt Text aus,
+den noch niemand geprüft hat.
+
+Beide Markierungen sind die eigene Angabe des Servers, und **ihnen zu vertrauen
+ist die Entscheidung des Betreibers**: Das Vertrauen ist auf jeder Verbindung
+aus, und nichts auf dieser Seite prüft, was ein Server über sich selbst sagt.
+Schalten Sie es nur für einen Server ein, von dem Sie wissen, dass er sein
+eigenes System erreicht und sonst nichts. Eingeschaltet wird es im Dialog
+**Tools** der Verbindung. Der Dialog nennt, wie viele Tools angeben, nur zu
+lesen, und die Änderung wird mit dieser Zahl im Audit erfasst.
 
 ### Seiten, die ein Tool mitbringt { #pages-a-tool-comes-with }
 
@@ -674,12 +684,22 @@ Auf einer Verbindung mit eingeschaltetem `mcp_apps`:
   solchen Tools wird mit dem gespeichert, was die Seite braucht: ihrer Adresse,
   der Eingabe des Aufrufs und dem ganzen Ergebnis des Servers (ohne Bilder und
   Blobs). Ein Ergebnis über 1 MiB wird nur als Text gezeigt.
+
 - Der **Web-Chat** zeigt die Seite unter der Antwort, sobald der Turn gespeichert
   ist, und wieder, wenn die Unterhaltung erneut geöffnet wird. Channels, die API,
   das Embed und Voice zeigen wie bisher das Text-Ergebnis.
+
 - Die Seite wird bei jeder Anzeige vom Server gelesen, über eine signierte Adresse,
   die fünf Minuten gilt, mit dem Credential der Verbindung. Von der Seite selbst
   wird hier nichts gespeichert.
+
+- Eine Seite gehört zur genauen gespeicherten Nachricht und zum Tool-Aufruf.
+  Verwendet ein Provider dieselbe Aufruf-ID in einem späteren Turn erneut,
+  ersetzt dies keine ältere Seite. Jeder Abruf der signierten Adresse prüft den
+  aktuellen Zugriff der lesenden Person. Eine neue Verbindungsadresse oder die
+  Autorisierung eines anderen Kontos macht ältere Seiten ungültig. Der
+  Kommunikationskanal gehört zu diesem Dokument: Navigiert der Frame weiter,
+  erhält das nächste Dokument weder den Relay-Zugriff noch eine laufende Antwort.
 
 Mit ausgeschaltetem `mcp_apps` ändert sich nichts: Den Seiten-Eintrag, den Pydantic AI
 an ein solches Ergebnis hängt, verwirft schon das Toolset, sodass ihn keine
@@ -687,18 +707,26 @@ Oberfläche sieht.
 
 !!! warning "Eine Seite ist Code des Serverbetreibers und läuft im Browser der lesenden Person"
 
-    Sie läuft in derselben Sandbox wie eine [App](artifacts.md), ohne native
-    Dialoge (`alert`, `confirm`, `prompt`), die den Namen dieser Installation
-    trügen: eine opake
-    Origin, also kein Cookie, kein Storage und kein DOM der Konsole;
-    `connect-src 'none'` und keine entfernten Quellen, also kann sie selbst nichts
-    irgendwohin senden. Domains, die eine Seite in `_meta.ui.csp` anfragt, werden
-    nicht gewährt. Ein Link, den sie öffnen will, wird zuerst der Person
-    vorgelegt. Eine Seite, die fremde Skripte oder Styles braucht, wird hier nicht
-    dargestellt.
+    Die Seite hat eine opake Origin und kann weder Cookies, Storage oder DOM
+    der Konsole lesen noch native Dialoge (`alert`, `confirm`, `prompt`) öffnen.
+    Externe Ressourcen und Netzwerkanfragen sind standardmäßig gesperrt. Im
+    Edit-Dialog der Verbindung lassen sich bis zu 32 exakte HTTPS-Origins unter `mcp_app_domains` freigeben. Gewährt werden ausschließlich
+    Origins, die die Ressource in `_meta.ui.csp` anfordert **und** die Verbindung
+    freigibt: `resourceDomains` für Skripte, Styles, Schriftarten, Bilder und
+    Medien sowie `connectDomains` für Fetch-Anfragen. Wildcards, private
+    IP-Adressen, Origins der Installation, verschachtelte Frames und eigene
+    Basis-URLs bleiben gesperrt. Eine freigegebene Origin kann Daten erhalten,
+    die die Seite dorthin sendet; prüfen Sie sie vor der Freigabe. Ein Link wird
+    zuerst der Person zur Entscheidung vorgelegt.
 
-Eine Seite erreicht ihren Server nicht, also leitet die Konsole weiter, was sie
-anfragt: `tools/call` und `resources/read` (nur `ui://`-Ressourcen). Ein
+    Ein eigenständiges draw.io-Diagramm kann ohne externe Origins dargestellt
+    werden. Braucht seine Seite zusätzliche Schriftarten oder externe Ressourcen,
+    geben Sie nur die exakten Origins frei, die die aktuelle Ressource anfordert,
+    etwa `https://viewer.diagrams.net`. Metadaten des Inhalts haben Vorrang vor
+    der Ressourcenliste; eine explizit leere Deklaration gewährt nichts. Entfernte
+    Origins werden beim nächsten Laden der Seite gesperrt.
+
+Die Konsole leitet die MCP-Anfragen der Seite an ihren Server weiter: `tools/call` und `resources/read` (nur `ui://`-Ressourcen). Ein
 weitergeleiteter Aufruf darf nur, was der Run durfte, der den ursprünglichen
 Aufruf gemacht hat, und was das Binding des Agenten jetzt erlaubt:
 
@@ -706,29 +734,71 @@ Aufruf gemacht hat, und was das Binding des Agenten jetzt erlaubt:
   Person nur für diese Person. Die lesende Person muss an der Unterhaltung
   teilnehmen können; ein geteiltes Transkript zu lesen lässt eine Seite nicht
   handeln.
+
 - Das Tool muss Seiten angeboten werden (`_meta.ui.visibility`) und auf der
   Tool-Liste des Bindings stehen, wie sie für den Run galt, und auf der Liste der
   Verbindung, wie sie jetzt ist. Ein Tool, das der Server nur Seiten anbietet,
   steht nie in einer Tool-Liste zur Auswahl - das Modell sieht es nie -, also ist
   es für die Seite erlaubt, die es nennt, und für keine andere.
+
 - Er hält sich auch an das Binding des Agenten, wie es jetzt ist, aus seiner
   veröffentlichten Version: Ein Tool von der Liste des Bindings zu nehmen oder dort
   Freigaben zu verlangen, gilt sofort für die Seiten, die schon in Unterhaltungen
   stehen. Ein archivierter Agent oder einer ohne dieses Binding lässt seine Seiten
   nichts mehr aufrufen. Ein seither gelockertes Binding lockert das des Runs nicht.
-- Ein Aufruf, den die Freigaben eines der beiden Bindings auf eine Person warten ließen, wird
-  **abgelehnt**, nicht geparkt: Eine Freigabe gehört zur Unterhaltung, und eine
-  Seite ist kein Weg an ihr vorbei. Unter `writes` ist das jedes Tool, das der
-  Server nicht mit `readOnlyHint` markiert.
-- Jeder weitergeleitete Aufruf steht im [Audit-Trail](governance.md#audit) als
-  `mcp_connection.app_tool_called`, mit Tool und Unterhaltung, nie mit seinen
-  Argumenten; die Seiten einer Person dürfen 300 Aufrufe pro Minute weiterleiten,
-  und eine Seitenadresse darf 20-mal geladen werden.
+
+- Ein Aufruf mit Freigabepflicht **wartet in der vorhandenen Freigabewarteschlange**.
+  Unter `writes` betrifft das Tools ohne ausdrückliches `readOnlyHint`. Prüfen
+  Sie das genaue Tool, seine Argumente und die MCP-Verbindung bzw. das Konto.
+  Nur ein Mitglied mit aktuellem `approvals:decide` darf zustimmen; andere
+  Mitglieder können die Seite warten lassen, bis eine berechtigte Person in
+  der Warteschlange entscheidet.
+
+- Die Entscheidung gilt für den gespeicherten Quellaufruf, das anfragende
+  Mitglied, das Tool und die exakten Argumente. Sie erlaubt einen Versand und
+  keine dauerhafte Zustimmung. Vor der Ausführung werden Unterhaltungszugriff,
+  Verbindungsidentität, Tool-Listen und Freigabeberechtigung erneut geprüft.
+  Der ursprüngliche Agenten-Run dient nur als Herkunftsnachweis: Eine Seitenaktion
+  freizugeben setzt ihn nicht fort und startet keinen Modellaufruf.
+
+- Eine wartende Aktion verfällt nach `APPROVAL_EXPIRY_HOURS`, wie andere
+  Tool-Freigaben. Abgelehnte, abgelaufene, unpassende oder bereits verwendete
+  Entscheidungen erlauben keinen Aufruf. Das Schließen der Seite genehmigt
+  nichts; öffnen Sie sie bei Bedarf erneut und fordern Sie eine neue Aktion an.
+
+- Der Versand wird vor dem Serverkontakt dauerhaft gespeichert, das Ergebnis
+  separat als abgeschlossen, Serverfehler oder unbekannt. Bei Timeout oder
+  verlorener Antwort kann die entfernte Wirkung unbekannt bleiben: Prüfen Sie
+  das Zielsystem vor einer neuen Aktion. Die Konsole wiederholt diesen Versand
+  nie automatisch.
+
+- Der [Audit-Trail](governance.md#audit) enthält Freigabeanfragen, Entscheidungen,
+  Verwendung sowie Aufrufversuche und Ergebnisse, ohne Tool-Argumente oder
+  Tool-Ergebnisse in diesen Einträgen. Die Freigabe selbst bewahrt die exakten
+  Argumente zur Prüfung auf. Die Seiten einer Person dürfen 300 Aufrufe pro
+  Minute weiterleiten; eine signierte Seitenadresse darf 20-mal pro Minute laden.
 
 Was der Host einer Seite nicht anbietet, beantwortet er als nicht gefunden: eine
 Nachricht als die Person senden, ändern, was dem Modell gesagt wird, und
 Anzeigemodi außer inline. Server, die über SSE erreicht werden, bekommen keine
 Seiten.
+
+!!! warning "Beide MCP-Apps-Migrationen vor dem Aktivieren anwenden"
+
+    Stoppen Sie alte API-Prozesse und Worker, bevor Sie nach
+    `0390_event_delivery_history_idx.py` zuerst `0391_mcp_apps.py` und dann
+    `0392_mcp_app_approvals.py` anwenden. Die erste ergänzt Schalter und
+    Origin-Liste der Verbindung sowie gespeicherte Seitendatensätze. Bestehende
+    Verbindungen bleiben ausgeschaltet, ohne freigegebene Origins. Die zweite
+    bindet Freigaben an Quellaufruf und anfragende Person und hält den einmaligen
+    Versand fest.
+
+    Sichern Sie die Datenbank vor dem Upgrade. Ein Downgrade wird verweigert,
+    solange Freigabehistorie für Seitenaktionen besteht: Älterer Code würde sie
+    als gewöhnliche Run-Freigaben lesen. Stellen Sie zum Zurückrollen ein Backup
+    vor MCP Apps wieder her; ein reiner Code-Rollback über diese Grenze wird
+    nicht unterstützt. Tool-Namen mit mehr als 64 Zeichen verhindern ebenfalls
+    den Downgrade der Freigabemigration, statt abgeschnitten zu werden.
 
 ### Einen aus dem Builder heraus verbinden { #connecting-one-from-the-builder }
 
@@ -1627,6 +1697,11 @@ bei Bedarf. Beide Agentenentwurfs-Tools akzeptieren `context_ids`; die Liste
 ersetzt alle Context-Bindungen. Änderungen gebundener Dateien gelten beim
 nächsten Lauf; neue Entwurfsbindungen müssen veröffentlicht werden. Berechtigungen
 und Schreibfreigaben bleiben bestehen.
+
+`update_skill`, `add_skill_resource` und
+`update_context_file` ändern, was laufende Agenten beim nächsten Lauf lesen, also
+fragt jeder Aufruf zuerst die Person, auch bei stehender Zustimmung; ein neuer
+Skill oder eine neue Context-Datei wird standardmäßig angelegt.
 
 ### Herkunft und Berechtigung verbundener Konten { #connected-account-source-authority }
 

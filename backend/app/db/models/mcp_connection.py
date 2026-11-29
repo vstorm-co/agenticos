@@ -325,6 +325,10 @@ class McpConnection(Base, TimestampMixin):
         Boolean, nullable=False, default=False, server_default=text("false")
     )
 
+    mcp_app_domains: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+
     auth_type: Mapped[str] = mapped_column(String(16), nullable=False, default="bearer")
     # CSRF token for an in-flight OAuth authorization redirect; NULL once done.
     oauth_state: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)

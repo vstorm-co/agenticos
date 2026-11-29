@@ -601,7 +601,8 @@ async def get_mcp_app_page(token: str, service: McpAppSvc) -> Response:
 
     Declared above `/{token}`, which would take `mcp-app` for a token.
     """
-    return mcp_app_page_response((await service.page(token)).document)
+    page = await service.page(token)
+    return mcp_app_page_response(page.document, policy=page.policy)
 
 
 @content_router.get(

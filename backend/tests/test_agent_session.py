@@ -1061,6 +1061,7 @@ class TestATurnThatFinished:
                         "context": {"recipient": "Ops"},
                         "account": None,
                         "always_asks": False,
+                        "platform_call": False,
                         # A member holds no `approvals:decide`: the card says who can.
                         "may_decide": False,
                         "may_approve": False,
@@ -1080,8 +1081,8 @@ class TestATurnThatFinished:
                 tool_call_id="call-1",
                 tool_name="agenticos_accept_improvement",
                 tool_args={"publish": True},
-                context={"platform_tool": "true"},
                 always_asks=True,
+                platform_call=True,
             ),
         )
 
@@ -2794,6 +2795,7 @@ class TestForwardingToolEvents:
         collected: list[dict] = []
         record = {
             "resource_uri": "ui://charts/viewer.html",
+            "tool_input_schema": {"type": "object"},
             "tool_input": {"source": "asset:1"},
             "result": {"content": [], "isError": False},
             "connection_id": "6f1c1f4e-1111-4c8a-9a54-0d1e1c1f4e11",
@@ -2805,6 +2807,9 @@ class TestForwardingToolEvents:
             "authorization_generation": None,
             "agent_id": None,
             "binding_key": None,
+            "ceiling_connection_id": None,
+            "ceiling_endpoint_hash": None,
+            "ceiling_authorization_generation": None,
         }
 
         async def _events():
@@ -2831,6 +2836,8 @@ class TestForwardingToolEvents:
                     "content": "5 rows",
                     "mcp_app": {
                         "resource_uri": "ui://charts/viewer.html",
+                        "tool_input_schema": {"type": "object"},
+                        "tool_name": "data_query",
                         "tool_input": {"source": "asset:1"},
                         "result": {"content": [], "isError": False},
                     },
@@ -4338,6 +4345,7 @@ class TestStarterSetupReply:
             ("fr", "Bonjour"),
             ("nl", "Hallo"),
             ("pt", "Olá"),
+            ("uk", "Вітаю!"),
             ("es", "Hi"),
         ],
     )
@@ -4454,3 +4462,40 @@ async def test_a_live_prompt_rechecks_write_access_before_applying_the_answer():
     assert future.result() is True
     assert read.await_args.kwargs["for_write"] is True
     assert read.await_args.kwargs["turn"] is True
+
+
+@pytest.mark.parametrize("accepted", [True, False])
+async def test_explicit_model_bypasses_setup_only_for_trusted_starter(accepted: bool) -> None:
+    session = _session()
+    session.organization_id = uuid4()
+    agent_id, profile_id = uuid4(), uuid4()
+    ctx = AuthContext(
+        user_id=session.user.id, organization_id=session.organization_id, role=OrgRoleName.MEMBER
+    )
+    run = AsyncMock(return_value=_finished_turn())
+    with (
+        _chat(run),
+        patch.object(session, "_chat_context", AsyncMock(return_value=ctx)),
+        patch(
+            "app.services.agent_session.ShippedAgentService.setup_candidate",
+            AsyncMock(return_value=SimpleNamespace(id=agent_id, name="AgenticOS")),
+        ),
+        patch(
+            "app.services.agent_session.AgentRegistryService.publish_starter_for_model",
+            AsyncMock(return_value=accepted),
+        ) as bootstrap,
+    ):
+        await session.process_message(
+            _message(
+                agent_id=str(agent_id), model_profile_id=str(profile_id), allow_setup_reply=True
+            )
+        )
+    bootstrap.assert_awaited_once_with(ctx, agent_id, profile_id)
+    if accepted:
+        run.assert_awaited_once()
+        assert run.call_args.kwargs["model_profile_id"] == profile_id
+        assert "model_setup_required" not in _frame_types(session)
+        assert "complete" in _frame_types(session)
+    else:
+        run.assert_not_awaited()
+        assert "model_setup_required" in _frame_types(session)

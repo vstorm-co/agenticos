@@ -591,11 +591,19 @@ model sees the same tools; if the test connection is gone or disabled, the
 binding is off for that turn and production is never reached instead.
 
 In an eval, every call to a production connection is held and recorded with its
-arguments rather than executed. The one exception is a tool the server marks
-`readOnlyHint` on a connection set to trust that mark. The mark is the server's
-own claim, so trusting it is off on every connection. To turn it on, open the
-connection's **Tools** dialog. The dialog says how many tools claim the mark,
-and the change is audited with that count.
+arguments rather than executed. The one exception is a tool the server marks both
+`readOnlyHint: true` and `openWorldHint: false` - it only reads, and reaches
+nothing beyond that server - on a connection set to trust those marks. A tool
+that only reads but leaves `openWorldHint` out, or sets it true, is held with the
+reason `external`: an open-world tool such as a web search passes its arguments
+to whatever it reaches, and an eval runs text nobody has reviewed yet.
+
+Both marks are the server's own claim, and **trusting them is the operator's
+decision**: it is off on every connection, and nothing on this side checks what
+a server says about itself. Turn it on only for a server you know reaches its own
+system and nothing else. To turn it on, open the connection's **Tools** dialog.
+The dialog says how many tools claim to be read-only, and the change is audited
+with that count.
 
 ### Pages a tool comes with { #pages-a-tool-comes-with }
 
@@ -611,47 +619,111 @@ On a connection with `mcp_apps` switched on:
   stored with what the page needs: its address, the call's input and the
   server's whole result (images and blobs left out). A result over 1 MiB is
   shown as text only.
+
 - **Web chat** draws the page under the answer once the turn is saved, and
   again when the conversation is reopened. Channels, the API, the embed and
   voice show the text result, as before.
+
 - The page is read from the server each time it is shown, through a signed
   address that lasts five minutes, with the connection's credential. Nothing of
   the page is stored here.
+
+- A page is attached to the exact stored message and tool call, so a provider
+  reusing a tool-call ID in a later turn cannot replace an older page. Every
+  signed-address load rechecks the reader's current access. Repointing the
+  connection or authorizing a different account invalidates its older pages.
+  The bridge channel belongs to that document: navigating the frame away cannot
+  give the next document its relay access or an in-flight reply.
 
 With `mcp_apps` off, nothing changes: the page record Pydantic AI attaches to such
 a result is dropped at the toolset, so no surface sees it.
 
 !!! warning "A page is the server operator's code, run in the reader's browser"
 
-    It runs under the same sandbox as an [app](https://vstorm-co.github.io/agenticos/artifacts/): an opaque origin,
-    so no cookie, storage or DOM of the console; `connect-src 'none'` and no
-    remote sources, so it can send nothing anywhere itself. Domains a page asks
-    for in `_meta.ui.csp` are not granted. A link it wants to open is put to the
-    person first. A page that needs outside scripts or styles does not draw here.
+    The page has an opaque origin and cannot read the console's cookies, storage
+    or DOM, or open native dialogs (`alert`, `confirm`, `prompt`). External
+    resources and network requests are denied by default. The connection's Edit
+    dialog can approve up to 32 exact HTTPS origins in `mcp_app_domains`.
+    Only origins requested in the resource's `_meta.ui.csp` **and** approved on
+    that connection are granted: `resourceDomains` for scripts, styles, fonts,
+    images and media, and `connectDomains` for fetch requests. Wildcards, private
+    IP literals, deployment origins, nested frames and custom base URLs are
+    refused. Approving an origin lets that server receive the data the page
+    sends there; review it before granting access. A link asks the person first.
 
-A page cannot reach its server, so the console relays what it asks for:
+    A self-contained draw.io diagram can render without external origins. If
+    its page needs optional fonts or external assets, approve only the exact
+    origins its current resource declares, such as `https://viewer.diagrams.net`.
+    Content-level metadata overrides resource-list metadata; an explicit empty
+    declaration grants nothing. Removing an origin applies when the page loads
+    again.
+
+The console relays the page's MCP requests to its server:
 `tools/call` and `resources/read` (`ui://` resources only). A relayed call is held
-to what the run that made the original call could do:
+to what the run that made the original call could do, and to what the agent's
+binding lets it do now:
 
 - It goes to the call's own connection, and a person's own connection only for
   that person. The reader has to be able to take part in the conversation; reading
   a shared transcript does not let a page act.
+
 - The tool has to be offered to pages (`_meta.ui.visibility`), and on the
   binding's tool list as it was for the run and on the connection's list as it is
   now. A tool the server offers to pages alone never appears in a tool list to
   pick - the model never sees it - so it is allowed for the page that names it and
   no other.
-- A call the binding's approvals would make wait for a person is **refused**, not
-  parked: an approval belongs to the conversation, and a page is not a way around
-  one. Under `writes` that is every tool the server does not mark `readOnlyHint`.
-- Each relayed call is in the [audit trail](https://vstorm-co.github.io/agenticos/governance/#audit) as
-  `mcp_connection.app_tool_called`, with the tool and the conversation, never its
-  arguments; a person's pages may relay 300 calls a minute, and one page address
-  may be loaded 20 times.
+
+- It is held to the agent's binding as it is now as well, from its published
+  version: taking a tool off the binding's list or asking for approvals there
+  applies at once to the pages already in conversations. An agent archived, or
+  without that binding any more, leaves its pages nothing to call. Loosening the
+  binding since does not loosen the run's.
+
+- A call requiring approval **waits in the existing approvals queue**. Under
+  `writes`, this includes tools not explicitly marked `readOnlyHint`. Review the
+  exact tool, arguments and MCP connection/account before deciding. Only a member
+  who currently has `approvals:decide` may approve it; another member can leave
+  the page waiting while an approver decides in the queue.
+
+- The decision is bound to this stored source call, requesting member, tool and
+  exact arguments. It authorizes one dispatch, not standing consent. Current
+  conversation access, connection identity, tool lists and approval authority
+  are checked again before execution. The source agent run is provenance only:
+  approving a page action does not resume it or start a model call.
+
+- A pending action expires after `APPROVAL_EXPIRY_HOURS`, like other tool
+  approvals. Rejected, expired, mismatched or already consumed decisions cannot
+  release a call. Closing the page does not silently approve anything; reopen
+  it to submit a new action when needed.
+
+- Dispatch is durably recorded before contacting the server, and its outcome is
+  recorded separately as completed, server error or unknown. A timeout or lost
+  response can leave the remote effect unknown: check the remote system before
+  submitting a new action. The console never automatically replays that dispatch.
+
+- The [audit trail](https://vstorm-co.github.io/agenticos/governance/#audit) records page approval requests, decisions,
+  consumption and tool attempts/outcomes, without tool arguments or results in
+  those audit entries. The approval itself retains the exact arguments for its
+  reviewer. A person's pages may relay 300 calls a minute, and one signed page
+  address may be loaded 20 times a minute.
 
 What the host does not offer a page, it answers as not found: sending a message
 as the person, changing what the model is told, and display modes other than
 inline. Servers reached over SSE get no pages.
+
+!!! warning "Apply both MCP Apps migrations before enabling pages"
+
+    Stop old API processes and workers before applying `0391_mcp_apps.py`, then
+    `0392_mcp_app_approvals.py`, after `0390_event_delivery_history_idx.py`.
+    The first adds the per-connection switch and origin list, plus stored page
+    records. Existing connections remain off with no approved origins. The second
+    binds approvals to a source call and requester and records one-use dispatch.
+
+    Back up the database before upgrading. Downgrade refuses while page-action
+    approval history exists, because older code would read it as ordinary run
+    approvals. Restore a pre-MCP-Apps backup to roll back; a code-only rollback
+    across this boundary is unsupported. Tool names longer than 64 characters
+    also refuse the approval migration's downgrade rather than being truncated.
 
 ### Connecting one from the Builder
 
@@ -1492,6 +1564,11 @@ for on-demand access. Both agent draft tools accept `context_ids`; the supplied
 list replaces the complete binding list. Editing a bound Context file affects the
 next run; changing a draft binding requires publication. Normal permissions and
 write approvals remain in force.
+
+`update_skill`, `add_skill_resource` and
+`update_context_file` change what live agents read on their next run, so each
+call asks the person first, standing consent included; creating a new skill or
+Context file runs by default.
 
 ### Connected account source authority
 

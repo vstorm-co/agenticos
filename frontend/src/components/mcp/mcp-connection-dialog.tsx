@@ -17,6 +17,7 @@ import {
   Label,
   MoreOptions,
   Switch,
+  Textarea,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { needsGoogleOAuthClient } from "@/lib/mcp-oauth";
@@ -141,6 +142,9 @@ function ConnectionForm({
     draft.existing?.include_instructions ?? false,
   );
   const [mcpApps, setMcpApps] = useState(draft.existing?.mcp_apps ?? false);
+  const [mcpAppDomains, setMcpAppDomains] = useState(
+    (draft.existing?.mcp_app_domains ?? []).join("\n"),
+  );
   const [scope, setScope] = useState<Scope>(draft.scope);
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
@@ -520,6 +524,25 @@ function ConnectionForm({
           </div>
         )}
 
+        {draft.existing && mcpApps && (
+          <div className="space-y-2">
+            <Label htmlFor="mcp-app-domains">{t("serverPageDomains")}</Label>
+            <Textarea
+              id="mcp-app-domains"
+              aria-describedby="mcp-app-domains-hint"
+              value={mcpAppDomains}
+              onChange={(event) => setMcpAppDomains(event.target.value)}
+              rows={3}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <p id="mcp-app-domains-hint" className="text-muted-foreground text-xs">
+              {t("serverPageDomainsHint")}
+            </p>
+          </div>
+        )}
+
         {(known || ownClient) && (
           <MoreOptions
             key={needsClient ? "needs-client" : "optional"}
@@ -569,6 +592,14 @@ function ConnectionForm({
               clearToken,
               includeInstructions,
               mcpApps,
+              mcpAppDomains: [
+                ...new Set(
+                  mcpAppDomains
+                    .split(/\r?\n/)
+                    .map((origin) => origin.trim())
+                    .filter(Boolean),
+                ),
+              ],
               scope,
               clientId,
               clientSecret,

@@ -5,10 +5,12 @@ page. Pydantic AI's `MCPToolset` keeps such a call's raw result for the page und
 `ToolReturn.metadata["mcp_app"]` whether or not anyone asked for it; this module
 decides what happens to it here:
 
-- On a connection with `mcp_apps` off, the record is dropped at the toolset, so
-  nothing downstream - the stream, the transcript, a channel - ever sees it.
-- On one with it on, the record is kept, stamped with the connection it came
-  from, and stored with the tool call; web chat draws the page under the answer.
+- With `mcp_apps` off, or outside an authenticated text web-chat host, the record
+  is dropped at the toolset. Other surfaces keep the ordinary MCP client and
+  text result without advertising the UI extension.
+- With the connection opted in and the web host enabled, the record is stamped
+  with its connection, binding and environment ceiling and stored with the call.
+  Web chat draws the page under the answer.
 
 The page and the calls it makes back go through `app.services.mcp_app`.
 """
@@ -16,7 +18,7 @@ The page and the calls it makes back go through `app.services.mcp_app`.
 import dataclasses
 import json
 from collections.abc import Mapping
-from typing import Any, Final, TypedDict
+from typing import TYPE_CHECKING, Any, Final, TypedDict
 from uuid import UUID
 
 from fastmcp import Client
@@ -35,6 +37,10 @@ from app.agents.spec import (
     OrgMcpServerRef,
     PersonalMcpServerRef,
 )
+
+if TYPE_CHECKING:
+    from app.agents.mcp import McpSourceIdentity
+
 
 UI_EXTENSION: Final = "io.modelcontextprotocol/ui"
 """The MCP Apps extension's identifier, announced in the client's capabilities."""
@@ -72,6 +78,8 @@ class McpAppRecord(TypedDict):
 
     resource_uri: str
     """The page's `ui://` address on the server."""
+    tool_input_schema: dict[str, Any]
+    """The server tool's actual JSON input schema, before agent prefixing."""
     tool_input: dict[str, Any]
     """The arguments the model called the tool with."""
     result: dict[str, Any]
@@ -97,6 +105,10 @@ class McpAppRecord(TypedDict):
     to that binding as it is now as well: `None` where no agent's binding was."""
     binding_key: str | None
     """Which of the agent's bindings it was: see :func:`binding_key`."""
+    ceiling_connection_id: str | None
+    """The production connection when an environment substituted a test account."""
+    ceiling_endpoint_hash: str | None
+    ceiling_authorization_generation: str | None
 
 
 _STORED: TypeAdapter[McpAppRecord] = TypeAdapter(McpAppRecord)
@@ -136,6 +148,8 @@ class McpAppView(TypedDict):
     """What a browser gets of a page record: everything but the connection behind it."""
 
     resource_uri: str
+    tool_name: str
+    tool_input_schema: dict[str, Any]
     tool_input: dict[str, Any]
     result: dict[str, Any]
 
@@ -144,6 +158,8 @@ def page_view(record: McpAppRecord) -> McpAppView:
     """The record as the page's host in the browser sees it."""
     return McpAppView(
         resource_uri=record["resource_uri"],
+        tool_name=record["tool_name"],
+        tool_input_schema=record["tool_input_schema"],
         tool_input=record["tool_input"],
         result=record["result"],
     )
@@ -239,6 +255,7 @@ class McpAppResults(WrapperToolset[Any]):
     authorization_generation: UUID | None = None
     agent_id: UUID | None = None
     binding_key: str | None = None
+    ceiling_source: tuple[UUID, McpSourceIdentity] | None = None
 
     async def call_tool(
         self, name: str, tool_args: dict[str, Any], ctx: RunContext[Any], tool: ToolsetTool[Any]
@@ -254,6 +271,7 @@ class McpAppResults(WrapperToolset[Any]):
         record = McpAppRecord(
             resource_uri=found["resource_uri"],
             tool_input=found["tool_input"],
+            tool_input_schema=tool.tool_def.parameters_json_schema,
             result=_without_binary(found["result"]),
             connection_id=str(self.connection_id),
             tool_name=name,
@@ -266,8 +284,23 @@ class McpAppResults(WrapperToolset[Any]):
             ),
             agent_id=str(self.agent_id) if self.agent_id else None,
             binding_key=self.binding_key,
+            ceiling_connection_id=str(self.ceiling_source[0])
+            if self.ceiling_source is not None
+            else None,
+            ceiling_endpoint_hash=self.ceiling_source[1].endpoint_hash
+            if self.ceiling_source is not None
+            else None,
+            ceiling_authorization_generation=(
+                str(self.ceiling_source[1].authorization_generation)
+                if self.ceiling_source is not None
+                else None
+            ),
         )
-        if len(json.dumps(record, default=str)) > MAX_RECORD_BYTES:
+        try:
+            serialized = json.dumps(record, allow_nan=False)
+        except TypeError, ValueError:
+            return _without_record(result)
+        if len(serialized) > MAX_RECORD_BYTES:
             return _without_record(result)
         return dataclasses.replace(
             result, metadata={**result.metadata, MCP_APP_METADATA_KEY: record}

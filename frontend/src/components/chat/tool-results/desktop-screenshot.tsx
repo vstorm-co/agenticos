@@ -2,6 +2,7 @@
 import { generatedMediaUrl, SESSION_SURFACE, type MediaSurface } from "@/lib/generated-media";
 import { Monitor } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useChatWorkspace } from "../chat-workspace-context";
 
 export interface DesktopScreenshotPayload {
   /** What the agent said the screenshot shows, shown under it and as its alt text. */
@@ -34,9 +35,11 @@ export function parseDesktopScreenshot(
   return null;
 }
 
-/** A screenshot the agent kept: the desktop as it was, opening at full size. */
+/** A saved Computer use screenshot opens its available desktop workspace. */
 export function DesktopScreenshotResult({ data }: { data: DesktopScreenshotPayload }) {
   const t = useTranslations("chat.tools");
+  const workspaceText = useTranslations("chat.workspace");
+  const workspace = useChatWorkspace();
   if (data.url === null) {
     return (
       <div className="text-muted-foreground flex items-center gap-2 py-2 text-sm">
@@ -46,19 +49,31 @@ export function DesktopScreenshotResult({ data }: { data: DesktopScreenshotPaylo
     );
   }
 
+  const image = (
+    // Authenticated generated media uses the same-origin proxy, not next/image.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={data.url}
+      alt={data.caption}
+      className="border-foreground/10 max-h-[28rem] w-auto rounded-xl border"
+    />
+  );
   return (
     <figure className="py-1">
-      {/* Linked to itself: the chat shows it scaled down, and a screenshot kept as
-          evidence is read at the size it was taken. */}
-      <a href={data.url} target="_blank" rel="noopener noreferrer">
-        {/* A plain <img>, not next/image, for the reason the generated image is. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={data.url}
-          alt={data.caption}
-          className="border-foreground/10 max-h-[28rem] w-auto rounded-xl border"
-        />
-      </a>
+      {workspace?.environmentPanels.includes("desktop") ? (
+        <button
+          type="button"
+          aria-label={data.caption || workspaceText("desktop")}
+          onClick={(event) => workspace.openEnvironment("desktop", event.currentTarget)}
+          className="focus-visible:ring-ring block cursor-pointer rounded-xl text-left focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {image}
+        </button>
+      ) : (
+        <a href={data.url} target="_blank" rel="noopener noreferrer">
+          {image}
+        </a>
+      )}
       {data.caption && (
         <figcaption className="text-muted-foreground mt-1 text-xs leading-relaxed">
           {data.caption}

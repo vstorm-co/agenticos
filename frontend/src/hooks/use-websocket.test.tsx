@@ -689,3 +689,47 @@ describe("buffered socket delivery", () => {
     expect(immediate).toHaveBeenCalledExactlyOnceWith(one);
   });
 });
+
+describe("discarded socket closes", () => {
+  it.each(["organization", "principal"] as const)(
+    "ignores a revoked close after a %s change, before reconnecting",
+    (changed) => {
+      const onClose = vi.fn();
+      const { result, rerender } = renderHook(
+        ({ url, identity }: { url: string; identity: string }) =>
+          useWebSocket({ url, identity, onClose }),
+        { initialProps: { url: "wss://api/events?org=a", identity: "account-a" } },
+      );
+      act(() => result.current.connect());
+      const old = latest();
+      rerender({
+        url: changed === "organization" ? "wss://api/events?org=b" : old.url,
+        identity: changed === "principal" ? "account-b" : "account-a",
+      });
+
+      act(() => old.drop(4403));
+
+      expect(onClose).not.toHaveBeenCalled();
+      act(() => result.current.connect());
+      act(() => latest().drop(4403));
+      expect(onClose).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code: 4403 }));
+    },
+  );
+
+  it("ignores a queued old close after replacing a socket with the same signature", () => {
+    const onClose = vi.fn();
+    const { result } = renderHook(() =>
+      useWebSocket({ url: "wss://api/events", identity: "account-a", onClose }),
+    );
+    act(() => result.current.connect());
+    const queuedClose = latest().onclose;
+    expect(queuedClose).not.toBeNull();
+    act(() => result.current.reopen());
+
+    act(() => queuedClose?.(new CloseEvent("close", { code: 4403 })));
+
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => latest().drop(4403));
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code: 4403 }));
+  });
+});

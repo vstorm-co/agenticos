@@ -1,8 +1,9 @@
 """The MCP Apps page shown with a tool call, and the calls it makes back (#3450).
 
 A page is a server's own HTML, written for the MCP Apps bridge. It runs in the
-reader's browser under the app sandbox - an opaque origin, no network - so it
-cannot reach its server; the console relays what it asks for through here:
+reader's browser under an opaque-origin sandbox. Network access is denied by
+default; only origins both declared by the resource and separately approved
+for the connection are granted. MCP requests are relayed through here:
 
 - **The page itself**, read from the server on every load through a signed
   address (:meth:`McpAppService.frame`, then :meth:`McpAppService.page`).
@@ -10,9 +11,9 @@ cannot reach its server; the console relays what it asks for through here:
   made the original call allowed - the binding's tools and approvals, recorded with
   the call - and to that binding as the agent has it now, and the connection as it
   is now: a call either would refuse is refused, so tightening an agent reaches
-  the pages already in conversations at once. A call that would wait for a person
-  is refused, never run: an approval card belongs to the conversation, and a
-  page is not a way around one.
+  the pages already in conversations at once. A call needing a person waits in
+  the existing approval queue. Its exact arguments are approved once before
+  dispatch; the source agent run is never resumed by that decision.
 - **Its resource reads** (:meth:`McpAppService.read_resource`), `ui://` only.
 
 Everything is decided per request against a stored call the reader may see. A
@@ -20,17 +21,24 @@ page reaches only the connection its call was made through, and a person's own
 connection only for that person.
 """
 
+import asyncio
 import base64
 import binascii
 import hashlib
+import json
 import logging
+import re
+import secrets
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Any
-from uuid import UUID
+from html.parser import HTMLParser
+from typing import Any, Literal
+from uuid import UUID, uuid4
 
+import anyio
 from mcp.types import ToolAnnotations
+from pydantic import JsonValue
 from pydantic_ai.mcp import MCPError, MCPToolset
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,20 +60,28 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.core.security import create_mcp_app_view_token, read_uuid_claim, verify_special_token
 from app.db.models.agent import AgentStatus
 from app.db.models.conversation import ToolCall
 from app.db.models.mcp_connection import McpConnection
 from app.db.session import get_db_context
 from app.repositories import agent as agent_repo
+from app.repositories import agent_run_repo
 from app.repositories import conversation as conversation_repo
 from app.repositories import mcp_connection as mcp_connection_repo
+from app.schemas.mcp_app import McpAppApprovalRead
+from app.services.access import AGENT, decider_context, resolve_access
 from app.services.artifact import content_address
 from app.services.conversation import ConversationService
+from app.services.mcp_app_approval import approval_status, authorize_app_action
+from app.services.mcp_app_policy import page_policy
 from app.services.mcp_connection import resolve_auth_headers
 
 logger = logging.getLogger(__name__)
+
+RELAY_TIMEOUT_SECS = 60.0
+"""One page request has a bounded lifetime, even if a server keeps sending progress."""
 
 PAGE_ADDRESS_LIFETIME = timedelta(minutes=5)
 """How long a page's signed address may be loaded: one frame's load and a reload or two."""
@@ -88,6 +104,7 @@ class McpAppFrame:
     """Where the console frames a call's page."""
 
     url: str
+    bridge_nonce: str
 
 
 @dataclass(frozen=True)
@@ -95,6 +112,7 @@ class McpAppPage:
     """A page as read from its server, ready to serve."""
 
     document: bytes
+    policy: str
 
 
 class McpAppService:
@@ -104,7 +122,7 @@ class McpAppService:
         self.db = db
 
     async def frame(
-        self, ctx: AuthContext, *, conversation_id: UUID, tool_call_id: str
+        self, ctx: AuthContext, *, conversation_id: UUID, message_id: UUID, tool_call_id: str
     ) -> McpAppFrame:
         """A signed address for the page of a call in a conversation the reader may read.
 
@@ -113,21 +131,24 @@ class McpAppService:
                 its connection no longer shows pages to this reader.
         """
         call, _, _ = await self._authorized(
-            ctx, conversation_id=conversation_id, tool_call_id=tool_call_id
+            ctx, conversation_id=conversation_id, message_id=message_id, tool_call_id=tool_call_id
         )
+        bridge_nonce = secrets.token_urlsafe(32)
         token = create_mcp_app_view_token(
             call.id,
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
+            bridge_nonce=bridge_nonce,
             expires_in=PAGE_ADDRESS_LIFETIME,
         )
-        return McpAppFrame(url=content_address(f"mcp-app/{token}"))
+        return McpAppFrame(url=content_address(f"mcp-app/{token}"), bridge_nonce=bridge_nonce)
 
     async def page(self, token: str) -> McpAppPage:
         """The page behind a signed address, read from its server now.
 
-        The address carries who it was minted for; the connection is checked
-        again here, so a page switched off since does not load.
+        The address carries the reader and document bridge nonce. Membership,
+        conversation access and connection authority are rechecked on every
+        load, so revoking access invalidates even an unexpired signed address.
 
         Raises:
             NotFoundError: The address is invalid or expired, the call or its
@@ -138,28 +159,75 @@ class McpAppService:
         call_id = read_uuid_claim(payload, "sub") if payload is not None else None
         user_id = read_uuid_claim(payload, "uid") if payload is not None else None
         organization_id = read_uuid_claim(payload, "org") if payload is not None else None
-        if call_id is None or user_id is None or organization_id is None:
+        bridge_nonce = payload.get("bridge_nonce") if payload is not None else None
+        if (
+            call_id is None
+            or user_id is None
+            or organization_id is None
+            or not isinstance(bridge_nonce, str)
+            or re.fullmatch(r"[A-Za-z0-9_-]{43}", bridge_nonce) is None
+        ):
             raise NotFoundError(message=_GONE)
         call = await conversation_repo.get_app_tool_call_by_id(self.db, call_id)
         record = stored_record(call.mcp_app) if call is not None else None
-        if record is None:
+        if call is None or record is None:
             raise NotFoundError(message=_GONE)
+        context = await decider_context(self.db, organization_id=organization_id, user_id=user_id)
+        message = await conversation_repo.get_message_by_id(self.db, call.message_id)
+        if context is None or message is None:
+            raise NotFoundError(message=_GONE)
+        await ConversationService(self.db).get_conversation(
+            message.conversation_id,
+            organization_id=organization_id,
+            user_id=user_id,
+            include_favourite=False,
+            ctx=context,
+        )
         connection = await self._connection(
             record, user_id=user_id, organization_id=organization_id
         )
-        read = await self._relay(
-            connection, lambda toolset: toolset.read_resource_for_app(record["resource_uri"])
+
+        resource_uri = record["resource_uri"]
+
+        async def read_page(toolset: MCPToolset[Any]) -> dict[str, Any]:
+            read = await toolset.read_resource_for_app(resource_uri)
+            contents = read.get("contents")
+            first = contents[0] if isinstance(contents, list) and contents else None
+            meta = first.get("_meta") if isinstance(first, dict) else None
+            if (
+                connection.mcp_app_domains
+                and isinstance(first, dict)
+                and not (isinstance(meta, dict) and isinstance(meta.get("ui"), dict))
+            ):
+                # The resource listing is a fallback only; explicit empty content
+                # metadata must not inherit broader listing permissions.
+                try:
+                    resources = await toolset.list_resources()
+                except MCPError as exc:
+                    if exc.code != -32601:
+                        raise
+                    resources = []
+                resource = next((item for item in resources if str(item.uri) == resource_uri), None)
+                if resource is not None:
+                    first["_meta"] = resource.metadata
+            return read
+
+        read = await self._relay(connection, read_page)
+        return McpAppPage(
+            document=_with_document_bridge(_page_document(read), bridge_nonce),
+            policy=page_policy(read, connection.mcp_app_domains),
         )
-        return McpAppPage(document=_page_document(read))
 
     async def call_tool(
         self,
         ctx: AuthContext,
         *,
         conversation_id: UUID,
+        message_id: UUID,
         tool_call_id: str,
         name: str,
-        arguments: dict[str, Any],
+        arguments: dict[str, JsonValue],
+        approval_id: UUID | None = None,
     ) -> dict[str, Any]:
         """Relay a page's `tools/call` to its server, as the run allowed, and audit it.
 
@@ -171,12 +239,17 @@ class McpAppService:
             NotFoundError: As for :meth:`frame`, or the person may read but not
                 take part in the conversation.
             AuthorizationError: The tool is not one the page may call: not offered
-                to pages, outside the run's or the connection's tool list, or one
-                that waits for a person's approval.
+                to pages or outside the run's or the connection's tool list.
+            ConflictError: An exact action is waiting for a decision, or its
+                approved execution was already dispatched.
             ExternalServiceError: The server could not be reached.
         """
         call, record, connection = await self._authorized(
-            ctx, conversation_id=conversation_id, tool_call_id=tool_call_id, for_write=True
+            ctx,
+            conversation_id=conversation_id,
+            message_id=message_id,
+            tool_call_id=tool_call_id,
+            for_write=True,
         )
         bindings = [_recorded(record)]
         current = await self._current_binding(
@@ -185,11 +258,14 @@ class McpAppService:
         if current is not None:
             bindings.append(current)
 
+        dispatched_attempt: UUID | None = None
+
         async def relay(toolset: MCPToolset[Any]) -> dict[str, Any]:
+            nonlocal dispatched_attempt
             tool = next((t for t in await toolset.list_tools() if t.name == name), None)
             if tool is None:
                 raise AuthorizationError(message=_REFUSED, details={"tool": name})
-            _check_tool(
+            required = _check_tool(
                 record,
                 connection,
                 bindings,
@@ -197,31 +273,131 @@ class McpAppService:
                 meta=tool.meta,
                 read_only=_read_only(tool.annotations),
             )
-            # Recorded before the call goes out, and committed on its own: a server
-            # can carry out a write and lose the answer, and a request that fails
-            # then would take an entry in its own transaction down with it. The
-            # tool and where it was asked from, never its arguments: those are the
-            # page's, and as likely to hold a person's data as a model's would.
-            async with get_db_context() as audit_db:
-                await record_audit(
-                    audit_db,
-                    actor_user_id=ctx.subject_id,
-                    organization_id=ctx.organization_id,
-                    action="mcp_connection.app_tool_called",
-                    target_type="mcp_connection",
-                    target_id=str(connection.id),
-                    details={
-                        "tool": name,
-                        "conversation_id": str(conversation_id),
-                        "tool_call_id": str(call.id),
-                    },
+            await authorize_app_action(
+                ctx,
+                call=call,
+                agent_id=record["agent_id"],
+                name=name,
+                arguments=arguments,
+                required=required,
+                approval_id=approval_id,
+                account=connection.name,
+            )
+            attempt_id = uuid4()
+            await self._audit_action(
+                ctx,
+                call=call,
+                connection=connection,
+                conversation_id=conversation_id,
+                name=name,
+                attempt_id=attempt_id,
+            )
+            dispatched_attempt = attempt_id
+            try:
+                result = await toolset.call_tool_for_app(name, arguments)
+                await self._audit_action(
+                    ctx,
+                    call=call,
+                    connection=connection,
+                    conversation_id=conversation_id,
+                    name=name,
+                    attempt_id=attempt_id,
+                    outcome="server_error" if result.get("isError") is True else "completed",
                 )
-            return await toolset.call_tool_for_app(name, arguments)
+            except BaseException as exc:
+                # Dispatch was durably recorded. A lost answer or cancellation
+                # cannot prove whether the server acted, so never retry it here.
+                try:
+                    with anyio.fail_after(2, shield=True):
+                        await self._audit_action(
+                            ctx,
+                            call=call,
+                            connection=connection,
+                            conversation_id=conversation_id,
+                            name=name,
+                            attempt_id=attempt_id,
+                            outcome="unknown",
+                        )
+                except Exception:
+                    logger.warning(
+                        "Could not record the outcome of MCP Apps attempt %s", attempt_id
+                    )
+                if isinstance(exc, Exception):
+                    raise _unconfirmed_action(attempt_id) from exc
+                raise
+            else:
+                return result
 
-        return await self._relay(connection, relay)
+        try:
+            return await self._relay(connection, relay)
+        except ExternalServiceError as exc:
+            if dispatched_attempt is None or (exc.details or {}).get("outcome") == "unknown":
+                raise
+            # The overall relay deadline or session teardown may fail outside
+            # the call's own await, after its dispatch was already recorded.
+            raise _unconfirmed_action(dispatched_attempt) from exc
+
+    async def _audit_action(
+        self,
+        ctx: AuthContext,
+        *,
+        call: ToolCall,
+        connection: McpConnection,
+        conversation_id: UUID,
+        name: str,
+        attempt_id: UUID,
+        outcome: Literal["completed", "server_error", "unknown"] | None = None,
+    ) -> None:
+        details = {
+            "tool": name,
+            "conversation_id": str(conversation_id),
+            "tool_call_id": str(call.id),
+            "attempt_id": str(attempt_id),
+        }
+        if outcome is not None:
+            details["outcome"] = outcome
+        # An independent transaction survives request rollback after an external
+        # effect. Arguments and results are deliberately absent from this trail.
+        async with get_db_context() as audit_db:
+            await record_audit(
+                audit_db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="mcp_connection.app_tool_called"
+                if outcome is None
+                else "mcp_connection.app_tool_finished",
+                target_type="mcp_connection",
+                target_id=str(connection.id),
+                details=details,
+            )
+
+    async def action_approval(
+        self,
+        ctx: AuthContext,
+        *,
+        conversation_id: UUID,
+        message_id: UUID,
+        tool_call_id: str,
+        approval_id: UUID,
+    ) -> McpAppApprovalRead:
+        """The requesting participant's decision state for this exact page action."""
+        call, _, _ = await self._authorized(
+            ctx,
+            conversation_id=conversation_id,
+            message_id=message_id,
+            tool_call_id=tool_call_id,
+            for_write=True,
+        )
+        return await approval_status(self.db, ctx, call_id=call.id, approval_id=approval_id)
 
     async def read_resource(
-        self, ctx: AuthContext, *, conversation_id: UUID, tool_call_id: str, uri: str
+        self,
+        ctx: AuthContext,
+        *,
+        conversation_id: UUID,
+        message_id: UUID,
+        tool_call_id: str,
+        uri: str,
     ) -> dict[str, Any]:
         """Relay a page's `resources/read` of one of its server's `ui://` resources.
 
@@ -233,12 +409,18 @@ class McpAppService:
         if not uri.startswith("ui://"):
             raise BadRequestError(message="A page reads only its server's ui:// resources")
         _, _, connection = await self._authorized(
-            ctx, conversation_id=conversation_id, tool_call_id=tool_call_id
+            ctx, conversation_id=conversation_id, message_id=message_id, tool_call_id=tool_call_id
         )
         return await self._relay(connection, lambda toolset: toolset.read_resource_for_app(uri))
 
     async def _authorized(
-        self, ctx: AuthContext, *, conversation_id: UUID, tool_call_id: str, for_write: bool = False
+        self,
+        ctx: AuthContext,
+        *,
+        conversation_id: UUID,
+        message_id: UUID,
+        tool_call_id: str,
+        for_write: bool = False,
     ) -> tuple[ToolCall, McpAppRecord, McpConnection]:
         """The stored call, its record and its connection, for a reader of the conversation.
 
@@ -256,15 +438,94 @@ class McpAppService:
             ctx=ctx,
         )
         call = await conversation_repo.get_app_tool_call(
-            self.db, conversation_id=conversation_id, tool_call_id=tool_call_id
+            self.db,
+            conversation_id=conversation_id,
+            message_id=message_id,
+            tool_call_id=tool_call_id,
         )
         record = stored_record(call.mcp_app) if call is not None else None
         if call is None or record is None or ctx.user_id is None:
             raise NotFoundError(message=_GONE)
+        if for_write:
+            await self._authorize_source_agent(ctx, call, record)
         connection = await self._connection(
             record, user_id=ctx.user_id, organization_id=ctx.organization_id
         )
         return call, record, connection
+
+    async def _authorize_source_agent(
+        self, ctx: AuthContext, call: ToolCall, record: McpAppRecord
+    ) -> None:
+        """Act through the root agent only while the participant may still run it.
+
+        A pinned delegate may be a publisher's private loan, so authorization
+        follows the source run's root agent rather than requiring direct access
+        to its delegate. The delegate's live binding is checked separately.
+        """
+        message = await conversation_repo.get_message_by_id(self.db, call.message_id)
+        run = (
+            await agent_run_repo.get_run(
+                self.db, message.run_id, organization_id=ctx.organization_id
+            )
+            if message is not None and message.run_id is not None
+            else None
+        )
+        agent = (
+            await agent_repo.get(self.db, run.agent_id, organization_id=ctx.organization_id)
+            if run is not None
+            else None
+        )
+        if (
+            agent is None
+            or agent.status == AgentStatus.ARCHIVED.value
+            or agent.current_version_id is None
+            or not await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
+        ):
+            raise AuthorizationError(message="You may no longer act through this page's agent")
+
+        target_id = UUID(record["agent_id"]) if record["agent_id"] is not None else agent.id
+        if target_id == agent.id:
+            return
+        target = await agent_repo.get(self.db, target_id, organization_id=ctx.organization_id)
+        if target is not None and target.status != AgentStatus.ARCHIVED.value:
+            if await resolve_access(self.db, ctx, target, Perm.AGENTS_RUN, resource_type=AGENT):
+                return
+            if await self._currently_loans_agent(
+                organization_id=ctx.organization_id,
+                root_id=agent.id,
+                root_version_id=agent.current_version_id,
+                target_id=target_id,
+            ):
+                return
+        raise AuthorizationError(message="This agent no longer lends access to the page's delegate")
+
+    async def _currently_loans_agent(
+        self, *, organization_id: UUID, root_id: UUID, root_version_id: UUID, target_id: UUID
+    ) -> bool:
+        """Follow current root pins and their pinned versions, bounded even for corrupt cycles."""
+        pending = [(root_id, root_version_id)]
+        visited: set[UUID] = set()
+        while pending and len(visited) < 64:
+            agent_id, version_id = pending.pop()
+            if version_id in visited:
+                continue
+            visited.add(version_id)
+            agent = await agent_repo.get(self.db, agent_id, organization_id=organization_id)
+            version = await agent_repo.get_version(
+                self.db, version_id, organization_id=organization_id
+            )
+            if (
+                agent is None
+                or agent.status == AgentStatus.ARCHIVED.value
+                or version is None
+                or version.agent_id != agent_id
+            ):
+                continue
+            if agent_id == target_id:
+                return True
+            spec = AgentSpec.model_validate(version.spec)
+            pending.extend((ref.agent_id, ref.agent_version_id) for ref in spec.subagents)
+        return False
 
     async def _current_binding(
         self, record: McpAppRecord, *, organization_id: UUID, name: str
@@ -329,6 +590,36 @@ class McpAppService:
             or (connection.scope == "org" and connection.organization_id != organization_id)
         ):
             raise NotFoundError(message=_GONE)
+        ceiling_id = record["ceiling_connection_id"]
+        if ceiling_id is None:
+            logical = record["binding_key"]
+            if (
+                logical is not None
+                and logical.startswith("organization:")
+                and logical != f"organization:{connection.id}"
+            ):
+                raise NotFoundError(message=_GONE)
+        else:
+            ceiling = await mcp_connection_repo.get_by_id(self.db, UUID(ceiling_id))
+            if (
+                ceiling is None
+                or not ceiling.is_enabled
+                or ceiling.purpose != "mcp"
+                or ceiling.scope != "org"
+                or ceiling.organization_id != organization_id
+                or hashlib.sha256(ceiling.url.encode()).hexdigest()
+                != record["ceiling_endpoint_hash"]
+                or str(ceiling.authorization_generation)
+                != record["ceiling_authorization_generation"]
+                or (
+                    ceiling.allowed_tools is not None
+                    and (
+                        record["allowed_tools"] is None
+                        or not set(record["allowed_tools"]).issubset(ceiling.allowed_tools)
+                    )
+                )
+            ):
+                raise NotFoundError(message=_GONE)
         return connection
 
     async def _relay[T](
@@ -340,20 +631,20 @@ class McpAppService:
         group as well; anything else the server or the network does is the
         server's failure, said once, without its text.
         """
-        headers = await resolve_auth_headers(connection)
-        if headers is None:
-            raise NotFoundError(message=_GONE)
-        toolset: MCPToolset[Any] = MCPToolset(
-            app_client(connection.url, headers, init_timeout=CONNECT_TIMEOUT_SECS),
-            tool_error_behavior="failed",
-        )
         try:
-            async with toolset:
-                return await act(toolset)
+            async with asyncio.timeout(RELAY_TIMEOUT_SECS):
+                return await self._relay_once(connection, act)
+        except TimeoutError as exc:
+            logger.warning("MCP Apps relay to %r exceeded its deadline", connection.name)
+            raise ExternalServiceError(
+                message="The server behind this page did not answer in time"
+            ) from exc
         except AppException:
             raise
         except MCPError as exc:
-            logger.warning("MCP Apps relay to %r failed: %s", connection.name, exc)
+            logger.warning(
+                "MCP Apps relay to %r failed with protocol code %s", connection.name, exc.code
+            )
             raise ExternalServiceError(
                 message="The server behind this page refused the request",
                 details={"code": exc.code},
@@ -365,10 +656,32 @@ class McpAppService:
                 ours, _ = exc.split(AppException)
                 if ours is not None:
                     raise _first(ours) from exc
-            logger.warning("MCP Apps relay to %r could not connect: %r", connection.name, exc)
+            logger.warning(
+                "MCP Apps relay to %r failed with %s", connection.name, type(exc).__name__
+            )
             raise ExternalServiceError(
                 message="The server behind this page could not be reached"
             ) from exc
+
+    async def _relay_once[T](
+        self, connection: McpConnection, act: Callable[[MCPToolset[Any]], Awaitable[T]]
+    ) -> T:
+        headers = await resolve_auth_headers(connection)
+        if headers is None:
+            raise NotFoundError(message=_GONE)
+        toolset: MCPToolset[Any] = MCPToolset(
+            app_client(connection.url, headers, init_timeout=CONNECT_TIMEOUT_SECS),
+            tool_error_behavior="failed",
+        )
+        async with toolset:
+            return await act(toolset)
+
+
+def _unconfirmed_action(attempt_id: UUID) -> ExternalServiceError:
+    return ExternalServiceError(
+        message="The result of this page action could not be confirmed. Check the server before starting another action",
+        details={"outcome": "unknown", "attempt_id": str(attempt_id)},
+    )
 
 
 def _first(group: BaseExceptionGroup[Any]) -> BaseException:
@@ -403,8 +716,8 @@ def _check_tool(
     name: str,
     meta: object,
     read_only: bool,
-) -> None:
-    """Refuse a page's call that a binding, the connection or approvals would not let through.
+) -> bool:
+    """Enforce tool lists and return whether either binding requires approval.
 
     `bindings` are the run's, as recorded, and the agent's as it is now: what
     either refuses is refused. A tool the server offers to pages alone is never on
@@ -426,16 +739,12 @@ def _check_tool(
         raise refused
     if any(allowed is not None and listed not in allowed for allowed in lists):
         raise refused
-    if any(
+    return any(
         approval_needed(
             binding.approval, read_only=read_only, own=binding.tool_approval.get(name, "default")
         )
         for binding in bindings
-    ):
-        raise AuthorizationError(
-            message="This needs a person's approval: ask the agent in the conversation instead",
-            details={"tool": name, "approval_required": True},
-        )
+    )
 
 
 def _page_document(read: dict[str, Any]) -> bytes:
@@ -453,3 +762,65 @@ def _page_document(read: dict[str, Any]) -> bytes:
         except binascii.Error as exc:
             raise NotFoundError(message=_GONE) from exc
     raise NotFoundError(message=_GONE)
+
+
+_BRIDGE_BOOTSTRAP = r"""<script>(()=>{
+const realParent=window.parent,originalDocument=document,channel=new MessageChannel();
+let hostOrigin="";
+const parentProxy=new Proxy(realParent,{get(target,key){
+if(key==="postMessage")return(message,origin,transfer)=>channel.port1.postMessage(message,transfer||(origin&&typeof origin==="object"?origin.transfer:undefined)||[]);
+return Reflect.get(target,key,target);
+}});
+Object.defineProperty(window,"parent",{value:parentProxy,configurable:true});
+channel.port1.onmessage=event=>{
+try{if(window.document!==originalDocument){channel.port1.close();return;}}
+catch{channel.port1.close();return;}
+const data=event.data;
+if(data&&data.method==="agenticos/bridge-ready"&&typeof data.origin==="string"){hostOrigin=data.origin;return;}
+const message=new MessageEvent("message",{data,origin:hostOrigin,source:realParent});
+Object.defineProperty(message,"source",{value:parentProxy});
+window.dispatchEvent(message);
+};
+realParent.postMessage({method:"agenticos/bridge",nonce:__BRIDGE_NONCE__},"*",[channel.port2]);
+addEventListener("pagehide",()=>channel.port1.close(),{capture:true,once:true});
+})()</script>"""
+
+
+class _PagePrelude(HTMLParser):
+    """Locate a leading doctype without mistaking comments or script text for one."""
+
+    def __init__(self, document: str) -> None:
+        super().__init__(convert_charrefs=False)
+        self.document = document
+        self.doctype_end = 0
+        self.saw_element = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.saw_element = True
+
+    def handle_decl(self, decl: str) -> None:
+        if not self.saw_element and self.doctype_end == 0 and decl.lower().startswith("doctype"):
+            line, column = self.getpos()
+            self.doctype_end = (
+                sum(len(part) for part in self.document.splitlines(keepends=True)[: line - 1])
+                + column
+                + len(decl)
+                + 3
+            )
+
+
+def _with_document_bridge(document: bytes, bridge_nonce: str) -> bytes:
+    """Give this document a nonce-bound MessagePort before any third-party script.
+
+    WindowProxy identity survives navigation, but the page cannot transfer this
+    port to a replacement document accidentally. Replies are discarded once its
+    original Document is no longer active, including in-flight tool results.
+    Preserve the doctype and original bytes so injection does not change HTML mode.
+    """
+    text = document.decode("utf-8", errors="surrogateescape")
+    prelude = _PagePrelude(text)
+    prelude.feed(text)
+    offset = len(text[: prelude.doctype_end].encode("utf-8", errors="surrogateescape"))
+    nonce = json.dumps(bridge_nonce).replace("<", "\\u003c")
+    bootstrap = _BRIDGE_BOOTSTRAP.replace("__BRIDGE_NONCE__", nonce).encode()
+    return document[:offset] + bootstrap + document[offset:]

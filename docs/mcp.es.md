@@ -1,5 +1,5 @@
 ---
-source_sha: "40d5ddda13e6"
+source_sha: "73a4dba33985"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -645,11 +645,19 @@ ese turno y nunca se llega a producción en su lugar.
 
 En un eval, cada llamada a una conexión de producción se retiene y se registra con
 sus argumentos en lugar de ejecutarse. La única excepción es una herramienta que
-el servidor marca con `readOnlyHint`, en una conexión que confía en esa marca. La
-marca es una afirmación del propio servidor, así que la confianza está
-desactivada en todas las conexiones. Se activa en el diálogo **Tools** de la
-conexión. El diálogo indica cuántas herramientas declaran la marca, y el cambio
-queda en la auditoría con ese número.
+el servidor marca a la vez con `readOnlyHint: true` y `openWorldHint: false` —
+solo lee, y no llega a nada más allá de ese servidor — en una conexión que confía
+en esas marcas. Una herramienta que solo lee pero omite `openWorldHint`, o lo
+pone en true, se retiene con el motivo `external`: una herramienta de mundo
+abierto, como una búsqueda web, pasa sus argumentos a lo que sea que alcance, y
+un eval ejecuta texto que nadie ha revisado todavía.
+
+Ambas marcas son una afirmación del propio servidor, y **confiar en ellas es
+decisión del operador**: la confianza está desactivada en todas las conexiones,
+y nada de este lado comprueba lo que un servidor dice de sí mismo. Actívala solo
+para un servidor que sepas que llega a su propio sistema y a nada más. Se activa
+en el diálogo **Tools** de la conexión. El diálogo indica cuántas herramientas
+afirman ser de solo lectura, y el cambio queda en la auditoría con ese número.
 
 ### Páginas que trae una herramienta { #pages-a-tool-comes-with }
 
@@ -665,28 +673,48 @@ En una conexión con `mcp_apps` encendido:
   herramienta se guarda con lo que la página necesita: su dirección, la entrada de
   la llamada y el resultado completo del servidor (sin imágenes ni blobs). Un
   resultado de más de 1 MiB se muestra solo como texto.
+
 - El **chat web** dibuja la página bajo la respuesta cuando el turno se ha
   guardado, y otra vez al reabrir la conversación. Los channels, la API, el embed
   y la voz muestran el resultado en texto, como antes.
+
 - La página se lee del servidor cada vez que se muestra, a través de una dirección
   firmada que dura cinco minutos, con la credencial de la conexión. Aquí no se
   guarda nada de la página.
+
+- Una página corresponde al mensaje y a la llamada de herramienta exactos que
+  se guardaron: si un provider reutiliza un ID de llamada en otro turno, no
+  sustituye una página anterior. Cada carga de la dirección firmada vuelve a
+  comprobar el acceso actual de quien lee. Cambiar la dirección de la conexión
+  o autorizar otra cuenta invalida sus páginas anteriores. El canal de
+  comunicación pertenece a ese documento: navegar el marco a otra página no
+  transmite al siguiente documento el acceso a llamadas ni una respuesta en curso.
 
 Con `mcp_apps` apagado no cambia nada: el registro de página que Pydantic AI añade a
 un resultado así se descarta en el toolset, de modo que ninguna superficie lo ve.
 
 !!! warning "Una página es código del operador del servidor, ejecutado en el navegador de quien lee"
 
-    Se ejecuta en el mismo sandbox que una [app](artifacts.md), sin diálogos
-    nativos (`alert`, `confirm`, `prompt`), que llevarían el nombre de este
-    despliegue: un origen opaco,
-    así que ninguna cookie, almacenamiento ni DOM de la consola; `connect-src
-    'none'` y ninguna fuente remota, así que no puede enviar nada a ningún sitio por
-    sí misma. Los dominios que una página pide en `_meta.ui.csp` no se conceden. Un
-    enlace que quiere abrir se le pregunta antes a la persona. Una página que
-    necesita scripts o estilos de fuera no se dibuja aquí.
+    La página tiene un origen opaco y no puede leer las cookies, el
+    almacenamiento ni el DOM de la consola, ni abrir diálogos nativos (`alert`,
+    `confirm`, `prompt`). Los recursos externos y las peticiones de red están
+    bloqueados por defecto. El diálogo Edit de la conexión permite aprobar hasta
+    32 orígenes HTTPS exactos en `mcp_app_domains`. Solo se conceden los
+    orígenes que el recurso solicita en `_meta.ui.csp` **y** que la conexión
+    aprueba: `resourceDomains` para scripts, estilos, fuentes, imágenes y medios,
+    y `connectDomains` para peticiones fetch. Se rechazan comodines, direcciones
+    IP privadas, orígenes del despliegue, marcos anidados y URL base propias.
+    Un origen aprobado puede recibir los datos que la página le envíe; revísalo
+    antes de conceder acceso. Abrir un enlace requiere la decisión de la persona.
 
-Una página no puede llegar a su servidor, así que la consola reenvía lo que pide:
+    Un diagrama draw.io autocontenido puede mostrarse sin orígenes externos.
+    Si su página necesita fuentes opcionales o recursos externos, aprueba solo
+    los orígenes exactos que declare su recurso actual, como
+    `https://viewer.diagrams.net`. Los metadatos del contenido prevalecen sobre
+    los de la lista de recursos; una declaración explícitamente vacía no concede
+    nada. Quitar un origen se aplica cuando la página vuelve a cargarse.
+
+La consola reenvía las peticiones MCP de la página a su servidor:
 `tools/call` y `resources/read` (solo recursos `ui://`). Una llamada reenviada
 queda limitada a lo que podía hacer el run que hizo la llamada original, y a lo
 que el binding del agente le permite ahora:
@@ -694,29 +722,73 @@ que el binding del agente le permite ahora:
 - Va a la conexión de la propia llamada, y la conexión propia de una persona solo
   para esa persona. Quien lee tiene que poder participar en la conversación; leer
   una transcripción compartida no deja actuar a una página.
+
 - La herramienta tiene que ofrecerse a las páginas (`_meta.ui.visibility`) y estar
   en la lista de herramientas del binding tal como era para el run, y en la lista
   de la conexión tal como es ahora. Una herramienta que el servidor ofrece solo a
   las páginas nunca aparece en una lista para elegir - el modelo nunca la ve -, así
   que se permite para la página que la nombra y para ninguna otra.
+
 - También queda limitada al binding del agente tal como es ahora, de su versión
   publicada: quitar una herramienta de la lista del binding o pedir aprobaciones
   ahí se aplica enseguida a las páginas que ya están en conversaciones. Un agente
   archivado, o sin ese binding, deja a sus páginas sin nada que llamar. Un binding
   aflojado desde entonces no afloja el del run.
-- Una llamada que las aprobaciones de cualquiera de los dos bindings harían esperar a una persona se
-  **rechaza**, no se aparca: una aprobación pertenece a la conversación, y una
-  página no es una forma de saltársela. Con `writes` es toda herramienta que el
-  servidor no marca con `readOnlyHint`.
-- Cada llamada reenviada queda en el [registro de auditoría](governance.md#audit)
-  como `mcp_connection.app_tool_called`, con la herramienta y la conversación,
-  nunca sus argumentos; las páginas de una persona pueden reenviar 300 llamadas por
-  minuto, y una dirección de página puede cargarse 20 veces.
+
+- Una llamada que requiere aprobación **espera en la cola de aprobaciones existente**.
+  Con `writes`, esto incluye herramientas sin `readOnlyHint` explícito. Revisa la
+  herramienta exacta, sus argumentos y la conexión o cuenta MCP antes de decidir.
+  Solo un miembro con `approvals:decide` actual puede aprobarla; otro miembro
+  puede dejar la página esperando mientras una persona autorizada decide en la
+  cola.
+
+- La decisión está vinculada a la llamada de origen guardada, al miembro que la
+  solicita, a la herramienta y a los argumentos exactos. Autoriza un único envío,
+  no un consentimiento permanente. Antes de ejecutarlo se vuelven a comprobar el
+  acceso a la conversación, la identidad de la conexión, las listas de herramientas
+  y la autoridad para aprobar. El run original del agente solo indica procedencia:
+  aprobar una acción de página no lo reanuda ni inicia una llamada al modelo.
+
+- Una acción pendiente caduca tras `APPROVAL_EXPIRY_HOURS`, como otras
+  aprobaciones de herramientas. Las decisiones rechazadas, caducadas, no
+  coincidentes o ya consumidas no permiten ejecutar la llamada. Cerrar la página
+  no aprueba nada; ábrela de nuevo para solicitar otra acción cuando haga falta.
+
+- El envío se registra de forma duradera antes de contactar con el servidor y
+  su resultado se registra por separado como completado, error del servidor o
+  desconocido. Un timeout o una respuesta perdida pueden dejar el efecto remoto
+  desconocido: comprueba el sistema remoto antes de solicitar otra acción. La
+  consola nunca repite automáticamente ese envío.
+
+- El [registro de auditoría](governance.md#audit) conserva solicitudes de
+  aprobación, decisiones, consumo e intentos y resultados de llamadas, sin
+  argumentos ni resultados de herramientas en esas entradas. La propia
+  aprobación conserva los argumentos exactos para quien la revisa. Las páginas
+  de una persona pueden reenviar 300 llamadas por minuto y una dirección firmada
+  puede cargarse 20 veces por minuto.
 
 Lo que el host no ofrece a una página lo responde como no encontrado: enviar un
 mensaje como la persona, cambiar lo que se le dice al modelo y modos de
 visualización distintos de inline. Los servidores alcanzados por SSE no tienen
 páginas.
+
+!!! warning "Aplica ambas migraciones MCP Apps antes de activar las páginas"
+
+    Detén los procesos API y workers antiguos antes de aplicar
+    `0391_mcp_apps.py` y después `0392_mcp_app_approvals.py`, tras
+    `0390_event_delivery_history_idx.py`. La primera añade el interruptor y la
+    lista de orígenes por conexión, además de los registros guardados de páginas.
+    Las conexiones existentes permanecen desactivadas, sin orígenes aprobados.
+    La segunda vincula las aprobaciones a la llamada de origen y a quien la
+    solicita, y registra el envío de un solo uso.
+
+    Haz un backup de la base de datos antes de actualizar. El downgrade se
+    rechaza mientras exista historial de aprobaciones de acciones de página:
+    el código anterior lo leería como aprobaciones ordinarias de runs. Para
+    volver atrás, restaura un backup anterior a MCP Apps; no se admite un
+    rollback solo de código a través de este cambio. Los nombres de herramientas
+    de más de 64 caracteres también bloquean el downgrade de la migración de
+    aprobaciones en lugar de truncarse.
 
 ### Conectar uno desde el Builder { #connecting-one-from-the-builder }
 
@@ -1607,6 +1679,11 @@ herramientas de borrador aceptan `context_ids`; la lista sustituye todos los
 vínculos Context. Editar un archivo vinculado afecta al próximo uso; cambiar
 el vínculo del borrador requiere publicación. Se mantienen permisos y
 aprobaciones de escritura.
+
+`update_skill`, `add_skill_resource` y
+`update_context_file` cambian lo que leen los agents en uso en su siguiente run,
+así que cada llamada pregunta antes a la persona, también con consentimiento
+permanente; crear un skill o un archivo Context nuevo se ejecuta por defecto.
 
 ### Autoridad de origen de las cuentas conectadas { #connected-account-source-authority }
 

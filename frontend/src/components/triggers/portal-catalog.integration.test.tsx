@@ -249,6 +249,7 @@ function orgConnection(overrides: Partial<OrgMcpConnectionRecord> = {}): OrgMcpC
     is_enabled: true,
     include_instructions: false,
     mcp_apps: false,
+    mcp_app_domains: [],
     auth_type: "oauth",
     oauth_authorized: true,
     authorized: true,

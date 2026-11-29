@@ -28,6 +28,7 @@ import { Perm } from "@/types/permissions";
 import { stripLocale } from "@/lib/active-route";
 import { pageHasSteps } from "@/lib/onboarding/tour";
 import { cn } from "@/lib/utils";
+import { MENU_BUTTON_HOVER } from "@/components/ui/control-styles";
 import { useShell } from "@/hooks/use-shell";
 import { isDesktopShell } from "@/lib/desktop/shell";
 
@@ -39,6 +40,9 @@ export type { ApprovalMode } from "@/stores/chat-controls-store";
 
 interface ChatControlsProps {
   settingsOnly?: boolean;
+  /** One compact entry point above a narrow main chat. */
+  floating?: boolean;
+  approvalDisabled?: boolean;
   usageSlot?: ReactNode;
   agentCapabilities?: readonly string[] | null;
   /** The model profile this conversation runs on, or null for the agent's own. */
@@ -84,6 +88,8 @@ interface ChatControlsProps {
  */
 export function ChatControls({
   settingsOnly = false,
+  floating = false,
+  approvalDisabled = false,
   usageSlot,
   onModelProfileChange,
   onApprovalModeChange,
@@ -152,7 +158,10 @@ export function ChatControls({
   if (mainChat)
     return (
       <ChatComposerControls
-        settingsOnly={settingsOnly}
+        settingsOnly={settingsOnly || floating}
+        floating={floating}
+        approvalDisabled={approvalDisabled}
+        onApprovalModeChange={onApprovalModeChange}
         usageSlot={usageSlot}
         desktop={desktop}
         harnesses={harnesses}
@@ -350,7 +359,7 @@ export function ChatControls({
                           "focus-visible:ring-ring flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
                           approvalMode === mode
                             ? "border-border bg-control text-foreground"
-                            : "text-foreground hover:bg-muted border-transparent",
+                            : cn("text-foreground border-transparent", MENU_BUTTON_HOVER),
                           !offered && "text-muted-foreground cursor-not-allowed border-dashed",
                         )}
                       >

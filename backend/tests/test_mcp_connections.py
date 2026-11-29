@@ -179,6 +179,7 @@ def _connection(**overrides) -> McpConnection:
         "trust_read_only_hints": False,
         "include_instructions": False,
         "mcp_apps": False,
+        "mcp_app_domains": [],
         "auth_type": "bearer",
         "purpose": "mcp",
         "oauth_state": None,
@@ -1285,6 +1286,38 @@ class TestToolsetsForAgent:
             "writes",
             {"find": "never", "purge": "required"},
         )
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("environment", [False, True])
+    @pytest.mark.parametrize("web_host", [False, True])
+    @pytest.mark.parametrize("enabled", [False, True])
+    async def test_mcp_apps_capabilities_are_advertised_only_to_an_opted_in_web_host(
+        self, monkeypatch, environment, web_host, enabled
+    ):
+        seen = self._capture(monkeypatch)
+        production = _connection(name="crm", mcp_apps=enabled)
+        sandbox = _connection(name="crm-sandbox", mcp_apps=enabled)
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[OrgMcpServerRef(connection_id=production.id)],
+            test_connections={production.id: sandbox.id} if environment else None,
+            allow_mcp_apps=web_host,
+        )
+        (spec,) = seen[0]
+        assert spec.mcp_apps is (web_host and enabled)
+        toolset = _make_toolset(spec)
+        while not isinstance(toolset, McpAppResults):
+            toolset = toolset.wrapped
+        extensions = toolset.wrapped.client._extensions_arg or []
+        assert any(
+            extension.identifier == "io.modelcontextprotocol/ui" for extension in extensions
+        ) is (web_host and enabled)
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("environment", [False, True])
