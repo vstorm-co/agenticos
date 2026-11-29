@@ -1,5 +1,5 @@
 ---
-source_sha: "e5d3a8ef195a"
+source_sha: "48c7be8bfce1"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -141,15 +141,17 @@ Strona zarządzania **Źródłami zdarzeń** pozostaje pod `/event-sources`; pro
 
 Dodaj widżet **Źródła zdarzeń** do pulpitu, aby sprawdzić, ile widocznych dla Ciebie źródeł jest aktywnych lub wstrzymanych.
 
-Otwórz **Źródła zdarzeń** albo wybierz **Wybierz istniejące / Utwórz nowe** w edytorze webhooka rutyny lub workflow. Każde źródło ma własne poświadczenia, konfigurację dostawcy i jeden adres do odbierania zdarzeń: `{PUBLIC_BASE_URL}/api/v1/webhooks/{source_id}`, gdzie `source_id` to UUID źródła. Skopiuj ten adres z konsoli. Nie zależy on od dostawcy ani od tego, które workflow subskrybują źródło.
+Otwórz **Źródła zdarzeń** albo wybierz **Wybierz istniejące / Utwórz nowe** w edytorze webhooka rutyny lub workflow. Każde źródło ma własne poświadczenia, konfigurację dostawcy i jeden adres do odbierania zdarzeń: `{PUBLIC_BASE_URL}{API_V1_STR}/webhooks/{source_id}`, gdzie `source_id` to UUID źródła. Skopiuj ten adres z konsoli. Nie zależy on od dostawcy ani od tego, które workflow subskrybują źródło.
+
+Domyślna wartość `API_V1_STR` to `/api/v1`. Przy ustawieniu `/custom/v2` źródło odbiera zdarzenia pod `/custom/v2/webhooks/{source_id}`. Końcowy ukośnik w `PUBLIC_BASE_URL` jest usuwany przed dołączeniem prefiksu.
 
 Nadawcy wysyłają żądania POST do źródła, a nie do konkretnych workflow czy bezpośrednich wyzwalaczy rutyn. Wiele rutyn i opublikowanych wejść workflow może subskrybować to samo źródło. Każdy subskrybent zachowuje własne filtry, tożsamość wykonania, uprawnienia, zgody i budżety.
 
-Do konfigurowania źródeł, a nie do wysyłania zdarzeń, służy oddzielne API pod `/api/v1/event-sources`, które wymaga uwierzytelnienia.
+Do konfigurowania źródeł, a nie do wysyłania zdarzeń, służy oddzielne API pod `{API_V1_STR}/event-sources`, które wymaga uwierzytelnienia.
 
 !!! warning "Zaktualizuj adresy istniejących nadawców"
 
-    Poprzedni adres `/api/v1/webhooks/sources/{source_id}` zostaje usunięty bez aliasu ani przekierowania. Podczas przełączenia zmień adresy nadawców na `/api/v1/webhooks/{source_id}` i dostosuj reguły ingress oparte na ścieżce. Istniejące identyfikatory źródeł i subskrypcje pozostają bez zmian. Wyślij nowe podpisane zdarzenie przez publiczny ingress i sprawdź odpowiedź `202 Accepted` (`200 OK` dla Linear) oraz uruchomienie subskrybującego workflow.
+    Poprzedni adres `{API_V1_STR}/webhooks/sources/{source_id}` zostaje usunięty bez aliasu ani przekierowania. Podczas przełączenia zmień adresy nadawców na `{API_V1_STR}/webhooks/{source_id}` i dostosuj reguły ingress oparte na ścieżce. Istniejące identyfikatory źródeł i subskrypcje pozostają bez zmian. Wyślij nowe podpisane zdarzenie przez publiczny ingress i sprawdź odpowiedź `202 Accepted` (`200 OK` dla Linear) oraz uruchomienie subskrybującego workflow.
 
 Domyślna widoczność to **Prywatne**. **Organizacja** udostępnia źródło zgodnie z uprawnieniami organizacji. Prawo wyświetlania pozwala zobaczyć konfigurację. Prawo używania pozwala nasłuchiwać przychodzących danych przed zastosowaniem filtrów subskrybentów, nawet bez rutyny lub workflow. Próbkę może odczytać tylko osoba, która rozpoczęła nasłuchiwanie i nadal ma prawo używać źródła. Podłączenie źródła wymaga również prawa do edycji i uruchamiania celu. Worker ponownie sprawdza uprawnienia przed wykonaniem zadania.
 

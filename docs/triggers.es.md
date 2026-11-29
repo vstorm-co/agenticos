@@ -1,5 +1,5 @@
 ---
-source_sha: "e5d3a8ef195a"
+source_sha: "48c7be8bfce1"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -146,15 +146,17 @@ La administración de **Fuentes de eventos** sigue en `/event-sources` y está e
 
 Añade el widget **Fuentes de eventos** a tu panel para ver cuántas de las fuentes a las que tienes acceso están activas o pausadas.
 
-Abre **Fuentes de eventos** o elige **Seleccionar existente / Crear nueva** en el editor de webhooks de una rutina o un workflow. Cada fuente tiene sus propias credenciales, configuración del proveedor y una única URL de entrega: `{PUBLIC_BASE_URL}/api/v1/webhooks/{source_id}`, donde `source_id` es el UUID de la fuente. Copia esta URL de la consola. No depende del proveedor ni de qué workflows estén suscritos.
+Abre **Fuentes de eventos** o elige **Seleccionar existente / Crear nueva** en el editor de webhooks de una rutina o un workflow. Cada fuente tiene sus propias credenciales, configuración del proveedor y una única URL de entrega: `{PUBLIC_BASE_URL}{API_V1_STR}/webhooks/{source_id}`, donde `source_id` es el UUID de la fuente. Copia esta URL de la consola. No depende del proveedor ni de qué workflows estén suscritos.
+
+El valor predeterminado de `API_V1_STR` es `/api/v1`. Si se configura `/custom/v2`, la fuente recibe eventos en `/custom/v2/webhooks/{source_id}`. La barra final de `PUBLIC_BASE_URL` se elimina antes de añadir el prefijo.
 
 Los remitentes envían solicitudes POST a la fuente, no a workflows individuales ni a disparadores directos de rutinas. Varias rutinas y entradas publicadas de workflows pueden suscribirse a la fuente, cada una con sus filtros, identidad de ejecución, permisos, consentimientos y presupuestos.
 
-Usa la API de administración autenticada en `/api/v1/event-sources` para configurar fuentes, no para enviar entregas.
+Usa la API de administración autenticada en `{API_V1_STR}/event-sources` para configurar fuentes, no para enviar entregas.
 
 !!! warning "Actualiza las URL de los remitentes existentes"
 
-    La URL anterior, `/api/v1/webhooks/sources/{source_id}`, se elimina sin alias ni redirección. Al cambiar de versión, actualiza los remitentes a `/api/v1/webhooks/{source_id}` y ajusta a la vez las reglas de ingress basadas en rutas. Los ID de fuentes y las suscripciones existentes no cambian. Envía un evento firmado nuevo a través del ingress público y comprueba `202 Accepted` (`200 OK` para Linear) y el inicio de un workflow suscrito.
+    La URL anterior, `{API_V1_STR}/webhooks/sources/{source_id}`, se elimina sin alias ni redirección. Al cambiar de versión, actualiza los remitentes a `{API_V1_STR}/webhooks/{source_id}` y ajusta a la vez las reglas de ingress basadas en rutas. Los ID de fuentes y las suscripciones existentes no cambian. Envía un evento firmado nuevo a través del ingress público y comprueba `202 Accepted` (`200 OK` para Linear) y el inicio de un workflow suscrito.
 
 Las fuentes son **Privadas** de forma predeterminada. **Organización** comparte la fuente según los permisos de la organización. El permiso de lectura permite ver su configuración. El de uso permite escuchar los datos entrantes antes de que los suscriptores apliquen sus filtros, incluso sin una rutina o un workflow. Solo quien inició la escucha puede leer la muestra y debe conservar el permiso de uso. Para vincular la fuente también se necesitan permisos de edición y ejecución sobre el destino. Los workers vuelven a comprobar los permisos antes de ejecutar el trabajo en cola.
 

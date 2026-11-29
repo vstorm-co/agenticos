@@ -1,5 +1,5 @@
 ---
-source_sha: "e5d3a8ef195a"
+source_sha: "48c7be8bfce1"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -147,15 +147,17 @@ Die Verwaltung der **Ereignisquellen** bleibt unter `/event-sources` erreichbar 
 
 Fügen Sie Ihrem Dashboard das Widget **Ereignisquellen** hinzu. Es zeigt, wie viele der für Sie sichtbaren Quellen aktiv oder pausiert sind.
 
-Öffnen Sie **Ereignisquellen**, oder wählen Sie **Vorhandene auswählen / Neu erstellen** im Webhook-Editor einer Routine oder eines Workflows. Jede Quelle hat eigene Zugangsdaten, eine Provider-Konfiguration und genau eine Zustellungs-URL: `{PUBLIC_BASE_URL}/api/v1/webhooks/{source_id}`. Dabei ist `source_id` die UUID der Quelle. Kopieren Sie diese URL aus der Konsole. Sie ist unabhängig vom Provider und davon, welche Workflows die Quelle abonnieren.
+Öffnen Sie **Ereignisquellen**, oder wählen Sie **Vorhandene auswählen / Neu erstellen** im Webhook-Editor einer Routine oder eines Workflows. Jede Quelle hat eigene Zugangsdaten, eine Provider-Konfiguration und genau eine Zustellungs-URL: `{PUBLIC_BASE_URL}{API_V1_STR}/webhooks/{source_id}`. Dabei ist `source_id` die UUID der Quelle. Kopieren Sie diese URL aus der Konsole. Sie ist unabhängig vom Provider und davon, welche Workflows die Quelle abonnieren.
+
+`API_V1_STR` ist standardmäßig `/api/v1`. Bei der Einstellung `/custom/v2` empfängt die Quelle Ereignisse unter `/custom/v2/webhooks/{source_id}`. Ein abschließender Schrägstrich in `PUBLIC_BASE_URL` wird vor dem Anhängen des Präfixes entfernt.
 
 Absender senden POST-Anfragen an die Quelle, nicht an einzelne Workflows oder direkte Routinen-Trigger. Mehrere Routinen und veröffentlichte Workflow-Einstiege können die Quelle abonnieren. Filter, Ausführungsidentität, Berechtigungen, Einwilligungen und Budgets bleiben pro Ziel erhalten.
 
-Verwenden Sie die separate Verwaltungs-API unter `/api/v1/event-sources`, um Quellen zu konfigurieren, nicht um Ereignisse zuzustellen. Die Verwaltungs-API erfordert eine Authentifizierung.
+Verwenden Sie die separate Verwaltungs-API unter `{API_V1_STR}/event-sources`, um Quellen zu konfigurieren, nicht um Ereignisse zuzustellen. Die Verwaltungs-API erfordert eine Authentifizierung.
 
 !!! warning "Vorhandene Absender-URLs aktualisieren"
 
-    Die bisherige URL `/api/v1/webhooks/sources/{source_id}` entfällt ohne Alias oder Weiterleitung. Stellen Sie die Absender beim Umstieg auf `/api/v1/webhooks/{source_id}` um und passen Sie pfadbasierte Ingress-Regeln gleichzeitig an. Bestehende Quellen-IDs und Abonnements bleiben unverändert. Senden Sie ein neues signiertes Ereignis über den öffentlichen Ingress und prüfen Sie `202 Accepted` (`200 OK` bei Linear) sowie den Start eines abonnierten Workflows.
+    Die bisherige URL `{API_V1_STR}/webhooks/sources/{source_id}` entfällt ohne Alias oder Weiterleitung. Stellen Sie die Absender beim Umstieg auf `{API_V1_STR}/webhooks/{source_id}` um und passen Sie pfadbasierte Ingress-Regeln gleichzeitig an. Bestehende Quellen-IDs und Abonnements bleiben unverändert. Senden Sie ein neues signiertes Ereignis über den öffentlichen Ingress und prüfen Sie `202 Accepted` (`200 OK` bei Linear) sowie den Start eines abonnierten Workflows.
 
 Quellen sind standardmäßig **Privat**. **Organisation** gibt eine Quelle gemäß den Organisationsberechtigungen frei. Mit dem Leserecht sehen Sie die Konfiguration. Mit dem Nutzungsrecht können Sie eingehende Ereignisdaten vor der Filterung durch die Abonnenten einsehen, auch ohne Routine oder Workflow. Nur wer den Empfang gestartet hat und die Quelle weiterhin nutzen darf, kann das Beispiel abrufen. Zum Verknüpfen müssen Sie das Ziel auch bearbeiten und ausführen dürfen. Worker prüfen die Rechte vor der Ausführung erneut.
 

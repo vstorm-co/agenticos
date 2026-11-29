@@ -21,13 +21,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- **Breaking: reusable Event Source webhook URLs.** `POST /api/v1/webhooks/{source_id}`
-  replaces `POST /api/v1/webhooks/sources/{source_id}` without an alias or redirect.
+- **Breaking: reusable Event Source webhook URLs.** `POST {API_V1_STR}/webhooks/{source_id}`
+  replaces `POST {API_V1_STR}/webhooks/sources/{source_id}` without an alias or redirect.
+  `API_V1_STR` defaults to `/api/v1`; retain its configured value, such as
+  `/custom/v2`, when updating sender and ingress paths.
   At cutover, update sender URLs and path-based ingress rules together. Send a
   fresh signed delivery through the public ingress and verify that it returns
   `202 Accepted` (`200 OK` for Linear) and starts a subscribed workflow run.
   Existing source IDs, subscriptions, dedicated webhook URLs and the
-  `/api/v1/event-sources` management API are unchanged.
+  `{API_V1_STR}/event-sources` management API are unchanged.
 
 ## [1.97.0] - 2026-11-29
 

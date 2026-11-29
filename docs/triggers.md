@@ -132,15 +132,17 @@ The **Event sources** management page remains at `/event-sources` and is linked 
 
 Add the **Event sources** widget to your dashboard to see how many of your visible sources are active or paused.
 
-Open **Event sources** to create a source, or choose **Select existing / Create new** in a routine or workflow's webhook editor. Each source owns its credentials, provider configuration and one delivery URL: `{PUBLIC_BASE_URL}/api/v1/webhooks/{source_id}`, where `source_id` is the source UUID. Copy this URL from the console. It does not depend on the provider or on which workflows subscribe.
+Open **Event sources** to create a source, or choose **Select existing / Create new** in a routine or workflow's webhook editor. Each source owns its credentials, provider configuration and one delivery URL: `{PUBLIC_BASE_URL}{API_V1_STR}/webhooks/{source_id}`, where `source_id` is the source UUID. Copy this URL from the console. It does not depend on the provider or on which workflows subscribe.
+
+`API_V1_STR` defaults to `/api/v1`. A deployment configured with `/custom/v2` exposes the source at `/custom/v2/webhooks/{source_id}`. A trailing slash in `PUBLIC_BASE_URL` is removed before the prefix is appended.
 
 Senders post to the source, not to individual workflows or direct routine triggers. Several routines and published workflow entries can subscribe, each retaining its own filters, execution identity, permissions, consent and budgets.
 
-Use the separate authenticated management API at `/api/v1/event-sources` to configure sources, not to send deliveries.
+Use the separate authenticated management API at `{API_V1_STR}/event-sources` to configure sources, not to send deliveries.
 
 !!! warning "Upgrade existing sender URLs"
 
-    The former URL, `/api/v1/webhooks/sources/{source_id}`, is removed without an alias or redirect. Update senders to `/api/v1/webhooks/{source_id}` and adjust path-based ingress rules at the same cutover. Existing source IDs and subscriptions remain unchanged. Send a fresh signed event through the public ingress and verify `202 Accepted` (`200 OK` for Linear) and a subscribed workflow run.
+    The former URL, `{API_V1_STR}/webhooks/sources/{source_id}`, is removed without an alias or redirect. Update senders to `{API_V1_STR}/webhooks/{source_id}` and adjust path-based ingress rules at the same cutover. Existing source IDs and subscriptions remain unchanged. Send a fresh signed event through the public ingress and verify `202 Accepted` (`200 OK` for Linear) and a subscribed workflow run.
 
 Sources default to **Private**. Choose **Organization** to share a source according to organization permissions. **View** shows its configuration. **Use** lets you listen to incoming payloads before subscriber filters are applied, even without a routine or workflow. Only the member who started a listener can read its sample, and they must still have Use access. Attaching the source also requires edit and run access to the target. Workers recheck access before executing queued work.
 
