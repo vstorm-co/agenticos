@@ -15,6 +15,7 @@ asked for thinking must still think.
 
 import logging
 import uuid
+from dataclasses import replace
 
 import pytest
 from pydantic import SecretStr, ValidationError
@@ -23,9 +24,14 @@ from pydantic_ai.capabilities import Thinking
 from app.agents.capabilities import CapabilityBinding, build, get, load_builtins
 from app.agents.capabilities.thinking import ThinkingConfig
 from app.agents.factory import build_agent
-from app.agents.model_resolver import PROMPT_CACHE, ModelRequestSpec, ResolvedCredential
+from app.agents.model_resolver import (
+    PROMPT_CACHE,
+    ModelRequestSpec,
+    ResolvedCredential,
+    prompt_cache_for,
+)
 from app.agents.spec import SPEC_VERSION, AgentSpec, ModelSettingsSpec
-from app.core.secret_kinds import ApiKeySecret
+from app.core.secret_kinds import ApiKeySecret, AwsCredentialsSecret
 
 _ID = uuid.uuid4()
 _OTHER_ID = uuid.uuid4()
@@ -402,3 +408,66 @@ class TestThinkingCapability:
         settings = Thinking(effort="low").get_model_settings()
 
         assert settings == {"thinking": "low"}
+
+
+def _bedrock_spec(model: str) -> ModelRequestSpec:
+    return ModelRequestSpec(
+        profile_id=uuid.uuid4(),
+        label=model,
+        provider="bedrock",
+        model=model,
+        params={},
+        credential=ResolvedCredential(
+            provider="bedrock",
+            secret=AwsCredentialsSecret(
+                aws_access_key_id="AKIATEST",
+                aws_secret_access_key=SecretStr("test-secret-access-key"),
+                region_name="eu-central-1",
+            ),
+        ),
+        fallbacks=[],
+    )
+
+
+class TestPromptCacheOnBedrock:
+    """Bedrock's non-Anthropic models refuse a cache point inside a message.
+
+    Amazon Nova answers "extraneous key [cachePoint] is not permitted" as soon as a
+    conversation carries a tool result, so the conversation breakpoint has to go
+    while the prefix (instructions and tools) stays cached.
+    """
+
+    @pytest.mark.parametrize(
+        "model",
+        ["eu.amazon.nova-pro-v1:0", "amazon.nova-lite-v1:0", "eu.meta.llama3-2-3b-instruct-v1:0"],
+    )
+    def test_a_non_anthropic_bedrock_model_caches_only_the_prefix(self, model: str):
+        settings = build_agent(
+            AgentSpec(name="x"), _bedrock_spec(model), organization_id=uuid.uuid4()
+        ).agent.model_settings
+        assert settings is not None
+        assert settings["cache"] == {"messages": False}
+
+    @pytest.mark.parametrize(
+        "model",
+        [
+            "eu.anthropic.claude-sonnet-4-6",
+            "global.anthropic.claude-opus-4-6-v1",
+            "anthropic.claude-haiku-4-5",
+        ],
+    )
+    def test_an_anthropic_bedrock_model_keeps_the_full_cache(self, model: str):
+        assert prompt_cache_for("bedrock", model) == PROMPT_CACHE
+
+    def test_other_providers_keep_the_full_cache(self):
+        assert prompt_cache_for("openai", "amazon.nova-pro-v1:0") == PROMPT_CACHE
+
+    def test_a_profile_can_still_turn_caching_off(self):
+        spec = _bedrock_spec("eu.amazon.nova-pro-v1:0")
+        settings = build_agent(
+            AgentSpec(name="x"),
+            replace(spec, params={"cache": False}),
+            organization_id=uuid.uuid4(),
+        ).agent.model_settings
+        assert settings is not None
+        assert settings["cache"] is False

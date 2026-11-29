@@ -95,7 +95,7 @@ from app.agents.deps import AgentDeps, ApprovalCallback
 from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
 from app.agents.loop_guard import LoopGuard
 from app.agents.manifest import RecordedToolSearch, RecordingModel, RunRecorder
-from app.agents.model_resolver import PROMPT_CACHE, ModelRequestSpec, provider_session
+from app.agents.model_resolver import ModelRequestSpec, prompt_cache_for, provider_session
 from app.agents.native_model_spec import NativeContext, NativeModelSpec
 from app.agents.observability import instrument_agent, suppress_content
 from app.agents.routine_actions import RoutineToolCheck
@@ -655,7 +655,7 @@ def build_agent(
     # parameter however it is spelled. See `ModelSettingsSpec`.
     model_settings = ModelSettings(
         **{
-            **PROMPT_CACHE,
+            **prompt_cache_for(model_spec.provider, model_spec.model),
             **model_spec.params,
             **spec.model_settings.model_dump(),
         }

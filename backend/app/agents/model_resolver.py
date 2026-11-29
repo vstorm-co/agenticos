@@ -66,6 +66,7 @@ from pydantic_ai.providers import Provider, infer_provider_class
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 from pydantic_ai.providers.openrouter import OpenRouterProvider
+from pydantic_ai.settings import CacheConfig, ModelSettings
 
 from app import __version__
 from app.core.exceptions import BadRequestError
@@ -866,6 +867,29 @@ A profile turns it off with `cache: false`, or narrows it with a `CacheConfig`
 profile still sets - `anthropic_cache_messages` - takes precedence over this
 whole setting for that request, as Pydantic AI defines it.
 """
+
+
+def prompt_cache_for(provider: str, model: str) -> ModelSettings:
+    """`PROMPT_CACHE`, narrowed where a provider refuses message-level breakpoints.
+
+    Bedrock's non-Anthropic models (Amazon Nova among them) take a cache point on
+    the system prompt and the tool definitions but refuse one inside a message:
+    the Converse API answers "extraneous key [cachePoint] is not permitted" as
+    soon as a conversation carries a tool result, so every tool-using run failed.
+    Their prefix is still cached; only the conversation breakpoint is dropped.
+    """
+    if provider == "bedrock" and not is_bedrock_anthropic(model):
+        return ModelSettings(cache=CacheConfig(messages=False))
+    return ModelSettings(**PROMPT_CACHE)
+
+
+def is_bedrock_anthropic(model: str) -> bool:
+    """Whether a Bedrock model or inference profile id names an Anthropic model.
+
+    Foundation model ids start `anthropic.`; cross-Region profiles put their
+    geography in front (`eu.anthropic.`, `global.anthropic.`).
+    """
+    return model.startswith("anthropic.") or ".anthropic." in model
 
 
 def build_model(credential: ResolvedCredential, model: str, session: str | None = None) -> Model:

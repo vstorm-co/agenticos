@@ -51,10 +51,13 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
+from pydantic_ai.models import Model
+from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.tools import AgentDepsT, RunContext
 from pydantic_ai_harness.system_reminders import GoalReanchor
 
 from app.agents.capabilities._ambient import AmbientCallSkipped, run_ambient_agent
+from app.agents.model_resolver import is_bedrock_anthropic
 
 if TYPE_CHECKING:
     from pydantic_ai.models import ModelRequestContext
@@ -188,7 +191,9 @@ class SystemReminders(AbstractCapability[AgentDepsT]):
                 # A leading `CachePoint` is only valid when the request already
                 # carries a user-content block for it to attach to; Anthropic and
                 # Bedrock raise otherwise.
-                if _has_user_content(last.parts):
+                if _has_user_content(last.parts) and _accepts_message_cache_point(
+                    request_context.model
+                ):
                     content.append(CachePoint(ttl=self.cache_ttl))
                 content.append("\n\n".join(texts))
                 tail = replace(last, parts=[*last.parts, UserPromptPart(content=content)])
@@ -318,6 +323,23 @@ def _wrap(text: str, tag: str | None) -> str:
     if tag is None:
         return text
     return f"<{tag}>\n{text}\n</{tag}>"
+
+
+def _accepts_message_cache_point(model: Model) -> bool:
+    """Whether the model takes a `CachePoint` inside a message.
+
+    Bedrock's non-Anthropic models (Amazon Nova) refuse one there - "extraneous
+    key [cachePoint] is not permitted" - so the reminder goes without it; see
+    `model_resolver.prompt_cache_for`. The run's model arrives wrapped (the
+    recording wrapper at least), so wrappers are looked through.
+    """
+    while isinstance(model, WrapperModel):
+        model = model.wrapped
+    # By `system` rather than by class, so this module does not import the Bedrock
+    # SDK into every deployment (`tests/test_import_cost.py`).
+    if not isinstance(model, Model) or model.system != "bedrock":
+        return True
+    return is_bedrock_anthropic(model.model_name)
 
 
 def _has_user_content(parts: Sequence[ModelRequestPart]) -> bool:

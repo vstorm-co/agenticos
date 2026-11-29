@@ -1,5 +1,5 @@
 ---
-source_sha: "cb44f6b0612c"
+source_sha: "0261bc6478b7"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -263,9 +263,11 @@ Per profil, nadpisywalne per agent przez `model_settings` w specu:
 ustawienie `cache` z Pydantic AI. Każde żądanie runu wysyła ponownie instrukcje,
 schematy narzędzi i całą historię, więc stały prefiks i rozmowa są oznaczane jako
 punkty cache, a każde żądanie czyta poprzednie z cache. Działa wszędzie, gdzie
-dostawca przyjmuje jawne cache'owanie - Anthropic, modele Anthropic i Nova w
-Bedrock, modele Anthropic i Gemini w OpenRouter, OpenAI od GPT-5.6 - i niczego
-nie zmienia u dostawcy, który cache'uje sam, jak Google. Profil wyłącza je
+dostawca przyjmuje jawne cache'owanie - Anthropic, modele Anthropic w Bedrock,
+modele Anthropic i Gemini w OpenRouter, OpenAI od GPT-5.6 - i niczego nie zmienia
+u dostawcy, który cache'uje sam, jak Google. Pozostałe modele Bedrock, w tym Nova,
+odrzucają punkt cache wewnątrz wiadomości, więc u nich cache obejmuje tylko
+instrukcje i narzędzia. Profil wyłącza je
 ustawieniem `cache: false` albo cache'uje tylko instrukcje i narzędzia przez
 `cache: {"messages": false}`. Flaga konkretnego dostawcy, którą profil już
 ustawia, np. `anthropic_cache_messages`, nadal ma dla niego pierwszeństwo.

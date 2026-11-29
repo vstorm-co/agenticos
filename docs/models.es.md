@@ -1,5 +1,5 @@
 ---
-source_sha: "cb44f6b0612c"
+source_sha: "0261bc6478b7"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -272,9 +272,11 @@ Pydantic AI, neutral respecto al proveedor. Cada petición de un run vuelve a en
 las instrucciones, los esquemas de herramientas y todo el historial, así que el
 prefijo estable y la conversación se marcan como puntos de caché y cada petición
 lee la anterior desde la caché. Se aplica donde un proveedor admite caché
-explícita - Anthropic, los modelos Anthropic y Nova de Bedrock, los modelos
-Anthropic y Gemini de OpenRouter, OpenAI desde GPT-5.6 - y no cambia nada en uno
-que cachea por su cuenta, como Google. Un perfil lo apaga con `cache: false`, o
+explícita - Anthropic, los modelos Anthropic de Bedrock, los modelos Anthropic y
+Gemini de OpenRouter, OpenAI desde GPT-5.6 - y no cambia nada en uno que cachea
+por su cuenta, como Google. Los demás modelos de Bedrock, Nova entre ellos,
+rechazan un punto de caché dentro de un mensaje, así que en ellos solo se cachean
+las instrucciones y las herramientas. Un perfil lo apaga con `cache: false`, o
 cachea solo instrucciones y herramientas con `cache: {"messages": false}`. Un
 indicador propio de un proveedor que el perfil ya fija, como
 `anthropic_cache_messages`, sigue mandando para ese perfil.
