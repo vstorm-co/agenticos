@@ -58,7 +58,6 @@ export function ConversationEnvironmentView(props: Props) {
 
   async function reopen(): Promise<ConversationEnvironment | null> {
     const admitted = generation.current;
-    if (admitted === null || !props.visible) return null;
     const authenticated = Boolean(useAuthStore.getState().accessToken);
     await props.onEnd();
     const identity = useAuthStore.getState();

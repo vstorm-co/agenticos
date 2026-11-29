@@ -1,5 +1,5 @@
 ---
-source_sha: "11854fb71502"
+source_sha: "4bfc02bdc794"
 ---
 
 # Sandbox { #the-sandbox }
@@ -9,9 +9,9 @@ Kontener, w którym agent może zapisywać pliki i uruchamiać polecenia.
 W ten sposób run czyta arkusz, który ktoś załączył, rysuje wykres, klonuje
 repozytorium albo trzyma notatki pomiędzy wiadomościami.
 
-!!! info "Niewydana wersja testowa zarządzanych środowisk"
+!!! info "Wydane zarządzane środowiska"
 
-    Ta wersja testowa przypina kod klienta i sandboxd do commita `e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987` w `pydantic-ai-backend`. Nie publikuje nowej paczki ani obrazu. Compose buduje zgodny daemon lokalnie z `pull_policy: build`; build wymaga dostępu do źródeł Git i zależności budowania. Na zewnętrznym hoście sandboxd zbuduj ten sam commit przed włączeniem zarządzanych sesji Browser lub Computer. Zachowaj razem nadpisanie źródła i plik lock; paczka lub obraz z rejestru o tym samym numerze wersji nie identyfikuje tej wersji testowej.
+    AgenticOS korzysta z opublikowanego klienta `pydantic-ai-backend` i obrazu `ghcr.io/vstorm-co/sandboxd` w wersji `0.3.0`. Compose pobiera wydany obraz; budowanie ze źródeł Git nie jest potrzebne. Na zewnętrznych hostach uruchom zgodną wersję daemona przed włączeniem zarządzanych sesji Browser lub Computer. Podczas aktualizacji zachowaj zgodność zamrożonego pliku lock Pythona i wersji obrazu usługi.
 
 !!! danger "To jedyna część platformy, która uruchamia kod napisany przez kogoś z zewnątrz"
 

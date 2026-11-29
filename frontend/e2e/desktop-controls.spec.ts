@@ -412,8 +412,20 @@ test.describe("desktop pointer controls", () => {
       const constrained = await dockGeometry();
       expect(constrained.container).toBeLessThan(1000);
       await expect
-        .poll(() => panel.boundingBox())
-        .toMatchObject({ x: 0, y: 0, width: 1460, height: 1000 });
+        .poll(() =>
+          panel.evaluate((element) => {
+            const column = element.parentElement?.getBoundingClientRect();
+            if (!column) throw new Error("The workspace has no chat column");
+            const bounds = element.getBoundingClientRect();
+            return {
+              left: Math.round(bounds.left - column.left),
+              top: Math.round(bounds.top - column.top),
+              right: Math.round(column.right - bounds.right),
+              bottom: Math.round(column.bottom - bounds.bottom),
+            };
+          }),
+        )
+        .toEqual({ left: 0, top: 0, right: 0, bottom: 0 });
       await clickCenter(page, maximize);
       await expect
         .poll(() => panel.boundingBox())

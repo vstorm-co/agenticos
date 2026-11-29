@@ -204,7 +204,7 @@ przypadku. Powtórki potwierdzające muszą zmieścić się w całości. Zestaw 
 samo swojego progu, a etap sprawdzenia skilla kwoty pozostałej po poprzednim etapie.
 
 Starsze runy z wyceną, ale bez zapisanych cen poszczególnych stron, kończą się
-błędem przed dalszą płatną pracą i proszą o nowy eval ze świeżą wyceną. Zbiorczy
+błędem przed dalszą płatną pracą i proszą o nową ewaluację ze świeżą wyceną. Zbiorczy
 szacunek nie służy do wymyślania dokładnych cen stron. Starsze runy bez wyceny
 zachowują wcześniejsze działanie.
 

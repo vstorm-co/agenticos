@@ -7,6 +7,9 @@ import type { CapabilityCatalogEntry } from "@/types/agents";
 
 const state = vi.hoisted(() => ({
   allowed: true,
+  loading: false,
+  checking: false,
+  error: null as string | null,
   connections: [] as SandboxConnectionRecord[],
   policy: null as SandboxPolicy | null,
   policyError: null as string | null,
@@ -19,11 +22,11 @@ vi.mock("@/hooks/use-permissions", () => ({
 vi.mock("@/hooks/use-sandbox-connections", () => ({
   useSandboxConnections: (enabled: boolean) => {
     state.connectionsHook(enabled);
-    return { connections: state.connections, isLoading: false, error: null };
+    return { connections: state.connections, isLoading: state.loading, error: state.error };
   },
   useSandboxPolicy: (id: string | null) => {
     state.policyHook(id);
-    return { policy: state.policy, isLoading: false, error: state.policyError };
+    return { policy: state.policy, isLoading: state.checking, error: state.policyError };
   },
 }));
 const definition: CapabilityCatalogEntry = {
@@ -86,6 +89,9 @@ function policy(runtimes: string[]): SandboxPolicy {
 }
 beforeEach(() => {
   state.allowed = true;
+  state.loading = false;
+  state.checking = false;
+  state.error = null;
   state.connections = [host("local", true), host("remote", false)];
   state.policy = policy(["browser", "desktop"]);
   state.policyError = null;
@@ -183,4 +189,78 @@ it("does not demand durable profiles for a run-scoped ephemeral browser", () => 
     />,
   );
   expect(screen.getByRole("status")).toHaveTextContent("Host remote allows browser");
+});
+
+it("shows connection loading and read failures before checking a host", () => {
+  state.loading = true;
+  const view = render(
+    <EnvironmentConnectionStatus binding={browser} definition={definition} bindings={[sandbox]} />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Reading configured hosts");
+  state.loading = false;
+  state.error = "permission changed";
+  view.rerender(
+    <EnvironmentConnectionStatus binding={browser} definition={definition} bindings={[sandbox]} />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Cannot read connections: permission changed",
+  );
+});
+it("distinguishes a disabled host from an external provider", () => {
+  state.connections = [{ ...host("remote", false), is_active: false }];
+  const view = render(
+    <EnvironmentConnectionStatus binding={browser} definition={definition} bindings={[sandbox]} />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Host remote is disabled");
+  expect(state.policyHook).toHaveBeenLastCalledWith(null);
+  state.connections = [{ ...host("remote", false), kind: "daytona" }];
+  view.rerender(
+    <EnvironmentConnectionStatus binding={browser} definition={definition} bindings={[sandbox]} />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("must be a sandboxd connection");
+  view.rerender(
+    <EnvironmentConnectionStatus
+      binding={{ ...unboundBinding("computer_use"), enabled: true }}
+      definition={definition}
+      bindings={[sandbox]}
+    />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("provider uses its own runtime");
+});
+it("keeps readiness pending until the host policy arrives and refuses retained Browser without encryption", () => {
+  state.policy = null;
+  state.checking = true;
+  const view = render(
+    <EnvironmentConnectionStatus binding={browser} definition={definition} bindings={[sandbox]} />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Checking host remote");
+  state.checking = false;
+  view.rerender(
+    <EnvironmentConnectionStatus binding={browser} definition={definition} bindings={[sandbox]} />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Checking host remote");
+  state.policy = { ...policy(["browser"]), persist_browser_profiles: false };
+  view.rerender(
+    <EnvironmentConnectionStatus binding={browser} definition={definition} bindings={[sandbox]} />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Enable encrypted browser profile persistence",
+  );
+});
+it("requires a service for native sandbox Desktop and discloses nonpersistent HOME", () => {
+  const desktop = {
+    ...unboundBinding("computer_use"),
+    enabled: true,
+    config: { desktop: "sandbox" },
+  };
+  const view = render(
+    <EnvironmentConnectionStatus binding={desktop} definition={definition} bindings={[]} />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Choose a service connection");
+  state.policy = { ...policy(["desktop"]), persist_desktop_home: false };
+  view.rerender(
+    <EnvironmentConnectionStatus binding={desktop} definition={definition} bindings={[sandbox]} />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Host remote allows desktop");
+  expect(screen.getByRole("status")).toHaveTextContent("application settings may be lost");
 });

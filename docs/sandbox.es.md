@@ -1,5 +1,5 @@
 ---
-source_sha: "11854fb71502"
+source_sha: "4bfc02bdc794"
 ---
 
 # La sandbox { #the-sandbox }
@@ -9,9 +9,9 @@ Un contenedor en el que un agent puede escribir archivos y ejecutar comandos.
 Es como un run lee la hoja de cálculo que alguien adjuntó, dibuja una gráfica,
 clona un repositorio o guarda notas entre mensajes.
 
-!!! info "Vista previa no publicada de entornos gestionados"
+!!! info "Entornos gestionados publicados"
 
-    Esta vista previa fija el cliente y sandboxd al commit `e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987` de `pydantic-ai-backend`. No publica una versión del paquete ni de la imagen. Compose compila localmente el daemon correspondiente con `pull_policy: build`; la compilación necesita acceso a ese código Git y a sus dependencias de compilación. En un host externo de sandboxd, compila el mismo commit antes de activar sesiones gestionadas de Browser o Computer. Conserva juntos la fuente fijada y el archivo lock; un paquete o imagen del registro con el mismo número de versión no identifica esta vista previa.
+    AgenticOS utiliza el cliente publicado `pydantic-ai-backend` y la imagen `ghcr.io/vstorm-co/sandboxd` en la versión `0.3.0`. Compose descarga la imagen publicada; no hace falta compilar desde Git. En hosts externos, ejecuta la versión correspondiente del daemon antes de activar sesiones gestionadas de Browser o Computer. Al actualizar, mantén alineados el archivo lock congelado de Python y la versión de la imagen del servicio.
 
 !!! danger "Esta es la única parte de la plataforma que ejecuta código que nadie de aquí escribió"
 

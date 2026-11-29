@@ -3,6 +3,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useAuthStore, useOrgStore } from "@/stores";
+import { toast } from "sonner";
+import { saveOnboarding, type Onboarding } from "@/lib/onboarding-api";
 import { qk } from "@/lib/query-keys";
 import {
   readSidebarPromotions,
@@ -316,4 +318,79 @@ it("cancels stale account reads before dismissal and cannot resurrect cards duri
   await act(async () => reset.resolve());
   await waitFor(() => expect(result.current.dismissingDesktop).toBe(false));
   expect(result.current.data?.items).toEqual([]);
+});
+
+it("falls back to a timeout when background scheduling rejects", async () => {
+  vi.stubGlobal("scheduler", {
+    postTask: vi.fn().mockRejectedValue(new Error("scheduler unavailable")),
+  });
+  const { result } = renderHook(() => useSidebarPromotions(), { wrapper: Wrapper });
+  await waitFor(() => expect(result.current.data).toBeDefined());
+  expect(readSidebarPromotions).toHaveBeenCalledOnce();
+});
+it("refuses a decision while the organization store and tenant context disagree", async () => {
+  useOrgStore.setState({ activeOrgId: otherOrg });
+  const { result } = renderHook(() => useSidebarPromotions(), { wrapper: Wrapper });
+  await begin();
+  await waitFor(() => expect(result.current.error).not.toBeNull());
+  expect(readSidebarPromotions).not.toHaveBeenCalled();
+});
+it("refuses a dismissal retained from another organization before sending it", async () => {
+  const { result } = renderHook(() => useSidebarPromotions(), { wrapper: Wrapper });
+  await begin();
+  await waitFor(() => expect(result.current.data).toBeDefined());
+  const dismiss = result.current.dismissDesktop;
+  act(() => useOrgStore.setState({ activeOrgId: otherOrg }));
+  act(() => dismiss());
+  await waitFor(() => expect(result.current.dismissingDesktop).toBe(false));
+  expect(dismissDesktopPromotion).not.toHaveBeenCalled();
+});
+it("reports a current dismissal failure without removing the server's card", async () => {
+  const error = vi.spyOn(toast, "error");
+  vi.mocked(dismissDesktopPromotion).mockRejectedValue(new Error("Save unavailable"));
+  const { result } = renderHook(() => useSidebarPromotions(), { wrapper: Wrapper });
+  await begin();
+  await waitFor(() => expect(result.current.data).toBeDefined());
+  act(() => result.current.dismissDesktop());
+  await waitFor(() => expect(error).toHaveBeenCalledWith("Save unavailable"));
+  expect(result.current.data?.items).toEqual([{ kind: "desktop" }]);
+});
+it("snoozes onboarding in the current organization and publishes the confirmed state", async () => {
+  const saved: Onboarding = {
+    organization_id: organization,
+    organization_name: "Demo",
+    goal: null,
+    dismissed: true,
+    completed: false,
+    snoozed_until: null,
+    setup_agent: null,
+    can_prepare: true,
+    can_configure_model: true,
+    support_email: null,
+    agents: [],
+    latest_conversation_id: null,
+    latest_completed_at: null,
+    has_result: false,
+    has_activity: false,
+  };
+  vi.mocked(saveOnboarding).mockResolvedValue(saved);
+  const { result } = renderHook(() => useSidebarPromotions(), { wrapper: Wrapper });
+  await begin();
+  await waitFor(() => expect(result.current.data).toBeDefined());
+  act(() => result.current.dismissOnboarding());
+  await waitFor(() =>
+    expect(cache.getQueryData(qk.onboarding.state(actor, organization))).toEqual(saved),
+  );
+  expect(saveOnboarding).toHaveBeenCalledExactlyOnceWith({ dismissed: true }, organization);
+  await waitFor(() => expect(result.current.dismissingOnboarding).toBe(false));
+});
+it("refuses organization onboarding dismissal without an organization", async () => {
+  env.organization = null;
+  useOrgStore.setState({ activeOrgId: null });
+  const { result } = renderHook(() => useSidebarPromotions(), { wrapper: Wrapper });
+  await begin();
+  await waitFor(() => expect(result.current.data).toBeDefined());
+  act(() => result.current.dismissOnboarding());
+  await waitFor(() => expect(result.current.onboardingError).toBe(true));
+  expect(saveOnboarding).not.toHaveBeenCalled();
 });

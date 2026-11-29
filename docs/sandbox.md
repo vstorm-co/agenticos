@@ -5,9 +5,9 @@ A container an agent can write files in and run commands in.
 It is how a run reads the spreadsheet somebody attached, plots something, clones a
 repository, or keeps notes between messages.
 
-!!! info "Unreleased managed-environments preview"
+!!! info "Released managed environments"
 
-    This preview pins the client and sandboxd source to commit `e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987` of `pydantic-ai-backend`. It does not publish a package or image release. Compose builds the matching daemon locally with `pull_policy: build`; the build needs access to that Git source and its build dependencies. For an external sandboxd host, build the same commit before enabling managed Browser or Computer sessions. Keep the source override and frozen lock together; a registry package or image with the same version number does not identify this preview.
+    AgenticOS uses the published `pydantic-ai-backend` client and `ghcr.io/vstorm-co/sandboxd` image at version `0.3.0`. Compose pulls the released image; no Git source build is needed. Run the matching daemon version on external hosts before enabling managed Browser or Computer sessions. Keep the frozen Python lock and service image version together when upgrading.
 
 !!! danger "This is the one part of the platform that runs code nobody here wrote"
 
