@@ -328,8 +328,9 @@ class TestDeciding:
             tool_id="send_email",
             tool_args={},
             always_asks=False,
+            mcp_app_tool_call_id=None,
         )
-        decided = MagicMock(run_id=RUN, organization_id=ORG)
+        decided = MagicMock(run_id=RUN, organization_id=ORG, mcp_app_tool_call_id=None)
         woken: list[str] = []
 
         def wake(coro: Any, *, name: str) -> None:

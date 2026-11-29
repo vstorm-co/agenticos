@@ -28,7 +28,8 @@ V1 = settings.API_V1_STR
 
 
 @pytest.fixture
-def service() -> Iterator[MagicMock]:
+def service(monkeypatch: pytest.MonkeyPatch) -> Iterator[MagicMock]:
+    monkeypatch.setattr("app.core.maintenance._verdict", AsyncMock(return_value=(False, None)))
     fake = MagicMock()
     user = MagicMock(id=uuid.uuid4())
     context = AuthContext(user_id=user.id, organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
@@ -50,6 +51,7 @@ async def test_each_server_names_the_agents_using_it(service: MagicMock) -> None
         is_enabled=True,
         include_instructions=False,
         mcp_apps=False,
+        mcp_app_domains=[],
         trust_read_only_hints=False,
         auth_type="bearer",
         visibility="org",
