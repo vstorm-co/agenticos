@@ -70,6 +70,7 @@ function Fact({ label, value, source }: { label: string; value: string; source?:
  */
 export function PolicyPanel({ connection, onOpenChange }: PolicyPanelProps) {
   const t = useTranslations("sandboxes.policy");
+  const environment = useTranslations("environmentConnection");
   const { policy, isLoading, error } = useSandboxPolicy(connection?.id ?? null);
   const defaultRuntime = policy?.default_runtime ?? null;
 
@@ -154,6 +155,27 @@ export function PolicyPanel({ connection, onOpenChange }: PolicyPanelProps) {
                   boot configuration, and naming the variable is the difference
                   between a dead end and a one-line edit in a compose file. */}
               <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
+                <Fact
+                  label={environment("managedEnvironments")}
+                  value={environment(
+                    policy.interactive_environments ? "enabledValue" : "disabledValue",
+                  )}
+                  source="SANDBOXD_INTERACTIVE_ENVIRONMENTS"
+                />
+                <Fact
+                  label={environment("browserProfiles")}
+                  value={environment(
+                    policy.persist_browser_profiles ? "enabledValue" : "disabledValue",
+                  )}
+                  source="SANDBOXD_PERSIST_BROWSER_PROFILES"
+                />
+                <Fact
+                  label={environment("desktopHome")}
+                  value={environment(
+                    policy.persist_desktop_home ? "enabledValue" : "disabledValue",
+                  )}
+                  source="SANDBOXD_PERSIST_DESKTOP_HOME"
+                />
                 <Fact
                   label={t("perOrganization")}
                   value={policy.max_sessions_per_tenant?.toString() ?? "—"}

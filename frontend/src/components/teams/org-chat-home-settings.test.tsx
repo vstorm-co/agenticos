@@ -163,7 +163,8 @@ it("keeps unrelated controls mounted and enabled while a cost write waits, then 
     invalidate.mock.calls.every(
       ([options]) =>
         options?.queryKey?.[0] === qk.organizations.list()[0] ||
-        options?.queryKey?.[0] === qk.consoleExperience.all()[0],
+        options?.queryKey?.[0] === qk.consoleExperience.all()[0] ||
+        options?.queryKey?.[0] === qk.sidebarPromotions.all()[0],
     ),
   ).toBe(true);
 });

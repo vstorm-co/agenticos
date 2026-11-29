@@ -211,6 +211,10 @@ def for_this_deployment(
             binding["id"] == BROWSER
             and (binding.get("config") or {}).get("connection") != "local"
             and not (binding.get("config") or {}).get("cdp_url")
+            and not (
+                settings.BROWSER_SANDBOX_ENABLED
+                and (binding.get("config") or {}).get("connection", "built_in") == "built_in"
+            )
         ):
             binding = {
                 **binding,

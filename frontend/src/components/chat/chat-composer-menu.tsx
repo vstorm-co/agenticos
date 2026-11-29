@@ -4,6 +4,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { Plus, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { MENU_BUTTON_HOVER, MENU_ITEM_FOCUS, MENU_ROW } from "@/components/ui/control-styles";
+import { cn } from "@/lib/utils";
 
 interface ComposerAction {
   key: string;
@@ -64,7 +66,12 @@ export function ChatComposerMenu({
           <button
             type="button"
             key={action.key}
-            className="hover:bg-muted focus-visible:bg-muted flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm outline-none"
+            className={cn(
+              MENU_ITEM_FOCUS,
+              MENU_BUTTON_HOVER,
+              MENU_ROW,
+              "focus-visible:ring-ring hover:bg-foreground/[0.09] min-h-10 w-full gap-3 px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-inset",
+            )}
             onClick={() => {
               setOpen(false);
               action.run();

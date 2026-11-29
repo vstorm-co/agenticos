@@ -25,6 +25,9 @@ export const FILTER_CONTROL = `${CONTROL_FOCUS} ${SECONDARY_CONTROL} data-[state
 export const MENU_ITEM_FOCUS =
   "focus:bg-foreground/[0.09] focus:text-foreground data-[highlighted]:bg-foreground/[0.09] focus:[&_.text-muted-foreground]:text-foreground/80 data-[highlighted]:[&_.text-muted-foreground]:text-foreground/80";
 
+/** Native menu buttons cannot use muted: it equals the floating surface in dark themes. */
+export const MENU_BUTTON_HOVER = "enabled:hover:bg-foreground/[0.09] enabled:hover:text-foreground";
+
 /** Command palettes retain the same highlight while focus stays in their search field. */
 export const COMMAND_ITEM_FOCUS =
   "aria-selected:bg-foreground/[0.09] aria-selected:text-foreground data-[selected=true]:bg-foreground/[0.09] data-[selected=true]:text-foreground aria-selected:[&_.text-muted-foreground]:text-foreground/80 data-[selected=true]:[&_.text-muted-foreground]:text-foreground/80";

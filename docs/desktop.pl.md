@@ -1,5 +1,5 @@
 ---
-source_sha: "db039742d4cc"
+source_sha: "7ed3d5deb240"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -86,8 +86,8 @@ App readiness lub przy użyciu, a nie wymagany krok przed wyborem połączenia.
 
 Przy łączeniu aplikacji desktopowej możesz wkleić oryginalny link zaproszenia zamiast samego adresu serwera. Aplikacja połączy się z serwerem z tego linku i otworzy zaproszenie, zachowując cel podczas logowania. Nie zaakceptuje go automatycznie ani nie zapisze tokenu w ustawieniach natywnych. Opcjonalny przegląd połączenia poczeka na zakończenie zaproszenia.
 
-Natywny start obsługuje angielski, polski, niemiecki, turecki, niderlandzki i portugalski w odmianie brazylijskiej, a konsola
-dodatkowo francuski. Wybór
+Natywny start obsługuje angielski, polski, niemiecki, turecki, niderlandzki, portugalski w odmianie brazylijskiej i ukraiński. Konsola obsługuje też
+francuski. Wybór
 z instalatora trafia do konsoli; zapisany język istniejącego konta nadal ma
 pierwszeństwo. Konfiguracja lokalna pyta o jedną nazwę przestrzeni; oddzielna
 nazwa organizacji to opcja zaawansowana. Po przeglądzie połączenia **Pierwsze kroki**

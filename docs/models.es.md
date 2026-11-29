@@ -1,5 +1,5 @@
 ---
-source_sha: "b4f01f7af48e"
+source_sha: "5861fffca6e3"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -429,7 +429,11 @@ Para un **Z.AI GLM Coding Plan**, selecciona **Z.AI** y configura **Endpoint** e
 
 Una clave de plan no es intercambiable con la clave de API facturada por uso del proveedor. Algunos proveedores limitan las claves de plan a herramientas de programación; usarla desde una plataforma de agentes es tu decisión y puede limitar o suspender el plan. Los presupuestos de AgenticOS tratan este uso como uso de suscripción sin precio.
 
-**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio; los créditos de Cline y el uso de Inception y MartLLM tienen precio solo cuando AgenticOS conoce el del modelo.
+**Sesiones de OpenCode Go.** AgenticOS envía `x-opencode-session` y su propio user agent `agenticos/<version>` en las solicitudes a modelos Go. Un agente publicado utiliza su ID estable dentro de la conversación; cambiarle el nombre no cambia la sesión. Los especialistas inline y dinámicos usan ámbitos distintos de padre y nombre; los revisores tienen su propio ámbito. Sin conversación se usa el ID de ejecución; los modelos creados fuera de una ejecución mantienen una sesión generada en toda su cadena de respaldo. Los `extra_headers` explícitos siguen sobrescribiendo ambos encabezados.
+
+OpenCode Go está destinado al tráfico típico de agentes de programación. Estos encabezados de enrutamiento no cambian el uso permitido de la suscripción; un perfil Go no ofrece inferencia de uso general sin restricciones.
+
+**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio; los créditos de Cline y el uso de Inception tienen precio solo cuando AgenticOS conoce el del modelo.
 
 | Provider | Endpoint predeterminado |
 |---|---|
@@ -440,6 +444,8 @@ Una clave de plan no es intercambiable con la clave de API facturada por uso del
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
+**Precios de MartLLM.** Las tarifas del mercado dependen de la ruta. AgenticOS no calcula una factura a partir del precio del fabricante ni del promedio móvil del catálogo. Configura precios de tokens propios en el perfil para ejecuciones con un límite en dólares; sin ellos se permiten ejecuciones sin límite y su coste queda sin precio. Estos precios son tu política contable, no una factura confirmada del mercado. Consulta [la facturación y los límites de precio de MartLLM](https://martllm.com/docs/pricing).
+
 **Tu propia pasarela CLIProxyAPI.** Las cuentas cuyos proveedores no emiten clave de plan (Antigravity, Grok Build, Devin, Muse Code, inicio de sesión de Kimi Code y otras) se pueden usar mediante una pasarela [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) que ejecutes tú o tu operador fuera del stack. Las [cuentas de suscripción](#subscription-accounts) son la misma idea integrada, con las cuentas de cada persona separadas. Inicia sesión en las cuentas con los comandos propios de la pasarela, añade una clave de cliente en `access.api-keys` y crea un perfil **CLIProxyAPI (subscription gateway)** con su Endpoint (por ejemplo `http://cliproxyapi:8317/v1` para un contenedor de la pasarela en la red del despliegue) y esa clave de cliente. Cada cuenta de la pasarela está disponible para quien pueda usar el perfil, así que ejecuta una pasarela personal para una cuenta personal. Añade el host de la pasarela a `OUTBOUND_PRIVATE_ALLOWLIST`; las direcciones de loopback nunca son accesibles desde el servidor. Los proveedores pueden limitar o suspender cuentas usadas así; ese riesgo es del titular de la cuenta.
 
 El ámbito también incluye el ID de membresía: volver a unirse crea un ámbito nuevo, por lo que un trabajo de limpieza antiguo no puede borrar cuentas recién conectadas. La eliminación de credenciales se encola incluso con el gateway desactivado. Un gateway desactivado o con fallos deja un trabajo fallido visible en lugar de confirmar la eliminación; reintente ese trabajo tras restaurar el gateway. Si falla la consulta del estado de inicio de sesión, se muestra un error y un botón para reintentar.
@@ -448,11 +454,15 @@ Selecciona la clave del almacén y confirma el destino antes de cargar modelos. 
 
 ### Cuentas de suscripción { #subscription-accounts }
 
+Si la instalación no tiene una pasarela de suscripciones configurada, **Ajustes → Suscripciones** explica que las suscripciones no están habilitadas en lugar de mostrar una página en blanco. **Reintentar** actualiza la disponibilidad después de que el administrador configure la pasarela; no inicia sesión con ningún proveedor. Las consultas fallidas muestran un error con la opción de reintentar.
+
 En el editor del agente y el selector de modelos del chat, empieza por **Your subscriptions**, elige un proveedor conocido como **Claude Code (Pro, Max)** o **ChatGPT (Codex)** y pulsa **Connect**. El inicio de sesión se abre allí mismo y vuelve al selector; la lista procede de las cuentas conectadas de ese proveedor, sin deducirla de los nombres de modelos. Las cuentas no disponibles permiten volver a iniciar sesión. Puedes administrar y desconectar cuentas en **Configuración → Suscripciones**. Las claves API de la organización tienen un grupo separado; los gateways y endpoints configurados manualmente están en **Advanced / custom endpoint**. Los perfiles existentes `subscription_accounts` y `cliproxyapi` conservan sus identificadores API.
 
 Los catálogos de chat muestran todas las entradas compatibles con chat, sin limitar la lista silenciosamente a 100 modelos. El selector muestra el número de opciones, si el catálogo está actualizado o es una lista alternativa limitada y permite actualizarlo. OpenRouter muestra la región actual del catálogo; cambiarla es explícito y el nuevo modelo guardado conserva esa región. Los modelos guardados conservan su propia conexión.
 
 Durante la incorporación, **¿Qué suscripciones tienes ya?** permite seleccionar los planes existentes e iniciar sesión antes del primer chat. Es opcional y está disponible para los miembros; estas cuentas siguen siendo personales y no configuran el modelo inicial compartido de la organización.
+
+En una organización nueva puedes usar AgenticOS integrado eligiendo tu propio modelo de chat. Se usan los valores predeterminados incluidos; el modelo compartido y los cambios sin publicar del Builder permanecen intactos. Sin un modelo de chat o uno configurado para la organización, sigue apareciendo la tarjeta de configuración. Los demás agentes siguen necesitando publicación antes de un chat normal.
 
 Si hay varias cuentas personales conectadas, abre la pestaña **Cuenta** y elige la cuenta igual que una clave API guardada. Los modelos de suscripción usan la misma lista con búsqueda que los proveedores API; seleccionar un modelo lo aplica inmediatamente. Al aplicar un modelo se vincula a esa cuenta mediante una ruta opaca; no cambia silenciosamente a otra cuenta. Los perfiles vinculados requieren que la persona tenga esa cuenta conectada. Al reabrir el selector se recuperan la cuenta y el modelo, sin mostrar las rutas de cuenta en los nombres.
 
@@ -569,6 +579,12 @@ clave archivada bajo el nombre de un proveedor habla de ese proveedor.
 desplegable ofrece lo que tu servidor sirve de verdad. El identificador del
 modelo sigue siendo texto libre: un servidor que no publica ninguna lista se
 puede usar escribiendo el identificador a mano.
+
+**Embeddings a través del mismo gateway.** Un gateway al que llega un perfil de chat `openai_compatible` también
+puede generar embeddings: regístralo en Knowledge → Integrations como **conexión de servicio** con estilo de
+API *OpenAI-compatible* y elige la misma clave del vault (su propósito es `openai_compatible`). La colección
+usa entonces el provider de embeddings **Custom (OpenAI-compatible)** con un modelo que escribes, tras un Test
+contra sus chunks almacenados. Consulta [Procesamiento de archivos](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
 
 ### Cuando la credencial no es una clave de API { #when-the-credential-is-not-an-api-key }
 
@@ -872,13 +888,57 @@ conviene saber:
   `claude-sonnet-5-5` de Anthropic.
 - Actualizar los precios es subir una dependencia.
 
-!!! warning "Un provider sin clave no registra gasto"
+En la sección **Precios** de un perfil puedes sustituir los precios automáticos
+de tokens. Indica entrada y salida por millón de tokens en la moneda elegida (USD por defecto). Las tarifas de
+lectura y escritura de caché son opcionales; si quedan vacías, usan la de entrada.
+Un cero explícito es un precio. La API utiliza `custom_pricing`: omitirlo en una
+actualización conserva el ajuste; enviar `null` restaura el precio automático.
 
-    El gasto se atribuye al [secreto del vault](secrets.md) al que resolvió el
-    run, y un provider sin clave no tiene ninguno al que atribuirlo.
+Cambiar o restablecer los precios requiere `budgets:manage`, además de gestionar las conexiones de modelos. Ese permiso también se requiere al cambiar la clave, el endpoint, `extra_body` o `extra_headers` de un perfil con precios personalizados: esos ajustes pueden cambiar el modelo o la cuenta que paga. Otros ajustes de generación, como la temperatura, conservan sus permisos actuales.
+
+Los perfiles de suscripción admiten los mismos precios opcionales por token: miden el consumo del presupuesto, no la cuota de la suscripción. Cuando las tarifas personalizadas sustituyen el coste contable, los importes originales del proveedor permanecen en los metadatos de uso.
+
+Las tarifas propias tienen prioridad sobre el catálogo y la factura del proveedor.
+Se aplican las del perfil que realmente responde, incluidos fallbacks, delegaciones
+y modelos sin clave. Los tokens de caché normalizados se cobran una sola vez.
+Las estimaciones usan estas tarifas cuando antes usaban el catálogo; las basadas
+en ejecuciones históricas siguen utilizando sus costes registrados.
+
+Cambiar una tarifa afecta al uso resuelto posteriormente y no modifica costes
+históricos de ejecuciones o mensajes. Los recuentos de tokens inválidos o el uso
+omitido mantienen una tarifa parcial. Se conservan los subtotales conocidos, y un
+presupuesto activo en dólares impide nuevas peticiones tras un uso incompleto
+con tarifas propias. El modo automático conserva el catálogo y las facturas
+del proveedor. El formulario muestra tarifas orientativas del nivel básico cuando
+están disponibles; la factura real se conoce después de la petición. Estas tarifas
+no configuran voz realtime ni generación de imágenes, audio o vídeo por unidad.
+
+Las peticiones tarifadas sin clave cuentan para el gasto y presupuesto de la
+organización. No tienen un [secreto del vault](secrets.md) al que atribuir un
+informe por clave.
 
 El coste se comprueba *antes* de cada petición al modelo y se registra incluso
 cuando el run falla. Ver [Budgets](governance.md#budgets).
+
+Los precios propios incluyen un código `currency`, independiente de la organización
+y del idioma. Los administradores mantienen tipos manuales en **Monedas y tipos de
+cambio**. Son unidades de moneda por USD: con EUR a `0.9`, `9 EUR` se registran como
+`10 USD`. El uso conserva importe, moneda y tipo aplicados; los cambios posteriores
+no sobrescriben ese coste en USD. Los costes de cero se registran como `0 USD`
+aunque falte el tipo de cambio. Si hay un límite de gasto, se requiere un tipo
+de cambio antes de la inferencia cuando alguna tarifa por token del perfil puede
+generar un cargo. Esto incluye las lecturas y escrituras de caché.
+
+Guardar precios propios en una moneda distinta de USD requiere un tipo de cambio
+configurado. Los administradores no pueden eliminar un tipo que use algún perfil
+de modelo, tampoco al restablecer los valores del entorno. Cambie primero la
+moneda de esos perfiles o restaure los precios automáticos. Los cambios de tipo
+afectan a costes futuros; los costes guardados y tipos de presentación de la
+organización no cambian.
+
+Las estadísticas de workflows, gastos del panel, historial, costes de conversaciones y presupuesto restante usan el tipo de presentación guardado por la organización. Se fija al crear la organización, cambiar expresamente la moneda preferida o predeterminada y conciliar después de una migración o un arranque. Cambiar los tipos de precios no lo renueva. Un cambio expreso de moneda modifica los equivalentes mostrados, nunca los recibos ni límites contables en USD. Sin tipo de presentación, el importe permanece desconocido.
+
+Los formularios de límites usan ese mismo tipo. Conservan el importe, moneda y tipo originales junto al límite contable USD; otras modificaciones no los sustituyen. Los límites de workflows, presupuestos Improve y criterios de coste mantienen sus reglas. Las especificaciones antiguas de agentes conservan el presupuesto USD como float y rechazan declaraciones no representables exactamente en esa frontera. Véase el contrato API en [moneda de los límites](governance.md#limit-currency).
 
 ### Una delegación resuelve su propio perfil { #a-delegation-resolves-its-own-profile }
 

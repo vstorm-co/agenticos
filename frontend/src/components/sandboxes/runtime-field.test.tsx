@@ -74,7 +74,7 @@ describe("the default runtime", () => {
     // a credential (#1039).
     field();
 
-    expect(screen.getByText(/These are the runtimes this deployment ships/)).toBeVisible();
+    expect(screen.getByText(/Local catalogue suggestions/)).toBeVisible();
     expect(screen.queryByText(/Test the connection to see/)).toBeNull();
   });
 
