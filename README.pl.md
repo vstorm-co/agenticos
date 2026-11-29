@@ -1,4 +1,4 @@
-<!-- source_sha: c9635fb705df -->
+<!-- source_sha: 80d08c519ea5 -->
 
 <div align="center">
 
@@ -59,6 +59,8 @@ AgenticOS daje każdemu zespołowi kolegów z AI: agentów, którzy pracują z p
 
 **Pierwszy raz tutaj?** Przejdź przez [17-slajdowe wprowadzenie](https://vstorm-co.github.io/agenticos/presentation/) (po angielsku): problem, pomysł, produkt na prawdziwych ekranach, jego kontrole i ograniczenia oraz pierwsze kroki. Każdy ekran z bliska pokazuje [47-slajdowy przegląd produktu](https://vstorm-co.github.io/agenticos/presentation/tour/). Strzałki przełączają kroki w obu prezentacjach, `O` pokazuje listę slajdów.
 
+Chcesz od razu wypróbować konkretne zadanie? Zacznij od [trzech przykładów z grafikami](https://vstorm-co.github.io/agenticos/pl/use-cases/#three-things-to-try): przekaż pracę agentowi kodującemu na komputerze, sprawdź źródło decyzji w wiki zespołu albo prześledź opóźnienie dostawy w interaktywnej aplikacji.
+
 ## Nowości w ostatnich wydaniach
 
 - **Lokalny Claude Code lub Codex w czacie desktopowym.** Wybierz agenta do danej rozmowy, przyznaj dostęp do lokalnego folderu, wznawiaj sesję i koryguj zadanie podczas pracy. Logowanie odbywa się we własnym terminalu agenta.
@@ -86,7 +88,7 @@ Odpowiedz na wiadomość osoby albo agenta, a agent wprowadzi zmianę i powie, c
 
 Każdy agent może przekazać pracę programistyczną do Claude Code albo Codexa. Budują na własnym komputerze agenta, w ramach Twojej subskrypcji ChatGPT albo Claude, i raportują, co zmienili, co sprawdzili i czego potrzebują od Ciebie.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Przygotowany przykład interfejsu: Claude Code buduje portal dostawców, a Codex przegląda zmiany w trybie tylko do odczytu. Fikcyjne przekazania pracy; bez uruchomienia CLI." width="100%"></a>
+<a href="docs/assets/readme/highlight-recipe-coding.webp"><img src="docs/assets/readme/highlight-recipe-coding.webp" alt="Przygotowany chat AgenticOS z dwoma przekazaniami pracy do agentów kodujących, w pełnym widoku i zbliżeniu." width="100%"></a>
 
 *Przygotowany przykład interfejsu: Claude Code buduje portal dostawców, a Codex przegląda zmiany w trybie tylko do odczytu. Fikcyjne przekazania pracy; bez uruchomienia CLI.*
 
@@ -132,7 +134,7 @@ Włącz narzędzia i wypróbuj rzeczywiste zadanie w panelu testowym szkicu, zan
 
 Agent publikuje dashboard albo raport jako stronę ze stałym linkiem i wersjami.
 
-<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Aplikacja produkcyjna Northline: trasy dostawców, wyjątki dostaw i plan montażu." width="100%"></a>
+<a href="docs/assets/readme/highlight-recipe-map.webp"><img src="docs/assets/readme/highlight-recipe-map.webp" alt="Fikcyjna aplikacja operacyjna Northline z mapą dostaw w pełnym interfejsie oraz w zbliżeniu." width="100%"></a>
 
 *Northline: przygotowana aplikacja do planowania dostaw i produkcji z fikcyjnymi przesyłkami, lokalną symulacją opóźnienia i oknami montażowymi.*
 

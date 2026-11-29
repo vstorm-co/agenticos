@@ -9,6 +9,38 @@ Start with work whose result someone on the team can judge. Each of the 30 tutor
 
 The last column says when the maintainers last ran a tutorial on the product. A recorded run covers exactly what the page's example block describes: one configuration, one date and one model. It is not evidence that your configuration passes the same checks. A tutorial that needs a third-party account the maintainers did not connect says *Not yet recorded*.
 
+## Three things to try { #three-things-to-try }
+
+<div class="grid cards" markdown>
+
+-   **Hand off a small coding task**
+
+    [![Prepared chat showing two coding handoffs](assets/readme/highlight-recipe-coding.webp)](assets/readme/highlight-recipe-coding.webp)
+
+    Open the desktop app, select a coding agent and grant access to a demo repository. Ask for one change and inspect the diff and test result yourself.
+
+    [Set up a desktop coding agent](desktop.md#coding-agents-on-this-computer)
+
+-   **Trace a decision back to its source**
+
+    [![Fictional team wiki with one source enlarged](assets/readme/highlight-recipe-wiki.webp)](assets/readme/highlight-recipe-wiki.webp)
+
+    Start with a launch note and one decision that changes it. Ask the agent to maintain a linked wiki. Have a teammate find the latest answer and open the source.
+
+    [Build the wiki from a sample project](howto/llm-wiki.md)
+
+-   **Explore a supply delay in an App**
+
+    [![Fictional supply map with routes and delivery exceptions](assets/readme/highlight-recipe-map.webp)](assets/readme/highlight-recipe-map.webp)
+
+    Open the [Northline demo](assets/screens/demos/northline-operations.html) and simulate a delay. The map and the exceptions list share the same fictional scenario. Use an App to give teammates something they can explore.
+
+    [Read the Apps guide](artifacts.md)
+
+</div>
+
+The illustrations show prepared examples in AgenticOS. The screenshots demonstrate the interface. The linked recipes explain how to reproduce the work.
+
 ## Documents and knowledge
 
 | Tutorial | What it does | Last run by the maintainers |

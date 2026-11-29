@@ -1,5 +1,5 @@
 ---
-source_sha: "607874ad6395"
+source_sha: "95b2415c6fcd"
 title: "Eine erste Aufgabe wählen"
 description: "30 Tutorials: Dokumente, Support, Recherche, Automatisierung, Produktivität und Inhalt, jedes mit einer Prüfung, die Sie selbst durchführen können."
 ---
@@ -9,6 +9,38 @@ description: "30 Tutorials: Dokumente, Support, Recherche, Automatisierung, Prod
 Beginnen Sie mit einer Aufgabe, deren Ergebnis jemand im Team beurteilen kann. Jedes der 30 Tutorials unten gibt Ihnen eine synthetische Eingabe, die Konfiguration, den genauen Prompt, Referenzprüfungen, die üblichen Fehler und was Sie festhalten sollten. Sie sind Ausgangspunkte mit Referenz-Runs, keine Kundenfallstudien oder Erfolgsquoten-Behauptungen.
 
 Die letzte Spalte nennt, wann die Maintainer ein Tutorial zuletzt am Produkt ausgeführt haben. Ein festgehaltener Run deckt genau das ab, was der Beispielblock der Seite beschreibt: eine Konfiguration, ein Datum und ein Modell. Er ist kein Beleg dafür, dass Ihre Konfiguration dieselben Prüfungen besteht. Ein Tutorial, das ein Drittanbieter-Konto braucht, das die Maintainer nicht verbunden haben, trägt *Noch nicht festgehalten*.
+
+## Drei Aufgaben zum Ausprobieren { #three-things-to-try }
+
+<div class="grid cards" markdown>
+
+-   **Eine kleine Coding-Aufgabe übergeben**
+
+    [![Vorbereiteter Chat mit zwei Coding-Übergaben](assets/readme/highlight-recipe-coding.webp)](assets/readme/highlight-recipe-coding.webp)
+
+    Öffnen Sie die Desktop-App, wählen Sie einen Coding-Agenten und geben Sie ein Demo-Repository frei. Beauftragen Sie eine Änderung und prüfen Sie den Diff sowie das Testergebnis.
+
+    [Einen Desktop-Coding-Agenten einrichten](desktop.md#coding-agents-on-this-computer)
+
+-   **Eine Entscheidung zur Quelle zurückverfolgen**
+
+    [![Fiktives Team-Wiki mit einer vergrößerten Quelle](assets/readme/highlight-recipe-wiki.webp)](assets/readme/highlight-recipe-wiki.webp)
+
+    Beginnen Sie mit einer Notiz zum Start und einer Entscheidung, die den Plan ändert. Lassen Sie ein verlinktes Wiki pflegen. Ein Teammitglied sucht die aktuelle Antwort und öffnet die Quelle.
+
+    [Ein Wiki mit einem Beispielprojekt erstellen](howto/llm-wiki.md)
+
+-   **Eine Lieferverzögerung in einer App untersuchen**
+
+    [![Fiktive Lieferkarte mit Routen und Ausnahmen](assets/readme/highlight-recipe-map.webp)](assets/readme/highlight-recipe-map.webp)
+
+    Öffnen Sie die [Northline-Demo](assets/screens/demos/northline-operations.html) und simulieren Sie eine Verzögerung. Die Karte und die Ausnahmeliste verwenden dasselbe fiktive Szenario. Im Team lässt sich das Ergebnis in einer App selbst erkunden.
+
+    [Den Leitfaden zu Apps lesen](artifacts.md)
+
+</div>
+
+Die Abbildungen zeigen vorbereitete Beispiele in AgenticOS. Die Screenshots zeigen die Oberfläche. Die verlinkten Anleitungen erklären, wie Sie die Aufgaben nachvollziehen können.
 
 ## Dokumente und Wissen { #documents-and-knowledge }
 

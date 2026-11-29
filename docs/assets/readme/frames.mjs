@@ -24,9 +24,31 @@ const { chromium } = require("@playwright/test");
 /**
  * Each capture keeps its full bounds and is fitted into a 1600 x 1000 frame.
  * `badges` float brand marks beside the window, from marks.json (paths copied from the landing's brand glyphs).
- * `heading` adds an editorial title above the window; the screenshot itself stays unchanged.
+ * `heading` adds an editorial title above the window. A `detail` repeats one part of the
+ * complete screenshot beside it, on a 1600 px wide reference grid.
  */
 const FRAMES = [
+  {
+    name: "recipe-coding",
+    source: "coding-context-dark",
+    background: "night",
+    width: 980,
+    detail: { left: 572, top: 232, width: 610, height: 408 },
+  },
+  {
+    name: "recipe-map",
+    source: "app-northline-operations",
+    background: "storm",
+    width: 980,
+    detail: { left: 411, top: 491, width: 625, height: 374 },
+  },
+  {
+    name: "recipe-wiki",
+    source: "app-company-brain",
+    background: "meadow-bg",
+    width: 980,
+    detail: { left: 1078, top: 425, width: 472, height: 466 },
+  },
   {
     name: "manufacturing",
     source: "app-northline-operations",
@@ -188,7 +210,21 @@ for (const frame of FRAMES) {
   const scale = Math.min(frame.width / w, (frame.badges ? 700 : 880) / h);
   const shown = { width: Math.round(w * scale), height: Math.round(h * scale) };
   const top = frame.badges ? 240 : Math.round((1000 - shown.height) / 2);
-  const left = (1600 - shown.width) / 2;
+  const left = frame.detail ? 56 : (1600 - shown.width) / 2;
+  const imageUrl = pathToFileURL(source).href;
+  let detail = "";
+  if (frame.detail) {
+    const area = frame.detail;
+    const zoom = 445 / area.width;
+    const height = Math.round(area.height * zoom);
+    if (area.left < 0 || area.top < 0 || area.left + area.width > w || area.top + area.height > h) {
+      throw new Error(`Detail for ${frame.name} falls outside ${frame.source}`);
+    }
+    detail = `<div class="detail-outline" style="left:${left + area.left * scale}px;top:${top + area.top * scale}px;width:${area.width * scale}px;height:${area.height * scale}px"></div>
+    <div class="detail-card" style="top:${(1000 - height) / 2}px;height:${height}px">
+      <img style="width:${1600 * zoom}px;left:${-area.left * zoom}px;top:${-area.top * zoom}px" src="${imageUrl}">
+    </div>`;
+  }
   const badges = (frame.badges ?? [])
     .map((badge, index, all) => {
       const mark = MARKS[badge.mark];
@@ -207,13 +243,17 @@ for (const frame of FRAMES) {
     .win{position:absolute;left:${left}px;top:${top}px;width:${shown.width}px;height:${shown.height}px;
       border-radius:18px;overflow:hidden;background:#fff;
       box-shadow:0 60px 120px -40px rgba(10,8,30,.75),0 0 0 1px rgba(255,255,255,.35),0 0 0 9px rgba(255,255,255,.14)}
+    .detail-outline{position:absolute;border:3px solid #7377ff;border-radius:12px;box-shadow:0 0 0 2px #fff;box-sizing:border-box}
+    .detail-card{position:absolute;left:1098px;width:445px;overflow:hidden;border-radius:16px;background:#fff;
+      box-shadow:0 22px 50px rgba(16,17,37,.45),0 0 0 5px #a2a5ff}
+    .detail-card img{position:absolute}
     .shot{position:absolute;left:${-x * scale}px;top:${-y * scale}px;width:${1600 * scale}px}
     .badge{position:absolute;z-index:3;display:flex;align-items:center;gap:14px;padding:12px 26px 12px 12px;border-radius:999px;
       background:rgba(255,255,255,.95);font:600 26px/1 Inter,system-ui,sans-serif;color:#16141f;letter-spacing:-.01em;
       box-shadow:0 30px 60px -20px rgba(5,4,15,.7),0 0 0 1px rgba(255,255,255,.6)}
     .badge .tile{display:flex;width:56px;height:56px;border-radius:16px;background:#f4f2ee;align-items:center;justify-content:center}
     .badge svg{width:34px;height:34px}
-  </style></head><body><div class="glow"></div><div class="win"><img class="shot" src="${pathToFileURL(join(here, "sources", `${frame.source}.webp`)).href}"></div>${badges}${frame.heading ? `<h1 class="heading">${frame.heading}</h1>` : ""}</body></html>`;
+  </style></head><body><div class="glow"></div><div class="win"><img class="shot" src="${imageUrl}"></div>${detail}${badges}${frame.heading ? `<h1 class="heading">${frame.heading}</h1>` : ""}</body></html>`;
   // A page opened from disk may load the local photograph and screenshot; one set as content may not.
   const file = join(scratch, `${frame.name}.html`);
   writeFileSync(file, html);

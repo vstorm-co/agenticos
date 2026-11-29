@@ -1,5 +1,5 @@
 ---
-source_sha: "607874ad6395"
+source_sha: "95b2415c6fcd"
 title: "Wybierz pierwsze zadanie"
 description: "30 tutoriali: dokumenty, wsparcie, research, automatyzacja, produktywność i treści, każdy ze sprawdzeniem, które możesz wykonać."
 ---
@@ -9,6 +9,38 @@ description: "30 tutoriali: dokumenty, wsparcie, research, automatyzacja, produk
 Zacznij od pracy, której wynik ktoś w zespole potrafi ocenić. Każdy z 30 tutoriali poniżej daje syntetyczne dane wejściowe, konfigurację, dokładny prompt, kryteria sprawdzenia, typowe błędy i to, co warto zapisać. To punkty startowe z przebiegami referencyjnymi, nie historie klientów ani deklaracje skuteczności.
 
 Ostatnia kolumna mówi, kiedy maintainerzy ostatnio uruchomili tutorial na produkcie. Zapisany przebieg obejmuje dokładnie to, co opisuje blok przykładu na stronie: jedną konfigurację, jeden dzień i jeden model. Nie dowodzi, że Twoja konfiguracja przejdzie te same sprawdzenia. Tutorial, który wymaga konta w usłudze zewnętrznej, której maintainerzy nie podłączyli, ma wpis *Jeszcze nie zapisano*.
+
+## Trzy zadania do wypróbowania { #three-things-to-try }
+
+<div class="grid cards" markdown>
+
+-   **Przekaż małe zadanie kodujące**
+
+    [![Przygotowany chat z dwoma przekazaniami pracy](assets/readme/highlight-recipe-coding.webp)](assets/readme/highlight-recipe-coding.webp)
+
+    Otwórz aplikację desktopową, wybierz agenta kodującego i udziel mu dostępu do repozytorium demo. Zleć jedną zmianę, a potem obejrzyj diff i wynik testu.
+
+    [Skonfiguruj agenta kodującego na komputerze](desktop.md#coding-agents-on-this-computer)
+
+-   **Sprawdź źródło decyzji**
+
+    [![Fikcyjne wiki zespołu ze zbliżeniem jednego źródła](assets/readme/highlight-recipe-wiki.webp)](assets/readme/highlight-recipe-wiki.webp)
+
+    Zacznij od notatki o premierze i jednej decyzji, która ją zmienia. Poproś agenta o prowadzenie powiązanego wiki. Niech druga osoba znajdzie aktualną odpowiedź i otworzy źródło.
+
+    [Zbuduj wiki z przykładowego projektu](howto/llm-wiki.md)
+
+-   **Prześledź opóźnienie dostawy w aplikacji**
+
+    [![Fikcyjna mapa dostaw z trasami i wyjątkami](assets/readme/highlight-recipe-map.webp)](assets/readme/highlight-recipe-map.webp)
+
+    Otwórz [demo Northline](assets/screens/demos/northline-operations.html) i zasymuluj opóźnienie. Mapa i lista wyjątków korzystają z tego samego fikcyjnego scenariusza. Aplikacja daje zespołowi wynik do samodzielnego sprawdzenia.
+
+    [Przeczytaj przewodnik po aplikacjach](artifacts.md)
+
+</div>
+
+Ilustracje przedstawiają przygotowane przykłady w AgenticOS. Zrzuty pokazują interfejs. Podlinkowane instrukcje opisują, jak odtworzyć zadania.
 
 ## Dokumenty i wiedza { #documents-and-knowledge }
 

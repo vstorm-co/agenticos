@@ -1,4 +1,4 @@
-<!-- source_sha: c9635fb705df -->
+<!-- source_sha: 80d08c519ea5 -->
 
 <div align="center">
 
@@ -59,6 +59,8 @@ AgenticOS gibt jedem Team KI-Teammates: Agents, die mit Dateien arbeiten, Code a
 
 **Neu hier?** Klicke dich durch die [Einführung in 17 Folien](https://vstorm-co.github.io/agenticos/presentation/) (auf Englisch): das Problem, die Idee, das Produkt auf echten Bildschirmen, seine Kontrollen und Grenzen und der Einstieg. Jeden Bildschirm im Detail zeigt die [Produkttour in 47 Folien](https://vstorm-co.github.io/agenticos/presentation/tour/). Die Pfeiltasten blättern in beiden, `O` zeigt alle Folien.
 
+Sie möchten direkt eine Aufgabe ausprobieren? Beginnen Sie mit [drei bebilderten Beispielen](https://vstorm-co.github.io/agenticos/de/use-cases/#three-things-to-try): Übergeben Sie eine Aufgabe an einen Coding-Agenten auf Ihrem Rechner, verfolgen Sie eine Entscheidung im Team-Wiki oder untersuchen Sie eine Lieferverzögerung in einer interaktiven App.
+
 ## Neu in den letzten Versionen
 
 - **Claude Code oder Codex lokal im Desktop-Chat.** Wähle den Coding-Agenten je Unterhaltung, erlaube einen lokalen Ordner, setze Sitzungen fort und korrigiere laufende Aufgaben. Die Anmeldung erfolgt im eigenen Terminal des Coding-Agenten.
@@ -86,7 +88,7 @@ Antworte auf die Nachricht einer Person oder eines Agents, und der Agent überni
 
 Jeder Agent kann Softwarearbeit an Claude Code oder Codex übergeben. Sie bauen auf dem eigenen Computer des Agents, mit deinem ChatGPT- oder Claude-Abo, und berichten, was sie geändert und geprüft haben und was sie von dir brauchen.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Vorbereitetes Oberflächenbeispiel: Claude Code erstellt ein Lieferantenportal, Codex prüft es schreibgeschützt. Fiktive Übergaben; keine Ausführung eines Coding-CLI." width="100%"></a>
+<a href="docs/assets/readme/highlight-recipe-coding.webp"><img src="docs/assets/readme/highlight-recipe-coding.webp" alt="Vorbereiteter AgenticOS-Chat mit zwei Übergaben an Coding-Agenten, in der Gesamtansicht und im vergrößerten Ausschnitt." width="100%"></a>
 
 *Vorbereitetes Oberflächenbeispiel: Claude Code erstellt ein Lieferantenportal, Codex prüft es schreibgeschützt. Fiktive Übergaben; keine Ausführung eines Coding-CLI.*
 
@@ -132,7 +134,7 @@ Aktiviere Werkzeuge und prüfe eine echte Aufgabe im Testpanel des Entwurfs, bev
 
 Ein Agent veröffentlicht ein Dashboard oder einen Bericht als Seite mit festem Link und Versionen.
 
-<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Northline-Fertigungs-App mit Lieferantenrouten, Lieferausnahmen und Montageplan." width="100%"></a>
+<a href="docs/assets/readme/highlight-recipe-map.webp"><img src="docs/assets/readme/highlight-recipe-map.webp" alt="Fiktive Northline-App mit Lieferkarte in der vollständigen Oberfläche und im vergrößerten Ausschnitt." width="100%"></a>
 
 *Northline: eine vorbereitete App zur Liefer- und Produktionsplanung mit fiktiven Sendungen, lokaler Verzögerungssimulation und Montagefenstern.*
 

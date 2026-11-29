@@ -1,4 +1,4 @@
-<!-- source_sha: c9635fb705df -->
+<!-- source_sha: 80d08c519ea5 -->
 
 <div align="center">
 
@@ -59,6 +59,8 @@ AgenticOS da a cada equipo compañeros de IA: agentes que trabajan con archivos,
 
 **¿Primera vez aquí?** Recorre la [introducción en 17 diapositivas](https://vstorm-co.github.io/agenticos/presentation/) (en inglés): el problema, la idea, el producto en pantallas reales, sus controles y sus límites, y cómo empezar. Para ver cada pantalla en detalle, abre el [recorrido del producto en 47 diapositivas](https://vstorm-co.github.io/agenticos/presentation/tour/). Las flechas avanzan paso a paso en ambas; `O` muestra todas las diapositivas.
 
+¿Quieres probar una tarea concreta? Empieza con [tres ejemplos ilustrados](https://vstorm-co.github.io/agenticos/es/use-cases/#three-things-to-try): delega una tarea a un agente de código en tu equipo, rastrea el origen de una decisión en la wiki del equipo o explora un retraso de suministro en una app interactiva.
+
 ## Novedades de las últimas versiones
 
 - **Claude Code o Codex local en el chat de escritorio.** Elige un agente por conversación, autoriza una carpeta local, reanuda sesiones y corrige la tarea mientras trabaja. Inicia sesión mediante el terminal del propio agente.
@@ -86,7 +88,7 @@ Responde al mensaje de una persona o de un agente, y el agente aplica el cambio 
 
 Cualquier agente puede pasar trabajo de software a Claude Code o Codex. Construyen en el ordenador propio del agente, con tu suscripción de ChatGPT o Claude, e informan de lo que cambiaron, lo que comprobaron y lo que necesitan de ti.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Ejemplo preparado de la interfaz: Claude Code implementa un portal de proveedores y Codex lo revisa en modo de solo lectura. Delegaciones ficticias; sin ejecución de CLI." width="100%"></a>
+<a href="docs/assets/readme/highlight-recipe-coding.webp"><img src="docs/assets/readme/highlight-recipe-coding.webp" alt="Chat preparado de AgenticOS con dos delegaciones de código en la vista completa y en un detalle ampliado." width="100%"></a>
 
 *Ejemplo preparado de la interfaz: Claude Code implementa un portal de proveedores y Codex lo revisa en modo de solo lectura. Delegaciones ficticias; sin ejecución de CLI.*
 
@@ -132,7 +134,7 @@ Activa herramientas y prueba una tarea real en el panel de pruebas del borrador 
 
 Un agente publica un dashboard o un informe como página con enlace estable y versiones.
 
-<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="App industrial Northline con rutas de proveedores, excepciones de entrega y plan de montaje." width="100%"></a>
+<a href="docs/assets/readme/highlight-recipe-map.webp"><img src="docs/assets/readme/highlight-recipe-map.webp" alt="App ficticia de operaciones de Northline, con el mapa de suministros en la interfaz completa y ampliado." width="100%"></a>
 
 *Northline: App preparada para planificar suministros y producción con envíos ficticios, simulación local de retrasos y ventanas de montaje.*
 

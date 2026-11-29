@@ -294,3 +294,16 @@ figure now shows that production planner instead of the old green source-trace
 explanation. Northline and Motor Atlas Apps use light surfaces with contrasting
 map routes, labels and component details. The personal dashboard capture uses Me
 and English demonstration briefing items.
+
+## Cropped details alongside full screenshots
+
+`node docs/assets/readme/frames.mjs recipe-coding recipe-map recipe-wiki` makes the
+three use-case figures. Each keeps its full source viewport on the left and repeats a
+region on the right. The region is an enlargement of that screenshot.
+
+- Code uses `coding-context-dark.webp` with the two prepared coding handoffs.
+- Map uses `app-northline-operations.webp`, with a fictional delivery network.
+- Wiki uses `app-company-brain.webp`, with a fictional source excerpt.
+
+These frames show the interface with the prepared data. They carry no additional model
+traces, benchmark results or external accounts.

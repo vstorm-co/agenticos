@@ -57,6 +57,8 @@ AgenticOS gives every team AI teammates: agents that work with files, run code, 
 
 **New here?** Click through the [17-slide introduction](https://vstorm-co.github.io/agenticos/presentation/): the problem, the idea, the product on real screens, its controls and limits, and how to start. For every screen in detail, open the [47-slide product tour](https://vstorm-co.github.io/agenticos/presentation/tour/). Arrow keys step through either deck; `O` lists every slide.
 
+Want a task you can try today? Start with [three visual examples](https://vstorm-co.github.io/agenticos/use-cases/#three-things-to-try): hand a coding task to a desktop agent, trace a decision in a team wiki, or explore a supply delay in an interactive App.
+
 ## New in the latest releases
 
 - **Your local Claude Code or Codex, inside desktop chat.** Choose a coding agent per conversation, work in an approved local folder, resume its session and apply corrections while it works. Sign in through the coding agent's own terminal flow.
@@ -84,7 +86,7 @@ Reply to a person or an agent's answer, and the agent applies the change and say
 
 Any agent can hand software work to Claude Code or Codex. They build in the agent's own computer, on your ChatGPT or Claude subscription, and report what they changed, what they checked and what they need from you.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Prepared interface example: Claude Code implements a supplier portal and Codex reviews it in read-only mode. Fictional handoffs; no coding CLI execution is represented." width="100%"></a>
+<a href="docs/assets/readme/highlight-recipe-coding.webp"><img src="docs/assets/readme/highlight-recipe-coding.webp" alt="Prepared AgenticOS chat with two coding handoffs shown at normal size and enlarged." width="100%"></a>
 
 *Prepared interface example: Claude Code implements a supplier portal and Codex reviews it in read-only mode. Fictional handoffs; no coding CLI execution is represented.*
 
@@ -130,7 +132,7 @@ Enable tools and try a real task in the draft test panel before publishing the a
 
 An agent publishes a dashboard or a report as a page with a stable link and versions.
 
-<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Northline manufacturing App: supplier routes, delivery exceptions and an assembly plan." width="100%"></a>
+<a href="docs/assets/readme/highlight-recipe-map.webp"><img src="docs/assets/readme/highlight-recipe-map.webp" alt="The fictional Northline operations App with the supply map shown in the full interface and enlarged beside it." width="100%"></a>
 
 *Northline: a prepared supply and production planning App with fictional shipments, local delay simulation and assembly windows.*
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "607874ad6395"
+source_sha: "95b2415c6fcd"
 title: "Elige una primera tarea"
 description: "30 tutoriales: documentos, soporte, investigación, automatización, productividad y contenido, cada uno con una comprobación que puedes ejecutar."
 ---
@@ -9,6 +9,38 @@ description: "30 tutoriales: documentos, soporte, investigación, automatizació
 Empieza por un trabajo cuyo resultado pueda juzgar alguien del equipo. Cada uno de los 30 tutoriales de abajo te da una entrada sintética, la configuración, el prompt exacto, comprobaciones de referencia, los fallos habituales y qué registrar. Son puntos de partida con runs de referencia, no casos de clientes ni afirmaciones sobre tasas de éxito.
 
 La última columna indica cuándo ejecutaron los mantenedores un tutorial por última vez sobre el producto. Un run registrado cubre exactamente lo que describe el bloque de ejemplo de la página: una configuración, una fecha y un modelo. No es una prueba de que tu configuración supere las mismas comprobaciones. Un tutorial que necesita una cuenta de terceros que los mantenedores no conectaron dice *Aún sin registrar*.
+
+## Tres tareas para probar { #three-things-to-try }
+
+<div class="grid cards" markdown>
+
+-   **Delegar una tarea pequeña de código**
+
+    [![Chat preparado con dos delegaciones de código](assets/readme/highlight-recipe-coding.webp)](assets/readme/highlight-recipe-coding.webp)
+
+    Abre la app de escritorio, elige un agente de código y dale acceso a un repositorio de demostración. Pide un cambio y comprueba el diff y el resultado de la prueba.
+
+    [Configurar un agente de código de escritorio](desktop.md#coding-agents-on-this-computer)
+
+-   **Rastrear una decisión hasta su fuente**
+
+    [![Wiki ficticia del equipo con una fuente ampliada](assets/readme/highlight-recipe-wiki.webp)](assets/readme/highlight-recipe-wiki.webp)
+
+    Empieza con una nota de lanzamiento y una decisión que cambie el plan. Pide al agente que mantenga una wiki enlazada. Otra persona debe encontrar la respuesta actual y abrir la fuente.
+
+    [Crear la wiki desde un proyecto de ejemplo](howto/llm-wiki.md)
+
+-   **Explorar un retraso de suministro en una app**
+
+    [![Mapa ficticio de suministros con rutas e incidencias](assets/readme/highlight-recipe-map.webp)](assets/readme/highlight-recipe-map.webp)
+
+    Abre la [demo de Northline](assets/screens/demos/northline-operations.html) y simula un retraso. El mapa y la lista de incidencias comparten el mismo escenario ficticio. La app permite al equipo explorar el resultado.
+
+    [Leer la guía de apps](artifacts.md)
+
+</div>
+
+Las imágenes muestran ejemplos preparados en AgenticOS. Las capturas ilustran la interfaz. Las guías enlazadas explican cómo reproducir las tareas.
 
 ## Documentos y knowledge { #documents-and-knowledge }
 
