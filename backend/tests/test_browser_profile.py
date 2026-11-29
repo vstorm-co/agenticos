@@ -14,6 +14,7 @@ from app.core.vault import VaultScope, seal, unseal
 from app.services import browser_profile as service
 from app.services.conversation_environment_managed_browser import ManagedBrowserAdmission
 from app.services.conversation_environment_policy import EnvironmentNotReady
+from app.services.sandbox_connection import SandboxConnectionService
 from tests.test_conversation_environment_runtime import case as case
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -184,6 +185,11 @@ async def test_cleanup_keeps_orphan_receipt_until_remote_erasure_confirmed(
     _, row = await created(configured)
     row.organization_id = row.user_id = row.connection_id = row.agent_id = None
     purge = AsyncMock(side_effect=failure)
+    monkeypatch.setattr(
+        SandboxConnectionService,
+        "resolve_for_teardown",
+        AsyncMock(side_effect=BadRequestError(message="Connection removed")),
+    )
     monkeypatch.setattr(service, "SandboxdBrowser", lambda *args: SimpleNamespace(purge=purge))
     monkeypatch.setattr(service.profiles, "cleanup_candidates", AsyncMock(return_value=[row]))
     deleted = AsyncMock()
@@ -321,3 +327,76 @@ def test_user_scope_never_merges_distinct_agents_with_same_readable_id_prefix(co
     first = service.identity(configured.resolved).logical_key
     configured.resolved.authority.agent.id = UUID("12345678-0000-4000-8000-000000000002")
     assert service.identity(configured.resolved).logical_key != first
+
+
+@pytest.mark.parametrize(
+    "change", [None, "id", "organization", "url", "kind", "deleted", "refused", "outage"]
+)
+async def test_rotated_cleanup_credential_is_used_only_for_original_connection(
+    configured, monkeypatch, caplog, change
+):
+    _, row = await created(configured)
+    original = service.state(row)
+    row.invalidated = True
+    row.user_id = row.agent_id = row.conversation_id = None
+    monkeypatch.setattr(service.profiles, "cleanup_candidates", AsyncMock(return_value=[row]))
+    connection = SimpleNamespace(
+        kind="docker",
+        token="rotated-service-token",
+        row=SimpleNamespace(
+            id=original.connection_id,
+            organization_id=original.organization_id,
+            base_url=original.service_url,
+            is_active=False,
+        ),
+    )
+    if change == "id":
+        connection.row.id = uuid4()
+    elif change == "organization":
+        connection.row.organization_id = uuid4()
+    elif change == "url":
+        connection.row.base_url = "http://foreign-host:8080"
+    elif change == "kind":
+        connection.kind = "e2b"
+    resolve = AsyncMock(
+        return_value=connection,
+        side_effect=BadRequestError(message="Connection removed") if change == "deleted" else None,
+    )
+    monkeypatch.setattr(SandboxConnectionService, "resolve_for_teardown", resolve)
+    attempts = []
+
+    async def purge(url, session, token):
+        attempts.append((url, session, token))
+        if token == original.credential or change == "refused":
+            raise BrowserAuthorizationError("private remote detail")
+        if change == "outage":
+            raise BrowserUnavailableError("private remote detail")
+
+    monkeypatch.setattr(
+        service,
+        "SandboxdBrowser",
+        lambda url, session, token: SimpleNamespace(purge=lambda: purge(url, session, token)),
+    )
+    deleted = AsyncMock()
+    monkeypatch.setattr(service.profiles, "delete", deleted)
+    await service.sweep(configured.db)
+    resolve.assert_awaited_once()
+    assert resolve.await_args.args[0].organization_id == original.organization_id
+    assert resolve.await_args.args[0].user_id is None
+    assert resolve.await_args.args[1] == original.connection_id
+    if change in (None, "refused", "outage"):
+        assert attempts == [
+            (original.service_url, original.session_id, original.credential),
+            (original.service_url, original.session_id, connection.token),
+        ]
+        assert service.state(row).credential == connection.token
+    else:
+        assert attempts == [(original.service_url, original.session_id, original.credential)]
+        assert service.state(row).credential == original.credential
+    if change is None:
+        deleted.assert_awaited_once_with(configured.db, row)
+    else:
+        deleted.assert_not_awaited()
+        assert row.updated_at is not None
+    assert "private remote detail" not in caplog.text
+    assert connection.token not in caplog.text

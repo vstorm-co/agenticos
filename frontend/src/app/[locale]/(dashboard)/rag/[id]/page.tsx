@@ -506,6 +506,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         onOpenChange={setIngestionOpen}
         config={kb.ingestion_config}
         knowledgeBaseName={kb.name}
+        deploymentOnly={kb.scope === "app"}
         onSave={updateIngestion}
       />
 

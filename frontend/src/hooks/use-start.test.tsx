@@ -262,3 +262,19 @@ it("does not restart a failed onboarding read when the dashboard mounts its chec
   });
   expect(readOnboarding).toHaveBeenCalledTimes(2);
 });
+
+it("preserves explicit callbacks and membership for personal saves and starter preparation", async () => {
+  vi.mocked(readOnboarding).mockResolvedValue(sample);
+  vi.mocked(saveOnboarding).mockResolvedValue({ ...sample, goal: "meeting" });
+  vi.mocked(prepareStarter).mockResolvedValue({ id: "agent", name: "Starter" });
+  const { result } = mount();
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  const saved = vi.fn();
+  act(() => result.current.save.mutate({ goal: "meeting" }, { onSuccess: saved }));
+  await waitFor(() => expect(saved).toHaveBeenCalled());
+  expect(saveOnboarding).toHaveBeenCalledWith({ goal: "meeting" }, "org");
+  const prepared = vi.fn();
+  act(() => result.current.prepare.mutate("model", { onSuccess: prepared }));
+  await waitFor(() => expect(prepared).toHaveBeenCalled());
+  expect(prepareStarter).toHaveBeenCalledWith("model", "org");
+});

@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
-import { AUTH_STATE, SEEDED_AGENT_NAME } from "./helpers";
+import { AUTH_STATE } from "./helpers";
+import { presentOnboardingStep } from "./onboarding-presentation";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -8,24 +9,7 @@ for (const width of [1280, 390]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    const response = await page.request.get("/api/me/onboarding");
-    expect(response.ok()).toBe(true);
-    const state: unknown = await response.json();
-    if (
-      !state ||
-      typeof state !== "object" ||
-      !("organization_id" in state) ||
-      typeof state.organization_id !== "string" ||
-      !("agents" in state) ||
-      !Array.isArray(state.agents)
-    )
-      throw new Error("Expected the authenticated onboarding workspace");
-    expect(
-      state.agents.some(
-        (agent: unknown) =>
-          agent && typeof agent === "object" && "name" in agent && agent.name === SEEDED_AGENT_NAME,
-      ),
-    ).toBe(true);
+    const organizationId = await presentOnboardingStep(page, "organization", "admin.models");
 
     // Only catalog presentation is simulated; no credential or model is saved.
     await page.route(/\/api\/secrets(?:\?.*)?$/, (route) =>
@@ -57,7 +41,7 @@ for (const width of [1280, 390]) {
       }),
     );
     await page.goto(
-      `/onboarding?variant=studio&start-step=admin.models&workspace=${encodeURIComponent(state.organization_id)}`,
+      `/onboarding?variant=studio&start-scope=organization&start-step=admin.models&workspace=${encodeURIComponent(organizationId)}`,
     );
     await page.getByRole("button", { name: "OpenRouter", exact: true }).click();
     const search = page.getByRole("combobox", { name: "Search models…", exact: true });

@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.95.0"
+version = "1.96.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -151,7 +151,7 @@ dependencies = [
     # `sandboxd`. Floors at 0.2.32 for named sandboxd sessions and Daytona
     # sandboxes, which a workspace keyed on its scope opens or attaches by name
     # (#2003).
-    "pydantic-ai-backend[console,remote,workspaces,daytona]>=0.2.40",
+    "pydantic-ai-backend[console,remote,workspaces,daytona]>=0.2.42",
     # DaytonaWorkspace uses the 0.x root client. SDK 2.x moves these methods
     # into v0/v2 namespaces, which the workspace adapter does not yet support.
     "daytona>=0.226.1,<2",
@@ -2669,3 +2669,7 @@ constraint-dependencies = ["opentelemetry-api>=1.45.2"]
 # held a known advisory in the lock. xai-sdk reads versions with packaging's
 # stable API; the xAI realtime tests exercise it. Drop this once xai-sdk allows 26.
 override-dependencies = ["pydantic[email]>=2.14.4", "packaging>=26.3"]
+
+[tool.uv.sources]
+# Build the reviewed managed-environments preview without publishing a package release.
+pydantic-ai-backend = { git = "https://github.com/vstorm-co/pydantic-ai-backend.git", rev = "e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987" }

@@ -11,7 +11,7 @@ overrides = [
 
 [[package]]
 name = "agenticos"
-version = "1.95.0"
+version = "1.96.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiogram" },
@@ -163,7 +163,7 @@ requires-dist = [
     { name = "psutil", specifier = ">=7.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.13" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.14.4" },
-    { name = "pydantic-ai-backend", extras = ["console", "remote", "workspaces", "daytona"], specifier = ">=0.2.40" },
+    { name = "pydantic-ai-backend", extras = ["console", "remote", "workspaces", "daytona"], git = "https://github.com/vstorm-co/pydantic-ai-backend.git?rev=e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987" },
     { name = "pydantic-ai-harness", extras = ["e2b", "opensandbox", "repair-tool-arguments"], specifier = ">=0.71.0" },
     { name = "pydantic-ai-otari", specifier = ">=0.1.0,<0.2" },
     { name = "pydantic-ai-skills", specifier = ">=2.1.2" },
@@ -3467,7 +3467,7 @@ name = "protobuf-py"
 version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "protobuf-py-ext", marker = "(platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'x86_64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'AMD64' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'ARM64' and platform_python_implementation == 'CPython' and sys_platform == 'win32')" },
+    { name = "protobuf-py-ext", marker = "platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin' or (platform_machine == 'aarch64' or platform_machine == 'x86_64') and platform_python_implementation == 'CPython' and sys_platform == 'linux' or (platform_machine == 'AMD64' or platform_machine == 'ARM64') and platform_python_implementation == 'CPython' and sys_platform == 'win32'" },
     { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/71/2a/6a08d3a3ddbfd745f987c5ff22129a979ea74319fbfe5b9d59c7a6730d25/protobuf_py-0.6.0.tar.gz", hash = "sha256:be6b8d84ba54380ca5e5e50f20e4dd42df81c845cf9dc8c021f147d8c516b341", size = 161533, upload-time = "2026-09-30T06:45:41.388Z" }
@@ -3684,15 +3684,11 @@ email = [
 
 [[package]]
 name = "pydantic-ai-backend"
-version = "0.2.40"
-source = { registry = "https://pypi.org/simple" }
+version = "0.2.42"
+source = { git = "https://github.com/vstorm-co/pydantic-ai-backend.git?rev=e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987#e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987" }
 dependencies = [
     { name = "pydantic", extra = ["email"] },
     { name = "wcmatch" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/eb/97/a1a8b5cd0736eed965ab0b015f8b762bdffecb3897a3a80d5c01f8849480/pydantic_ai_backend-0.2.40.tar.gz", hash = "sha256:eb01fc676a1cb445aef0d64aab83473353df2889672cf3550490991afc13a32a", size = 2907331, upload-time = "2026-11-26T14:31:38.832Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/61/6e/a30bd97d3caa5b11ecaa2030209a69d6ad4b585e2f562c10773bc70c71fc/pydantic_ai_backend-0.2.40-py3-none-any.whl", hash = "sha256:0fce484fbb33de006eb24b14a30f1ce73b0657689833fd0d7be5ba8f5b3a4128", size = 226225, upload-time = "2026-11-26T14:31:37.48Z" },
 ]
 
 [package.optional-dependencies]

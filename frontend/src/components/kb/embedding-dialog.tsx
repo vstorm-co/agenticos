@@ -114,12 +114,14 @@ export function EmbeddingDialog({
   // it refuses them is not something a person should have to discover twice.
   // A custom endpoint serves any model, so it qualifies whenever the index's
   // width is one it could answer at; the Test checks it answers at exactly that.
+  const deploymentOnly = kb.scope === "app";
   const usable = (models?.providers ?? []).filter(
     (entry) =>
-      entry.models.some(
+      (!deploymentOnly || entry.keyless || entry.any_model) &&
+      (entry.models.some(
         (model) => model.model === kb.embedding_model && model.dim === kb.embedding_dim,
       ) ||
-      (entry.any_model && kb.embedding_dim >= 1 && kb.embedding_dim <= MAX_INDEXED_DIM),
+        (entry.any_model && kb.embedding_dim >= 1 && kb.embedding_dim <= MAX_INDEXED_DIM)),
   );
   const custom = usable.find((entry) => entry.provider === provider)?.any_model === true;
   const typedModel = customModel.trim();
@@ -251,6 +253,7 @@ export function EmbeddingDialog({
               <>
                 <EmbeddingProviderFields
                   models={{ ...models, providers: usable }}
+                  deploymentOnly={deploymentOnly}
                   provider={provider}
                   secretId={secretId}
                   endpointId={endpointId}

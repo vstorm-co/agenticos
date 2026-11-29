@@ -13,6 +13,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+import yaml
 from pydantic_ai.workspaces import WorkspaceUnavailableError
 
 from app.commands.sandbox_runtimes import COMPOSE_FILES
@@ -77,6 +78,27 @@ def test_the_licence_inventory_names_the_version_the_compose_files_run():
     [entry] = [c for c in inventory["component"] if c["name"] == SANDBOXD_IMAGE]
 
     assert entry["version"] == SANDBOXD_VERSION
+
+
+def test_preview_daemon_build_matches_the_frozen_client_source() -> None:
+    project = tomllib.loads((REPO_ROOT / "backend/pyproject.toml").read_text())
+    source = project["tool"]["uv"]["sources"]["pydantic-ai-backend"]
+    revision = source["rev"]
+    assert re.fullmatch(r"[0-9a-f]{40}", revision)
+    lock = tomllib.loads((REPO_ROOT / "backend/uv.lock").read_text())
+    [client] = [item for item in lock["package"] if item["name"] == "pydantic-ai-backend"]
+    assert client["source"]["git"] == f"{source['git']}?rev={revision}#{revision}"
+    for name in COMPOSE_FILES:
+        compose = yaml.safe_load((REPO_ROOT / name).read_text())
+        daemon = compose["services"]["sandboxd"]
+        assert daemon["build"] == {
+            "context": f"{source['git']}#{revision}",
+            "dockerfile": "Dockerfile",
+        }, name
+        assert daemon["pull_policy"] == "build", name
+    inventory = tomllib.loads((REPO_ROOT / "licenses/components.toml").read_text())
+    [entry] = [item for item in inventory["component"] if item["name"] == SANDBOXD_IMAGE]
+    assert entry["source"] == f"{source['git'].removesuffix('.git')}/tree/{revision}"
 
 
 class TestMissingEndpoints:

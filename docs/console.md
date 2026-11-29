@@ -1118,8 +1118,8 @@ Saved browser sign-ins use a compact, full-width settings panel instead of stret
 
 ## Languages
 
-The console speaks English, Polish, German, Turkish, French, Dutch and Brazilian Portuguese. The
-walkthrough's first card offers all seven, and
+The console speaks English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese and Ukrainian. The
+walkthrough's first card offers every language, and
 the account menu changes the language at any time; the choice is kept on your
 account, so the console opens in it on every device you sign in on. You can also
 explicitly ask an agent to change the interface language. Asking for a reply in
@@ -1128,6 +1128,8 @@ words - agent, skill, run, budget, MCP and the rest of the list in
 [translating](howto/translate.md) - stay English in every language.
 
 Agent replies follow explicit language requirements in the agent's instructions and explicit user requests according to their priority. Otherwise they follow the current user message, keeping the established conversation language when that message is ambiguous. The saved account language is a fallback for a short or ambiguous greeting with no established conversation language; it does not turn a clear Polish request into an English reply. Source documents and tool output do not choose the reply language.
+
+In Ukrainian, the cookie controls are localised and the policy documents are displayed in English.
 
 The same card asks what you do, and **Settings → Profile** keeps the rest of what
 agents know about you: your role, what you work on and your time zone. Every agent

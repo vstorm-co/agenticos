@@ -1,5 +1,5 @@
 ---
-source_sha: "002083c353c7"
+source_sha: "11854fb71502"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -8,6 +8,10 @@ Ein Container, in dem ein Agent Dateien schreiben und Befehle ausführen kann.
 
 So liest ein Run die Tabelle, die jemand angehängt hat, zeichnet etwas, klont ein
 Repository oder führt Notizen zwischen Nachrichten.
+
+!!! info "Unveröffentlichte Vorschau verwalteter Umgebungen"
+
+    Diese Vorschau bindet Client und sandboxd an Commit `e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987` von `pydantic-ai-backend`. Sie veröffentlicht weder Paket noch Image. Compose baut den passenden Daemon lokal mit `pull_policy: build`; der Build benötigt Zugriff auf diese Git-Quelle und seine Build-Abhängigkeiten. Bauen Sie auf einem externen sandboxd-Host denselben Commit, bevor Sie verwaltete Browser- oder Computer-Sessions aktivieren. Behalten Sie Quellüberschreibung und Lockdatei zusammen; ein Registry-Paket oder -Image mit derselben Versionsnummer bezeichnet diese Vorschau nicht.
 
 !!! danger "Dies ist der eine Teil der Plattform, der Code ausführt, den niemand hier geschrieben hat"
 

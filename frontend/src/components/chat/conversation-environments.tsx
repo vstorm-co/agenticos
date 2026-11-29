@@ -175,7 +175,6 @@ export function ConversationEnvironments({
   ]);
 
   async function openWorkspace() {
-    if (conversationId === null || !hasMessages) return;
     if (workspace.activePanel !== null) {
       workspace.close();
       return;
@@ -238,7 +237,9 @@ export function ConversationEnvironments({
               loading={opening}
               aria-busy={opening}
               aria-expanded={workspace.activePanel !== null}
-              onClick={() => void openWorkspace()}
+              onClick={() => {
+                if (conversationId !== null && hasMessages) void openWorkspace();
+              }}
             >
               <FolderOpen className="size-4" aria-hidden />
             </Button>

@@ -39,6 +39,7 @@ class TestRendering:
             ("pl", "Polish"),
             ("de", "German"),
             ("tr", "Turkish"),
+            ("uk", "Ukrainian"),
             (None, "English"),
             ("unknown {{user_email}}", "English"),
         ],

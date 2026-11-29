@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WorkspaceFiles } from "./workspace-files";
-import { ChatWorkspaceProvider } from "./chat-workspace-context";
+import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { useFilePreviewStore } from "@/stores/file-preview-store";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
 
@@ -1713,3 +1713,59 @@ it("selects a newly created workspace after a terminal turn instead of reporting
   ).not.toBeInTheDocument();
   expect(apiClient.get).toHaveBeenCalledWith("/sandbox-workspaces/created-space/files");
 });
+
+it.each(["environment", "tool call"] as const)(
+  "does not reopen an old attachment when a browser %s opens",
+  async (source) => {
+    const file = {
+      id: "first",
+      filename: "first.md",
+      mime_type: "text/markdown",
+      file_type: "text",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, text: async () => "Attached file" }),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function BrowserActivity() {
+      const workspace = useRequiredChatWorkspace();
+      return (
+        <>
+          <button
+            onClick={() => {
+              if (source === "environment") workspace.openEnvironment("browser");
+              else useBrowserPanelStore.getState().open("new-browser-call");
+            }}
+          >
+            Open browser activity
+          </button>
+          <output data-testid="active-workspace-panel">{workspace.activePanel}</output>
+        </>
+      );
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <ChatWorkspaceProvider shared conversationId="c1" environmentPanels={["browser"]}>
+          <BrowserActivity />
+          <WorkspaceFiles
+            buttonSlot={document.body}
+            conversationId="c1"
+            attachments={[file]}
+            revision={0}
+          />
+        </ChatWorkspaceProvider>
+      </QueryClientProvider>,
+    );
+    act(() => useFilePreviewStore.getState().open(file));
+    expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Open browser activity" }));
+    expect(screen.getByTestId("active-workspace-panel")).toHaveTextContent("browser");
+    expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull();
+    // A new explicit attachment request still opens the retained reader.
+    act(() => useFilePreviewStore.getState().open(file));
+    expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
+    expect(screen.getByTestId("active-workspace-panel")).toHaveTextContent("files");
+    vi.unstubAllGlobals();
+  },
+);

@@ -28,13 +28,15 @@ from app.agents.capabilities.sandbox._identity import (
     scope_key,
 )
 from app.core.audit import current_impersonator
-from app.core.exceptions import AuthorizationError, ConfigurationError
+from app.core.exceptions import AuthorizationError, BadRequestError, ConfigurationError
+from app.core.permissions import AuthContext
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.browser_profile import BrowserProfile
 from app.repositories import browser_profile as profiles
 from app.repositories import conversation_environment as environments
 from app.repositories import conversation_share
 from app.services.impersonation import refuse_binding_while_impersonating
+from app.services.sandbox_connection import SandboxConnectionService
 from app.services.sandbox_workspace import sandbox_config
 
 if TYPE_CHECKING:
@@ -277,10 +279,9 @@ async def sweep(db: AsyncSession) -> None:
             continue
         try:
             with anyio.fail_after(5):
-                await SandboxdBrowser(
-                    payload.service_url, payload.session_id, payload.credential
-                ).purge()
+                await _purge(db, row, payload)
         except (
+            BadRequestError,
             BrowserUnavailableError,
             BrowserAuthorizationError,
             BrowserConflictError,
@@ -294,3 +295,30 @@ async def sweep(db: AsyncSession) -> None:
             await db.flush()
             continue
         await profiles.delete(db, row)
+
+
+async def _purge(db: AsyncSession, row: BrowserProfile, payload: ProfileState) -> None:
+    """Refresh only an exact host's teardown credential after service-token rotation."""
+    try:
+        await SandboxdBrowser(payload.service_url, payload.session_id, payload.credential).purge()
+    except BrowserAuthorizationError:
+        actor = AuthContext(user_id=None, organization_id=payload.organization_id, role="")
+        connection = await SandboxConnectionService(db).resolve_for_teardown(
+            actor, payload.connection_id
+        )
+    else:
+        return
+    if (
+        connection.kind != "docker"
+        or connection.row.id != payload.connection_id
+        or connection.row.organization_id != payload.organization_id
+        or connection.row.base_url != payload.service_url
+    ):
+        raise BrowserAuthorizationError("The browser cleanup connection identity changed")
+    # Keep the refreshed erasure receipt even if the provider is temporarily down
+    # or this connection is deleted before the next sweep.
+    payload = payload.model_copy(update={"credential": connection.token})
+    sealed = seal(payload.model_dump_json(), scope=VaultScope.user(payload.user_id))
+    row.sealed_state, row.secret_key_version = sealed.ciphertext, sealed.key_version
+    await db.flush()
+    await SandboxdBrowser(payload.service_url, payload.session_id, payload.credential).purge()

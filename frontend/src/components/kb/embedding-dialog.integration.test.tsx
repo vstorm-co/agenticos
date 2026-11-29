@@ -596,3 +596,43 @@ describe("testing a move against the stored chunks", () => {
     );
   });
 });
+
+it("keeps app collection moves on deployment-owned embedding connections", async () => {
+  const originalGet = vi.mocked(apiClient.get).getMockImplementation()!;
+  vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+    if (path === "/service-connections")
+      return {
+        items: [
+          {
+            id: "org-server",
+            organization_id: "org-1",
+            kind: "embedding",
+            provider: "ollama",
+            name: "Organization server",
+            is_active: true,
+          },
+          {
+            id: "app-server",
+            organization_id: null,
+            kind: "embedding",
+            provider: "ollama",
+            name: "Shared server",
+            is_active: true,
+          },
+        ],
+        total: 2,
+      };
+    return originalGet(path);
+  });
+  show({ ...KB, scope: "app", embedding_provider: "ollama", embedding_endpoint_id: "app-server" });
+  await userEvent.click(await screen.findByRole("combobox", { name: "Embedding provider" }));
+  expect(await screen.findByRole("option", { name: "Ollama" })).toBeVisible();
+  expect(screen.getByRole("option", { name: "Custom (OpenAI-compatible)" })).toBeVisible();
+  expect(screen.queryByRole("option", { name: "OpenAI" })).toBeNull();
+  expect(screen.queryByRole("option", { name: "OpenRouter" })).toBeNull();
+  await userEvent.click(screen.getByRole("option", { name: "Ollama" }));
+  await userEvent.click(screen.getByRole("combobox", { name: "Server" }));
+  expect(await screen.findByRole("option", { name: /Shared server/ })).toBeVisible();
+  expect(screen.queryByRole("option", { name: /Organization server/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Add server" })).toBeNull();
+});

@@ -28,6 +28,8 @@ interface IngestionDialogProps {
   config: IngestionConfig;
   /** Human-facing knowledge-base name; API addressing stays in the save callback. */
   knowledgeBaseName: string;
+  /** App-scoped collections cannot bind organization-owned keys or connections. */
+  deploymentOnly?: boolean;
   onSave: (config: IngestionConfig) => Promise<unknown>;
 }
 
@@ -44,6 +46,7 @@ export function IngestionDialog({
   onOpenChange,
   config,
   knowledgeBaseName,
+  deploymentOnly = false,
   onSave,
 }: IngestionDialogProps) {
   const tErrors = useTranslations("errors");
@@ -113,6 +116,7 @@ export function IngestionDialog({
         <div className={cn(DIALOG_BODY, "scrollbar-thin")}>
           <IngestionSettings
             idPrefix="kb-ingestion"
+            deploymentOnly={deploymentOnly}
             value={draft}
             onChange={setDraft}
             errors={{ ...problems, ...errors }}

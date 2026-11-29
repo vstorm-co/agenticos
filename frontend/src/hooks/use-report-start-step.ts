@@ -62,9 +62,9 @@ export function useReportStartStep(
     scope: { id: `onboarding-progress:${userId}:${organizationId}:${scope ?? "personal"}` },
     mutationFn: async (report: StepReport) => {
       if (!ownsReport(report)) throw new Error(errors("sessionExpired"));
-      if (report.scope === "deployment" && report.organizationId === null)
+      // The effect admits a missing organization only for deployment setup.
+      if (report.organizationId === null)
         return saveDeploymentOnboarding({ current_step: report.step });
-      if (report.organizationId === null) throw new Error(errors("sessionExpired"));
       if (report.scope)
         return saveOnboardingScope(
           report.scope,

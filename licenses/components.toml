@@ -301,13 +301,13 @@ fulfilled_by = "Pulled by the operator from Docker Hub and run unmodified beside
 
 [[component]]
 name = "ghcr.io/vstorm-co/sandboxd"
-version = "0.2.40"
+version = "0.2.42"
 kind = "service image, deployment (optional agent sandbox)"
 license = "MIT (pydantic-ai-backend, Vstorm); BSD-3-Clause (nfsembed)"
-source = "https://github.com/vstorm-co/pydantic-ai-backend"
+source = "https://github.com/vstorm-co/pydantic-ai-backend/tree/e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987"
 status = "accepted"
 obligations = "Keep the copyright and MIT/BSD licence notices; do not imply endorsement by the nfsembed authors."
-fulfilled_by = "Published by Vstorm from pydantic-ai-backend; the image includes the bundled filesystem exporter, its nfsembed BSD notice, Cargo.lock and release SBOM."
+fulfilled_by = "Built locally from the pinned pydantic-ai-backend source; the image includes the bundled filesystem exporter, its nfsembed BSD notice and Cargo.lock. The source commit identifies this unpublished preview."
 
 [[component]]
 name = "Sandbox runtime `workbench` (built by sandboxd from backend/app/core/catalog/sandbox_runtimes.json)"

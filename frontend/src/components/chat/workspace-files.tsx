@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Download, FolderOpen, Maximize2, Minimize2, X } from "lucide-react";
@@ -145,9 +145,10 @@ function Files({
       setReading({ kind: "attachment", file });
     }
   }
+  const showRequestedAttachment = useEffectEvent(() => host.openPanel("files"));
   useEffect(() => {
-    if (consumedAttachment !== -1) host.openPanel("files");
-  }, [consumedAttachment, host.openPanel]);
+    if (consumedAttachment !== -1) showRequestedAttachment();
+  }, [consumedAttachment]);
   useEffect(() => {
     if (!visible) return;
     const dismiss = (event: KeyboardEvent) => {

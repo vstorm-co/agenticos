@@ -291,6 +291,7 @@ test.describe("desktop pointer controls", () => {
       throw new Error("Expected a created conversation");
     }
     const id = listingText(conversation.id);
+    let failed = false;
     try {
       // Files are intentionally disabled until a conversation has its first turn.
       const message = await page.request.post(`/api/conversations/${id}/messages`, {
@@ -323,7 +324,7 @@ test.describe("desktop pointer controls", () => {
       await expect(composer).toBeVisible();
       await settleEntrances(page);
       await page.getByRole("button", { name: "Open workspace", exact: true }).click();
-      await page.getByRole("menuitem", { name: "Files", exact: true }).click();
+      await page.getByRole("tab", { name: "Files", exact: true }).click();
       const panel = page.getByRole("tabpanel", { name: "Files", exact: true });
       const close = panel.getByRole("button", { name: "Close workspace", exact: true });
       await expect(panel.getByRole("treeitem")).toHaveCount(120);
@@ -405,9 +406,21 @@ test.describe("desktop pointer controls", () => {
         .toMatchObject({ x: 0, y: 0, width: 1460, height: 1000 });
       await clickCenter(page, close);
       await expect(panel).toBeHidden();
+    } catch (error) {
+      failed = true;
+      throw error;
     } finally {
-      const removed = await page.request.delete(`/api/conversations/${id}`);
-      expect(removed.ok()).toBe(true);
+      try {
+        const removed = await page.request.delete(`/api/conversations/${id}`, { timeout: 5_000 });
+        expect(removed.ok()).toBe(true);
+      } catch (cleanupError) {
+        if (!failed) throw cleanupError;
+        // Preserve the geometry/pointer failure when the timed-out page cannot clean up.
+        console.error(
+          "Conversation fixture cleanup failed after the original test failure",
+          cleanupError,
+        );
+      }
     }
   });
 });

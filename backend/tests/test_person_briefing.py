@@ -38,6 +38,12 @@ class TestTheSection:
         assert "Their account language is Brazilian Portuguese, a fallback" in briefing
         assert "Respect explicit agent language requirements and user requests" in briefing
 
+    def test_ukrainian_console_informs_the_agent_of_the_users_language(self) -> None:
+        briefing = person_briefing(Person(locale="uk"))
+        assert briefing is not None
+        assert "Their account language is Ukrainian, a fallback" in briefing
+        assert "Respect explicit agent language requirements and user requests" in briefing
+
     @pytest.mark.parametrize("locale", [None, "es"])
     def test_an_account_without_a_supported_preference_uses_english(self, locale):
         assert "account language is English" in person_briefing(Person(locale=locale))

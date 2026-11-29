@@ -232,7 +232,12 @@ services:
     # client and this service ship together, and a client newer than the service
     # calls routes it does not have (#2484). Bump both at once;
     # backend/tests/test_sandboxd_compat.py fails when they differ.
-    image: ghcr.io/vstorm-co/sandboxd:0.2.40
+    # Build the same reviewed source as the client; this preview has no image release.
+    image: ghcr.io/vstorm-co/sandboxd:0.2.42
+    build:
+      context: https://github.com/vstorm-co/pydantic-ai-backend.git#e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987
+      dockerfile: Dockerfile
+    pull_policy: build
     profiles: [sandbox]
     # The token comes from the same file every other secret in this stack comes
     # from, rather than through compose interpolation. Interpolation reads the

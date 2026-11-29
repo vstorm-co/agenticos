@@ -5,6 +5,10 @@ A container an agent can write files in and run commands in.
 It is how a run reads the spreadsheet somebody attached, plots something, clones a
 repository, or keeps notes between messages.
 
+!!! info "Unreleased managed-environments preview"
+
+    This preview pins the client and sandboxd source to commit `e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987` of `pydantic-ai-backend`. It does not publish a package or image release. Compose builds the matching daemon locally with `pull_policy: build`; the build needs access to that Git source and its build dependencies. For an external sandboxd host, build the same commit before enabling managed Browser or Computer sessions. Keep the source override and frozen lock together; a registry package or image with the same version number does not identify this preview.
+
 !!! danger "This is the one part of the platform that runs code nobody here wrote"
 
     Which is why this page spends as much time on what *contains* a sandbox as on

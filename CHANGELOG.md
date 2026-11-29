@@ -125,6 +125,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Keep a previously opened attachment from reclaiming the Files panel when Browser activity starts or changes pages. Restrict app-wide knowledge-base editing to deployment-scoped embedding and ingestion choices, matching creation and server validation.
+
+- Complete private-browser erasure after a sandboxd service-token rotation, refreshing cleanup credentials only for the same organization, connection and endpoint and retaining cleanup receipts until deletion succeeds.
+
 - Automatically select the exact default file location when a new conversation gains its workspace, instead of retaining an empty picker and falsely reporting a removed location. Preserve explicit selections and refuse to redirect a revoked file origin.
 
 - Keep saved table filters and unsaved sorting visible when refreshing views fails, with an explicit retry; never substitute an unknown saved view with an unfiltered grid. Preserve the Architect settings card while it loads or fails, and show onboarding read failures before choosing a personal setup step.
@@ -261,6 +265,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
+- This preview builds `pydantic-ai-backend` and sandboxd from immutable source commit `e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987`; it does not require a new package or image release. Keep the Git source in `backend/pyproject.toml` and the frozen lock together. Compose builds the matching daemon locally with `pull_policy: build`; allow build-time access to its source and upstream build dependencies. External sandboxd hosts must build that same commit before enabling managed Browser and Computer sessions.
+
 - Migration `0388_desktop_install_snooze.py` adds a nullable account-wide desktop invitation snooze. Existing browser-local dismissals are not imported; dismiss the invitation once more to save its fourteen-day snooze on the server.
 
 - Apply `0386_eval_run_quoted_usd.py` after `0385_shared_onboarding_scopes.py`. Existing eval runs retain their previous behavior without a stored quote.
@@ -323,6 +329,16 @@ Two things are versioned separately from this file and worth knowing about:
 - A LlamaParse collection now uploads new `.docx` files to LlamaParse.
 
 - A LiteParse collection now needs LibreOffice to read `.docx`. The backend image ships it; a host that runs the backend outside the image must install it.
+
+## [1.96.0] - 2026-11-28
+
+### Added
+
+- Choose Українська in the console or desktop setup. Agent replies, voice previews, channel greetings and watch briefings use the selected language.
+
+### Changed
+
+- Refresh every comparison guide against 1.95: Microsoft Teams, Discord, Matrix, SMS, email, iMessage and telephone calls, evals, and the desktop and phone apps are no longer listed as gaps. Add guides for Kortix, LobeHub, Onyx, Open WebUI and LibreChat, Agno AgentOS, OpenAgents, OpenHuman, Langdock, Dust, Mistral, deepset and agents in Slack, plus a DIY stack comparison and a licence terms page, in all four languages.
 
 ## [1.95.0] - 2026-11-26
 

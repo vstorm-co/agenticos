@@ -876,6 +876,11 @@ class AgentSession:
             "fr": "Bonjour, je suis {name}. Je suis prêt à vous aider à planifier, travailler sur des documents et avancer sur vos tâches. Avant que je puisse répondre, terminez la connexion de mon modèle d'IA et publiez-moi. Ajoutez une clé de fournisseur si le modèle choisi en demande une. Préparons cela ensemble.",
             "nl": "Hallo, ik ben {name}. Ik help je graag met plannen, werken met documenten en taken afronden. Rond eerst de koppeling met mijn AI-model af en publiceer de agent. Daarna kan ik je vraag beantwoorden. Voeg zo nodig een sleutel voor je provider toe. Laten we dat samen klaarzetten.",
             "pt": "Olá, sou {name}. Posso ajudar você a planejar, trabalhar com documentos e concluir tarefas. Primeiro, conclua a conexão com meu modelo de IA e publique o agente. Depois poderei responder à sua pergunta. Se necessário, adicione uma chave do seu provedor. Vamos configurar isso juntos.",  # codespell:ignore meu
+            "uk": (
+                "Вітаю! Я {name}. Допоможу вам із плануванням, роботою з документами та виконанням завдань. "
+                "Спочатку підключіть мою ШІ-модель і опублікуйте agent. Тоді я зможу відповісти на ваше "  # noqa: RUF001 - Ukrainian Cyrillic
+                "запитання. За потреби додайте ключ свого provider. Налаштуймо це разом."  # noqa: RUF001 - Ukrainian Cyrillic
+            ),
             "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum. Yanıt verebilmem için AI modelimi yapılandır ve beni yayımla. Model gerektiriyorsa sağlayıcı anahtarı ekle. İlk adımı birlikte atalım.",
         }
         text = replies.get(self.user.locale or "en", replies["en"]).format(name=name)

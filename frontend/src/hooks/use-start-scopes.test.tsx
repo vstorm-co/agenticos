@@ -9,6 +9,8 @@ import {
   saveDeploymentOnboarding,
   readOnboarding,
   saveOnboardingScope,
+  saveOnboarding,
+  prepareStarter,
   type Onboarding,
   type DeploymentOnboarding,
 } from "@/lib/onboarding-api";
@@ -20,6 +22,8 @@ vi.mock("@/lib/onboarding-api", async (original) => ({
   saveDeploymentOnboarding: vi.fn(),
   readOnboarding: vi.fn(),
   saveOnboardingScope: vi.fn(),
+  saveOnboarding: vi.fn(),
+  prepareStarter: vi.fn(),
 }));
 const user = {
   id: "user",
@@ -188,3 +192,53 @@ it("keeps a delayed old shared response out of the replacement actor's cache", a
   });
   expect(client.getQueryData(qk.onboarding.state("user", "org"))).toBeUndefined();
 });
+
+it("exposes deployment save failures to the initiating callback and refreshes live readiness", async () => {
+  vi.mocked(saveDeploymentOnboarding).mockRejectedValueOnce(new Error("deployment changed"));
+  const { wrapper, client } = setup();
+  const { result } = renderHook(() => useDeploymentStart(), { wrapper });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  const invalidate = vi.spyOn(client, "invalidateQueries");
+  const rejected = vi.fn();
+  act(() => result.current.save.mutate({ completed: true }, { onError: rejected }));
+  await waitFor(() => expect(rejected).toHaveBeenCalled());
+  expect(saveDeploymentOnboarding).toHaveBeenCalledWith({ completed: true });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.onboarding.deployment("user") });
+  expect(result.current.data?.active_scope).toBe("deployment");
+});
+
+it("refreshes only the current shared scope after a refused completion", async () => {
+  useOrgStore.setState({ activeOrgId: "org" });
+  vi.mocked(saveOnboardingScope).mockRejectedValueOnce(new Error("not ready"));
+  const { wrapper, client } = setup();
+  const { result } = renderHook(() => useStart(), { wrapper });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  const invalidate = vi.spyOn(client, "invalidateQueries");
+  const rejected = vi.fn();
+  act(() =>
+    result.current.saveScope.mutate(
+      { scope: "organization", data: { completed: true } },
+      { onError: rejected },
+    ),
+  );
+  await waitFor(() => expect(rejected).toHaveBeenCalled());
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.onboarding.state("user", "org") });
+  expect(result.current.data).toEqual(sample);
+});
+
+it.each(["preferences", "preparation"] as const)(
+  "refuses a captured %s action after membership changes",
+  async (action) => {
+    useOrgStore.setState({ activeOrgId: "org" });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useStart(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const captured = result.current;
+    act(() => useOrgStore.setState({ activeOrgId: "replacement" }));
+    if (action === "preferences")
+      await expect(captured.save.mutateAsync({ goal: "meeting" })).rejects.toThrow();
+    else await expect(captured.prepare.mutateAsync("model")).rejects.toThrow();
+    expect(saveOnboarding).not.toHaveBeenCalled();
+    expect(prepareStarter).not.toHaveBeenCalled();
+  },
+);
