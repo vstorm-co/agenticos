@@ -21,6 +21,8 @@ import type {
   EventSourceDeliveryDetail,
   SourceUsage,
 } from "@/lib/event-sources-api";
+import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
+import { ApiError } from "@/lib/api-error";
 import { SourceForm } from "./source-form";
 import { SourceManager } from "./source-manager";
 import { SourceSelector } from "./source-selector";
@@ -28,18 +30,28 @@ import { LiveSample, PasteSample } from "./live-sample";
 
 const liveSocket = vi.hoisted(() => ({
   onMessage: null as ((message: MessageEvent) => void) | null,
+  onClose: null as ((event: CloseEvent) => void) | null,
   connect: vi.fn(),
   disconnect: vi.fn(),
 }));
 vi.mock("@/hooks/use-websocket", () => ({
-  useWebSocket: (options: { onMessage: (message: MessageEvent) => void }) => {
+  useWebSocket: (options: {
+    onMessage: (message: MessageEvent) => void;
+    onClose: (event: CloseEvent) => void;
+  }) => {
     liveSocket.onMessage = options.onMessage;
+    liveSocket.onClose = options.onClose;
     return { connect: liveSocket.connect, disconnect: liveSocket.disconnect };
   },
 }));
 function SourceManagerWithFeed() {
   useLiveUpdates();
-  return <SourceManager />;
+  return (
+    <>
+      <ActiveOrgGuard />
+      <SourceManager />
+    </>
+  );
 }
 
 vi.mock("@/lib/api-client", async () => ({
@@ -454,6 +466,10 @@ describe("event source management", () => {
     ["organization-hidden", true],
     ["member-hidden", false],
     ["member-hidden", true],
+    ["membership-removed", false],
+    ["membership-removed", true],
+    ["session-revoked", false],
+    ["session-revoked", true],
   ] as const)("discards payloads and pending reads on %s (pending=%s)", async (ending, pending) => {
     const user = userEvent.setup();
     const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -465,10 +481,23 @@ describe("event source management", () => {
       dispatches: [],
     };
     const deferred = Promise.withResolvers<EventSourceDeliveryDetail>();
+    const permissionRead = Promise.withResolvers<never>();
+    let revoked = false;
+    const socketRevoked = ending === "membership-removed" || ending === "session-revoked";
     let signal: AbortSignal | null | undefined;
     const previous = vi.mocked(apiClient.get).getMockImplementation();
     if (!previous) throw new Error("The source API fixture must be installed");
     vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
+      if (path === "/orgs") {
+        return {
+          items: [
+            { id: "org-1", name: "Work", is_personal: false },
+            { id: "org-2", name: "Personal", is_personal: true },
+          ],
+        };
+      }
+      if (path === "/me/permissions" && revoked && useOrgStore.getState().activeOrgId === "org-1")
+        return permissionRead.promise;
       if (path === "/event-sources/s1/deliveries") {
         return {
           items: [
@@ -505,6 +534,7 @@ describe("event source management", () => {
       expect(screen.getByRole("heading", { name: "Delivery details" })).toHaveFocus(),
     );
     await waitFor(() => expect(signal).toBeInstanceOf(AbortSignal));
+    const originalSignal = signal;
     if (!pending) {
       expect(await screen.findByText(/private receipt body/)).toBeVisible();
       expect(cache.getQueryData(qk.eventSources.delivery("s1", detail.id))).toEqual(detail);
@@ -515,7 +545,7 @@ describe("event source management", () => {
       await waitFor(() => expect(open).toHaveFocus());
     } else {
       const hidden = ending.endsWith("-hidden");
-      items = hidden ? [] : [{ ...source, can_use: false }];
+      items = hidden || socketRevoked ? [] : [{ ...source, can_use: false }];
       if (ending === "member-hidden") permissions = [];
       const event = {
         organization_id: "org-1",
@@ -531,11 +561,38 @@ describe("event source management", () => {
         actor_name: null,
         origin_tab: null,
       };
-      expect(liveSocket.onMessage).not.toBeNull();
-      act(() =>
-        liveSocket.onMessage?.(new MessageEvent("message", { data: JSON.stringify(event) })),
-      );
-      if (hidden) {
+      if (socketRevoked) {
+        revoked = true;
+        expect(liveSocket.onClose).not.toBeNull();
+        act(() => liveSocket.onClose?.(new CloseEvent("close", { code: 4403 })));
+        // The authorization request is still held: disappearance cannot depend
+        // on its eventual refusal or the organization recovery finishing.
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(useOrgStore.getState().activeOrgId).toBe("org-1");
+        expect(cache.getQueryData(qk.eventSources.delivery("s1", detail.id))).toBeUndefined();
+        const membershipLost = ending === "membership-removed";
+        const failure = new ApiError(
+          membershipLost ? 404 : 401,
+          membershipLost ? "Organization access denied" : "Session revoked",
+          {
+            error: {
+              code: membershipLost ? "NOT_FOUND" : "AUTHENTICATION_ERROR",
+              message: membershipLost ? "Organization access denied" : "Session revoked",
+              details: membershipLost ? { org_id: "org-1" } : null,
+            },
+          },
+        );
+        await act(async () => permissionRead.reject(failure));
+        if (membershipLost)
+          await waitFor(() => expect(useOrgStore.getState().activeOrgId).toBe("org-2"));
+        else expect(useOrgStore.getState().activeOrgId).toBe("org-1");
+      } else {
+        expect(liveSocket.onMessage).not.toBeNull();
+        act(() =>
+          liveSocket.onMessage?.(new MessageEvent("message", { data: JSON.stringify(event) })),
+        );
+      }
+      if (hidden || socketRevoked) {
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
       } else {
         await waitFor(() =>
@@ -555,6 +612,7 @@ describe("event source management", () => {
       ).toBeUndefined(),
     );
     if (pending) {
+      expect(originalSignal?.aborted).toBe(true);
       expect(signal?.aborted).toBe(true);
       await act(async () => {
         deferred.resolve(detail);
