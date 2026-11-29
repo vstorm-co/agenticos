@@ -513,3 +513,106 @@ async def test_a_verified_bill_on_martllm_usage_is_preserved(
     assert ledger.total_usd == usage.cost == Decimal("7")
     assert not ledger.has_unpriced_models
     assert ledger.entries[0].provider_reported
+
+
+async def _assert_martllm_reverse_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    provider: str,
+    streaming: bool,
+    capped: bool,
+    ambient: bool,
+    custom_fallback: bool = False,
+) -> None:
+    name = "gpt-4o" if provider == "openai" else "claude-sonnet-4-6"
+
+    def unavailable(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        raise ModelHTTPError(status_code=503, model_name=name)
+
+    async def unavailable_stream(
+        messages: list[ModelMessage], info: AgentInfo
+    ) -> AsyncIterator[str]:
+        yield str(unavailable(messages, info))
+
+    failed = FunctionModel(unavailable, stream_function=unavailable_stream, model_name=name)
+    fallback = TestModel(custom_output_text="priced fallback", model_name=name)
+    # TestModel stamps both response forms from this pinned SDK test seam.
+    fallback._system = provider
+    monkeypatch.setattr(
+        "app.agents.model_resolver._build_model",
+        lambda credential, *args: failed if credential.provider == "martllm" else fallback,
+    )
+    rates = TokenPricing(input=17, output=23) if custom_fallback else None
+    primary = build_model(
+        ResolvedCredential(
+            provider="martllm",
+            secret=ApiKeySecret(api_key="synthetic-primary"),
+            custom_pricing=RATES if capped else None,
+        ),
+        name,
+    )
+    secondary = build_model(
+        ResolvedCredential(
+            provider=provider,
+            secret=ApiKeySecret(api_key="synthetic-fallback"),
+            custom_pricing=rates,
+        ),
+        name,
+    )
+    model = FallbackModel(primary, secondary)
+    ledger = SpendLedger()
+    guard = BudgetGuard(
+        provider="martllm",
+        ledger=ledger,
+        limits=[SpendLimit(BudgetScope.RUN, Decimal("1"))] if capped else [],
+    )
+    agent = Agent(
+        MeteredModel(model) if ambient else model, capabilities=[] if ambient else [guard]
+    )
+    expected = Decimal(0)
+    with guarded_by(guard), metered_by(ledger) if ambient else nullcontext():
+        for _ in range(2):
+            if streaming:
+                async with agent.run_stream("hello") as streamed:
+                    assert await streamed.get_output() == "priced fallback"
+                usage, messages = streamed.usage, streamed.all_messages()
+            else:
+                result = await agent.run("hello")
+                assert result.output == "priced fallback"
+                usage, messages = result.usage, result.all_messages()
+            response = messages[-1]
+            assert isinstance(response, ModelResponse) and response.provider_name == provider
+            cost = price_request(usage, name, provider, custom_pricing=rates)
+            assert cost is not None and cost > 0
+            expected += cost
+            assert not ledger.has_unpriced_models
+    assert len(ledger.entries) == 2
+    assert ledger.total_usd == expected
+    assert all(entry.priced and entry.custom_pricing is custom_fallback for entry in ledger.entries)
+
+
+@pytest.mark.parametrize("provider", ["openai", "anthropic"])
+@pytest.mark.parametrize("streaming", [False, True])
+@pytest.mark.parametrize("capped", [False, True])
+@pytest.mark.parametrize("ambient", [False, True])
+async def test_martllm_primary_keeps_the_actual_fallback_catalog_price(
+    monkeypatch: pytest.MonkeyPatch, provider: str, streaming: bool, capped: bool, ambient: bool
+) -> None:
+    await _assert_martllm_reverse_fallback(
+        monkeypatch, provider=provider, streaming=streaming, capped=capped, ambient=ambient
+    )
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+@pytest.mark.parametrize("ambient", [False, True])
+async def test_martllm_primary_preserves_explicit_fallback_profile_rates(
+    monkeypatch: pytest.MonkeyPatch, streaming: bool, ambient: bool
+) -> None:
+    await _assert_martllm_reverse_fallback(
+        monkeypatch,
+        provider="openai",
+        streaming=streaming,
+        capped=True,
+        ambient=ambient,
+        custom_fallback=True,
+    )

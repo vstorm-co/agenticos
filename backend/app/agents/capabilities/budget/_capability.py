@@ -1158,7 +1158,7 @@ class BudgetGuard(AbstractCapability[Any]):
         if usage is not None:
             provider = self.provider
             if (
-                provider in UNMETERED_PROVIDERS
+                (provider in UNMETERED_PROVIDERS or provider == "martllm")
                 and response.provider_name is not None
                 and response.provider_name not in UNMETERED_PROVIDERS
             ):
