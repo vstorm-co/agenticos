@@ -348,27 +348,29 @@
     scroll-padding-block-start: 4rem;
   }
 }
-@media (min-width: 768px) {
-  @container chat (max-width: 820px) {
-    .chat-layout [data-chat-model] {
-      min-inline-size: 44px;
-      max-inline-size: 44px;
-      gap: 2px;
-      padding-inline: 6px;
-    }
-    .chat-layout [data-chat-model] .chat-model-caption {
-      display: none;
-    }
-    .chat-layout [data-transcript] {
-      padding-block-start: 4rem;
-    }
+@container chat (min-width: 481px) and (max-width: 820px) {
+  .chat-layout [data-chat-model] {
+    min-inline-size: 44px;
+    max-inline-size: 44px;
+    gap: 2px;
+    padding-inline: 6px;
+  }
+  .chat-layout [data-chat-model] .chat-model-caption {
+    display: none;
   }
 }
-@media (max-width: 767px) {
+@container chat (max-width: 820px) {
+  .chat-layout [data-transcript] {
+    padding-block-start: 4rem;
+  }
+}
+/* Sidebars and workspaces can leave a phone-sized composer on a desktop viewport. */
+@container chat (max-width: 480px) {
   .chat-floating-controls {
     display: block;
     position: absolute;
     inset-block-start: 0.5rem;
+    inset-inline-start: 0.5rem;
     z-index: 30;
   }
   .chat-layout [data-chat-actions],
@@ -384,18 +386,20 @@
   .chat-layout .chat-input-form[data-editing] .chat-input-selection {
     flex: 0 1 auto;
   }
-  .chat-floating-controls {
-    inset-inline-start: 4rem;
-    inset-inline-end: auto;
-  }
   .chat-layout .chat-input-form .chat-input-actions button {
     min-inline-size: 44px;
     min-block-size: 44px;
   }
 }
+@media (max-width: 767px) {
+  .chat-floating-controls {
+    inset-inline-start: 4rem;
+    inset-inline-end: auto;
+  }
+}
 .chat-layout .chat-input-send {
   min-inline-size: 44px;
-  flex-shrink: 1;
+  flex-shrink: 0;
 }
 .chat-layout .chat-input-selection [data-tour="chat-agent-picker"] {
   flex-shrink: 1;

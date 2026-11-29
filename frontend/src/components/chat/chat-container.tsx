@@ -2074,8 +2074,8 @@ function ChatUIContent({
                                 )
                               }
                               actionsSlot={
-                                <span className="contents max-md:hidden">
-                                  {/* Wide screens only, as is the panel it opens. */}
+                                <span className={mainChat ? "contents" : "contents max-md:hidden"}>
+                                  {/* Embedded panels keep their viewport-sized controls. */}
                                   {!mainChat && (
                                     <span
                                       data-chat-files
