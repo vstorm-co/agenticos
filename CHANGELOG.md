@@ -23,6 +23,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - List Bedrock model and account availability metadata with a selected AWS key pair, without implicit inference requests. Verify invocation permissions through an explicit agent test or run.
 
+### Fixed
+
+- Keep Bedrock Nova tool loops working by caching only instructions and tools; omit message cache points for non-Anthropic Bedrock models and fallback chains containing them.
+
 ## [1.97.0] - 2026-11-29
 
 ### Security
