@@ -132,9 +132,19 @@ def catalog_token_pricing(provider: str, model: str) -> TokenPricing | None:
 class PriceRequiredModel(WrapperModel):
     """Check the actual selected model, including a fallback, before paying for it."""
 
-    def __init__(self, wrapped: Model, provider: str) -> None:
+    def __init__(self, wrapped: Model, provider: str, *, unpriced: bool = False) -> None:
         super().__init__(wrapped)
         self.price_provider = provider
+        self.unpriced = unpriced
+
+    def apply(self, usage: RequestUsage) -> None:
+        if self.unpriced:
+            from app.agents.capabilities.budget import price_request
+
+            # Only an already verified bill can price this marketplace response.
+            # An SDK estimate must not become the primary provider's snapshot rate.
+            usage.cost = price_request(usage, self.model_name, self.price_provider)
+            setattr(usage, "provider_unpriced_requests", int(usage.cost is None))  # noqa: B010 - SDK usage counter
 
     async def request(
         self,
@@ -145,7 +155,9 @@ class PriceRequiredModel(WrapperModel):
         from app.agents.capabilities.budget import require_ambient_price
 
         require_ambient_price(self.price_provider, self.model_name)
-        return await self.wrapped.request(messages, model_settings, model_request_parameters)
+        response = await self.wrapped.request(messages, model_settings, model_request_parameters)
+        self.apply(response.usage)
+        return response
 
     @asynccontextmanager
     async def request_stream(
@@ -158,7 +170,12 @@ class PriceRequiredModel(WrapperModel):
         from app.agents.capabilities.budget import require_ambient_price
 
         require_ambient_price(self.price_provider, self.model_name)
-        async with self.wrapped.request_stream(
-            messages, model_settings, model_request_parameters, run_context
-        ) as stream:
-            yield stream
+        with ExitStack() as finalizers:
+            async with self.wrapped.request_stream(
+                messages, model_settings, model_request_parameters, run_context
+            ) as stream:
+                finalizers.callback(self._finalize_stream, stream)
+                yield stream
+
+    def _finalize_stream(self, stream: StreamedResponse) -> None:
+        self.apply(final_stream_usage(stream))
