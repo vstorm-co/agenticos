@@ -428,7 +428,7 @@ services:
   # two lookups takes a page inside the deployment's network.
   browser-egress:
     image: ubuntu/squid:6.6-24.04_edge
-    profiles: [browser]
+    profiles: [browser, sandbox]
     volumes:
       - ./docker/browser-egress/squid.conf:/etc/squid/squid.conf:ro
     networks:
@@ -443,6 +443,9 @@ services:
     # backend/tests/test_sandboxd_compat.py fails when they differ.
     image: ghcr.io/vstorm-co/sandboxd:0.3.0
     profiles: [sandbox]
+    depends_on:
+      browser-egress:
+        condition: service_started
     # Without an init the server is PID 1, and Python reaps only the children it
     # waits on: anything orphaned under it stays a zombie for the container's
     # lifetime, and production once showed more than 600. docker-init reaps

@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Security
 
-- Isolate managed-browser bridges between Compose projects, preserve all remote profile cleanup receipts when refusing a database downgrade, and keep stream error diagnostics on one log line.
+- Isolate managed-browser bridges between Compose projects and start their required egress proxy with sandbox-only Compose deployments; preserve all remote profile cleanup receipts when refusing a database downgrade, and keep stream error diagnostics on one log line.
 
 - Keep personal subscription profiles and their fallback chains out of automatic shared system-agent model selection.
 

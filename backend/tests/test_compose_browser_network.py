@@ -97,3 +97,61 @@ def test_explicit_browser_bridge_override_reaches_both_compose_and_daemon(
         _network(compose, source, "alpha", "dedicated-browser-bridge", tmp_path)
         == "dedicated-browser-bridge"
     )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("source", FILES)
+@pytest.mark.parametrize("profile", ["sandbox", "browser"])
+def test_each_browser_runtime_profile_selects_its_isolated_egress_proxy(
+    compose: str, source: str, profile: str, tmp_path: Path
+) -> None:
+    document = yaml.safe_load((ROOT / source).read_text())
+    # Preserve every service's real selection/dependency/network graph. Replace
+    # runtime payloads so a dry run needs no deployment secrets, builds or mounts.
+    services = {
+        name: {
+            "image": "unused:configuration-only",
+            **{
+                key: spec[key]
+                for key in ("profiles", "depends_on", "networks", "healthcheck")
+                if key in spec
+            },
+        }
+        for name, spec in document["services"].items()
+    }
+    path = tmp_path / "compose.yml"
+    path.write_text(yaml.safe_dump({"services": services, "networks": document["networks"]}))
+    result = subprocess.run(
+        [
+            compose,
+            "compose",
+            "--dry-run",
+            "--project-name",
+            "browser-profile-regression",
+            "-f",
+            str(path),
+            "--profile",
+            profile,
+            "up",
+            "--no-build",
+            "--pull",
+            "never",
+            "--no-start",
+        ],
+        env={"PATH": os.environ["PATH"], "COMPOSE_DISABLE_ENV_FILE": "1"},
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=15,
+    )
+    plan = result.stdout + result.stderr
+    assert "browser-profile-regression-browser-egress-1" in plan
+    assert ("browser-profile-regression-sandboxd-1" in plan) is (profile == "sandbox")
+    assert ("browser-profile-regression-browser-1" in plan) is (profile == "browser")
+    proxy_networks = {"browser", "browser-sessions"}
+    if source == "docker-compose-prod.yml":
+        proxy_networks.add("browser-egress")
+    assert set(services["browser-egress"]["networks"]) == proxy_networks
+    assert document["networks"]["browser-sessions"]["internal"] is True
+    expected = "service_healthy" if source == "docker-compose-prod.yml" else "service_started"
+    assert services["sandboxd"]["depends_on"]["browser-egress"]["condition"] == expected

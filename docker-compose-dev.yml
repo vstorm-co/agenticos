@@ -219,7 +219,7 @@ services:
   # two lookups takes a page inside the deployment's network.
   browser-egress:
     image: ubuntu/squid:6.6-24.04_edge
-    profiles: [browser]
+    profiles: [browser, sandbox]
     volumes:
       - ./docker/browser-egress/squid.conf:/etc/squid/squid.conf:ro
     networks:
@@ -234,6 +234,9 @@ services:
     # backend/tests/test_sandboxd_compat.py fails when they differ.
     image: ghcr.io/vstorm-co/sandboxd:0.3.0
     profiles: [sandbox]
+    depends_on:
+      browser-egress:
+        condition: service_started
     # The token comes from the same file every other secret in this stack comes
     # from, rather than through compose interpolation. Interpolation reads the
     # project root, not `backend/.env`, so a token generated where the
