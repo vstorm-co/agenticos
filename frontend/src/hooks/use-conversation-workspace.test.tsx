@@ -252,7 +252,10 @@ describe("explicit chat file origins", () => {
     });
     await waitFor(() => expect(result.current.selectedOrigin).toEqual(projectOrigin));
     act(() => result.current.selectOrigin(workspaceOriginKey(agentOrigin)));
-    await waitFor(() => expect(result.current.selectedOrigin).toEqual(agentOrigin));
+    await waitFor(() => {
+      expect(result.current.selectedOrigin).toEqual(agentOrigin);
+      expect(result.current.workspace?.owner_label).toBe("/sandbox-workspaces/agent-space/files");
+    });
     state.inventory = {
       default_origin: null,
       default_workspace_id: null,
@@ -260,13 +263,22 @@ describe("explicit chat file origins", () => {
       truncated: false,
     };
     await act(() => result.current.refresh());
-    expect(result.current.source).toBeNull();
-    expect(result.current.originUnavailable).toBe(true);
+    // Fetch completion precedes React Query's batched observer notification.
+    await waitFor(() => {
+      expect(result.current.origins).toEqual([]);
+      expect(result.current.source).toBeNull();
+      expect(result.current.workspace).toBeNull();
+      expect(result.current.originUnavailable).toBe(true);
+    });
     vi.mocked(apiClient.get).mockClear();
     state.inventory = inventory([projectOrigin]);
     await act(() => result.current.refresh());
-    expect(result.current.source).toBeNull();
-    expect(result.current.originUnavailable).toBe(true);
+    await waitFor(() => {
+      expect(result.current.origins).toEqual([projectOrigin]);
+      expect(result.current.source).toBeNull();
+      expect(result.current.workspace).toBeNull();
+      expect(result.current.originUnavailable).toBe(true);
+    });
     expect(apiClient.get).not.toHaveBeenCalledWith("/projects/project-1/files");
     expect(apiClient.get).not.toHaveBeenCalledWith("/conversations/c1/workspace");
   });

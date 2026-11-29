@@ -290,6 +290,7 @@ class TestProviderCatalog:
             ("nous_portal", "https://inference-api.nousresearch.com/v1/"),
             ("inception", "https://api.inceptionlabs.ai/v1/"),
             ("cline", "https://api.cline.bot/api/v1/"),
+            ("martllm", "https://api.martllm.com/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -298,12 +299,16 @@ class TestProviderCatalog:
         self, provider: str, default: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from app.agents.model_resolver import PROVIDERS
+        from app.agents.profile_pricing import PriceRequiredModel
         from app.services.model_catalog import CUSTOM_LISTINGS, LISTINGS
 
         monkeypatch.setenv("OPENAI_API_KEY", "unrelated-openai-key")
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
         )
+        if provider == "martllm":
+            assert isinstance(model, PriceRequiredModel)
+            model = model.wrapped
         assert isinstance(model, OpenAIChatModel)
         assert str(model.client.base_url) == default and model.client.api_key == "plan-key"
         assert model.system == provider
@@ -315,6 +320,10 @@ class TestProviderCatalog:
             ),
             "m",
         )
+        if provider == "martllm":
+            assert isinstance(regional, PriceRequiredModel)
+            regional = regional.wrapped
+        assert isinstance(regional, OpenAIChatModel)
         assert str(regional.client.base_url) == "https://regional.example/v1/"
         assert LISTINGS[provider].auth_template == "Bearer {key}"
         assert CUSTOM_LISTINGS[provider] is True
@@ -2721,9 +2730,9 @@ class TestLlmtrEndpoint:
         )
         model = build_model(credential, "llmtr/qwen3-8-27b")
 
-        from app.agents.llmtr import LlmtrModel
+        from app.agents.profile_pricing import PriceRequiredModel
 
-        assert isinstance(model, LlmtrModel)
+        assert isinstance(model, PriceRequiredModel)
         assert isinstance(model.wrapped, OpenAIChatModel)
         # Inferred from `openai-chat` alone, the client would point at api.openai.com.
         assert str(model.wrapped._provider.client.base_url) == "https://llmtr.com/v1/"
