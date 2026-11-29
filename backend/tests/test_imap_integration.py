@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from mirage.accessor.imap import IMAPResponse
+from pydantic import JsonValue
 
 from app.core.exceptions import AuthorizationError, BadRequestError, ExternalServiceError
 from app.core.mail_credential import ImapCredential
@@ -21,8 +22,9 @@ def credential() -> ImapCredential:
 @pytest.fixture
 def server(monkeypatch: pytest.MonkeyPatch) -> tuple[MagicMock, AsyncMock]:
     client = AsyncMock()
-    client.select.return_value = IMAPResponse(
-        "OK", [b"[UIDVALIDITY 123]", b"[UIDNEXT 21]", b"Selected"]
+    client.select.return_value = IMAPResponse("OK", [b"[READ-WRITE] Select completed."])
+    client._command.return_value = IMAPResponse(
+        "OK", [b"INBOX (UIDNEXT 21 UIDVALIDITY 123)", b"Status completed."]
     )
     accessor = MagicMock()
     accessor.get_imap = AsyncMock(return_value=client)
@@ -36,10 +38,17 @@ async def test_first_check_and_a_uidvalidity_reset_are_quiet(
     server: tuple[MagicMock, AsyncMock],
 ) -> None:
     accessor, client = server
-    for old in [None, {"uidvalidity": 122, "last_uid": 1}]:
+    uninitialized_cursors: list[dict[str, JsonValue] | None] = [
+        None,
+        {"uidvalidity": 122, "last_uid": 1},
+    ]
+    for old in uninitialized_cursors:
         events, cursor = await imap.changed_mail(credential(), old)
         assert events == []
         assert cursor == {"uidvalidity": 123, "last_uid": 20}
+    client._command.assert_awaited_with("STATUS", '"INBOX"', "(UIDVALIDITY UIDNEXT)")
+    assert client._command.await_count == 2
+    client.select.assert_not_awaited()
     client.uid.assert_not_awaited()
     assert accessor.close.await_count == 2
 
@@ -63,6 +72,8 @@ async def test_only_new_uids_are_read_with_body_peek_and_a_bounded_literal(
     assert [message["uid"] for message in events] == [21]
     assert events[0]["subject"] == "New mail"
     assert cursor["last_uid"] == 21
+    assert client.mock_calls[0].args == ("STATUS", '"INBOX"', "(UIDVALIDITY UIDNEXT)")
+    client.select.assert_awaited_once_with('"INBOX"')
     assert client.uid.await_args_list[0].args == ("SEARCH", "UID 21:*")
     assert client.uid.await_args_list[1].args == ("FETCH", "21", "(UID BODY.PEEK[]<0.100000>)")
     accessor.close.assert_awaited_once()
@@ -108,13 +119,26 @@ async def test_repr_masks_the_password_while_the_vault_payload_preserves_it() ->
     )
 
 
-@pytest.mark.parametrize(
-    "selected", [IMAPResponse("NO", []), IMAPResponse("OK", [b"no uid metadata"])]
-)
-async def test_mailbox_selection_requires_stable_uids(server, selected):
+async def test_refused_mailbox_selection_always_closes_the_connection(
+    server: tuple[MagicMock, AsyncMock],
+) -> None:
     accessor, client = server
-    client.select.return_value = selected
-    with pytest.raises(ExternalServiceError):
+    client.select.return_value = IMAPResponse("NO", [])
+    with pytest.raises(ExternalServiceError, match="could not be selected"):
+        await imap.execute_mail(credential(), "search_messages", parameters={}, query={})
+    client._command.assert_not_awaited()
+    accessor.close.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    "status", [IMAPResponse("NO", [b"Status refused."]), IMAPResponse("OK", [b"Status completed."])]
+)
+async def test_mailbox_cursor_requires_stable_uids(
+    server: tuple[MagicMock, AsyncMock], status: IMAPResponse
+) -> None:
+    accessor, client = server
+    client._command.return_value = status
+    with pytest.raises(ExternalServiceError, match="stable mailbox cursor"):
         await imap.changed_mail(credential(), None)
     accessor.close.assert_awaited_once()
 
@@ -143,13 +167,14 @@ async def test_imap_tool_search_is_bounded_and_unknown_operation_refused(server)
     client.uid.return_value = IMAPResponse("OK", [b" ".join(str(i).encode() for i in range(1, 30))])
     result = await imap.execute_mail(credential(), "search_messages", parameters={}, query={})
     assert result["message_ids"] == list(range(5, 30)) and result["truncated"] is True
+    client._command.assert_not_awaited()
     with pytest.raises(BadRequestError):
         await imap.execute_mail(credential(), "delete_message", parameters={}, query={})
 
 
 async def test_imap_transport_error_closes_without_leaking_credentials(server):
     accessor, client = server
-    client.select.side_effect = ConnectionError("private-password")
+    client._command.side_effect = ConnectionError("private-password")
     with pytest.raises(ExternalServiceError) as error:
         await imap.changed_mail(credential(), None)
     assert "private-password" not in str(error.value)

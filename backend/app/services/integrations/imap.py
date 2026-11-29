@@ -26,17 +26,26 @@ class MailSession:
         self.accessor = accessor
         self.credential = credential
 
-    async def position(self) -> tuple[int, int]:
+    async def select(self) -> None:
         imap = await self.accessor.get_imap()
         selected = await imap.select(quote_string(self.credential.folder))
         if selected.result != "OK":
             raise ExternalServiceError(message="The IMAP mailbox could not be selected")
+
+    async def position(self) -> tuple[int, int]:
+        imap = await self.accessor.get_imap()
+        # Mirage discards SELECT response codes. Its pinned version has no
+        # public STATUS method, so use the same command path as Mirage 0.1.0.
+        status = await imap._command(
+            "STATUS", quote_string(self.credential.folder), "(UIDVALIDITY UIDNEXT)"
+        )
         values = {
             match[0].decode(): int(match[1])
-            for line in selected.lines
-            for match in _NUMBER.findall(bytes(line))
+            for line in status.lines[:-1]
+            if isinstance(line, bytes)
+            for match in _NUMBER.findall(line.rpartition(b" (")[2])
         }
-        if "UIDVALIDITY" not in values or "UIDNEXT" not in values:
+        if status.result != "OK" or "UIDVALIDITY" not in values or "UIDNEXT" not in values:
             raise ExternalServiceError(
                 message="The IMAP server did not provide a stable mailbox cursor"
             )
@@ -76,7 +85,9 @@ class MailSession:
 
 
 @asynccontextmanager
-async def mailbox(credential: ImapCredential) -> AsyncGenerator[MailSession]:
+async def mailbox(
+    credential: ImapCredential, *, select_folder: bool = True
+) -> AsyncGenerator[MailSession]:
     if credential.host.casefold() not in {
         host.casefold() for host in settings.MIRAGE_ALLOWED_HOSTS
     }:
@@ -96,7 +107,8 @@ async def mailbox(credential: ImapCredential) -> AsyncGenerator[MailSession]:
     )
     try:
         session = MailSession(accessor, credential)
-        await session.position()
+        if select_folder:
+            await session.select()
         yield session
     except OSError, TimeoutError, ConnectionError:
         raise ExternalServiceError(
@@ -126,11 +138,12 @@ async def execute_mail(
 async def changed_mail(
     credential: ImapCredential, cursor: dict[str, JsonValue] | None
 ) -> tuple[list[dict[str, JsonValue]], dict[str, JsonValue]]:
-    async with mailbox(credential) as session:
+    async with mailbox(credential, select_folder=False) as session:
         validity, latest = await session.position()
         last = (cursor or {}).get("last_uid")
         if cursor is None or cursor.get("uidvalidity") != validity or not isinstance(last, int):
             return [], {"uidvalidity": validity, "last_uid": latest}
+        await session.select()
         ids = [uid for uid in await session.search(f"UID {last + 1}:*") if uid > last][:_MAX_BATCH]
         messages = [await session.message(uid) for uid in ids]
         return messages, {"uidvalidity": validity, "last_uid": ids[-1] if ids else last}
