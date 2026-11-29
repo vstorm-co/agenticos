@@ -1,6 +1,8 @@
 """Durable source admission and tenant ownership against PostgreSQL."""
 
 import asyncio
+import hmac
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
@@ -33,9 +35,11 @@ from app.db.models.workflow_run import WorkflowRun
 from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.event_source import (
     EventSourceCreate,
+    EventSourceCreated,
     EventSourceUpdate,
     SourceAuth,
     SourceCredentials,
+    SourceDeliveryRead,
 )
 from app.schemas.workflow import WorkflowPublish, WorkflowSettings
 from app.services import event_sources as module
@@ -290,6 +294,209 @@ async def test_delivery_and_each_subscriber_survive_dispatch_restart_without_dup
     }
     assert all(run.input == {"body": receipt.body, "delivery_id": "event-1"} for run in runs)
     assert all(row.status == "admitted" for row in dispatches)
+
+
+async def test_delivery_history_is_bounded_and_counts_dispatches_without_payloads(
+    db: AsyncSession, source_world
+) -> None:
+    ctx, _, _, source = source_world
+    service = EventSourceService(db)
+    assert not (await service.recent_deliveries(ctx, source.id)).items
+
+    _, receipt, accepted = await _receive(db, source.id)
+    _, _, duplicate = await _receive(db, source.id)
+    assert accepted and not duplicate
+    newest_at = await db.scalar(
+        select(EventDelivery.created_at).where(EventDelivery.id == receipt.id)
+    )
+    assert newest_at is not None
+    older = [
+        EventDelivery(
+            organization_id=ctx.organization_id,
+            source_id=source.id,
+            created_at=newest_at - timedelta(minutes=minute),
+        )
+        for minute in range(1, 22)
+    ]
+    other = await service.create(ctx, EventSourceCreate(name="Other source"))
+    db.add_all(
+        [
+            *older,
+            EventDelivery(
+                organization_id=ctx.organization_id, source_id=other.id, created_at=newest_at
+            ),
+            *[
+                EventDispatch(
+                    organization_id=ctx.organization_id,
+                    delivery_id=receipt.id,
+                    status=dispatch_status,
+                )
+                for dispatch_status in ("pending", "admitted", "admitted", "skipped", "failed")
+            ],
+        ]
+    )
+    await db.flush()
+
+    history = await service.recent_deliveries(ctx, source.id)
+    assert [entry.id for entry in history.items] == [receipt.id, *(row.id for row in older[:19])]
+    assert history.items[0].model_dump() == {
+        "id": receipt.id,
+        "received_at": newest_at,
+        "pending": 1,
+        "admitted": 2,
+        "skipped": 1,
+        "failed": 1,
+    }
+    assert history.items[1] == SourceDeliveryRead(
+        id=older[0].id, received_at=older[0].created_at, pending=0, admitted=0, skipped=0, failed=0
+    )
+
+
+@pytest.mark.security
+async def test_delivery_history_honors_source_view_grants_and_tenant_boundaries(
+    db: AsyncSession, source_world
+) -> None:
+    _, org, owner, source = source_world
+    _, receipt, _ = await _receive(db, source.id)
+    viewer = await _user(db)
+    await _member(db, org=org, user=viewer, role="viewer")
+    ctx = _ctx(viewer, org, role="viewer")
+    service = EventSourceService(db)
+    with pytest.raises(NotFoundError):
+        await service.recent_deliveries(ctx, source.id)
+
+    db.add(
+        ResourceGrant(
+            organization_id=org.id,
+            resource_type="event_source",
+            resource_id=source.id,
+            subject_user_id=viewer.id,
+            level="read",
+        )
+    )
+    await db.flush()
+    with pytest.raises(NotFoundError):
+        await service.require_use(ctx, source.id)
+    assert [row.id for row in (await service.recent_deliveries(ctx, source.id)).items] == [
+        receipt.id
+    ]
+
+    foreign_org = await _org(db, owner=owner)
+    with pytest.raises(NotFoundError):
+        await service.recent_deliveries(_ctx(owner, foreign_org), source.id)
+
+
+@pytest.mark.security
+async def test_delivery_detail_shows_retained_request_acknowledgement_and_dispatch_only(
+    db: AsyncSession, source_world
+) -> None:
+    ctx, _, _, _ = source_world
+    service = EventSourceService(db)
+    source = await service.create(
+        ctx,
+        EventSourceCreate(
+            name="Engineering",
+            provider="github",
+            auth=SourceAuth(method="provider"),
+            credentials=SourceCredentials(secret=SecretStr("source-test-key")),
+        ),
+    )
+    body = b'{"action":"opened"}'
+    signature = hmac.digest(b"source-test-key", body, "sha256").hex()
+    _, receipt, _ = await service.receive(
+        source.id,
+        body=body,
+        headers={
+            "x-github-delivery": "one",
+            "x-github-event": "issues",
+            "x-hub-signature-256": f"sha256={signature}",
+            "authorization": "do-not-record",
+        },
+    )
+    assert receipt.external_id == "one"
+    # Configuration can change after admission, so the current source settings
+    # cannot establish where an old receipt's dedupe key came from.
+    stored = await module.repo.delivery(db, receipt.id, organization_id=ctx.organization_id)
+    assert stored is not None
+    stored.external_id = "sha1=historic-signature"
+    stored.headers = {
+        **stored.headers,
+        "authorization": "legacy-private-key",
+        "x-hub-signature": "sha1=legacy-private-signature",
+    }
+    await db.flush()
+    completed = datetime.now(UTC)
+    dispatch = await module.repo.save(
+        db,
+        EventDispatch(
+            organization_id=ctx.organization_id,
+            delivery_id=receipt.id,
+            status="failed",
+            error_code="FORBIDDEN",
+            completed_at=completed,
+        ),
+    )
+    detail = await service.delivery_detail(ctx, source.id, receipt.id)
+    assert "external_id" not in detail.model_dump()
+    assert "sha1=historic-signature" not in detail.model_dump_json()
+    assert "legacy-private" not in detail.model_dump_json()
+    assert detail.request.model_dump() == {
+        "method": "POST",
+        "headers": {"x-github-event": "issues"},
+        "body": {"action": "opened"},
+    }
+    assert detail.response.model_dump() == {
+        "status_code": 202,
+        "headers": {"content-length": "0"},
+        "body": None,
+    }
+    assert [row.model_dump() for row in detail.dispatches] == [
+        {
+            "id": dispatch.id,
+            "status": "failed",
+            "error_code": "FORBIDDEN",
+            "completed_at": completed,
+        }
+    ]
+
+    await module.repo.clear_terminal_payloads(db, before=completed + timedelta(minutes=1))
+    expired = await service.delivery_detail(ctx, source.id, receipt.id)
+    assert "sha1=historic-signature" not in expired.model_dump_json()
+    assert expired.request.body is None and expired.request.headers == {}
+    assert expired.response == detail.response
+    assert expired.dispatches == detail.dispatches
+
+
+@pytest.mark.security
+async def test_delivery_detail_requires_use_and_the_exact_source_in_the_same_tenant(
+    db: AsyncSession, source_world
+) -> None:
+    owner_ctx, org, owner, source = source_world
+    _, receipt, _ = await _receive(db, source.id)
+    viewer = await _user(db)
+    await _member(db, org=org, user=viewer, role="viewer")
+    viewer_ctx = _ctx(viewer, org, role="viewer")
+    service = EventSourceService(db)
+    grant = ResourceGrant(
+        organization_id=org.id,
+        resource_type="event_source",
+        resource_id=source.id,
+        subject_user_id=viewer.id,
+        level="read",
+    )
+    db.add(grant)
+    await db.flush()
+    with pytest.raises(NotFoundError, match="Event source not found"):
+        await service.delivery_detail(viewer_ctx, source.id, receipt.id)
+    grant.level = "use"
+    await db.flush()
+    assert (await service.delivery_detail(viewer_ctx, source.id, receipt.id)).id == receipt.id
+    unrelated = await service.create(owner_ctx, EventSourceCreate(name="Unrelated source"))
+    with pytest.raises(NotFoundError, match="Delivery not found"):
+        await service.delivery_detail(owner_ctx, unrelated.id, receipt.id)
+    foreign = await _org(db, owner=owner)
+    with pytest.raises(NotFoundError, match="Event source not found"):
+        await service.delivery_detail(_ctx(owner, foreign), source.id, receipt.id)
 
 
 async def test_concurrent_duplicate_admission_persists_one_receipt_and_dispatch(
@@ -818,3 +1025,69 @@ async def test_retention_keeps_live_work_and_releases_only_abandoned_pending_pay
         assert dispatch.status == "failed"
         assert dispatch.error_code == "DISPATCH_JOB_TERMINAL"
         assert dispatch.completed_at is not None
+
+
+@pytest.mark.security
+async def test_a_retry_keeps_a_legacy_github_receipt_after_reserved_header_rules_change(
+    db: AsyncSession,
+    engine: AsyncEngine,
+    source_world: tuple[AuthContext, Organization, User, EventSourceCreated],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ctx, org, owner, _ = source_world
+    service = EventSourceService(db)
+    source = await service.create(
+        ctx,
+        EventSourceCreate(
+            name="Legacy GitHub",
+            provider="github",
+            auth=SourceAuth(method="provider"),
+            credentials=SourceCredentials(secret=SecretStr("source-test-key")),
+        ),
+    )
+    stored = await module.repo.get(db, source.id, organization_id=ctx.organization_id)
+    assert stored is not None
+    stored.delivery_id_header = "x-hub-signature"
+    await db.flush()
+    await _subscribed(db, (ctx, org, owner, source))
+    body = b'{"action":"opened"}'
+    legacy_id = "sha1=" + hmac.digest(b"source-test-key", body, "sha1").hex()
+    headers = {
+        "x-github-event": "issues",
+        "x-github-delivery": "provider-delivery-one",
+        "x-hub-signature": legacy_id,
+        "x-hub-signature-256": "sha256=" + hmac.digest(b"source-test-key", body, "sha256").hex(),
+    }
+    current_reserves = SourceAuth.reserves_header
+
+    def before_upgrade(auth: SourceAuth, provider: str, header: str) -> bool:
+        if provider == "github" and header.lower() == "x-hub-signature":
+            return False
+        return current_reserves(auth, provider, header)
+
+    # The released writer accepted the SHA1 header as a configured event ID.
+    with monkeypatch.context() as old:
+        old.setattr(SourceAuth, "reserves_header", before_upgrade)
+        _, first, admitted = await service.receive(source.id, body=body, headers=headers)
+    assert admitted and first.external_id == legacy_id
+    await db.commit()
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+
+    @asynccontextmanager
+    async def worker_session() -> AsyncGenerator[AsyncSession]:
+        async with factory() as worker, worker.begin():
+            yield worker
+
+    monkeypatch.setattr(event_source_tasks, "get_worker_db_context", worker_session)
+    first_dispatch = await db.scalar(select(EventDispatch))
+    assert first_dispatch is not None
+    await event_source_tasks.dispatch_source_event(
+        DispatchSourceEvent(organization_id=ctx.organization_id, dispatch_id=first_dispatch.id)
+    )
+    await service.receive(source.id, body=body, headers=headers)
+    await db.commit()
+    for dispatch in await db.scalars(select(EventDispatch)):
+        await event_source_tasks.dispatch_source_event(
+            DispatchSourceEvent(organization_id=ctx.organization_id, dispatch_id=dispatch.id)
+        )
+    assert (await _count(db, EventDelivery), await _count(db, WorkflowRun)) == (1, 1)

@@ -3889,3 +3889,88 @@ def test_desktop_install_snooze_round_trip_preserves_accounts_and_matches_models
         assert result.returncode == 0, result.stderr
     finally:
         engine.dispose()
+
+
+def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_models() -> None:
+    from app.db.models.event_source import EventDelivery, EventSource, EventSourceCredential
+    from app.db.models.organization import Organization
+
+    previous = "0389_eval_arm_answer_prices"
+    result = _alembic("upgrade", previous)
+    assert result.returncode == 0, result.stderr
+    actor, organization, secret, source, receipt = (uuid4() for _ in range(5))
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with DatabaseSession(engine) as db:
+            db.add(
+                User(id=actor, email=f"{actor}@example.test", is_active=True, is_app_admin=False)
+            )
+            db.flush()
+            db.add(
+                Organization(
+                    id=organization,
+                    name="History",
+                    slug=f"history-{organization}",
+                    created_by_user_id=actor,
+                )
+            )
+            db.flush()
+            db.add(
+                EventSourceCredential(
+                    id=secret,
+                    organization_id=organization,
+                    sealed_secret="opaque-test-envelope",
+                    secret_key_version=1,
+                )
+            )
+            db.flush()
+            db.add(
+                EventSource(
+                    id=source,
+                    organization_id=organization,
+                    owner_user_id=actor,
+                    name="History",
+                    provider="github",
+                    auth={},
+                    secret_id=secret,
+                )
+            )
+            db.flush()
+            db.add(
+                EventDelivery(
+                    id=receipt,
+                    organization_id=organization,
+                    source_id=source,
+                    external_id="original",
+                    body={"retained": True},
+                    headers={"x-github-event": "issues"},
+                )
+            )
+            db.commit()
+        expected_columns = ["organization_id", "source_id", "created_at", "id"]
+        for action, revision, indexed in (
+            ("upgrade", "head", True),
+            ("downgrade", previous, False),
+            ("upgrade", "head", True),
+        ):
+            result = _alembic(action, revision)
+            assert result.returncode == 0, result.stderr
+            with engine.connect() as db:
+                indexes = {row["name"]: row for row in inspect(db).get_indexes("event_deliveries")}
+                assert ("ix_event_delivery_history" in indexes) is indexed
+                if indexed:
+                    assert indexes["ix_event_delivery_history"]["column_names"] == expected_columns
+                row = db.execute(
+                    select(
+                        EventDelivery.body, EventDelivery.headers, EventDelivery.external_id
+                    ).where(EventDelivery.id == receipt)
+                ).one()
+                assert row == ({"retained": True}, {"x-github-event": "issues"}, "original")
+        result = _alembic("check")
+        assert result.returncode == 0, result.stderr
+        config = Config("alembic.ini")
+        assert ScriptDirectory.from_config(config).get_heads() == [
+            "0390_event_delivery_history_idx"
+        ]
+    finally:
+        engine.dispose()
