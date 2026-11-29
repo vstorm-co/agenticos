@@ -1,5 +1,5 @@
 ---
-source_sha: "db51806ad7d5"
+source_sha: "34cc03cda338"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów w onboardingu pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -37,6 +37,8 @@ Inbox zachowuje tę samą ramę listy, odstępy wierszy, oznaczenia źródeł, t
 Browser, Desktop i Files mają wspólną szerokość workspace: początkowo 55%, z regulacją od 35% do 65%. Zmiana zakładki lub pełnego ekranu zachowuje szerokość oraz ręczny wybór zwinięcia listy rozmów. Na wąskim desktopie panele mieszczą się w czacie; na telefonie zajmują cały ekran. Źródła pozostają osobnym zwartym panelem, a kliknięcie cytatu przewija tylko ich listę, zachowując pozycję konwersacji.
 
 Workspace jest nieaktywny, dopóki w rozmowie nie pojawi się wiadomość; jego otwarcie nie tworzy pustej konwersacji. Potem przycisk folderu otwiera lub zamyka panel i przywraca ostatnią zakładkę. Jeśli w czacie dostępny jest Desktop, kliknięcie zrzutu z Computer use otwiera ten panel.
+
+Files automatycznie wybiera domyślną lokalizację wskazaną przez serwer, gdy po raz pierwszy staje się ona dostępna w rozmowie. Jeśli wcześniej wybrana lokalizacja znika, wybierz inną jawnie; panel nie przekierowuje wybranej ścieżki pliku do innego źródła.
 
 Komunikat Plików o obszarze roboczym, który jeszcze nie powstał lub nie jest już przechowywany, różni się od błędu połączenia i nie dowodzi, że pliki nigdy nie istniały. Załączniki rozmowy pozostają dostępne. Dołącz i wyślij plik przez pole wiadomości albo poproś agenta o utworzenie pliku, aby użyć obszaru roboczego; rzeczywiste błędy połączenia i archiwum pozostają jawne. W czacie link do pliku zgodnego z potwierdzonym zapisem narzędzia otwiera podgląd obszaru roboczego. Niezweryfikowane ścieżki pozostają zwykłymi linkami; niedostępne prywatne źródło pliku nie staje się linkiem.
 

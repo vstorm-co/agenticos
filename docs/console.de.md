@@ -1,5 +1,5 @@
 ---
-source_sha: "db51806ad7d5"
+source_sha: "34cc03cda338"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -38,6 +38,8 @@ Der Posteingang verwendet in Alle, Dringend, Routinen-Ergebnisse, Vorschläge un
 Browser, Desktop und Dateien teilen sich eine Workspace-Breite: anfangs 55%, verstellbar von 35% bis 65%. Beim Wechsel zwischen Tabs oder Vollbild bleiben diese Breite und Ihre manuelle Auswahl für die Gesprächsliste erhalten. Schmale Desktop-Panels bleiben innerhalb des Chats; auf Telefonen füllen sie den Bildschirm. Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste und erhält die Position des Gesprächsverlaufs.
 
 Workspace bleibt deaktiviert, bis das Gespräch eine Nachricht enthält; das Öffnen erstellt kein leeres Gespräch. Danach öffnet oder schließt die Ordnerschaltfläche das Panel und stellt den letzten Tab wieder her. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Computer-use-Screenshot dieses Desktop-Panel.
+
+Files wählt den vom Server vorgegebenen Standardort automatisch aus, sobald er im Gespräch erstmals verfügbar ist. Verschwindet ein zuvor ausgewählter Ort, wählen Sie ausdrücklich einen anderen; das Panel leitet einen ausgewählten Dateipfad niemals auf eine andere Quelle um.
 
 Meldet Dateien einen noch nicht erstellten oder nicht mehr aufbewahrten Arbeitsbereich, ist das von einem Verbindungsfehler getrennt und beweist nicht, dass dort nie Dateien lagen. Gesprächsanhänge bleiben verfügbar. Hängen Sie eine Datei im Eingabefeld an und senden Sie sie, oder bitten Sie den Agenten, eine Datei zu erstellen. Echte Verbindungs- und Archivfehler bleiben ausdrücklich sichtbar. Im Chat öffnet ein Dateilink mit passendem erfolgreichem Werkzeugbeleg die Arbeitsbereichsvorschau. Unbestätigte Pfade bleiben gewöhnliche Links; ein nicht verfügbarer privater Dateiursprung wird nicht verlinkt.
 

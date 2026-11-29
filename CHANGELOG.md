@@ -125,6 +125,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Automatically select the exact default file location when a new conversation gains its workspace, instead of retaining an empty picker and falsely reporting a removed location. Preserve explicit selections and refuse to redirect a revoked file origin.
+
 - Keep saved table filters and unsaved sorting visible when refreshing views fails, with an explicit retry; never substitute an unknown saved view with an unfiltered grid. Preserve the Architect settings card while it loads or fails, and show onboarding read failures before choosing a personal setup step.
 
 - Restore distinct hover highlights in project, skill, Context and knowledge selectors, MCP tools, model providers and Quick Ask history without overriding selected or disabled states.

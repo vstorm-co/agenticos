@@ -1,5 +1,5 @@
 ---
-source_sha: "db51806ad7d5"
+source_sha: "34cc03cda338"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -38,6 +38,8 @@ Inbox mantiene el mismo marco de lista, espaciado de filas, marcas de origen, ti
 Browser, Desktop y Archivos comparten el ancho del workspace: inicialmente el 55%, ajustable del 35% al 65%. Cambiar de pestaña o de pantalla completa conserva el ancho y tu elección manual de la lista de conversaciones. Los paneles de escritorio estrechos quedan dentro del chat; en teléfonos llenan la pantalla. Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista y conserva la posición de la conversación.
 
 Workspace permanece desactivado hasta que la conversación contiene un mensaje; abrirlo no crea una conversación vacía. Después, el botón de carpeta abre o cierra el panel y recupera su última pestaña. Si Desktop está disponible en el chat, pulsar una captura de Computer use abre ese panel Desktop.
+
+Files selecciona automáticamente la ubicación predeterminada del servidor cuando aparece por primera vez en la conversación. Si desaparece una ubicación seleccionada previamente, elige otra explícitamente; el panel nunca redirige una ruta de archivo seleccionada a otro origen.
 
 Si Archivos indica que el espacio de trabajo aún no se ha creado o ya no se conserva, lo distingue de un fallo de conexión y no demuestra que nunca hubiera archivos. Los adjuntos de la conversación siguen disponibles. Adjunte y envíe un archivo desde el cuadro de mensaje, o pida al agente que cree uno, para usar el espacio de trabajo; los fallos reales de conexión y archivo siguen siendo explícitos. En el chat, un enlace de archivo con un resultado satisfactorio coincidente de la herramienta abre el visor del espacio de trabajo. Las rutas no verificadas siguen como enlaces normales; un origen privado no disponible no se convierte en enlace.
 

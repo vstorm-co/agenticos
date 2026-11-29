@@ -59,13 +59,20 @@ export function useConversationWorkspace(
   });
   const origins = originsQuery.isError ? [] : (originsQuery.data?.items ?? []);
   const currentChoice = choice?.context === context ? choice : null;
-  if (originPicker && originsQuery.isSuccess && currentChoice === null) {
+  if (
+    originPicker &&
+    originsQuery.isSuccess &&
+    (currentChoice === null || currentChoice.key === null)
+  ) {
     const initial = origins.find(
       (origin) =>
         origin.kind === originsQuery.data.default_origin &&
         origin.workspace_id === originsQuery.data.default_workspace_id,
     );
-    setChoice({ context, key: initial ? workspaceOriginKey(initial) : null });
+    // An initially empty inventory can gain its first default after a turn.
+    // A concrete choice stays pinned even if access to that location disappears.
+    if (initial || currentChoice === null)
+      setChoice({ context, key: initial ? workspaceOriginKey(initial) : null });
   }
   const selectedOrigin =
     origins.find((origin) => workspaceOriginKey(origin) === currentChoice?.key) ?? null;

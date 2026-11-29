@@ -19,7 +19,10 @@ vi.mock("@/lib/desktop/shell", async (original) => ({
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import { useAuthStore } from "@/stores/auth-store";
-import { readConversationWorkspaceOrigins } from "@/lib/conversation-workspace-api";
+import {
+  readConversationWorkspaceOrigins,
+  type ConversationWorkspaceOrigin,
+} from "@/lib/conversation-workspace-api";
 vi.mock("@/lib/conversation-workspace-api", async (original) => ({
   ...(await original<typeof import("@/lib/conversation-workspace-api")>()),
   readConversationWorkspaceOrigins: vi.fn(),
@@ -1663,4 +1666,50 @@ it("uses the shared workspace tab as its Files heading and keeps ownership visib
   const panel = screen.getByRole("tabpanel", { name: "Files" });
   expect(within(panel).getAllByText("Files")).toHaveLength(1);
   expect(within(panel).getByText(/This conversation/)).toBeVisible();
+});
+
+it("selects a newly created workspace after a terminal turn instead of reporting a revoked location", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue(
+    workspace({ backend: "none", items: [], total: 0, bytes_total: 0 }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = (revision: number) => (
+    <QueryClientProvider client={client}>
+      <ChatWorkspaceProvider shared conversationId="c1">
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          revision={revision}
+          attachments={[]}
+        />
+      </ChatWorkspaceProvider>
+    </QueryClientProvider>
+  );
+  const rendered = render(view(0));
+  await openPanel();
+  expect(await screen.findByText(/keeps no files/)).toBeVisible();
+  const origin: ConversationWorkspaceOrigin = {
+    kind: "agent",
+    workspace_id: "created-space",
+    project_id: null,
+    scope: "conversation",
+    backend: "state",
+    owner_label: "Analyst",
+  };
+  vi.mocked(readConversationWorkspaceOrigins).mockResolvedValue({
+    default_origin: "agent",
+    default_workspace_id: "created-space",
+    items: [origin],
+    truncated: false,
+  });
+  vi.mocked(apiClient.get).mockResolvedValue(workspace());
+  rendered.rerender(view(1));
+  expect(await screen.findByRole("combobox", { name: "File location" })).toHaveTextContent(
+    "Agent files · Analyst",
+  );
+  expect(await screen.findByRole("button", { name: /report.csv/ })).toBeVisible();
+  expect(
+    screen.queryByText("This file location is no longer available. Choose another location."),
+  ).not.toBeInTheDocument();
+  expect(apiClient.get).toHaveBeenCalledWith("/sandbox-workspaces/created-space/files");
 });
