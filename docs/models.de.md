@@ -1,5 +1,5 @@
 ---
-source_sha: "5ae4f3721a85"
+source_sha: "2d90501a04c2"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -795,21 +795,11 @@ Fünf Provider veröffentlichen weiterhin nichts, was sich hier lesen ließe:
 dahintergesetzt hat. `ollama` antwortet im eigenen Netz des Deployments statt
 unter einem festen Host und ist deshalb ebenfalls nicht aufgeführt.
 
-**Bedrock liest Verfügbarkeitsmetadaten mit dem gewählten Schlüsselpaar.** Ein
-AWS-Schlüsselpaar ist kein Bearer-Token. Der Picker ruft `ListInferenceProfiles`,
-`ListFoundationModels` und `GetFoundationModelAvailability` in der Schlüsselregion
-auf. Er bietet aktive regionsübergreifende Profile dieser Geografie (`eu.` für
-EU-Regionen) und `global.` an, danach On-Demand-Modelle ohne Profil. Ein explizit
-nicht verfügbares Konto oder Abkommen schließt das Modell aus. Direkte
-On-Demand-Modelle müssen auch lokal verfügbar sein; aktive regionsübergreifende
-Profile können in andere Regionen routen.
-Unbekannte Metadaten oder fehlgeschlagene Abfragen ergeben einen Fehler. Das
-Listing ruft weder `Converse` noch `InvokeModel` auf, sendet keinen Prompt und
-legt kein Marketplace-Abkommen an.
+**Bedrock liest Verfügbarkeitsmetadaten mit dem gewählten Schlüsselpaar.** Ein AWS-Schlüsselpaar ist kein Bearer-Token. Die Auswahl ruft `ListInferenceProfiles`, `ListFoundationModels` und `GetFoundationModelAvailability` in der Region des gewählten Schlüssels auf. Sie behält die aktiven Systemprofile, die für diese Quellregion zurückgegeben werden, einschließlich `au.`-Profilen aus Sydney, ohne die Verfügbarkeit aus einem ID-Präfix abzuleiten. Siehe [AWS-Profile nach Quellregion](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Ein Profil übernimmt Ausgabemodalitäten nur, wenn die Metadaten des zugehörigen
-Basismodells sie angeben. Andernfalls bleiben sie unbekannt; ein vorhandenes
-Profil bedeutet nicht automatisch Textausgabe.
+Die ARNs der Basismodelle in den Zielregionen bestimmen das Modell jedes Profils. Fehlende oder widersprüchliche Modellidentitäten führen zu einem Metadatenfehler. Direkte Modelle werden nur angeboten, wenn die Metadaten `ON_DEMAND` angeben, kein beibehaltenes Profil sie abdeckt und die lokale regionale Verfügbarkeit bestätigt ist. Ein nicht verfügbares Konto oder Abkommen schließt beide Arten aus; ein Systemprofil kann in andere Regionen routen, wenn direkte Inferenz lokal nicht verfügbar ist.
+
+Der Basismodellkatalog wird ohne `TEXT`-Filter gelesen. Profile übernehmen Ausgabemodalitäten nur aus passenden Modellmetadaten. Einträge mit ausschließlich `EMBEDDING` oder `IMAGE` werden als nicht chatfähig gekennzeichnet. Fehlende Modalitäten bleiben unbekannt und belegen keine `Converse`-Unterstützung. Das Listing ruft weder `Converse` noch `InvokeModel` auf, sendet keinen Prompt und legt kein Marketplace-Abkommen an.
 
 Diese Metadaten **beweisen keine** wirksamen IAM/SCP-Rechte für Inferenz,
 regionsübergreifendes Routing oder verfügbare Kontingente. Prüfe das gewählte

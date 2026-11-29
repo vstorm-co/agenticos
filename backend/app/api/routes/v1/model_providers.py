@@ -482,7 +482,7 @@ async def list_provider_models(
                     context_length=None,
                     output_modalities=list(model.output_modalities),
                     apis=[],
-                    chat_capable=True,
+                    chat_capable=stated_outputs(provider, model.id, model.output_modalities).chat,
                 )
                 for model in choices
             ],

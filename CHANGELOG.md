@@ -28,6 +28,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Refresh provider model catalogs after credential creation, rotation, deletion or remote changes; discard late responses for the previous account.
 - Adapt the virtual terminal to Mirage 0.1 while preserving command policy, bounded output, password-only SSH and vault-only credentials. GitHub mounts can read public repositories anonymously; nested GitHub App private keys remain refused in spec options.
 
 - Keep Bedrock Nova tool loops working by caching only instructions and tools; omit message cache points for non-Anthropic Bedrock models and fallback chains containing them.
@@ -38,6 +39,16 @@ Two things are versioned separately from this file and worth knowing about:
 ### Upgrading
 
 - Apply migration `0390_event_delivery_history_idx.py` to index recent Event source deliveries by organization, source and receipt order; retained delivery metadata and payloads are unchanged.
+
+- **Breaking: reusable Event Source webhook URLs.** `POST {API_V1_STR}/webhooks/{source_id}`
+  replaces `POST {API_V1_STR}/webhooks/sources/{source_id}` without an alias or redirect.
+  `API_V1_STR` defaults to `/api/v1`; retain its configured value, such as
+  `/custom/v2`, when updating sender and ingress paths.
+  At cutover, update sender URLs and path-based ingress rules together. Send a
+  fresh signed delivery through the public ingress and verify that it returns
+  `202 Accepted` (`200 OK` for Linear) and starts a subscribed workflow run.
+  Existing source IDs, subscriptions, dedicated webhook URLs and the
+  `{API_V1_STR}/event-sources` management API are unchanged.
 
 ## [1.97.0] - 2026-11-29
 

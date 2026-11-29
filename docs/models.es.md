@@ -1,5 +1,5 @@
 ---
-source_sha: "5ae4f3721a85"
+source_sha: "2d90501a04c2"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -766,20 +766,11 @@ de catálogo ya no está), `heroku`, `azure`, `google_cloud`, y un proxy `litell
 cuya lista es lo que el despliegue haya puesto detrás. `ollama` responde en la red
 del propio despliegue y no en un host fijo, así que tampoco está en la lista.
 
-**Bedrock lee metadatos de disponibilidad con el par de claves elegido.** Un
-par de claves de AWS no es un token bearer. El selector llama a
-`ListInferenceProfiles`, `ListFoundationModels` y `GetFoundationModelAvailability`
-en la región de la clave. Ofrece perfiles activos entre regiones de esa geografía
-(`eu.` para una región de la UE) y `global.`, y después modelos bajo demanda sin
-perfil. Un estado explícitamente no disponible de cuenta o acuerdo
-excluye el modelo. Los modelos directos bajo demanda requieren disponibilidad
-local; un perfil activo entre regiones puede dirigir la petición a otras regiones. Los metadatos desconocidos o una consulta fallida producen un
-error. El listado no llama a `Converse` ni `InvokeModel`, no envía prompts y no
-crea acuerdos de Marketplace.
+**Bedrock consulta metadatos de disponibilidad con el par de claves elegido.** Un par de claves AWS no es un token bearer. El selector llama a `ListInferenceProfiles`, `ListFoundationModels` y `GetFoundationModelAvailability` en la región de la clave elegida. Conserva los perfiles de sistema activos devueltos para esa región de origen, incluidos los perfiles `au.` de Sídney, sin deducir su disponibilidad del prefijo del ID. Consulta [los perfiles de AWS por región de origen](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Un perfil hereda las modalidades de salida solo cuando los metadatos del modelo
-base correspondiente las indican. De lo contrario siguen siendo desconocidas;
-la existencia del perfil no implica salida de texto.
+Los ARN de los modelos base en las regiones de destino identifican el modelo de cada perfil. Las identidades de modelo ausentes o contradictorias producen un error de metadatos. Solo se ofrecen modelos directos si los metadatos indican `ON_DEMAND`, ningún perfil conservado los cubre y se confirma su disponibilidad en la región local. Una cuenta o un acuerdo no disponible excluye ambos tipos; un perfil de sistema puede dirigir peticiones a otras regiones cuando la inferencia directa no está disponible localmente.
+
+El catálogo de modelos base se consulta sin filtro `TEXT`. Los perfiles solo heredan modalidades de salida de metadatos de modelo coincidentes. Las opciones que declaran únicamente `EMBEDDING` o `IMAGE` se marcan como no aptas para chat. Las modalidades ausentes siguen siendo desconocidas y no demuestran compatibilidad con `Converse`. El listado nunca llama a `Converse` ni `InvokeModel`, envía prompts ni crea acuerdos de Marketplace.
 
 Los metadatos **no demuestran** permisos IAM/SCP efectivos para inferencia,
 rutas entre regiones ni cuotas disponibles. Comprueba el perfil elegido mediante

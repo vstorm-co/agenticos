@@ -1,5 +1,5 @@
 ---
-source_sha: "5ae4f3721a85"
+source_sha: "2d90501a04c2"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -750,20 +750,11 @@ Pięciu providerów wciąż nie publikuje niczego, co da się tu odczytać: `git
 odpowiada we własnej sieci deploymentu, a nie pod stałym hostem, więc też nie jest
 wymieniony.
 
-**Bedrock odczytuje metadane dostępności wybraną parą kluczy.** Para kluczy AWS
-nie jest tokenem bearer, więc picker wywołuje `ListInferenceProfiles`,
-`ListFoundationModels` i `GetFoundationModelAvailability` w regionie klucza.
-Oferuje aktywne profile cross-Region z tej geografii (`eu.` dla regionu w UE)
-i `global.`, a następnie modele on-demand nieobjęte profilem. Jawny brak
-dostępności konta lub umowy wyklucza model. Bezpośrednie modele on-demand wymagają
-też dostępności w lokalnym regionie; aktywny profil cross-Region może kierować
-żądanie do innych regionów. Nieznane metadane lub błąd
-ich odczytu zgłaszają błąd. Listing nie wywołuje `Converse` ani `InvokeModel`,
-nie wysyła promptu i nie tworzy umowy Marketplace.
+**Bedrock odczytuje metadane dostępności przy użyciu wybranej pary kluczy.** Para kluczy AWS nie jest tokenem bearer. Picker wywołuje `ListInferenceProfiles`, `ListFoundationModels` i `GetFoundationModelAvailability` w regionie wybranego klucza. Zachowuje aktywne profile systemowe zwrócone dla tego regionu źródłowego, w tym profile `au.` z Sydney, bez wnioskowania o dostępności z prefiksu ID. Zobacz [profile regionu źródłowego w AWS](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Profil dziedziczy modalności wyjściowe tylko wtedy, gdy podają je metadane
-odpowiadającego mu modelu bazowego. W przeciwnym razie pozostają nieznane; samo
-istnienie profilu nie oznacza obsługi wyjścia tekstowego.
+Model każdego profilu identyfikują ARN-y modeli bazowych w regionach docelowych. Brak spójnej tożsamości modelu profilu powoduje błąd metadanych. Modele bezpośrednie są oferowane tylko wtedy, gdy metadane podają `ON_DEMAND`, nie obejmuje ich żaden zachowany profil i potwierdzono dostępność w lokalnym regionie. Niedostępność konta lub umowy wyklucza oba rodzaje wpisów; profil systemowy może kierować do innych regionów, gdy bezpośrednia inferencja jest lokalnie niedostępna.
+
+Katalog modeli bazowych jest odczytywany bez filtra `TEXT`. Profile dziedziczą modalności wyjściowe tylko z pasujących metadanych modelu. Wpisy deklarujące wyłącznie `EMBEDDING` lub `IMAGE` są oznaczane jako nieobsługujące chatu. Brak modalności pozostaje informacją nieznaną i nie potwierdza obsługi `Converse`. Listing nie wywołuje `Converse` ani `InvokeModel`, nie wysyła promptu i nie tworzy umowy Marketplace.
 
 Metadane dostępności **nie dowodzą** uprawnień IAM/SCP do inferencji, możliwości
 routingu cross-Region ani dostępności limitów. Zweryfikuj wybrany profil przez

@@ -729,20 +729,11 @@ gone), `heroku`, `azure`, `google_cloud`, and a `litellm` proxy whose list is
 whatever the deployment put behind it. `ollama` answers on the deployment's own
 network rather than at a fixed host, so it is not listed either.
 
-**Bedrock reads availability metadata with the selected key pair.** An AWS key
-pair is not a bearer token, so the picker calls `ListInferenceProfiles`,
-`ListFoundationModels` and `GetFoundationModelAvailability` in the key's region.
-It offers active cross-Region profiles for that geography (`eu.` for an EU region)
-and `global.`, followed by on-demand models no profile covers. Explicitly
-unavailable account or agreement status excludes a model. Direct on-demand models
-also require local region availability; an active cross-Region profile may route
-to other regions. Unknown or
-failed metadata reads report an error. Listing never calls `Converse` or
-`InvokeModel`, submits a prompt, or creates a Marketplace agreement.
+**Bedrock reads availability metadata with the selected key pair.** An AWS key pair is not a bearer token. The picker calls `ListInferenceProfiles`, `ListFoundationModels` and `GetFoundationModelAvailability` in the selected key's Region. It keeps active system profiles returned for that source Region, including `au.` profiles from Sydney, without inferring availability from an ID prefix. See [AWS source-region profiles](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Profiles inherit output modalities only when matching foundation-model metadata
-states them. Otherwise the modalities remain unknown; the presence of a profile
-does not imply text output.
+Destination foundation-model ARNs identify each profile's model. Missing or inconsistent profile identities produce a metadata error. Direct models are offered only when metadata declares `ON_DEMAND`, no retained profile covers them, and local Region availability is confirmed. Unavailable account or agreement status excludes either kind; a system profile may route to other Regions when direct inference is unavailable locally.
+
+The foundation catalog is read without a `TEXT` filter. Profiles inherit output modalities only from matching model metadata. Declared `EMBEDDING`- or `IMAGE`-only choices are marked not chat-capable. Missing modalities remain unknown and do not establish `Converse` support. Listing never calls `Converse` or `InvokeModel`, submits a prompt, or creates a Marketplace agreement.
 
 Availability metadata does **not** prove effective invocation IAM/SCP permissions,
 cross-Region routing or quotas. Verify the chosen profile through an explicit

@@ -36,7 +36,15 @@ _LIST_TIMEOUT_SECONDS = 5
 _LISTING_DEADLINE_SECONDS = 30
 _MAX_LISTING_WORKERS = 4
 _FINGERPRINT_KEY = secrets.token_bytes(32)
-_GEOGRAPHY_BY_REGION_FAMILY = {"eu": "eu.", "us": "us.", "ap": "apac.", "ca": "ca."}
+
+
+class _ProfileModel(BaseModel):
+    arn: str | None = Field(
+        default=None,
+        alias="modelArn",
+        max_length=2048,
+        pattern=r"^arn:aws(?:-[^:]+)?:bedrock:[a-z0-9-]{1,20}::foundation-model/[a-z0-9][a-z0-9.:-]*$",
+    )
 
 
 class _Profile(BaseModel):
@@ -45,6 +53,15 @@ class _Profile(BaseModel):
         default=None, alias="inferenceProfileName", max_length=MAX_CATALOG_FIELD
     )
     status: str = "ACTIVE"
+    kind: str = Field(default="SYSTEM_DEFINED", alias="type", max_length=MAX_CATALOG_FIELD)
+    models: list[_ProfileModel] = Field(default_factory=list, max_length=5)
+
+    def foundation_id(self) -> str | None:
+        """Read one model identity from destination ARNs, never from a geographic prefix."""
+        identifiers = {
+            model.arn.rsplit("/", 1)[1] if model.arn is not None else None for model in self.models
+        }
+        return identifiers.pop() if len(identifiers) == 1 else None
 
 
 class _ProfilePage(BaseModel):
@@ -53,12 +70,19 @@ class _ProfilePage(BaseModel):
     )
 
 
+class _Lifecycle(BaseModel):
+    status: str = "ACTIVE"
+
+
 class _FoundationModel(BaseModel):
     id: str = Field(alias="modelId", min_length=1, max_length=MAX_CATALOG_FIELD)
     name: str | None = Field(default=None, alias="modelName", max_length=MAX_CATALOG_FIELD)
     provider: str = Field(default="", alias="providerName", max_length=MAX_CATALOG_FIELD)
     modalities: list[str] = Field(default_factory=list, alias="outputModalities", max_length=16)
-    lifecycle: dict[str, str] | None = Field(default=None, alias="modelLifecycle")
+    inference_types: list[str] = Field(
+        default_factory=list, alias="inferenceTypesSupported", max_length=16
+    )
+    lifecycle: _Lifecycle | None = Field(default=None, alias="modelLifecycle")
 
 
 class _FoundationResponse(BaseModel):
@@ -186,16 +210,8 @@ def _client(secret: AwsCredentialsSecret) -> BaseClient:
     )
 
 
-def in_geography(profile_id: str, region: str) -> bool:
-    """Whether a system profile belongs to the selected region's geography, or is global."""
-    if profile_id.startswith("global."):
-        return True
-    own = _GEOGRAPHY_BY_REGION_FAMILY.get(region.split("-", 1)[0])
-    return own is not None and profile_id.startswith(own)
-
-
 def _candidates(
-    profiles: Iterable[_Profile], models: Iterable[_FoundationModel], region: str
+    profiles: Iterable[_Profile], models: Iterable[_FoundationModel]
 ) -> list[CatalogModel]:
     models = tuple(models)
     stated_modalities = {
@@ -204,16 +220,20 @@ def _candidates(
     offered: list[CatalogModel] = []
     profiled: set[str] = set()
     for profile in profiles:
-        if profile.status != "ACTIVE" or not in_geography(profile.id, region):
+        if profile.status != "ACTIVE" or profile.kind != "SYSTEM_DEFINED":
             continue
+        foundation_id = profile.foundation_id()
         offered.append(
             CatalogModel(
                 id=profile.id,
                 name=profile.name or profile.id,
-                output_modalities=stated_modalities.get(profile.id.split(".", 1)[1], ()),
+                output_modalities=(
+                    stated_modalities.get(foundation_id, ()) if foundation_id is not None else ()
+                ),
             )
         )
-        profiled.add(profile.id.split(".", 1)[1])
+        if foundation_id is not None:
+            profiled.add(foundation_id)
     on_demand = [
         CatalogModel(
             id=model.id,
@@ -221,7 +241,9 @@ def _candidates(
             output_modalities=tuple(m.lower() for m in model.modalities),
         )
         for model in models
-        if model.id not in profiled and (model.lifecycle or {}).get("status", "ACTIVE") == "ACTIVE"
+        if model.id not in profiled
+        and "ON_DEMAND" in model.inference_types
+        and (model.lifecycle is None or model.lifecycle.status == "ACTIVE")
     ]
     result = sorted(offered, key=lambda model: model.id) + sorted(
         on_demand, key=lambda model: model.id
@@ -234,13 +256,11 @@ def _candidates(
 def candidates(
     profiles: Iterable[Mapping[str, object]],
     foundation_models: Iterable[Mapping[str, object]],
-    region: str,
 ) -> list[CatalogModel]:
-    """Validate and combine active geographic profiles with uncovered on-demand models."""
+    """Combine source-region system profiles with explicit, uncovered on-demand models."""
     return _candidates(
         (_Profile.model_validate(p) for p in profiles),
         (_FoundationModel.model_validate(m) for m in foundation_models),
-        region,
     )
 
 
@@ -266,25 +286,33 @@ def _fetch(secret: AwsCredentialsSecret, stop: threading.Event) -> list[CatalogM
             if len(profiles) > MAX_CATALOG_MODELS:
                 raise BadRequestError(message="Bedrock returned too many model choices.")
         _check_running(stop, deadline)
-        response = bedrock.list_foundation_models(
-            byOutputModality="TEXT", byInferenceType="ON_DEMAND"
-        )
+        # Source-region ListInferenceProfiles is authoritative, including AU
+        # profiles in Sydney. Destination ARNs identify the underlying model.
+        profile_foundations: dict[str, str] = {}
+        for profile in profiles:
+            if profile.status != "ACTIVE" or profile.kind != "SYSTEM_DEFINED":
+                continue
+            foundation_id = profile.foundation_id()
+            if foundation_id is None:
+                raise BadRequestError(
+                    message="Bedrock did not identify one foundation model for an inference profile."
+                )
+            profile_foundations[profile.id] = foundation_id
+        # TEXT filtering would hide embedding/image metadata for retained profiles.
+        # Direct choices are separately fenced by inferenceTypesSupported.
+        response = bedrock.list_foundation_models()
         models = _FoundationResponse.model_validate(response).models
-        listed = _candidates(profiles, models, secret.region_name)
+        listed = _candidates(profiles, models)
         availability: dict[str, _Availability] = {}
         available: list[CatalogModel] = []
         for model in listed:
             _check_running(stop, deadline)
-            foundation_id = (
-                model.id.split(".", 1)[1]
-                if in_geography(model.id, secret.region_name)
-                else model.id
-            )
+            foundation_id = profile_foundations.get(model.id, model.id)
             if foundation_id not in availability:
                 result = bedrock.get_foundation_model_availability(modelId=foundation_id)
                 availability[foundation_id] = _Availability.model_validate(result)
             if availability[foundation_id].available(
-                require_local_region=not in_geography(model.id, secret.region_name)
+                require_local_region=model.id not in profile_foundations
             ):
                 available.append(model)
         _check_running(stop, deadline)

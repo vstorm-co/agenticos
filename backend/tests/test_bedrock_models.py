@@ -10,6 +10,7 @@ import threading
 from collections.abc import Callable, Coroutine, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import boto3
@@ -25,7 +26,6 @@ from app.services import bedrock_models
 from app.services.bedrock_models import (
     CatalogModel,
     candidates,
-    in_geography,
     list_bedrock_models,
 )
 
@@ -71,27 +71,9 @@ def _foundation(model_id: str, *, status: str = "ACTIVE") -> dict[str, object]:
         "modelName": f"Model {model_id}",
         "providerName": "Amazon",
         "outputModalities": ["TEXT"],
+        "inferenceTypesSupported": ["ON_DEMAND"],
         "modelLifecycle": {"status": status},
     }
-
-
-class TestGeography:
-    @pytest.mark.parametrize(
-        ("profile_id", "region", "expected"),
-        [
-            ("eu.amazon.nova-pro-v1:0", "eu-central-1", True),
-            ("global.anthropic.claude-opus-4-6-v1", "eu-central-1", True),
-            ("us.amazon.nova-pro-v1:0", "eu-central-1", False),
-            ("apac.amazon.nova-pro-v1:0", "ap-southeast-1", True),
-            ("eu.amazon.nova-pro-v1:0", "ap-southeast-1", False),
-            ("eu.amazon.nova-pro-v1:0", "me-central-1", False),
-            ("global.amazon.nova-2-lite-v1:0", "me-central-1", True),
-        ],
-    )
-    def test_a_profile_is_offered_only_in_its_own_geography(
-        self, profile_id: str, region: str, expected: bool
-    ):
-        assert in_geography(profile_id, region) is expected
 
 
 class TestCandidates:
@@ -99,7 +81,6 @@ class TestCandidates:
         listed = candidates(
             [_profile("eu.amazon.nova-pro-v1:0"), _profile("global.amazon.nova-2-lite-v1:0")],
             [_foundation("amazon.nova-pro-v1:0"), _foundation("mistral.pixtral-large-2502-v1:0")],
-            "eu-central-1",
         )
         assert [m.id for m in listed] == [
             "eu.amazon.nova-pro-v1:0",
@@ -114,22 +95,20 @@ class TestCandidates:
         assert listed[2].name == "Amazon Model mistral.pixtral-large-2502-v1:0"
         assert listed[2].output_modalities == ("text",)
 
-    def test_inactive_entries_and_other_geographies_are_left_out(self):
+    def test_inactive_and_application_profiles_are_left_out(self) -> None:
         listed = candidates(
             [
                 _profile("eu.amazon.nova-micro-v1:0", status="LEGACY"),
-                _profile("us.amazon.nova-pro-v1:0"),
+                {**_profile("us.amazon.nova-pro-v1:0"), "type": "APPLICATION"},
             ],
             [_foundation("amazon.titan-text-express-v1", status="LEGACY")],
-            "eu-central-1",
         )
         assert listed == []
 
     def test_sparse_entries_still_list(self):
         listed = candidates(
             [{"inferenceProfileId": "eu.amazon.nova-lite-v1:0"}],
-            [{"modelId": "amazon.nova-micro-v1:0"}],
-            "eu-central-1",
+            [{"modelId": "amazon.nova-micro-v1:0", "inferenceTypesSupported": ["ON_DEMAND"]}],
         )
         assert [(m.id, m.name, m.output_modalities) for m in listed] == [
             ("eu.amazon.nova-lite-v1:0", "eu.amazon.nova-lite-v1:0", ()),
@@ -141,7 +120,6 @@ class TestCandidates:
         listed = candidates(
             [_profile("eu.vendor.image-model"), _profile("eu.vendor.unknown-model")],
             [known],
-            "eu-central-1",
         )
         assert {model.id: model.output_modalities for model in listed} == {
             "eu.vendor.image-model": ("image",),
@@ -152,10 +130,10 @@ class TestCandidates:
 _ORG = UUID("90e4f415-96de-49a3-a838-6bd43332f457")
 
 
-def _stubbed() -> tuple[BaseClient, Stubber]:
+def _stubbed(*, region: str = "eu-central-1") -> tuple[BaseClient, Stubber]:
     client = boto3.client(
         "bedrock",
-        region_name="eu-central-1",
+        region_name=region,
         aws_access_key_id="AKIATESTKEY",
         aws_secret_access_key="test-secret-access-key",
     )
@@ -181,7 +159,7 @@ def _catalog(stub: Stubber, ids: list[str]) -> None:
     stub.add_response(
         "list_foundation_models",
         {"modelSummaries": [_foundation(mid) for mid in ids]},
-        {"byOutputModality": "TEXT", "byInferenceType": "ON_DEMAND"},
+        {},
     )
 
 
@@ -517,7 +495,7 @@ def test_active_cross_region_profiles_do_not_require_local_on_demand_region_avai
     stub.add_response(
         "list_foundation_models",
         {"modelSummaries": []},
-        {"byOutputModality": "TEXT", "byInferenceType": "ON_DEMAND"},
+        {},
     )
     stub.add_response(
         "get_foundation_model_availability",
@@ -537,7 +515,6 @@ def test_an_oversized_aggregate_catalog_is_refused(monkeypatch: pytest.MonkeyPat
         candidates(
             [],
             [_foundation("amazon.nova-lite-v1:0"), _foundation("amazon.nova-pro-v1:0")],
-            "eu-central-1",
         )
 
 
@@ -797,3 +774,199 @@ async def test_failed_refresh_reports_the_failure_and_keeps_only_the_previously_
         await list_bedrock_models(_SECRET, organization_id=_ORG, refresh=True)
     assert await list_bedrock_models(_SECRET, organization_id=_ORG) == first
     assert len(calls) == 2
+
+
+def test_sydney_keeps_active_au_profiles_returned_by_its_control_plane(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, stub = _stubbed(region="ap-southeast-2")
+    mid = "anthropic.claude-sonnet-4-5-20250929-v1:0"
+    pid = f"au.{mid}"
+    profile = {
+        **_profile(pid),
+        "inferenceProfileArn": f"arn:aws:bedrock:ap-southeast-2:123456789012:inference-profile/{pid}",
+        "models": [{"modelArn": f"arn:aws:bedrock:ap-southeast-4::foundation-model/{mid}"}],
+    }
+    stub.add_response(
+        "list_inference_profiles",
+        {"inferenceProfileSummaries": [profile]},
+        {"typeEquals": "SYSTEM_DEFINED"},
+    )
+    stub.add_response(
+        "list_foundation_models",
+        {"modelSummaries": []},
+        {},
+    )
+    stub.add_response(
+        "get_foundation_model_availability",
+        {**_availability(mid), "regionAvailability": "NOT_AVAILABLE"},
+        {"modelId": mid},
+    )
+    monkeypatch.setattr(bedrock_models, "_client", lambda secret: client)
+    secret = _SECRET.model_copy(update={"region_name": "ap-southeast-2"})
+    with stub:
+        offered = bedrock_models._fetch(secret, threading.Event())
+    assert [model.id for model in offered] == [pid]
+    stub.assert_no_pending_responses()
+
+
+def test_foundation_metadata_does_not_hide_embedding_only_profiles(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, stub = _stubbed()
+    mid = "cohere.embed-v4:0"
+    stub.add_response(
+        "list_inference_profiles",
+        {"inferenceProfileSummaries": [_profile(f"eu.{mid}"), _profile(f"global.{mid}")]},
+        {"typeEquals": "SYSTEM_DEFINED"},
+    )
+    stub.add_response(
+        "list_foundation_models",
+        {
+            "modelSummaries": [
+                {
+                    **_foundation(mid),
+                    "outputModalities": ["EMBEDDING"],
+                    "inferenceTypesSupported": ["PROVISIONED"],
+                }
+            ]
+        },
+        {},
+    )
+    stub.add_response("get_foundation_model_availability", _availability(mid), {"modelId": mid})
+    monkeypatch.setattr(bedrock_models, "_client", lambda secret: client)
+    with stub:
+        offered = bedrock_models._fetch(_SECRET, threading.Event())
+    assert {model.id: model.output_modalities for model in offered} == {
+        f"eu.{mid}": ("embedding",),
+        f"global.{mid}": ("embedding",),
+    }
+    stub.assert_no_pending_responses()
+
+
+@pytest.mark.parametrize("prefix", ["au", "eu", "global", "il", "future"])
+def test_returned_system_profiles_are_not_filtered_by_a_region_prefix(prefix: str) -> None:
+    pid = f"{prefix}.vendor.model"
+    assert [model.id for model in candidates([_profile(pid)], [])] == [pid]
+
+
+def test_profile_model_identity_comes_from_destination_arns_not_its_display_id() -> None:
+    profile = {
+        **_profile("au.vendor.not-the-model"),
+        "models": [
+            {"modelArn": "arn:aws:bedrock:ap-southeast-2::foundation-model/vendor.actual"},
+            {"modelArn": "arn:aws:bedrock:ap-southeast-4::foundation-model/vendor.actual"},
+        ],
+    }
+    foundation = {**_foundation("vendor.actual"), "outputModalities": ["EMBEDDING"]}
+    [offered] = candidates([profile], [foundation])
+    assert offered.id == "au.vendor.not-the-model"
+    assert offered.output_modalities == ("embedding",)
+
+
+def test_absent_profile_identity_never_borrows_modalities_from_its_name() -> None:
+    profile = {**_profile("eu.vendor.image-model"), "models": [{}]}
+    listed = candidates(
+        [profile], [{**_foundation("vendor.image-model"), "outputModalities": ["IMAGE"]}]
+    )
+    assert {model.id: model.output_modalities for model in listed} == {
+        "eu.vendor.image-model": (),
+        "vendor.image-model": ("image",),
+    }
+
+
+def test_direct_models_require_stated_on_demand_support() -> None:
+    listed = candidates(
+        [],
+        [
+            _foundation("vendor.on-demand"),
+            {**_foundation("vendor.provisioned"), "inferenceTypesSupported": ["PROVISIONED"]},
+            {"modelId": "vendor.unstated"},
+        ],
+    )
+    assert [model.id for model in listed] == ["vendor.on-demand"]
+
+
+@pytest.mark.parametrize("identity", ["missing", "conflicting"])
+def test_unresolved_profile_identity_is_not_guessed_for_account_availability(
+    monkeypatch: pytest.MonkeyPatch, identity: str
+) -> None:
+    client, stub = _stubbed()
+    profile = {
+        **_profile("eu.vendor.apparently-text"),
+        "models": [{}]
+        if identity == "missing"
+        else [
+            {"modelArn": "arn:aws:bedrock:eu-central-1::foundation-model/vendor.first"},
+            {"modelArn": "arn:aws:bedrock:eu-west-1::foundation-model/vendor.second"},
+        ],
+    }
+    stub.add_response(
+        "list_inference_profiles",
+        {"inferenceProfileSummaries": [profile]},
+        {"typeEquals": "SYSTEM_DEFINED"},
+    )
+    monkeypatch.setattr(bedrock_models, "_client", lambda secret: client)
+    with stub, pytest.raises(BadRequestError, match="did not identify one foundation model"):
+        bedrock_models._fetch(_SECRET, threading.Event())
+    stub.assert_no_pending_responses()
+
+
+@pytest.mark.parametrize("unusable", ["inactive", "application"])
+def test_unusable_profiles_do_not_trigger_account_checks_even_without_model_identity(
+    monkeypatch: pytest.MonkeyPatch, unusable: str
+) -> None:
+    client, stub = _stubbed()
+    profile = {
+        **_profile("eu.vendor.unusable"),
+        "status": "LEGACY" if unusable == "inactive" else "ACTIVE",
+        "type": "APPLICATION" if unusable == "application" else "SYSTEM_DEFINED",
+        "models": [{}],
+    }
+    stub.add_response(
+        "list_inference_profiles",
+        {"inferenceProfileSummaries": [profile]},
+        {"typeEquals": "SYSTEM_DEFINED"},
+    )
+    stub.add_response("list_foundation_models", {"modelSummaries": []}, {})
+    monkeypatch.setattr(bedrock_models, "_client", lambda secret: client)
+    with stub:
+        assert bedrock_models._fetch(_SECRET, threading.Event()) == []
+    stub.assert_no_pending_responses()
+
+
+def test_foundation_lifecycle_timestamps_do_not_reject_an_available_catalog(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, stub = _stubbed()
+    mid = "amazon.nova-pro-v1:0"
+    stub.add_response(
+        "list_inference_profiles",
+        {"inferenceProfileSummaries": []},
+        {"typeEquals": "SYSTEM_DEFINED"},
+    )
+    stamp = datetime(2026, 1, 1, tzinfo=UTC)
+    stub.add_response(
+        "list_foundation_models",
+        {
+            "modelSummaries": [
+                {
+                    **_foundation(mid),
+                    "modelLifecycle": {
+                        "status": "ACTIVE",
+                        "startOfLifeTime": stamp,
+                        "endOfLifeTime": stamp,
+                        "legacyTime": stamp,
+                        "publicExtendedAccessTime": stamp,
+                    },
+                }
+            ]
+        },
+        {},
+    )
+    stub.add_response("get_foundation_model_availability", _availability(mid), {"modelId": mid})
+    monkeypatch.setattr(bedrock_models, "_client", lambda secret: client)
+    with stub:
+        offered = bedrock_models._fetch(_SECRET, threading.Event())
+    assert [model.id for model in offered] == [mid]
+    stub.assert_no_pending_responses()

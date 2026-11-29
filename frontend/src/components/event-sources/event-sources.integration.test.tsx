@@ -99,7 +99,7 @@ const source: EventSource = {
   owner_user_id: "u1",
   delivery_id_header: null,
   is_active: true,
-  webhook_url: "https://example.test/api/v1/webhooks/sources/s1",
+  webhook_url: "https://example.test/api/v1/webhooks/s1",
   can_use: true,
   can_edit: true,
 };
@@ -186,7 +186,7 @@ it.each([
   await user.click(picker);
   await user.click(await screen.findByRole("option", { name: "Issues" }));
   expect(update).toHaveBeenLastCalledWith("webhook", { source_id: "s1" });
-  expect(screen.getByDisplayValue(source.webhook_url)).toBeVisible();
+  expect(screen.getByLabelText("Source webhook URL")).toHaveValue(source.webhook_url);
 
   await user.click(picker);
   await user.click(screen.getByRole("option", { name: /^Dedicated endpoint/ }));
@@ -968,11 +968,11 @@ describe("editor samples", () => {
       .mockRejectedValue(new DOMException("Denied", "NotAllowedError"));
     try {
       render(<LiveSample sourceId="s1" onSample={vi.fn()} />, { wrapper });
-      await user.click(await screen.findByRole("button", { name: "Copy Live endpoint URL" }));
+      await user.click(await screen.findByRole("button", { name: "Copy Source webhook URL" }));
 
       expect(writeText).toHaveBeenCalledExactlyOnceWith(source.webhook_url);
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Copy failed"));
-      expect(screen.getByRole("button", { name: "Copy Live endpoint URL" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Copy Source webhook URL" })).toBeVisible();
       expect(screen.queryByRole("button", { name: "Copied" })).not.toBeInTheDocument();
       expect(apiClient.post).not.toHaveBeenCalled();
     } finally {
@@ -996,7 +996,7 @@ describe("editor samples", () => {
       }),
     );
     expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/event-sources/s1/listen", {});
-    expect(screen.getByText(/Active subscribers still execute/)).toBeVisible();
+    expect(screen.getByText(/Active subscribers continue to run normally/)).toBeVisible();
   });
   it("keeps paste available without offering a listener to a source viewer", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ ...source, can_use: false });

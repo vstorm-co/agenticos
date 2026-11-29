@@ -27,6 +27,15 @@ pytestmark = pytest.mark.anyio
 _V1 = settings.API_V1_STR
 
 
+@pytest.fixture(autouse=True)
+def no_deployment_maintenance(monkeypatch: pytest.MonkeyPatch) -> None:
+    # These HTTP unit tests replace services and sessions. The middleware's
+    # independent read must not depend on a worker's integration database.
+    monkeypatch.setattr(
+        "app.core.maintenance.deployment_settings_repo.get", AsyncMock(return_value=None)
+    )
+
+
 @pytest.fixture
 def created() -> AsyncMock:
     """The service's `create_profile`, answering with a profile on Responses."""
@@ -348,3 +357,27 @@ async def test_bedrock_without_a_selected_key_pair_is_still_unlisted(
     assert response.status_code == 200
     assert response.json()["source"] == "unlisted"
     service.bedrock_models.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("modalities", "chat"),
+    [(("embedding",), False), (("image",), False), (("text",), True), ((), True)],
+)
+async def test_bedrock_distinguishes_declared_nonchat_outputs_from_unknown(
+    client: AsyncClient, owner: None, modalities: tuple[str, ...], chat: bool
+) -> None:
+    service = MagicMock(
+        bedrock_models=AsyncMock(
+            return_value=[
+                CatalogModel(id="eu.vendor.model", name="Model", output_modalities=modalities)
+            ]
+        )
+    )
+    app.dependency_overrides[deps.get_secret_service] = lambda: service
+    response = await client.get(
+        f"{_V1}/providers/bedrock/models", params={"secret_id": str(uuid.uuid4())}
+    )
+    assert response.status_code == 200
+    [choice] = response.json()["items"]
+    assert choice["chat_capable"] is chat
+    assert choice["output_modalities"] == list(modalities)
