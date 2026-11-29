@@ -1,6 +1,6 @@
 """Managed Browser admission preserves exact identity and cleanup without paid runs."""
 
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from types import SimpleNamespace
@@ -626,3 +626,49 @@ async def test_runtime_view_reauthorizes_private_profile_before_attaching_any_pa
     require.assert_awaited_once_with(
         case.db, managed.runtime_settings(resolved, stored), stored.managed.profile_id
     )
+
+
+async def test_runtime_view_attaches_ephemeral_managed_browser_without_private_profile(
+    case: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services import browser_profile
+
+    stored = resource(case)
+    assert stored.managed.profile_id is None
+    resolved = configured(case, stored.managed)
+    require = AsyncMock()
+    monkeypatch.setattr(browser_profile, "require_profile", require)
+    db_context = MagicMock(side_effect=AssertionError("Ephemeral browsing needs no profile DB"))
+    monkeypatch.setattr(runtime, "get_worker_db_context", db_context)
+    inspect = AsyncMock(return_value=state(stored.managed))
+    monkeypatch.setattr(managed, "inspect", inspect)
+    calls: list[dict[str, object]] = []
+    closed = False
+
+    @asynccontextmanager
+    async def page(**options: object) -> AsyncGenerator[SimpleNamespace]:
+        nonlocal closed
+        calls.append(options)
+        try:
+            yield SimpleNamespace()
+        finally:
+            closed = True
+
+    monkeypatch.setattr(runtime, "open_page", page)
+    recheck = AsyncMock(side_effect=lambda route: route)
+    monkeypatch.setattr(runtime, "recheck", recheck)
+    async with runtime.open_view(stored, resolved) as view:
+        assert isinstance(view, runtime.BrowserEnvironmentView)
+        assert not closed
+    assert closed
+    require.assert_not_awaited()
+    db_context.assert_not_called()
+    inspect.assert_awaited_once_with(stored.managed)
+    assert len(calls) == 1
+    assert calls[0]["cdp_url"] == stored.cdp_url
+    assert calls[0]["retained"] == stored.tabs["main"]
+    attached_route = calls[0]["route"]
+    assert isinstance(attached_route, BrowserRoute)
+    assert attached_route.headers == {"X-Sandbox-Token": "session-private-token"}
+    recheck.assert_awaited_once_with(attached_route)
