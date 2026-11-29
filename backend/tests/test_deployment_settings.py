@@ -955,6 +955,7 @@ async def test_currency_settings_are_written_as_json_and_audited_without_rewriti
     currencies = CurrencySettings(
         default_currency="PLN", rates={"USD": "1", "PLN": "4", "EUR": "0.9"}
     )
+    monkeypatch.setattr("app.services.currency.deployment_settings_repo", repo)
     recorded = AsyncMock()
     monkeypatch.setattr(module, "record_audit", recorded)
     organizations = AsyncMock(return_value=[])

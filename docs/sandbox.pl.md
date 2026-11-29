@@ -1,5 +1,5 @@
 ---
-source_sha: "4bfc02bdc794"
+source_sha: "761bdeb95ee6"
 ---
 
 # Sandbox { #the-sandbox }
@@ -869,6 +869,10 @@ Pierwsze rzeczywiste narzędzie projektu może przygotować pulpit. Operacje na 
 przedłużają bezczynności; zakończenie środowiska cofa dostęp do ścieżki.
 
 ## Stan po uśpieniu przeglądarki i pulpitu { #state-after-browser-and-desktop-sleep }
+
+Compose tworzy dla każdego projektu osobną sieć zarządzanych przeglądarek: `${COMPOSE_PROJECT_NAME}_browser_sessions`. `AGENTICOS_BROWSER_NETWORK` zmienia tę nazwę zarówno w deklaracji sieci, jak i w runtime sandboxd. Używaj osobnej sieci dla każdej instalacji.
+
+Przed cofnięciem `0387_private_browser_profiles.py` usuń zapisane profile przeglądarek przez aplikację i poczekaj na zakończenie zadań usuwających ich dane z hostów. Migracja odmawia cofnięcia, dopóki istnieje jakikolwiek wpis profilu, także oczekujący na zdalne usunięcie.
 
 Trwałość wymaga włączenia `SANDBOXD_PERSIST_BROWSER_PROFILES` w sandboxd i trwałego `SANDBOXD_WORKSPACE_ROOT`. Dostarczone pliki compose włączają tę flagę; AgenticOS nadal wymaga `BROWSER_SANDBOX_ENABLED`. Tryby trwałe wymagają jednego procesu sandboxd zarządzającego danym katalogiem roboczym.
 

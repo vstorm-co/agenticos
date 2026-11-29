@@ -839,6 +839,10 @@ expiry; ending the environment revokes the path.
 
 ## State after browser and desktop sleep
 
+Compose gives each project its own managed-browser bridge, named `${COMPOSE_PROJECT_NAME}_browser_sessions`. `AGENTICOS_BROWSER_NETWORK` overrides that name for both the network and sandboxd runtimes. Use a distinct bridge for each deployment.
+
+Before downgrading `0387_private_browser_profiles.py`, forget all saved browser profiles and let their remote cleanup jobs finish. The downgrade refuses while any profile receipt remains, including one awaiting remote deletion.
+
 Persistence is opt-in on sandboxd: enable `SANDBOXD_PERSIST_BROWSER_PROFILES` with a durable `SANDBOXD_WORKSPACE_ROOT`. The shipped compose files enable that flag; AgenticOS still requires `BROWSER_SANDBOX_ENABLED`. Persistent modes require one sandboxd process to own the workspace root.
 
 The managed browser keeps a private, encrypted Chromium profile across GUI sleep: cookies, local storage and IndexedDB. Its encryption key is sealed in the person's Vault scope. User scope remains per person **per agent**, matching executor files rather than sharing one browser across all agents. The logical identity follows the executor's conversation, user or agent scope, additionally partitioned by person and connection. Without a Sandbox capability it defaults to the conversation. Run/channel scopes and shared project or editable shared conversations use ephemeral profiles without saved personal sign-ins.

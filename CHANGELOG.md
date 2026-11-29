@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Security
 
+- Isolate managed-browser bridges between Compose projects, preserve all remote profile cleanup receipts when refusing a database downgrade, and keep stream error diagnostics on one log line.
+
 - Keep personal subscription profiles and their fallback chains out of automatic shared system-agent model selection.
 
 - Published container manifests receive keyless Cosign signatures from the image workflow; new builds carry BuildKit provenance. Verify the immutable digest and GitHub workflow identity before deploying. Existing unsigned releases require republication to gain signatures.
@@ -124,6 +126,10 @@ Two things are versioned separately from this file and worth knowing about:
 - A provider, key, endpoint or model change on a knowledge base, and an Ollama connection address edit, now need a passing Test or a confirmed unverified save. The Integrations tab on the Knowledge bases page shows each connection's API style and key, and local services are now called service connections.
 
 ### Fixed
+
+- Preserve focus in the model picker when a previously closed provider menu finishes restoring focus, so a quick provider/model selection is not dismissed.
+
+- Reject custom model prices without a configured exchange rate, and prevent rate removal or reset while any tenant uses it. Concurrent profile writes and rate changes share transaction-scoped admission; historical costs and reporting quotes stay frozen.
 
 - Keep a previously opened attachment from reclaiming the Files panel when Browser activity starts or changes pages. Restrict app-wide knowledge-base editing to deployment-scoped embedding and ingestion choices, matching creation and server validation.
 
@@ -23379,7 +23385,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.95.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.96.0...HEAD
+[1.96.0]: https://github.com/vstorm-co/agenticos/compare/v1.95.0...v1.96.0
 [1.95.0]: https://github.com/vstorm-co/agenticos/compare/v1.94.0...v1.95.0
 [1.94.0]: https://github.com/vstorm-co/agenticos/compare/v1.93.0...v1.94.0
 [1.93.0]: https://github.com/vstorm-co/agenticos/compare/v1.92.0...v1.93.0

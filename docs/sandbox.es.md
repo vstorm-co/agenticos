@@ -1,5 +1,5 @@
 ---
-source_sha: "4bfc02bdc794"
+source_sha: "761bdeb95ee6"
 ---
 
 # La sandbox { #the-sandbox }
@@ -892,6 +892,10 @@ escritorio. El acceso a archivos no amplía la inactividad; terminar el entorno 
 ruta.
 
 ## Estado tras suspender el navegador y el escritorio { #state-after-browser-and-desktop-sleep }
+
+Compose asigna a cada proyecto su propio puente para navegadores administrados: `${COMPOSE_PROJECT_NAME}_browser_sessions`. `AGENTICOS_BROWSER_NETWORK` cambia el nombre tanto en la definición de red como en los runtimes de sandboxd. Use un puente distinto para cada despliegue.
+
+Antes de revertir `0387_private_browser_profiles.py`, olvide todos los perfiles de navegador guardados y espere a que sus trabajos de limpieza borren los datos remotos. La reversión se rechaza mientras quede algún registro de perfil, incluidos los pendientes de borrado remoto.
 
 La persistencia requiere activar `SANDBOXD_PERSIST_BROWSER_PROFILES` en sandboxd con un `SANDBOXD_WORKSPACE_ROOT` duradero. Los archivos compose incluidos activan esa opción; AgenticOS sigue requiriendo `BROWSER_SANDBOX_ENABLED`. Los modos persistentes requieren un único proceso sandboxd propietario del directorio de trabajo.
 

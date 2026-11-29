@@ -448,3 +448,36 @@ async def test_managed_browser_uses_selected_service_host_without_cross_host_fal
     with pytest.raises(policy.EnvironmentNotReady, match="Selected host unavailable"):
         await policy.settings_for(db, admitted, "browser")
     resolve.assert_awaited_once_with(db, admitted.ctx, selected if backend == "service" else None)
+
+
+async def test_impersonated_run_lineage_cannot_inherit_personal_browser_authentication(
+    case,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.repositories import conversation_share
+
+    admitted, db = case
+    monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", True)
+    monkeypatch.setattr("app.agents.audience.run_impersonated", lambda: True)
+    monkeypatch.setattr("app.core.audit.current_impersonator", lambda: None)
+    monkeypatch.setattr(conversation_share, "has_edit_share", AsyncMock(return_value=False))
+    monkeypatch.setattr(
+        policy.managed_browser,
+        "resolve",
+        AsyncMock(
+            return_value=policy.ManagedBrowserAdmission(
+                uuid4(),
+                "http://sandbox:8080",
+                "private-token",
+                "identity",
+            )
+        ),
+    )
+    admitted = replace(
+        admitted,
+        spec=admitted.spec.model_copy(
+            update={"capabilities": [CapabilityBindingSpec(id="browser_use", config={})]}
+        ),
+    )
+    with pytest.raises(AuthorizationError, match="not allowed while impersonating"):
+        await policy.settings_for(db, admitted, "browser")

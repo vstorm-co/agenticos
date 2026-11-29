@@ -549,3 +549,54 @@ async def test_verified_historical_starter_upgrades_without_overwriting_independ
     assert saved.model_profile_id == pending_model
     assert saved.budget == draft.budget
     assert refreshed.mcp_servers == saved.mcp_servers == live.mcp_servers
+
+
+@pytest.mark.parametrize("marker", [None, {"key": ARCHITECT}])
+async def test_setup_never_serves_a_published_nonstarter_as_model_independent(
+    installed,
+    monkeypatch: pytest.MonkeyPatch,
+    marker: dict[str, str] | None,
+) -> None:
+    ctx, _, agent, service = installed
+    agent.shipped_template = marker
+    monkeypatch.setattr(
+        shipped_agents.agent_repo, "get_shipped_starter", AsyncMock(return_value=agent)
+    )
+    version = AsyncMock()
+    monkeypatch.setattr(shipped_agents.agent_repo, "get_version", version)
+    assert await service.setup_candidate(ctx, agent.id) is None
+    version.assert_not_awaited()
+    service.registry.get.assert_not_awaited()
+
+
+async def test_canonical_starter_cannot_borrow_defaults_without_an_organization_owner(
+    installed,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ctx, _, _, service = installed
+    monkeypatch.setattr(shipped_agents.member_repo, "first_owner_id", AsyncMock(return_value=None))
+    service._target = AsyncMock()
+    with pytest.raises(NotFoundError, match="no owner"):
+        await service.canonical_starter_spec(ctx)
+    service._target.assert_not_awaited()
+
+
+async def test_refresh_never_republishes_a_model_independent_starter_on_a_shared_model(
+    installed,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ctx, spec, agent, service = installed
+    original = agent.current_version_id
+    service._target = AsyncMock(return_value=spec.model_copy(update={"model_profile_id": uuid4()}))
+    service.registry.save_draft = AsyncMock()
+    service.registry.publish = AsyncMock()
+    monkeypatch.setattr(
+        shipped_agents.agent_repo,
+        "get_version",
+        AsyncMock(return_value=SimpleNamespace(spec=spec.model_dump(mode="json"))),
+    )
+    assert await service.refresh(ctx, agent, STARTER) is agent
+    assert agent.current_version_id == original
+    assert AgentSpec.model_validate(agent.draft_spec).model_profile_id is None
+    service.registry.save_draft.assert_not_awaited()
+    service.registry.publish.assert_not_awaited()

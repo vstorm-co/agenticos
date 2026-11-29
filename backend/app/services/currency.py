@@ -8,10 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.currency import CurrencySettings, ReportingQuote
 from app.core.exceptions import NotFoundError
+from app.core.field_errors import refused_field
+from app.db.locks import LockScope, hold_subject, hold_subject_shared
 from app.db.models.deployment_settings import DeploymentSettings
 from app.repositories import deployment_settings_repo, organization_repo
 from app.schemas.currency import CurrencyContext
 from app.schemas.token_pricing import TokenPricing
+
+_DEPLOYMENT = UUID(int=0)
 
 
 class CurrencyService:
@@ -40,6 +44,31 @@ class CurrencyService:
         if not include_provider_rates and (pricing is None or pricing.currency == "USD"):
             return {"USD": Decimal(1)}
         return dict((await self.settings()).rates)
+
+    async def validate_pricing(self, pricing: TokenPricing) -> None:
+        """Keep a selected conversion available through the profile write's commit."""
+        if pricing.currency == "USD":
+            return
+        await hold_subject_shared(self.db, LockScope.DEPLOYMENT_CURRENCY, _DEPLOYMENT)
+        if pricing.currency not in (await self.settings()).rates:
+            raise refused_field(
+                "custom_pricing.currency",
+                "Configure an exchange rate for this currency before setting model prices",
+            )
+
+    async def validate_settings(self, selected: CurrencySettings) -> None:
+        """Do not remove a rate while any tenant still prices future model calls with it."""
+        await hold_subject(self.db, LockScope.DEPLOYMENT_CURRENCY, _DEPLOYMENT)
+        removed = (await self.settings()).rates.keys() - selected.rates.keys()
+        if not removed:
+            return
+        used = await deployment_settings_repo.used_model_pricing_currencies(self.db, removed)
+        if used:
+            raise refused_field(
+                "currency_settings.rates",
+                "Keep exchange rates used by custom-priced model profiles: "
+                + ", ".join(sorted(used)),
+            )
 
     async def context(self, organization_id: UUID) -> CurrencyContext:
         organization = await organization_repo.get_by_id(self.db, organization_id)

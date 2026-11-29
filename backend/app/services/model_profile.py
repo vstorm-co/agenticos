@@ -374,7 +374,8 @@ class ModelProfileService:
                 provider, days later and far from its cause. Also on an endpoint
                 for a provider that has none, an API choice for a provider
                 that serves one API, a keyless provider with no endpoint, or a
-                keyed provider with no key.
+                keyed provider with no key, or custom prices in a currency
+                without a configured exchange rate.
             AlreadyExistsError: If the label is taken. Agents reference a model
                 by this name, so a duplicate is an agent nobody can point at
                 the model they meant.
@@ -384,6 +385,8 @@ class ModelProfileService:
                 message="Changing model prices requires budgets:manage",
                 details={"permission": Perm.BUDGETS_MANAGE.value},
             )
+        if custom_pricing is not None:
+            await CurrencyService(self.db).validate_pricing(custom_pricing)
         spec = get_provider(provider)
         _validate_model_id(provider, model)
         if base_url is not None:
@@ -573,6 +576,8 @@ class ModelProfileService:
                 details={"permission": Perm.BUDGETS_MANAGE.value},
             )
         profile = await self._get_profile(ctx, profile_id)
+        if changes.custom_pricing is not None:
+            await CurrencyService(self.db).validate_pricing(changes.custom_pricing)
         spec = get_provider(profile.provider)
         sent = changes.model_fields_set
 

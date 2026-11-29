@@ -323,7 +323,7 @@ class TestWritingTheComposeFiles:
         entries = json.loads(content["services"]["sandboxd"]["environment"]["SANDBOXD_RUNTIMES"])
         assert "network_mode" not in entries["workbench"]
         assert entries["browser"]["network_mode"] == (
-            "${AGENTICOS_BROWSER_NETWORK:-agenticos_browser_sessions}"
+            "${AGENTICOS_BROWSER_NETWORK:-${COMPOSE_PROJECT_NAME}_browser_sessions}"
         )
 
     def test_a_file_with_no_such_key_is_refused_rather_than_appended_to(

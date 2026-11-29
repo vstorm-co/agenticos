@@ -248,6 +248,10 @@ class DeploymentSettingsService:
         for `signup_mode` or `maintenance_mode` is the schema's "not provided"
         sentinel and is dropped rather than arriving as a `NOT NULL` violation (#637).
 
+        Currency replacements, including a reset to environment defaults, cannot
+        remove a rate used by a custom-priced profile. Existing USD receipts and
+        persisted organization reporting quotes are never repriced by a rate edit.
+
         The audit entry names the fields, never their values: an announcement and a
         domain list are both operator text, and an audit row outlives the body it
         came from.
@@ -264,6 +268,10 @@ class DeploymentSettingsService:
             raise refused_field(
                 "password_sign_in_enabled",
                 "Configure an identity provider before disabling local sign-in",
+            )
+        if "currency_settings" in data.model_fields_set:
+            await CurrencyService(self.db).validate_settings(
+                data.currency_settings or CurrencyService.environment()
             )
         row = await deployment_settings_repo.upsert(self.db, update_data=update_data)
         # The middleware reads its verdict from a cache with a TTL, so a saved

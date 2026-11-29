@@ -1,5 +1,5 @@
 ---
-source_sha: "23b38fac564a"
+source_sha: "cb44f6b0612c"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -953,6 +953,13 @@ Kosten von null werden auch ohne Wechselkurs als `0 USD` erfasst. Bei einem
 Ausgabenlimit ist vor der Inferenz ein Wechselkurs erforderlich, sobald einer
 der Tokenpreise des Profils Kosten verursachen kann. Das gilt auch für
 Lese- und Schreibzugriffe auf den Cache.
+
+Eigene Preise in einer anderen Währung als USD benötigen beim Speichern einen
+konfigurierten Wechselkurs. Administratoren können keinen Kurs entfernen, den ein
+Modellprofil verwendet, auch nicht beim Zurücksetzen auf Umgebungsstandards.
+Ändern Sie zuerst die Preiswährung dieser Profile oder stellen Sie automatische
+Preise wieder her. Kursänderungen betreffen künftige Modellkosten; gespeicherte
+Kosten und Berichtskurse der Organisation bleiben unverändert.
 
 Workflow-Statistiken, Dashboard-Ausgaben, Laufverlauf, Gesprächskosten und verbleibendes Budget verwenden den gespeicherten Berichtskurs der Organisation. Er wird bei der Organisationserstellung, einer ausdrücklichen Änderung der bevorzugten oder standardmäßigen Währung sowie beim Abgleich nach Migration oder Start festgelegt. Änderungen der Preiskurse erneuern ihn nicht. Ein ausdrücklicher Währungswechsel ändert angezeigte Gegenwerte, niemals gespeicherte USD-Belege oder Limits. Fehlende Berichtskurse bleiben sichtbar unbekannt.
 

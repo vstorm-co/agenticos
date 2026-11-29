@@ -1,5 +1,5 @@
 ---
-source_sha: "4bfc02bdc794"
+source_sha: "761bdeb95ee6"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -913,6 +913,10 @@ tatsächliche Projektwerkzeug kann diesen Desktop vorbereiten. Dateizugriffe ver
 den Leerlauf nicht; das Beenden der Umgebung widerruft den Pfad.
 
 ## Zustand nach dem Ruhezustand von Browser und Desktop { #state-after-browser-and-desktop-sleep }
+
+Compose erstellt für jedes Projekt eine eigene Bridge für verwaltete Browser: `${COMPOSE_PROJECT_NAME}_browser_sessions`. `AGENTICOS_BROWSER_NETWORK` überschreibt den Namen sowohl in der Netzwerkdefinition als auch in den sandboxd-Runtimes. Verwenden Sie für jedes Deployment eine eigene Bridge.
+
+Vergessen Sie vor dem Downgrade von `0387_private_browser_profiles.py` alle gespeicherten Browserprofile und warten Sie, bis ihre Bereinigungsjobs die entfernten Daten gelöscht haben. Das Downgrade wird verweigert, solange noch ein Profileintrag existiert, auch wenn er auf die entfernte Löschung wartet.
 
 Persistenz ist in sandboxd optional: Aktivieren Sie `SANDBOXD_PERSIST_BROWSER_PROFILES` mit einem dauerhaften `SANDBOXD_WORKSPACE_ROOT`. Die mitgelieferten Compose-Dateien aktivieren diese Option; AgenticOS benötigt weiterhin `BROWSER_SANDBOX_ENABLED`. Persistente Modi erfordern einen einzigen sandboxd-Prozess als Eigentümer des Arbeitsverzeichnisses.
 

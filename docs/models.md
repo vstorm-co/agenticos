@@ -875,6 +875,12 @@ Zero costs record as `0 USD` even if the currency's rate is unavailable. A
 spending cap requires a configured exchange rate before inference if any of the
 profile's token prices can incur a charge, including cache reads and writes.
 
+Saving custom prices in a currency other than USD requires a configured exchange
+rate. Administrators cannot remove a rate still used by any model profile, including
+when resetting deployment settings to environment defaults. Change those profiles'
+pricing currency or restore automatic pricing first. Rate changes affect future
+model costs; retained costs and organization reporting quotes stay unchanged.
+
 Workflow statistics, dashboard spending, run history, conversation costs and budget headroom use the organization's persisted reporting quote. It is captured at organization creation, an explicit currency preference/default change, or migration/startup reconciliation. Pricing-rate edits do not refresh it. An explicit currency preference change changes displayed equivalents, never stored USD receipts or limits. Missing reporting quotes stay visibly unknown.
 
 Limit forms use that same quote. Original configured amount, currency and quote are retained beside the accounting USD limit; unrelated edits preserve them. Workflow caps, Improve budgets and cost-check criteria retain their existing enforcement semantics. Legacy agent specs still carry a float-valued USD budget and refuse a declared amount that cannot be represented exactly at that boundary. See [limit currency](governance.md#limit-currency) for the API contract.

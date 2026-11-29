@@ -1082,3 +1082,33 @@ async def test_finished_browse_clears_only_its_own_ephemeral_pointer(monkeypatch
     client.delete_if_equal.assert_awaited_once_with(
         live_browse._environment_pointer_key(ctx, identity, token, "main"), raw
     )
+
+
+@pytest.mark.parametrize("failure", ["redis", "invalid"])
+async def test_finished_pointer_cleanup_failure_keeps_other_views_usable(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    failure: str,
+) -> None:
+    from redis.exceptions import RedisError
+
+    from app.core.permissions import AuthContext
+
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    client = MagicMock(spec=RedisClient)
+    client.get = AsyncMock(
+        side_effect=RedisError("private-redis-detail") if failure == "redis" else None,
+        return_value="private-invalid-pointer",
+    )
+    client.delete_if_equal = AsyncMock()
+    monkeypatch.setattr(live_browse, "_redis", client)
+    await live_browse.publish_environment_pointer(
+        ctx,
+        uuid.uuid4(),
+        uuid.uuid4(),
+        "main",
+        BrowserEvent(kind="browser_finished", call_id="finished-call", step=2, outcome="done"),
+    )
+    client.delete_if_equal.assert_not_awaited()
+    assert "environment_pointer_clear_unavailable" in caplog.text
+    assert "private-" not in caplog.text

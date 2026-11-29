@@ -156,6 +156,9 @@ class LockScope(IntEnum):
     SKILL_CHECK_STARTS_PER_SKILL = 37
     #: A custom-priced profile's approval and replacement of the credential it uses.
     MODEL_PRICING_PER_SECRET = 41
+    #: Profile currency validation shares this deployment-wide lock; replacing
+    #: exchange rates takes it exclusively before checking current profile use.
+    DEPLOYMENT_CURRENCY = 43
 
 
 def _key(subject: UUID) -> int:

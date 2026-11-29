@@ -65,5 +65,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if op.get_bind().scalar(sa.text("SELECT EXISTS (SELECT 1 FROM browser_profiles)")):
+        raise RuntimeError(
+            "Forget all browser profiles and drain their remote cleanup jobs before downgrading"
+        )
     op.drop_index("browser_profiles_active_scope_idx", table_name="browser_profiles")
     op.drop_table("browser_profiles")

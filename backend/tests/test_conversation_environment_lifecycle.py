@@ -374,3 +374,46 @@ async def test_all_live_agent_and_driver_paths_reauthorize_private_profile_befor
             case.ctx, case.row.conversation_id, case.row.id, "agent", touch=True
         )
     require.assert_awaited_once_with(case.db, case.resolved, case.resource.managed.profile_id)
+
+
+async def test_private_profile_kind_change_refuses_before_key_access_or_expiry_touch(
+    case: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.agents.capabilities.computer_use import ComputerUseConfig
+    from app.services import browser_profile
+    from app.services.conversation_environment_policy import DesktopEnvironmentSettings
+    from app.services.conversation_environment_resources import ManagedBrowserResource
+
+    case.row.state = "ready"
+    original_expiry = case.row.expires_at
+    case.resource.managed = ManagedBrowserResource(
+        connection_id=uuid4(),
+        service_url="http://sandbox:8080",
+        credential="opaque-session-token",
+        session_id="private-profile-session",
+        profile_id=uuid4(),
+    )
+    monkeypatch.setattr(
+        lifecycle.ConversationEnvironmentService, "resource", lambda *_: case.resource
+    )
+    monkeypatch.setattr(
+        lifecycle,
+        "settings_for",
+        AsyncMock(
+            return_value=DesktopEnvironmentSettings(
+                case.admitted,
+                ComputerUseConfig(),
+                case.resolved.fingerprint,
+                "",
+            )
+        ),
+    )
+    require = AsyncMock()
+    monkeypatch.setattr(browser_profile, "require_profile", require)
+    with pytest.raises(EnvironmentNotReady, match="changed kind"):
+        await case.service.live(
+            case.ctx, case.row.conversation_id, case.row.id, "agent", touch=True
+        )
+    assert case.row.expires_at == original_expiry
+    require.assert_not_awaited()

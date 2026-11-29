@@ -1,5 +1,6 @@
 """Managed Browser admission preserves exact identity and cleanup without paid runs."""
 
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from types import SimpleNamespace
@@ -22,12 +23,16 @@ from app.core.exceptions import BadRequestError, ConflictError
 from app.services import conversation_environment_browser as browser_guard
 from app.services import conversation_environment_managed_browser as managed
 from app.services import conversation_environment_runtime as runtime
-from app.services.conversation_environment_policy import EnvironmentNotReady
+from app.services.conversation_environment_policy import (
+    BrowserEnvironmentSettings,
+    EnvironmentNotReady,
+)
 from app.services.conversation_environment_resources import (
     BrowserEnvironmentResource,
     ManagedBrowserResource,
     StoredBrowserRoute,
 )
+from app.worker.jobs import ConversationEnvironmentPayload
 from tests.test_conversation_environment_runtime import case as case
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -401,8 +406,9 @@ async def test_old_persistent_generation_cleanup_cannot_wake_or_close_new_profil
 @pytest.mark.parametrize(
     "created,restored,seed", [(True, False, True), (False, False, False), (True, True, False)]
 )
+@pytest.mark.parametrize("forgotten_after_tab", [False, True])
 async def test_only_initial_empty_private_profile_can_seed_old_signins(
-    case, monkeypatch, created, restored, seed
+    case, monkeypatch, created, restored, seed, forgotten_after_tab
 ):
     from app.db import session as sessions
     from app.services import browser_profile
@@ -439,9 +445,29 @@ async def test_only_initial_empty_private_profile_can_seed_old_signins(
         start=AsyncMock(return_value=SimpleNamespace(profile_restored=restored)),
     )
     monkeypatch.setattr(managed, "client", lambda _: fake)
-    retained_tab = AsyncMock()
+
+    async def retain(
+        _resolved: BrowserEnvironmentSettings,
+        _payload: ConversationEnvironmentPayload,
+        *,
+        start_url: str | None,
+        keep: Callable[[BrowserTarget], Awaitable[None]],
+    ) -> BrowserTarget:
+        assert start_url is None
+        target = stored.tabs["main"]
+        await keep(target)
+        return target
+
+    retained_tab = AsyncMock(side_effect=retain)
     monkeypatch.setattr(retained, "retain_tab", retained_tab)
-    await managed.provision(resolved, case.payload, AsyncMock(return_value=True), case.drive)
+    # The final write must not resurrect a profile forgotten after tab preparation.
+    store = AsyncMock(side_effect=[True, True, True, True, not forgotten_after_tab])
+    if forgotten_after_tab:
+        with pytest.raises(ConflictError, match="profile was prepared"):
+            await managed.provision(resolved, case.payload, store, case.drive)
+        assert store.await_count == 5
+    else:
+        await managed.provision(resolved, case.payload, store, case.drive)
     assert fake.start.await_args.kwargs["profile_key"] == profile.key
     configured_route = retained_tab.await_args.args[0].route
     assert configured_route.managed_profile
@@ -537,3 +563,66 @@ async def test_selected_remote_host_refusal_never_falls_back_to_org_default(case
     with pytest.raises(EnvironmentNotReady):
         await managed.resolve(case.db, case.ctx, selected)
     resolve.assert_awaited_once_with(case.ctx, selected, ensure_default=False)
+
+
+async def test_runtime_provision_uses_managed_admission_without_legacy_provider(
+    case: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stored = resource(case)
+    resolved = configured(case, stored.managed)
+    provision = AsyncMock()
+    monkeypatch.setattr(managed, "provision", provision)
+    await runtime.provision(resolved, case.payload, case.store, case.drive)
+    provision.assert_awaited_once_with(resolved, case.payload, case.store, case.drive)
+    runtime.SandboxWorkspaceService.open.assert_not_awaited()
+    assert case.calls == []
+
+
+@pytest.mark.parametrize("revoked", [False, True])
+async def test_runtime_view_reauthorizes_private_profile_before_attaching_any_page(
+    case: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    revoked: bool,
+) -> None:
+    from app.services import browser_profile
+
+    stored = resource(case)
+    stored.managed.profile_id = uuid4()
+    stored.route.managed_profile = True
+    resolved = configured(case, stored.managed)
+    require = AsyncMock(
+        side_effect=EnvironmentNotReady("environment_changed", "Profile was forgotten")
+        if revoked
+        else None
+    )
+    monkeypatch.setattr(browser_profile, "require_profile", require)
+    inspect = AsyncMock(return_value=state(stored.managed))
+    monkeypatch.setattr(managed, "inspect", inspect)
+    calls: list[dict[str, object]] = []
+
+    @asynccontextmanager
+    async def page(**options: object) -> AsyncIterator[SimpleNamespace]:
+        calls.append(options)
+        yield SimpleNamespace()
+
+    monkeypatch.setattr(runtime, "open_page", page)
+    monkeypatch.setattr(runtime, "recheck", AsyncMock(side_effect=lambda route: route))
+    if revoked:
+        with pytest.raises(EnvironmentNotReady, match="forgotten"):
+            async with runtime.open_view(stored, resolved):
+                pytest.fail("A forgotten profile may not attach or provision another browser")
+        assert calls == []
+        inspect.assert_not_awaited()
+    else:
+        async with runtime.open_view(stored, resolved) as view:
+            assert isinstance(view, runtime.BrowserEnvironmentView)
+        assert calls[0]["cdp_url"] == stored.cdp_url
+        assert calls[0]["retained"] == stored.tabs["main"]
+        attached_route = calls[0]["route"]
+        assert isinstance(attached_route, BrowserRoute)
+        assert attached_route.headers == {"X-Sandbox-Token": "session-private-token"}
+        inspect.assert_awaited_once_with(stored.managed)
+    require.assert_awaited_once_with(
+        case.db, managed.runtime_settings(resolved, stored), stored.managed.profile_id
+    )

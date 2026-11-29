@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.spec import AgentSpec
-from app.core.exceptions import AuthorizationError, BadRequestError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import AgentVersion
 from app.db.models.credential import ModelProfile
@@ -264,3 +264,28 @@ async def test_normal_published_starter_model_is_never_replaced(
     assert not await registry.publish_starter_for_model(ctx, starter.id, profile.id)
     assert starter.current_version_id == version.id
     assert await ShippedAgentService(db).setup_candidate(ctx, starter.id) is None
+
+
+@pytest.mark.security
+async def test_bootstrap_missing_published_version_is_not_a_new_draft_publication(
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.repositories import agent_repo
+
+    ctx = await _owner(db)
+    starter = await ShippedAgentService(db).starter(ctx)
+    profile = await _profile(db, ctx)
+    _gateway(monkeypatch, profile)
+    registry = AgentRegistryService(db)
+    assert await registry.publish_starter_for_model(ctx, starter.id, profile.id)
+    version_id, draft = starter.current_version_id, deepcopy(starter.draft_spec)
+    lookup = AsyncMock(return_value=None)
+    monkeypatch.setattr(agent_repo, "get_version", lookup)
+    resolve = AsyncMock()
+    monkeypatch.setattr(ModelProfileService, "resolve", resolve)
+    with pytest.raises(NotFoundError, match="published version is missing"):
+        await registry.publish_starter_for_model(ctx, starter.id, profile.id)
+    assert starter.current_version_id == version_id and starter.draft_spec == draft
+    lookup.assert_awaited_once_with(db, version_id, organization_id=ctx.organization_id)
+    resolve.assert_not_awaited()

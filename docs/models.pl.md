@@ -1,5 +1,5 @@
 ---
-source_sha: "23b38fac564a"
+source_sha: "cb44f6b0612c"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -899,6 +899,12 @@ walutę i zastosowany kurs; późniejsze zmiany nie nadpisują kosztu w USD. Kos
 zerowy jest zapisywany jako `0 USD` nawet bez kursu. Jeśli obowiązuje limit
 wydatków, przed inferencją wymagany jest kurs wymiany, gdy dowolna stawka
 profilu może naliczyć opłatę za tokeny. Dotyczy to też odczytów i zapisów cache.
+
+Zapisanie własnych cen w walucie innej niż USD wymaga skonfigurowanego kursu.
+Administrator nie może usunąć kursu używanego przez profil modelu, także podczas
+przywracania domyślnych ustawień ze środowiska. Najpierw zmień walutę tych profili
+lub przywróć wycenę automatyczną. Zmiana kursu dotyczy przyszłych kosztów modeli;
+zapisane koszty i kursy raportowania organizacji pozostają bez zmian.
 
 Statystyki workflow, wydatki na pulpicie, historia uruchomień, koszty rozmów i pozostały budżet używają zapisanego kursu raportowania organizacji. Kurs jest ustalany przy tworzeniu organizacji, jawnej zmianie preferowanej lub domyślnej waluty oraz uzgodnieniu po migracji lub uruchomieniu. Zmiana kursów cenowych go nie odświeża. Jawna zmiana preferowanej waluty zmienia wyświetlane odpowiedniki, lecz nie zapisane koszty ani limity USD. Brak kursu raportowania pozostaje widoczny jako nieznana kwota.
 

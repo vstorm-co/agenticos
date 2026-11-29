@@ -1,5 +1,5 @@
 ---
-source_sha: "23b38fac564a"
+source_sha: "cb44f6b0612c"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -924,6 +924,13 @@ no sobrescriben ese coste en USD. Los costes de cero se registran como `0 USD`
 aunque falte el tipo de cambio. Si hay un límite de gasto, se requiere un tipo
 de cambio antes de la inferencia cuando alguna tarifa por token del perfil puede
 generar un cargo. Esto incluye las lecturas y escrituras de caché.
+
+Guardar precios propios en una moneda distinta de USD requiere un tipo de cambio
+configurado. Los administradores no pueden eliminar un tipo que use algún perfil
+de modelo, tampoco al restablecer los valores del entorno. Cambie primero la
+moneda de esos perfiles o restaure los precios automáticos. Los cambios de tipo
+afectan a costes futuros; los costes guardados y tipos de presentación de la
+organización no cambian.
 
 Las estadísticas de workflows, gastos del panel, historial, costes de conversaciones y presupuesto restante usan el tipo de presentación guardado por la organización. Se fija al crear la organización, cambiar expresamente la moneda preferida o predeterminada y conciliar después de una migración o un arranque. Cambiar los tipos de precios no lo renueva. Un cambio expreso de moneda modifica los equivalentes mostrados, nunca los recibos ni límites contables en USD. Sin tipo de presentación, el importe permanece desconocido.
 

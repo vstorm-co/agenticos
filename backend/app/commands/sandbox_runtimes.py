@@ -74,7 +74,7 @@ def compose_value(*, network_mode: Literal["none", "bridge"] = "none") -> str:
         .replace("$", "$$")
         .replace(
             '"network_mode":"agenticos_browser_sessions"',
-            '"network_mode":"${AGENTICOS_BROWSER_NETWORK:-agenticos_browser_sessions}"',
+            '"network_mode":"${AGENTICOS_BROWSER_NETWORK:-${COMPOSE_PROJECT_NAME}_browser_sessions}"',
         )
     )
 

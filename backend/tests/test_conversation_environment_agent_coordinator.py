@@ -1,7 +1,8 @@
 """Real-run adoption coordinates durable admission, current authority and physical leases."""
 
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -758,3 +759,106 @@ async def test_closing_one_managed_tab_does_not_end_the_container_or_its_sibling
     adapter.runtime.dispose.assert_not_awaited()
     adapter.runtime.dispose_browser_tabs.assert_awaited_once()
     assert tuple(adapter.runtime.dispose_browser_tabs.await_args.args[0].tabs) == ("second",)
+
+
+async def test_managed_run_lifetime_browser_is_admitted_instead_of_legacy_fallback(
+    case: Case,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.conversation_environment_managed_browser import ManagedBrowserAdmission
+
+    monkeypatch.setattr(adapter.settings, "BROWSER_SANDBOX_ENABLED", True)
+    resolved = replace(
+        case.resolved,
+        config=WebBrowserConfig(session_lifetime="run"),
+        managed=ManagedBrowserAdmission(
+            uuid4(), "http://sandbox:8080", "service-token", "identity"
+        ),
+    )
+    admitted = AsyncMock(return_value=resolved.authority)
+    settings_for = AsyncMock(return_value=resolved)
+    monkeypatch.setattr(adapter, "authority", admitted)
+    monkeypatch.setattr(adapter, "settings_for", settings_for)
+    case.service.read.return_value = case.state(state="not_started", session_lifetime="run")
+
+    assert await case.owner.acquire()
+    assert not case.owner._fallback
+    settings_for.assert_awaited_once_with(
+        admitted.await_args.args[0], resolved.authority, "browser"
+    )
+    case.service.ensure.assert_awaited_once()
+    adapter.runtime.start_environment.assert_awaited_once()
+    case.driver.acquire.assert_awaited_once()
+
+
+async def test_unavailable_browser_connection_does_not_start_a_replacement(case: Case) -> None:
+    case.service.read.return_value = case.state(
+        state="failed",
+        refusal=ConversationEnvironmentRefusal(
+            code="connection_unavailable", message="Original host unavailable"
+        ),
+    )
+    with pytest.raises(EnvironmentNotReady) as caught:
+        await case.owner.acquire()
+    assert caught.value.refusal.code == "connection_unavailable"
+    case.service.ensure.assert_not_awaited()
+    adapter.runtime.start_environment.assert_not_awaited()
+    case.driver.acquire.assert_not_awaited()
+
+
+async def test_new_managed_tab_uses_revalidated_sealed_connection_before_retaining(
+    case: Case,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services import conversation_environment_managed_browser as managed
+    from app.services.conversation_environment_resources import ManagedBrowserResource
+
+    case.resource.managed = ManagedBrowserResource(
+        connection_id=uuid4(),
+        service_url="http://sandbox:8080",
+        credential="session-token",
+        session_id="original-managed-session",
+        proxy_enforced=True,
+    )
+    case.resource.cdp_url = "ws://sandbox:8080/original-managed-session/cdp"
+    attached = replace(case.resolved, cdp_url=case.resource.cdp_url)
+    revalidate = MagicMock(return_value=attached)
+    monkeypatch.setattr(managed, "runtime_settings", revalidate)
+    target = BrowserTarget(context_id="original-context", target_id="new-target")
+    page = AsyncMock(spec=PageSession)
+    page.native_id, page.streaming = target.target_id, False
+    calls: list[dict[str, object]] = []
+
+    @asynccontextmanager
+    async def opened(**options: object) -> AsyncIterator[PageSession]:
+        calls.append(options)
+        yield page
+
+    async def retain(
+        resolved: BrowserEnvironmentSettings,
+        payload: ConversationEnvironmentPayload,
+        *,
+        start_url: str | None,
+        keep: Callable[[BrowserTarget], Awaitable[None]],
+    ) -> BrowserTarget:
+        assert resolved is attached and payload == case.payload()
+        assert start_url == "https://example.com/new"
+        await keep(target)
+        return target
+
+    monkeypatch.setattr(adapter, "open_page", opened)
+    monkeypatch.setattr("app.services.conversation_environment_browser.retain_tab", retain)
+    async with case.owner.page(
+        cdp_url="http://ignored-legacy:9222",
+        start_url="https://example.com/new",
+        policy=PagePolicy(allowed_domains=None, candidate_cap=10, preview_width=100),
+        sign_ins=[],
+        route=None,
+        retained_tab_id="new",
+    ):
+        pass
+    revalidate.assert_called_once_with(case.resolved, case.resource)
+    assert calls[0]["cdp_url"] == case.resource.cdp_url
+    assert calls[0]["retained"] == target
+    assert case.resource.tabs["new"] == target and case.resource.active == "new"
+    case.service.replace_resource.assert_awaited_once()

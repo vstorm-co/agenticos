@@ -425,8 +425,8 @@ async def stream_environment(
             logger.warning(
                 "environment_stream_unavailable",
                 extra={
-                    "environment_id": str(environment_id),
-                    "error_type": type(error).__name__,
+                    "environment_id": str(environment_id).replace("\r", "").replace("\n", ""),
+                    "error_type": type(error).__name__.replace("\r", "").replace("\n", ""),
                     "close_code": code,
                 },
             )
