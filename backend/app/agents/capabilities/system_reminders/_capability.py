@@ -52,6 +52,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models import Model
+from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.tools import AgentDepsT, RunContext
 from pydantic_ai_harness.system_reminders import GoalReanchor
@@ -335,6 +336,9 @@ def _accepts_message_cache_point(model: Model) -> bool:
     """
     while isinstance(model, WrapperModel):
         model = model.wrapped
+    if isinstance(model, FallbackModel):
+        # The reminder is prepared before fallback selects a candidate.
+        return all(_accepts_message_cache_point(candidate) for candidate in model.models)
     # By `system` rather than by class, so this module does not import the Bedrock
     # SDK into every deployment (`tests/test_import_cost.py`).
     if not isinstance(model, Model) or model.system != "bedrock":

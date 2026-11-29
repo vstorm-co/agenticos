@@ -1,5 +1,5 @@
 ---
-source_sha: "0261bc6478b7"
+source_sha: "4dbac18adee7"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -276,7 +276,9 @@ explícita - Anthropic, los modelos Anthropic de Bedrock, los modelos Anthropic 
 Gemini de OpenRouter, OpenAI desde GPT-5.6 - y no cambia nada en uno que cachea
 por su cuenta, como Google. Los demás modelos de Bedrock, Nova entre ellos,
 rechazan un punto de caché dentro de un mensaje, así que en ellos solo se cachean
-las instrucciones y las herramientas. Un perfil lo apaga con `cache: false`, o
+las instrucciones y las herramientas. Si una cadena de modelos de respaldo incluye
+uno de estos modelos, todos sus candidatos usan por defecto solo la caché del prefijo.
+Un perfil lo apaga con `cache: false`, o
 cachea solo instrucciones y herramientas con `cache: {"messages": false}`. Un
 indicador propio de un proveedor que el perfil ya fija, como
 `anthropic_cache_messages`, sigue mandando para ese perfil.

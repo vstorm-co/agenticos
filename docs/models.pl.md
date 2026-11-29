@@ -1,5 +1,5 @@
 ---
-source_sha: "0261bc6478b7"
+source_sha: "4dbac18adee7"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -267,7 +267,8 @@ dostawca przyjmuje jawne cache'owanie - Anthropic, modele Anthropic w Bedrock,
 modele Anthropic i Gemini w OpenRouter, OpenAI od GPT-5.6 - i niczego nie zmienia
 u dostawcy, który cache'uje sam, jak Google. Pozostałe modele Bedrock, w tym Nova,
 odrzucają punkt cache wewnątrz wiadomości, więc u nich cache obejmuje tylko
-instrukcje i narzędzia. Profil wyłącza je
+instrukcje i narzędzia. Jeśli łańcuch modeli zapasowych zawiera taki model,
+wszyscy kandydaci domyślnie korzystają tylko z cache prefiksu. Profil wyłącza je
 ustawieniem `cache: false` albo cache'uje tylko instrukcje i narzędzia przez
 `cache: {"messages": false}`. Flaga konkretnego dostawcy, którą profil już
 ustawia, np. `anthropic_cache_messages`, nadal ma dla niego pierwszeństwo.

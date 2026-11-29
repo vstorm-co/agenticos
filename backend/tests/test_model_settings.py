@@ -471,3 +471,16 @@ class TestPromptCacheOnBedrock:
         ).agent.model_settings
         assert settings is not None
         assert settings["cache"] is False
+
+
+@pytest.mark.parametrize("nova_first", [False, True])
+def test_a_bedrock_fallback_chain_with_nova_defaults_to_prefix_only_cache(nova_first: bool) -> None:
+    nova = _bedrock_spec("eu.amazon.nova-pro-v1:0")
+    claude = _bedrock_spec("eu.anthropic.claude-sonnet-4-6")
+    primary, fallback = (nova, claude) if nova_first else (claude, nova)
+    spec = replace(primary, fallbacks=[(fallback.credential, fallback.model)])
+    settings = build_agent(
+        AgentSpec(name="x"), spec, organization_id=uuid.uuid4()
+    ).agent.model_settings
+    assert settings is not None
+    assert settings["cache"] == {"messages": False}

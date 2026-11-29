@@ -29,6 +29,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models import ModelRequestContext, ModelRequestParameters
 from pydantic_ai.models.bedrock import BedrockConverseModel
+from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.instrumented import InstrumentedModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.models.wrapper import WrapperModel
@@ -661,3 +662,32 @@ class TestCachePointOnBedrock:
         reminder = _tail_reminder(request_context)
         assert reminder is not None
         assert isinstance(reminder.content[0], CachePoint)
+
+
+@pytest.mark.parametrize("nova_first", [False, True])
+async def test_a_fallback_chain_with_nova_does_not_inject_a_message_cache_point(
+    nova_first: bool,
+) -> None:
+    nova = TestCachePointOnBedrock._bedrock("eu.amazon.nova-pro-v1:0")
+    claude = TestCachePointOnBedrock._bedrock("eu.anthropic.claude-sonnet-4-6")
+    candidates = (nova, claude) if nova_first else (claude, nova)
+    model = WrapperModel(FallbackModel(*candidates))
+    request = await _run(
+        _reminders(reminders=[{"content": "focus"}]), [_user_request()], model=model
+    )
+    reminder = _tail_reminder(request)
+    assert reminder is not None
+    assert not any(isinstance(item, CachePoint) for item in reminder.content)
+
+
+async def test_an_all_anthropic_fallback_chain_keeps_the_reminder_cache_point() -> None:
+    first = TestCachePointOnBedrock._bedrock("eu.anthropic.claude-sonnet-4-6")
+    second = TestCachePointOnBedrock._bedrock("global.anthropic.claude-opus-4-6-v1")
+    request = await _run(
+        _reminders(reminders=[{"content": "focus"}]),
+        [_user_request()],
+        model=WrapperModel(FallbackModel(first, second)),
+    )
+    reminder = _tail_reminder(request)
+    assert reminder is not None
+    assert isinstance(reminder.content[0], CachePoint)

@@ -1,5 +1,5 @@
 ---
-source_sha: "0261bc6478b7"
+source_sha: "4dbac18adee7"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -295,7 +295,8 @@ Caching annimmt - Anthropic, die Anthropic-Modelle bei Bedrock, die Anthropic-
 und Gemini-Modelle bei OpenRouter, OpenAI ab GPT-5.6 - und ändert nichts bei
 einem, der selbst cacht, wie Google. Die übrigen Bedrock-Modelle, Nova
 eingeschlossen, lehnen einen Cache-Punkt innerhalb einer Nachricht ab, deshalb
-werden bei ihnen nur Anweisungen und Tools gecacht. Ein Profile schaltet es mit
+werden bei ihnen nur Anweisungen und Tools gecacht. Enthält eine Fallback-Kette
+ein solches Modell, gilt dieser Standard für alle Kandidaten. Ein Profile schaltet es mit
 `cache: false` ab oder cacht mit `cache: {"messages": false}` nur Anweisungen und
 Tools. Ein anbieterspezifisches Flag, das ein Profile schon setzt, etwa
 `anthropic_cache_messages`, hat für dieses Profile weiter Vorrang.

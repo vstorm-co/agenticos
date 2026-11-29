@@ -256,8 +256,8 @@ It applies wherever a provider takes explicit caching - Anthropic, Bedrock's
 Anthropic models, OpenRouter's Anthropic and Gemini models, OpenAI from GPT-5.6 -
 and changes nothing on one that caches by itself, such as Google. Bedrock's other
 models, Nova among them, refuse a cache point inside a message, so for them only
-the instructions and tools are cached. A
-profile turns it off with `cache: false`, or caches only the instructions and
+the instructions and tools are cached. A fallback chain containing one of these
+models uses the same prefix-only default for every candidate. A profile turns it off with `cache: false`, or caches only the instructions and
 tools with `cache: {"messages": false}`. A provider-specific flag a profile
 already sets, such as `anthropic_cache_messages`, still wins for that profile.
 

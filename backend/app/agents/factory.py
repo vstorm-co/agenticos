@@ -655,7 +655,11 @@ def build_agent(
     # parameter however it is spelled. See `ModelSettingsSpec`.
     model_settings = ModelSettings(
         **{
-            **prompt_cache_for(model_spec.provider, model_spec.model),
+            **prompt_cache_for(
+                model_spec.provider,
+                model_spec.model,
+                model_spec.fallbacks,
+            ),
             **model_spec.params,
             **spec.model_settings.model_dump(),
         }

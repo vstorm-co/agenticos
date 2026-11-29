@@ -51,7 +51,7 @@ second run.
 
 import hashlib
 import json
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Literal
@@ -869,7 +869,9 @@ whole setting for that request, as Pydantic AI defines it.
 """
 
 
-def prompt_cache_for(provider: str, model: str) -> ModelSettings:
+def prompt_cache_for(
+    provider: str, model: str, fallbacks: Sequence[tuple[ResolvedCredential, str]] = ()
+) -> ModelSettings:
     """`PROMPT_CACHE`, narrowed where a provider refuses message-level breakpoints.
 
     Bedrock's non-Anthropic models (Amazon Nova among them) take a cache point on
@@ -878,7 +880,15 @@ def prompt_cache_for(provider: str, model: str) -> ModelSettings:
     soon as a conversation carries a tool result, so every tool-using run failed.
     Their prefix is still cached; only the conversation breakpoint is dropped.
     """
-    if provider == "bedrock" and not is_bedrock_anthropic(model):
+    # Agent settings reach every candidate in a fallback chain. A breakpoint
+    # must be valid for all of them, even if the primary is Anthropic.
+    candidates = [
+        (provider, model),
+        *((credential.provider, name) for credential, name in fallbacks),
+    ]
+    if any(
+        provider == "bedrock" and not is_bedrock_anthropic(name) for provider, name in candidates
+    ):
         return ModelSettings(cache=CacheConfig(messages=False))
     return ModelSettings(**PROMPT_CACHE)
 
