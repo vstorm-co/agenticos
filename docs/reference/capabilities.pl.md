@@ -1,5 +1,5 @@
 ---
-source_sha: "fa4ee25fb961"
+source_sha: "fbc53b9735fe"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1441,7 +1441,9 @@ każdej, której to wdrożenie nie może zamontować.
 | Klucze w vaulcie | GitHub, Notion, Linear, Slack, Postgres, SSH, poczta IMAP i pozostałe | Sekret `api_key` dla każdego pola poświadczenia (`token`, `dsn`, `password`) |
 | Aplikacja Entra | OneDrive, SharePoint | Sekret `entra_app`, jako który run loguje się po token Microsoft Graph |
 | Konto Google | Dysk, Dokumenty, Arkusze, Prezentacje, Gmail, Kalendarz | Jedno z [podłączonych kont](../secrets.md#connected-accounts) organizacji albo własne konta każdej osoby |
-| Brak | Przestrzeń robocza (`ram`) | Nic |
+| Brak | Przestrzeń robocza (`ram`), publiczne repozytoria GitHub | Nic |
+
+Mounty GitHub mogą pomijać `token`, aby anonimowo czytać publiczne repozytoria; nigdy nie pożyczają danych logowania GitHub z hosta. Dostęp prywatny nadal używa tokena z vaultu. Dane GitHub App nie są oferowane: ich zagnieżdżony klucz prywatny nie może trafić do zwykłych opcji speca. SSH pozostaje dostępne wyłącznie przez hasło z vaultu; uwierzytelnianie kluczem prywatnym nie jest oferowane.
 
 **Własne konta każdej osoby są wyszukiwane, gdy ta osoba rozmawia z agentem.**
 Ktoś z dwoma kontami Google dostaje pod punktem montowania dwa foldery, nazwane

@@ -1,5 +1,5 @@
 ---
-source_sha: "fa4ee25fb961"
+source_sha: "fbc53b9735fe"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1530,7 +1530,9 @@ den dieses Deployment nicht einbinden kann.
 | Vault-Schlüssel | GitHub, Notion, Linear, Slack, Postgres, SSH, IMAP-Mail und die übrigen | Ein `api_key`-Secret pro Zugangsfeld (`token`, `dsn`, `password`) |
 | Eine Entra-App | OneDrive, SharePoint | Ein `entra_app`-Secret, als das sich der Run für ein Microsoft-Graph-Token anmeldet |
 | Ein Google-Konto | Drive, Docs, Sheets, Slides, Gmail, Kalender | Eines der [verbundenen Konten](../secrets.md#connected-accounts) der Organisation oder die eigenen jeder Person |
-| Keine | Arbeitsbereich (`ram`) | Nichts |
+| Keine | Arbeitsbereich (`ram`), öffentliche GitHub-Repositorys | Nichts |
+
+GitHub-Mounts können `token` weglassen, um öffentliche Repositorys anonym zu lesen; sie übernehmen niemals GitHub-Zugangsdaten des Hosts. Privater Zugriff verwendet weiterhin einen Vault-Token. GitHub-App-Zugangsdaten werden nicht angeboten: Ihr verschachtelter privater Schlüssel darf nicht in einfachen Spec-Optionen gespeichert werden. SSH bleibt auf Passwörter aus dem Vault beschränkt; Authentifizierung mit privaten Schlüsseln wird nicht angeboten.
 
 **Die eigenen Konten einer Person werden gefunden, wenn sie mit dem Agenten
 spricht.** Wer zwei Google-Konten hat, bekommt unter dem Einhängepunkt zwei

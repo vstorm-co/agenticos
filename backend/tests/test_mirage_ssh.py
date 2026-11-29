@@ -40,6 +40,11 @@ def test_ssh_requires_a_public_host_key_and_explicit_vault_authentication() -> N
             VaultSSHConfig.model_validate(data)
 
 
+def test_ssh_private_key_is_refused_instead_of_silently_ignored() -> None:
+    with pytest.raises(ValidationError, match="private_key"):
+        _config(private_key="synthetic-private-key")
+
+
 @pytest.mark.parametrize("error_type", [RuntimeError, asyncio.CancelledError])
 async def test_ssh_closes_a_connection_when_sftp_opening_fails(
     monkeypatch: pytest.MonkeyPatch, error_type: type[BaseException]
