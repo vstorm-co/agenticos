@@ -26,6 +26,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Keep Bedrock Nova tool loops working by caching only instructions and tools; omit message cache points for non-Anthropic Bedrock models and fallback chains containing them.
+
 - Copy webhook URLs from the live listener when a local HTTP preview does not provide the Clipboard API.
 - Open and edit workflows over plain HTTP when the browser does not expose its native UUID generator.
 
