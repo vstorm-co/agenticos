@@ -1,5 +1,5 @@
 ---
-source_sha: "9a72351a6f8b"
+source_sha: "5894f1079920"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -758,6 +758,10 @@ też dostępności w lokalnym regionie; aktywny profil cross-Region może kierow
 żądanie do innych regionów. Nieznane metadane lub błąd
 ich odczytu zgłaszają błąd. Listing nie wywołuje `Converse` ani `InvokeModel`,
 nie wysyła promptu i nie tworzy umowy Marketplace.
+
+Profil dziedziczy modalności wyjściowe tylko wtedy, gdy podają je metadane
+odpowiadającego mu modelu bazowego. W przeciwnym razie pozostają nieznane; samo
+istnienie profilu nie oznacza obsługi wyjścia tekstowego.
 
 Metadane dostępności **nie dowodzą** uprawnień IAM/SCP do inferencji, możliwości
 routingu cross-Region ani dostępności limitów. Zweryfikuj wybrany profil przez

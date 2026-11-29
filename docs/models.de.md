@@ -1,5 +1,5 @@
 ---
-source_sha: "9a72351a6f8b"
+source_sha: "5894f1079920"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -803,6 +803,10 @@ Profile können in andere Regionen routen.
 Unbekannte Metadaten oder fehlgeschlagene Abfragen ergeben einen Fehler. Das
 Listing ruft weder `Converse` noch `InvokeModel` auf, sendet keinen Prompt und
 legt kein Marketplace-Abkommen an.
+
+Ein Profil übernimmt Ausgabemodalitäten nur, wenn die Metadaten des zugehörigen
+Basismodells sie angeben. Andernfalls bleiben sie unbekannt; ein vorhandenes
+Profil bedeutet nicht automatisch Textausgabe.
 
 Diese Metadaten **beweisen keine** wirksamen IAM/SCP-Rechte für Inferenz,
 regionsübergreifendes Routing oder verfügbare Kontingente. Prüfe das gewählte

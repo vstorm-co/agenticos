@@ -54,7 +54,10 @@ def _profile(profile_id: str, *, status: str = "ACTIVE") -> dict[str, object]:
         "inferenceProfileName": f"Name of {profile_id}",
         "inferenceProfileArn": f"arn:aws:bedrock:eu-central-1:123456789012:inference-profile/{profile_id}",
         "models": [
-            {"modelArn": "arn:aws:bedrock:eu-central-1::foundation-model/amazon.nova-pro-v1:0"}
+            {
+                "modelArn": "arn:aws:bedrock:eu-central-1::foundation-model/"
+                + profile_id.partition(".")[2]
+            }
         ],
         "status": status,
         "type": "SYSTEM_DEFINED",
@@ -129,9 +132,21 @@ class TestCandidates:
             "eu-central-1",
         )
         assert [(m.id, m.name, m.output_modalities) for m in listed] == [
-            ("eu.amazon.nova-lite-v1:0", "eu.amazon.nova-lite-v1:0", ("text",)),
+            ("eu.amazon.nova-lite-v1:0", "eu.amazon.nova-lite-v1:0", ()),
             ("amazon.nova-micro-v1:0", "amazon.nova-micro-v1:0", ()),
         ]
+
+    def test_profile_modalities_come_from_foundation_metadata_not_the_profile_id(self):
+        known = {**_foundation("vendor.image-model"), "outputModalities": ["IMAGE"]}
+        listed = candidates(
+            [_profile("eu.vendor.image-model"), _profile("eu.vendor.unknown-model")],
+            [known],
+            "eu-central-1",
+        )
+        assert {model.id: model.output_modalities for model in listed} == {
+            "eu.vendor.image-model": ("image",),
+            "eu.vendor.unknown-model": (),
+        }
 
 
 _ORG = UUID("90e4f415-96de-49a3-a838-6bd43332f457")

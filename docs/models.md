@@ -737,6 +737,10 @@ to other regions. Unknown or
 failed metadata reads report an error. Listing never calls `Converse` or
 `InvokeModel`, submits a prompt, or creates a Marketplace agreement.
 
+Profiles inherit output modalities only when matching foundation-model metadata
+states them. Otherwise the modalities remain unknown; the presence of a profile
+does not imply text output.
+
 Availability metadata does **not** prove effective invocation IAM/SCP permissions,
 cross-Region routing or quotas. Verify the chosen profile through an explicit
 agent test or run before relying on it. Results are cached for an hour per

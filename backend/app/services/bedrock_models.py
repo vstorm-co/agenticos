@@ -197,6 +197,10 @@ def in_geography(profile_id: str, region: str) -> bool:
 def _candidates(
     profiles: Iterable[_Profile], models: Iterable[_FoundationModel], region: str
 ) -> list[CatalogModel]:
+    models = tuple(models)
+    stated_modalities = {
+        model.id: tuple(modality.lower() for modality in model.modalities) for model in models
+    }
     offered: list[CatalogModel] = []
     profiled: set[str] = set()
     for profile in profiles:
@@ -204,7 +208,9 @@ def _candidates(
             continue
         offered.append(
             CatalogModel(
-                id=profile.id, name=profile.name or profile.id, output_modalities=("text",)
+                id=profile.id,
+                name=profile.name or profile.id,
+                output_modalities=stated_modalities.get(profile.id.split(".", 1)[1], ()),
             )
         )
         profiled.add(profile.id.split(".", 1)[1])

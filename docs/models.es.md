@@ -1,5 +1,5 @@
 ---
-source_sha: "9a72351a6f8b"
+source_sha: "5894f1079920"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -773,6 +773,10 @@ excluye el modelo. Los modelos directos bajo demanda requieren disponibilidad
 local; un perfil activo entre regiones puede dirigir la petición a otras regiones. Los metadatos desconocidos o una consulta fallida producen un
 error. El listado no llama a `Converse` ni `InvokeModel`, no envía prompts y no
 crea acuerdos de Marketplace.
+
+Un perfil hereda las modalidades de salida solo cuando los metadatos del modelo
+base correspondiente las indican. De lo contrario siguen siendo desconocidas;
+la existencia del perfil no implica salida de texto.
 
 Los metadatos **no demuestran** permisos IAM/SCP efectivos para inferencia,
 rutas entre regiones ni cuotas disponibles. Comprueba el perfil elegido mediante
