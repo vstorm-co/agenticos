@@ -1,61 +1,93 @@
-"""What an AWS key pair can actually run on Amazon Bedrock.
+"""Bedrock's model catalog and account availability, without running inference.
 
-The generic model listing sends an API key to a provider's `/models`. An AWS key
-pair is not an API key and Bedrock has no such endpoint, so the picker answered
-"Choose an API key for this provider" and offered nothing. Bedrock is listed
-from Bedrock itself instead, with the selected key pair, in that key's region:
-
-- the system-defined cross-Region inference profiles - how most current models,
-  Anthropic's among them, are invoked - limited to the key's own geography
-  (`eu.` for an EU region) and `global.`;
-- the foundation models the region serves on demand and no profile already
-  offers.
-
-The catalog says what exists, not what this key may run. A model can be listed,
-and report its Marketplace agreement as available, while the account is not
-entitled to it; an IAM policy may allow some models only; an organization
-policy may deny a whole geography. No List call sees any of that, so every
-candidate is probed with a one-token Converse request, and a model the probe is
-refused access to is not offered. A probe that fails for another reason -
-throttling, a model still warming up, a parameter it does not take - keeps the
-model: the run will then report that error, which is better than a picker that
-silently hides a model that works. A refusal of the List calls themselves, or
-Bedrock being unreachable, fails the listing with the reason.
-
-The answer is cached per key and region for an hour; the picker's refresh probes
-again. An empty answer is not cached.
+The picker reads control-plane metadata only. Availability is not proof that an
+InvokeModel/Converse request will pass IAM, SCP, quotas or cross-region policy;
+that remains the explicit, budgeted Test/run operation. Listing never accepts a
+Marketplace agreement or submits a prompt. Each process bounds actual blocking
+workers, including workers whose HTTP caller was cancelled.
 """
 
 import asyncio
-import hashlib
+import hmac
+import json
+import logging
+import secrets
+import threading
 import time
 from collections import OrderedDict
 from collections.abc import Iterable, Mapping
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from contextlib import closing
+from dataclasses import dataclass, field
+from typing import Literal
+from uuid import UUID
 
 from botocore.client import BaseClient
+from botocore.exceptions import BotoCoreError, ClientError
+from pydantic import BaseModel, Field, ValidationError
 
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import AwsCredentialsSecret
-from app.services.model_catalog import CatalogModel
+from app.services.model_catalog import MAX_CATALOG_FIELD, MAX_CATALOG_MODELS, CatalogModel
 
+logger = logging.getLogger(__name__)
 CACHE_TTL_SECONDS = 60 * 60
 MAX_CACHED_LISTINGS = 16
-_LIST_TIMEOUT_SECONDS = 15
-_PROBE_TIMEOUT_SECONDS = 20
-_PROBE_WORKERS = 8
-_LISTING_DEADLINE_SECONDS = 120
-
-# Inference profile prefixes by region family. `global.` is everyone's; a region
-# family with no geography of its own sees only `global.`.
+_LIST_TIMEOUT_SECONDS = 5
+_LISTING_DEADLINE_SECONDS = 30
+_MAX_LISTING_WORKERS = 4
+_FINGERPRINT_KEY = secrets.token_bytes(32)
 _GEOGRAPHY_BY_REGION_FAMILY = {"eu": "eu.", "us": "us.", "ap": "apac.", "ca": "ca."}
 
-# What a probe answers when this key cannot use the model, as opposed to the call
-# failing: no permission, no entitlement or Marketplace subscription, no such
-# model here, or a model that is only served through an inference profile.
-_REFUSED_CODES = frozenset({"AccessDeniedException", "ResourceNotFoundException"})
-_REFUSED_VALIDATION = ("model identifier is invalid", "on-demand throughput")
+
+class _Profile(BaseModel):
+    id: str = Field(alias="inferenceProfileId", min_length=1, max_length=MAX_CATALOG_FIELD)
+    name: str | None = Field(
+        default=None, alias="inferenceProfileName", max_length=MAX_CATALOG_FIELD
+    )
+    status: str = "ACTIVE"
+
+
+class _ProfilePage(BaseModel):
+    profiles: list[_Profile] = Field(
+        alias="inferenceProfileSummaries", default_factory=list, max_length=MAX_CATALOG_MODELS
+    )
+
+
+class _FoundationModel(BaseModel):
+    id: str = Field(alias="modelId", min_length=1, max_length=MAX_CATALOG_FIELD)
+    name: str | None = Field(default=None, alias="modelName", max_length=MAX_CATALOG_FIELD)
+    provider: str = Field(default="", alias="providerName", max_length=MAX_CATALOG_FIELD)
+    modalities: list[str] = Field(default_factory=list, alias="outputModalities", max_length=16)
+    lifecycle: dict[str, str] | None = Field(default=None, alias="modelLifecycle")
+
+
+class _FoundationResponse(BaseModel):
+    models: list[_FoundationModel] = Field(
+        alias="modelSummaries", default_factory=list, max_length=MAX_CATALOG_MODELS
+    )
+
+
+class _Agreement(BaseModel):
+    status: Literal["AVAILABLE", "NOT_AVAILABLE", "PENDING", "ERROR"]
+
+
+class _Availability(BaseModel):
+    authorization: Literal["AUTHORIZED", "NOT_AUTHORIZED"] = Field(alias="authorizationStatus")
+    entitlement: Literal["AVAILABLE", "NOT_AVAILABLE"] = Field(alias="entitlementAvailability")
+    region: Literal["AVAILABLE", "NOT_AVAILABLE"] = Field(alias="regionAvailability")
+    agreement: _Agreement = Field(alias="agreementAvailability")
+
+    def available(self, *, require_local_region: bool = True) -> bool:
+        if self.agreement.status == "ERROR":
+            raise BadRequestError(
+                message="Bedrock could not confirm model availability. Try again later."
+            )
+        return (
+            self.authorization == "AUTHORIZED"
+            and self.entitlement == "AVAILABLE"
+            and (not require_local_region or self.region == "AVAILABLE")
+            and self.agreement.status == "AVAILABLE"
+        )
 
 
 @dataclass
@@ -64,43 +96,133 @@ class _Entry:
     fetched_at: float
 
 
+class _ListingStopped(Exception):
+    """A cancelled or expired worker must not start another SDK request."""
+
+
+@dataclass
+class _Admission:
+    slots: threading.BoundedSemaphore
+    stop: threading.Event = field(default_factory=threading.Event)
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    started: bool = False
+    released: bool = False
+
+    def begin(self) -> bool:
+        with self.lock:
+            if self.released:
+                return False
+            self.started = True
+            return True
+
+    def retire_pending(self) -> bool:
+        with self.lock:
+            self.stop.set()
+            if self.started:
+                return False
+            if not self.released:
+                self.released = True
+                self.slots.release()
+            return True
+
+    def finish(self) -> None:
+        with self.lock:
+            self.released = True
+            self.slots.release()
+
+
+@dataclass
+class _Work:
+    task: asyncio.Task[list[CatalogModel]]
+    admission: _Admission
+    waiters: int = 0
+
+    @property
+    def stop(self) -> threading.Event:
+        return self.admission.stop
+
+
 _cache: OrderedDict[str, _Entry] = OrderedDict()
+_inflight: dict[str, _Work] = {}
 _lock = asyncio.Lock()
+_slots = threading.BoundedSemaphore(_MAX_LISTING_WORKERS)
 
 
-def _cache_key(secret: AwsCredentialsSecret) -> str:
-    return hashlib.sha256(f"{secret.aws_access_key_id}:{secret.region_name}".encode()).hexdigest()
+def _cache_key(secret: AwsCredentialsSecret, organization_id: UUID) -> str:
+    # Include the full credential version, including STS session token, without
+    # retaining a reusable plaintext or stable cross-process fingerprint.
+    material = json.dumps(
+        [
+            str(organization_id),
+            secret.aws_access_key_id,
+            secret.aws_secret_access_key.get_secret_value(),
+            secret.region_name,
+            secret.aws_session_token.get_secret_value() if secret.aws_session_token else None,
+        ]
+    ).encode()
+    return hmac.digest(_FINGERPRINT_KEY, material, "sha256").hex()
 
 
-def _client(secret: AwsCredentialsSecret, service: str, *, read_timeout: int) -> BaseClient:
+def _client(secret: AwsCredentialsSecret) -> BaseClient:
     import boto3
     from botocore.config import Config
 
     session = boto3.session.Session(
         aws_access_key_id=secret.aws_access_key_id,
         aws_secret_access_key=secret.aws_secret_access_key.get_secret_value(),
-        aws_session_token=(
-            secret.aws_session_token.get_secret_value() if secret.aws_session_token else None
-        ),
+        aws_session_token=secret.aws_session_token.get_secret_value()
+        if secret.aws_session_token
+        else None,
         region_name=secret.region_name,
     )
     return session.client(
-        service,
+        "bedrock",
         config=Config(
-            connect_timeout=5,
-            read_timeout=read_timeout,
-            retries={"max_attempts": 2, "mode": "standard"},
-            max_pool_connections=_PROBE_WORKERS,
+            connect_timeout=3,
+            read_timeout=_LIST_TIMEOUT_SECONDS,
+            retries={"total_max_attempts": 1, "mode": "standard"},
+            max_pool_connections=1,
         ),
     )
 
 
 def in_geography(profile_id: str, region: str) -> bool:
-    """Whether a system inference profile belongs to the region's geography, or is global."""
+    """Whether a system profile belongs to the selected region's geography, or is global."""
     if profile_id.startswith("global."):
         return True
     own = _GEOGRAPHY_BY_REGION_FAMILY.get(region.split("-", 1)[0])
     return own is not None and profile_id.startswith(own)
+
+
+def _candidates(
+    profiles: Iterable[_Profile], models: Iterable[_FoundationModel], region: str
+) -> list[CatalogModel]:
+    offered: list[CatalogModel] = []
+    profiled: set[str] = set()
+    for profile in profiles:
+        if profile.status != "ACTIVE" or not in_geography(profile.id, region):
+            continue
+        offered.append(
+            CatalogModel(
+                id=profile.id, name=profile.name or profile.id, output_modalities=("text",)
+            )
+        )
+        profiled.add(profile.id.split(".", 1)[1])
+    on_demand = [
+        CatalogModel(
+            id=model.id,
+            name=f"{model.provider} {model.name or model.id}".strip(),
+            output_modalities=tuple(m.lower() for m in model.modalities),
+        )
+        for model in models
+        if model.id not in profiled and (model.lifecycle or {}).get("status", "ACTIVE") == "ACTIVE"
+    ]
+    result = sorted(offered, key=lambda model: model.id) + sorted(
+        on_demand, key=lambda model: model.id
+    )
+    if len(result) > MAX_CATALOG_MODELS:
+        raise BadRequestError(message="Bedrock returned too many model choices.")
+    return result
 
 
 def candidates(
@@ -108,99 +230,119 @@ def candidates(
     foundation_models: Iterable[Mapping[str, object]],
     region: str,
 ) -> list[CatalogModel]:
-    """Active profiles of the region's geography, then on-demand models no profile covers."""
-    offered: list[CatalogModel] = []
-    profiled: set[str] = set()
-    for profile in profiles:
-        profile_id = str(profile["inferenceProfileId"])
-        if profile.get("status", "ACTIVE") != "ACTIVE" or not in_geography(profile_id, region):
-            continue
-        offered.append(
-            CatalogModel(
-                id=profile_id,
-                name=str(profile.get("inferenceProfileName") or profile_id),
-                output_modalities=("text",),
-            )
+    """Validate and combine active geographic profiles with uncovered on-demand models."""
+    return _candidates(
+        (_Profile.model_validate(p) for p in profiles),
+        (_FoundationModel.model_validate(m) for m in foundation_models),
+        region,
+    )
+
+
+def _check_running(stop: threading.Event, deadline: float) -> None:
+    if stop.is_set() or time.monotonic() >= deadline:
+        raise _ListingStopped()
+
+
+def _fetch(secret: AwsCredentialsSecret, stop: threading.Event) -> list[CatalogModel]:
+    deadline = time.monotonic() + _LISTING_DEADLINE_SECONDS
+    with closing(_client(secret)) as bedrock:
+        profiles: list[_Profile] = []
+        pages = iter(
+            bedrock.get_paginator("list_inference_profiles").paginate(typeEquals="SYSTEM_DEFINED")
         )
-        profiled.add(profile_id.split(".", 1)[1])
-
-    on_demand: list[CatalogModel] = []
-    for model in foundation_models:
-        model_id = str(model["modelId"])
-        lifecycle = model.get("modelLifecycle")
-        status = lifecycle.get("status") if isinstance(lifecycle, Mapping) else None
-        if model_id in profiled or status not in (None, "ACTIVE"):
-            continue
-        provider = str(model.get("providerName") or "")
-        name = str(model.get("modelName") or model_id)
-        modalities = model.get("outputModalities")
-        on_demand.append(
-            CatalogModel(
-                id=model_id,
-                name=f"{provider} {name}".strip(),
-                output_modalities=tuple(str(m).lower() for m in modalities)
-                if isinstance(modalities, list)
-                else (),
-            )
+        while True:
+            _check_running(stop, deadline)
+            try:
+                page = next(pages)
+            except StopIteration:
+                break
+            profiles.extend(_ProfilePage.model_validate(page).profiles)
+            if len(profiles) > MAX_CATALOG_MODELS:
+                raise BadRequestError(message="Bedrock returned too many model choices.")
+        _check_running(stop, deadline)
+        response = bedrock.list_foundation_models(
+            byOutputModality="TEXT", byInferenceType="ON_DEMAND"
         )
-    return sorted(offered, key=lambda m: m.id) + sorted(on_demand, key=lambda m: m.id)
+        models = _FoundationResponse.model_validate(response).models
+        listed = _candidates(profiles, models, secret.region_name)
+        availability: dict[str, _Availability] = {}
+        available: list[CatalogModel] = []
+        for model in listed:
+            _check_running(stop, deadline)
+            foundation_id = (
+                model.id.split(".", 1)[1]
+                if in_geography(model.id, secret.region_name)
+                else model.id
+            )
+            if foundation_id not in availability:
+                result = bedrock.get_foundation_model_availability(modelId=foundation_id)
+                availability[foundation_id] = _Availability.model_validate(result)
+            if availability[foundation_id].available(
+                require_local_region=not in_geography(model.id, secret.region_name)
+            ):
+                available.append(model)
+        _check_running(stop, deadline)
+        return available
 
 
-def refused(code: str, message: str) -> bool:
-    """Whether a probe's error means this key cannot use the model."""
-    if code in _REFUSED_CODES:
-        return True
-    lowered = message.lower()
-    return code == "ValidationException" and any(text in lowered for text in _REFUSED_VALIDATION)
-
-
-def _usable(runtime: BaseClient, model_id: str) -> bool:
-    from botocore.exceptions import ClientError
-
+def _worker(secret: AwsCredentialsSecret, admission: _Admission) -> list[CatalogModel]:
+    # Cancellation may retire a queued call just as the executor starts it.
+    # Claiming admission and refusing a retired call use the same thread lock.
+    if not admission.begin():
+        raise _ListingStopped()
     try:
-        runtime.converse(
-            modelId=model_id,
-            messages=[{"role": "user", "content": [{"text": "Hi"}]}],
-            inferenceConfig={"maxTokens": 1},
-        )
-    except ClientError as exc:
-        error = exc.response.get("Error", {})
-        return not refused(str(error.get("Code", "")), str(error.get("Message", "")))
-    return True
+        return _fetch(secret, admission.stop)
+    finally:
+        # The blocking thread owns admission. Cancelling an async caller cannot
+        # free this slot while an SDK request still uses it.
+        admission.finish()
 
 
-def _fetch(secret: AwsCredentialsSecret) -> list[CatalogModel]:
-    bedrock = _client(secret, "bedrock", read_timeout=_LIST_TIMEOUT_SECONDS)
-    profiles = [
-        profile
-        for page in bedrock.get_paginator("list_inference_profiles").paginate(
-            typeEquals="SYSTEM_DEFINED"
-        )
-        for profile in page.get("inferenceProfileSummaries", [])
-    ]
-    foundation_models = bedrock.list_foundation_models(
-        byOutputModality="TEXT", byInferenceType="ON_DEMAND"
-    ).get("modelSummaries", [])
-    listed = candidates(profiles, foundation_models, secret.region_name)
+def _finished(key: str, work: _Work, task: asyncio.Task[list[CatalogModel]]) -> None:
+    del _inflight[key]
+    stopped = work.stop.is_set()
+    # Also handles executor submission failures before the worker could begin.
+    work.admission.retire_pending()
+    if not task.cancelled():
+        error = task.exception()
+        if error is not None:
+            if not isinstance(error, _ListingStopped):
+                logger.warning("Bedrock model listing failed (%s)", type(error).__name__)
+        elif not stopped:
+            # Publish once, in completion order. A delayed reader must never
+            # overwrite a newer refresh, including an explicitly empty result.
+            models = task.result()
+            _cache.pop(key, None)
+            if models:
+                _cache[key] = _Entry(models=tuple(models), fetched_at=time.monotonic())
+                while len(_cache) > MAX_CACHED_LISTINGS:
+                    _cache.popitem(last=False)
 
-    runtime = _client(secret, "bedrock-runtime", read_timeout=_PROBE_TIMEOUT_SECONDS)
-    with ThreadPoolExecutor(max_workers=_PROBE_WORKERS) as pool:
-        usable = list(pool.map(lambda model: _usable(runtime, model.id), listed))
-    return [model for model, ok in zip(listed, usable, strict=True) if ok]
+
+async def _settle(task: asyncio.Task[list[CatalogModel]]) -> None:
+    # Drain only the last waiter's cancelled worker. Its per-call SDK deadlines
+    # bound ordinary cleanup; a repeated cancellation still cannot free admission.
+    while not task.done():
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError:
+            continue
+        except Exception:
+            # The done callback observes the error without logging vendor text.
+            return
 
 
 async def list_bedrock_models(
-    secret: AwsCredentialsSecret, *, refresh: bool = False
+    secret: AwsCredentialsSecret, *, organization_id: UUID, refresh: bool = False
 ) -> list[CatalogModel]:
-    """The models this key can run, from the cache while it is fresh.
+    """Read account-available catalog metadata; never submit an inference request.
 
-    Raises:
-        BadRequestError: Bedrock refused the listing (with AWS's code and message)
-            or could not be reached.
+    Concurrent readers of one credential version share a worker. Unknown metadata
+    or transport failures are explicit errors, never proof of invocation access.
+    A failed/cancelled refresh preserves previously cached metadata until its TTL;
+    a successful empty refresh discards that prior catalog.
     """
-    from botocore.exceptions import BotoCoreError, ClientError
-
-    key = _cache_key(secret)
+    key = _cache_key(secret, organization_id)
     async with _lock:
         entry = _cache.get(key)
         if (
@@ -210,25 +352,38 @@ async def list_bedrock_models(
         ):
             _cache.move_to_end(key)
             return list(entry.models)
-
+        work = _inflight.get(key)
+        if work is None:
+            if not _slots.acquire(blocking=False):
+                raise BadRequestError(message="Bedrock model listing is busy. Try again shortly.")
+            admission = _Admission(slots=_slots)
+            task = asyncio.create_task(asyncio.to_thread(_worker, secret, admission))
+            work = _Work(task=task, admission=admission)
+            _inflight[key] = work
+            task.add_done_callback(lambda task: _finished(key, work, task))
+        elif work.stop.is_set():
+            raise BadRequestError(message="Bedrock model listing is stopping. Try again shortly.")
+        work.waiters += 1
     try:
         models = await asyncio.wait_for(
-            asyncio.to_thread(_fetch, secret), timeout=_LISTING_DEADLINE_SECONDS
+            asyncio.shield(work.task), timeout=_LISTING_DEADLINE_SECONDS
         )
     except ClientError as exc:
-        error = exc.response.get("Error", {})
-        code = error.get("Code", "error")
-        message = error.get("Message")
         raise BadRequestError(
-            message=f"Bedrock refused the listing: {code}" + (f" - {message}" if message else "")
+            message="Bedrock refused model listing. Check AWS catalog and availability permissions."
         ) from exc
-    except (BotoCoreError, TimeoutError) as exc:
-        raise BadRequestError(message=f"Bedrock could not be reached: {exc}") from exc
-
-    if models:
-        async with _lock:
-            _cache[key] = _Entry(models=tuple(models), fetched_at=time.monotonic())
-            _cache.move_to_end(key)
-            while len(_cache) > MAX_CACHED_LISTINGS:
-                _cache.popitem(last=False)
-    return models
+    except (BotoCoreError, TimeoutError, _ListingStopped) as exc:
+        raise BadRequestError(
+            message="Bedrock model listing could not complete. Try again later."
+        ) from exc
+    except ValidationError as exc:
+        raise BadRequestError(
+            message="Bedrock returned invalid model availability metadata."
+        ) from exc
+    finally:
+        work.waiters -= 1
+        if work.waiters == 0 and not work.task.done():
+            if work.admission.retire_pending():
+                work.task.cancel()
+            await _settle(work.task)
+    return list(models)

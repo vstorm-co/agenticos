@@ -1,5 +1,5 @@
 ---
-source_sha: "46cd5412c542"
+source_sha: "02a0f8915821"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -785,17 +785,23 @@ Fünf Provider veröffentlichen weiterhin nichts, was sich hier lesen ließe:
 dahintergesetzt hat. `ollama` antwortet im eigenen Netz des Deployments statt
 unter einem festen Host und ist deshalb ebenfalls nicht aufgeführt.
 
-**Bedrock wird mit dem gewählten Schlüsselpaar gefragt.** Ein AWS-Schlüsselpaar
-ist kein Bearer-Token, und Bedrock hat kein `/models`, also listet der Picker mit
-gewähltem Schlüsselpaar aus Bedrock selbst, in der Region des Schlüssels: die
-regionsübergreifenden Inference-Profile der eigenen Geografie des Schlüssels
-(`eu.` für eine EU-Region) und `global.`, danach die On-Demand-Modelle, die kein
-Profil abdeckt. Jedes wird mit einem Request über ein Token geprüft, und angeboten
-wird nur, was dieser Schlüssel ausführen kann - ein Modell, für das das Konto
-nicht berechtigt ist, das eine IAM-Policy nicht erlaubt, oder eine Geografie, die
-eine Organisations-Policy sperrt, bleibt draußen. Eine Stunde gecacht; das
-Aktualisieren im Picker prüft erneut. Ohne gewähltes Schlüsselpaar bleibt Bedrock
-`unlisted`.
+**Bedrock liest Verfügbarkeitsmetadaten mit dem gewählten Schlüsselpaar.** Ein
+AWS-Schlüsselpaar ist kein Bearer-Token. Der Picker ruft `ListInferenceProfiles`,
+`ListFoundationModels` und `GetFoundationModelAvailability` in der Schlüsselregion
+auf. Er bietet aktive regionsübergreifende Profile dieser Geografie (`eu.` für
+EU-Regionen) und `global.` an, danach On-Demand-Modelle ohne Profil. Ein explizit
+nicht verfügbares Konto oder Abkommen schließt das Modell aus. Direkte
+On-Demand-Modelle müssen auch lokal verfügbar sein; aktive regionsübergreifende
+Profile können in andere Regionen routen.
+Unbekannte Metadaten oder fehlgeschlagene Abfragen ergeben einen Fehler. Das
+Listing ruft weder `Converse` noch `InvokeModel` auf, sendet keinen Prompt und
+legt kein Marketplace-Abkommen an.
+
+Diese Metadaten **beweisen keine** wirksamen IAM/SCP-Rechte für Inferenz,
+regionsübergreifendes Routing oder verfügbare Kontingente. Prüfe das gewählte
+Profil mit einem ausdrücklichen Agententest oder Lauf. Ergebnisse werden eine
+Stunde je Organisation und vollständiger Credential-Version gecacht; Aktualisieren
+liest die Metadaten erneut. Ohne gewähltes Schlüsselpaar bleibt Bedrock `unlisted`.
 
 !!! warning "Eine leere Modalitätsliste bedeutet *nicht angegeben*, niemals 'nur Text'"
 

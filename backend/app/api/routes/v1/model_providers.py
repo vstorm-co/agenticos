@@ -424,7 +424,11 @@ async def list_provider_models(
     api: ModelApi | None = None,
     refresh: bool = False,
 ) -> Any:
-    """List models; `refresh` bypasses this API replica's cache, preserving key and endpoint checks."""
+    """List models; `refresh` rereads metadata while preserving key and endpoint checks.
+
+    Bedrock uses catalog/account availability metadata and never tests inference
+    from this read route. Invocation permissions still belong to an explicit run.
+    """
     if provider == "subscription_accounts":
         # The caller's own signed-in accounts decide what the gateway serves;
         # somebody who signed in to none sees nothing to pick from.

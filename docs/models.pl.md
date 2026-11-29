@@ -1,5 +1,5 @@
 ---
-source_sha: "46cd5412c542"
+source_sha: "02a0f8915821"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -741,15 +741,22 @@ Pięciu providerów wciąż nie publikuje niczego, co da się tu odczytać: `git
 odpowiada we własnej sieci deploymentu, a nie pod stałym hostem, więc też nie jest
 wymieniony.
 
-**Bedrock jest pytany wybraną parą kluczy.** Para kluczy AWS nie jest tokenem
-bearer, a Bedrock nie ma `/models`, więc po wybraniu pary kluczy picker listuje
-modele z samego Bedrocka, w regionie klucza: profile inferencji cross-Region z
-geografii klucza (`eu.` dla regionu w UE) i `global.`, a potem modele on-demand,
-których nie obejmuje żaden profil. Każdy jest sprawdzany żądaniem na jeden token
-i oferowane jest tylko to, co ten klucz może uruchomić - model, do którego konto
-nie ma uprawnienia, którego nie dopuszcza polityka IAM albo z geografii
-zablokowanej polityką organizacji, jest pomijany. Cache na godzinę; odświeżenie w
-pickerze sprawdza ponownie. Bez wybranej pary kluczy Bedrock pozostaje
+**Bedrock odczytuje metadane dostępności wybraną parą kluczy.** Para kluczy AWS
+nie jest tokenem bearer, więc picker wywołuje `ListInferenceProfiles`,
+`ListFoundationModels` i `GetFoundationModelAvailability` w regionie klucza.
+Oferuje aktywne profile cross-Region z tej geografii (`eu.` dla regionu w UE)
+i `global.`, a następnie modele on-demand nieobjęte profilem. Jawny brak
+dostępności konta lub umowy wyklucza model. Bezpośrednie modele on-demand wymagają
+też dostępności w lokalnym regionie; aktywny profil cross-Region może kierować
+żądanie do innych regionów. Nieznane metadane lub błąd
+ich odczytu zgłaszają błąd. Listing nie wywołuje `Converse` ani `InvokeModel`,
+nie wysyła promptu i nie tworzy umowy Marketplace.
+
+Metadane dostępności **nie dowodzą** uprawnień IAM/SCP do inferencji, możliwości
+routingu cross-Region ani dostępności limitów. Zweryfikuj wybrany profil przez
+jawny test agenta lub uruchomienie, zanim zaczniesz na nim polegać. Wynik trafia
+na godzinę do cache osobnego dla organizacji i pełnej wersji credentiali;
+odświeżenie ponownie odczytuje metadane. Bez wybranej pary kluczy Bedrock pozostaje
 `unlisted`.
 
 !!! warning "Pusta lista modalności znaczy *niepodane*, nigdy „tylko tekst”"

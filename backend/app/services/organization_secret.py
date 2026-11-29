@@ -458,7 +458,7 @@ class OrganizationSecretService:
     async def bedrock_models(
         self, ctx: AuthContext, secret_id: UUID, *, refresh: bool = False
     ) -> list[CatalogModel]:
-        """List what a selected AWS key pair can invoke on Bedrock, in its own region.
+        """List Bedrock catalog availability for an AWS key pair, without invoking a model.
 
         `listing_key` opens API keys only; an AWS key pair is a different kind,
         so Bedrock has its own reader with the same vault and visibility checks.
@@ -480,7 +480,9 @@ class OrganizationSecretService:
             scope=VaultScope.organization(ctx.organization_id),
             key_version=secret.key_version,
         )
-        return await list_bedrock_models(value, refresh=refresh)
+        return await list_bedrock_models(
+            value, organization_id=ctx.organization_id, refresh=refresh
+        )
 
     async def listing_key(
         self, ctx: AuthContext, provider: str, *, secret_id: UUID | None = None

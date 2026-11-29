@@ -1154,7 +1154,10 @@ class TestTheKeyPairThatListsBedrock:
         assert isinstance(secret, AwsCredentialsSecret)
         assert secret.aws_access_key_id == "AKIA4242"
         assert secret.aws_secret_access_key.get_secret_value() == "s3cret-key"
-        assert list_models.await_args.kwargs == {"refresh": True}
+        assert list_models.await_args.kwargs == {
+            "organization_id": ctx.organization_id,
+            "refresh": True,
+        }
 
     @pytest.mark.anyio
     async def test_a_key_pair_the_caller_cannot_see_is_refused_unopened(self):

@@ -720,15 +720,22 @@ gone), `heroku`, `azure`, `google_cloud`, and a `litellm` proxy whose list is
 whatever the deployment put behind it. `ollama` answers on the deployment's own
 network rather than at a fixed host, so it is not listed either.
 
-**Bedrock is asked with the selected key pair.** An AWS key pair is not a bearer
-token and Bedrock has no `/models`, so with a key pair chosen the picker lists
-from Bedrock itself, in the key's region: the cross-Region inference profiles of
-the key's own geography (`eu.` for an EU region) and `global.`, then the on-demand
-models no profile covers. Each is probed with a one-token request and only what
-this key can run is offered - a model the account is not entitled to, one an IAM
-policy does not allow, or a geography an organization policy denies is left out.
-Cached for an hour; the picker's refresh probes again. With no key pair selected,
-Bedrock stays `unlisted`.
+**Bedrock reads availability metadata with the selected key pair.** An AWS key
+pair is not a bearer token, so the picker calls `ListInferenceProfiles`,
+`ListFoundationModels` and `GetFoundationModelAvailability` in the key's region.
+It offers active cross-Region profiles for that geography (`eu.` for an EU region)
+and `global.`, followed by on-demand models no profile covers. Explicitly
+unavailable account or agreement status excludes a model. Direct on-demand models
+also require local region availability; an active cross-Region profile may route
+to other regions. Unknown or
+failed metadata reads report an error. Listing never calls `Converse` or
+`InvokeModel`, submits a prompt, or creates a Marketplace agreement.
+
+Availability metadata does **not** prove effective invocation IAM/SCP permissions,
+cross-Region routing or quotas. Verify the chosen profile through an explicit
+agent test or run before relying on it. Results are cached for an hour per
+organization and full credential version; refreshing rereads metadata. Without a
+selected key pair, Bedrock stays `unlisted`.
 
 !!! warning "An empty modality list means *not stated*, never 'text only'"
 

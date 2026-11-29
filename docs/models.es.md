@@ -1,5 +1,5 @@
 ---
-source_sha: "46cd5412c542"
+source_sha: "02a0f8915821"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -756,16 +756,22 @@ de catálogo ya no está), `heroku`, `azure`, `google_cloud`, y un proxy `litell
 cuya lista es lo que el despliegue haya puesto detrás. `ollama` responde en la red
 del propio despliegue y no en un host fijo, así que tampoco está en la lista.
 
-**A Bedrock se le pregunta con el par de claves elegido.** Un par de claves de AWS
-no es un token bearer y Bedrock no tiene `/models`, así que con un par de claves
-elegido el selector lista desde el propio Bedrock, en la región de la clave: los
-perfiles de inferencia entre regiones de la geografía de la clave (`eu.` para una
-región de la UE) y `global.`, y después los modelos bajo demanda que ningún perfil
-cubre. Cada uno se prueba con una petición de un token y solo se ofrece lo que esta
-clave puede ejecutar: un modelo al que la cuenta no tiene derecho, uno que una
-política IAM no permite o una geografía que una política de la organización
-bloquea quedan fuera. En caché una hora; refrescar el selector vuelve a probar.
-Sin un par de claves elegido, Bedrock sigue `unlisted`.
+**Bedrock lee metadatos de disponibilidad con el par de claves elegido.** Un
+par de claves de AWS no es un token bearer. El selector llama a
+`ListInferenceProfiles`, `ListFoundationModels` y `GetFoundationModelAvailability`
+en la región de la clave. Ofrece perfiles activos entre regiones de esa geografía
+(`eu.` para una región de la UE) y `global.`, y después modelos bajo demanda sin
+perfil. Un estado explícitamente no disponible de cuenta o acuerdo
+excluye el modelo. Los modelos directos bajo demanda requieren disponibilidad
+local; un perfil activo entre regiones puede dirigir la petición a otras regiones. Los metadatos desconocidos o una consulta fallida producen un
+error. El listado no llama a `Converse` ni `InvokeModel`, no envía prompts y no
+crea acuerdos de Marketplace.
+
+Los metadatos **no demuestran** permisos IAM/SCP efectivos para inferencia,
+rutas entre regiones ni cuotas disponibles. Comprueba el perfil elegido mediante
+una prueba explícita del agente o una ejecución. Los resultados se guardan una
+hora por organización y versión completa de las credenciales; actualizar vuelve
+a leer los metadatos. Sin un par de claves elegido, Bedrock sigue `unlisted`.
 
 !!! warning "Una lista de modalidades vacía significa *no declarado*, nunca «solo texto»"
 
