@@ -41,6 +41,20 @@ moves with it. A schedule saved before schedules had zones is read in UTC, as it
 always was, until somebody picks a zone for it. An interval schedule has no time
 of day and no zone.
 
+## Raw cron expressions { #raw-cron-expressions }
+
+New and explicitly edited schedules use croniter 7's five-field semantics. A step
+starting at a field's maximum selects that value only: `59/15 * * * *` means minute
+59, while `*/15 * * * *` means every 15 minutes. Use the latter for a repeating step.
+
+Migration `0376_croniter7_schedules.py` rewrites existing maximum-step schedules to
+their previous cadence, including routines, workflow exposures, saved workflow
+graphs and eval suites. It preserves timezones and queued next-fire instants.
+Stop old API and workers before migrating. An unrepresentable executable schedule
+refuses the transaction and identifies its row; correct it before retrying.
+Unfinished draft configurations remain editable. Downgrade preserves new maximum-only
+schedules as explicit single values. Times inside daylight-saving gaps are skipped.
+
 ## A schedule whose last run is still going
 
 A schedule can come due while the run it fired last time is still going - a
@@ -123,6 +137,10 @@ Open **Event sources** to create a source, or choose **Select existing / Create 
 Senders post to the source, not to individual workflows or direct routine triggers. Several routines and published workflow entries can subscribe, each retaining its own filters, execution identity, permissions, consent and budgets.
 
 Use the separate authenticated management API at `/api/v1/event-sources` to configure sources, not to send deliveries.
+
+!!! warning "Upgrade existing sender URLs"
+
+    The former URL, `/api/v1/webhooks/sources/{source_id}`, is removed without an alias or redirect. Update senders to `/api/v1/webhooks/{source_id}` and adjust path-based ingress rules at the same cutover. Existing source IDs and subscriptions remain unchanged. Send a fresh signed event through the public ingress and verify `202 Accepted` (`200 OK` for Linear) and a subscribed workflow run.
 
 Sources default to **Private**. Choose **Organization** to share a source according to organization permissions. **View** shows its configuration. **Use** lets you listen to incoming payloads before subscriber filters are applied, even without a routine or workflow. Only the member who started a listener can read its sample, and they must still have Use access. Attaching the source also requires edit and run access to the target. Workers recheck access before executing queued work.
 

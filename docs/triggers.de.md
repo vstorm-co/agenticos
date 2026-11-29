@@ -1,5 +1,5 @@
 ---
-source_sha: "016a2a6531a1"
+source_sha: "e5d3a8ef195a"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -48,6 +48,21 @@ keine andere nennt (`time_zone`). Er behält seine Stunde über die Zeitumstellu
 und der Run wandert mit. Ein Zeitplan, der gespeichert wurde, bevor Zeitpläne
 Zeitzonen hatten, wird wie immer in UTC gelesen, bis jemand ihm eine Zone wählt.
 Ein Intervall-Zeitplan hat keine Uhrzeit und keine Zone.
+
+## Rohe Cron-Ausdrücke { #raw-cron-expressions }
+
+Neue und ausdrücklich bearbeitete Zeitpläne verwenden fünf Felder nach croniter 7.
+Ein Schritt ab dem Feldmaximum wählt nur diesen Wert: `59/15 * * * *` bedeutet
+Minute 59, während `*/15 * * * *` alle 15 Minuten bedeutet. Verwenden Sie die zweite Form für Wiederholungen.
+
+Die Migration `0376_croniter7_schedules.py` schreibt bestehende Schritte ab dem
+Maximum so um, dass ihr bisheriger Rhythmus erhalten bleibt. Das umfasst Routinen,
+Workflow-Exposures, gespeicherte Workflow-Graphen und Eval-Suites. Zeitzonen und
+anstehende nächste Ausführungen bleiben erhalten. Stoppen Sie vorher alte API und
+Worker. Ein nicht darstellbarer ausführbarer Zeitplan bricht die Transaktion mit
+Angabe seiner Zeile ab; korrigieren Sie ihn vor dem nächsten Versuch. Unfertige
+Entwürfe bleiben bearbeitbar. Beim Downgrade werden neue Maximum-Schritte als
+Einzelwerte gespeichert. Nicht existierende Uhrzeiten bei Zeitumstellungen werden übersprungen.
 
 ## Ein Zeitplan, dessen letzter Run noch läuft { #a-schedule-whose-last-run-is-still-going }
 
@@ -137,6 +152,10 @@ Fügen Sie Ihrem Dashboard das Widget **Ereignisquellen** hinzu. Es zeigt, wie v
 Absender senden POST-Anfragen an die Quelle, nicht an einzelne Workflows oder direkte Routinen-Trigger. Mehrere Routinen und veröffentlichte Workflow-Einstiege können die Quelle abonnieren. Filter, Ausführungsidentität, Berechtigungen, Einwilligungen und Budgets bleiben pro Ziel erhalten.
 
 Verwenden Sie die separate Verwaltungs-API unter `/api/v1/event-sources`, um Quellen zu konfigurieren, nicht um Ereignisse zuzustellen. Die Verwaltungs-API erfordert eine Authentifizierung.
+
+!!! warning "Vorhandene Absender-URLs aktualisieren"
+
+    Die bisherige URL `/api/v1/webhooks/sources/{source_id}` entfällt ohne Alias oder Weiterleitung. Stellen Sie die Absender beim Umstieg auf `/api/v1/webhooks/{source_id}` um und passen Sie pfadbasierte Ingress-Regeln gleichzeitig an. Bestehende Quellen-IDs und Abonnements bleiben unverändert. Senden Sie ein neues signiertes Ereignis über den öffentlichen Ingress und prüfen Sie `202 Accepted` (`200 OK` bei Linear) sowie den Start eines abonnierten Workflows.
 
 Quellen sind standardmäßig **Privat**. **Organisation** gibt eine Quelle gemäß den Organisationsberechtigungen frei. Mit dem Leserecht sehen Sie die Konfiguration. Mit dem Nutzungsrecht können Sie eingehende Ereignisdaten vor der Filterung durch die Abonnenten einsehen, auch ohne Routine oder Workflow. Nur wer den Empfang gestartet hat und die Quelle weiterhin nutzen darf, kann das Beispiel abrufen. Zum Verknüpfen müssen Sie das Ziel auch bearbeiten und ausführen dürfen. Worker prüfen die Rechte vor der Ausführung erneut.
 

@@ -492,3 +492,20 @@ async def test_a_filtered_routine_marks_its_dispatch_skipped(db, source, repos):
     ):
         await EventSourceService(db).dispatch(source.organization_id, row.id)
     assert row.status == "skipped"
+
+
+@pytest.mark.parametrize("api_prefix", ["/api/v1", "/custom/v2"])
+@pytest.mark.usefixtures("repos")
+async def test_source_read_uses_the_public_api_prefix_without_a_double_slash(
+    db: AsyncMock,
+    ctx: AuthContext,
+    source: EventSource,
+    monkeypatch: pytest.MonkeyPatch,
+    api_prefix: str,
+) -> None:
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "PUBLIC_BASE_URL", "https://hooks.example.test/")
+    monkeypatch.setattr(settings, "API_V1_STR", api_prefix)
+    read = await EventSourceService(db).read(ctx, source)
+    assert read.webhook_url == f"https://hooks.example.test{api_prefix}/webhooks/{source.id}"

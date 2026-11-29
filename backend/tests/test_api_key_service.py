@@ -219,8 +219,14 @@ class TestThePublicSurface:
         """A public route reading `CurrentUser` alone would take a key's issuer at
         their full role, past the key's scopes. So every authenticated public route
         must reach `get_auth_context` or `get_path_org_context`, which are where the
-        narrowed context is returned."""
-        from app.api.deps import get_auth_context, get_current_user, get_path_org_context
+        narrowed context is returned, or reject delegated callers at the explicit
+        personal-session boundary."""
+        from app.api.deps import (
+            get_auth_context,
+            get_current_user,
+            get_path_org_context,
+            require_personal_onboarding_session,
+        )
         from app.main import app
 
         def calls(dependant: Any) -> set[Any]:
@@ -242,7 +248,11 @@ class TestThePublicSurface:
         for route in public:
             reached = calls(route.dependant)
             if get_current_user in reached:
-                assert reached & {get_auth_context, get_path_org_context}, route.path
+                assert reached & {
+                    get_auth_context,
+                    get_path_org_context,
+                    require_personal_onboarding_session,
+                }, route.path
 
 
 class TestRunAgent:

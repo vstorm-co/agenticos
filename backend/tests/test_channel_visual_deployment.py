@@ -105,7 +105,13 @@ def test_interactive_browser_has_only_proxy_egress_and_is_separate_from_renderer
     services = compose["services"]
     assert services["browser"]["networks"] == ["browser"]
     assert compose["networks"]["browser"]["internal"] is True
-    assert set(services["browser-egress"]["networks"]) == {"browser", "browser-egress"}
+    assert set(services["browser-egress"]["networks"]) == {
+        "browser",
+        "browser-egress",
+        "browser-sessions",
+    }
+    assert compose["networks"]["browser-sessions"]["internal"] is True
+    assert "visuals" not in services["browser-egress"]["networks"]
     assert not services["browser"].get("ports")
     assert "TZ=${BROWSER_TZ:-UTC}" in services["browser"]["environment"]
     assert "BROWSER_LANG=${BROWSER_LANG:-en-US}" in services["browser"]["environment"]

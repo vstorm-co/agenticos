@@ -1,5 +1,5 @@
 ---
-source_sha: "016a2a6531a1"
+source_sha: "e5d3a8ef195a"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -46,6 +46,21 @@ wskaże inną (`time_zone`). Trzyma swoją godzinę przez zmianę czasu: „codz
 nią. Harmonogram zapisany, zanim harmonogramy miały strefy, jest czytany w UTC,
 jak zawsze, dopóki ktoś nie wybierze mu strefy. Harmonogram interwałowy nie ma
 pory dnia ani strefy.
+
+## Surowe wyrażenia cron { #raw-cron-expressions }
+
+Nowe i świadomie edytowane harmonogramy używają pięciu pól według zasad croniter 7.
+Krok zaczynający się od maksimum pola wybiera tylko tę wartość: `59/15 * * * *`
+oznacza minutę 59, a `*/15 * * * *` — co 15 minut. Do powtarzanego kroku użyj drugiej postaci.
+
+Migracja `0376_croniter7_schedules.py` przepisuje istniejące kroki od maksimum tak,
+aby zachowały dotychczasowy rytm. Obejmuje rutyny, ekspozycje workflowów, zapisane
+grafy workflowów i zestawy ewaluacji. Zachowuje strefy czasowe i terminy następnych
+runów. Przed migracją zatrzymaj stare API i workery. Wykonywalny harmonogram,
+którego nie da się zachować, przerywa transakcję ze wskazaniem rekordu; popraw go
+przed ponowieniem. Niedokończone szkice pozostają do edycji. Downgrade zapisuje
+nowe kroki wybierające maksimum jako pojedynczą wartość. Nieistniejące godziny
+podczas zmiany czasu są pomijane.
 
 ## Harmonogram, którego ostatni run wciąż trwa { #a-schedule-whose-last-run-is-still-going }
 
@@ -131,6 +146,10 @@ Otwórz **Źródła zdarzeń** albo wybierz **Wybierz istniejące / Utwórz nowe
 Nadawcy wysyłają żądania POST do źródła, a nie do konkretnych workflow czy bezpośrednich wyzwalaczy rutyn. Wiele rutyn i opublikowanych wejść workflow może subskrybować to samo źródło. Każdy subskrybent zachowuje własne filtry, tożsamość wykonania, uprawnienia, zgody i budżety.
 
 Do konfigurowania źródeł, a nie do wysyłania zdarzeń, służy oddzielne API pod `/api/v1/event-sources`, które wymaga uwierzytelnienia.
+
+!!! warning "Zaktualizuj adresy istniejących nadawców"
+
+    Poprzedni adres `/api/v1/webhooks/sources/{source_id}` zostaje usunięty bez aliasu ani przekierowania. Podczas przełączenia zmień adresy nadawców na `/api/v1/webhooks/{source_id}` i dostosuj reguły ingress oparte na ścieżce. Istniejące identyfikatory źródeł i subskrypcje pozostają bez zmian. Wyślij nowe podpisane zdarzenie przez publiczny ingress i sprawdź odpowiedź `202 Accepted` (`200 OK` dla Linear) oraz uruchomienie subskrybującego workflow.
 
 Domyślna widoczność to **Prywatne**. **Organizacja** udostępnia źródło zgodnie z uprawnieniami organizacji. Prawo wyświetlania pozwala zobaczyć konfigurację. Prawo używania pozwala nasłuchiwać przychodzących danych przed zastosowaniem filtrów subskrybentów, nawet bez rutyny lub workflow. Próbkę może odczytać tylko osoba, która rozpoczęła nasłuchiwanie i nadal ma prawo używać źródła. Podłączenie źródła wymaga również prawa do edycji i uruchamiania celu. Worker ponownie sprawdza uprawnienia przed wykonaniem zadania.
 

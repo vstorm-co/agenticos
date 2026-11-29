@@ -189,6 +189,8 @@ export interface LoopGuardSpec {
 }
 
 export interface BudgetSpec {
+  monetary_inputs?: Record<string, import("@/lib/money").CurrencyAmount>;
+  monetary_terms?: Record<string, import("@/lib/money").MonetaryTerm>;
   monthly_usd?: number | null;
 }
 
@@ -1027,6 +1029,8 @@ export interface JsonSchemaProperty {
    * Hidden is not cleared: switching back finds what was typed.
    */
   "x-visible-when"?: { field: string; equals: string[] };
+  /** Empty built-in CDP uses an app-owned sandboxd browser, resolved on Start. */
+  "x-managed-browser"?: boolean;
   /**
    * What a `list[...]` holds. Only `{"type": "string"}` is rendered; anything
    * else is the richer editor the generated form deliberately does not grow.

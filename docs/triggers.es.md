@@ -1,5 +1,5 @@
 ---
-source_sha: "016a2a6531a1"
+source_sha: "e5d3a8ef195a"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -49,6 +49,22 @@ las 09:00» en Varsovia son las 08:00 UTC en invierno y las 07:00 UTC en verano,
 el run se mueve con ella. Una programación guardada antes de que las
 programaciones tuvieran zona se lee en UTC, como siempre, hasta que alguien le
 elija una. Una programación por intervalo no tiene hora del día ni zona.
+
+## Expresiones cron directas { #raw-cron-expressions }
+
+Las programaciones nuevas y editadas explícitamente usan cinco campos según
+croniter 7. Un paso que empieza en el máximo del campo selecciona solo ese valor:
+`59/15 * * * *` significa el minuto 59; `*/15 * * * *`, cada 15 minutos.
+Use la segunda forma para repetir el paso.
+
+La migración `0376_croniter7_schedules.py` reescribe los pasos existentes desde el
+máximo para mantener su frecuencia anterior. Incluye rutinas, exposiciones y
+grafos guardados de workflows y suites de evaluación. Conserva las zonas horarias
+y las próximas ejecuciones pendientes. Detenga antes la API y los workers antiguos.
+Una programación ejecutable que no puede conservarse rechaza la transacción e
+identifica su fila; corríjala antes de reintentar. Los borradores incompletos siguen
+editables. El downgrade guarda los nuevos pasos de máximo como valores únicos.
+Se omiten las horas inexistentes durante los cambios de horario.
 
 ## Una programación cuyo último run sigue en marcha { #a-schedule-whose-last-run-is-still-going }
 
@@ -135,6 +151,10 @@ Abre **Fuentes de eventos** o elige **Seleccionar existente / Crear nueva** en e
 Los remitentes envían solicitudes POST a la fuente, no a workflows individuales ni a disparadores directos de rutinas. Varias rutinas y entradas publicadas de workflows pueden suscribirse a la fuente, cada una con sus filtros, identidad de ejecución, permisos, consentimientos y presupuestos.
 
 Usa la API de administración autenticada en `/api/v1/event-sources` para configurar fuentes, no para enviar entregas.
+
+!!! warning "Actualiza las URL de los remitentes existentes"
+
+    La URL anterior, `/api/v1/webhooks/sources/{source_id}`, se elimina sin alias ni redirección. Al cambiar de versión, actualiza los remitentes a `/api/v1/webhooks/{source_id}` y ajusta a la vez las reglas de ingress basadas en rutas. Los ID de fuentes y las suscripciones existentes no cambian. Envía un evento firmado nuevo a través del ingress público y comprueba `202 Accepted` (`200 OK` para Linear) y el inicio de un workflow suscrito.
 
 Las fuentes son **Privadas** de forma predeterminada. **Organización** comparte la fuente según los permisos de la organización. El permiso de lectura permite ver su configuración. El de uso permite escuchar los datos entrantes antes de que los suscriptores apliquen sus filtros, incluso sin una rutina o un workflow. Solo quien inició la escucha puede leer la muestra y debe conservar el permiso de uso. Para vincular la fuente también se necesitan permisos de edición y ejecución sobre el destino. Los workers vuelven a comprobar los permisos antes de ejecutar el trabajo en cola.
 

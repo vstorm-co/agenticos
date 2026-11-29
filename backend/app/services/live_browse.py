@@ -192,6 +192,77 @@ async def view_links(run_id: str) -> tuple[str, ...]:
         return ()
 
 
+def _environment_pointer_key(
+    ctx: AuthContext, environment_id: UUID, token: UUID, tab_id: str
+) -> str:
+    return (
+        f"environment-pointer:{ctx.organization_id}:{ctx.user_id}:{environment_id}:{token}:{tab_id}"
+    )
+
+
+async def publish_environment_pointer(
+    ctx: AuthContext, environment_id: UUID, token: UUID, tab_id: str, event: BrowserEvent
+) -> None:
+    """Keep only a fresh real coordinate under its producer's physical lease."""
+    if _redis is None:
+        return
+    if event.kind == "browser_finished":
+        try:
+            with anyio.move_on_after(0.2):
+                key = _environment_pointer_key(ctx, environment_id, token, tab_id)
+                raw = await _redis.get(key)
+                if (
+                    raw is not None
+                    and BrowserEvent.model_validate_json(raw).call_id == event.call_id
+                ):
+                    await _redis.delete_if_equal(key, raw)
+        except RedisError, ValidationError:
+            logger.warning("environment_pointer_clear_unavailable")
+        return
+    if event.kind != "browser_pointer" or event.x is None or event.y is None:
+        return
+    pointer = BrowserEvent(
+        kind="browser_pointer",
+        call_id=event.call_id,
+        step=event.step,
+        environment_id=environment_id,
+        tab_id=tab_id,
+        x=event.x,
+        y=event.y,
+    )
+    try:
+        with anyio.move_on_after(0.2):
+            await _redis.set(
+                _environment_pointer_key(ctx, environment_id, token, tab_id),
+                pointer.model_dump_json(),
+                ttl=3,
+            )
+    except RedisError:
+        logger.warning("environment_pointer_publish_unavailable")
+
+
+async def environment_pointer(
+    ctx: AuthContext, environment_id: UUID, token: UUID, tab_id: str
+) -> BrowserEvent | None:
+    """Read live telemetry only; never replay the browse transcript's pointers."""
+    if _redis is None:
+        return None
+    try:
+        with anyio.move_on_after(0.2):
+            raw = await _redis.get(_environment_pointer_key(ctx, environment_id, token, tab_id))
+            if raw is not None:
+                event = BrowserEvent.model_validate_json(raw)
+                if (
+                    event.kind == "browser_pointer"
+                    and event.environment_id == environment_id
+                    and event.tab_id == tab_id
+                ):
+                    return event
+    except RedisError, ValidationError:
+        logger.warning("environment_pointer_read_unavailable")
+    return None
+
+
 async def publish(run_id: str, call_id: str, event: BrowserEvent) -> None:
     """Keep and announce one frame of a browse. Never raises.
 

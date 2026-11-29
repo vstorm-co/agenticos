@@ -4,12 +4,19 @@ import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { qk } from "@/lib/query-keys";
 import { DEFAULT_TABLE_DISPLAY } from "@/lib/table-display";
 import TableDetailPage from "./page";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
 import { PAGE_SIZE } from "@/components/ui";
-import type { RecordRead, TableRead, TableViewList, TableViewCreate } from "@/types/tables";
+import type {
+  RecordRead,
+  RecordFilter,
+  TableRead,
+  TableViewList,
+  TableViewCreate,
+} from "@/types/tables";
 
 /**
  * The table detail page: tab/URL wiring, the `can_edit` gate on the columns
@@ -137,7 +144,7 @@ vi.mock("@/components/tables/table-kanban-view", () => ({
     />
   ),
 }));
-const COMPLETE = { column_id: "c1", op: "contains", value: "ad" };
+const COMPLETE: RecordFilter = { column_id: "c1", op: "contains", value: "ad" };
 const DRAFT = { column_id: "c1", op: "contains", value: null };
 vi.mock("@/components/tables/record-filters-popover", () => ({
   RecordFiltersPopover: ({
@@ -1155,6 +1162,109 @@ describe("the table detail page", () => {
     expect(screen.getByRole("button", { name: "Default view" })).toBeDisabled();
   });
 
+  it("uses the default Kanban for an explicit format URL, including after reload", async () => {
+    serve({ tableFixture: table({ default_view_id: "v-kanban" }) });
+    arriveAt("view=kanban");
+    const page = renderPage();
+    expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
+    await userEvent.click(screen.getByRole("combobox", { name: "Select a kanban view" }));
+    await userEvent.click(screen.getByRole("option", { name: "All records" }));
+    expect(screen.getByRole("combobox", { name: "Select a kanban view" })).toHaveTextContent(
+      "All records",
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "List" }));
+    await screen.findByTestId("list-view");
+    await userEvent.click(screen.getByRole("tab", { name: "Kanban" }));
+    expect(screen.getByRole("combobox", { name: "Select a kanban view" })).toHaveTextContent(
+      "All records",
+    );
+    const query = window.location.search.slice(1);
+    expect(new URLSearchParams(query).get("viewId")).toBe("all");
+    page.unmount();
+    arriveAt(query);
+    renderPage();
+    expect(await screen.findByRole("combobox", { name: "Select a kanban view" })).toHaveTextContent(
+      "All records",
+    );
+  });
+
+  it("restores Kanban through the phone format selector without changing its saved view", async () => {
+    serve({ tableFixture: table({ default_view_id: "v-kanban" }) });
+    renderPage();
+    await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("combobox", { name: "Format" }));
+    await userEvent.click(screen.getByRole("option", { name: "List" }));
+    await screen.findByTestId("list-view");
+    await userEvent.click(screen.getByRole("combobox", { name: "Format" }));
+    await userEvent.click(screen.getByRole("option", { name: "Kanban" }));
+    expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
+  it.each(["List", "Table"])(
+    "restores the default Kanban after switching to %s",
+    async (format) => {
+      const extra = { ...table().columns[1]!, id: "c4", label: "Priority" };
+      serve({
+        tableFixture: table({ default_view_id: "v-kanban", columns: [...table().columns, extra] }),
+      });
+      await act(async () => {
+        renderPage();
+      });
+      expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
+      await userEvent.click(screen.getByRole("tab", { name: format }));
+      await userEvent.click(screen.getByRole("tab", { name: "Kanban" }));
+      expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
+      expect(apiClient.patch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("restores each format's selected saved view instead of losing Kanban grouping", async () => {
+    const fixture = views();
+    fixture.items.push({
+      ...fixture.items[1]!,
+      id: "v-list",
+      kind: "list",
+      name: "List by customer",
+    });
+    const extra = { ...table().columns[1]!, id: "c4", label: "Priority" };
+    serve({ tableFixture: table({ columns: [...table().columns, extra] }), viewsFixture: fixture });
+    arriveAt("view=kanban&viewId=v-kanban");
+    await act(async () => {
+      renderPage();
+    });
+    await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("tab", { name: "List" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Select a list view" }));
+    await userEvent.click(screen.getByRole("option", { name: "List by customer" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Kanban" }));
+    expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c2");
+    expect(new URLSearchParams(window.location.search).get("viewId")).toBe("v-kanban");
+    await userEvent.click(screen.getByRole("tab", { name: "List" }));
+    expect(screen.getByRole("combobox", { name: "Select a list view" })).toHaveTextContent(
+      "List by customer",
+    );
+    expect(new URLSearchParams(window.location.search).get("viewId")).toBe("v-list");
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
+  it("remembers a nondefault Kanban when the saved-view picker switches formats directly", async () => {
+    const fixture = views();
+    fixture.items.push({ ...fixture.items[0]!, id: "v-other", name: "Other board" });
+    serve({ tableFixture: table({ default_view_id: "v-kanban" }), viewsFixture: fixture });
+    arriveAt("view=kanban&viewId=v-other");
+    renderPage();
+    await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("combobox", { name: "Select a kanban view" }));
+    await userEvent.click(screen.getByRole("option", { name: "By customer" }));
+    await screen.findByTestId("grid-view");
+    await userEvent.click(screen.getByRole("tab", { name: "Kanban" }));
+    expect(await screen.findByRole("combobox", { name: "Select a kanban view" })).toHaveTextContent(
+      "Other board",
+    );
+    expect(new URLSearchParams(window.location.search).get("viewId")).toBe("v-other");
+  });
+
   it("sets the current Kanban and its grouping as the default", async () => {
     serve();
     arriveAt("view=kanban&viewId=v-kanban");
@@ -1277,6 +1387,10 @@ describe("the table detail page", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Group by" }));
     await userEvent.click(screen.getByRole("option", { name: "Priority" }));
     expect(screen.getByTestId("kanban-view")).toHaveAttribute("data-group-by", "c4");
+    await userEvent.click(screen.getByRole("tab", { name: "List" }));
+    await screen.findByTestId("list-view");
+    await userEvent.click(screen.getByRole("tab", { name: "Kanban" }));
+    expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c4");
     expect(apiClient.patch).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Set as default" })).not.toBeInTheDocument();
   });
@@ -1665,4 +1779,96 @@ describe("the table detail page", () => {
       "none",
     );
   });
+});
+
+it.each(["url", "default"])(
+  "does not substitute unfiltered records after a failed %s saved-view read",
+  async (source) => {
+    if (source === "url") arriveAt("viewId=v-table");
+    const fixtures = {
+      tableFixture: table(source === "default" ? { default_view_id: "v-table" } : {}),
+      viewsFixture: views({
+        items: views().items.map((view) =>
+          view.id === "v-table"
+            ? { ...view, config: { ...view.config, filters: [COMPLETE] } }
+            : view,
+        ),
+      }),
+    };
+    serve(fixtures);
+    const read = vi.mocked(apiClient.get).getMockImplementation();
+    if (!read) throw new Error("Expected the table fixture server");
+    const pending = Promise.withResolvers<TableViewList>();
+    vi.mocked(apiClient.get).mockImplementation((path, ...args) =>
+      path === "/tables/t1/views" ? pending.promise : read(path, ...args),
+    );
+    renderPage();
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/views", expect.anything()),
+    );
+    expect(screen.queryByTestId("grid-view")).not.toBeInTheDocument();
+    await act(async () => pending.reject(new Error("Saved views unavailable")));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Saved views unavailable");
+    expect(screen.queryByTestId("grid-view")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Format" })).not.toBeInTheDocument();
+    serve(fixtures);
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByTestId("grid-view")).toHaveAttribute("data-sort", "c1:desc");
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/tables/t1/records/query",
+        expect.objectContaining({ filters: [COMPLETE], sort: { by: "c1", direction: "desc" } }),
+      ),
+    );
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(apiClient.put).not.toHaveBeenCalled();
+  },
+);
+
+it("retains the loaded saved view and unsaved sort when a background view refresh fails", async () => {
+  arriveAt("viewId=v-table");
+  const fixtures = {
+    viewsFixture: views({
+      items: views().items.map((view) =>
+        view.id === "v-table" ? { ...view, config: { ...view.config, filters: [COMPLETE] } } : view,
+      ),
+    }),
+  };
+  serve(fixtures);
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={cache}>
+      <Suspense fallback={null}>
+        <TableDetailPage params={PARAMS} />
+      </Suspense>
+    </QueryClientProvider>,
+  );
+  const grid = await screen.findByTestId("grid-view");
+  expect(grid).toHaveAttribute("data-sort", "c1:desc");
+  await userEvent.click(screen.getByRole("button", { name: "resort-by-name" }));
+  await waitFor(() => expect(grid).toHaveAttribute("data-sort", "name:desc"));
+  const read = vi.mocked(apiClient.get).getMockImplementation();
+  if (!read) throw new Error("Expected the table fixture server");
+  vi.mocked(apiClient.get).mockImplementation((path, ...args) =>
+    path === "/tables/t1/views"
+      ? Promise.reject(new Error("Saved views refresh failed"))
+      : read(path, ...args),
+  );
+  await act(async () => {
+    await cache.invalidateQueries({ queryKey: qk.tables.views("t1") });
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent("Saved views refresh failed");
+  expect(screen.getByTestId("grid-view")).toBe(grid);
+  expect(grid).toHaveAttribute("data-sort", "name:desc");
+  expect(apiClient.post).toHaveBeenCalledWith(
+    "/tables/t1/records/query",
+    expect.objectContaining({ filters: [COMPLETE], sort: { by: "name", direction: "desc" } }),
+  );
+  serve(fixtures);
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  expect(screen.getByTestId("grid-view")).toBe(grid);
+  expect(grid).toHaveAttribute("data-sort", "name:desc");
+  expect(apiClient.patch).not.toHaveBeenCalled();
+  expect(apiClient.put).not.toHaveBeenCalled();
 });
