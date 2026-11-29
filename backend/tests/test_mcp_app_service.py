@@ -751,6 +751,38 @@ class TestResourceRead:
         assert result == world.server.page
         assert world.server.read == "ui://charts/other.html"
 
+    @pytest.mark.security
+    async def test_a_transcript_reader_cannot_fetch_resources_with_connection_credentials(
+        self, world
+    ):
+        async def participation(*args: object, for_write: bool, **kwargs: object) -> None:
+            if for_write:
+                raise AuthorizationError(message="Participation required")
+
+        world.get_conversation.side_effect = participation
+        with pytest.raises(AuthorizationError):
+            await world.service.read_resource(
+                world.ctx,
+                conversation_id=uuid4(),
+                message_id=world.call.message_id,
+                tool_call_id="call-1",
+                uri="ui://charts/other.html",
+            )
+        assert world.server.read is None
+
+    @pytest.mark.security
+    async def test_resource_access_rechecks_the_source_agents_run_permission(self, world):
+        world.source_access.return_value = False
+        with pytest.raises(AuthorizationError):
+            await world.service.read_resource(
+                world.ctx,
+                conversation_id=uuid4(),
+                message_id=world.call.message_id,
+                tool_call_id="call-1",
+                uri="ui://charts/other.html",
+            )
+        assert world.server.read is None
+
     async def test_any_other_address_is_refused_before_anything_is_read(self, world):
         with pytest.raises(BadRequestError):
             await world.service.read_resource(
@@ -793,8 +825,6 @@ class TestServerFailures:
             await _relay(world)
 
     async def test_a_cancellation_is_not_swallowed(self, world):
-        import asyncio
-
         world.server.fail = BaseExceptionGroup("session", [asyncio.CancelledError()])
 
         with pytest.raises(BaseExceptionGroup):
@@ -1366,3 +1396,30 @@ class TestServerSharedAppHelpers:
         with pytest.raises(AuthorizationError):
             await _relay(world, name=helper.name)
         world.action_authorizer.assert_not_awaited()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("binary", [False, True])
+def test_an_upstream_page_cannot_exceed_its_reserved_decoded_bytes(binary: bool) -> None:
+    document = b"x" * (module.MAX_PAGE_EVENT_BYTES + 1)
+    content = {"uri": PAGE, "mimeType": "text/html;profile=mcp-app"}
+    content["blob" if binary else "text"] = (
+        base64.b64encode(document).decode() if binary else document.decode()
+    )
+    with pytest.raises(ExternalServiceError, match="exceeds"):
+        module._page_document({"contents": [content]})
+
+
+@pytest.mark.security
+def test_an_oversized_encoded_page_is_refused_before_decoding() -> None:
+    with pytest.raises(ExternalServiceError, match="exceeds"):
+        module._page_document(
+            {
+                "contents": [
+                    {
+                        "mimeType": "text/html;profile=mcp-app",
+                        "blob": "x" * (module.MAX_PAGE_EVENT_BYTES * 2),
+                    }
+                ]
+            }
+        )

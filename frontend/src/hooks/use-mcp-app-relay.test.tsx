@@ -2,7 +2,11 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api-error";
 
-const api = vi.hoisted(() => ({ mcpAppCallTool: vi.fn(), mcpAppApprovalStatus: vi.fn() }));
+const api = vi.hoisted(() => ({
+  mcpAppCallTool: vi.fn(),
+  mcpAppApprovalStatus: vi.fn(),
+  mcpAppReadResource: vi.fn(),
+}));
 vi.mock("@/lib/mcp-apps-api", () => api);
 import { useMcpAppRelay } from "./use-mcp-app-relay";
 
@@ -40,7 +44,7 @@ describe("useMcpAppRelay", () => {
       );
       expect(api.mcpAppCallTool).toHaveBeenCalledTimes(1);
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(2100);
+        await vi.advanceTimersByTimeAsync(5100);
       });
       await expect(reply!).resolves.toEqual({ content: [] });
       expect(api.mcpAppCallTool).toHaveBeenLastCalledWith(
@@ -113,6 +117,87 @@ describe("useMcpAppRelay", () => {
     await Promise.all([firstCancelled, secondCancelled]);
     expect(result.current.pending).toEqual([]);
     expect(api.mcpAppCallTool).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a fifth in-flight tool request before sending it and reuses completed slots", async () => {
+    const held = Promise.withResolvers<Record<string, unknown>>();
+    api.mcpAppCallTool.mockReturnValue(held.promise);
+    const { result } = renderHook(() => useMcpAppRelay("conv", "msg", "call"));
+    const active = Array.from({ length: 4 }, (_, i) => result.current.callTool("read", { i }));
+    await expect(result.current.callTool("write", {})).rejects.toMatchObject({ status: 429 });
+    expect(api.mcpAppCallTool).toHaveBeenCalledTimes(4);
+    await act(async () => {
+      held.resolve({ content: [] });
+      await Promise.all(active);
+    });
+    api.mcpAppCallTool.mockResolvedValue({ content: [] });
+    await expect(result.current.callTool("read", {})).resolves.toEqual({ content: [] });
+    expect(api.mcpAppCallTool).toHaveBeenCalledTimes(5);
+  });
+
+  it("bounds waiting approvals to four pollers, with five seconds between reads", async () => {
+    vi.useFakeTimers();
+    try {
+      api.mcpAppCallTool.mockRejectedValue(needsApproval());
+      api.mcpAppApprovalStatus.mockResolvedValue({ status: "pending", can_decide: true });
+      const { result } = renderHook(() => useMcpAppRelay("conv", "msg", "call"));
+      let active: Promise<unknown>[] = [];
+      await act(async () => {
+        active = Array.from({ length: 4 }, (_, i) => result.current.callTool("write", { i }));
+      });
+      expect(api.mcpAppApprovalStatus).toHaveBeenCalledTimes(4);
+      await expect(result.current.callTool("write", {})).rejects.toMatchObject({ status: 429 });
+      expect(api.mcpAppCallTool).toHaveBeenCalledTimes(4);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4999);
+      });
+      expect(api.mcpAppApprovalStatus).toHaveBeenCalledTimes(4);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(api.mcpAppApprovalStatus).toHaveBeenCalledTimes(8);
+      const cancelled = active.map((request) =>
+        expect(request).rejects.toMatchObject({ name: "AbortError" }),
+      );
+      await act(async () => result.current.cancel());
+      await Promise.all(cancelled);
+      expect(result.current.pending).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shares admission between resources and tools and releases a failed read's slot", async () => {
+    const resource = Promise.withResolvers<Record<string, unknown>>();
+    const tool = Promise.withResolvers<Record<string, unknown>>();
+    api.mcpAppReadResource.mockReturnValue(resource.promise);
+    api.mcpAppCallTool.mockReturnValue(tool.promise);
+    const { result } = renderHook(() => useMcpAppRelay("conv", "msg", "call"));
+    const reads = [result.current.readResource("ui://a"), result.current.readResource("ui://b")];
+    const tools = [result.current.callTool("read", {}), result.current.callTool("read", {})];
+    const failed = reads.map((read) => expect(read).rejects.toThrow("Unavailable"));
+    await expect(result.current.readResource("ui://c")).rejects.toMatchObject({ status: 429 });
+    await expect(result.current.callTool("read", {})).rejects.toMatchObject({ status: 429 });
+    expect(api.mcpAppReadResource).toHaveBeenCalledTimes(2);
+    expect(api.mcpAppCallTool).toHaveBeenCalledTimes(2);
+    resource.reject(new Error("Unavailable"));
+    await Promise.all(failed);
+    api.mcpAppReadResource.mockResolvedValue({ contents: [] });
+    await expect(result.current.readResource("ui://c")).resolves.toEqual({ contents: [] });
+    tool.resolve({ content: [] });
+    await Promise.all(tools);
+  });
+
+  it("cancels a resource read when its frame leaves and drops a late result", async () => {
+    const held = Promise.withResolvers<Record<string, unknown>>();
+    api.mcpAppReadResource.mockReturnValue(held.promise);
+    const { result, unmount } = renderHook(() => useMcpAppRelay("conv", "msg", "call"));
+    const read = result.current.readResource("ui://private");
+    const cancelled = expect(read).rejects.toMatchObject({ name: "AbortError" });
+    unmount();
+    expect(api.mcpAppReadResource.mock.calls[0]?.[4]).toMatchObject({ aborted: true });
+    held.resolve({ contents: [{ text: "private result" }] });
+    await cancelled;
   });
 
   it("passes ordinary failures through without creating an approval", async () => {

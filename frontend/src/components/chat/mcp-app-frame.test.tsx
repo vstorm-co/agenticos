@@ -322,6 +322,28 @@ describe("McpAppFrame", () => {
     );
   });
 
+  it("routes resource reads through the frame's bounded cancellable relay", async () => {
+    api.mcpAppReadResource.mockResolvedValue({ contents: [{ uri: "ui://data", text: "rows" }] });
+    const posted = await shown();
+    await say({ jsonrpc: "2.0", id: 1, method: "ui/initialize" });
+    await say({ jsonrpc: "2.0", method: "ui/notifications/initialized" });
+    await say({ jsonrpc: "2.0", id: 54, method: "resources/read", params: { uri: "ui://data" } });
+    await waitFor(() =>
+      expect(posted).toHaveBeenCalledWith({
+        jsonrpc: "2.0",
+        id: 54,
+        result: { contents: [{ uri: "ui://data", text: "rows" }] },
+      }),
+    );
+    expect(api.mcpAppReadResource).toHaveBeenCalledWith(
+      "conv-1",
+      "message-1",
+      "call-1",
+      "ui://data",
+      expect.any(AbortSignal),
+    );
+  });
+
   it("does not relay a call before the page completes initialization", async () => {
     await shown();
     await say({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "write" } });

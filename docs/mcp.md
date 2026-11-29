@@ -709,8 +709,15 @@ binding lets it do now:
 - The [audit trail](governance.md#audit) records page approval requests, decisions,
   consumption and tool attempts/outcomes, without tool arguments or results in
   those audit entries. The approval itself retains the exact arguments for its
-  reviewer. A person's pages may relay 300 calls a minute, and one signed page
-  address may be loaded 20 times a minute.
+  reviewer. A person's pages share 300 relay requests per minute, including
+  approval-status reads. Each frame admits at most four concurrent requests and
+  polls pending approvals every five seconds. Page loads reserve 8 MiB before
+  fetching: 64 MiB per saved call and member per minute, 128 MiB per member per
+  minute. Fresh signed addresses share these budgets. One load per member/call
+  and 16 per API process may run concurrently; local limits remain enforced
+  during a Redis outage. Decoded upstream HTML, JSON responses and individual
+  SSE events are capped at 8 MiB. The client requests uncompressed responses
+  and refuses unsolicited compression before decoding.
 
 What the host does not offer a page, it answers as not found: sending a message
 as the person, changing what the model is told, and display modes other than

@@ -11,12 +11,7 @@ import { ToolApprovalDialog } from "./tool-approval-dialog";
 import type { ActionRequest } from "@/types/chat";
 import { useAskingGate } from "@/hooks/use-artifact-actions";
 import { answer, asMessage, hostContext, type HostContext } from "@/lib/mcp-app-host";
-import {
-  mcpAppFrameUrl,
-  mcpAppReadResource,
-  type McpAppAddress,
-  type McpAppData,
-} from "@/lib/mcp-apps-api";
+import { mcpAppFrameUrl, type McpAppAddress, type McpAppData } from "@/lib/mcp-apps-api";
 import { cn } from "@/lib/utils";
 import type { ToolCall } from "@/types/chat";
 import { getResolvedTheme, useThemeStore } from "@/stores/theme-store";
@@ -103,9 +98,14 @@ export function McpAppFrame({
     [theme, locale, app.tool_name, app.tool_input_schema],
   );
   // Read by the listener, which is set up once per page.
-  const latest = useRef({ context, app, callTool: relay.callTool });
+  const latest = useRef({
+    context,
+    app,
+    callTool: relay.callTool,
+    readResource: relay.readResource,
+  });
   useEffect(() => {
-    latest.current = { context, app, callTool: relay.callTool };
+    latest.current = { context, app, callTool: relay.callTool, readResource: relay.readResource };
   });
 
   // The page transfers its port once. Install before iframe scripts can run,
@@ -154,7 +154,7 @@ export function McpAppFrame({
         }
         void answer({ ...message, id, method }, latest.current.context, {
           callTool: (name, args) => latest.current.callTool(name, args),
-          readResource: (uri) => mcpAppReadResource(conversationId, messageId, call.id, uri),
+          readResource: (uri) => latest.current.readResource(uri),
           openLink: (href) => {
             // Dropped while the console is already asking about something else.
             if (asking.take("link")) setLink(href);

@@ -613,6 +613,7 @@ async def mcp_app_resources_read(
     "/{conversation_id}/tool-calls/{tool_call_id:path}/app/approvals/{approval_id}",
     response_model=McpAppApprovalRead,
     openapi_extra=INTERNAL,
+    dependencies=[Depends(limit_mcp_app_relay)],
 )
 async def mcp_app_action_approval(
     conversation_id: UUID,

@@ -1,5 +1,5 @@
 ---
-source_sha: "37b6481aea5b"
+source_sha: "a14beaed20c4"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -747,8 +747,15 @@ binding agenta:
 - [Ślad audytowy](governance.md#audit) zapisuje prośby o zatwierdzenie, decyzje,
   wykorzystanie zgody i próby/wyniki wywołań, bez argumentów i wyników narzędzi
   w tych wpisach. Sam approval zachowuje dokładne argumenty dla osoby
-  zatwierdzającej. Strony jednej osoby mogą przekazać 300 wywołań na minutę,
-  a jeden podpisany adres strony można wczytać 20 razy na minutę.
+  zatwierdzającej. Strony jednej osoby mają wspólny limit 300 żądań na minutę,
+  także dla odczytów statusu zgód. Ramka obsługuje najwyżej cztery żądania naraz
+  i sprawdza oczekujące zgody co pięć sekund. Wczytanie rezerwuje z góry 8 MiB:
+  64 MiB na zapisane wywołanie i osobę na minutę oraz 128 MiB na osobę na minutę.
+  Nowe podpisane adresy korzystają z tych samych limitów. Jednocześnie może trwać
+  jedno wczytanie na osobę i wywołanie oraz 16 na proces API; lokalne limity
+  obowiązują również podczas awarii Redis. Zdekodowany HTML, odpowiedzi JSON
+  i pojedyncze zdarzenia SSE mają limit 8 MiB. Klient prosi o nieskompresowane
+  odpowiedzi i odrzuca nieuzgodnioną kompresję przed dekodowaniem.
 
 Czego host nie oferuje stronie, na to odpowiada jak na nieznaleziony element:
 wysłanie wiadomości w imieniu osoby, zmiana tego, co mówi się modelowi, i tryby

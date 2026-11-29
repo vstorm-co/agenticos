@@ -17,10 +17,11 @@ The page and the calls it makes back go through `app.services.mcp_app`.
 
 import dataclasses
 import json
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
 from typing import TYPE_CHECKING, Any, Final, TypedDict
 from uuid import UUID
 
+import httpx2
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 from mcp.client.extension import advertise
@@ -179,6 +180,60 @@ def visible_to_model(meta: object) -> bool:
             return True
 
 
+class _BoundedAppBody(httpx2.AsyncByteStream):
+    """Bound a non-SSE reply before the MCP SDK buffers it through `aread()`."""
+
+    def __init__(self, stream: httpx2.AsyncByteStream) -> None:
+        self._stream = stream
+        self._closed = False
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        total = 0
+        try:
+            async for chunk in self._stream:
+                total += len(chunk)
+                if total > MAX_PAGE_EVENT_BYTES:
+                    raise httpx2.StreamError("MCP Apps response exceeds the allowed size")
+                yield chunk
+        finally:
+            await self.aclose()
+
+    async def aclose(self) -> None:
+        if not self._closed:
+            self._closed = True
+            await self._stream.aclose()
+
+
+async def _bound_app_response(response: httpx2.Response) -> None:
+    # Reject unsolicited compression before any decoder can expand a zip bomb.
+    if response.headers.get("content-encoding", "identity").lower() != "identity":
+        await response.aclose()
+        raise httpx2.StreamError("MCP Apps requires uncompressed responses")
+    if not response.headers.get("content-type", "").lower().startswith("text/event-stream"):
+        stream = response.stream
+        if not isinstance(stream, httpx2.AsyncByteStream):
+            response.close()
+            raise httpx2.StreamError("MCP Apps requires an asynchronous response")
+        response.stream = _BoundedAppBody(stream)
+
+
+def _app_http_client(
+    headers: dict[str, str] | None = None,
+    timeout: httpx2.Timeout | None = None,
+    auth: httpx2.Auth | None = None,
+    follow_redirects: bool = True,
+) -> httpx2.AsyncClient:
+    request_headers = httpx2.Headers(headers)
+    request_headers["Accept-Encoding"] = "identity"
+    return httpx2.AsyncClient(
+        headers=request_headers,
+        timeout=timeout if timeout is not None else httpx2.Timeout(30.0, read=300.0),
+        auth=auth,
+        follow_redirects=follow_redirects,
+        event_hooks={"response": [_bound_app_response]},
+    )
+
+
 def app_client(url: str, headers: dict[str, str], *, init_timeout: float) -> Client[Any]:
     """A client for a server with pages on: it says it shows them, and reads a whole page.
 
@@ -186,7 +241,10 @@ def app_client(url: str, headers: dict[str, str], *, init_timeout: float) -> Cli
     the client as it is, so the headers go on the transport here.
     """
     transport = StreamableHttpTransport(
-        url, headers=headers, max_sse_event_size=MAX_PAGE_EVENT_BYTES
+        url,
+        headers=headers,
+        max_sse_event_size=MAX_PAGE_EVENT_BYTES,
+        httpx_client_factory=_app_http_client,
     )
     return Client(
         transport,

@@ -1,5 +1,5 @@
 ---
-source_sha: "37b6481aea5b"
+source_sha: "a14beaed20c4"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -770,8 +770,16 @@ que el binding del agente le permite ahora:
   aprobación, decisiones, consumo e intentos y resultados de llamadas, sin
   argumentos ni resultados de herramientas en esas entradas. La propia
   aprobación conserva los argumentos exactos para quien la revisa. Las páginas
-  de una persona pueden reenviar 300 llamadas por minuto y una dirección firmada
-  puede cargarse 20 veces por minuto.
+  de una persona comparten 300 solicitudes por minuto, incluidas las consultas
+  de aprobaciones. Cada marco admite como máximo cuatro solicitudes simultáneas
+  y consulta las aprobaciones pendientes cada cinco segundos. Cada carga reserva
+  previamente 8 MiB: 64 MiB por llamada guardada y persona por minuto y 128 MiB
+  por persona por minuto. Las nuevas direcciones firmadas comparten estos límites.
+  Solo puede ejecutarse una carga por persona y llamada, y 16 por proceso API;
+  los límites locales siguen vigentes si Redis falla. El HTML decodificado tiene
+  un máximo de 8 MiB, al igual que las respuestas JSON y cada evento SSE.
+  El cliente solicita respuestas sin compresión y rechaza la compresión
+  inesperada antes de decodificar.
 
 Lo que el host no ofrece a una página lo responde como no encontrado: enviar un
 mensaje como la persona, cambiar lo que se le dice al modelo y modos de

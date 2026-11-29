@@ -48,9 +48,21 @@ describe("mcp-apps-api", () => {
     post.mockResolvedValue(read);
 
     await expect(mcpAppReadResource("c-1", "m-1", "call/1?x", "ui://widget")).resolves.toBe(read);
-    expect(post).toHaveBeenCalledWith(`${ROOT}/resources-read?message_id=m-1`, {
-      uri: "ui://widget",
-    });
+    expect(post).toHaveBeenCalledWith(
+      `${ROOT}/resources-read?message_id=m-1`,
+      { uri: "ui://widget" },
+      undefined,
+    );
+  });
+  it("cancels resource reads with the frame's signal", async () => {
+    const signal = new AbortController().signal;
+    post.mockResolvedValue({ contents: [] });
+    await mcpAppReadResource("c-1", "m-1", "call/1?x", "ui://widget", signal);
+    expect(post).toHaveBeenCalledWith(
+      `${ROOT}/resources-read?message_id=m-1`,
+      { uri: "ui://widget" },
+      { signal },
+    );
   });
 });
 

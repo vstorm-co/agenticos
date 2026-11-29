@@ -69,10 +69,12 @@ export function mcpAppReadResource(
   messageId: string,
   toolCallId: string,
   uri: string,
+  signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
   return apiClient.post(
     `${root(conversationId, toolCallId)}/resources-read?message_id=${encodeURIComponent(messageId)}`,
     { uri },
+    signal ? { signal } : undefined,
   );
 }
 

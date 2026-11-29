@@ -28,9 +28,10 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture(autouse=True)
-def _unconfigured():
+def _unconfigured(monkeypatch: pytest.MonkeyPatch):
     """Every test says for itself whether a limiter exists."""
     rate_limit.configure(None)
+    monkeypatch.setattr(rate_limit, "_mcp_page_floor", rate_limit.LocalWindows())
     yield
     rate_limit.configure(None)
 
@@ -478,20 +479,23 @@ class TestMcpAppPages:
     """An MCP Apps page is read from its server on every load, with a credential,
     and its calls go there too (#3450)."""
 
-    async def test_a_page_address_is_counted_by_its_digest(self):
-        client = _redis([1])
+    async def test_a_page_is_counted_by_its_member_and_saved_call(self):
+        client = _redis([1, 1])
         rate_limit.configure(client)
 
-        assert (await rate_limit.mcp_app_page_allowed("eyJ.token.sig")).allowed is True
-        key = client.count_in_window.await_args.args[0]
-        assert key.startswith("ratelimit:mcp_app_page:token:")
-        assert "eyJ.token.sig" not in key
+        organization, member, call = uuid4(), uuid4(), uuid4()
+        assert (await rate_limit.mcp_app_page_allowed(organization, member, call)).allowed is True
+        keys = [entry.args[0] for entry in client.count_in_window.await_args_list]
+        assert keys == [
+            f"ratelimit:mcp_app_page:org:{organization}:user:{member}",
+            f"ratelimit:mcp_app_page:org:{organization}:user:{member}:call:{call}",
+        ]
 
     @pytest.mark.security
     async def test_a_page_loaded_past_its_allowance_is_refused(self):
-        rate_limit.configure(_redis([rate_limit.MCP_APP_PAGE_LOADS_PER_MINUTE + 1]))
+        rate_limit.configure(_redis([1, rate_limit.MCP_APP_PAGE_LOADS_PER_MINUTE + 1]))
 
-        assert (await rate_limit.mcp_app_page_allowed("t")).allowed is False
+        assert (await rate_limit.mcp_app_page_allowed(uuid4(), uuid4(), uuid4())).allowed is False
 
     async def test_relays_are_counted_per_person_in_their_organization(self):
         client = _redis([1])

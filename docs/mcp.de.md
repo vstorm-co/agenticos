@@ -1,5 +1,5 @@
 ---
-source_sha: "37b6481aea5b"
+source_sha: "a14beaed20c4"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -781,8 +781,16 @@ Aufruf gemacht hat, und was das Binding des Agenten jetzt erlaubt:
 - Der [Audit-Trail](governance.md#audit) enthält Freigabeanfragen, Entscheidungen,
   Verwendung sowie Aufrufversuche und Ergebnisse, ohne Tool-Argumente oder
   Tool-Ergebnisse in diesen Einträgen. Die Freigabe selbst bewahrt die exakten
-  Argumente zur Prüfung auf. Die Seiten einer Person dürfen 300 Aufrufe pro
-  Minute weiterleiten; eine signierte Seitenadresse darf 20-mal pro Minute laden.
+  Argumente zur Prüfung auf. Alle Seiten einer Person teilen 300 Anfragen pro
+  Minute, einschließlich Freigabestatus. Jeder Frame lässt höchstens vier
+  gleichzeitige Anfragen zu und prüft offene Freigaben alle fünf Sekunden.
+  Jeder Ladevorgang reserviert vorab 8 MiB: 64 MiB je gespeichertem Aufruf und
+  Person pro Minute sowie 128 MiB je Person pro Minute. Neue signierte Adressen
+  teilen diese Budgets. Gleichzeitig läuft höchstens ein Ladevorgang je Person
+  und Aufruf sowie 16 je API-Prozess; lokale Grenzen gelten auch bei einem
+  Redis-Ausfall. Dekodiertes HTML, JSON-Antworten und einzelne SSE-Ereignisse
+  sind auf 8 MiB begrenzt. Der Client fordert unkomprimierte Antworten an und
+  verweigert unerwartete Kompression vor dem Dekodieren.
 
 Was der Host einer Seite nicht anbietet, beantwortet er als nicht gefunden: eine
 Nachricht als die Person senden, ändern, was dem Modell gesagt wird, und

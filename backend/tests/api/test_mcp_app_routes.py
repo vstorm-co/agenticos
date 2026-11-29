@@ -230,3 +230,74 @@ async def test_provider_call_identity_is_an_opaque_path_value(
         )
     assert response.status_code == 200
     assert getattr(service, service_method).await_args.kwargs["tool_call_id"] == "call/1?x"
+
+
+@pytest.mark.security
+async def test_approval_polling_spends_the_members_relay_budget(
+    client: OpenClient, service: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services import rate_limit
+
+    app.dependency_overrides.pop(deps.limit_mcp_app_relay)
+    monkeypatch.setattr(
+        rate_limit,
+        "mcp_app_relay_allowed",
+        AsyncMock(return_value=rate_limit.Decision(allowed=False, retry_after_seconds=60)),
+    )
+    async with client() as http:
+        response = await http.get(_app_url(uuid.uuid4(), f"/approvals/{uuid.uuid4()}"))
+    assert response.status_code == 429
+    service.action_approval.assert_not_awaited()
+
+
+@pytest.mark.security
+async def test_rotated_page_addresses_share_the_inflight_claim_until_response(
+    client: OpenClient,
+    service: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import asyncio
+    from datetime import timedelta
+
+    from app.core.security import create_mcp_app_view_token
+    from app.services import rate_limit
+
+    app.dependency_overrides.pop(deps.limit_mcp_app_page)
+    monkeypatch.setattr(rate_limit, "_redis", None)
+    monkeypatch.setattr(rate_limit, "_mcp_page_floor", rate_limit.LocalWindows())
+    organization, user, call_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    tokens = [
+        create_mcp_app_view_token(
+            call_id,
+            user_id=user,
+            organization_id=organization,
+            bridge_nonce=uuid.uuid4().hex + "n" * 11,
+            expires_in=timedelta(minutes=5),
+        )
+        for _ in range(2)
+    ]
+    entered, finish = asyncio.Event(), asyncio.Event()
+    page = service.page.return_value
+
+    async def delayed_page(token: str) -> McpAppPage:
+        entered.set()
+        await finish.wait()
+        return page
+
+    service.page.side_effect = delayed_page
+    async with client() as http:
+        first = asyncio.create_task(
+            http.get(f"{settings.API_V1_STR}/artifact-content/mcp-app/{tokens[0]}")
+        )
+        try:
+            await entered.wait()
+            second = await http.get(f"{settings.API_V1_STR}/artifact-content/mcp-app/{tokens[1]}")
+            assert second.status_code == 429
+            service.page.assert_awaited_once_with(tokens[0])
+        finally:
+            finish.set()
+            response = await first
+        assert response.status_code == 200
+        assert rate_limit._mcp_page_active == 0
+        third = await http.get(f"{settings.API_V1_STR}/artifact-content/mcp-app/{tokens[1]}")
+        assert third.status_code == 200

@@ -45,6 +45,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.mcp import CONNECT_TIMEOUT_SECS, approval_needed, carries_base_exception
 from app.agents.mcp_apps import (
     APP_MIME_TYPE,
+    MAX_PAGE_EVENT_BYTES,
     McpAppRecord,
     app_client,
     binding_key,
@@ -409,7 +410,11 @@ class McpAppService:
         if not uri.startswith("ui://"):
             raise BadRequestError(message="A page reads only its server's ui:// resources")
         _, _, connection = await self._authorized(
-            ctx, conversation_id=conversation_id, message_id=message_id, tool_call_id=tool_call_id
+            ctx,
+            conversation_id=conversation_id,
+            message_id=message_id,
+            tool_call_id=tool_call_id,
+            for_write=True,
         )
         return await self._relay(connection, lambda toolset: toolset.read_resource_for_app(uri))
 
@@ -759,13 +764,20 @@ def _page_document(read: dict[str, Any]) -> bytes:
     if not isinstance(first, dict) or first.get("mimeType") != APP_MIME_TYPE:
         raise NotFoundError(message=_GONE)
     if isinstance(first.get("text"), str):
-        return first["text"].encode()
+        document = first["text"].encode()
+        if len(document) > MAX_PAGE_EVENT_BYTES:
+            raise ExternalServiceError(message="The server page exceeds the allowed size.")
+        return document
     if isinstance(first.get("blob"), str):
-        # A broken answer is the page being unavailable, not this deployment's error.
+        if len(first["blob"]) > 4 * ((MAX_PAGE_EVENT_BYTES + 2) // 3):
+            raise ExternalServiceError(message="The server page exceeds the allowed size.")
         try:
-            return base64.b64decode(first["blob"], validate=True)
+            document = base64.b64decode(first["blob"], validate=True)
         except binascii.Error as exc:
             raise NotFoundError(message=_GONE) from exc
+        if len(document) > MAX_PAGE_EVENT_BYTES:
+            raise ExternalServiceError(message="The server page exceeds the allowed size.")
+        return document
     raise NotFoundError(message=_GONE)
 
 

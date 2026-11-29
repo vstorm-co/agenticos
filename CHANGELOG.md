@@ -31,6 +31,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Refresh every comparison guide against 1.95: Microsoft Teams, Discord, Matrix, SMS, email, iMessage and telephone calls, evals, and the desktop and phone apps are no longer listed as gaps. Add guides for Kortix, LobeHub, Onyx, Open WebUI and LibreChat, Agno AgentOS, OpenAgents, OpenHuman, Langdock, Dust, Mistral, deepset and agents in Slack, plus a DIY stack comparison and a licence terms page, in all four languages.
 
+### Fixed
+
+- Bound MCP Apps approval polling and page requests, require conversation participation and source-agent run permission for resource relays, and aggregate page-load budgets across signed URL rotation. Keep local limits during Redis outages, cap decoded page HTML, and release concurrency claims on cancellation.
+
 ### Upgrading
 
 - Stop old API processes and workers before applying `0391_mcp_apps.py`, then `0392_mcp_app_approvals.py`, after `0390_event_delivery_history_idx.py`. Existing connections keep MCP Apps off and external origins denied. The migrations add stored page records, per-connection origin approval and one-use page-action approvals. Back up the database first: downgrade refuses while page-action approval history exists, because older code would treat it as ordinary run approvals. Restore a pre-MCP-Apps backup to roll back; a code-only rollback is unsupported. Approval tool names longer than 64 characters also refuse downgrade instead of being truncated.

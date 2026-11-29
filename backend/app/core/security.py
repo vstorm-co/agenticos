@@ -1,6 +1,7 @@
 """Security utilities for JWT authentication."""
 
 import hashlib
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -400,3 +401,23 @@ def get_password_hash(password: str) -> str:
         _bcrypt_bytes(password),
         bcrypt.gensalt(),
     ).decode("utf-8")
+
+
+def read_mcp_app_page_identity(token: str) -> tuple[UUID, UUID, UUID] | None:
+    """Verified organization, member and saved call, independent of token rotation."""
+    payload = verify_special_token(token, "mcp_app_view")
+    if payload is None:
+        return None
+    organization = read_uuid_claim(payload, "org")
+    member = read_uuid_claim(payload, "uid")
+    call = read_uuid_claim(payload, "sub")
+    nonce = payload.get("bridge_nonce")
+    if (
+        organization is None
+        or member is None
+        or call is None
+        or not isinstance(nonce, str)
+        or re.fullmatch(r"[A-Za-z0-9_-]{43}", nonce) is None
+    ):
+        return None
+    return organization, member, call

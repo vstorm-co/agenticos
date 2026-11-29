@@ -499,7 +499,7 @@ from app.core.exceptions import (
 from app.services import rate_limit
 from app.api.embed_cors import allow_embed_origin
 from app.core.audit import set_api_key
-from app.core.security import encode_untrusted, verify_token
+from app.core.security import encode_untrusted, verify_token, read_mcp_app_page_identity
 from app.db.models.user import User
 from app.api.public_api import ASSISTANT_SURFACES, is_assistant_route, is_public_route
 from app.services.api_key import ApiKeyService, KeyCaller, is_api_key
@@ -1716,11 +1716,13 @@ async def limit_fork(ctx: Auth) -> None:
     _refuse_if_over(decision, "Too many forks in the last minute. Wait and try again.")
 
 
-async def limit_mcp_app_page(token: str) -> None:
-    """Refuse a signed MCP Apps page address loaded too often. Per address, before any read."""
-    _refuse_if_over(
-        await rate_limit.mcp_app_page_allowed(token), "Too many requests. Try again shortly."
-    )
+async def limit_mcp_app_page(token: str) -> AsyncGenerator[None]:
+    """Reserve one verified member/call page load; rotated tokens share all budgets."""
+    identity = read_mcp_app_page_identity(token)
+    if identity is None:
+        raise NotFoundError(message="This page is no longer available.")
+    async with rate_limit.mcp_app_page_load(*identity):
+        yield
 
 
 async def limit_mcp_app_relay(ctx: Auth) -> None:

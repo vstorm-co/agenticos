@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-error";
-import { mcpAppApprovalStatus, mcpAppCallTool } from "@/lib/mcp-apps-api";
+import { mcpAppApprovalStatus, mcpAppCallTool, mcpAppReadResource } from "@/lib/mcp-apps-api";
 import type { ActionRequest } from "@/types/chat";
 
-const POLL_MS = 2000;
+const POLL_MS = 5000;
+const MAX_IN_FLIGHT_REQUESTS = 4;
 
 function pause(signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -33,11 +34,23 @@ export function useMcpAppRelay(conversationId: string, messageId: string, toolCa
     };
   }, [conversationId, messageId, toolCallId]);
 
+  const admit = useCallback(() => {
+    if (controllers.current.size >= MAX_IN_FLIGHT_REQUESTS) {
+      // i18n-exempt: JSON-RPC refusal sent to the third-party page.
+      throw new ApiError(
+        429,
+        "Too many page requests are waiting. Finish one before starting another.",
+      );
+    }
+    const controller = new AbortController();
+    controllers.current.add(controller);
+    return controller;
+  }, []);
+
   const callTool = useCallback(
     async (name: string, args: Record<string, unknown>) => {
-      const controller = new AbortController();
+      const controller = admit();
       const { signal } = controller;
-      controllers.current.add(controller);
       let approvalId: string | undefined;
       try {
         try {
@@ -107,12 +120,31 @@ export function useMcpAppRelay(conversationId: string, messageId: string, toolCa
           setPending((current) => current.filter((request) => request.id !== approvalId));
       }
     },
-    [conversationId, messageId, toolCallId],
+    [conversationId, messageId, toolCallId, admit],
+  );
+  const readResource = useCallback(
+    async (uri: string) => {
+      const controller = admit();
+      try {
+        const result = await mcpAppReadResource(
+          conversationId,
+          messageId,
+          toolCallId,
+          uri,
+          controller.signal,
+        );
+        controller.signal.throwIfAborted();
+        return result;
+      } finally {
+        controllers.current.delete(controller);
+      }
+    },
+    [conversationId, messageId, toolCallId, admit],
   );
   const cancel = useCallback(() => {
     for (const controller of controllers.current) controller.abort();
     controllers.current.clear();
     setPending([]);
   }, []);
-  return { callTool, pending, cancel };
+  return { callTool, readResource, pending, cancel };
 }
