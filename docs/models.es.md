@@ -1,5 +1,5 @@
 ---
-source_sha: "c32a21dce52e"
+source_sha: "5ae4f3721a85"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -742,14 +742,13 @@ ninguna de las dos para siete providers, cosa que la respuesta dice en voz alta.
 
 ### En vivo { #live }
 
-Treinta y un providers publican un endpoint de listado, y es la única fuente que sabe
-de un modelo publicado esta mañana:
+Los endpoints de catálogo ofrecen las listas actuales de modelos de estos providers:
 
 `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `together`,
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`.
+`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Las formas de la respuesta no coinciden — el array está en `data`, en `models` o
 en la raíz del documento; el id es `id`, `name` o `model`; Gemini lo prefija con

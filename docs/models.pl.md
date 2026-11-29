@@ -1,5 +1,5 @@
 ---
-source_sha: "c32a21dce52e"
+source_sha: "5ae4f3721a85"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -727,14 +727,13 @@ siedmiu providerów, co odpowiedź mówi wprost.
 
 ### Żywe { #live }
 
-Trzydziestu jeden providerów publikuje endpoint listy i jest to jedyne źródło, które wie
-o modelu wypuszczonym dziś rano:
+Endpointy katalogów udostępniają aktualne listy modeli tych providerów:
 
 `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `together`,
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`.
+`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Kształty odpowiedzi się różnią — tablica siedzi w `data`, w `models` albo w
 korzeniu dokumentu; id to `id`, `name` albo `model`; Gemini poprzedza je

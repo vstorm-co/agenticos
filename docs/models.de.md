@@ -1,5 +1,5 @@
 ---
-source_sha: "c32a21dce52e"
+source_sha: "5ae4f3721a85"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -769,14 +769,13 @@ und bei sieben Providern aus keiner von beiden, was die Antwort laut ausspricht.
 
 ### Live { #live }
 
-Einunddreißig Provider veröffentlichen einen Listen-Endpunkt, und das ist die einzige
-Quelle, die von einem heute Morgen veröffentlichten Modell weiß:
+Live-Katalog-Endpunkte liefern aktuelle Modelllisten für diese Provider:
 
 `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `together`,
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`.
+`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Die Antwortformen sind uneinheitlich — das Array liegt bei `data`, bei `models`
 oder in der Dokumentwurzel; die Id ist `id`, `name` oder `model`; Gemini stellt
