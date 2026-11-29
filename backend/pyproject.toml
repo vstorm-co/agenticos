@@ -80,7 +80,7 @@ dependencies = [
     # search all build and send their own requests.
     "mcp>=2.3.0",
     # The platform's own MCP server and its OAuth endpoints (#2058, #2059).
-    "fastmcp>=4.2.3",
+    "fastmcp>=4.2.6",
     # Wrapped by three capabilities: `guardrails` (the ready-made secret/PII
     # detectors and the input/output/tool guard edges), `planning` (the plan
     # store, tools and cache-safe tail reminder) and `compaction` (the
@@ -89,7 +89,7 @@ dependencies = [
     # freeze the detectors and the model registry they read. Every agent also
     # wraps RepairToolArguments, whose json-repair dependency is selected by
     # its capability extra in the 0.64 release.
-    "pydantic-ai-harness[e2b,opensandbox,repair-tool-arguments]>=0.71.0",
+    "pydantic-ai-harness[e2b,opensandbox,repair-tool-arguments]>=0.75.0",
     # The provider adapter uses SDK 1.2 retry and transport configuration explicitly.
     "opensandbox>=1.2.1,<2",
     "websockets>=17.4",
@@ -105,7 +105,7 @@ dependencies = [
     "python-docx>=1.1.0",
     "openpyxl>=3.1.0",
     "llama-cloud>=2.18.0",
-    "liteparse>=2.19.0",
+    "liteparse>=2.21.2",
     # `html.parse` reads markup with bs4's standard-library parser and picks
     # elements with soupsieve. Both already ship through `pydantic-ai-slim`'s
     # web-fetch extra; declared here so a release of it cannot drop them.
@@ -116,7 +116,7 @@ dependencies = [
     # `google-auth` only signs the service account's token, over `requests`.
     # `google-api-python-client` was 108 MB of discovery documents for four URLs.
     "google-auth[requests]>=2.63.1",
-    "boto3>=1.44.7",
+    "boto3>=1.44.12",
     # Two HTTP libraries, deliberately. `httpx` is what fourteen modules build
     # and send their own requests with - the portals, the channels, the model
     # catalog, the web-research search - and `httpx2` is what the MCP SDK is
@@ -222,7 +222,7 @@ dependencies = [
     # lite build: the same `phonenumbers` module and numbering-plan metadata,
     # without the 20 MB of carrier, geocoding and time zone data nothing here reads.
     "phonenumberslite>=9.0.43",
-    "regex>=2026.11.19",
+    "regex>=2026.11.25",
     # The ingest pool's memory watchdog (#2219): the resident size of a job's child
     # process and of whatever it starts - LibreOffice for a conversion - so a parse
     # that grows past its limit is stopped and the parent says why. `/proc` alone
@@ -270,7 +270,7 @@ kerberos = [
 # Mirage is optional; its exact pin is shared with the test environment.
 # The S3 family remains unavailable because aioboto3 pins an incompatible boto3.
 mirage = [
-    "mirage-ai[pydantic-ai,ssh,mongodb,gridfs,postgres,redis,email,nextcloud,hf-buckets,chroma,mem0,langfuse,qdrant,lancedb]==0.0.8",
+    "mirage-ai[pydantic-ai,ssh,mongodb,gridfs,postgres,redis,email,nextcloud,hf-buckets,chroma,mem0,langfuse,qdrant,lancedb]==0.1.0",
 ]
 
 # PEP 735 dependency group — installed by `uv sync` / `uv sync --dev` and
@@ -282,13 +282,13 @@ dev = [
     # Type-check the optional browser adapters against their locked SDK.
     "cdp-use==1.4.5",
     # The `mirage` extra's pin, for the suite - see the extra.
-    "mirage-ai[pydantic-ai,ssh,mongodb,gridfs,postgres,redis,email,nextcloud,hf-buckets,chroma,mem0,langfuse,qdrant,lancedb]==0.0.8",
+    "mirage-ai[pydantic-ai,ssh,mongodb,gridfs,postgres,redis,email,nextcloud,hf-buckets,chroma,mem0,langfuse,qdrant,lancedb]==0.1.0",
     "pytest>=9.2.0",
     "anyio[trio]>=4.16.0",
     "pytest-cov>=6.1.0",
     "httpx>=0.28.0",
     "ruff>=0.17.6",
-    "ty>=0.0.107",
+    "ty>=0.0.111",
     "pre-commit>=4.7.0",
     "pytest-xdist>=3.8.0",
     # Shuffles the suite every run and prints the seed, so an order-dependent

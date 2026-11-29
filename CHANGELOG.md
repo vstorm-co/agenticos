@@ -25,6 +25,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Adapt the virtual terminal to Mirage 0.1 while preserving command policy, bounded output, password-only SSH and vault-only credentials. GitHub mounts can read public repositories anonymously; nested GitHub App private keys remain refused in spec options.
+
 - Keep Bedrock Nova tool loops working by caching only instructions and tools; omit message cache points for non-Anthropic Bedrock models and fallback chains containing them.
 
 ## [1.97.0] - 2026-11-29
