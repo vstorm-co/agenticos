@@ -55,3 +55,46 @@ async def test_quote_migration_roundtrip_preserves_existing_runs(db: AsyncSessio
 
     await connection.run_sync(cycle)
     assert started.id is not None
+
+
+async def test_side_price_migration_preserves_runs_and_marks_legacy_prices_unknown(
+    db: AsyncSession,
+) -> None:
+    ctx = await _owner(db)
+    agent, _ = await _agent(db, ctx)
+    dataset = await _dataset(db, ctx, cases=1)
+    started = await EvalRunService(db).start(
+        ctx, agent.id, EvalRunRequest(dataset_id=dataset.id, quoted_usd="1000000.123456")
+    )
+    await db.flush()
+    path = Path(__file__).parents[2] / "alembic/versions/0389_eval_arm_answer_prices.py"
+    spec = importlib.util.spec_from_file_location("arm_price_migration", path)
+    assert spec is not None and spec.loader is not None
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    connection = await db.connection()
+
+    def cycle(conn: Connection) -> None:
+        operations = Operations(MigrationContext.configure(conn))
+        with patch.object(migration, "op", operations):
+            migration.downgrade()
+            previous = conn.execute(
+                text("SELECT quoted_usd, grading_estimate_usd FROM eval_runs")
+            ).one()
+            migration.upgrade()
+            assert conn.scalar(text("SELECT count(*) FROM eval_run_arms")) == 1
+            assert conn.scalar(text("SELECT answer_usd FROM eval_run_arms")) is None
+            assert (
+                conn.execute(text("SELECT quoted_usd, grading_estimate_usd FROM eval_runs")).one()
+                == previous
+            )
+            conn.execute(text("UPDATE eval_run_arms SET answer_usd=1000000.123456"))
+            assert (
+                conn.scalar(text("SELECT answer_usd::text FROM eval_run_arms")) == "1000000.123456"
+            )
+            migration.downgrade()
+            migration.upgrade()
+            assert conn.scalar(text("SELECT answer_usd FROM eval_run_arms")) is None
+
+    await connection.run_sync(cycle)
+    assert started.id is not None

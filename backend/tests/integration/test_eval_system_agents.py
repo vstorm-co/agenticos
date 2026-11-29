@@ -141,6 +141,14 @@ class TestSeeding:
         self, db, monkeypatch
     ) -> None:
         monkeypatch.setattr(ModelProfileService, "_listed_model", AsyncMock(return_value=None))
+        monkeypatch.setattr(
+            "app.clients.subscription_gateway.settings.SUBSCRIPTION_GATEWAY_URL",
+            "https://gateway.example.test",
+        )
+        monkeypatch.setattr(
+            "app.clients.subscription_gateway.settings.SUBSCRIPTION_GATEWAY_TOKEN",
+            "test-gateway-token-" * 4,
+        )
         owner = await _user(db)
         organization = await OrganizationService(db).create(
             OrganizationCreate(name="Personal model first"), owner.id

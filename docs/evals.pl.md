@@ -1,5 +1,5 @@
 ---
-source_sha: "5a8cc4116f25"
+source_sha: "abd5a4981d1c"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -185,18 +185,32 @@ rachunku dostawcy. Sprawdzenia aktualizacji skilla, szkice wiedzy i strażnicy
 bramki promocji przyjmują `quoted_usd` tak samo, a `GET .../gate/estimate` wycenia
 strażników, których uruchomiłby run bramki.
 
-Run zachowuje tę cenę. Runy z wyceną wykonują jedną próbę naraz, wraz z jej
-oceną; runy bez wyceny zachowują skonfigurowaną współbieżność. Przed kolejną
-odpowiedzią worker porównuje zapisany wydatek oraz szacowany koszt odpowiedzi i
-oceny z wyceną. Przed płatną oceną dodaje także zamrożony szacunek oceny,
-obejmujący razem rubrykę, odpowiedź referencyjną i kryteria sędziego w przypadku.
-Nie kolejkuje powtórek potwierdzających, które przekroczyłyby wycenę. Zestaw używa
-tak samo swojego progu, a etap sprawdzenia skilla kwoty pozostawionej przez
-poprzedni etap z zaakceptowanego maksimum agenta.
+Run zachowuje tę cenę i zamraża koszt jednej odpowiedzi każdej strony, także
+powtórek użytego ponownie baseline'u, oraz szacunek oceny. Pod blokadą organizacji
+worker dodaje zapisany wydatek, rezerwacje trwających odpowiedzi i następną
+odpowiedź z oceną. Trwająca odpowiedź rezerwuje cenę swojej strony albo swój
+rzeczywisty zapisany koszt, jeśli jest większy, oraz ocenę.
 
-Zatrzymany run kończy się jako `budget_exceeded`, zachowuje odpowiedzi i oceny,
-a błąd i powiadomienie podają zaakceptowaną cenę. Jedna trwająca odpowiedź lub
-ocena może kosztować więcej niż szacunek i zakończyć się ponad wyceną. Ograniczamy
+Sędzia jest powiązany
+z próbą przed pierwszym wywołaniem modelu. Jego zapisany koszt podnosi rezerwację
+oceny ponad szacunek, gdy trzeba, i pozostaje kosztem runa również wtedy, gdy
+ocenianie kończy się błędem przed zapisaniem oceny. Gdy retencja usunie zapis
+kosztu sędziego, pozostała suma jest oznaczona jako częściowa.
+
+Próby mogą działać
+równolegle, dopóki suma rezerwacji mieści się w wycenie. Przed płatną oceną ta sama
+blokada i rezerwacje obejmują razem rubrykę, referencję i kryteria sędziego w
+przypadku. Powtórki potwierdzające muszą zmieścić się w całości. Zestaw używa tak
+samo swojego progu, a etap sprawdzenia skilla kwoty pozostałej po poprzednim etapie.
+
+Starsze runy z wyceną, ale bez zapisanych cen poszczególnych stron, kończą się
+błędem przed dalszą płatną pracą i proszą o nowy eval ze świeżą wyceną. Zbiorczy
+szacunek nie służy do wymyślania dokładnych cen stron. Starsze runy bez wyceny
+zachowują wcześniejsze działanie.
+
+Run zatrzymany na swojej wycenie kończy się jako `budget_exceeded`, zachowuje odpowiedzi i oceny,
+a błąd i powiadomienie podają zaakceptowaną cenę. Już dopuszczone odpowiedzi i
+oceny mogą kosztować więcej niż szacunek i zakończyć się ponad wyceną. Ograniczamy
 rozpoczynanie prób, nie każde żądanie do dostawcy: jedna odpowiedź agenta może
 zawierać kilka żądań do modelu lub narzędzi. Twardy limit pojedynczego żądania
 do dostawcy nie jest częścią tej zmiany.

@@ -52,6 +52,7 @@ from app.agents.capabilities.skills import SkillBody, SkillBodyFile
 from app.agents.spec import AgentSpec
 from app.agents.system_agents import JUDGE, refuse_system_agent, steps
 from app.core.config import settings
+from app.core.currency import sum_usd
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -528,6 +529,14 @@ class RunPlan:
     excluded_case_ids: list[UUID] = field(default_factory=list)
     not_asked: int = 0
     """Of the excluded cases, the ones a sample of named questions did not pick."""
+
+
+@dataclass(frozen=True)
+class RunPrices:
+    """Frozen per-side answer prices, including reused sides, and one paid grading."""
+
+    answers: tuple[Decimal, ...]
+    grade: Decimal
 
 
 @dataclass(frozen=True)
@@ -1683,11 +1692,18 @@ class EvalRunService:
         `held_out` is how many cases a measured run keeps aside: only those are
         asked again, so only those count towards its rerun ceiling.
         """
+        return (await self._priced(ctx, plan, held_out=held_out))[0]
+
+    async def _priced(
+        self, ctx: AuthContext, plan: RunPlan, *, held_out: int | None = None
+    ) -> tuple[EvalRunEstimate, RunPrices]:
+        """Return the estimate and the exact per-answer prices it used for each side."""
         cases = len(plan.cases)
         asked_again = (
             cases if held_out is None or plan.purpose is EvalRunPurpose.STABILITY else held_out
         )
         arms: list[ArmEstimate] = []
+        answers: list[Decimal] = []
         arms_usd = Decimal(0)
         rerun_per_case = Decimal(0)
         for arm in plan.arms:
@@ -1699,6 +1715,7 @@ class EvalRunService:
                 requests=_requests(arm.spec),
             )
             per_case += await self._projected_input_cost(ctx, arm)
+            answers.append(per_case)
             # A reused arm's first answers are free, but a case that flips is
             # asked of it again in this run.
             rerun_per_case += per_case
@@ -1769,7 +1786,7 @@ class EvalRunService:
 
         agent_left = await self._agent_left(ctx, plan)
         org_left = await self._org_left(ctx)
-        return EvalRunEstimate(
+        estimate = EvalRunEstimate(
             cases=cases,
             dataset_version=plan.dataset_version.number,
             arms=arms,
@@ -1795,6 +1812,7 @@ class EvalRunService:
             ungraded_cases=plan.ungraded,
             missing_baseline_version=plan.missing_baseline,
         )
+        return estimate, RunPrices(answers=tuple(answers), grade=judge_per_case)
 
     async def _agent_left(self, ctx: AuthContext, plan: RunPlan) -> Decimal | None:
         """What the agent has left this month under the cap its runs are held to.
@@ -1899,10 +1917,8 @@ class EvalRunService:
                     )
                 }
             )
-        estimate = self._knowledge_cost(
-            await self._estimate(ctx, plan, held_out=_held_out_count(proposal_check)),
-            proposal_check,
-        )
+        priced, prices = await self._priced(ctx, plan, held_out=_held_out_count(proposal_check))
+        estimate = self._knowledge_cost(priced, proposal_check)
         proposal_check = self._priced_check(proposal_check, estimate)
         if request.quoted_usd is not None and estimate.at_most_usd > request.quoted_usd:
             raise ConcurrentChangeError(
@@ -1944,12 +1960,7 @@ class EvalRunService:
             judge_version_id=plan.judge_version_id,
             judge_pinned=plan.judge_pinned,
             estimate_usd=estimate.total_usd,
-            grading_estimate_usd=(
-                estimate.judge_usd
-                / (len(plan.cases) * sum(arm.cached is None for arm in plan.arms))
-                if estimate.judge_usd
-                else Decimal(0)
-            ),
+            grading_estimate_usd=prices.grade,
             rerun_ceiling_usd=estimate.rerun_ceiling_usd,
             quoted_usd=min(
                 (price for price in (request.quoted_usd, hold_usd) if price is not None),
@@ -1980,6 +1991,7 @@ class EvalRunService:
                 model_profile_id=arm.model_profile_id,
                 model_label=arm.model_label,
                 reused_from_arm_id=arm.cached[0].id if arm.cached else None,
+                answer_usd=prices.answers[position],
             )
             for position, arm in enumerate(plan.arms)
         ]
@@ -2522,16 +2534,10 @@ class EvalRunService:
                     )
                 )
             scores = await self._scores(ctx, attempts)
-            judge_runs = {
-                UUID(str(result["judge_run_id"]))
-                for score in scores.values()
-                for result in score.results
-                if result.get("judge_run_id")
-            }
-            judge_cost, judge_partial = await agent_run_repo.cost_of_runs(
-                self.db, sorted(judge_runs), organization_id=org
+            judge_cost, judge_partial = await eval_run_repo.judge_cost_for_run(
+                self.db, run.id, organization_id=org
             )
-            attempt_cost = sum((a.cost_usd for a in attempts if a.cost_usd is not None), Decimal(0))
+            attempt_cost = sum_usd(a.cost_usd for a in attempts if a.cost_usd is not None)
             finished = (CaseAttemptStatus.DONE.value, CaseAttemptStatus.FAILED.value)
             first = [a for a in attempts if a.attempt == 0]
             dataset = datasets.get(run.dataset_id)
@@ -2560,7 +2566,7 @@ class EvalRunService:
                         or run.baseline_run_id is not None
                         or any(arm.role == ArmRole.BASELINE.value for arm in arms_by_run[run.id]),
                     ),
-                    cost_usd=attempt_cost + judge_cost,
+                    cost_usd=sum_usd((attempt_cost, judge_cost)),
                     cost_is_partial=judge_partial or any(a.cost_is_partial for a in attempts),
                     attempts_done=sum(1 for a in attempts if a.status in finished),
                     attempts_total=len(attempts),

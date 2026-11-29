@@ -168,17 +168,29 @@ provider's eventual bill. Skill update checks, knowledge drafts and a promotion
 gate's guards take a `quoted_usd` the same way, and `GET .../gate/estimate` prices
 the guards a gate run would start.
 
-The run keeps that price. Quoted runs execute one attempt at a time, including
-its grading; runs without a quote retain their configured concurrency. Before the
-next answer, the worker compares recorded spend plus its estimated answer and
-grading cost with the quote. Before paid grading it also adds the frozen grading
-estimate, covering the rubric, reference and case-level judge criteria together.
-Confirmation reruns that would exceed the quote are not queued. A suite uses its
-ceiling the same way, and a skill check's stage uses what the preceding stage left
-of the agent's accepted maximum.
+The run keeps that price and freezes one answer price per side, including a reused
+baseline's possible reruns, plus the grading estimate. Under the organization's
+claim lock, each admission adds finished spend, the reservations for answers
+already under way, and the next answer with grading. An in-flight answer reserves
+its side's price or its actual recorded spend, whichever is greater, plus grading.
 
-A stopped run ends `budget_exceeded`, keeps its answers and grades, and names the
-accepted price in its error and notification. One active answer or grading can
+The judge is linked to its attempt before its first model call. Its recorded cost
+raises the grading reservation above the estimate when needed, and remains part
+of the run's cost even when scoring fails before a score is saved. If run retention
+deletes the judge's cost record, the remaining total is marked partial.
+
+This permits concurrent attempts only while their combined reservations fit.
+Before paid grading, the same lock and reservations cover rubric, reference and
+case-level judge criteria together. Confirmation reruns must fit as a whole.
+A suite uses its ceiling the same way, and a skill-check stage uses what the
+preceding stage left of the agent's accepted maximum.
+
+Older quoted runs with unknown per-side prices fail before further paid work and
+ask for a new eval with a fresh estimate. Their aggregate estimate is never used
+to invent exact side prices. Older runs without a quote retain their behavior.
+
+A run stopped at its price ends `budget_exceeded`, keeps its answers and grades, and names the
+accepted price in its error and notification. Already admitted answers and gradings can
 cost more than estimated and finish above the quote. This limits admission of
 attempts, not each provider request: an agent can make several model/tool requests
 within one answer. A hard per-provider-request cap is not implemented here.

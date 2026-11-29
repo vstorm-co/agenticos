@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PolicyPanel } from "./policy-panel";
@@ -169,10 +169,14 @@ describe("PolicyPanel", () => {
     expect(screen.getByText("SANDBOXD_PERSIST_CONTAINERS")).toBeVisible();
   });
 
-  it("says why there is no way to write them from here", async () => {
+  it("keeps policy read-only and directs changes to the selected host's operator configuration", async () => {
     render(<PolicyPanel connection={connection()} onOpenChange={vi.fn()} />);
 
-    expect(await screen.findByText(/would own the host/)).toBeVisible();
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(/selected sandbox host.*operator configuration/)).toBeVisible();
+    expect(dialog.queryByRole("textbox")).toBeNull();
+    expect(dialog.queryByRole("switch")).toBeNull();
+    expect(dialog.queryByRole("button", { name: /save|apply|update/i })).toBeNull();
   });
 });
 

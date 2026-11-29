@@ -109,6 +109,7 @@ function ComposerModelControl({ onChange }: { onChange?: (id: string | null) => 
       </PopoverTrigger>
       <PopoverContent
         data-chat-popover
+        collisionPadding={12}
         onEscapeKeyDown={(event) => {
           if (event.target instanceof Element && event.target.closest("[data-model-search]"))
             event.preventDefault();
@@ -245,6 +246,7 @@ export function ChatComposerControls({
                 event.preventDefault();
             }}
             data-chat-settings-panel
+            collisionPadding={12}
             aria-label={t("label")}
             side={floating ? "bottom" : "top"}
             align={floating ? "start" : "end"}

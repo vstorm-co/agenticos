@@ -265,6 +265,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
+- Apply `0389_eval_arm_answer_prices.py` after `0388_desktop_install_snooze.py`, with old API and workers stopped. New evals freeze each side's answer price, including reused baseline reruns. Existing arms keep unknown prices; a quoted run without them fails before further paid work and asks for a fresh estimate. Unquoted runs retain their previous behavior. The existing frozen `grading_estimate_usd` is preserved. The migration also records each attempt's judge runs before paid calls, so in-flight and failed grading costs remain accounted for.
+
 - This preview builds `pydantic-ai-backend` and sandboxd from immutable source commit `e3136f6df2be1dcf2af7ea2558ce6f1fb90d0987`; it does not require a new package or image release. Keep the Git source in `backend/pyproject.toml` and the frozen lock together. Compose builds the matching daemon locally with `pull_policy: build`; allow build-time access to its source and upstream build dependencies. External sandboxd hosts must build that same commit before enabling managed Browser and Computer sessions.
 
 - Migration `0388_desktop_install_snooze.py` adds a nullable account-wide desktop invitation snooze. Existing browser-local dismissals are not imported; dismiss the invitation once more to save its fourteen-day snooze on the server.

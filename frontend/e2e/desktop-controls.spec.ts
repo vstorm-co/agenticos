@@ -322,6 +322,18 @@ test.describe("desktop pointer controls", () => {
       await page.goto(`/chat?id=${encodeURIComponent(id)}&sidebar=workspace`);
       const composer = page.getByRole("textbox", { name: "Type a message...", exact: true });
       await expect(composer).toBeVisible();
+      const expandConversations = page.getByRole("button", {
+        name: "Expand conversations sidebar",
+        exact: true,
+      });
+      const collapseConversations = page.getByRole("button", {
+        name: "Collapse conversations sidebar",
+        exact: true,
+      });
+      // Establish the wide-column starting point through the saved preference's own control.
+      await expect(expandConversations.or(collapseConversations)).toBeVisible();
+      if (await collapseConversations.isVisible()) await collapseConversations.click();
+      await expect(expandConversations).toBeVisible();
       await settleEntrances(page);
       await page.getByRole("button", { name: "Open workspace", exact: true }).click();
       await page.getByRole("tab", { name: "Files", exact: true }).click();
@@ -392,7 +404,9 @@ test.describe("desktop pointer controls", () => {
       // Restoring the conversation list narrows the chat below the docking
       // breakpoint, even while the window itself remains wide.
       await page.setViewportSize({ width: 1460, height: 1000 });
-      await page.getByRole("button", { name: "Expand conversations sidebar" }).click();
+      await expect(expandConversations).toBeVisible();
+      await expandConversations.click();
+      await expect(collapseConversations).toBeVisible();
       await expect(maximize).toBeVisible();
       await expect(resize).toBeHidden();
       const constrained = await dockGeometry();

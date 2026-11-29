@@ -9,7 +9,7 @@ for (const width of [1280, 390]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    const organizationId = await presentOnboardingStep(page, "organization", "admin.models");
+    const organizationId = await presentOnboardingStep(page, "personal", "member.models");
 
     // Only catalog presentation is simulated; no credential or model is saved.
     await page.route(/\/api\/secrets(?:\?.*)?$/, (route) =>
@@ -41,7 +41,7 @@ for (const width of [1280, 390]) {
       }),
     );
     await page.goto(
-      `/onboarding?variant=studio&start-scope=organization&start-step=admin.models&workspace=${encodeURIComponent(organizationId)}`,
+      `/onboarding?variant=studio&start-scope=personal&start-step=member.models&workspace=${encodeURIComponent(organizationId)}`,
     );
     await page.getByRole("button", { name: "OpenRouter", exact: true }).click();
     const search = page.getByRole("combobox", { name: "Search models…", exact: true });

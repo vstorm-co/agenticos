@@ -1,5 +1,5 @@
 ---
-source_sha: "5a8cc4116f25"
+source_sha: "abd5a4981d1c"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -197,19 +197,33 @@ und begrenzt nicht die endgültige Rechnung des Anbieters. Skill-Update-Prüfung
 Wissensentwürfe und die Wächter einer Promotion-Schranke nehmen `quoted_usd` genauso,
 und `GET .../gate/estimate` bepreist die Wächter, die ein Lauf der Schranke starten würde.
 
-Der Run behält diesen Preis. Runs mit Angebot führen jeweils nur einen Versuch
-samt Bewertung aus; Runs ohne Angebot behalten ihre konfigurierte Parallelität.
-Vor der nächsten Antwort vergleicht der Worker die erfassten Ausgaben plus die
-Schätzung für Antwort und Bewertung mit dem Angebot. Vor einer kostenpflichtigen
-Bewertung addiert er außerdem die eingefrorene Bewertungsschätzung, die Rubrik,
-Referenz und fallspezifische Richterkriterien gemeinsam umfasst. Bestätigende
-Wiederholungen über dem Angebot werden nicht eingereiht. Eine Suite verwendet
-entsprechend ihre Grenze, eine Skill-Prüfungsstufe den vom vorherigen Schritt
-übrigen akzeptierten Höchstbetrag des Agenten.
+Der Run behält diesen Preis und friert einen Antwortpreis je Seite ein, auch für
+mögliche Wiederholungen einer wiederverwendeten Baseline, sowie die Bewertungsschätzung.
+Unter der Organisationssperre addiert der Worker erfasste Ausgaben, Reservierungen
+laufender Antworten und die nächste Antwort samt Bewertung. Eine laufende Antwort
+reserviert ihren Seitenpreis oder ihre höheren tatsächlich erfassten Kosten plus
+Bewertung.
 
-Ein gestoppter Run endet als `budget_exceeded`, behält Antworten und Bewertungen
-und nennt den akzeptierten Preis in Fehler und Benachrichtigung. Eine laufende
-Antwort oder Bewertung kann teurer als geschätzt sein und das Angebot übersteigen.
+Der Richter wird vor seinem ersten Modellaufruf mit dem Versuch
+verknüpft. Seine erfassten Kosten erhöhen bei Bedarf die Bewertungsreservierung
+über die Schätzung hinaus und bleiben auch bei einem Fehler vor dem Speichern
+der Bewertung Teil der Run-Kosten. Löscht die Aufbewahrungsfrist den Kosteneintrag
+des Richters, wird die verbleibende Summe als unvollständig gekennzeichnet.
+
+Versuche dürfen parallel laufen, solange ihre gemeinsamen Reservierungen
+in das Angebot passen. Vor einer kostenpflichtigen Bewertung gelten dieselbe Sperre
+und Reservierungen für Rubrik, Referenz und fallspezifische Richterkriterien.
+Bestätigende Wiederholungen müssen vollständig passen. Eine Suite verwendet ihre
+Grenze ebenso; eine Skill-Prüfungsstufe den nach dem vorigen Schritt übrigen Höchstbetrag.
+
+Ältere Runs mit Angebot, aber unbekannten Seitenpreisen, scheitern vor weiterer
+kostenpflichtiger Arbeit und verlangen einen neuen Eval mit frischer Schätzung.
+Die Gesamtschätzung ersetzt niemals genaue Seitenpreise. Ältere Runs ohne Angebot
+behalten ihr bisheriges Verhalten.
+
+Ein an seinem Angebot gestoppter Run endet als `budget_exceeded`, behält Antworten und Bewertungen
+und nennt den akzeptierten Preis in Fehler und Benachrichtigung. Bereits zugelassene
+Antworten und Bewertungen können teurer als geschätzt sein und das Angebot übersteigen.
 Dies begrenzt den Start von Versuchen, nicht jede Anbieteranfrage: eine Antwort
 kann mehrere Modell- oder Werkzeuganfragen enthalten. Eine harte Grenze je
 Anbieteranfrage ist hier nicht implementiert.

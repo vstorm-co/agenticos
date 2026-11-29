@@ -1,6 +1,6 @@
 """Eval runs - an agent answering every case of a dataset version, and what came of it.
 
-An eval run is three tables:
+An eval run is four tables:
 
 - `eval_runs` is the run as a person started it: which agent, which dataset
   version, which environment lends the connections, the scoring frozen at start
@@ -14,6 +14,9 @@ An eval run is three tables:
   attempt is an ordinary agent run, stamped `eval`, and keeps its own copy of the
   answer and the calls, because a run without a conversation writes no transcript
   and a run row may be swept away by retention long before the comparison is.
+
+The judge-run ledger links paid grading to its attempt before model calls, even
+if scoring fails before it can write a score.
 
 The verdict of an attempt is not copied here: it is the case score the attempt
 points at, so a person's verdict given later in the review queue changes the
@@ -297,6 +300,9 @@ class EvalRunArm(Base):
         ForeignKey("eval_run_arms.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # Frozen per-answer price, including a reused side's possible reruns. NULL
+    # identifies legacy runs whose exact side prices were never recorded.
+    answer_usd: Mapped[Decimal | None] = mapped_column(Numeric(38, 6), nullable=True)
     # `{skill_id: {description, content}}` served instead of the stored bodies, so a
     # skill change is measured with the agent unchanged.
     skill_bodies: Mapped[dict[str, Any] | None] = mapped_column(
@@ -408,3 +414,27 @@ class EvalRunCase(Base):
             f"<EvalRunCase(run={self.eval_run_id}, case={self.case_id}, "
             f"attempt={self.attempt}, status={self.status})>"
         )
+
+
+class EvalRunCaseJudgeRun(Base):
+    """A judge opened for an eval attempt, recorded before any paid model call.
+
+    The run ID remains after run retention deletes the priced row, so totals
+    report a missing price as partial. Ownership is checked when the link is written.
+    """
+
+    __tablename__ = "eval_run_case_judge_runs"
+
+    agent_run_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    eval_run_case_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("eval_run_cases.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )

@@ -2801,9 +2801,8 @@ def test_matrix_surface_migration_preserves_existing_exposures() -> None:
     engine = create_engine(_url(MIGRATION_DATABASE))
     try:
         with DatabaseSession(engine) as db:
-            user = User(email=f"{uuid4()}@example.test", is_active=True, is_app_admin=False)
-            db.add(user)
-            db.flush()
+            user_id = uuid4()
+            db.execute(_HISTORICAL_USER_INSERT, {"id": user_id, "email": f"{user_id}@example.test"})
             org_id = uuid4()
             db.execute(
                 _HISTORICAL_ORGANIZATION_INSERT,
@@ -2811,7 +2810,7 @@ def test_matrix_surface_migration_preserves_existing_exposures() -> None:
                     "id": org_id,
                     "name": "Matrix migration",
                     "slug": f"matrix-{uuid4()}",
-                    "owner": user.id,
+                    "owner": user_id,
                 },
             )
             agent = Agent(organization_id=org_id, slug="matrix-migration", name="Matrix migration")

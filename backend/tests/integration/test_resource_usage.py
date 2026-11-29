@@ -11,6 +11,7 @@ from app.db.models.agent import Agent, AgentStatus
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
+from app.repositories import agent_repo
 from app.repositories.agent import BoundResourceField
 from app.services.resource_usage import (
     agents_drafting_skills,
@@ -290,3 +291,20 @@ async def test_a_specialist_binding_is_named_only_where_the_caller_may_see_it(
     used = await agents_using(db, as_member, field=field, resource_ids=[handbook])
 
     assert [agent.name for agent in used[handbook]] == ["Shared"]
+
+
+async def test_the_first_pass_finds_nested_exact_ids_and_skips_ids_quoted_in_text(
+    db: AsyncSession,
+) -> None:
+    _, owner = await _organization(db)
+    refunds, quoted = uuid.uuid4(), uuid.uuid4()
+    support = await _agent(db, owner, "Support", skill_ids=[refunds], specialist=True)
+    talker = await _agent(db, owner, "Talker")
+    talker.draft_spec = AgentSpec(name="Talker", instructions=f"Never load {quoted}.").model_dump(
+        mode="json"
+    )
+    await db.flush()
+    found = await agent_repo.drafts_mentioning(
+        db, [str(refunds), str(quoted), str(uuid.uuid4())], organization_id=owner.organization_id
+    )
+    assert [agent.id for agent in found] == [support.id]

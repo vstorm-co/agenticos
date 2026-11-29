@@ -1,9 +1,23 @@
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { AUTH_STATE, SEEDED_AGENT_NAME } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
-for (const width of [1440, 390]) {
+/** Rounded panels keep their breathing room on every viewport edge. */
+async function expectSafeEdges(panel: Locator): Promise<void> {
+  await expect(panel).toBeVisible();
+  await expect
+    .poll(() =>
+      panel.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return Math.min(rect.left, innerWidth - rect.right, rect.top, innerHeight - rect.bottom);
+      }),
+    )
+    .toBeGreaterThanOrEqual(11.5);
+}
+
+for (const width of [1440, 390, 320]) {
   test(`model library keeps its header while its lists scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     // The real seeded agent proves the backend is present. Only the vendor's
@@ -31,9 +45,11 @@ for (const width of [1440, 390]) {
         .locator("[data-chat-floating-controls]")
         .getByRole("button", { name: "Chat controls", exact: true })
         .click();
+      await expectSafeEdges(page.locator("[data-chat-settings-panel]"));
     }
     await model.click();
     const picker = page.locator("[data-chat-popover]");
+    if (width < 768) await expectSafeEdges(picker);
     const providers = picker.getByRole("group", { name: "Provider", exact: true });
     const providerSelector = picker.getByRole("combobox", { name: "Provider", exact: true });
     if (width < 640) {

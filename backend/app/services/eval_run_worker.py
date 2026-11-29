@@ -20,9 +20,9 @@ settle flipped, are rerun, and the run ends.
 A run started at a price - a person's accepted quote, an eval suite's ceiling, a
 skill check's accepted most - starts no work that would take it past that price:
 not the next answer, not a grading whose frozen estimate would exceed it, not
-reruns. Quoted attempts run serially, including grading; one active answer or
-grading can cost more than estimated. This is not a hard cap per provider request
-inside the agent's answer.
+reruns. In-flight answers reserve their side's frozen price or actual spend,
+whichever is greater, and a grading; admitted work can exceed its estimate. This
+is not a hard cap per provider request inside the agent's answer.
 """
 
 import asyncio
@@ -46,6 +46,7 @@ from app.agents.failures import run_failure_summary
 from app.agents.isolation import RunIsolation, ToolRecording, recorded_args
 from app.agents.spec import AgentSpec
 from app.core.config import settings
+from app.core.currency import sum_usd
 from app.core.exceptions import (
     AppException,
     AuthenticationError,
@@ -116,17 +117,20 @@ _UNGRADED_AT_QUOTE = "Not graded: the next grading would take the run past its a
 def _at_quote(quoted_usd: Decimal) -> str:
     return (
         f"Stopped at the price accepted for this run ({usd(quoted_usd)}): it starts no work "
-        "that would go past it. The active answer or grading is kept and can cost more than estimated."
+        "that would go past it. Already admitted answers and gradings are kept and can cost more than estimated."
     )
 
 
-def _would_pass(
-    quoted_usd: Decimal, run: EvalRun, spending: eval_run_repo.Spending, *, answers: int
-) -> bool:
-    """Whether `answers` more, each priced at the run's estimate per first answer and its
-    grading, would take what the run spent past `quoted_usd`."""
-    share = run.estimate_usd / max(1, spending.first_attempts)
-    return spending.spent_usd + answers * share > quoted_usd
+_LEGACY_PRICES = (
+    "This eval has no frozen per-side prices. Start a new eval with a fresh estimate; "
+    "no further paid work was started."
+)
+
+
+@dataclass(frozen=True)
+class _QuoteStop:
+    quoted_usd: Decimal
+    missing_prices: bool = False
 
 
 _JSON = TypeAdapter(JsonValue)
@@ -508,7 +512,7 @@ class EvalRunWorker:
             async with self.sessions() as db:
                 quote = await self._quote_reached(db)
                 if quote is not None:
-                    await self._stop_for_budget(db, quoted_usd=quote)
+                    await self._stop_for_price(db, quote)
                     return
                 claimed = await eval_run_repo.claim_next(
                     db,
@@ -536,25 +540,20 @@ class EvalRunWorker:
             if await self._answer(attempt_id):
                 return
 
-    async def _quote_reached(self, db: AsyncSession) -> Decimal | None:
-        """The price the run was started at, when its next answer would take it past it.
-
-        The organization's claim lock also serializes quoted attempts. While one
-        is running, other drainers wait for its actual answer and grading costs;
-        they must not end the run using a provisional estimate of that attempt.
-        """
+    async def _quote_reached(self, db: AsyncSession) -> _QuoteStop | None:
+        """Fence the next claim using finished spend and exact in-flight reservations."""
         org = self.organization_id
         run = await eval_run_repo.get(db, self.eval_run_id, organization_id=org)
         if run is None or run.quoted_usd is None or EvalRunStatus(run.status).terminal:
             return None
         await hold_subject(db, LockScope.EVAL_CASES_PER_ORGANIZATION, org)
         spending = await eval_run_repo.spending(db, run.id, organization_id=org)
-        if (
-            not spending.running
-            and spending.pending
-            and _would_pass(run.quoted_usd, run, spending, answers=1)
-        ):
-            return run.quoted_usd
+        if spending.next_usd is None:
+            return None
+        if not spending.prices_known:
+            return _QuoteStop(run.quoted_usd, missing_prices=True)
+        if sum_usd((spending.spent_usd, spending.reserved_usd, spending.next_usd)) > run.quoted_usd:
+            return _QuoteStop(run.quoted_usd)
         return None
 
     async def _answer(self, attempt_id: UUID) -> bool:
@@ -725,7 +724,8 @@ class EvalRunWorker:
                 db, run_id=agent_run.id, organization_id=org
             )
             rows = trajectory(calls, intercepted)
-            if await self._graded_past_quote(db, run, agent_run):
+            grading_stop = await self._graded_past_quote(db, run)
+            if grading_stop is not None:
                 if await self._erased_meanwhile(db, asked, {agent_run.id}):
                     await self._fail(
                         db,
@@ -738,13 +738,13 @@ class EvalRunWorker:
                     await self._fail(
                         db,
                         attempt,
-                        _UNGRADED_AT_QUOTE,
+                        _LEGACY_PRICES if grading_stop.missing_prices else _UNGRADED_AT_QUOTE,
                         agent_run,
                         fault=AttemptFault.INFRASTRUCTURE,
                         answer=output,
                         calls=rows,
                     )
-                await self._stop_for_budget(db, quoted_usd=run.quoted_usd)
+                await self._stop_for_price(db, grading_stop)
                 return True
             answer = ScoredAnswer(
                 text=output,
@@ -755,6 +755,17 @@ class EvalRunWorker:
                 run_id=agent_run.id,
                 agent_id=agent_run.agent_id,
             )
+
+            async def judge_opened(judge: AgentRun) -> None:
+                if judge.parent_run_id is None:
+                    await eval_run_repo.record_judge_run(
+                        db,
+                        eval_run_id=run.id,
+                        eval_run_case_id=attempt.id,
+                        agent_run_id=judge.id,
+                        organization_id=org,
+                    )
+
             try:
                 score = await ScoringService(db).score_case(
                     ctx,
@@ -774,6 +785,7 @@ class EvalRunWorker:
                     ),
                     # What deserves a person is sent once the reruns are in.
                     enqueue_review=False,
+                    on_judge_open=judge_opened,
                 )
             except NothingToScoreError as exc:
                 if await self._erased_meanwhile(db, asked, {agent_run.id}):
@@ -840,19 +852,20 @@ class EvalRunWorker:
             )
             return False
 
-    async def _graded_past_quote(self, db: AsyncSession, run: EvalRun, agent_run: AgentRun) -> bool:
-        """Whether this answer and the next grading estimate would exceed the quote.
-
-        Grading with checks alone costs nothing and still runs. What earlier tries of an
-        attempt asked again spent stays on the attempt, so it is in the run's spend already.
-        """
+    async def _graded_past_quote(self, db: AsyncSession, run: EvalRun) -> _QuoteStop | None:
+        """Count all admitted answers and their grading before admitting a paid judge."""
         if run.quoted_usd is None:
-            return False
+            return None
         scoring = DatasetScoring.model_validate(run.scoring)
         if not (scoring.judge.enabled or scoring.reference.enabled or run.grading_estimate_usd):
-            return False
+            return None
+        await hold_subject(db, LockScope.EVAL_CASES_PER_ORGANIZATION, self.organization_id)
         spending = await eval_run_repo.spending(db, run.id, organization_id=self.organization_id)
-        return spending.spent_usd + agent_run.cost_usd + run.grading_estimate_usd > run.quoted_usd
+        if not spending.prices_known:
+            return _QuoteStop(run.quoted_usd, missing_prices=True)
+        if sum_usd((spending.spent_usd, spending.reserved_usd)) > run.quoted_usd:
+            return _QuoteStop(run.quoted_usd)
+        return None
 
     async def _erased_meanwhile(
         self,
@@ -1000,6 +1013,26 @@ class EvalRunWorker:
         except BadRequestError, NotFoundError:
             logger.info("No usable recording for eval case %s", revision.case_id)
             return None
+
+    async def _stop_for_price(self, db: AsyncSession, stop: _QuoteStop) -> None:
+        """Legacy unknown prices fail explicitly; a measured ceiling keeps its budget status."""
+        if not stop.missing_prices:
+            await self._stop_for_budget(db, quoted_usd=stop.quoted_usd)
+            return
+        run = await eval_run_repo.lock(db, self.eval_run_id, organization_id=self.organization_id)
+        if run is None or EvalRunStatus(run.status).terminal:
+            return
+        await eval_run_repo.update_run(
+            db,
+            run=run,
+            values={
+                "status": EvalRunStatus.FAILED.value,
+                "error": _LEGACY_PRICES,
+                "ended_at": datetime.now(UTC),
+            },
+        )
+        await eval_run_repo.skip_pending(db, run.id, organization_id=self.organization_id)
+        await self._announce(db, run)
 
     async def _stop_for_budget(
         self, db: AsyncSession, *, quoted_usd: Decimal | None = None
@@ -1245,7 +1278,16 @@ class EvalRunWorker:
             ]
             if new and run.quoted_usd is not None:
                 spending = await eval_run_repo.spending(db, run.id, organization_id=org)
-                if _would_pass(run.quoted_usd, run, spending, answers=len(new)):
+                if not spending.prices_known:
+                    await self._stop_for_price(db, _QuoteStop(run.quoted_usd, missing_prices=True))
+                    return False
+                prices = {arm.id: arm.answer_usd or Decimal(0) for arm in arms}
+                asked = sum_usd(
+                    price
+                    for case in new
+                    for price in (prices[case.arm_id], run.grading_estimate_usd)
+                )
+                if sum_usd((spending.spent_usd, spending.reserved_usd, asked)) > run.quoted_usd:
                     await self._stop_for_budget(db, quoted_usd=run.quoted_usd)
                     return False
             await eval_run_repo.add_cases(db, organization_id=org, cases=new)
