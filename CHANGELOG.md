@@ -29,10 +29,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Allow same-server app-only MCP helpers that omit a page URI when both the source page tool and helper are allowed by every recorded/current binding and connection allowlist. Keep writes behind one-use approval, reject mismatched page associations, and preserve revocation before dispatch. This enables Excalidraw checkpoint and export helpers without granting unlisted tools.
 
-### Changed
-
-- Refresh every comparison guide against 1.95: Microsoft Teams, Discord, Matrix, SMS, email, iMessage and telephone calls, evals, and the desktop and phone apps are no longer listed as gaps. Add guides for Kortix, LobeHub, Onyx, Open WebUI and LibreChat, Agno AgentOS, OpenAgents, OpenHuman, Langdock, Dust, Mistral, deepset and agents in Slack, plus a DIY stack comparison and a licence terms page, in all four languages.
-
 ### Fixed
 
 - Bound MCP Apps approval polling and page requests, require conversation participation and source-agent run permission for resource relays, and aggregate page-load budgets across signed URL rotation. Keep local limits during Redis outages, cap decoded page HTML, and release concurrency claims on cancellation.
