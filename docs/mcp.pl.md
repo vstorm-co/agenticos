@@ -1,5 +1,5 @@
 ---
-source_sha: "fee6261c2a80"
+source_sha: "37b6481aea5b"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -703,11 +703,17 @@ binding agenta:
   osoby. Czytający musi móc uczestniczyć w rozmowie; czytanie udostępnionej
   transkrypcji nie pozwala stronie działać.
 
-- Narzędzie musi być oferowane stronom (`_meta.ui.visibility`) i być na liście
-  narzędzi bindingu takiej, jaka była dla runu, oraz na liście połączenia takiej,
-  jaka jest teraz. Narzędzie, które serwer oferuje tylko stronom, nigdy nie pojawia
-  się na liście do wyboru - model go nie widzi - więc jest dozwolone dla strony,
-  która je wskazuje, i dla żadnej innej.
+- Narzędzie musi być oferowane stronom (`_meta.ui.visibility`). Narzędzia widoczne
+  dla modelu są sprawdzane po własnej nazwie na zapisanej i aktualnej liście
+  bindingu oraz na aktualnej liście połączenia.
+
+- Pomocnicze narzędzie app-only z tym samym `resourceUri` co strona wymaga
+  pierwotnego narzędzia strony na każdej liście. Inny lub niepoprawny jawny URI
+  jest odrzucany. Współdzielone narzędzie app-only bez `resourceUri` wymaga **zarówno
+  pierwotnego narzędzia strony, jak i własnej nazwy** na każdej ograniczającej
+  liście; `null` oznacza brak ograniczenia. Zgoda na pokazanie strony nie daje
+  dostępu do niewymienionego współdzielonego narzędzia. Wywołania pozostają
+  na własnym połączeniu serwera tej strony.
 
 - Obowiązuje je też binding agenta taki, jaki jest teraz, z jego opublikowanej
   wersji: zdjęcie narzędzia z listy bindingu albo zażądanie tam zatwierdzeń działa
@@ -780,6 +786,12 @@ To **obsługa podglądu inline**, a nie pełnoekranowego edytora. Host nie udost
 fullscreen ani `ui/update-model-context`, którego edytor używa do przekazywania
 zmian modelowi. Otwarcie aplikacji zewnętrznej przechodzi przez narzędzie eksportu
 i potwierdzenie linku w konsoli. Zobacz [oficjalną dokumentację serwera Excalidraw](https://github.com/excalidraw/excalidraw-mcp).
+
+Jeśli ograniczasz `allowed_tools` połączenia lub bindingu agenta, uwzględnij
+`create_view` oraz każde potrzebne współdzielone narzędzie: `export_to_excalidraw`,
+`save_checkpoint` lub `read_checkpoint`. Dodaj `read_me`, gdy model potrzebuje
+instrukcji rysowania serwera. Narzędzia app-only pozostają ukryte przed modelem;
+zgoda na narzędzie strony nie dopisuje ich do ograniczającej listy.
 
 **Figma:** istniejący wpis katalogu używa `https://mcp.figma.com/mcp` z OAuth.
 Postępuj według [instrukcji zdalnego serwera Figmy](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):

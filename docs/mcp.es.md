@@ -1,5 +1,5 @@
 ---
-source_sha: "fee6261c2a80"
+source_sha: "37b6481aea5b"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -723,11 +723,17 @@ que el binding del agente le permite ahora:
   para esa persona. Quien lee tiene que poder participar en la conversación; leer
   una transcripción compartida no deja actuar a una página.
 
-- La herramienta tiene que ofrecerse a las páginas (`_meta.ui.visibility`) y estar
-  en la lista de herramientas del binding tal como era para el run, y en la lista
-  de la conexión tal como es ahora. Una herramienta que el servidor ofrece solo a
-  las páginas nunca aparece en una lista para elegir - el modelo nunca la ve -, así
-  que se permite para la página que la nombra y para ninguna otra.
+- La herramienta debe ofrecerse a las páginas (`_meta.ui.visibility`). Las
+  herramientas visibles para el modelo se comprueban por su propio nombre contra
+  las listas del binding guardado y actual y la lista actual de la conexión.
+
+- Una herramienta auxiliar app-only con la misma `resourceUri` que la página
+  exige la herramienta original de la página en cada lista. Se rechaza una URI
+  explícita diferente o inválida. Una herramienta app-only compartida por el
+  servidor sin `resourceUri` exige **tanto la herramienta original de la página
+  como su propio nombre** en cada lista restrictiva; `null` significa sin
+  restricciones. Permitir mostrar una página no autoriza una herramienta auxiliar
+  no incluida. Las llamadas permanecen en la conexión del servidor de esta página.
 
 - También queda limitada al binding del agente tal como es ahora, de su versión
   publicada: quitar una herramienta de la lista del binding o pedir aprobaciones
@@ -808,6 +814,13 @@ Se admite la **vista previa inline**, no el editor de pantalla completa. El host
 no ofrece pantalla completa ni `ui/update-model-context`, que el editor usa para
 enviar cambios al modelo. La aplicación externa se abre mediante su herramienta
 de exportación y la confirmación de enlaces de la consola. Consulta la [documentación oficial del servidor Excalidraw](https://github.com/excalidraw/excalidraw-mcp).
+
+Si restringes `allowed_tools` en la conexión o el binding del agente, incluye
+`create_view` y cada herramienta compartida que quieras usar: `export_to_excalidraw`,
+`save_checkpoint` o `read_checkpoint`. Incluye `read_me` cuando el modelo necesite
+las instrucciones de dibujo del servidor. Las herramientas app-only permanecen
+ocultas al modelo; el permiso de la herramienta de página no las añade a una
+lista restrictiva.
 
 **Figma:** la entrada existente del catálogo usa `https://mcp.figma.com/mcp` con OAuth.
 Sigue la [configuración del servidor remoto de Figma](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):

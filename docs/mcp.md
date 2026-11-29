@@ -667,11 +667,16 @@ binding lets it do now:
   that person. The reader has to be able to take part in the conversation; reading
   a shared transcript does not let a page act.
 
-- The tool has to be offered to pages (`_meta.ui.visibility`), and on the
-  binding's tool list as it was for the run and on the connection's list as it is
-  now. A tool the server offers to pages alone never appears in a tool list to
-  pick - the model never sees it - so it is allowed for the page that names it and
-  no other.
+- The tool must be offered to pages (`_meta.ui.visibility`). Model-visible tools
+  are checked by their own name against the recorded and current binding lists
+  and the current connection list.
+
+- An app-only helper with the same `resourceUri` as this page requires the
+  original page tool on every list. An explicit different or malformed URI is
+  refused. A server-shared app-only helper without `resourceUri` requires **both
+  the original page tool and the helper's own name** on every restrictive list;
+  `null` means unrestricted. Being allowed to show a page never grants an unlisted
+  shared helper. Calls remain on this page's own server connection.
 
 - It is held to the agent's binding as it is now as well, from its published
   version: taking a tool off the binding's list or asking for approvals there
@@ -742,6 +747,12 @@ This is **inline preview support**, not the fullscreen editor. The host does not
 offer fullscreen or `ui/update-model-context`, which the upstream editor uses to
 pass edits to the model. Opening the external application goes through its export
 tool and the console's link confirmation. See the [official Excalidraw server documentation](https://github.com/excalidraw/excalidraw-mcp).
+
+If you restrict `allowed_tools` on the connection or agent binding, include
+`create_view` and each shared helper you intend to use: `export_to_excalidraw`,
+`save_checkpoint` or `read_checkpoint`. Include `read_me` when the model needs the
+server's drawing instructions. App-only helpers stay hidden from the model;
+a page tool's permission does not add them to a restrictive list.
 
 **Figma:** the existing catalog entry uses `https://mcp.figma.com/mcp` with OAuth.
 Follow [Figma's remote-server setup](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):

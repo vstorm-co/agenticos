@@ -1,5 +1,5 @@
 ---
-source_sha: "fee6261c2a80"
+source_sha: "37b6481aea5b"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -735,11 +735,17 @@ Aufruf gemacht hat, und was das Binding des Agenten jetzt erlaubt:
   teilnehmen können; ein geteiltes Transkript zu lesen lässt eine Seite nicht
   handeln.
 
-- Das Tool muss Seiten angeboten werden (`_meta.ui.visibility`) und auf der
-  Tool-Liste des Bindings stehen, wie sie für den Run galt, und auf der Liste der
-  Verbindung, wie sie jetzt ist. Ein Tool, das der Server nur Seiten anbietet,
-  steht nie in einer Tool-Liste zur Auswahl - das Modell sieht es nie -, also ist
-  es für die Seite erlaubt, die es nennt, und für keine andere.
+- Das Tool muss Seiten angeboten werden (`_meta.ui.visibility`). Für das Modell
+  sichtbare Tools werden anhand ihres eigenen Namens gegen die gespeicherte und
+  aktuelle Binding-Liste sowie die aktuelle Verbindungsliste geprüft.
+
+- Ein App-only-Hilfstool mit derselben `resourceUri` wie diese Seite benötigt
+  das ursprüngliche Seiten-Tool auf jeder Liste. Eine ausdrücklich andere oder
+  ungültige URI wird abgelehnt. Ein serverweit geteiltes App-only-Tool ohne
+  `resourceUri` benötigt **sowohl das ursprüngliche Seiten-Tool als auch seinen
+  eigenen Namen** auf jeder einschränkenden Liste; `null` bedeutet uneingeschränkt.
+  Die Erlaubnis, eine Seite anzuzeigen, gewährt kein unaufgeführtes geteiltes Tool.
+  Aufrufe bleiben auf der eigenen Serververbindung dieser Seite.
 
 - Er hält sich auch an das Binding des Agenten, wie es jetzt ist, aus seiner
   veröffentlichten Version: Ein Tool von der Liste des Bindings zu nehmen oder dort
@@ -818,6 +824,13 @@ Unterstützt wird die **Inline-Vorschau**, nicht der Vollbildeditor. Der Host bi
 weder Vollbild noch `ui/update-model-context`, mit dem der Editor Änderungen an
 das Modell übermittelt. Die externe Anwendung wird über das Export-Tool und die
 Linkbestätigung der Konsole geöffnet. Siehe die [offizielle Excalidraw-Serverdokumentation](https://github.com/excalidraw/excalidraw-mcp).
+
+Wenn du `allowed_tools` an der Verbindung oder im Agenten-Binding einschränkst,
+füge `create_view` und jedes benötigte geteilte Hilfstool hinzu:
+`export_to_excalidraw`, `save_checkpoint` oder `read_checkpoint`. Füge `read_me`
+hinzu, wenn das Modell die Zeichenanweisungen des Servers benötigt. App-only-Tools
+bleiben vor dem Modell verborgen; die Erlaubnis des Seiten-Tools erweitert keine
+einschränkende Liste.
 
 **Figma:** Der vorhandene Katalogeintrag nutzt `https://mcp.figma.com/mcp` mit OAuth.
 Folge der [Einrichtung des Figma-Remoteservers](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):

@@ -10,8 +10,10 @@ and still obeys the agent's current binding.
 import asyncio
 import base64
 import hashlib
+import json
 from contextlib import asynccontextmanager
 from itertools import pairwise
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
@@ -1256,3 +1258,111 @@ async def test_the_overall_deadline_keeps_a_dispatched_actions_outcome_unknown(
         await _relay(world)
     assert failed.value.details["outcome"] == "unknown"
     assert world.audit.await_args.kwargs["details"]["outcome"] == "unknown"
+
+
+@pytest.mark.security
+class TestServerSharedAppHelpers:
+    @pytest.fixture
+    def helper(self, world) -> Tool:
+        payload = json.loads(
+            (
+                Path(__file__).parents[2] / "frontend/tests/fixtures/mcp-apps/excalidraw.json"
+            ).read_text()
+        )
+        world.call.mcp_app.update(
+            tool_name=payload["tool_name"], resource_uri=payload["resource_uri"]
+        )
+        helper = Tool.model_validate(payload["app_tools"][0])
+        world.server.tools = [helper]
+        return helper
+
+    async def test_an_unrestricted_helper_without_annotations_waits_for_approval(
+        self, world, helper: Tool
+    ) -> None:
+        with pytest.raises(ConflictError):
+            await _relay(world, name=helper.name, arguments={"json": "{synthetic}"})
+        assert world.action_authorizer.await_args.kwargs["required"] is True
+        assert world.action_authorizer.await_args.kwargs["arguments"] == {"json": "{synthetic}"}
+        assert world.server.called is None
+        world.audit.assert_not_awaited()
+
+    async def test_an_approved_helper_dispatches_with_its_exact_one_use_identity(
+        self, world, helper: Tool
+    ) -> None:
+        approval_id = uuid4()
+        world.action_authorizer.side_effect = None
+        await world.service.call_tool(
+            world.ctx,
+            conversation_id=world.message.conversation_id,
+            message_id=world.call.message_id,
+            tool_call_id="call-1",
+            name=helper.name,
+            arguments={"json": "{synthetic}"},
+            approval_id=approval_id,
+        )
+        assert world.action_authorizer.await_args.kwargs["approval_id"] == approval_id
+        assert world.action_authorizer.await_args.kwargs["required"] is True
+        assert world.server.called == (helper.name, {"json": "{synthetic}"})
+
+    @pytest.mark.parametrize("layer", ["recorded", "current", "connection"])
+    @pytest.mark.parametrize(
+        "allowed",
+        [[], ["create_view"], ["export_to_excalidraw"], ["create_view", "export_to_excalidraw"]],
+    )
+    async def test_every_restrictive_list_needs_both_parent_and_helper(
+        self, world, helper: Tool, monkeypatch: pytest.MonkeyPatch, layer: str, allowed: list[str]
+    ) -> None:
+        if layer == "recorded":
+            world.call.mcp_app["allowed_tools"] = allowed
+        elif layer == "connection":
+            world.connection.allowed_tools = allowed
+        else:
+            monkeypatch.setattr(
+                world.service,
+                "_current_binding",
+                AsyncMock(
+                    return_value=module._Binding(
+                        allowed_tools=allowed, approval="writes", tool_approval={}
+                    )
+                ),
+            )
+        if len(allowed) == 2:
+            with pytest.raises(ConflictError):
+                await _relay(world, name=helper.name)
+            assert world.action_authorizer.await_args.kwargs["required"] is True
+        else:
+            with pytest.raises(AuthorizationError):
+                await _relay(world, name=helper.name)
+            world.action_authorizer.assert_not_awaited()
+        assert world.server.called is None
+        world.audit.assert_not_awaited()
+
+    @pytest.mark.parametrize("uri", [None, "", 42, [], {}, "ui://other/page.html"])
+    async def test_an_explicit_invalid_or_other_page_uri_does_not_become_shared(
+        self, world, helper: Tool, uri: object
+    ) -> None:
+        world.server.tools = [
+            Tool(
+                name=helper.name,
+                input_schema=helper.input_schema,
+                _meta={"ui": {"visibility": ["app"], "resourceUri": uri}},
+            )
+        ]
+        with pytest.raises(AuthorizationError):
+            await _relay(world, name=helper.name)
+        world.action_authorizer.assert_not_awaited()
+        assert world.server.called is None
+
+    async def test_a_model_only_tool_without_a_page_is_still_refused(
+        self, world, helper: Tool
+    ) -> None:
+        world.server.tools = [
+            Tool(
+                name=helper.name,
+                input_schema=helper.input_schema,
+                _meta={"ui": {"visibility": ["model"]}},
+            )
+        ]
+        with pytest.raises(AuthorizationError):
+            await _relay(world, name=helper.name)
+        world.action_authorizer.assert_not_awaited()

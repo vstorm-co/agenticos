@@ -720,10 +720,10 @@ def _check_tool(
     """Enforce tool lists and return whether either binding requires approval.
 
     `bindings` are the run's, as recorded, and the agent's as it is now: what
-    either refuses is refused. A tool the server offers to pages alone is never on
-    a binding's list - the model never sees it to pick - so it is held to the page
-    instead: it must belong to the same page as the call it was asked from, and
-    the tool that brought the page must still be on every list.
+    either refuses is refused. A helper explicitly belonging to this page uses
+    the page tool's permission. A server-shared app-only helper with no page URI
+    needs both its own name and the page tool on every restrictive list; a page
+    must not borrow its parent's permission to reach an unlisted helper.
     """
     refused = AuthorizationError(message=_REFUSED, details={"tool": name})
     ui = _ui(meta)
@@ -732,12 +732,17 @@ def _check_tool(
         raise refused
     lists = [*(binding.allowed_tools for binding in bindings), connection.allowed_tools]
     if visible_to_model(meta):
-        listed = name
-    elif ui.get("resourceUri") == record["resource_uri"]:
-        listed = record["tool_name"]
+        required_names = (name,)
+    elif "resourceUri" not in ui:
+        required_names = (record["tool_name"], name)
+    elif ui["resourceUri"] == record["resource_uri"]:
+        required_names = (record["tool_name"],)
     else:
         raise refused
-    if any(allowed is not None and listed not in allowed for allowed in lists):
+    if any(
+        allowed is not None and any(required not in allowed for required in required_names)
+        for allowed in lists
+    ):
         raise refused
     return any(
         approval_needed(

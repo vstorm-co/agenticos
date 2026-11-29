@@ -11,9 +11,7 @@
         "description": "JSON array string of Excalidraw elements. Must be valid JSON — no comments, no trailing commas. Keep compact. Call read_me first for format reference."
       }
     },
-    "required": [
-      "elements"
-    ]
+    "required": ["elements"]
   },
   "resource_uri": "ui://excalidraw/mcp-app.html",
   "tool_input": {
@@ -51,5 +49,65 @@
     },
     "isError": false,
     "resultType": "complete"
-  }
+  },
+  "app_tools": [
+    {
+      "name": "export_to_excalidraw",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "json": {
+            "type": "string",
+            "description": "Serialized Excalidraw JSON"
+          }
+        },
+        "required": ["json"]
+      },
+      "_meta": {
+        "ui": {
+          "visibility": ["app"]
+        }
+      }
+    },
+    {
+      "name": "save_checkpoint",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "data"]
+      },
+      "_meta": {
+        "ui": {
+          "visibility": ["app"]
+        }
+      }
+    },
+    {
+      "name": "read_checkpoint",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id"]
+      },
+      "_meta": {
+        "ui": {
+          "visibility": ["app"]
+        }
+      }
+    }
+  ]
 }
