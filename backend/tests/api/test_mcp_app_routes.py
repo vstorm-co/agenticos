@@ -217,7 +217,7 @@ async def test_a_page_action_preserves_opaque_json_strings_exactly(
         ("", "POST", "frame"),
         ("/tools-call", "POST", "call_tool"),
         ("/resources-read", "POST", "read_resource"),
-        (f"/approvals/{uuid.uuid4()}", "GET", "action_approval"),
+        ("/approvals/00000000-0000-4000-8000-000000000001", "GET", "action_approval"),
     ],
 )
 async def test_provider_call_identity_is_an_opaque_path_value(
