@@ -67,8 +67,8 @@ class BoundedBackend(MirageWorkspaceBackend):
                     stderr += (
                         "\nOutput limit reached; narrow the command or write its output to a file."
                     )
-                if io.refusal is not None:
-                    stderr += f"\npolicy denied: {io.refusal.reason}"
+                if io.decision is not None:
+                    stderr += f"\npolicy denied: {io.decision.reason}"
                 return CommandResult(
                     exit_code=1 if limited else io.exit_code, stdout=stdout, stderr=stderr
                 )
