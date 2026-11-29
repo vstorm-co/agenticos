@@ -304,6 +304,66 @@ class TestPublishing:
         assert (event.resource, event.id, event.action) == ("agent", private.id, "updated")
         assert await change_feed.visible(db, _ctx(organization, viewer, OrgRoleName.VIEWER), event)
 
+    @pytest.mark.security
+    async def test_source_grant_and_revocation_publish_anonymous_access_hints(
+        self, db: AsyncSession, http: AsyncClient, bus: _Bus
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        viewer = await _join(db, organization, OrgRoleName.VIEWER)
+        other_owner = await _person(db)
+        other_org = await _organization(db, other_owner)
+        headers = {
+            "Authorization": f"Bearer {create_access_token(str(owner.id))}",
+            "X-Organization-Id": str(organization.id),
+        }
+        base = f"{settings.API_V1_STR}/event-sources"
+        created = await http.post(
+            base,
+            headers=headers,
+            json={
+                "name": "Private webhook",
+                "auth": {"method": "api_key", "header_name": "x-api-key", "signature_prefix": ""},
+                "credentials": {"secret": "synthetic-source-secret"},
+            },
+        )
+        assert created.status_code == 201
+        source_id = created.json()["id"]
+        viewer_headers = {
+            "Authorization": f"Bearer {create_access_token(str(viewer.id))}",
+            "X-Organization-Id": str(organization.id),
+        }
+        sharing = f"{base}/{source_id}/sharing/grants"
+        shared = await http.put(
+            sharing, headers=headers, json={"subject_user_id": str(viewer.id), "level": "use"}
+        )
+        assert shared.status_code == 200
+        readable = await http.get(f"{base}/{source_id}", headers=viewer_headers)
+        assert readable.status_code == 200 and readable.json()["can_use"] is True
+
+        revoked = await http.delete(f"{sharing}/{viewer.id}", headers=headers)
+        assert revoked.status_code == 204
+        denied = await http.get(f"{base}/{source_id}", headers=viewer_headers)
+        assert denied.status_code == 404
+
+        assert len(bus.published) == 3
+        ctx = AuthContext(
+            organization_id=organization.id,
+            user_id=viewer.id,
+            role=OrgRoleName.VIEWER,
+            key_scopes=frozenset({Perm.EVENT_SOURCES_VIEW}),
+        )
+        for event in bus.published:
+            assert (event.resource, event.id, event.action) == ("organization", None, "updated")
+            assert await change_feed.visible(db, ctx, event)
+            heard = change_feed.as_heard(ctx, event)
+            assert heard.actor_user_id is None and heard.actor_name is None
+            assert source_id not in heard.model_dump_json()
+            assert "synthetic-source-secret" not in heard.model_dump_json()
+            assert not await change_feed.visible(
+                db, _ctx(other_org, other_owner, OrgRoleName.OWNER), event
+            )
+
 
 class TestVisibility:
     @pytest.mark.security
@@ -639,7 +699,7 @@ class TestStream:
         await db.commit()
         heard: dict[str, list[dict[str, Any]]] = {}
 
-        for name, token, frames in (("agents", key, 1), ("directory", directory, 2)):
+        for name, token, frames in (("agents", key, 2), ("directory", directory, 2)):
             socket = _Socket()
             async with anyio.create_task_group() as tasks:
                 tasks.start_soon(_stream, socket, organization, token)
@@ -656,9 +716,10 @@ class TestStream:
             heard[name] = socket.sent
             bus.listening = anyio.Event()
 
-        # Codex on #2062: who joined or left, and who made a change, is the
-        # member directory - a key hears it only with `members:view`.
-        assert [frame["resource"] for frame in heard["agents"]] == ["agent"]
+        # Access changes survive directory revocation as anonymous hints.
+        assert [frame["resource"] for frame in heard["agents"]] == ["organization", "agent"]
+        assert heard["agents"][0]["id"] is None
+        assert heard["agents"][0]["action"] == "updated"
         assert heard["agents"][0]["actor_name"] is None
         assert heard["agents"][0]["actor_user_id"] is None
         assert [frame["resource"] for frame in heard["directory"]] == ["member", "agent"]
