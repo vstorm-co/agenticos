@@ -1,5 +1,5 @@
 ---
-source_sha: "73a4dba33985"
+source_sha: "fee6261c2a80"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -762,6 +762,36 @@ wyświetlania inne niż inline. Serwery osiągane przez SSE nie dostają stron.
     approvals runów. Aby cofnąć zmianę, przywróć backup sprzed MCP Apps; rollback
     samego kodu przez tę granicę nie jest wspierany. Nazwy narzędzi dłuższe niż
     64 znaki również blokują downgrade migracji approvals zamiast być obcinane.
+
+#### Przykłady Excalidraw i Figma { #design-mcp-apps }
+
+**Excalidraw:** wybierz istniejący wpis katalogu i połącz bez poświadczeń.
+Włącz **Show the server's own pages in the chat**. Publiczny endpoint to
+`https://mcp.excalidraw.com/mcp`. Zatwierdź `https://esm.sh` w **Allowed page origins**
+tylko wtedy, gdy zasób nadal go deklaruje: obecna strona pobiera stamtąd zależności.
+Żaden origin nie jest zatwierdzany automatycznie.
+
+Przypisz połączenie do agenta, opublikuj go i poproś w web chacie o mały diagram
+architektury. Podgląd inline udostępnia kontrolki widoku i otwiera się ponownie
+z zapisanej rozmowy. Narzędzia checkpointów i eksportu nadal podlegają liście
+narzędzi i polityce approvals; brak `readOnlyHint` wymaga zgody przy `writes`.
+
+To **obsługa podglądu inline**, a nie pełnoekranowego edytora. Host nie udostępnia
+fullscreen ani `ui/update-model-context`, którego edytor używa do przekazywania
+zmian modelowi. Otwarcie aplikacji zewnętrznej przechodzi przez narzędzie eksportu
+i potwierdzenie linku w konsoli. Zobacz [oficjalną dokumentację serwera Excalidraw](https://github.com/excalidraw/excalidraw-mcp).
+
+**Figma:** istniejący wpis katalogu używa `https://mcp.figma.com/mcp` z OAuth.
+Postępuj według [instrukcji zdalnego serwera Figmy](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):
+Figma wymaga zatwierdzonego klienta MCP oraz konta Figma. Wpis katalogu nie
+rejestruje ani nie zatwierdza AgenticOS u Figmy. Dla poświadczeń klienta wydanych
+przez dostawcę użyj pól klienta OAuth w dialogu połączenia i zarejestruj dokładny
+adres callback podany w tym dialogu.
+
+Figma jest opisana bez deklaracji zweryfikowanej integracji po zalogowaniu:
+anonimowe żądanie zwraca `401`, co nie weryfikuje narzędzi ani stron Apps.
+Włączaj strony tylko dla narzędzi ogłaszających MCP Apps; zwykły kontekst projektu
+lub link nie jest interaktywną stroną.
 
 ### Podłączenie serwera z poziomu Buildera { #connecting-one-from-the-builder }
 

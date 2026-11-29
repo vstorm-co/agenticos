@@ -725,6 +725,35 @@ inline. Servers reached over SSE get no pages.
     across this boundary is unsupported. Tool names longer than 64 characters
     also refuse the approval migration's downgrade rather than being truncated.
 
+#### Excalidraw and Figma examples { #design-mcp-apps }
+
+**Excalidraw:** choose its existing catalog entry and connect without credentials.
+Enable **Show the server's own pages in the chat**. The public endpoint is
+`https://mcp.excalidraw.com/mcp`. Approve `https://esm.sh` in **Allowed page origins**
+only if the resource still declares it: the current page loads dependencies there.
+No origin is approved automatically.
+
+Bind the connection to your agent, publish it and ask for a small architecture
+diagram in web chat. The inline preview supports its viewing controls and reopens
+from the saved conversation. Checkpoint and export tools still follow the binding's
+tool list and approval policy; missing `readOnlyHint` requires approval under `writes`.
+
+This is **inline preview support**, not the fullscreen editor. The host does not
+offer fullscreen or `ui/update-model-context`, which the upstream editor uses to
+pass edits to the model. Opening the external application goes through its export
+tool and the console's link confirmation. See the [official Excalidraw server documentation](https://github.com/excalidraw/excalidraw-mcp).
+
+**Figma:** the existing catalog entry uses `https://mcp.figma.com/mcp` with OAuth.
+Follow [Figma's remote-server setup](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):
+Figma requires an approved MCP client and a Figma account. The catalog entry does
+not register or approve AgenticOS with Figma. For provider-issued client credentials,
+use the connection dialog's OAuth client fields and register its exact callback URL.
+
+Figma is documented without an authenticated compatibility claim: an anonymous
+request returns `401`, which verifies neither tools nor Apps pages. Enable pages
+only for tools that advertise MCP Apps; ordinary design context or a link is not
+an interactive page.
+
 ### Connecting one from the Builder
 
 An agent's **MCP servers** tab lists the whole catalog, not only what has

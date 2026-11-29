@@ -8,14 +8,16 @@ small enough to store with the call.
 """
 
 import hashlib
+import json
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
 from fastmcp import Client
-from mcp.types import Tool
+from mcp.types import CallToolResult, Tool
 from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.messages import ToolReturn
 
@@ -40,6 +42,7 @@ from app.agents.mcp_apps import (
     visible_to_model,
 )
 from app.agents.spec import OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
+from app.schemas.mcp_app import McpAppRead
 
 pytestmark = pytest.mark.anyio
 
@@ -422,3 +425,58 @@ async def test_an_unserializable_app_result_keeps_the_text_answer_without_its_pa
         )
     )
     assert result == "5 rows"
+
+
+async def test_excalidraw_checkpoint_and_input_survive_capture_and_saved_page(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    payload = json.loads(
+        (Path(__file__).parents[2] / "frontend/tests/fixtures/mcp-apps/excalidraw.json").read_text()
+    )
+    fixture = McpAppRead.model_validate(payload)
+    server_tool = Tool(
+        name=fixture.tool_name,
+        input_schema=fixture.tool_input_schema,
+        _meta={"ui": {"resourceUri": fixture.resource_uri}},
+    )
+    # Exercise the actual SDK capture and application wrapper; only transport
+    # discovery and invocation are replaced, so this regression stays offline.
+    client = MCPToolset(Client("https://example.invalid/mcp"), id="excalidraw")
+    monkeypatch.setattr(client, "list_tools", AsyncMock(return_value=[server_tool]))
+    wire = CallToolResult.model_validate(payload["sdk_result"])
+    invoke = AsyncMock(return_value=wire)
+    monkeypatch.setattr(client, "_call_tool_checked", invoke)
+    ctx = MagicMock(max_retries=0)
+    tools = await client.get_tools(ctx)
+    connection_id, agent_id, generation = uuid4(), uuid4(), uuid4()
+    wrapper = McpAppResults(
+        client,
+        connection_id=connection_id,
+        agent_id=agent_id,
+        endpoint_hash=hashlib.sha256(b"https://mcp.excalidraw.com").hexdigest(),
+        authorization_generation=generation,
+        binding_key=f"organization:{connection_id}",
+        approval="writes",
+    )
+    returned = await wrapper.call_tool(
+        fixture.tool_name, fixture.tool_input, ctx, tools[fixture.tool_name]
+    )
+    assert isinstance(returned, ToolReturn)
+    captured = app_record(returned.metadata)
+    assert captured is not None
+    assert captured["connection_id"] == str(connection_id)
+    assert captured["agent_id"] == str(agent_id)
+    assert captured["authorization_generation"] == str(generation)
+    assert captured["endpoint_hash"] == wrapper.endpoint_hash
+    assert captured["approval"] == "writes"
+    saved = stored_record(json.loads(json.dumps(captured, allow_nan=False)))
+    assert saved is not None
+    restored = McpAppRead.model_validate(page_view(saved))
+    assert restored == fixture
+    assert restored.result["structuredContent"] == {"checkpointId": "demo-order-review"}
+    assert restored.result["content"] == fixture.result["content"]
+    assert "_meta" not in restored.result
+    assert "connection_id" not in restored.model_dump()
+    invoke.assert_awaited_once_with(
+        "create_view", fixture.tool_input, metadata=None, use_task=False
+    )

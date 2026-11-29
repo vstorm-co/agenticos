@@ -1,5 +1,5 @@
 ---
-source_sha: "73a4dba33985"
+source_sha: "fee6261c2a80"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -799,6 +799,37 @@ Seiten.
     vor MCP Apps wieder her; ein reiner Code-Rollback über diese Grenze wird
     nicht unterstützt. Tool-Namen mit mehr als 64 Zeichen verhindern ebenfalls
     den Downgrade der Freigabemigration, statt abgeschnitten zu werden.
+
+#### Beispiele mit Excalidraw und Figma { #design-mcp-apps }
+
+**Excalidraw:** Wähle den vorhandenen Katalogeintrag und verbinde ihn ohne
+Zugangsdaten. Aktiviere **Show the server's own pages in the chat**. Der öffentliche
+Endpunkt ist `https://mcp.excalidraw.com/mcp`. Genehmige `https://esm.sh` unter
+**Allowed page origins** nur, wenn die Ressource es weiterhin deklariert: Die aktuelle
+Seite lädt dort Abhängigkeiten. Kein Ursprung wird automatisch genehmigt.
+
+Binde die Verbindung an deinen Agenten, veröffentliche ihn und bitte im Webchat
+um ein kleines Architekturdiagramm. Die Inline-Vorschau bietet Ansichtssteuerungen
+und öffnet sich aus dem gespeicherten Chat erneut. Checkpoint- und Export-Tools
+unterliegen weiterhin der Tool-Liste und Freigaberichtlinie; ohne `readOnlyHint`
+erfordert `writes` eine Freigabe.
+
+Unterstützt wird die **Inline-Vorschau**, nicht der Vollbildeditor. Der Host bietet
+weder Vollbild noch `ui/update-model-context`, mit dem der Editor Änderungen an
+das Modell übermittelt. Die externe Anwendung wird über das Export-Tool und die
+Linkbestätigung der Konsole geöffnet. Siehe die [offizielle Excalidraw-Serverdokumentation](https://github.com/excalidraw/excalidraw-mcp).
+
+**Figma:** Der vorhandene Katalogeintrag nutzt `https://mcp.figma.com/mcp` mit OAuth.
+Folge der [Einrichtung des Figma-Remoteservers](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):
+Figma verlangt einen genehmigten MCP-Client und ein Figma-Konto. Der Katalogeintrag
+registriert oder genehmigt AgenticOS nicht bei Figma. Verwende für vom Anbieter
+vergebene Client-Zugangsdaten die OAuth-Clientfelder des Verbindungsdialogs und
+registriere die dort gezeigte exakte Callback-URL.
+
+Figma ist dokumentiert, ohne authentifizierte Kompatibilität zu behaupten: Eine
+anonyme Anfrage liefert `401` und prüft weder Tools noch Apps-Seiten. Aktiviere
+Seiten nur für Tools, die MCP Apps ankündigen; gewöhnlicher Designkontext oder
+ein Link ist keine interaktive Seite.
 
 ### Einen aus dem Builder heraus verbinden { #connecting-one-from-the-builder }
 

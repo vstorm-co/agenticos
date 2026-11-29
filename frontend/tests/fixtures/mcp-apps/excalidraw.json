@@ -1,0 +1,55 @@
+{
+  "source": "https://mcp.excalidraw.com",
+  "captured_protocol": "2025-11-21",
+  "tool_name": "create_view",
+  "tool_input_schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "elements": {
+        "type": "string",
+        "description": "JSON array string of Excalidraw elements. Must be valid JSON — no comments, no trailing commas. Keep compact. Call read_me first for format reference."
+      }
+    },
+    "required": [
+      "elements"
+    ]
+  },
+  "resource_uri": "ui://excalidraw/mcp-app.html",
+  "tool_input": {
+    "elements": "[{\"type\":\"rectangle\",\"id\":\"order\",\"x\":40,\"y\":40,\"width\":220,\"height\":100,\"label\":{\"text\":\"Order received\",\"fontSize\":20}}]"
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Diagram displayed! Checkpoint id: \"demo-order-review\"."
+      }
+    ],
+    "structuredContent": {
+      "checkpointId": "demo-order-review"
+    },
+    "isError": false
+  },
+  "provenance": {
+    "repository": "https://github.com/excalidraw/excalidraw-mcp",
+    "revision": "157aa23ceb1976008aadc89eb05e3444060f09d6",
+    "note": "Tool schema and resource URI observed from the anonymous public server. Diagram inputs and checkpoint are synthetic. SDK null fields model the raw result before the production serializer omits them."
+  },
+  "sdk_result": {
+    "_meta": null,
+    "content": [
+      {
+        "type": "text",
+        "text": "Diagram displayed! Checkpoint id: \"demo-order-review\".",
+        "annotations": null,
+        "_meta": null
+      }
+    ],
+    "structuredContent": {
+      "checkpointId": "demo-order-review"
+    },
+    "isError": false,
+    "resultType": "complete"
+  }
+}

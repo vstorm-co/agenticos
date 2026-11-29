@@ -2,6 +2,8 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ToolCall } from "@/types/chat";
+import type { McpAppData } from "@/lib/mcp-apps-api";
+import excalidraw from "../../../tests/fixtures/mcp-apps/excalidraw.json";
 
 const api = vi.hoisted(() => ({
   mcpAppFrameUrl: vi.fn(),
@@ -75,7 +77,7 @@ async function say(data: unknown, source: MessageEventSource | null = pageWindow
   });
 }
 
-async function shown() {
+async function shown(app: McpAppData = page) {
   // The mocked address resolves immediately; flush that promise before reading
   // the frame, without coupling the bridge handshake to polling timers.
   await act(async () => {
@@ -83,7 +85,7 @@ async function shown() {
       <McpAppFrame
         conversationId="conv-1"
         messageId="message-1"
-        call={{ ...call(), mcp_app: page }}
+        call={{ ...call(), mcp_app: app }}
       />,
     );
   });
@@ -178,6 +180,72 @@ describe("McpAppFrame", () => {
         params: page.result,
       }),
     );
+  });
+
+  it("replays Excalidraw's saved string elements and checkpoint with its preview-only contract", async () => {
+    // Recorded official create_view schema/result shape, synthetic diagram and
+    // checkpoint. The live SDK/browser check is separate; no vendor HTML is bundled.
+    const posted = await shown(excalidraw);
+    await say({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "ui/initialize",
+      params: {
+        protocolVersion: excalidraw.captured_protocol,
+        appInfo: { name: "Excalidraw", version: "1.0.0" },
+        appCapabilities: {},
+      },
+    });
+    await say({ jsonrpc: "2.0", method: "ui/notifications/initialized" });
+    await waitFor(() => {
+      expect(posted).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 1,
+          result: expect.objectContaining({
+            hostContext: expect.objectContaining({
+              availableDisplayModes: ["inline"],
+              toolInfo: {
+                tool: { name: "create_view", inputSchema: excalidraw.tool_input_schema },
+              },
+            }),
+          }),
+        }),
+      );
+      expect(posted).toHaveBeenCalledWith({
+        jsonrpc: "2.0",
+        method: "ui/notifications/tool-input",
+        params: { arguments: excalidraw.tool_input },
+      });
+      expect(posted).toHaveBeenCalledWith({
+        jsonrpc: "2.0",
+        method: "ui/notifications/tool-result",
+        params: excalidraw.result,
+      });
+    });
+
+    // Excalidraw's Edit button requests fullscreen. Staying inline must not
+    // pretend the editor's model-context updates have been persisted.
+    await say({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "ui/request-display-mode",
+      params: { mode: "fullscreen" },
+    });
+    await say({
+      jsonrpc: "2.0",
+      id: 3,
+      method: "ui/update-model-context",
+      params: { content: [{ type: "text", text: "User edited diagram" }] },
+    });
+    await waitFor(() => {
+      expect(posted).toHaveBeenCalledWith({ jsonrpc: "2.0", id: 2, result: { mode: "inline" } });
+      expect(posted).toHaveBeenCalledWith({
+        jsonrpc: "2.0",
+        id: 3,
+        error: { code: -32601, message: "ui/update-model-context is not supported here" },
+      });
+    });
+    expect(api.mcpAppCallTool).not.toHaveBeenCalled();
   });
 
   it("listens to its own frame alone", async () => {
