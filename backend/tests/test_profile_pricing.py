@@ -1,18 +1,23 @@
 """Negotiated rates follow actual profiles through SDK request accounting."""
 
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import asynccontextmanager, nullcontext
 from decimal import Decimal
 from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
-from pydantic_ai import Agent
+from pydantic_ai import Agent, RunContext
 from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
-from pydantic_ai.models import ModelRequestParameters
+from pydantic_ai.models import ModelRequestParameters, StreamedResponse
 from pydantic_ai.models.fallback import FallbackModel
-from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.test import TestModel
+from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RequestUsage, RunUsage
 
+from app.agents.capabilities._metered import MeteredModel
 from app.agents.capabilities.budget import (
     BudgetExceeded,
     BudgetGuard,
@@ -20,14 +25,17 @@ from app.agents.capabilities.budget import (
     SpendLedger,
     SpendLimit,
     booked_to,
+    guarded_by,
+    metered_by,
     price_request,
     usage_counts,
     usage_delta,
 )
 from app.agents.model_resolver import ResolvedCredential, build_model
 from app.agents.profile_pricing import ProfilePricingModel, catalog_token_pricing
+from app.agents.stream_usage import final_stream_usage
 from app.core.exceptions import BadRequestError
-from app.core.secret_kinds import NoSecret
+from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.schemas.model_profile import ModelProfileCreate, ModelProfileUpdate
 from app.schemas.token_pricing import TokenPricing
 
@@ -320,3 +328,291 @@ def test_invalid_tagged_costs_cannot_reduce_spending_or_become_a_catalog_price(c
     usage = RequestUsage(input_tokens=10, cost=cost, profile_priced_requests=1)
     entry = SpendLedger().record("gpt-4.1", usage, "openai")
     assert entry.cost_usd == 0 and not entry.priced
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+@pytest.mark.parametrize("capped", [False, True])
+async def test_martllm_marketplace_price_cannot_borrow_the_vendor_snapshot(
+    monkeypatch: pytest.MonkeyPatch, streaming: bool, capped: bool
+) -> None:
+    from pydantic_ai.models.test import TestModel
+
+    from app.agents.capabilities.budget import guarded_by
+    from app.core.secret_kinds import ApiKeySecret
+
+    inner = TestModel(model_name="gpt-4o")
+    monkeypatch.setattr("app.agents.model_resolver._build_model", lambda *args: inner)
+    credential = ResolvedCredential(provider="martllm", secret=ApiKeySecret(api_key="test-only"))
+    model = build_model(credential, "gpt-4o")
+    limits = [SpendLimit(BudgetScope.RUN, Decimal("1"))] if capped else []
+    guard = BudgetGuard(provider="martllm", limits=limits)
+
+    async def request() -> None:
+        with guarded_by(guard):
+            agent = Agent(model, capabilities=[guard])
+            if streaming:
+                async with agent.run_stream("hello") as result:
+                    await result.get_output()
+            else:
+                await agent.run("hello")
+
+    if capped:
+        with pytest.raises(BadRequestError, match="active dollar budget"):
+            await request()
+        assert inner.last_model_request_parameters is None
+        assert guard.ledger.entries == []
+    else:
+        await request()
+        assert inner.last_model_request_parameters is not None
+        assert guard.ledger.has_unpriced_models
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+async def test_martllm_explicit_profile_rates_support_a_capped_run(
+    monkeypatch: pytest.MonkeyPatch, streaming: bool
+) -> None:
+    from pydantic_ai.models.test import TestModel
+
+    from app.agents.capabilities.budget import guarded_by
+    from app.core.secret_kinds import ApiKeySecret
+
+    monkeypatch.setattr(
+        "app.agents.model_resolver._build_model", lambda *args: TestModel(model_name="gpt-4o")
+    )
+    rates = TokenPricing(input=1, output=2)
+    credential = ResolvedCredential(
+        provider="martllm",
+        secret=ApiKeySecret(api_key="test-only"),
+        custom_pricing=rates,
+    )
+    model = build_model(credential, "gpt-4o")
+    guard = BudgetGuard(provider="martllm", limits=[SpendLimit(BudgetScope.RUN, Decimal("1"))])
+    with guarded_by(guard):
+        agent = Agent(model, capabilities=[guard])
+        if streaming:
+            async with agent.run_stream("hello") as result:
+                await result.get_output()
+        else:
+            await agent.run("hello")
+    assert guard.ledger.total_usd > 0
+    assert not guard.ledger.has_unpriced_models
+
+
+class _EstimatedUsageModel(TestModel):
+    verified_bill: bool = False
+
+    def _fill_cost(self, usage: RequestUsage) -> None:
+        usage.cost = Decimal("7")
+        if self.verified_bill:
+            setattr(usage, "provider_reported_cost_usd", Decimal("7"))  # noqa: B010 - SDK usage provenance
+            setattr(usage, "provider_reported_requests", 1)  # noqa: B010 - SDK usage counter
+
+    async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
+        response = await super().request(messages, model_settings, model_request_parameters)
+        self._fill_cost(response.usage)
+        return response
+
+    @asynccontextmanager
+    async def request_stream(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+        run_context: RunContext[object] | None = None,
+    ) -> AsyncGenerator[StreamedResponse]:
+        async with super().request_stream(
+            messages, model_settings, model_request_parameters, run_context
+        ) as stream:
+            yield stream
+        # An SDK estimate may arrive only when the provider's stream closes.
+        self._fill_cost(final_stream_usage(stream))
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+@pytest.mark.parametrize("ambient", [False, True])
+@pytest.mark.parametrize("custom_rates", [False, True])
+async def test_a_martllm_fallback_never_inherits_its_openai_primary_snapshot_price(
+    monkeypatch: pytest.MonkeyPatch, streaming: bool, ambient: bool, custom_rates: bool
+) -> None:
+    def unavailable(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        raise ModelHTTPError(status_code=503, model_name="gpt-4o")
+
+    async def unavailable_stream(
+        messages: list[ModelMessage], info: AgentInfo
+    ) -> AsyncIterator[str]:
+        # A provider may refuse before producing its first stream event.
+        yield str(unavailable(messages, info))
+
+    inner = _EstimatedUsageModel(custom_output_text="fallback answer", model_name="gpt-4o")
+    monkeypatch.setattr("app.agents.model_resolver._build_model", lambda *args: inner)
+    credential = ResolvedCredential(
+        provider="martllm",
+        secret=ApiKeySecret(api_key="synthetic-only"),
+        custom_pricing=RATES if custom_rates else None,
+    )
+    routed = FallbackModel(
+        FunctionModel(unavailable, stream_function=unavailable_stream, model_name="gpt-4o"),
+        build_model(credential, "gpt-4o"),
+    )
+    ledger = SpendLedger()
+    guard = BudgetGuard(provider="openai", ledger=ledger)
+    agent = Agent(
+        MeteredModel(routed) if ambient else routed,
+        capabilities=[] if ambient else [guard],
+    )
+    before = usage_counts(RunUsage())
+    with guarded_by(guard), metered_by(ledger) if ambient else nullcontext():
+        if streaming:
+            async with agent.run_stream("hello") as streamed:
+                assert await streamed.get_output() == "fallback answer"
+            usage = streamed.usage
+        else:
+            result = await agent.run("hello")
+            assert result.output == "fallback answer"
+            usage = result.usage
+    assert ledger.has_unpriced_models is not custom_rates
+    assert len(ledger.entries) == 1
+    delta = usage_delta(before, usage)
+    assert delta is not None
+    assert SpendLedger().record("gpt-4o", delta, "openai").priced is custom_rates
+    if custom_rates:
+        assert usage.cost is not None and usage.cost > 0
+        assert usage.cost != Decimal("7")
+    else:
+        assert usage.cost is None
+        assert usage.__dict__["provider_unpriced_requests"] == 1
+        assert ledger.total_usd == 0
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+async def test_a_verified_bill_on_martllm_usage_is_preserved(
+    monkeypatch: pytest.MonkeyPatch, streaming: bool
+) -> None:
+    inner = _EstimatedUsageModel(custom_output_text="billed", model_name="gpt-4o")
+    inner.verified_bill = True
+    monkeypatch.setattr("app.agents.model_resolver._build_model", lambda *args: inner)
+    model = build_model(
+        ResolvedCredential(provider="martllm", secret=ApiKeySecret(api_key="synthetic-only")),
+        "gpt-4o",
+    )
+    ledger = SpendLedger()
+    agent = Agent(model, capabilities=[BudgetGuard(provider="openai", ledger=ledger)])
+    if streaming:
+        async with agent.run_stream("hello") as streamed:
+            assert await streamed.get_output() == "billed"
+        usage = streamed.usage
+    else:
+        result = await agent.run("hello")
+        assert result.output == "billed"
+        usage = result.usage
+    assert ledger.total_usd == usage.cost == Decimal("7")
+    assert not ledger.has_unpriced_models
+    assert ledger.entries[0].provider_reported
+
+
+async def _assert_martllm_reverse_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    provider: str,
+    streaming: bool,
+    capped: bool,
+    ambient: bool,
+    custom_fallback: bool = False,
+) -> None:
+    name = "gpt-4o" if provider == "openai" else "claude-sonnet-4-6"
+
+    def unavailable(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        raise ModelHTTPError(status_code=503, model_name=name)
+
+    async def unavailable_stream(
+        messages: list[ModelMessage], info: AgentInfo
+    ) -> AsyncIterator[str]:
+        yield str(unavailable(messages, info))
+
+    failed = FunctionModel(unavailable, stream_function=unavailable_stream, model_name=name)
+    fallback = TestModel(custom_output_text="priced fallback", model_name=name)
+    # TestModel stamps both response forms from this pinned SDK test seam.
+    fallback._system = provider
+    monkeypatch.setattr(
+        "app.agents.model_resolver._build_model",
+        lambda credential, *args: failed if credential.provider == "martllm" else fallback,
+    )
+    rates = TokenPricing(input=17, output=23) if custom_fallback else None
+    primary = build_model(
+        ResolvedCredential(
+            provider="martllm",
+            secret=ApiKeySecret(api_key="synthetic-primary"),
+            custom_pricing=RATES if capped else None,
+        ),
+        name,
+    )
+    secondary = build_model(
+        ResolvedCredential(
+            provider=provider,
+            secret=ApiKeySecret(api_key="synthetic-fallback"),
+            custom_pricing=rates,
+        ),
+        name,
+    )
+    model = FallbackModel(primary, secondary)
+    ledger = SpendLedger()
+    guard = BudgetGuard(
+        provider="martllm",
+        ledger=ledger,
+        limits=[SpendLimit(BudgetScope.RUN, Decimal("1"))] if capped else [],
+    )
+    agent = Agent(
+        MeteredModel(model) if ambient else model, capabilities=[] if ambient else [guard]
+    )
+    expected = Decimal(0)
+    with guarded_by(guard), metered_by(ledger) if ambient else nullcontext():
+        for _ in range(2):
+            if streaming:
+                async with agent.run_stream("hello") as streamed:
+                    assert await streamed.get_output() == "priced fallback"
+                usage, messages = streamed.usage, streamed.all_messages()
+            else:
+                result = await agent.run("hello")
+                assert result.output == "priced fallback"
+                usage, messages = result.usage, result.all_messages()
+            response = messages[-1]
+            assert isinstance(response, ModelResponse) and response.provider_name == provider
+            cost = price_request(usage, name, provider, custom_pricing=rates)
+            assert cost is not None and cost > 0
+            expected += cost
+            assert not ledger.has_unpriced_models
+    assert len(ledger.entries) == 2
+    assert ledger.total_usd == expected
+    assert all(entry.priced and entry.custom_pricing is custom_fallback for entry in ledger.entries)
+
+
+@pytest.mark.parametrize("provider", ["openai", "anthropic"])
+@pytest.mark.parametrize("streaming", [False, True])
+@pytest.mark.parametrize("capped", [False, True])
+@pytest.mark.parametrize("ambient", [False, True])
+async def test_martllm_primary_keeps_the_actual_fallback_catalog_price(
+    monkeypatch: pytest.MonkeyPatch, provider: str, streaming: bool, capped: bool, ambient: bool
+) -> None:
+    await _assert_martllm_reverse_fallback(
+        monkeypatch, provider=provider, streaming=streaming, capped=capped, ambient=ambient
+    )
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+@pytest.mark.parametrize("ambient", [False, True])
+async def test_martllm_primary_preserves_explicit_fallback_profile_rates(
+    monkeypatch: pytest.MonkeyPatch, streaming: bool, ambient: bool
+) -> None:
+    await _assert_martllm_reverse_fallback(
+        monkeypatch,
+        provider="openai",
+        streaming=streaming,
+        capped=True,
+        ambient=ambient,
+        custom_fallback=True,
+    )

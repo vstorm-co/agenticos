@@ -265,6 +265,10 @@ def _price_lookups(model_name: str, provider: str | None) -> list[tuple[str, str
     priced as OpenAI's own; without a vendor the snapshot cannot place an
     embedding model at all, and every knowledge search was booked at $0.
     """
+    if provider == "martllm":
+        # Marketplace rates can exceed the model maker and change per route.
+        # A vendor snapshot or rolling catalog average is not its billed rate.
+        return []
     if provider == "otari":
         identity = otari_price_identity(model_name)
         if identity is None:
@@ -1154,7 +1158,7 @@ class BudgetGuard(AbstractCapability[Any]):
         if usage is not None:
             provider = self.provider
             if (
-                provider in UNMETERED_PROVIDERS
+                (provider in UNMETERED_PROVIDERS or provider == "martllm")
                 and response.provider_name is not None
                 and response.provider_name not in UNMETERED_PROVIDERS
             ):

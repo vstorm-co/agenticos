@@ -372,6 +372,7 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | Groq | `groq` | API key | |
 | Heroku AI | `heroku` | API key | ✓ |
 | LLMTR | `llmtr` | API key | |
+| MartLLM | `martllm` | API key | ✓ |
 | Mistral | `mistral` | API key | |
 | MiniMax | `minimax` | API key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API key | ✓ |
@@ -417,15 +418,18 @@ A plan key is not interchangeable with the vendor's metered API key. Some vendor
 
 OpenCode Go is intended for typical coding-agent traffic. These routing headers do not change the subscription's permitted use; configuring a Go profile does not make it unrestricted general-purpose inference.
 
-**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are treated as unpriced; Cline credits and Inception usage are priced only where AgenticOS knows the model's price.
+**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are treated as unpriced; Cline credits, Inception usage are priced only where AgenticOS knows the model's price.
 
 | Provider | Default endpoint |
 |---|---|
 | Nous Portal | `https://inference-api.nousresearch.com/v1` |
 | Inception | `https://api.inceptionlabs.ai/v1` |
 | Cline | `https://api.cline.bot/api/v1` |
+| MartLLM | `https://api.martllm.com/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
+
+**MartLLM pricing.** Marketplace rates vary by route. AgenticOS does not infer a bill from a model maker’s snapshot or the catalog’s rolling average. Set custom token prices on the profile for runs with a dollar ceiling; without them, uncapped runs remain available and costs stay unpriced. Custom rates are your accounting policy, not a verified marketplace charge. See [MartLLM billing and price limits](https://martllm.com/docs/pricing).
 
 **Your own CLIProxyAPI gateway.** Accounts whose vendors offer no plan key (Antigravity, Grok Build, Devin, Muse Code, Kimi Code sign-in and others) can also be used through a [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) gateway that you or your operator run outside the stack. [Subscription accounts](#subscription-accounts) are the same idea built in, with each person's accounts kept apart. Sign the accounts in to the gateway with its own login commands, add a client key under `access.api-keys`, then create a **CLIProxyAPI (subscription gateway)** profile with its Endpoint (for example `http://cliproxyapi:8317/v1` for a gateway container on the deployment's network) and that client key. Every account the gateway holds is available to whoever can use the profile, so run a personal gateway for a personal account. Add the gateway's host to `OUTBOUND_PRIVATE_ALLOWLIST`; loopback addresses are never reachable from the server. Vendors may limit or suspend accounts used this way; that risk is the account owner's.
 
@@ -702,14 +706,14 @@ for seven providers, which the answer says out loud.
 
 ### Live
 
-Thirty providers publish a list endpoint, and it is the only source that knows
+Thirty-one providers publish a list endpoint, and it is the only source that knows
 about a model released this morning:
 
 `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `together`,
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `chutes`, `synthetic`.
+`inception`, `cline`, `martllm`, `chutes`, `synthetic`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with
@@ -718,7 +722,7 @@ for an hour; these lists move on the order of weeks.
 
 **Five of them need no credential at all** — `openrouter`, `sambanova`, `vercel`,
 `ovhcloud` and `huggingface` — which is what makes them worth having: the picker
-fills in before anybody has stored a key for that provider. The other fifteen are
+fills in before anybody has stored a key for that provider. The remaining providers are
 asked with the organization's own key when there is one.
 
 Five providers still publish nothing this can read: `github` (its catalog path is
@@ -751,7 +755,8 @@ selected key pair, Bedrock stays `unlisted`.
 
     `openrouter` and the Hugging Face router both carry
     `architecture.output_modalities`, and a listing entry may name that path.
-    Nobody else states it.
+    Bedrock also reads `outputModalities` from foundation-model metadata.
+    Inference profiles inherit them only when matching metadata states them.
 
     A client filtering on it must treat absence as unknown, or it hides models that
     work. It is metadata a client may narrow on; it is *not* how the image
