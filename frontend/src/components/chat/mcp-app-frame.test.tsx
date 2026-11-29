@@ -76,29 +76,39 @@ async function say(data: unknown, source: MessageEventSource | null = pageWindow
 }
 
 async function shown() {
-  render(
-    <McpAppFrame
-      conversationId="conv-1"
-      messageId="message-1"
-      call={{ ...call(), mcp_app: page }}
-    />,
-  );
-  await waitFor(() => expect(frameOf()).not.toBeNull());
+  // The mocked address resolves immediately; flush that promise before reading
+  // the frame, without coupling the bridge handshake to polling timers.
+  await act(async () => {
+    render(
+      <McpAppFrame
+        conversationId="conv-1"
+        messageId="message-1"
+        call={{ ...call(), mcp_app: page }}
+      />,
+    );
+  });
+  expect(frameOf()).not.toBeNull();
   const channel = new MessageChannel();
   pagePort = channel.port1;
   hostPort = channel.port2;
   pageWindow = frameOf().contentWindow;
   ports.push(pagePort, hostPort);
   const posted = vi.fn();
-  pagePort.onmessage = (event) => posted(event.data);
+  const bridgeReady = new Promise<void>((resolve) => {
+    channel.port1.onmessage = (event) => {
+      posted(event.data);
+      resolve();
+    };
+  });
   pagePort.start();
   await windowSay({ method: "agenticos/bridge", nonce: "nonce-1" }, pageWindow, [hostPort]);
-  await waitFor(() =>
-    expect(posted).toHaveBeenCalledWith({
-      method: "agenticos/bridge-ready",
-      origin: window.location.origin,
-    }),
-  );
+  await act(async () => {
+    await bridgeReady;
+  });
+  expect(posted).toHaveBeenCalledWith({
+    method: "agenticos/bridge-ready",
+    origin: window.location.origin,
+  });
   posted.mockClear();
   return posted;
 }
@@ -302,15 +312,20 @@ describe("McpAppFrame", () => {
   });
 
   it("stops waiting at the initialization deadline when a page cannot start", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers();
     try {
-      render(
-        <McpAppFrame
-          conversationId="conv-1"
-          messageId="message-1"
-          call={{ ...call(), mcp_app: page }}
-        />,
-      );
+      await act(async () => {
+        render(
+          <McpAppFrame
+            conversationId="conv-1"
+            messageId="message-1"
+            call={{ ...call(), mcp_app: page }}
+          />,
+        );
+      });
+      expect(frameOf()).not.toBeNull();
+      // Manual time only: wall-clock auto-ticks can cross this 1 ms boundary
+      // while coverage or a busy CI worker flushes the async React update.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(INITIALIZATION_TIMEOUT_MS - 1);
       });
@@ -327,7 +342,7 @@ describe("McpAppFrame", () => {
   });
 
   it("clears the initialization deadline once the page is ready", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers();
     try {
       await shown();
       await say({ jsonrpc: "2.0", id: 1, method: "ui/initialize", params: {} });
