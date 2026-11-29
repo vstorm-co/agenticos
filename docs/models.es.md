@@ -1,5 +1,5 @@
 ---
-source_sha: "cb44f6b0612c"
+source_sha: "46cd5412c542"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -751,11 +751,21 @@ selector se rellena antes de que nadie haya guardado una clave para ese provider
 A los otros quince se les pregunta con la clave propia de la organización cuando
 la hay.
 
-Seis providers siguen sin publicar nada que esto pueda leer: `github` (su ruta de
-catálogo ya no está), `heroku`, `azure`, `bedrock`, `google_cloud`, y un proxy
-`litellm` cuya lista es lo que el despliegue haya puesto detrás. `ollama`
-responde en la red del propio despliegue y no en un host fijo, así que tampoco
-está en la lista.
+Cinco providers siguen sin publicar nada que esto pueda leer: `github` (su ruta
+de catálogo ya no está), `heroku`, `azure`, `google_cloud`, y un proxy `litellm`
+cuya lista es lo que el despliegue haya puesto detrás. `ollama` responde en la red
+del propio despliegue y no en un host fijo, así que tampoco está en la lista.
+
+**A Bedrock se le pregunta con el par de claves elegido.** Un par de claves de AWS
+no es un token bearer y Bedrock no tiene `/models`, así que con un par de claves
+elegido el selector lista desde el propio Bedrock, en la región de la clave: los
+perfiles de inferencia entre regiones de la geografía de la clave (`eu.` para una
+región de la UE) y `global.`, y después los modelos bajo demanda que ningún perfil
+cubre. Cada uno se prueba con una petición de un token y solo se ofrece lo que esta
+clave puede ejecutar: un modelo al que la cuenta no tiene derecho, uno que una
+política IAM no permite o una geografía que una política de la organización
+bloquea quedan fuera. En caché una hora; refrescar el selector vuelve a probar.
+Sin un par de claves elegido, Bedrock sigue `unlisted`.
 
 !!! warning "Una lista de modalidades vacía significa *no declarado*, nunca «solo texto»"
 
@@ -815,9 +825,9 @@ Al abrir el selector de la suscripción se carga la lista incluida en el desplie
 
 ### Ninguna de las dos, y lo dice { #neither-and-it-says-so }
 
-Siete providers no publican ningún listado que esta plataforma pueda leer y no
-tienen entrada curada — `github`, `heroku`, `ollama`, `litellm`, `azure`,
-`bedrock` y `google_cloud`.
+Seis providers no publican ningún listado que esta plataforma pueda leer y no
+tienen entrada curada — `github`, `heroku`, `ollama`, `litellm`, `azure` y
+`google_cloud` —, y tampoco `bedrock` mientras no se elija un par de claves.
 
 Para esos, el `source` de la respuesta es `unlisted`, **no** `curated`. Una lista
 corta vacía no es una lista corta, y afirmar que lo es es lo que convierte «esta

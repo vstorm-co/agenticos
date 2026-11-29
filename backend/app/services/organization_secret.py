@@ -36,6 +36,7 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import (
     ApiKeySecret,
+    AwsCredentialsSecret,
     GithubOAuthAppSecret,
     GoogleOAuthAppSecret,
     McpOAuthClientSecret,
@@ -453,6 +454,33 @@ class OrganizationSecretService:
         from app.services.chatgpt_plan import account_models
 
         return await account_models(self.db, ctx, secret_id)
+
+    async def bedrock_models(
+        self, ctx: AuthContext, secret_id: UUID, *, refresh: bool = False
+    ) -> list[CatalogModel]:
+        """List what a selected AWS key pair can invoke on Bedrock, in its own region.
+
+        `listing_key` opens API keys only; an AWS key pair is a different kind,
+        so Bedrock has its own reader with the same vault and visibility checks.
+        """
+        from app.services.bedrock_models import list_bedrock_models
+
+        secret = await organization_secret_repo.get(
+            self.db, secret_id, organization_id=ctx.organization_id
+        )
+        if secret is None or not await resolve_access(
+            self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
+        ):
+            raise BadRequestError(message="That key is not in this organization's vault")
+        if secret.kind != SecretKind.AWS_CREDENTIALS.value:
+            raise BadRequestError(message="Choose AWS credentials for this provider")
+        value = unseal_kind(
+            secret.sealed_secret,
+            model=AwsCredentialsSecret,
+            scope=VaultScope.organization(ctx.organization_id),
+            key_version=secret.key_version,
+        )
+        return await list_bedrock_models(value, refresh=refresh)
 
     async def listing_key(
         self, ctx: AuthContext, provider: str, *, secret_id: UUID | None = None

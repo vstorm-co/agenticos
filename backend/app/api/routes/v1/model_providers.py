@@ -467,6 +467,24 @@ async def list_provider_models(
             total=len(choices),
             source="live" if secret_id is not None else "unlisted",
         )
+    if provider == "bedrock" and base_url is None and secret_id is not None:
+        # An AWS key pair, not an API key: listed from Bedrock itself.
+        choices = await secrets.bedrock_models(ctx, secret_id, refresh=refresh)
+        return ProviderModelList(
+            items=[
+                ProviderModelRead(
+                    id=model.id,
+                    name=model.name,
+                    context_length=None,
+                    output_modalities=list(model.output_modalities),
+                    apis=[],
+                    chat_capable=True,
+                )
+                for model in choices
+            ],
+            total=len(choices),
+            source="live",
+        )
     if (
         base_url is None
         and (spec := PROVIDERS.get(provider)) is not None

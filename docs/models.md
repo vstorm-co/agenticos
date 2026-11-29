@@ -715,10 +715,20 @@ for an hour; these lists move on the order of weeks.
 fills in before anybody has stored a key for that provider. The other fifteen are
 asked with the organization's own key when there is one.
 
-Six providers still publish nothing this can read: `github` (its catalog path is
-gone), `heroku`, `azure`, `bedrock`, `google_cloud`, and a `litellm` proxy whose
-list is whatever the deployment put behind it. `ollama` answers on the deployment's
-own network rather than at a fixed host, so it is not listed either.
+Five providers still publish nothing this can read: `github` (its catalog path is
+gone), `heroku`, `azure`, `google_cloud`, and a `litellm` proxy whose list is
+whatever the deployment put behind it. `ollama` answers on the deployment's own
+network rather than at a fixed host, so it is not listed either.
+
+**Bedrock is asked with the selected key pair.** An AWS key pair is not a bearer
+token and Bedrock has no `/models`, so with a key pair chosen the picker lists
+from Bedrock itself, in the key's region: the cross-Region inference profiles of
+the key's own geography (`eu.` for an EU region) and `global.`, then the on-demand
+models no profile covers. Each is probed with a one-token request and only what
+this key can run is offered - a model the account is not entitled to, one an IAM
+policy does not allow, or a geography an organization policy denies is left out.
+Cached for an hour; the picker's refresh probes again. With no key pair selected,
+Bedrock stays `unlisted`.
 
 !!! warning "An empty modality list means *not stated*, never 'text only'"
 
@@ -774,8 +784,9 @@ The subscription picker reads the deployment’s curated list when opened. It ha
 
 ### Neither, and it says so
 
-Seven providers publish no listing this platform can read and have no curated entry
-— `github`, `heroku`, `ollama`, `litellm`, `azure`, `bedrock` and `google_cloud`.
+Six providers publish no listing this platform can read and have no curated entry
+— `github`, `heroku`, `ollama`, `litellm`, `azure` and `google_cloud` — and so
+does `bedrock` until a key pair is selected.
 
 The response's `source` is `unlisted` for those, **not** `curated`. An empty
 shortlist is not a shortlist, and claiming one is what turns "this platform cannot

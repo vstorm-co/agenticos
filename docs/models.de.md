@@ -1,5 +1,5 @@
 ---
-source_sha: "cb44f6b0612c"
+source_sha: "46cd5412c542"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -779,12 +779,23 @@ wertvoll: die Auswahl füllt sich, bevor irgendjemand einen Key für diesen
 Provider hinterlegt hat. Die anderen fünfzehn werden mit dem eigenen Key der
 Organisation gefragt, sofern es einen gibt.
 
-Sechs Provider veröffentlichen weiterhin nichts, was sich hier lesen ließe:
+Fünf Provider veröffentlichen weiterhin nichts, was sich hier lesen ließe:
 `github` (der Pfad seines Katalogs ist verschwunden), `heroku`, `azure`,
-`bedrock`, `google_cloud`, und ein `litellm`-Proxy, dessen Liste das ist, was das
-Deployment dahintergesetzt hat. `ollama` antwortet im eigenen Netz des
-Deployments statt unter einem festen Host und ist deshalb ebenfalls nicht
-aufgeführt.
+`google_cloud`, und ein `litellm`-Proxy, dessen Liste das ist, was das Deployment
+dahintergesetzt hat. `ollama` antwortet im eigenen Netz des Deployments statt
+unter einem festen Host und ist deshalb ebenfalls nicht aufgeführt.
+
+**Bedrock wird mit dem gewählten Schlüsselpaar gefragt.** Ein AWS-Schlüsselpaar
+ist kein Bearer-Token, und Bedrock hat kein `/models`, also listet der Picker mit
+gewähltem Schlüsselpaar aus Bedrock selbst, in der Region des Schlüssels: die
+regionsübergreifenden Inference-Profile der eigenen Geografie des Schlüssels
+(`eu.` für eine EU-Region) und `global.`, danach die On-Demand-Modelle, die kein
+Profil abdeckt. Jedes wird mit einem Request über ein Token geprüft, und angeboten
+wird nur, was dieser Schlüssel ausführen kann - ein Modell, für das das Konto
+nicht berechtigt ist, das eine IAM-Policy nicht erlaubt, oder eine Geografie, die
+eine Organisations-Policy sperrt, bleibt draußen. Eine Stunde gecacht; das
+Aktualisieren im Picker prüft erneut. Ohne gewähltes Schlüsselpaar bleibt Bedrock
+`unlisted`.
 
 !!! warning "Eine leere Modalitätsliste bedeutet *nicht angegeben*, niemals 'nur Text'"
 
@@ -845,9 +856,10 @@ Die Modellauswahl verwendet beim Öffnen die Liste des Deployments. Ein kontospe
 
 ### Keins von beiden, und es sagt das auch { #neither-and-it-says-so }
 
-Sieben Provider veröffentlichen kein Listing, das diese Plattform lesen kann, und
+Sechs Provider veröffentlichen kein Listing, das diese Plattform lesen kann, und
 haben keinen kuratierten Eintrag — `github`, `heroku`, `ollama`, `litellm`,
-`azure`, `bedrock` und `google_cloud`.
+`azure` und `google_cloud` — und ebenso `bedrock`, solange kein Schlüsselpaar
+gewählt ist.
 
 Das `source` der Antwort lautet für diese `unlisted`, **nicht** `curated`. Eine
 leere Auswahlliste ist keine Auswahlliste, und eine zu behaupten ist das, was aus

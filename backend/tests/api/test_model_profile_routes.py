@@ -305,3 +305,46 @@ async def test_pricing_form_can_read_the_effective_currency_without_reading_cred
     assert response.status_code == 200
     assert response.json()["currency"] == "PLN"
     assert response.json()["rates"]["EUR"] == "0.9"
+
+
+async def test_bedrock_models_are_listed_from_bedrock_with_the_selected_key_pair(
+    client: AsyncClient, owner: None
+) -> None:
+    """An AWS key pair is not an API key; the generic listing refused it.
+
+    With a key pair selected the route asks Bedrock through the vault service,
+    passes the picker's refresh on, and answers `live`.
+    """
+    service = MagicMock(
+        bedrock_models=AsyncMock(
+            return_value=[
+                CatalogModel(
+                    id="eu.amazon.nova-pro-v1:0", name="EU Nova Pro", output_modalities=("text",)
+                )
+            ]
+        )
+    )
+    app.dependency_overrides[deps.get_secret_service] = lambda: service
+    secret_id = uuid.uuid4()
+    response = await client.get(
+        f"{_V1}/providers/bedrock/models", params={"secret_id": str(secret_id), "refresh": "true"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["source"] == "live"
+    assert body["total"] == 1
+    assert body["items"][0]["id"] == "eu.amazon.nova-pro-v1:0"
+    assert body["items"][0]["chat_capable"] is True
+    assert service.bedrock_models.call_args.args[1] == secret_id
+    assert service.bedrock_models.call_args.kwargs == {"refresh": True}
+
+
+async def test_bedrock_without_a_selected_key_pair_is_still_unlisted(
+    client: AsyncClient, owner: None
+) -> None:
+    service = MagicMock(bedrock_models=AsyncMock(), listing_key=AsyncMock(return_value=None))
+    app.dependency_overrides[deps.get_secret_service] = lambda: service
+    response = await client.get(f"{_V1}/providers/bedrock/models")
+    assert response.status_code == 200
+    assert response.json()["source"] == "unlisted"
+    service.bedrock_models.assert_not_awaited()
