@@ -26,6 +26,7 @@ export function useLiveConversationEnvironment(
   conversationId: string,
   environment: ConversationEnvironment,
   enabled: boolean,
+  visible: boolean = enabled,
 ) {
   const { wsUrl } = usePublicConfig();
   const token = useAuthStore((state) => state.accessToken);
@@ -60,6 +61,27 @@ export function useLiveConversationEnvironment(
     };
   }, [socketScope]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const inputGeneration = useMemo(() => ({ socketScope, visible }), [socketScope, visible]);
+  const currentInput = useRef<object | null>(null);
+  // A hidden pane releases even a takeover whose acknowledgement is still in flight.
+  const requestedDriver = useRef<string | null>(null);
+  const revokedDriver = useRef<string | null>(null);
+  const [previousVisible, setPreviousVisible] = useState(visible);
+  if (previousVisible !== visible) {
+    setPreviousVisible(visible);
+    setSnapshot((previous) =>
+      previous === null
+        ? null
+        : {
+            ...previous,
+            browses: previous.browses.map((browse) => ({
+              ...browse,
+              heldBy: null,
+              heldById: null,
+            })),
+          },
+    );
+  }
   const [pendingTab, setPendingTab] = useState<{ socket: string; id: string } | null>(null);
   const invalidScope = useRef<string | null>(null);
   const current = snapshot?.scope === scope && environment.state === "ready" ? snapshot : null;
@@ -106,6 +128,16 @@ export function useLiveConversationEnvironment(
         });
         return;
       }
+      if (
+        parsed.type === "browser_event" &&
+        parsed.data.kind === "browser_held" &&
+        parsed.data.by_user_id === actor
+      ) {
+        if (revokedDriver.current === socketScope && requestedDriver.current !== socketScope)
+          return;
+        revokedDriver.current = null;
+        requestedDriver.current = socketScope;
+      }
       const selectionError =
         parsed.type === "browser_event" &&
         parsed.data.kind === "browser_control_error" &&
@@ -125,7 +157,7 @@ export function useLiveConversationEnvironment(
         const same = previous?.scope === scope ? previous : null;
         if (
           parsed.type === "browser_event" &&
-          parsed.data.kind === "browser_frame" &&
+          (parsed.data.kind === "browser_frame" || parsed.data.kind === "browser_pointer") &&
           same?.tabs &&
           parsed.data.tab_id !== same.tabs.active_tab_id
         )
@@ -190,7 +222,7 @@ export function useLiveConversationEnvironment(
         };
       });
     },
-    [scope, socketScope, epoch, environment],
+    [scope, socketScope, epoch, environment, actor],
   );
   const onClose = useCallback(
     (event: CloseEvent) => {
@@ -246,6 +278,17 @@ export function useLiveConversationEnvironment(
           ...(selectingTab ? { image: null, pointer: null } : {}),
         };
   const holding = actor !== null && browse?.heldById === actor;
+  useLayoutEffect(() => {
+    currentInput.current = enabled && visible ? inputGeneration : null;
+    if (!visible) {
+      revokedDriver.current = socketScope;
+      if (requestedDriver.current === socketScope || holding) sendMessage({ type: "give_back" });
+      requestedDriver.current = null;
+    }
+    return () => {
+      currentInput.current = null;
+    };
+  }, [enabled, visible, inputGeneration, socketScope, holding, sendMessage]);
   const canControl = actor !== null && current?.environment?.can_control === true;
   const control = current?.environment?.control;
   const ready = current?.environment?.state === "ready";
@@ -253,6 +296,7 @@ export function useLiveConversationEnvironment(
     (command: BrowserCommand) => {
       if (
         currentSocket.current === socketScope &&
+        currentInput.current === inputGeneration &&
         authenticated &&
         enabled &&
         status === "live" &&
@@ -265,11 +309,15 @@ export function useLiveConversationEnvironment(
             ? environment.kind === "browser" &&
               (control === "none" || (control === "human" && holding))
             : control === "human" && holding)
-      )
+      ) {
+        if (command.type === "take_over") requestedDriver.current = socketScope;
+        else if (command.type === "give_back") requestedDriver.current = null;
         sendMessage(command);
+      }
     },
     [
       socketScope,
+      inputGeneration,
       authenticated,
       enabled,
       status,
@@ -286,6 +334,7 @@ export function useLiveConversationEnvironment(
     (tabId: string) => {
       if (
         currentSocket.current === socketScope &&
+        currentInput.current === inputGeneration &&
         authenticated &&
         enabled &&
         status === "live" &&
@@ -302,6 +351,7 @@ export function useLiveConversationEnvironment(
     },
     [
       socketScope,
+      inputGeneration,
       authenticated,
       enabled,
       status,

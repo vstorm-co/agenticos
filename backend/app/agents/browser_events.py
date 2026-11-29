@@ -335,6 +335,9 @@ class OwnedEnvironmentView:
     def __init__(self, environment_id: UUID) -> None:
         self._environment_id = environment_id
 
+    async def observe(self, event: BrowserEvent) -> None:
+        """Publish optional ephemeral telemetry without changing tool execution."""
+
     @property
     def environment_id(self) -> UUID:
         return self._environment_id

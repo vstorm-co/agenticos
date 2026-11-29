@@ -79,6 +79,7 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
       await Promise.all([
         client.invalidateQueries({ queryKey: qk.organizations.list() }),
         client.invalidateQueries({ queryKey: [...qk.consoleExperience.all(), ownerOrg] }),
+        client.invalidateQueries({ queryKey: qk.sidebarPromotions.all() }),
         ...(changes.console_role_defaults !== undefined &&
         useOrgStore.getState().activeOrgId === ownerOrg
           ? [

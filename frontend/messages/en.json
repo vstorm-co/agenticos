@@ -4665,9 +4665,7 @@
       "slide": "slide",
       "position": "{current} of {total}",
       "previous": "Previous card",
-      "next": "Next card",
-      "pause": "Pause rotation",
-      "resume": "Resume rotation"
+      "next": "Next card"
     }
   },
   "legal": {

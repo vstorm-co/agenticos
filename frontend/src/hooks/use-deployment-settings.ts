@@ -136,6 +136,7 @@ export function useDeploymentSettings() {
     onSuccess: async () => {
       void queryClient.invalidateQueries({ queryKey: qk.currencies.all() });
       void queryClient.invalidateQueries({ queryKey: qk.consoleExperience.all() });
+      void queryClient.invalidateQueries({ queryKey: qk.sidebarPromotions.all() });
       // The agent limit is one of these settings, and the Agents page reads it
       // through its own query: without this it would offer New agent past a limit
       // just lowered, or withhold it under one just raised, until that went stale.

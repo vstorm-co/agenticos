@@ -12521,3 +12521,72 @@ async def test_mount_cleanup_failure_still_settles_run_and_spend(failure, caplog
     assert recorded["cost_usd"] == Decimal("2.00")
     assert "Project filesystem cleanup failed" in caplog.text
     prepared.project_workspace.close_agent.assert_awaited_once_with(keep_spills=True)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "named_parent,named_specialist", [(False, False), (False, True), (True, False)]
+)
+async def test_model_free_starter_inline_specialists_inherit_explicit_chat_model(
+    named_parent, named_specialist
+):
+    from app.services.agent_defaults import STARTER
+    from app.services.shipped_agents import ShippedAgentService
+
+    ctx = _ctx()
+    service = AgentRunnerService(_db())
+    agent = MagicMock(
+        id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+    )
+    template = ShippedAgentService(_db())._template(STARTER)
+    spec = AgentSpec.model_validate(
+        {
+            "name": template.name,
+            "capabilities": [
+                binding for binding in template.capabilities if binding["id"] == "subagents"
+            ],
+        }
+    )
+    selected, parent_profile, specialist_profile = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    if named_parent:
+        spec = spec.model_copy(update={"model_profile_id": parent_profile})
+    if named_specialist:
+        wire = spec.model_dump(mode="json")
+        wire["capabilities"][0]["config"]["inline"][0]["model_profile_id"] = str(specialist_profile)
+        spec = AgentSpec.model_validate(wire)
+    calls = []
+
+    async def resolve(_ctx, *, profile_id=None, decision=False):
+        if profile_id is None:
+            raise NotFoundError(message="This agent has no model selected")
+        calls.append(profile_id)
+        return _resolved_model()
+
+    with (
+        patch.object(
+            service.registry,
+            "get_runnable_spec",
+            AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+        ),
+        patch.object(service.registry, "accessible_delegates", AsyncMock(return_value=[])),
+        patch.object(service.models, "resolve", AsyncMock(side_effect=resolve)),
+        patch.object(service.skills, "resolve_for_agent", AsyncMock(return_value=[])),
+        patch(
+            "app.services.agent_runner.agent_run_repo.create_run",
+            AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+        ),
+        patch("app.services.agent_runner.build_agent", return_value=MagicMock()),
+    ):
+        prepared = await service.prepare(
+            ctx, agent.id, surface=RunSurface.WEB, model_profile_id=selected
+        )
+    inherited = parent_profile if named_parent else selected
+    assert calls == [
+        selected,
+        specialist_profile if named_specialist else inherited,
+        inherited,
+        inherited,
+    ]
+    assert prepared.spec.model_profile_id == inherited
+    assert spec.model_profile_id == (parent_profile if named_parent else None)
+    assert prepared.run is not None

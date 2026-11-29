@@ -82,9 +82,13 @@ capabilities:
   config:
     connection: built_in
     max_steps: 100
+    session_lifetime: conversation
+    session_idle_seconds: 900
 - id: computer_use
   config:
     desktop: sandbox
+    session_lifetime: conversation
+    session_idle_seconds: 900
 - skills
 - context
 - memory_files

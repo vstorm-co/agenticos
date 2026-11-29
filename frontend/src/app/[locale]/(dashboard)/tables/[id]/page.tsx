@@ -59,6 +59,8 @@ import { TableListView } from "@/components/tables/table-list-view";
 import { TableTriggersPanel } from "@/components/tables/triggers/table-triggers-panel";
 import { ViewSelect } from "@/components/tables/view-select";
 import {
+  Alert,
+  AlertDescription,
   Button,
   ConfirmDialog,
   DropdownMenu,
@@ -163,6 +165,8 @@ export default function TableDetailPage({ params }: { params: Promise<{ id: stri
   const {
     views,
     isLoading: viewsLoading,
+    error: viewsError,
+    refetch: refetchViews,
     create: createView,
     update: updateView,
     remove: removeView,
@@ -283,6 +287,14 @@ export default function TableDetailPage({ params }: { params: Promise<{ id: stri
       <ErrorState
         description={getErrorMessage(error, tErrors)}
         cta={{ label: tc("retry"), onClick: () => void refreshTable() }}
+      />
+    );
+
+  if (viewsError && effectiveViewId && effectiveViewId !== ALL_RECORDS_VIEW_ID && !requestedView)
+    return (
+      <ErrorState
+        description={getErrorMessage(viewsError, tErrors)}
+        cta={{ label: tc("retry"), onClick: () => void refetchViews() }}
       />
     );
 
@@ -782,6 +794,14 @@ export default function TableDetailPage({ params }: { params: Promise<{ id: stri
         </div>
 
         <div data-table-view-content className="bg-card flex min-h-0 flex-1 flex-col gap-3">
+          {viewsError && (
+            <Alert className="flex flex-wrap items-center justify-between gap-3">
+              <AlertDescription>{getErrorMessage(viewsError, tErrors)}</AlertDescription>
+              <Button size="sm" variant="outline" onClick={() => void refetchViews()}>
+                {tc("retry")}
+              </Button>
+            </Alert>
+          )}
           {(tab === "table" ? grid.error : tab === "list" ? recordsError : null) ? (
             <ErrorState
               cta={{

@@ -3895,6 +3895,73 @@ class AgentRegistryService:
                     stack.append(_DelegationStep(delegate=deeper, chain=chain, ancestors=ancestors))
         return problems
 
+    async def publish_starter_for_model(
+        self, ctx: AuthContext, agent_id: UUID, model_profile_id: UUID
+    ) -> bool:
+        """Bootstrap only the installed starter's canonical, model-independent version.
+
+        The selected model is validated for this signed-in caller but is never
+        written into the shared version. Manual draft edits are left untouched.
+        Generic draft publication still requires a named model and publish access.
+        """
+        from app.agents.model_resolver import get_provider
+        from app.services.agent_defaults import STARTER
+        from app.services.model_profile import ModelProfileService
+        from app.services.personal_model_key import personal_connection_owner
+        from app.services.shipped_agents import ShippedAgentService
+        from app.services.subscription_accounts import SubscriptionAccountService
+
+        personal_connection_owner(ctx)
+        await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
+        starter = await agent_repo.get_shipped_starter(self.db, organization_id=ctx.organization_id)
+        if starter is None or starter.id != agent_id:
+            return False
+        agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_RUN, for_update=True)
+        if (
+            agent.status == AgentStatus.ARCHIVED.value
+            or agent.shipped_template is None
+            or agent.shipped_template.get("key") != STARTER
+        ):
+            return False
+        published = None
+        if agent.current_version_id is not None:
+            version = await agent_repo.get_version(
+                self.db, agent.current_version_id, organization_id=ctx.organization_id
+            )
+            if version is None:
+                raise NotFoundError(message="The shipped agent's published version is missing")
+            published = AgentSpec.model_validate(version.spec)
+            if published.model_profile_id is not None:
+                return False
+        elif agent.status != AgentStatus.DRAFT.value:
+            return False
+        canonical = (
+            published
+            if published is not None
+            else await ShippedAgentService(self.db).canonical_starter_spec(ctx)
+        )
+        effective = canonical.model_copy(update={"model_profile_id": model_profile_id})
+        await self.validate_spec(ctx, effective, agent_id=agent.id)
+        resolved = await ModelProfileService(self.db).resolve(ctx, profile_id=model_profile_id)
+        if get_provider(
+            resolved.provider
+        ).personal_gateway and resolved.model not in await SubscriptionAccountService(
+            self.db
+        ).models(ctx):
+            raise BadRequestError(
+                message="Choose a model available on your own connected subscription account"
+            )
+        if published is None:
+            await self._freeze(
+                ctx,
+                agent,
+                canonical,
+                note="Bootstrap model-independent AgenticOS",
+                draft=AgentSpec.model_validate(agent.draft_spec),
+                notify_evals=False,
+            )
+        return True
+
     async def publish(
         self, ctx: AuthContext, agent_id: UUID, *, note: str | None = None
     ) -> AgentVersion:
@@ -3959,6 +4026,7 @@ class AgentRegistryService:
         *,
         note: str | None,
         draft: AgentSpec,
+        notify_evals: bool = True,
     ) -> AgentVersion:
         """Freeze a validated spec as the agent's next version, and move what follows it."""
         # Publish is where the spec is confirmed against this deployment's own
@@ -3995,9 +4063,10 @@ class AgentRegistryService:
         # that moves environments is the step that moves it - see below.
         headed = await self._move_environments_that_follow(ctx, agent=agent, version=version)
         await self.withdraw_creator_consent(ctx, agent, environment_ids=headed)
-        from app.services.eval_suite import EvalSuiteService
+        if notify_evals:
+            from app.services.eval_suite import EvalSuiteService
 
-        await EvalSuiteService(self.db).version_published(ctx, agent=agent, version=version)
+            await EvalSuiteService(self.db).version_published(ctx, agent=agent, version=version)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,

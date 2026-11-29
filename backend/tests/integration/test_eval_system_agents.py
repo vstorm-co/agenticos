@@ -136,6 +136,51 @@ class TestSeeding:
         assert spec.budget is not None
         assert spec.budget.monthly_usd == JUDGE.monthly_usd
 
+    @pytest.mark.security
+    async def test_first_subscription_model_leaves_system_agents_unselected_until_a_shared_model_exists(
+        self, db, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(ModelProfileService, "_listed_model", AsyncMock(return_value=None))
+        owner = await _user(db)
+        organization = await OrganizationService(db).create(
+            OrganizationCreate(name="Personal model first"), owner.id
+        )
+        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        before = list(
+            await db.scalars(
+                select(Agent).where(
+                    Agent.organization_id == organization.id, Agent.system_key.is_not(None)
+                )
+            )
+        )
+        assert before
+        drafts = {agent.id: agent.draft_spec for agent in before}
+        personal = await ModelProfileService(db).create_profile(
+            ctx,
+            label="Personal subscription",
+            provider="subscription_accounts",
+            model="account-preview/gpt-6.2-sol",
+            secret_id=None,
+        )
+        assert personal.provider == "subscription_accounts"
+        await SystemAgentService(db).ensure(organization_id=organization.id, key=JUDGE.key)
+        for agent in before:
+            await db.refresh(agent)
+            assert agent.current_version_id is None
+            assert agent.draft_spec == drafts[agent.id]
+        shared = await ModelProfileService(db).create_profile(
+            ctx,
+            label="Organization model",
+            provider="openai",
+            model="gpt-4.1",
+            secret_id=(await _secret(db, organization)).id,
+        )
+        judge = await agent_repo.get_system(db, organization_id=organization.id, key=JUDGE.key)
+        assert judge is not None and judge.current_version_id is not None
+        version = await db.get(AgentVersion, judge.current_version_id)
+        assert version is not None and version.spec["model_profile_id"] == str(shared.id)
+        assert shared.id != personal.id
+
     async def test_the_organization_s_first_model_publishes_the_waiting_judge(
         self, db, monkeypatch
     ) -> None:

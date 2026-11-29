@@ -147,7 +147,7 @@ export function AgentCursor({ pointer }: { pointer: { x: number; y: number; step
     <span
       aria-hidden
       data-testid="agent-cursor"
-      className="pointer-events-none absolute inset-0 z-10 transition-transform duration-500 ease-out motion-reduce:transition-none"
+      className="pointer-events-none absolute inset-0 z-10 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]"
       style={{ transform: `translate(${pointer.x * 100}%, ${pointer.y * 100}%)` }}
     >
       <span
@@ -158,17 +158,17 @@ export function AgentCursor({ pointer }: { pointer: { x: number; y: number; step
         width="18"
         height="18"
         viewBox="0 0 24 24"
-        className="relative -translate-x-[2px] -translate-y-[1px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]"
+        className="relative -translate-x-[2px] -translate-y-[1px] drop-shadow-[0_0_4px_rgba(14,165,233,0.5)]"
       >
         <path
           d="M4 2.5 L4 19.5 L8.6 15.2 L11.6 21.5 L14.4 20.2 L11.5 14.1 L17.8 14.1 Z"
-          fill="#0ea5e9"
-          stroke="#fff"
+          fill="#fff"
+          stroke="#38bdf8"
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
       </svg>
-      <span className="absolute top-4 left-3 rounded-full bg-sky-500 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-white shadow-md">
+      <span className="border-border/60 bg-background/90 text-foreground absolute top-4 left-3 rounded-full border px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap shadow-sm">
         {t("browserAgentCursor")}
       </span>
     </span>

@@ -526,7 +526,12 @@ def test_agenticos_ships_the_requested_tools_without_a_shared_coding_account() -
         "runtime": "desktop",
         "include_execute": True,
     }
-    assert bindings["browser_use"]["config"] == {"connection": "built_in", "max_steps": 100}
+    assert bindings["browser_use"]["config"] == {
+        "connection": "built_in",
+        "max_steps": 100,
+        "session_lifetime": "conversation",
+        "session_idle_seconds": 900,
+    }
 
 
 def test_personal_coding_waits_for_a_container_without_switching_accounts_or_execution_mode() -> (
@@ -625,3 +630,20 @@ def test_managed_browser_template_does_not_pin_the_legacy_shared_endpoint(monkey
     assert agent_templates.for_this_deployment((binding,), container_workspace=True) == [binding]
     explicit = {"id": "browser_use", "config": {"cdp_url": "https://approved.example"}}
     assert agent_templates.for_this_deployment((explicit,), container_workspace=True) == [explicit]
+
+
+def test_new_agenticos_remote_environments_survive_turns_without_changing_legacy_defaults() -> None:
+    from app.agents.capabilities.browser_use import WebBrowserConfig
+    from app.agents.capabilities.computer_use import ComputerUseConfig
+
+    template = agent_templates.get("general/agenticos")
+    assert template is not None
+    bindings = {binding["id"]: binding for binding in template.capabilities}
+    for capability_id, config_type in (
+        ("browser_use", WebBrowserConfig),
+        ("computer_use", ComputerUseConfig),
+    ):
+        configured = config_type.model_validate(bindings[capability_id]["config"])
+        assert configured.session_lifetime == "conversation"
+        assert configured.session_idle_seconds == 900
+        assert config_type.model_validate({}).session_lifetime == "run"

@@ -7,8 +7,9 @@ through :meth:`SystemAgentService.ensure` - there is no start-up sweep over ever
 organization, and a read never seeds.
 
 A seeded agent publishes straight away when the organization already has a model
-profile, on the oldest one, so the choice is the same whichever request seeds it.
-Without a profile it stays a draft, as any agent without a model does: a person
+profile eligible for automatic selection, on the oldest one, so the choice is
+the same whichever request seeds it. Personal subscriptions are never selected automatically.
+Without an eligible profile it stays a draft, as any agent without a model does: a person
 picks the model and publishes it, and until then the features that use it say so.
 
 An organization may also create more agents of a definition's kind - a judge of
@@ -35,11 +36,13 @@ from app.core.exceptions import (
 )
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent
+from app.db.models.credential import ModelProfile
 from app.db.models.resource_grant import Visibility
 from app.repositories import agent_repo, credential_repo, member_repo
 from app.schemas.agent import SystemAgentCreate
 from app.services.access import AGENT, resolve_access
 from app.services.agent_registry import AgentRegistryService
+from app.services.model_profile import choosable_for_others
 
 logger = logging.getLogger(__name__)
 
@@ -115,12 +118,21 @@ class SystemAgentService:
                 reason="not_seeded",
             ) from exc
 
+    async def _automatic_profile(self, organization_id: UUID) -> ModelProfile | None:
+        profiles = await credential_repo.list_profiles(self.db, organization_id=organization_id)
+        indexed = {profile.id: profile for profile in profiles}
+        return min(
+            (profile for profile in profiles if choosable_for_others(profile, indexed)),
+            key=lambda profile: (profile.created_at, profile.id),
+            default=None,
+        )
+
     async def adopt_model(self, *, organization_id: UUID) -> None:
-        """Publish the system agents still waiting for a model on the organization's first.
+        """Publish waiting system agents on the oldest eligible organization model.
 
         An organization is seeded before it has a model, so its system agents
-        start as drafts with none. Called once it has one, so the judge works
-        without anybody having to find it and publish it first.
+        start as drafts with none. A shared model makes them usable without a
+        manual publish; personal subscriptions leave them waiting.
         """
         for definition in SYSTEM_AGENTS:
             agent = await agent_repo.get_system(
@@ -132,7 +144,7 @@ class SystemAgentService:
     async def _adopt(
         self, agent: Agent, definition: SystemAgentDef, *, organization_id: UUID
     ) -> None:
-        """Publish a seeded agent nobody has touched on the oldest model, and audit it.
+        """Publish an untouched seed on the oldest automatically eligible model, and audit it.
 
         Untouched is exact: never published, and its draft still the spec it was
         seeded with, no model included. A draft somebody edited in any way is
@@ -145,7 +157,7 @@ class SystemAgentService:
         seeded = _seed_spec(definition, model_profile_id=None)
         if drafted.model_dump() != seeded.model_copy(update={"name": drafted.name}).model_dump():
             return
-        profile = await credential_repo.oldest_profile(self.db, organization_id=organization_id)
+        profile = await self._automatic_profile(organization_id)
         owner_id = await member_repo.first_owner_id(self.db, organization_id=organization_id)
         if profile is None or owner_id is None:
             return
@@ -179,7 +191,7 @@ class SystemAgentService:
         taken over: the seed retries once under a suffixed name.
         """
         ctx = AuthContext(user_id=owner_id, organization_id=organization_id, role=OrgRoleName.OWNER)
-        profile = await credential_repo.oldest_profile(self.db, organization_id=organization_id)
+        profile = await self._automatic_profile(organization_id)
         spec = _seed_spec(definition, model_profile_id=None if profile is None else profile.id)
         try:
             agent = await self._insert(ctx, spec, definition=definition)
@@ -234,7 +246,7 @@ class SystemAgentService:
     ) -> Agent:
         """An agent of `definition`'s kind, created by the caller from the definition.
 
-        It runs on `model_profile_id`, or on the organization's oldest model, at
+        It runs on `model_profile_id`, or on its oldest automatically eligible model, at
         the definition's temperature and budget, with its description and
         instructions unless others are given, and is as widely visible as
         `visibility`. It publishes straight away when it has a model and the
@@ -249,9 +261,7 @@ class SystemAgentService:
             NotFoundError: `model_profile_id` is not one of the organization's models.
         """
         if model_profile_id is None:
-            oldest = await credential_repo.oldest_profile(
-                self.db, organization_id=ctx.organization_id
-            )
+            oldest = await self._automatic_profile(ctx.organization_id)
             model_profile_id = None if oldest is None else oldest.id
         elif (
             await credential_repo.get_profile(

@@ -39,6 +39,7 @@ from app.schemas.conversation_environment import (
 )
 from app.schemas.project_context import ProjectExecutionTarget
 from app.services import conversation_environment_runtime as runtime
+from app.services import live_browse
 from app.services.conversation_environment_driver import EnvironmentDriver
 from app.services.conversation_environment_policy import (
     EnvironmentNotReady,
@@ -108,6 +109,32 @@ def _stream_failure(error: Exception) -> tuple[int, str]:
 
 
 _ENVIRONMENT_COMMAND = TypeAdapter(BrowserCommand | ActivateEnvironmentTab)
+
+
+async def _pointer_token(
+    db: AsyncSession,
+    ctx: AuthContext,
+    row: ConversationEnvironment,
+    resource: EnvironmentResource,
+    tab_id: str,
+) -> UUID | None:
+    """Fence ephemeral agent telemetry against the current authorized physical driver."""
+    if (
+        row.resource_key is None
+        or not isinstance(resource, BrowserEnvironmentResource)
+        or resource.active != tab_id
+    ):
+        return None
+    held = await environments.driver(db, row.resource_key)
+    if (
+        held is None
+        or held.control != "agent"
+        or held.organization_id != ctx.organization_id
+        or held.actor_user_id != ctx.user_id
+        or held.lease_until <= datetime.now(UTC)
+    ):
+        return None
+    return held.lease_token
 
 
 async def stream_environment(
@@ -219,6 +246,7 @@ async def stream_environment(
             "browser_control_error",
             "browser_held",
             "browser_released",
+            "browser_pointer",
         ],
         *,
         image: str | None = None,
@@ -229,6 +257,8 @@ async def stream_environment(
         operation: str | None = None,
         detail: str | None = None,
         by_user_id: str | None = None,
+        x: float | None = None,
+        y: float | None = None,
     ) -> None:
         nonlocal sequence
         sequence += 1
@@ -236,6 +266,8 @@ async def stream_environment(
             EnvironmentBrowserFrame(
                 data=BrowserEvent(
                     kind=kind,
+                    x=x,
+                    y=y,
                     environment_id=environment_id,
                     call_id=str(environment_id),
                     step=sequence,
@@ -251,7 +283,18 @@ async def stream_environment(
             )
         )
 
+    async def pointer(tab_id: str | None) -> BrowserEvent | None:
+        if tab_id is None:
+            return None
+        async with get_db_context() as db:
+            ctx, (row, _, resource) = await resolve(db)
+            token = await _pointer_token(db, ctx, row, resource, tab_id)
+        if token is None:
+            return None
+        return await live_browse.environment_pointer(ctx, environment_id, token, tab_id)
+
     async def frames() -> None:
+        last_pointer: BrowserEvent | None = None
         while True:
             await refresh(force=time.monotonic() - checked_at >= 30)
             async with view_lock:
@@ -265,6 +308,15 @@ async def stream_environment(
                 navigable=frame.navigable,
                 tab_id=frame_tab_id,
             )
+            observed_pointer = await pointer(frame_tab_id)
+            if observed_pointer != last_pointer:
+                await event(
+                    "browser_pointer",
+                    tab_id=frame_tab_id,
+                    x=None if observed_pointer is None else observed_pointer.x,
+                    y=None if observed_pointer is None else observed_pointer.y,
+                )
+                last_pointer = observed_pointer
             await anyio.sleep(1)
 
     async def resize_browser(

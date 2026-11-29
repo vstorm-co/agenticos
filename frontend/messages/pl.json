@@ -6391,9 +6391,7 @@
       "slide": "slajd",
       "position": "{current} z {total}",
       "previous": "Poprzednia karta",
-      "next": "Następna karta",
-      "pause": "Wstrzymaj zmianę kart",
-      "resume": "Wznów zmianę kart"
+      "next": "Następna karta"
     }
   },
   "teams": {

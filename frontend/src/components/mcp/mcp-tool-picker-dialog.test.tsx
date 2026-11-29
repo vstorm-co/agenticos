@@ -22,6 +22,7 @@ const TOOLS = [
  */
 function Harness({
   checked,
+  submitting = false,
   tools = TOOLS,
   appliesTo = "connection",
   trustReadOnlyHints,
@@ -29,6 +30,7 @@ function Harness({
   onState = () => {},
 }: {
   checked?: string[];
+  submitting?: boolean;
   tools?: ToolPickerState["tools"];
   appliesTo?: ToolPickerState["appliesTo"];
   trustReadOnlyHints?: boolean;
@@ -49,7 +51,7 @@ function Harness({
     <McpToolPickerDialog
       toolPicker={state}
       setToolPicker={setState}
-      submitting={false}
+      submitting={submitting}
       onSave={onSave}
     />
   );
@@ -290,4 +292,16 @@ it("links an unprobed server to its actual connection setup", async () => {
   expect(link).toHaveAttribute("href", "/mcp-servers?server=notion%2Fserver");
   await userEvent.click(link);
   expect(set).toHaveBeenCalledWith(null);
+});
+
+it("keeps tool rows inert while their selection is being saved", async () => {
+  const user = userEvent.setup();
+  const onState = vi.fn();
+  const onSave = vi.fn();
+  render(<Harness submitting onState={onState} onSave={onSave} />);
+  for (const checkbox of list()) expect(checkbox).toBeDisabled();
+  await user.click(screen.getByText("notion-search"));
+  expect(onState.mock.lastCall?.[0].checked).toEqual(new Set(TOOLS.map((tool) => tool.name)));
+  expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
+  expect(onSave).not.toHaveBeenCalled();
 });

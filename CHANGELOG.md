@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Security
 
+- Keep personal subscription profiles and their fallback chains out of automatic shared system-agent model selection.
+
 - Published container manifests receive keyless Cosign signatures from the image workflow; new builds carry BuildKit provenance. Verify the immutable digest and GitHub workflow identity before deploying. Existing unsigned releases require republication to gain signatures.
 
 - Security reports go through GitHub private advisories, and repository ownership routes security and publishing changes to the technical leads. Correct the documented OIDC SSO and identity-provider MFA support.
@@ -57,7 +59,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Onboarding separates shared deployment setup, shared organization setup and personal progress, in that order. App administrators can begin before the first organization exists; organization completion is shared with every administrator holding `org:settings`. Existing personal completions and snoozes remain unchanged.
 
-- Present setup and desktop-app invitations in one consistent sidebar card, with a visible-only eight-second rotation, manual navigation and pause, and no automatic rotation when reduced motion is selected. Existing completion and dismissal rules remain in force.
+- Present setup and desktop-app invitations in one consistent, subtly accented sidebar card with bottom-aligned actions and manual arrow navigation. Existing completion and dismissal rules remain in force.
 
 - Keep a separate live Project-files path in retained private Docker desktops, so an editor opened by an agent can still save after its run ends. The first actual Project file or command tool prepares the configured desktop; idle file traffic never extends the session.
 
@@ -101,6 +103,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- New built-in AgenticOS Browser and Computer bindings retain environments between conversation turns with a fifteen-minute idle limit. Automatic template updates preserve existing lifetime settings, including implicit run-scoped bindings.
+
 - Managed Desktop capture reduces ordinary screenshot calls from seven to one. A controlled local A/B on the same 1280×800 desktop measured a median of 284.52 → 123.88 ms across 50 calls per implementation (56.46% lower, 2.30× faster). Tail latency was not consistently better; this measures capture, not model or conversation latency, and establishes no CPU/RAM saving.
 
 - Managed Browser profile archives omit Chromium's reinstallable top-level component download cache. One measured encrypted profile shrank from 57,896,993 to 29,552,673 bytes (48.96%), with cookies, localStorage and IndexedDB preserved across restore. This is a one-profile size comparison, not a resume-time or capacity guarantee. [Benchmark methods and raw results](https://github.com/vstorm-co/pydantic-ai-backend/blob/7c6282167fcad741225654c33c23833b660bc5ad/benchmarks/managed_environments/README.md#follow-up-application-acceptance-and-current-desktop-ab).
@@ -121,7 +125,25 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Keep Browser, Desktop and Files within the same workspace frame and preserve the conversation list's manual collapsed or expanded state when switching panels. Use lighter neutral setup and desktop-invitation cards with compact actions.
+- Keep saved table filters and unsaved sorting visible when refreshing views fails, with an explicit retry; never substitute an unknown saved view with an unfiltered grid. Preserve the Architect settings card while it loads or fails, and show onboarding read failures before choosing a personal setup step.
+
+- Restore distinct hover highlights in project, skill, Context and knowledge selectors, MCP tools, model providers and Quick Ask history without overriding selected or disabled states.
+
+- Keep Workspace disabled until the conversation contains a message; opening a panel no longer creates an empty chat. Restore visible hover and keyboard focus for the composer’s attachment menu.
+
+- Decide sidebar setup and desktop invitations together on the server, after the page’s initial reads. Desktop invitation dismissal lasts fourteen days across the account’s devices and organizations.
+
+- Honor an explicitly selected chat model when starting the built-in AgenticOS before shared model setup. Use shipped defaults without publishing manual Builder edits or assigning a personal subscription to the organization.
+
+- Open the Desktop workspace when clicking a Computer use screenshot, and let the workspace button close the panel as well as restore its last tab.
+
+- Retain an opened Browser or Desktop observation stream across workspace tabs without another handshake or a blank screen. Hiding a pane releases manual input; closing the workspace and identity changes detach its streams. Record bounded, secret-free diagnostics when a conversation loses its execution admission.
+
+- Show site icons in browser page tabs through the existing privacy-preserving icon pipeline, and smooth the agent cursor between actual action coordinates while respecting reduced motion.
+
+- Automatically show the matching Browser or Desktop preview when an agent uses its tools, including reused environments and fast actions. Respect dismissed previews during readiness updates and reconnect replay; loading history never opens a preview.
+
+- Keep Browser, Desktop and Files within the same workspace frame and preserve the conversation list's manual collapsed or expanded state when switching panels. Use subtly accented setup and desktop-invitation cards with aligned compact actions and manual navigation.
 
 - Identify a sandbox host's session-admission limit separately from connection failures, with an explicit capacity refusal and administrator recovery guidance instead of the generic environment-unavailable message. Agent tools report this admission refusal as not started; failures after an action retain their uncertain outcome.
 
@@ -236,6 +258,8 @@ Two things are versioned separately from this file and worth knowing about:
 - An app-scoped knowledge base is checked as itself when it is created or edited: its parser connection and OCR server must be deployment-wide and it cannot use a LlamaParse key, because its syncs resolve them with no organization. Before, a connection only the creator's organization could see was accepted and every sync then failed to find it.
 
 ### Upgrading
+
+- Migration `0388_desktop_install_snooze.py` adds a nullable account-wide desktop invitation snooze. Existing browser-local dismissals are not imported; dismiss the invitation once more to save its fourteen-day snooze on the server.
 
 - Apply `0386_eval_run_quoted_usd.py` after `0385_shared_onboarding_scopes.py`. Existing eval runs retain their previous behavior without a stored quote.
 

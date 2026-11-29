@@ -242,6 +242,11 @@ describe("BrowserWindow - the agent's browser, drawn as a browser", () => {
     const pointer = { x: 0.25, y: 0.5, step: 3 };
     const { rerender } = render(<BrowserWindow browse={browse({ pointer })} control={null} />);
     expect(screen.getByTestId("agent-cursor")).toHaveStyle({ transform: "translate(25%, 50%)" });
+    expect(screen.getByTestId("agent-cursor")).toHaveClass("motion-safe:transition-transform");
+    rerender(
+      <BrowserWindow browse={browse({ pointer: { x: 0.75, y: 0.1, step: 4 } })} control={null} />,
+    );
+    expect(screen.getByTestId("agent-cursor")).toHaveStyle({ transform: "translate(75%, 10%)" });
 
     rerender(
       <BrowserWindow browse={browse({ pointer, heldBy: "Ada", heldById: "u1" })} control={null} />,

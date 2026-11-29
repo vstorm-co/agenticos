@@ -1,5 +1,5 @@
 ---
-source_sha: "bdc664d0cf72"
+source_sha: "db51806ad7d5"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -25,9 +25,9 @@ Nutzungs- und Ausgabenaggregate des Dashboards verwenden dieselbe Antwort im Arb
 
 Ist das Onboarding Ihrer aktuellen Organisation noch nicht abgeschlossen, führt **Einrichtung abschließen** zur geführten Einrichtung zurück. Das Ausblenden pausiert die Erinnerung für das wirksame Intervall von 1, 3 oder 7 Tagen (standardmäßig einen Tag). Abschluss und Aufschub werden für Ihre Mitgliedschaft auf dem Server gespeichert. Während des Ladens oder bei fehlgeschlagenen Fortschrittsabfragen wird die Einrichtung nicht als unvollständig bezeichnet.
 
-**Einstellungen → Profil** behält immer einen manuellen Einrichtungslink, auch bei ausgeschalteten Erinnerungen. Die Erinnerung verwendet eine neutrale, leicht angehobene Karte mit kurzem Hinweis und einer kompakten Aktion **Weiter**. Kein Rundgang startet automatisch. Im selben Browser merkt sich der Link den letzten zulässigen Schritt für dieses Konto und diese Organisation, ohne Formularwerte zu speichern.
+**Einstellungen → Profil** behält immer einen manuellen Einrichtungslink, auch bei ausgeschalteten Erinnerungen. Die Erinnerung verwendet eine leicht angehobene Karte mit dezentem Farbakzent, kurzem Hinweis und einer kompakten, ausgerichteten Aktion **Weiter**. Kein Rundgang startet automatisch. Im selben Browser merkt sich der Link den letzten zulässigen Schritt für dieses Konto und diese Organisation, ohne Formularwerte zu speichern.
 
-Die Einladung zur Desktop-App verwendet denselben Seitenleisten-Kartenstil wie die Einrichtung. Wenn beide verfügbar sind, erscheint jeweils eine Karte, die bei sichtbarer Anzeige alle acht Sekunden wechselt. Zurück, Weiter und Pause bleiben verfügbar. Beim Darüberfahren pausiert der Wechsel; Tastaturfokus pausiert ihn bis zur ausdrücklichen Fortsetzung. Reduzierte Bewegung deaktiviert den automatischen Wechsel. Abschluss, Erinnerungsaufschub, Erkennung nativer Apps und das Ausblenden der Desktop-Einladung behalten ihre bisherigen Regeln.
+Einrichtung und Desktop-App-Einladung teilen sich eine Seitenleistenkarte. Der Server liefert verfügbare Karten und Reihenfolge gemeinsam; die Konsole fragt sie nach den ersten Seitendaten ab und zeigt während des Ladens oder bei nicht verfügbarer Einrichtung keine ersatzweise Desktop-Einladung. Zurück und Weiter wechseln die Karten manuell; ein Zähler zeigt die Position. Die Karten wechseln nicht automatisch. Das Ausblenden der Desktop-Einladung pausiert sie vierzehn Tage lang für dieses Konto, auf allen Geräten und in allen Organisationen.
 
 Die geführte Einrichtung speichert den aktuellen Schritt und den Aktualisierungszeitpunkt für Ihre Organisationsmitgliedschaft. Die Mitgliedertabelle zeigt nicht begonnen, in Bearbeitung oder abgeschlossen mit einer lesbaren Schrittbezeichnung. Der Fortschritt gehört zur jeweiligen Mitgliedschaft; ein Abschluss in einer Organisation schließt die anderen nicht ab. Bereits gespeicherte Abschlüsse bleiben gültig, aber Profilinhalte gelten nie als Nachweis für Fortschritt oder Abschluss.
 
@@ -36,6 +36,8 @@ Ein Schritt vor der Auswahl einer Organisation oder dem Beitritt wird nicht als 
 Der Posteingang verwendet in Alle, Dringend, Routinen-Ergebnisse, Vorschläge und Erledigt denselben Listenrahmen, Zeilenabstand, dieselben Quellenmarkierungen, Titel- und Beschreibungsschriften sowie dieselbe responsive Anordnung der Aktionen. Erledigte Einträge behalten ihren Entscheidungsstatus und die Wiederherstellung abgelehnter Einträge; Quelle und Zeit bleiben auch auf dem Telefon sichtbar. Freigabeformulare verwenden denselben äußeren Abstand und behalten ihre Pflichtfelder und Berechtigungsprüfungen.
 
 Browser, Desktop und Dateien teilen sich eine Workspace-Breite: anfangs 55%, verstellbar von 35% bis 65%. Beim Wechsel zwischen Tabs oder Vollbild bleiben diese Breite und Ihre manuelle Auswahl für die Gesprächsliste erhalten. Schmale Desktop-Panels bleiben innerhalb des Chats; auf Telefonen füllen sie den Bildschirm. Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste und erhält die Position des Gesprächsverlaufs.
+
+Workspace bleibt deaktiviert, bis das Gespräch eine Nachricht enthält; das Öffnen erstellt kein leeres Gespräch. Danach öffnet oder schließt die Ordnerschaltfläche das Panel und stellt den letzten Tab wieder her. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Computer-use-Screenshot dieses Desktop-Panel.
 
 Meldet Dateien einen noch nicht erstellten oder nicht mehr aufbewahrten Arbeitsbereich, ist das von einem Verbindungsfehler getrennt und beweist nicht, dass dort nie Dateien lagen. Gesprächsanhänge bleiben verfügbar. Hängen Sie eine Datei im Eingabefeld an und senden Sie sie, oder bitten Sie den Agenten, eine Datei zu erstellen. Echte Verbindungs- und Archivfehler bleiben ausdrücklich sichtbar. Im Chat öffnet ein Dateilink mit passendem erfolgreichem Werkzeugbeleg die Arbeitsbereichsvorschau. Unbestätigte Pfade bleiben gewöhnliche Links; ein nicht verfügbarer privater Dateiursprung wird nicht verlinkt.
 
@@ -844,13 +846,17 @@ kopiert; mehrere Varianten eines Entwurfs sind Tabs in derselben Karte. Das eige
 **Kopieren** einer Nachricht enthält auch ihre Entwürfe.
 
 **Einem Durchlauf zusehen.** Der [Webbrowser](reference/capabilities.md#browser-automation)
-öffnet bei ausreichend Platz ein hohes Panel neben dem Gespräch. Auf dem Desktop klappt er die Gesprächsliste
-vorübergehend ein. Sie können sie wieder öffnen; beim Schließen von Browser wird das
-vorherige Layout wiederhergestellt. Auf dem Telefon füllt das Panel den Bildschirm.
+öffnet bei ausreichend Platz ein hohes Panel neben dem Gespräch. Nutzt der Agent Browser
+oder Desktop, öffnet sich die passende Vorschau, auch bei einer bereits laufenden
+Umgebung. Das Laden des Verlaufs öffnet sie nicht; nach dem Schließen bleibt sie bis
+zur nächsten Werkzeugaktion geschlossen. Bereitschaftsmeldungen und wiederholte
+Stream-Ereignisse nach dem Wiederverbinden öffnen sie nicht erneut. Die Gesprächsliste
+behält Ihre manuelle Auswahl. Auf dem Telefon füllt das Panel den Bildschirm.
 Der eigene Browser passt sich an das Panel an, solange niemand anders steuert.
 Während der Arbeit des Agents oder der Steuerung durch eine andere Person behält das
 Bild seine Proportionen.
 
+Browser-Tabs verwenden dieselben Seitensymbole wie die Links in der Antwort.
 Jede Antwort behält einen kompakten Seitenlink pro Browser-Tab mit Symbol, Titel und
 Domain. Navigation aktualisiert diesen Link statt weitere Karten anzulegen. Der Link
 öffnet dasselbe Panel. Zwischenmeldungen und Werkzeugschritte teilen sich eine
@@ -1443,9 +1449,11 @@ Im eigenen privaten Chat öffnet **Workspace** mit einem Klick die zuletzt verf�
 
 Browser zeigt zusätzlich eine Zeile tatsächlich geöffneter Seiten, getrennt von den Workspace-Ansichten. Die Auswahl bewahrt Formulare und JavaScript-Zustand der Seite. Die Liste enthält höchstens acht aktive registrierte Ziele dieses Gesprächs; historische Links und fremde Browserkontexte werden nicht zu Tabs. Metadaten werden über den bestehenden Stream innerhalb von fünf Sekunden aktualisiert. Eine ruhende Seite lässt sich ohne Take over wechseln; Agentensteuerung oder die Eingabelease einer anderen Person verhindern die Auswahl. Vor der Anzeige und Eingabe wartet der Bildschirm auf ein frisches Bild der ausgewählten Seite.
 
-Die kompakte Tableiste bündelt verfügbare Ansichten über dem Live-Bild. **Umgebungsoptionen** enthält die Laufzeitregel, **Verfügbarkeit prüfen** und **Umgebung beenden**. Das Beenden erfordert eine Bestätigung. Öffnen und Prüfen zeigen Fortschritt oder eine kontrollierte Ablehnung. Eine ausgeblendete Ansicht bleibt mit ihrem Adressentwurf gemountet; beim Wiederverbinden bleibt das gespeicherte Bild bis zur aktuellen Bereitschaft verborgen.
+Die kompakte Tableiste bündelt verfügbare Ansichten über dem Live-Bild. **Umgebungsoptionen** enthält die Laufzeitregel, **Verfügbarkeit prüfen** und **Umgebung beenden**. Das Beenden erfordert eine Bestätigung. Öffnen und Prüfen zeigen Fortschritt oder eine kontrollierte Ablehnung. Eine ausgeblendete Ansicht bleibt mit ihrem Adressentwurf gemountet. Der Wechsel zwischen Browser, Desktop und Files behält einen bereits geöffneten Stream und sein Bild bei; die Vorschau wird weder geleert noch erneut verbunden.
 
-Ausblenden, Tabwechsel und Trennen des Streams lösen nur diese Ansicht. Eine Umgebung mit Run-Laufzeit endet nach einem Agenten-Run, der sie tatsächlich verwendet; eine andere Nachricht beendet keine unbenutzte, manuell geöffnete Umgebung.
+Beim Ansichtswechsel wird die manuelle Eingabesteuerung zurückgegeben, während die passive Ansicht erhalten bleibt. Das Schließen des gesamten Workspace trennt seine Streams. Ein Wechsel von Konto, Organisation, Gespräch, Agent, Ausführungsziel oder Umgebung trennt ebenfalls die alte Ansicht. Bei einer tatsächlichen Wiederverbindung bleibt das gespeicherte Bild bis zur aktuellen Bereitschaft verborgen. Diese Ansichtswechsel ändern die Leerlaufregel der Umgebung nicht.
+
+Eine Umgebung mit Run-Laufzeit endet nach einem Agenten-Run, der sie tatsächlich verwendet; eine andere Nachricht beendet keine unbenutzte, manuell geöffnete Umgebung.
 
 Im Unterhaltungsmodus übernimmt der nächste berechtigte private Webchat-Turn dasselbe Live-Browserziel oder dieselbe Desktop-Referenz des Anbieters, einschließlich ungespeicherter Formulare und JavaScript-Zustand. Es wird kein neuer Browser mit kopierten URLs oder Cookies aufgebaut. Geht die ursprüngliche Ressource oder ihr Eigentümer verloren, meldet das Panel den Ablauf. Eine physische Oberfläche hat jeweils einen steuernden Akteur; während der Agent steuert, sind manuelle Eingaben gesperrt. Das gewählte Ausführungsziel Agent/Projekt wird bei Lesen, Start, End und Streaming mitgeführt; eine geänderte Auswahl zeigt die alte Umgebung nicht als neues Ziel.
 

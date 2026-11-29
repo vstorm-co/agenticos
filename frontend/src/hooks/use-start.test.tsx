@@ -72,11 +72,14 @@ it("reads state under both identities and updates only that scoped cache", async
   const saved: Onboarding = { ...sample, goal: "meeting" };
   vi.mocked(saveOnboarding).mockResolvedValue(saved);
   const { result, client, rerender } = mount();
+  const promotionsKey = qk.sidebarPromotions.scope("owner", "user", "org", "desktop-browser");
+  client.setQueryData(promotionsKey, { items: ["onboarding"] });
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   await act(async () => {
     await result.current.save.mutateAsync({ goal: "meeting" });
   });
   expect(client.getQueryData(qk.onboarding.state("user", "org"))).toEqual(saved);
+  expect(client.getQueryState(promotionsKey)?.isInvalidated).toBe(true);
   expect(client.getQueryData(qk.onboarding.state("user", "other"))).toBeUndefined();
   scope.org = "other";
   rerender();

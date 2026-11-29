@@ -1,5 +1,5 @@
 ---
-source_sha: "bdc664d0cf72"
+source_sha: "db51806ad7d5"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -25,9 +25,9 @@ Los agregados de uso y gasto del dashboard reutilizan la misma respuesta en memo
 
 Si el onboarding de tu organización actual no está terminado, **Completar configuración** vuelve a su guía. Descartar el recordatorio lo pausa durante el intervalo efectivo de 1, 3 o 7 días (un día de forma predeterminada). La finalización y el aplazamiento se guardan en el servidor para tu pertenencia a la organización. Una consulta de progreso pendiente o fallida no presenta la configuración como incompleta.
 
-**Ajustes → Perfil** conserva siempre un enlace manual a la configuración, también cuando los recordatorios están desactivados. El recordatorio usa una tarjeta neutra ligeramente elevada, una explicación breve y una acción compacta **Continuar**. No se inicia ningún recorrido automáticamente. En el mismo navegador, el enlace recuerda el último paso permitido para esta cuenta y organización sin guardar valores del formulario.
+**Ajustes → Perfil** conserva siempre un enlace manual a la configuración, también cuando los recordatorios están desactivados. El recordatorio usa una tarjeta ligeramente elevada con un acento de color sutil, una explicación breve y una acción compacta y alineada **Continuar**. No se inicia ningún recorrido automáticamente. En el mismo navegador, el enlace recuerda el último paso permitido para esta cuenta y organización sin guardar valores del formulario.
 
-La invitación a la aplicación de escritorio usa el mismo estilo de tarjeta lateral que la configuración. Si ambas están disponibles, se muestra una tarjeta que cambia cada ocho segundos mientras está visible. Hay controles Anterior, Siguiente y Pausa. El puntero pausa la rotación; el foco del teclado la pausa hasta elegir Reanudar. El movimiento reducido desactiva la rotación automática. La finalización, el aplazamiento, la detección de aplicaciones nativas y el descarte conservan sus reglas actuales.
+La configuración y la invitación a la aplicación de escritorio comparten una tarjeta lateral. El servidor devuelve juntas las tarjetas disponibles y su orden; la consola las solicita después de los datos iniciales de la página y no muestra una invitación de sustitución mientras la configuración se carga o no está disponible. Anterior y Siguiente cambian las tarjetas manualmente; un contador indica la posición. Las tarjetas no rotan automáticamente. Descartar la invitación la pausa durante catorce días para esta cuenta, en todos sus dispositivos y organizaciones.
 
 La configuración guiada guarda el paso actual y la fecha de actualización en tu pertenencia a la organización. La tabla de miembros indica si no se ha iniciado, está en curso o se ha completado, con un nombre de paso legible. El progreso corresponde a cada pertenencia; completar una organización no completa las demás. Las finalizaciones ya registradas siguen siendo válidas, pero el contenido del perfil nunca implica progreso ni finalización.
 
@@ -36,6 +36,8 @@ Un paso mostrado antes de elegir una organización o unirte a ella no se registr
 Inbox mantiene el mismo marco de lista, espaciado de filas, marcas de origen, tipografía de títulos y detalles y alineación adaptable de acciones en Todas, Urgentes, Resultados de rutinas, Sugerencias y Terminadas. Las terminadas conservan el estado de la decisión y la acción de recuperar elementos descartados; origen y hora también se ven en el teléfono. Los formularios de aprobación mantienen el mismo margen exterior, sus campos obligatorios y controles de permisos.
 
 Browser, Desktop y Archivos comparten el ancho del workspace: inicialmente el 55%, ajustable del 35% al 65%. Cambiar de pestaña o de pantalla completa conserva el ancho y tu elección manual de la lista de conversaciones. Los paneles de escritorio estrechos quedan dentro del chat; en teléfonos llenan la pantalla. Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista y conserva la posición de la conversación.
+
+Workspace permanece desactivado hasta que la conversación contiene un mensaje; abrirlo no crea una conversación vacía. Después, el botón de carpeta abre o cierra el panel y recupera su última pestaña. Si Desktop está disponible en el chat, pulsar una captura de Computer use abre ese panel Desktop.
 
 Si Archivos indica que el espacio de trabajo aún no se ha creado o ya no se conserva, lo distingue de un fallo de conexión y no demuestra que nunca hubiera archivos. Los adjuntos de la conversación siguen disponibles. Adjunte y envíe un archivo desde el cuadro de mensaje, o pida al agente que cree uno, para usar el espacio de trabajo; los fallos reales de conexión y archivo siguen siendo explícitos. En el chat, un enlace de archivo con un resultado satisfactorio coincidente de la herramienta abre el visor del espacio de trabajo. Las rutas no verificadas siguen como enlaces normales; un origen privado no disponible no se convierte en enlace.
 
@@ -817,12 +819,16 @@ copiar, que copia texto plano; varias variantes de un borrador son pestañas en 
 misma tarjeta. El **Copiar** propio de un mensaje incluye también sus borradores.
 
 **Ver un recorrido.** El [navegador web](reference/capabilities.md#browser-automation)
-abre un panel a toda altura junto a la conversación cuando hay espacio. En escritorio contrae
-temporalmente la lista de conversaciones; puedes abrirla de nuevo, y cerrar Browser
-restaura el diseño anterior. En el teléfono el panel ocupa toda la pantalla.
+abre un panel a toda altura junto a la conversación cuando hay espacio. Cuando el agent
+usa Browser o Desktop, se abre la vista previa correspondiente, también para un entorno
+que ya está en marcha. Cargar el historial no la abre; al cerrarla permanece cerrada
+hasta la siguiente acción de una herramienta. Las actualizaciones de disponibilidad y
+los eventos repetidos al reconectar no la vuelven a abrir. La lista de conversaciones
+conserva tu elección manual. En el teléfono el panel ocupa toda la pantalla.
 El navegador propio se adapta al panel mientras nadie más lo controla; durante el
 trabajo del agent o el control de otra persona, la imagen conserva sus proporciones.
 
+Las pestañas del navegador usan los mismos iconos de sitio que los enlaces de la respuesta.
 Cada respuesta conserva un enlace compacto por pestaña del navegador, con icono,
 título y dominio. La navegación actualiza ese enlace en lugar de añadir tarjetas.
 El enlace abre el mismo panel. Los mensajes intermedios y los pasos de herramientas
@@ -1396,9 +1402,11 @@ En un chat privado propio, **Workspace** abre con un clic el último panel dispo
 
 Browser incluye además una fila de páginas realmente abiertas, separada de las vistas de Workspace. Seleccionar una página conserva sus formularios y su estado de JavaScript. La lista contiene hasta ocho destinos registrados activos de esta conversación; los enlaces históricos y los contextos ajenos nunca se convierten en pestañas. Los metadatos se actualizan por el stream existente en cinco segundos. Cambiar una página inactiva no requiere Take over; el control del agente o la concesión de entrada de otra persona bloquean la selección. La pantalla espera una imagen nueva de la página seleccionada antes de mostrar píxeles o aceptar entradas.
 
-La barra compacta de pestañas reúne las vistas disponibles sobre la imagen en vivo. **Opciones del entorno** contiene la política de duración, **Comprobar disponibilidad** y **Finalizar entorno**. Finalizar requiere confirmación. Abrir y comprobar muestran progreso o una denegación controlada. Una vista oculta conserva su componente y el borrador de dirección; al reconectar, la imagen guardada permanece oculta hasta recibir la disponibilidad actual.
+La barra compacta de pestañas reúne las vistas disponibles sobre la imagen en vivo. **Opciones del entorno** contiene la política de duración, **Comprobar disponibilidad** y **Finalizar entorno**. Finalizar requiere confirmación. Abrir y comprobar muestran progreso o una denegación controlada. Una vista oculta conserva su componente y el borrador de dirección. Cambiar entre Browser, Desktop y Files mantiene el stream ya abierto y su imagen; no deja la vista previa en blanco ni vuelve a conectar.
 
-Ocultar el panel, cambiar de pestaña o desconectar el stream solo separa esa vista. Un entorno con duración por run se cierra después de un run del agente que realmente lo utiliza; otro turno no cierra un entorno abierto manualmente que no se haya utilizado.
+Cambiar de vista devuelve el control manual de entrada y mantiene la visualización pasiva. Cerrar todo el Workspace desconecta sus streams. Cambiar de cuenta, organización, conversación, agente, destino de ejecución o entorno también separa la vista anterior. Una reconexión real oculta la imagen guardada hasta recibir la disponibilidad actual. Estos cambios de vista no alteran la política de inactividad del entorno.
+
+Un entorno con duración por run se cierra después de un run del agente que realmente lo utiliza; otro turno no cierra un entorno abierto manualmente que no se haya utilizado.
 
 En modo conversación, el siguiente turno autorizado del chat web privado adopta el mismo destino de navegador en vivo o la misma referencia de escritorio del proveedor, incluidos formularios sin guardar y estado de JavaScript. No es un navegador nuevo con URLs o cookies copiadas. Si desaparece el recurso original o su propietario, el panel indica que ha caducado. Cada interfaz física tiene un único controlador; el control del agente bloquea la entrada manual hasta que se libera. El destino de ejecución agente/proyecto seleccionado se incluye en lectura, creación, End y streaming, de modo que cambiar la selección nunca presenta el entorno anterior como el destino nuevo.
 

@@ -55,6 +55,7 @@ export function useConsoleExperience() {
     onSuccess: async (data, { ownerOrg, ownerUser }) => {
       client.setQueryData(qk.consoleExperience.member(ownerOrg, ownerUser), data);
       await Promise.all([
+        client.invalidateQueries({ queryKey: qk.sidebarPromotions.all() }),
         client.invalidateQueries({ queryKey: qk.mcpServers.catalog() }),
         client.invalidateQueries({ queryKey: qk.mcpServers.lists() }),
         client.invalidateQueries({ queryKey: qk.mcpServers.entries() }),

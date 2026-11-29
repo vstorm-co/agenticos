@@ -996,3 +996,89 @@ async def test_link_lookup_failure_does_not_erase_the_answer(
 
 async def test_link_lookup_without_redis_is_unavailable(no_redis: None) -> None:
     assert await live_browse.view_links(RUN) == ()
+
+
+async def test_owned_pointer_is_ephemeral_and_fenced_by_actor_environment_driver_and_tab(
+    monkeypatch,
+):
+    from app.core.permissions import AuthContext
+
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    environment, token = uuid.uuid4(), uuid.uuid4()
+    values = {}
+    client = MagicMock(spec=RedisClient)
+
+    async def put(key, value, ttl):
+        assert ttl == 3
+        values[key] = value
+        return True
+
+    async def get(key):
+        return values.get(key)
+
+    client.set, client.get = AsyncMock(side_effect=put), AsyncMock(side_effect=get)
+    monkeypatch.setattr(live_browse, "_redis", client)
+    event = BrowserEvent(kind="browser_pointer", call_id="actual-call", step=2, x=0.3, y=0.6)
+    await live_browse.publish_environment_pointer(ctx, environment, token, "main", event)
+    actual = await live_browse.environment_pointer(ctx, environment, token, "main")
+    assert actual.x == 0.3 and actual.y == 0.6 and actual.call_id == "actual-call"
+    assert actual.environment_id == environment and actual.tab_id == "main"
+    assert await live_browse.environment_pointer(ctx, environment, uuid.uuid4(), "main") is None
+    assert await live_browse.environment_pointer(ctx, uuid.uuid4(), token, "main") is None
+    assert await live_browse.environment_pointer(ctx, environment, token, "other") is None
+    other = AuthContext(user_id=uuid.uuid4(), organization_id=ctx.organization_id, role="member")
+    assert await live_browse.environment_pointer(other, environment, token, "main") is None
+    other = AuthContext(user_id=ctx.user_id, organization_id=uuid.uuid4(), role="member")
+    assert await live_browse.environment_pointer(other, environment, token, "main") is None
+    values.clear()
+    assert await live_browse.environment_pointer(ctx, environment, token, "main") is None
+    assert "lease_token" not in actual.model_dump_json()
+
+
+async def test_owned_pointer_ignores_non_coordinates_and_handles_redis_loss(monkeypatch):
+    from redis.exceptions import RedisError
+
+    from app.core.permissions import AuthContext
+
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    identity, token = uuid.uuid4(), uuid.uuid4()
+    event = BrowserEvent(kind="browser_pointer", call_id="call", step=1, x=0.2, y=0.4)
+    monkeypatch.setattr(live_browse, "_redis", None)
+    await live_browse.publish_environment_pointer(ctx, identity, token, "main", event)
+    assert await live_browse.environment_pointer(ctx, identity, token, "main") is None
+    client = MagicMock(spec=RedisClient)
+    client.set = AsyncMock(side_effect=RedisError("private-error"))
+    client.get = AsyncMock(side_effect=RedisError("private-error"))
+    monkeypatch.setattr(live_browse, "_redis", client)
+    await live_browse.publish_environment_pointer(
+        ctx, identity, token, "main", event.model_copy(update={"x": None})
+    )
+    client.set.assert_not_awaited()
+    await live_browse.publish_environment_pointer(ctx, identity, token, "main", event)
+    assert await live_browse.environment_pointer(ctx, identity, token, "main") is None
+    client.get = AsyncMock(return_value="bad-json")
+    assert await live_browse.environment_pointer(ctx, identity, token, "main") is None
+    client.get = AsyncMock(return_value=event.model_dump_json())
+    assert await live_browse.environment_pointer(ctx, identity, token, "main") is None
+
+
+async def test_finished_browse_clears_only_its_own_ephemeral_pointer(monkeypatch):
+    from app.core.permissions import AuthContext
+
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    identity, token = uuid.uuid4(), uuid.uuid4()
+    client = MagicMock(spec=RedisClient)
+    pointer = BrowserEvent(kind="browser_pointer", call_id="first-call", step=1, x=0.2, y=0.4)
+    raw = pointer.model_dump_json()
+    client.get = AsyncMock(return_value=raw)
+    client.delete_if_equal = AsyncMock(return_value=True)
+    monkeypatch.setattr(live_browse, "_redis", client)
+    finished = BrowserEvent(kind="browser_finished", call_id="other-call", step=2, outcome="done")
+    await live_browse.publish_environment_pointer(ctx, identity, token, "main", finished)
+    client.delete_if_equal.assert_not_awaited()
+    await live_browse.publish_environment_pointer(
+        ctx, identity, token, "main", finished.model_copy(update={"call_id": "first-call"})
+    )
+    client.delete_if_equal.assert_awaited_once_with(
+        live_browse._environment_pointer_key(ctx, identity, token, "main"), raw
+    )

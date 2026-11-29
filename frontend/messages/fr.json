@@ -4572,9 +4572,7 @@
       "slide": "diapositive",
       "position": "{current} sur {total}",
       "previous": "Carte précédente",
-      "next": "Carte suivante",
-      "pause": "Suspendre le défilement",
-      "resume": "Reprendre le défilement"
+      "next": "Carte suivante"
     }
   },
   "legal": {

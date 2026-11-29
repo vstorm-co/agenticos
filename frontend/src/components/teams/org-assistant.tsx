@@ -6,6 +6,9 @@ import { useTranslations } from "next-intl";
 import { SetupIndicator } from "@/components/settings/setup-indicator";
 import { architectSetupHints } from "@/lib/setup-hints";
 import { ServiceCard } from "@/components/settings/service-card";
+import { ErrorState } from "@/components/states";
+import { LoadingForm } from "@/components/states/loading-form";
+import { getErrorMessage } from "@/lib/api-error";
 import { Switch } from "@/components/ui";
 import { useAssistant, useUpdateAssistant } from "@/hooks/use-assistant";
 import { useOrgStore } from "@/stores";
@@ -24,35 +27,59 @@ import type { AssistantState } from "@/types/assistant";
  */
 export function OrgAssistant({ orgId }: { orgId: string }) {
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
-  const { assistant } = useAssistant();
-  if (orgId !== activeOrgId || !assistant?.can_configure || !assistant.agent_id) return null;
-  return <AssistantCard assistant={assistant} />;
+  const { assistant, isLoading, error, retry } = useAssistant();
+  if (orgId !== activeOrgId) return null;
+  if (!isLoading && !error && (!assistant?.can_configure || !assistant.agent_id)) return null;
+  return <AssistantCard assistant={assistant} loading={isLoading} error={error} retry={retry} />;
 }
 
-function AssistantCard({ assistant }: { assistant: AssistantState }) {
+function AssistantCard({
+  assistant,
+  loading,
+  error,
+  retry,
+}: {
+  assistant: AssistantState | null;
+  loading: boolean;
+  error: unknown;
+  retry: () => void;
+}) {
   const t = useTranslations("orgAssistant");
   const update = useUpdateAssistant();
+  const common = useTranslations("common");
+  const errors = useTranslations("errors");
 
   return (
     <div data-tour="org-assistant">
-      <ServiceCard
-        icon={Bot}
-        action={
-          <Switch
-            checked={assistant.status !== "disabled"}
-            disabled={update.isPending}
-            onCheckedChange={(on) => update.mutate({ enabled: on })}
-            aria-label={t("enabled")}
-          />
-        }
-        status={<SetupIndicator hints={architectSetupHints(assistant)} />}
-        title={t("title")}
-        description={t("description")}
-      >
-        {assistant.status === "needs_model" && (
-          <p className="text-muted-foreground text-sm">{t("needsModel")}</p>
-        )}
-      </ServiceCard>
+      <LoadingForm loading={loading}>
+        <ServiceCard
+          icon={Bot}
+          action={
+            <Switch
+              checked={!!assistant && assistant.status !== "disabled"}
+              disabled={loading || !!error || !assistant || update.isPending}
+              onCheckedChange={(on) => update.mutate({ enabled: on })}
+              aria-label={t("enabled")}
+            />
+          }
+          status={
+            assistant && !error ? <SetupIndicator hints={architectSetupHints(assistant)} /> : null
+          }
+          title={t("title")}
+          description={t("description")}
+        >
+          {error ? (
+            <ErrorState
+              description={getErrorMessage(error, errors)}
+              cta={{ label: common("retry"), onClick: retry }}
+            />
+          ) : (
+            assistant?.status === "needs_model" && (
+              <p className="text-muted-foreground text-sm">{t("needsModel")}</p>
+            )
+          )}
+        </ServiceCard>
+      </LoadingForm>
     </div>
   );
 }

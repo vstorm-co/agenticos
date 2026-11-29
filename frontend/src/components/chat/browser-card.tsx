@@ -213,6 +213,7 @@ function BrowserLink({ browse }: { browse: Browse }) {
 
 /** Open each running browser session once, without overriding a reader's selection or closure. */
 export function BrowserPanelAutoOpen({ browses }: { browses: Browse[] }) {
+  const workspace = useChatWorkspace();
   const newest = latestBrowserTabs(browses).at(-1);
   const opened = useRef(new Set<string>());
   const panel = useBrowserPanelStore.useApi();
@@ -220,7 +221,9 @@ export function BrowserPanelAutoOpen({ browses }: { browses: Browse[] }) {
   const callId = newest?.callId;
   const session = newest?.runId ?? callId;
   const running = newest ? isRunning(newest) : false;
-  const supported = !newest?.nativeId || (isDesktopShell(shell) && shell.window === "main");
+  const managed = !newest?.nativeId && workspace?.environmentPanels.includes("browser");
+  const supported =
+    !managed && (!newest?.nativeId || (isDesktopShell(shell) && shell.window === "main"));
   useEffect(() => {
     if (!callId || !session || !running || !supported || opened.current.has(session)) return;
     opened.current.add(session);

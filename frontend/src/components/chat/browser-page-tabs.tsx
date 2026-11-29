@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Globe } from "lucide-react";
+import { LinkFavicon } from "./link-favicon";
 import { useTranslations } from "next-intl";
 import type { EnvironmentTabs } from "@/lib/environment-stream";
 import { cn } from "@/lib/utils";
@@ -77,7 +77,7 @@ export function BrowserPageTabs({
               disabled && "cursor-default",
             )}
           >
-            <Globe className="size-3 shrink-0" aria-hidden />
+            <LinkFavicon url={tab.url} className="size-3.5" />
             <span className="truncate">{tab.title || tab.url || t("untitledPage")}</span>
           </button>
         );

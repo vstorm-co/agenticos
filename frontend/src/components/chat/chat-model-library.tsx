@@ -20,7 +20,11 @@ import {
   TabsTrigger,
   TabsContent,
 } from "@/components/ui";
-import { COMMAND_ITEM_FOCUS, CONTROL_FOCUS } from "@/components/ui/control-styles";
+import {
+  COMMAND_ITEM_FOCUS,
+  CONTROL_FOCUS,
+  MENU_BUTTON_HOVER,
+} from "@/components/ui/control-styles";
 import type { ProviderModel } from "@/hooks/use-model-providers";
 import type { ModelProfile } from "@/types/providers";
 import { modelIdIsWellFormed } from "@/components/agents/add-model";
@@ -148,7 +152,7 @@ export function ChatModelLibrary(props: ChatModelLibraryProps) {
                         "touch:min-h-11 flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs",
                         props.providerId === entry.id
                           ? "bg-control-active font-medium [scroll-initial-target:nearest]"
-                          : "text-muted-foreground hover:bg-muted/70",
+                          : cn("text-muted-foreground", MENU_BUTTON_HOVER),
                       )}
                     >
                       <ProviderRow

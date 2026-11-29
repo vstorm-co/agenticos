@@ -4523,6 +4523,11 @@ class AgentRunnerService:
             voice=voice is not None,
             public_origin=public_origin,
         )
+        # A model-independent starter has no parent profile for its inline
+        # specialists to inherit. Bind only this run's copy to the explicit
+        # choice; the published version and its unpublished draft stay untouched.
+        if spec.model_profile_id is None and model_profile_id is not None:
+            spec = spec.model_copy(update={"model_profile_id": model_profile_id})
         # A caller's override wins over the spec's choice. Only the model is
         # replaced - instructions, tools, budgets and the approval gate are the
         # agent's, so this cannot be used to run something the agent is not.

@@ -525,7 +525,24 @@ async def test_verified_historical_starter_upgrades_without_overwriting_independ
     refreshed = published[0]
     saved = AgentSpec.model_validate(agent.draft_spec)
     assert refreshed.instructions == saved.instructions == target.instructions
-    assert refreshed.capabilities == agent_defaults.shipped_capabilities(live, target)
+    existing_remote = {
+        binding.id for binding in live.capabilities if binding.id in {"browser_use", "computer_use"}
+    }
+    expected = [
+        binding.model_copy(
+            update={
+                "config": {
+                    key: value
+                    for key, value in binding.config.items()
+                    if key not in {"session_lifetime", "session_idle_seconds"}
+                }
+            }
+        )
+        if binding.id in existing_remote
+        else binding
+        for binding in agent_defaults.shipped_capabilities(live, target)
+    ]
+    assert refreshed.capabilities == expected
     assert refreshed.starters == target.starters
     assert refreshed.model_profile_id == live.model_profile_id
     assert refreshed.budget == live.budget

@@ -11,10 +11,18 @@ const state = vi.hoisted(() => ({
   activeOrgId: "o1" as string | null,
   mutate: vi.fn(),
   isPending: false,
+  loading: false,
+  error: null as Error | null,
+  retry: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-assistant", () => ({
-  useAssistant: () => ({ assistant: state.assistant }),
+  useAssistant: () => ({
+    assistant: state.assistant,
+    isLoading: state.loading,
+    error: state.error,
+    retry: state.retry,
+  }),
   useUpdateAssistant: () => ({ mutate: state.mutate, isPending: state.isPending }),
 }));
 vi.mock("@/stores", () => ({
@@ -43,6 +51,9 @@ beforeEach(() => {
   state.assistant = assistant();
   state.activeOrgId = "o1";
   state.isPending = false;
+  state.loading = false;
+  state.error = null;
+  state.retry.mockReset();
   state.mutate.mockReset();
 });
 
@@ -114,4 +125,36 @@ describe("OrgAssistant", () => {
 
     expect(screen.getByText(/It has no model yet/)).toBeInTheDocument();
   });
+});
+
+it("keeps the same service card while the assistant loads without exposing its switch", () => {
+  state.assistant = null;
+  state.loading = true;
+  const view = render(<OrgAssistant orgId="o1" />);
+  const card = view.container.querySelector('[data-slot="service-card"]');
+  expect(card).not.toBeNull();
+  expect(screen.getByRole("status")).toBeInTheDocument();
+  expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  state.loading = false;
+  state.assistant = assistant();
+  view.rerender(<OrgAssistant orgId="o1" />);
+  expect(view.container.querySelector('[data-slot="service-card"]')).toBe(card);
+  expect(screen.getByRole("switch")).toBeEnabled();
+});
+
+it("retains the service card and offers retry after a failed read", async () => {
+  state.assistant = null;
+  state.error = new Error("Architect unavailable");
+  const view = render(<OrgAssistant orgId="o1" />);
+  const card = view.container.querySelector('[data-slot="service-card"]');
+  expect(screen.getByRole("alert")).toHaveTextContent("Architect unavailable");
+  expect(screen.getByRole("switch")).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(state.retry).toHaveBeenCalledOnce();
+  state.error = null;
+  state.assistant = assistant();
+  view.rerender(<OrgAssistant orgId="o1" />);
+  expect(view.container.querySelector('[data-slot="service-card"]')).toBe(card);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(screen.getByRole("switch")).toBeEnabled();
 });

@@ -110,6 +110,8 @@ export interface ApprovalSummary {
 }
 
 export interface ToolEntry {
+  /** The managed preview shown when this registry tool actually executes. */
+  workspacePanel?: "browser" | "desktop";
   kind: StepKind;
   render: ToolRenderer;
   /**
@@ -264,6 +266,7 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   // is its own panel beside the transcript: a frame per step folded into the message
   // list would rewrite the transcript thirty times over.
   browse_web: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "browsingWeb",
@@ -273,66 +276,77 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   // the transcript; the page itself is drawn in the browse panel the first one
   // opened, which every later one adds its step to.
   browser_open: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "openingPage",
     displayNameKey: "openPage",
   },
   browser_new_tab: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "openingPage",
     displayNameKey: "openPage",
   },
   browser_tabs: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "readingPage",
     displayNameKey: "readPage",
   },
   browser_switch_tab: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "readingPage",
     displayNameKey: "readPage",
   },
   browser_close_tab: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "readingPage",
     displayNameKey: "readPage",
   },
   browser_read: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "readingPage",
     displayNameKey: "readPage",
   },
   browser_click: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "clickingOnPage",
     displayNameKey: "clickOnPage",
   },
   browser_type: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "typingOnPage",
     displayNameKey: "typeOnPage",
   },
   browser_select: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "choosingOnPage",
     displayNameKey: "chooseOnPage",
   },
   browser_scroll: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "scrollingPage",
     displayNameKey: "scrollPage",
   },
   browser_back: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "goingBack",
@@ -343,18 +357,21 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   // view is the browse panel, fed by frames rather than by these calls; what comes
   // back to the model is a screenshot plus a line, so the generic renderer serves.
   computer_screenshot: {
+    workspacePanel: "desktop",
     kind: "web",
     render: "generic",
     captionKey: "lookingAtScreen",
     displayNameKey: "takeScreenshot",
   },
   computer_act: {
+    workspacePanel: "desktop",
     kind: "web",
     render: "generic",
     captionKey: "usingComputer",
     displayNameKey: "useComputer",
   },
   computer_apps: {
+    workspacePanel: "desktop",
     kind: "list",
     render: "generic",
     captionKey: "listingApps",
@@ -362,6 +379,7 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   },
   // The screenshot kept for the user rather than looked at: the picture is the answer.
   computer_save_screenshot: {
+    workspacePanel: "desktop",
     kind: "image",
     render: "desktop-screenshot",
     captionKey: "savingScreenshot",

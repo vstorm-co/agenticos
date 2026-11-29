@@ -41,6 +41,7 @@ from app.agents.browser_events import (
     BrowserControl,
     BrowserEvent,
     BrowserEventSink,
+    OwnedEnvironmentView,
     with_environment,
 )
 from app.agents.browser_sign_ins import SignIn
@@ -341,6 +342,8 @@ async def _drive(
 
     async def emit(event: BrowserEvent) -> bool:
         """Send one frame, and answer whether a surface received it."""
+        if isinstance(session.page, OwnedEnvironmentView):
+            await session.page.observe(event)
         if sink is None:
             return True
         return await sink(with_environment(event, session.page))

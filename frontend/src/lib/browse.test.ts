@@ -280,12 +280,12 @@ describe("applyBrowserFrame - the agent's cursor", () => {
     expect(ended[0]?.pointer).toBeNull();
   });
 
-  it("reads a pointer frame with no position as the corner", () => {
+  it("hides a pointer frame with no position", () => {
     const [browse] = fold(
       frame({ kind: "browser_opened", step: 0 }),
       frame({ kind: "browser_pointer", step: 1 }),
     );
-    expect(browse?.pointer).toEqual({ x: 0, y: 0, step: 1 });
+    expect(browse?.pointer).toBeNull();
   });
 });
 
@@ -477,4 +477,28 @@ it("clears a refused takeover after a later ownership acknowledgement succeeds",
   );
   expect(browse?.heldById).toBe("u1");
   expect(browse?.controlError).toBeNull();
+});
+
+it.each([
+  { x: null, y: null },
+  { x: undefined, y: 0.5 },
+  { x: 0.25, y: undefined },
+])(
+  "clears an expired or detached agent pointer instead of drawing at the origin: %j",
+  (coordinates) => {
+    const [browse] = fold(
+      frame({ kind: "browser_opened", step: 0 }),
+      frame({ kind: "browser_pointer", step: 1, x: 0.25, y: 0.5 }),
+      frame({ kind: "browser_pointer", step: 2, ...coordinates }),
+    );
+    expect(browse?.pointer).toBeNull();
+  },
+);
+
+it("preserves a real pointer action at the origin", () => {
+  const [browse] = fold(
+    frame({ kind: "browser_opened", step: 0 }),
+    frame({ kind: "browser_pointer", step: 1, x: 0, y: 0 }),
+  );
+  expect(browse?.pointer).toEqual({ x: 0, y: 0, step: 1 });
 });

@@ -50,6 +50,17 @@ export const qk = {
         : (["event-sources", "usage", id] as const),
     capture: (id: string, token: string) => ["event-sources", id, "capture", token] as const,
   },
+  sidebarPromotions: {
+    all: () => ["sidebar-promotions"] as const,
+    actor: (owner: string | null, actor: string | null) =>
+      ["sidebar-promotions", owner, actor] as const,
+    scope: (
+      owner: string | null,
+      actor: string | null,
+      org: string | null,
+      client: string | null,
+    ) => ["sidebar-promotions", owner, actor, org, client] as const,
+  },
   consoleExperience: {
     all: () => ["console-experience"] as const,
     member: (org: string | null, user: string | null) => ["console-experience", org, user] as const,

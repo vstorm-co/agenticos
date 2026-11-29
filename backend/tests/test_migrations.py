@@ -3840,3 +3840,53 @@ def test_code_mode_calls_upgrade_from_the_released_history_and_downgrade_without
         assert upgraded_again.returncode == 0, upgraded_again.stderr
     finally:
         engine.dispose()
+
+
+def test_desktop_install_snooze_round_trip_preserves_accounts_and_matches_models() -> None:
+    reset = _alembic("downgrade", "base")
+    assert reset.returncode == 0, reset.stderr
+    previous = "0387_private_browser_profiles"
+    result = _alembic("upgrade", previous)
+    assert result.returncode == 0, result.stderr
+    actor = uuid4()
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                _HISTORICAL_USER_INSERT, {"id": actor, "email": f"{actor}@example.com"}
+            )
+        result = _alembic("upgrade", "0388_desktop_install_snooze")
+        assert result.returncode == 0, result.stderr
+        with engine.begin() as connection:
+            columns = {
+                column["name"]: column for column in inspect(connection).get_columns("users")
+            }
+            assert columns["desktop_install_snoozed_until"]["nullable"]
+            assert columns["desktop_install_snoozed_until"]["type"].timezone
+            assert (
+                connection.scalar(
+                    text("SELECT desktop_install_snoozed_until FROM users WHERE id=:id"),
+                    {"id": actor},
+                )
+                is None
+            )
+            connection.execute(
+                text("UPDATE users SET desktop_install_snoozed_until=:until WHERE id=:id"),
+                {"id": actor, "until": datetime.now(UTC) + timedelta(days=14)},
+            )
+        result = _alembic("downgrade", previous)
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            assert "desktop_install_snoozed_until" not in {
+                column["name"] for column in inspect(connection).get_columns("users")
+            }
+            assert (
+                connection.scalar(text("SELECT count(*) FROM users WHERE id=:id"), {"id": actor})
+                == 1
+            )
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        result = _alembic("check")
+        assert result.returncode == 0, result.stderr
+    finally:
+        engine.dispose()

@@ -34,7 +34,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RunUsage
 
 from app.agents.audience import RunAudience
-from app.agents.browser_events import BrowserCommand, BrowserEvent, BrowserKey
+from app.agents.browser_events import BrowserCommand, BrowserEvent, BrowserKey, OwnedEnvironmentView
 from app.agents.browser_sign_ins import SignIn
 from app.agents.capabilities import CapabilityBinding, CapabilityBuildContext, get
 from app.agents.capabilities.background_tools import BACKGROUND
@@ -3228,3 +3228,31 @@ def test_managed_builtin_endpoint_is_optional_advanced_configuration(monkeypatch
     assert schema.get("x-advanced", False) is managed
     assert schema["default"] == ""
     assert schema["x-visible-when"]["equals"] == ["built_in", "proxy"]
+
+
+@pytest.mark.parametrize("direct", [True, False])
+async def test_owned_pointer_telemetry_reaches_adapter_from_both_browser_driving_modes(direct):
+    class OwnedPage(_FakePage, OwnedEnvironmentView):
+        def __init__(self) -> None:
+            _FakePage.__init__(self, _snapshot(_element(0)))
+            OwnedEnvironmentView.__init__(self, uuid4())
+            self.observed: list[BrowserEvent] = []
+
+        async def observe(self, event: BrowserEvent) -> None:
+            self.observed.append(event)
+
+    page = OwnedPage()
+    frames = _Frames()
+    if direct:
+        toolset = _toolset(_Opener(page), preview=True)
+        await _direct(toolset, "browser_open", {"url": "https://x.test/"}, sink=frames)
+        await _direct(toolset, "browser_click", {"element": 0}, sink=frames)
+        await toolset.close()
+    else:
+        await _watched(page, _decider(CLICK0, DONE), None, frames, preview=True)
+    pointer = next(event for event in page.observed if event.kind == "browser_pointer")
+    assert (pointer.x, pointer.y) == (0.25, 0.5)
+    assert any(event.kind == "browser_finished" for event in page.observed)
+    assert all(
+        event.environment_id == page.environment_id for event in frames.of("browser_pointer")
+    )

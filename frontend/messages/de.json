@@ -4665,9 +4665,7 @@
       "slide": "Folie",
       "position": "{current} von {total}",
       "previous": "Vorherige Karte",
-      "next": "Nächste Karte",
-      "pause": "Rotation pausieren",
-      "resume": "Rotation fortsetzen"
+      "next": "Nächste Karte"
     }
   },
   "legal": {

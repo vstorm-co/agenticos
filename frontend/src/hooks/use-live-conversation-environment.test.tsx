@@ -598,3 +598,35 @@ it("abandons an unacknowledged selection when the current socket reconnects", ()
     tab_id: "second",
   });
 });
+
+it("ignores delayed pointer positions and clears from a previously selected page", () => {
+  const { result } = renderHook(() => useLiveConversationEnvironment("chat", environment, true));
+  const tabs = {
+    environment_id: environment.id,
+    tabs: [
+      { id: "main", title: "Main", url: "https://main.test" },
+      { id: "second", title: "Second", url: "https://second.test" },
+    ],
+    active_tab_id: "main",
+  };
+  const pointer = (tab: string, x: number | null, y: number | null) => ({
+    type: "browser_event",
+    data: { kind: "browser_pointer", call_id: environment.id, step: 2, tab_id: tab, x, y },
+  });
+  act(() => {
+    view();
+    emit({ type: "environment_tabs", data: tabs });
+  });
+  // The old frame was already in flight when the retained target changed.
+  const deliverOldPointer = () => emit(pointer("main", 0.8, 0.9));
+  const deliverOldClear = () => emit(pointer("main", null, null));
+  act(() => emit({ type: "environment_tabs", data: { ...tabs, active_tab_id: "second" } }));
+  act(deliverOldPointer);
+  expect(result.current.browse?.pointer).toBeNull();
+  act(() => emit(pointer("second", 0, 0)));
+  expect(result.current.browse?.pointer).toEqual({ x: 0, y: 0, step: 2 });
+  act(deliverOldClear);
+  expect(result.current.browse?.pointer).toEqual({ x: 0, y: 0, step: 2 });
+  act(() => emit(pointer("second", null, null)));
+  expect(result.current.browse?.pointer).toBeNull();
+});

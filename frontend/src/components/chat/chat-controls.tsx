@@ -28,6 +28,7 @@ import { Perm } from "@/types/permissions";
 import { stripLocale } from "@/lib/active-route";
 import { pageHasSteps } from "@/lib/onboarding/tour";
 import { cn } from "@/lib/utils";
+import { MENU_BUTTON_HOVER } from "@/components/ui/control-styles";
 import { useShell } from "@/hooks/use-shell";
 import { isDesktopShell } from "@/lib/desktop/shell";
 
@@ -358,7 +359,7 @@ export function ChatControls({
                           "focus-visible:ring-ring flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
                           approvalMode === mode
                             ? "border-border bg-control text-foreground"
-                            : "text-foreground hover:bg-muted border-transparent",
+                            : cn("text-foreground border-transparent", MENU_BUTTON_HOVER),
                           !offered && "text-muted-foreground cursor-not-allowed border-dashed",
                         )}
                       >

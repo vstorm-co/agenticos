@@ -435,6 +435,8 @@ Chat catalogs show every chat-capable entry rather than silently stopping at 100
 
 During onboarding, **Which subscriptions do you already have?** lets people select their existing plans and sign in before their first chat. This is optional and available to members; these accounts remain personal and do not configure the organization’s shared starter model.
 
+You can use the built-in AgenticOS in a new organization by choosing your own chat model. This uses shipped defaults and leaves shared model settings and unpublished Builder edits unchanged. Without a chat model or an organization model, the setup card remains. Other agents still require publication before normal chat.
+
 When several personal accounts are connected, open the **Account** tab and choose the account, just as you choose a stored API key. Subscription models use the same searchable list as API providers; selecting a model applies it immediately. Applying a model binds it to that account using an opaque route; it does not silently switch to another account. Account-specific profiles require the caller to have that account connected. The picker restores the account and model when reopened, and keeps account routing out of display names.
 
 **Settings → Subscriptions** lists each connected account separately, with quota windows, remaining percentages, progress bars and reset times. The model picker’s **Account** tab uses the same view for every account of the selected provider.

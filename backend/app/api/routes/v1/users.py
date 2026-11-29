@@ -1,10 +1,10 @@
 """User management routes."""
 
 import logging
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Header, Query, Request, UploadFile, status
 
 from app.api.deps import (
     Auth,
@@ -16,6 +16,7 @@ from app.api.deps import (
     DeploymentSettingsSvc,
     UserSvc,
     key_needs,
+    require_personal_onboarding_session,
 )
 from app.api.public_api import PUBLIC
 from app.api.routes.v1._stored_bytes import stored_image_response
@@ -24,7 +25,12 @@ from app.api.routes.v1.admin_users import update_user as admin_update_user
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import Perm
-from app.schemas.console_experience import ConsoleExperienceRead, ConsoleExperienceUpdate
+from app.schemas.console_experience import (
+    ConsoleExperienceRead,
+    ConsoleExperienceUpdate,
+    SidebarPromotionClient,
+    SidebarPromotionsRead,
+)
 from app.schemas.user import UserAgentContext, UserLocale, UserPreferences, UserRead, UserUpdate
 from app.services.email.service import get_email_service
 
@@ -242,6 +248,36 @@ async def delete_user_by_id(
     """Delete user by ID (admin only). Delegates to `admin_users.delete_user`,
     for the same reason `update_user_by_id` above does."""
     await admin_delete_user(user_id, request, admin, db, user_service, reason=reason)
+
+
+@router.get(
+    "/me/sidebar-promotions",
+    response_model=SidebarPromotionsRead,
+    dependencies=[PUBLIC, Depends(require_personal_onboarding_session)],
+)
+async def read_sidebar_promotions(
+    actor: CurrentUser,
+    service: ConsoleExperienceSvc,
+    client: SidebarPromotionClient = Query(default="desktop-browser"),
+    organization_id: Annotated[UUID | None, Header(alias="X-Organization-Id")] = None,
+) -> Any:
+    """Read ordered invitations, including deployment setup before joining an organization."""
+    return await service.sidebar_promotions(actor, organization_id, client)
+
+
+@router.post(
+    "/me/sidebar-promotions/desktop-dismissal",
+    response_model=SidebarPromotionsRead,
+    dependencies=[PUBLIC, Depends(require_personal_onboarding_session)],
+)
+async def dismiss_sidebar_desktop(
+    actor: CurrentUser,
+    service: ConsoleExperienceSvc,
+    client: SidebarPromotionClient = Query(default="desktop-browser"),
+    organization_id: Annotated[UUID | None, Header(alias="X-Organization-Id")] = None,
+) -> Any:
+    """Snooze only this signed-in account's Desktop invitation across devices and organizations."""
+    return await service.dismiss_sidebar_desktop(actor, organization_id, client)
 
 
 @router.get(

@@ -26,6 +26,7 @@ interface Props {
   conversationId: string;
   environment: ConversationEnvironment;
   visible: boolean;
+  workspaceOpen?: boolean;
   onState: (value: ConversationEnvironment) => Promise<void>;
   onStart: () => Promise<ConversationEnvironment>;
   onEnd: () => Promise<void>;
@@ -74,7 +75,15 @@ export function ConversationEnvironmentView(props: Props) {
 
   return (
     <EnvironmentView
-      key={`${props.conversationId}:${props.environment.agent_id}:${props.environment.id}:${props.environment.execution_target}`}
+      key={JSON.stringify([
+        owner,
+        actor,
+        org,
+        props.conversationId,
+        props.environment.agent_id,
+        props.environment.id,
+        props.environment.execution_target,
+      ])}
       {...props}
       onReopen={reopen}
     />
@@ -85,6 +94,7 @@ function EnvironmentView({
   conversationId,
   environment,
   visible,
+  workspaceOpen = visible,
   onState,
   onStart,
   onEnd,
@@ -94,7 +104,15 @@ function EnvironmentView({
   onReopen,
 }: Props & { onReopen: () => Promise<ConversationEnvironment | null> }) {
   const t = useTranslations("chat.environmentView");
-  const live = useLiveConversationEnvironment(conversationId, environment, visible);
+  const [observed, setObserved] = useState(visible);
+  if (observed && !workspaceOpen) setObserved(false);
+  else if (!observed && workspaceOpen && visible) setObserved(true);
+  const live = useLiveConversationEnvironment(
+    conversationId,
+    environment,
+    workspaceOpen && (visible || observed),
+    visible,
+  );
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [action, setAction] = useState<"start" | "end" | "refresh" | null>(null);

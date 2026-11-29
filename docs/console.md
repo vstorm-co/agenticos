@@ -21,9 +21,9 @@ Dashboard usage and spending aggregates reuse the same in-memory answer for the 
 
 If your current organization’s onboarding is unfinished, **Finish setup** returns to its guided setup. Dismissing the reminder snoozes it for the effective interval of 1, 3 or 7 days (one day by default). Completion and snoozing follow your membership on the server; loading or failed progress checks never label setup incomplete.
 
-**Settings → Profile** always keeps a manual setup link, including when reminders are off. The reminder uses a neutral raised card, short guidance and a compact **Continue** action. Returning is your choice: no tour starts automatically. In the same browser, the link remembers the last allowed step for this account and organization without storing form values.
+**Settings → Profile** always keeps a manual setup link, including when reminders are off. The reminder uses a subtly accented raised card, short guidance and a compact, aligned **Continue** action. Returning is your choice: no tour starts automatically. In the same browser, the link remembers the last allowed step for this account and organization without storing form values.
 
-The desktop-app invitation uses the same sidebar card as setup. When both are available, one card appears at a time and changes every eight seconds while visible. Previous, Next and Pause controls remain available. Hovering pauses rotation; keyboard focus pauses it until you choose Resume. Reduced motion disables automatic rotation. Completion, snoozing, native-app detection and desktop-invitation dismissal keep their existing rules.
+Setup and desktop-app invitations share one sidebar card. The server returns their eligibility and order together; the console requests this after the page’s initial data and never shows a desktop fallback while setup is loading or unavailable. Previous and Next switch cards manually; a counter shows your position. Cards do not rotate automatically. Dismissing the desktop invitation pauses it for fourteen days across this account’s devices and organizations.
 
 Guided setup records the current step and its update time on your organization membership. The members table shows whether setup is not started, in progress or completed, with a readable step label. Progress belongs to that membership; completing setup in one organization does not mark the others complete. Existing recorded completion remains valid, but profile contents never imply progress or completion.
 
@@ -32,6 +32,8 @@ A step shown before you choose or join an organization is not recorded as member
 Inbox keeps the same list frame, row spacing, source marks, title/detail typography and responsive action alignment across All, Urgent, Routine results, Suggestions and Done. Done retains its decision badge and Bring back action for dismissed items, with source and time visible on phones too. Approval forms keep the same outer inset while retaining their required fields and permission checks.
 
 Browser, Desktop and Files share one workspace width: initially 55%, adjustable from 35% to 65%. Switching tabs or fullscreen preserves that width and your manual conversation-list choice. Narrow desktop panels stay within the chat; phone panels fill the screen. Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position.
+
+Workspace stays disabled until the conversation has a message; opening it never creates an empty conversation. The folder button then opens or closes the panel, restoring its last tab. In a chat with Desktop available, clicking a Computer use screenshot opens that Desktop panel.
 
 When Files reports a workspace that has not been created yet or is no longer retained, this is distinct from a connection failure and does not prove that no files ever existed. Conversation attachments remain available. Attach and send a file through the composer, or ask the agent to create one, to use the workspace; genuine connection and archive failures remain explicit. In chat, a file link with a matching successful tool receipt opens the workspace viewer. Unverified paths remain ordinary links; an unavailable private file origin does not become a link.
 
@@ -777,14 +779,16 @@ part has its own copy icon, which copies plain text; several variants of one dra
 are tabs in the same card. A message's own **Copy** includes its drafts.
 
 **Watching a browse.** The [web browser](reference/capabilities.md#browser-automation)
-opens in a full-height panel beside the transcript when space allows. On desktop it temporarily folds
-the conversation list; you can reopen that list, and closing Browser restores the
-previous layout. On a phone the panel fills the screen. The owned browser fits the
+opens in a full-height panel beside the transcript when space allows. Actual agent use
+of Browser or Desktop opens the corresponding preview, including an already running
+environment. Loading history does not open it; closing a preview keeps it closed until
+a new tool action. Readiness updates and reconnect replay do not reopen it. The
+conversation list keeps your manual choice. On a phone the panel fills the screen. The owned browser fits the
 available panel while nobody else is driving; during agent work or another person's
 control, its image keeps its proportions.
 
-Each answer keeps one compact page link per browser tab, with the site icon, title
-and domain. Navigation updates that link instead of adding another card. Opening it
+Browser page tabs use the same site icons as the answer's links. Each answer keeps
+one compact page link per browser tab, with the site icon, title and domain. Navigation updates that link instead of adding another card. Opening it
 returns to the same browser panel. Intermediate narration and tool steps share one
 expandable activity line; the final answer and questions stay visible.
 
@@ -1332,9 +1336,11 @@ In your own private chat, **Workspace** opens the last available pane with one c
 
 Browser also has a row of actual open pages, separate from the Workspace views. Select a page to keep its existing form and JavaScript state. The list contains only live registered targets owned by this conversation, with at most eight entries; historical links and foreign browser contexts never become tabs. Page metadata updates on the existing stream, within five seconds. Switching an idle page does not require Take over; agent control or another person’s input lease prevents selection. The screen waits for a fresh frame from the selected page before showing pixels or accepting input.
 
-The compact tab strip keeps available views together above the live screen. Open **Environment options** for the lifetime policy, **Check availability** and **End environment**. End asks for confirmation. Opening and checking report progress or a controlled refusal. A hidden pane preserves its mounted view and draft address; reconnecting hides the cached screen until fresh readiness arrives.
+The compact tab strip keeps available views together above the live screen. Open **Environment options** for the lifetime policy, **Check availability** and **End environment**. End asks for confirmation. Opening and checking report progress or a controlled refusal. A hidden pane preserves its mounted view and draft address. Switching between Browser, Desktop and Files retains an already opened stream and its pixels; it does not blank the preview or perform another handshake.
 
-Hiding the panel, switching tabs or disconnecting its stream only detaches that view. A run-lifetime environment closes after an agent run that actually uses it; an unrelated turn does not close an unused manually opened environment.
+Switching panes gives back any human input control while retaining passive viewing. Closing the whole Workspace disconnects its streams. Changing account, organization, conversation, agent, execution target or environment also detaches the old view. A genuine reconnect hides cached pixels until fresh readiness arrives. These viewer changes do not change the environment’s idle policy.
+
+A run-lifetime environment closes after an agent run that actually uses it; an unrelated turn does not close an unused manually opened environment.
 
 In conversation mode, the next eligible private web-chat turn adopts the same live browser target or desktop provider reference, including unsaved browser forms and JavaScript state. This is not a new browser populated with copied URLs or cookies. If the original resource expires or its owner is lost, the panel reports expiry rather than promising to restore it. One physical GUI driver holds control at a time; agent control blocks manual input until released. The selected agent/project execution target travels with reads, creation, End and streaming, so a changed selection never presents an old environment as the new target.
 

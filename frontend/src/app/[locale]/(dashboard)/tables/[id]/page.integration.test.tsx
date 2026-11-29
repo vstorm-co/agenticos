@@ -4,12 +4,19 @@ import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { qk } from "@/lib/query-keys";
 import { DEFAULT_TABLE_DISPLAY } from "@/lib/table-display";
 import TableDetailPage from "./page";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
 import { PAGE_SIZE } from "@/components/ui";
-import type { RecordRead, TableRead, TableViewList, TableViewCreate } from "@/types/tables";
+import type {
+  RecordRead,
+  RecordFilter,
+  TableRead,
+  TableViewList,
+  TableViewCreate,
+} from "@/types/tables";
 
 /**
  * The table detail page: tab/URL wiring, the `can_edit` gate on the columns
@@ -137,7 +144,7 @@ vi.mock("@/components/tables/table-kanban-view", () => ({
     />
   ),
 }));
-const COMPLETE = { column_id: "c1", op: "contains", value: "ad" };
+const COMPLETE: RecordFilter = { column_id: "c1", op: "contains", value: "ad" };
 const DRAFT = { column_id: "c1", op: "contains", value: null };
 vi.mock("@/components/tables/record-filters-popover", () => ({
   RecordFiltersPopover: ({
@@ -1772,4 +1779,96 @@ describe("the table detail page", () => {
       "none",
     );
   });
+});
+
+it.each(["url", "default"])(
+  "does not substitute unfiltered records after a failed %s saved-view read",
+  async (source) => {
+    if (source === "url") arriveAt("viewId=v-table");
+    const fixtures = {
+      tableFixture: table(source === "default" ? { default_view_id: "v-table" } : {}),
+      viewsFixture: views({
+        items: views().items.map((view) =>
+          view.id === "v-table"
+            ? { ...view, config: { ...view.config, filters: [COMPLETE] } }
+            : view,
+        ),
+      }),
+    };
+    serve(fixtures);
+    const read = vi.mocked(apiClient.get).getMockImplementation();
+    if (!read) throw new Error("Expected the table fixture server");
+    const pending = Promise.withResolvers<TableViewList>();
+    vi.mocked(apiClient.get).mockImplementation((path, ...args) =>
+      path === "/tables/t1/views" ? pending.promise : read(path, ...args),
+    );
+    renderPage();
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/views", expect.anything()),
+    );
+    expect(screen.queryByTestId("grid-view")).not.toBeInTheDocument();
+    await act(async () => pending.reject(new Error("Saved views unavailable")));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Saved views unavailable");
+    expect(screen.queryByTestId("grid-view")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Format" })).not.toBeInTheDocument();
+    serve(fixtures);
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByTestId("grid-view")).toHaveAttribute("data-sort", "c1:desc");
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/tables/t1/records/query",
+        expect.objectContaining({ filters: [COMPLETE], sort: { by: "c1", direction: "desc" } }),
+      ),
+    );
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(apiClient.put).not.toHaveBeenCalled();
+  },
+);
+
+it("retains the loaded saved view and unsaved sort when a background view refresh fails", async () => {
+  arriveAt("viewId=v-table");
+  const fixtures = {
+    viewsFixture: views({
+      items: views().items.map((view) =>
+        view.id === "v-table" ? { ...view, config: { ...view.config, filters: [COMPLETE] } } : view,
+      ),
+    }),
+  };
+  serve(fixtures);
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={cache}>
+      <Suspense fallback={null}>
+        <TableDetailPage params={PARAMS} />
+      </Suspense>
+    </QueryClientProvider>,
+  );
+  const grid = await screen.findByTestId("grid-view");
+  expect(grid).toHaveAttribute("data-sort", "c1:desc");
+  await userEvent.click(screen.getByRole("button", { name: "resort-by-name" }));
+  await waitFor(() => expect(grid).toHaveAttribute("data-sort", "name:desc"));
+  const read = vi.mocked(apiClient.get).getMockImplementation();
+  if (!read) throw new Error("Expected the table fixture server");
+  vi.mocked(apiClient.get).mockImplementation((path, ...args) =>
+    path === "/tables/t1/views"
+      ? Promise.reject(new Error("Saved views refresh failed"))
+      : read(path, ...args),
+  );
+  await act(async () => {
+    await cache.invalidateQueries({ queryKey: qk.tables.views("t1") });
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent("Saved views refresh failed");
+  expect(screen.getByTestId("grid-view")).toBe(grid);
+  expect(grid).toHaveAttribute("data-sort", "name:desc");
+  expect(apiClient.post).toHaveBeenCalledWith(
+    "/tables/t1/records/query",
+    expect.objectContaining({ filters: [COMPLETE], sort: { by: "name", direction: "desc" } }),
+  );
+  serve(fixtures);
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  expect(screen.getByTestId("grid-view")).toBe(grid);
+  expect(grid).toHaveAttribute("data-sort", "name:desc");
+  expect(apiClient.patch).not.toHaveBeenCalled();
+  expect(apiClient.put).not.toHaveBeenCalled();
 });

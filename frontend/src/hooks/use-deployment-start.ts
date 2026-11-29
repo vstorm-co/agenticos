@@ -55,7 +55,10 @@ export function useDeploymentStart(enabled = true) {
       )
         return;
       client.setQueryData(saved.key, saved.data);
-      await client.invalidateQueries({ queryKey: qk.onboarding.all() });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: qk.onboarding.all() }),
+        client.invalidateQueries({ queryKey: qk.sidebarPromotions.all() }),
+      ]);
     },
     onError: () => client.invalidateQueries({ queryKey: key }),
   });

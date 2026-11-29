@@ -142,7 +142,11 @@ function applyTo(browse: Browse, frame: BrowserFrame): Browse {
     case "browser_needs_person":
       return { ...browse, needs: frame.detail ?? null };
     case "browser_pointer":
-      return { ...browse, pointer: { x: frame.x ?? 0, y: frame.y ?? 0, step: frame.step } };
+      return {
+        ...browse,
+        pointer:
+          frame.x == null || frame.y == null ? null : { x: frame.x, y: frame.y, step: frame.step },
+      };
     case "browser_held":
       return {
         ...browse,

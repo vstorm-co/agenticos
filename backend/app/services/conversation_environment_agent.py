@@ -12,7 +12,7 @@ import httpx
 from pydantic_ai.workspaces import Workspace
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.browser_events import OwnedEnvironmentView
+from app.agents.browser_events import BrowserEvent, OwnedEnvironmentView
 from app.agents.browser_sign_ins import SignIn
 from app.agents.capabilities.browser_use._elements import Element, Snapshot
 from app.agents.capabilities.browser_use._loop import PageSession
@@ -41,6 +41,7 @@ from app.schemas.conversation_environment import (
 )
 from app.schemas.project_context import ProjectExecutionTarget
 from app.services import conversation_environment_runtime as runtime
+from app.services import live_browse
 from app.services.conversation_environment_driver import EnvironmentDriver
 from app.services.conversation_environment_policy import (
     BrowserEnvironmentSettings,
@@ -484,7 +485,7 @@ class AgentEnvironment:
         ) as page:
             if self.driver is None:
                 raise ConflictError(message="The browser driver was released")
-            yield DrivenPage(page, self.driver, resource.environment_id)
+            yield DrivenPage(page, self.driver, resource.environment_id, retained_tab_id)
 
     async def project_directory(
         self,
@@ -593,11 +594,22 @@ class DrivenPage(OwnedEnvironmentView):
     """Typed page adapter checking the physical driver before every operation."""
 
     def __init__(
-        self, wrapped: PageSession, driver: EnvironmentDriver, environment_id: UUID
+        self,
+        wrapped: PageSession,
+        driver: EnvironmentDriver,
+        environment_id: UUID,
+        tab_id: str | None = None,
     ) -> None:
         super().__init__(environment_id)
         self.wrapped, self.driver = wrapped, driver
         self.native_id = wrapped.native_id
+        self.tab_id = tab_id
+
+    async def observe(self, event: BrowserEvent) -> None:
+        if self.tab_id is not None and event.kind in ("browser_pointer", "browser_finished"):
+            await live_browse.publish_environment_pointer(
+                self.driver.ctx, self.environment_id, self.driver.token, self.tab_id, event
+            )
 
     @property
     def streaming(self) -> bool:

@@ -40,6 +40,7 @@ import { ProjectChip } from "./project-chip";
 import { UsageMeter } from "./usage-meter";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
+import type { WorkspaceActivity } from "@/lib/workspace-activity";
 import type { Browse } from "@/lib/browse";
 import { BrowserPanelAutoOpen, LiveBrowsesProvider } from "./browser-card";
 import { CurrentBrowserAdmissionProvider } from "./current-browser-admission";
@@ -47,7 +48,6 @@ import { ConversationVisualsProvider } from "./visual-panel";
 import { ChatWorkspaceProvider, VisualWorkspaceSlot } from "./chat-workspace-context";
 import { BrowserPanel } from "./browser-panel";
 import { ConversationEnvironments } from "./conversation-environments";
-import { useEnvironmentConversation } from "@/hooks/use-environment-conversation";
 import { useWorkOnStore } from "@/stores/work-on-store";
 import type { WorkspaceEnvironment } from "./chat-workspace-context";
 import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
@@ -258,7 +258,6 @@ export function ChatContainer({
   } = useConversations();
   const prevConversationIdRef = useRef<string | null | undefined>(undefined);
   const mainChat = useMainChat();
-  const environmentConversation = useEnvironmentConversation(createConversation);
   const pendingProjectId = useConversationStore((state) => state.pendingProjectId);
   const localBrowser = useWorkOnStore((state) => state.browserFor(currentConversationId));
   const localDesktop = useWorkOnStore((state) => state.computerFor(currentConversationId));
@@ -497,6 +496,7 @@ export function ChatContainer({
     lastUsage,
     delegations,
     browses,
+    workspaceActivity,
     sendMessage: sendChatMessage,
     stopGeneration,
     clearMessages,
@@ -531,6 +531,7 @@ export function ChatContainer({
     onTurnSaved: handleTurnSaved,
     onTurnInterrupted: handleTurnInterrupted,
     testing,
+    workspaceTarget: executionTarget,
   });
   // An agent that works on this computer is sent to with the folder this chat or
   // the agent was given; with none, it asks when it needs the files.
@@ -897,8 +898,6 @@ export function ChatContainer({
                 agentId: selectedAgent.id,
                 panels: environmentPanels,
                 target: executionTarget,
-                prepare: environmentConversation.prepare,
-                preparing: environmentConversation.preparing,
               }
             : undefined
         }
@@ -910,6 +909,7 @@ export function ChatContainer({
         conversationCost={currentConversationId === null ? null : currentCost}
         delegations={delegations}
         browses={browses}
+        workspaceActivity={workspaceActivity}
         conversationId={currentConversationId}
         turns={turns}
         attachments={attachments}
@@ -989,8 +989,6 @@ interface EnvironmentControls {
   agentId: string;
   panels: readonly WorkspaceEnvironment[];
   target: EnvironmentExecutionTarget;
-  prepare: () => Promise<string | null>;
-  preparing: boolean;
 }
 
 interface ChatUIProps {
@@ -1048,6 +1046,7 @@ interface ChatUIProps {
   delegations: Delegation[];
   /** The turn's browses, for the live preview panel. See `BrowserPanel`. */
   browses: Browse[];
+  workspaceActivity?: WorkspaceActivity | null;
   /** The conversation the file panel reads, or null before one exists. */
   conversationId: string | null;
   /** Who has the conversation open, the reader included. */
@@ -1173,6 +1172,7 @@ function ChatUIContent({
   agentCapabilities,
   delegations,
   browses,
+  workspaceActivity,
   conversationId,
   turns,
   attachments,
@@ -1964,7 +1964,6 @@ function ChatUIContent({
                               hints={messages.length === 0 && homeOptions.feature_hints}
                               disabled={
                                 isStopping ||
-                                environmentControls?.preparing ||
                                 isLoadingConversation ||
                                 (!isConnected && !keepsOutbox) ||
                                 readOnly ||
@@ -2167,13 +2166,13 @@ function ChatUIContent({
           <ConversationEnvironments
             key={`${conversationId}:${environmentControls.agentId}:${environmentControls.target}`}
             conversationId={conversationId}
+            hasMessages={messages.length > 0}
             agentId={environmentControls.agentId}
             panels={environmentControls.panels}
             browses={browses}
+            activity={workspaceActivity}
             target={environmentControls.target}
             buttonSlot={filesSlot}
-            prepareConversation={environmentControls.prepare}
-            preparing={environmentControls.preparing}
           />
         )}
         <VisualWorkspaceSlot />

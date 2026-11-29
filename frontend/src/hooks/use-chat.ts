@@ -2,6 +2,13 @@
 
 import { clearApprovalNotice } from "@/lib/approval-cache";
 
+import {
+  activityPanel,
+  workspaceActivityScope,
+  type WorkspaceActivity,
+} from "@/lib/workspace-activity";
+import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
+
 import { toolLookupName } from "@/lib/tool-identity";
 
 import type { Mentionable } from "@/types/mention";
@@ -124,6 +131,7 @@ interface UseChatOptions {
    * of one environment's version. Absent everywhere else.
    */
   testing?: ChatTesting;
+  workspaceTarget?: EnvironmentExecutionTarget;
 }
 
 /** What the test panel runs: the unpublished draft, or an environment (null is the default). */
@@ -197,6 +205,7 @@ export function useChat(options: UseChatOptions = {}) {
     onTurnSaved,
     onTurnInterrupted,
     testing,
+    workspaceTarget = "agent",
   } = options;
   // Read at send time, like the model and the approval mode below.
   const testingRef = useRef<ChatTesting | undefined>(testing);
@@ -451,6 +460,26 @@ export function useChat(options: UseChatOptions = {}) {
   // after `complete`, and anything hung off the streaming message would lose the
   // outcome - which for a browse is the whole answer.
   const [browses, setBrowses] = useState<Browse[]>([]);
+  const [workspaceActivity, setWorkspaceActivity] = useState<WorkspaceActivity | null>(null);
+  // A reconnect replays tool calls; it must not undo a person's dismissal.
+  const seenWorkspaceCalls = useRef(new Set<string>());
+  const replayingWorkspaceCall = useRef(false);
+  const activityOwner = useAuthStore((state) => state.sessionOwnerId ?? state.user?.id ?? null);
+  const activityActor = useAuthStore((state) => state.user?.id ?? null);
+  const activityOrg = useOrgStore((state) => state.activeOrgId);
+  const activityAgent = useAgentSelectionStore((state) => state.selectedAgentId);
+  const activityContext = JSON.stringify([
+    activityOwner,
+    activityActor,
+    activityOrg,
+    activityAgent,
+    workspaceTarget,
+  ]);
+  const [previousActivityContext, setPreviousActivityContext] = useState(activityContext);
+  if (previousActivityContext !== activityContext) {
+    setPreviousActivityContext(activityContext);
+    setWorkspaceActivity(null);
+  }
   // Selected rather than destructured, so a frame arriving does not re-render
   // this hook's whole tree every time the panel's own open state changes.
   //
@@ -1204,6 +1233,29 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "tool_call": {
+          const wire = wsEvent.data as {
+            tool_name: string;
+            tool_id?: string | null;
+            presentation_kind?: "draft" | "generic" | "platform" | null;
+            tool_call_id: string;
+          };
+          const panel = activityPanel({ ...wire, name: wire.tool_name });
+          const conversation =
+            conversationApi.getState().currentConversationId ?? activeConversationId;
+          const scope = workspaceActivityScope(
+            activityOwner,
+            activityActor,
+            activityOrg,
+            conversation,
+            turnAgentIdRef.current ?? selectionApi.getState().selectedAgentId,
+            workspaceTarget,
+          );
+          const activityId = JSON.stringify([scope, wire.tool_call_id]);
+          if (panel) replayingWorkspaceCall.current = seenWorkspaceCalls.current.has(activityId);
+          if (panel && !replayingWorkspaceCall.current) {
+            seenWorkspaceCalls.current.add(activityId);
+            setWorkspaceActivity({ id: wire.tool_call_id, scope, panel, settled: false });
+          }
           if (currentMessageIdRef.current) {
             const { tool_name, args, tool_call_id, tool_id, presentation_kind } = wsEvent.data as {
               tool_name: string;
@@ -1247,6 +1299,11 @@ export function useChat(options: UseChatOptions = {}) {
             tool_call_id: string;
             content: string;
           };
+          setWorkspaceActivity((current) =>
+            current?.id === tool_call_id && !current.settled
+              ? { ...current, settled: true }
+              : current,
+          );
           // A resumed call belongs to the segment that requested approval,
           // which may precede the segment currently receiving model output.
           const owner = chatApi
@@ -1323,7 +1380,17 @@ export function useChat(options: UseChatOptions = {}) {
           // One branch for every frame: the envelope's `type` is the frame's own
           // `kind` (see `AgentSession._browser_event`), so the payload narrows
           // itself and the cases share one reducer.
-          setBrowses((current) => applyBrowserFrame(current, wsEvent.data as BrowserFrame));
+          const frame = wsEvent.data as BrowserFrame;
+          setBrowses((current) => applyBrowserFrame(current, frame));
+          if (wsEvent.type === "browser_opened" && !replayingWorkspaceCall.current) {
+            const opened = applyBrowserFrame([], frame)[0];
+            if (opened?.navigable && !opened.environmentId && !opened.nativeId)
+              setWorkspaceActivity((current) =>
+                current?.panel === "browser"
+                  ? { ...current, legacyBrowserCallId: opened.callId }
+                  : current,
+              );
+          }
           break;
         }
 
@@ -1812,6 +1879,11 @@ export function useChat(options: UseChatOptions = {}) {
     [
       chatApi,
       conversationApi,
+      selectionApi,
+      activityOwner,
+      activityActor,
+      activityOrg,
+      workspaceTarget,
       scoped,
       // currentMessageId is read via currentMessageIdRef inside the handler,
       // so we deliberately omit it here - that's the whole point of the ref.
@@ -2322,6 +2394,8 @@ export function useChat(options: UseChatOptions = {}) {
     // tenant's agent was looking at - the one piece of this state that is a
     // picture of somebody else's data.
     setBrowses([]);
+    setWorkspaceActivity(null);
+    seenWorkspaceCalls.current.clear();
     closeBrowserPanel();
   }, [tenantId, queueAccountId, clearQueued, closeBrowserPanel, abandonRunAnswer]);
 
@@ -2382,6 +2456,7 @@ export function useChat(options: UseChatOptions = {}) {
     setIsStopping(false);
     setDelegations([]);
     setBrowses([]);
+    setWorkspaceActivity(null);
     setSteers([]);
     closeBrowserPanel();
     setPendingApproval(null);
@@ -3960,6 +4035,7 @@ export function useChat(options: UseChatOptions = {}) {
     delegations: displayedDelegations,
     /** The turn's browses, in the order they started. See `BrowserPanel`. */
     browses,
+    workspaceActivity,
     connect,
     disconnect,
     sendMessage: sendChatMessage,

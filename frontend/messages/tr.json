@@ -367,9 +367,7 @@
       "slide": "slayt",
       "position": "{current} / {total}",
       "previous": "Önceki kart",
-      "next": "Sonraki kart",
-      "pause": "Döndürmeyi duraklat",
-      "resume": "Döndürmeyi sürdür"
+      "next": "Sonraki kart"
     }
   },
   "ui": {

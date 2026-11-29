@@ -689,3 +689,90 @@ def test_provider_protocol_failure_never_becomes_a_person_permission_refusal(kin
     }
     assert stream._stream_failure(failures[kind])[0] == code
     assert "private-detail" not in stream._stream_failure(failures[kind])[1]
+
+
+@pytest.mark.parametrize(
+    "changed", [None, "human", "layout", "expired", "actor", "org", "tab", "missing", "no-resource"]
+)
+async def test_pointer_relay_requires_current_agent_driver_scope_and_active_tab(
+    case, monkeypatch, changed
+):
+    from app.services.conversation_environment_resources import BrowserEnvironmentResource
+
+    resource = BrowserEnvironmentResource(
+        environment_id=case.identity,
+        organization_id=case.ctx.organization_id,
+        cdp_url="http://private",
+        active="main",
+    )
+    held = SimpleNamespace(
+        control="agent",
+        organization_id=case.ctx.organization_id,
+        actor_user_id=case.ctx.user_id,
+        lease_token=uuid4(),
+        lease_until=datetime.now(UTC) + timedelta(seconds=60),
+    )
+    if changed in ("human", "layout"):
+        held.control = changed
+    elif changed == "expired":
+        held.lease_until = datetime.now(UTC) - timedelta(seconds=1)
+    elif changed == "actor":
+        held.actor_user_id = uuid4()
+    elif changed == "org":
+        held.organization_id = uuid4()
+    elif changed == "tab":
+        resource.active = "other"
+    elif changed == "no-resource":
+        case.row.resource_key = None
+    monkeypatch.setattr(
+        stream.environments,
+        "driver",
+        AsyncMock(return_value=None if changed == "missing" else held),
+    )
+    actual = await stream._pointer_token(case.db, case.ctx, case.row, resource, "main")
+    assert actual == (held.lease_token if changed is None else None)
+
+
+async def test_managed_socket_forwards_real_pointer_and_explicitly_clears_expired_coordinate(
+    case, monkeypatch
+):
+    from app.agents.browser_events import BrowserEvent
+    from app.services.conversation_environment_resources import BrowserEnvironmentResource
+
+    resource = BrowserEnvironmentResource(
+        environment_id=case.identity,
+        organization_id=case.ctx.organization_id,
+        cdp_url="http://private",
+        active="main",
+    )
+    stream.ConversationEnvironmentService.live.return_value = (case.row, case.resolved, resource)
+    observed = BrowserEvent(kind="browser_pointer", call_id="actual-producer", step=3, x=0.3, y=0.7)
+    monkeypatch.setattr(stream, "_pointer_token", AsyncMock(return_value=uuid4()))
+    monkeypatch.setattr(
+        stream.live_browse, "environment_pointer", AsyncMock(side_effect=[observed, None])
+    )
+
+    async def receive():
+        await anyio.sleep_forever()
+
+    async def send(text):
+        frame = json.loads(text)
+        case.frames.append(frame)
+        if (
+            frame["type"] == "browser_event"
+            and frame["data"]["kind"] == "browser_pointer"
+            and frame["data"]["x"] is None
+        ):
+            raise WebSocketDisconnect()
+
+    case.socket.receive_text.side_effect = receive
+    case.socket.send_text.side_effect = send
+    await run(case)
+    pointers = [
+        f["data"]
+        for f in case.frames
+        if f["type"] == "browser_event" and f["data"]["kind"] == "browser_pointer"
+    ]
+    assert [(p["x"], p["y"]) for p in pointers] == [(0.3, 0.7), (None, None)]
+    assert all(p["call_id"] == str(case.identity) and p["tab_id"] == "main" for p in pointers)
+    assert "actual-producer" not in json.dumps(case.frames)

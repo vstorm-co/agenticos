@@ -66,9 +66,10 @@ export function useStart(enabled = true) {
         data: await saveOnboarding(write.data, organizationId),
       };
     },
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
       if (owns(saved) || client.getQueryState(saved.key))
         client.setQueryData(saved.key, saved.data);
+      if (owns(saved)) await client.invalidateQueries({ queryKey: qk.sidebarPromotions.all() });
     },
   });
   type ScopeRequest = { scope: StartScope; data: StartScopeUpdate };
@@ -88,7 +89,11 @@ export function useStart(enabled = true) {
     onSuccess: async (saved) => {
       if (owns(saved) || client.getQueryState(saved.key))
         client.setQueryData(saved.key, saved.data);
-      if (owns(saved)) await client.invalidateQueries({ queryKey: qk.onboarding.all() });
+      if (owns(saved))
+        await Promise.all([
+          client.invalidateQueries({ queryKey: qk.onboarding.all() }),
+          client.invalidateQueries({ queryKey: qk.sidebarPromotions.all() }),
+        ]);
     },
     onError: (_error, write) => {
       if (owns(write))

@@ -59,6 +59,8 @@ class DirectView:
 
     async def emit(self, event: BrowserEvent) -> bool:
         """Send one event, and answer whether a surface received it."""
+        if self.provenance is not None:
+            await self.provenance.observe(event)
         if self.sink is None:
             return True
         return await self.sink(with_environment(event, self.provenance))

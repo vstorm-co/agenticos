@@ -1,5 +1,5 @@
 ---
-source_sha: "bdc664d0cf72"
+source_sha: "db51806ad7d5"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów w onboardingu pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -24,9 +24,9 @@ Agregaty użycia i wydatków dashboardu korzystają z tej samej odpowiedzi w pam
 
 Jeśli onboarding bieżącej organizacji nie został ukończony, **Dokończ konfigurację** prowadzi do jej konfiguracji z przewodnikiem. Zamknięcie przypomnienia odkłada je na obowiązujący okres 1, 3 lub 7 dni (domyślnie jeden dzień). Ukończenie i odroczenie są zapisane na serwerze dla twojego członkostwa; ładowanie lub błąd odczytu postępu nie oznacza konfiguracji jako nieukończonej.
 
-**Ustawienia → Profil** zawsze zachowują ręczny link do konfiguracji, również po wyłączeniu przypomnień. Przypomnienie ma neutralną, lekko podniesioną kartę, krótki opis i kompaktową akcję **Kontynuuj**. Wracasz z własnej inicjatywy: przewodnik nie uruchamia się automatycznie. W tej samej przeglądarce link pamięta ostatni dozwolony krok dla tego konta i organizacji, bez zapisywania wartości formularza.
+**Ustawienia → Profil** zawsze zachowują ręczny link do konfiguracji, również po wyłączeniu przypomnień. Przypomnienie ma lekko podniesioną kartę z subtelnym akcentem koloru, krótki opis i kompaktową, wyrównaną akcję **Kontynuuj**. Wracasz z własnej inicjatywy: przewodnik nie uruchamia się automatycznie. W tej samej przeglądarce link pamięta ostatni dozwolony krok dla tego konta i organizacji, bez zapisywania wartości formularza.
 
-Zaproszenie do aplikacji desktopowej ma taki sam styl karty jak konfiguracja w sidebarze. Gdy obie są dostępne, widoczna jest jedna karta, zmieniana co osiem sekund podczas wyświetlania. Dostępne są przyciski poprzedniej i następnej karty oraz pauzy. Najechanie zatrzymuje zmianę; fokus klawiatury wstrzymuje ją do wybrania wznowienia. Ograniczony ruch wyłącza automatyczną zmianę. Ukończenie, odroczenie, wykrywanie aplikacji natywnej i odrzucenie zaproszenia zachowują dotychczasowe zasady.
+Konfiguracja i zaproszenie do aplikacji desktopowej korzystają z jednej karty w sidebarze. Serwer zwraca jednocześnie dostępne karty i ich kolejność; konsola pyta o nie po początkowych danych strony i nie pokazuje zaproszenia zastępczego podczas ładowania lub błędu konfiguracji. Strzałki przełączają karty ręcznie, a licznik pokazuje pozycję. Karty nie zmieniają się automatycznie. Odrzucenie zaproszenia do aplikacji desktopowej odkłada je na czternaście dni dla konta, na wszystkich urządzeniach i w każdej organizacji.
 
 Konfiguracja z przewodnikiem zapisuje bieżący krok i czas aktualizacji dla twojego członkostwa w organizacji. Tabela członków pokazuje stan nierozpoczęty, w trakcie lub ukończony wraz z czytelną nazwą kroku. Postęp dotyczy danego członkostwa; ukończenie konfiguracji w jednej organizacji nie oznacza ukończenia w pozostałych. Wcześniej zapisane ukończenie pozostaje ważne, ale zawartość profilu nigdy nie stanowi dowodu postępu ani ukończenia.
 
@@ -35,6 +35,8 @@ Krok wyświetlony przed wyborem organizacji lub dołączeniem do niej nie jest z
 Inbox zachowuje tę samą ramę listy, odstępy wierszy, oznaczenia źródeł, typografię tytułów i opisów oraz responsywne położenie akcji w zakładkach Wszystkie, Pilne, Wyniki rutyn, Sugestie i Zakończone. Zakończone zachowują status decyzji i przywracanie odrzuconych wpisów; źródło i czas są widoczne także na telefonie. Formularze zgód mają zgodne zewnętrzne odstępy, zachowując wymagane pola i kontrolę uprawnień.
 
 Browser, Desktop i Files mają wspólną szerokość workspace: początkowo 55%, z regulacją od 35% do 65%. Zmiana zakładki lub pełnego ekranu zachowuje szerokość oraz ręczny wybór zwinięcia listy rozmów. Na wąskim desktopie panele mieszczą się w czacie; na telefonie zajmują cały ekran. Źródła pozostają osobnym zwartym panelem, a kliknięcie cytatu przewija tylko ich listę, zachowując pozycję konwersacji.
+
+Workspace jest nieaktywny, dopóki w rozmowie nie pojawi się wiadomość; jego otwarcie nie tworzy pustej konwersacji. Potem przycisk folderu otwiera lub zamyka panel i przywraca ostatnią zakładkę. Jeśli w czacie dostępny jest Desktop, kliknięcie zrzutu z Computer use otwiera ten panel.
 
 Komunikat Plików o obszarze roboczym, który jeszcze nie powstał lub nie jest już przechowywany, różni się od błędu połączenia i nie dowodzi, że pliki nigdy nie istniały. Załączniki rozmowy pozostają dostępne. Dołącz i wyślij plik przez pole wiadomości albo poproś agenta o utworzenie pliku, aby użyć obszaru roboczego; rzeczywiste błędy połączenia i archiwum pozostają jawne. W czacie link do pliku zgodnego z potwierdzonym zapisem narzędzia otwiera podgląd obszaru roboczego. Niezweryfikowane ścieżki pozostają zwykłymi linkami; niedostępne prywatne źródło pliku nie staje się linkiem.
 
@@ -795,12 +797,15 @@ kopiuje zwykły tekst; kilka wariantów jednej wersji roboczej to zakładki w je
 karcie. Własne **Kopiuj** wiadomości obejmuje też jej wersje robocze.
 
 **Oglądanie przeglądania.** [Przeglądarka](reference/capabilities.md#browser-automation)
-otwiera pełny panel obok rozmowy, gdy jest na to miejsce. Na desktopie tymczasowo zwija listę rozmów;
-możesz ją ponownie rozwinąć, a zamknięcie Browser przywraca poprzedni układ.
-Na telefonie panel zajmuje cały ekran. Własna przeglądarka dopasowuje się do panelu,
+otwiera pełny panel obok rozmowy, gdy jest na to miejsce. Gdy agent używa Browser lub
+Desktop, otwiera się odpowiedni podgląd, również dla już działającego środowiska.
+Wczytanie historii go nie otwiera; zamknięty podgląd pozostaje zamknięty do kolejnej
+akcji narzędzia. Aktualizacje gotowości i odtworzenie strumienia po ponownym połączeniu
+go nie otwierają. Lista rozmów zachowuje ręczny wybór. Na telefonie panel zajmuje cały ekran. Własna przeglądarka dopasowuje się do panelu,
 gdy nikt inny nią nie steruje. Podczas pracy agenta lub sterowania przez inną osobę
 obraz zachowuje proporcje.
 
+Karty stron w przeglądarce używają tych samych ikon witryn co linki w odpowiedzi.
 Każda odpowiedź zachowuje jeden mały link na kartę przeglądarki, z ikoną strony,
 tytułem i domeną. Nawigacja aktualizuje ten link zamiast dodawać kolejną kartę.
 Link otwiera ten sam panel. Zapowiedzi i kroki narzędzi są pod jednym rozwijanym
@@ -1356,9 +1361,11 @@ We własnym prywatnym czacie **Workspace** otwiera ostatni dostępny panel jedny
 
 Browser ma też wiersz rzeczywiście otwartych stron, oddzielny od widoków Workspace. Wybór strony zachowuje jej formularze i stan JavaScript. Lista zawiera do ośmiu żywych, zarejestrowanych kart należących do tej rozmowy; linki z historii i obce konteksty przeglądarki nie stają się zakładkami. Metadane stron odświeżają się w istniejącym strumieniu w ciągu pięciu sekund. Przełączenie bezczynnej strony nie wymaga Take over; sterowanie agenta lub dzierżawa wejścia innej osoby blokuje wybór. Obraz czeka na świeżą klatkę wybranej strony przed pokazaniem pikseli i przyjęciem komend.
 
-Kompaktowy pasek zakładek zbiera dostępne widoki nad obrazem środowiska. W menu **Opcje środowiska** znajdziesz zasady czasu życia, **Sprawdź dostępność** i **Zakończ środowisko**. Zakończenie wymaga potwierdzenia. Otwieranie i sprawdzanie pokazują postęp albo kontrolowaną odmowę. Ukryty panel zachowuje zamontowany widok i szkic adresu; podczas ponownego łączenia zapisany obraz pozostaje ukryty do uzyskania aktualnej gotowości.
+Kompaktowy pasek zakładek zbiera dostępne widoki nad obrazem środowiska. W menu **Opcje środowiska** znajdziesz zasady czasu życia, **Sprawdź dostępność** i **Zakończ środowisko**. Zakończenie wymaga potwierdzenia. Otwieranie i sprawdzanie pokazują postęp albo kontrolowaną odmowę. Ukryty panel zachowuje zamontowany widok i szkic adresu. Przełączanie między Browser, Desktop i Files zachowuje już otwarty strumień i jego obraz; nie wygasza podglądu ani nie wykonuje kolejnego handshake.
 
-Ukrycie panelu, zmiana zakładki lub rozłączenie strumienia odłącza tylko ten podgląd. Środowisko o czasie życia run zamyka się po runie agenta, który faktycznie z niego korzystał; niezwiązana wiadomość nie zamyka nieużywanego środowiska otwartego ręcznie.
+Przełączenie panelu oddaje ręczne sterowanie, zachowując bierny podgląd. Zamknięcie całego Workspace rozłącza jego strumienie. Zmiana konta, organizacji, rozmowy, agenta, celu wykonania lub środowiska również odłącza stary widok. Przy rzeczywistym ponownym łączeniu zapisany obraz pozostaje ukryty do uzyskania aktualnej gotowości. Te zmiany podglądu nie zmieniają zasad bezczynności środowiska.
+
+Środowisko o czasie życia run zamyka się po runie agenta, który faktycznie z niego korzystał; niezwiązana wiadomość nie zamyka nieużywanego środowiska otwartego ręcznie.
 
 W trybie rozmowy następna uprawniona tura prywatnego czatu przejmuje tę samą żywą kartę przeglądarki lub referencję pulpitu u dostawcy, wraz z niezapisanymi formularzami i stanem JavaScript. To nie jest nowa przeglądarka z przekopiowanymi adresami i cookies. Gdy oryginalny zasób lub jego właściciel przestaje istnieć, panel pokazuje wygaśnięcie zamiast obiecywać odtworzenie. Jeden fizyczny interfejs ma w danej chwili jednego sterującego; sterowanie agenta blokuje ręczne komendy do czasu zwolnienia. Wybrany cel wykonania agent/projekt jest przekazywany w odczycie, tworzeniu, zakończeniu i strumieniu, więc zmiana wyboru nie przedstawia starego środowiska jako nowego celu.
 

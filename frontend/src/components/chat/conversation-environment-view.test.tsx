@@ -112,7 +112,7 @@ it("observes a ready environment and hiding only disconnects its stream", async 
   expect(received.onStart).not.toHaveBeenCalled();
   expect(received.onEnd).not.toHaveBeenCalled();
   view.rerender(<ConversationEnvironmentView {...received} visible={false} />);
-  expect(useLiveConversationEnvironment).toHaveBeenLastCalledWith("chat", ready, false);
+  expect(useLiveConversationEnvironment).toHaveBeenLastCalledWith("chat", ready, false, false);
   expect(screen.getByTestId("environment-picture")).toBe(retained);
   expect(retained).not.toBeVisible();
   view.rerender(<ConversationEnvironmentView {...received} visible />);
@@ -595,4 +595,24 @@ it("discards an unconfirmed End prompt when fresh authority becomes forbidden", 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(received.onEnd).not.toHaveBeenCalled();
   expect(received.onStart).not.toHaveBeenCalled();
+});
+
+it("only retains an already visited pane while its workspace stays open", () => {
+  const received = { ...props(), workspaceOpen: true };
+  const view = render(<ConversationEnvironmentView {...received} visible={false} />);
+  expect(useLiveConversationEnvironment).toHaveBeenLastCalledWith("chat", ready, false, false);
+  view.rerender(<ConversationEnvironmentView {...received} visible />);
+  expect(useLiveConversationEnvironment).toHaveBeenLastCalledWith("chat", ready, true, true);
+  view.rerender(<ConversationEnvironmentView {...received} visible={false} />);
+  expect(useLiveConversationEnvironment).toHaveBeenLastCalledWith("chat", ready, true, false);
+  view.rerender(
+    <ConversationEnvironmentView {...received} visible={false} workspaceOpen={false} />,
+  );
+  expect(useLiveConversationEnvironment).toHaveBeenLastCalledWith("chat", ready, false, false);
+  view.rerender(<ConversationEnvironmentView {...received} visible={false} />);
+  expect(useLiveConversationEnvironment).toHaveBeenLastCalledWith("chat", ready, false, false);
+  view.rerender(<ConversationEnvironmentView {...received} visible />);
+  view.rerender(<ConversationEnvironmentView {...received} visible={false} />);
+  act(() => useOrgStore.setState({ activeOrgId: "another-org" }));
+  expect(useLiveConversationEnvironment).toHaveBeenLastCalledWith("chat", ready, false, false);
 });

@@ -166,3 +166,23 @@ async def test_a_closed_run_adapter_cannot_be_reused_by_a_later_run():
     await owner.finish()
     with pytest.raises(ConflictError):
         await owner.acquire()
+
+
+async def test_owned_page_relays_real_pointer_with_exact_lease_and_tab(monkeypatch):
+    from app.agents.browser_events import BrowserEvent
+
+    page = AsyncMock(spec=PageSession)
+    page.native_id = None
+    driver = AsyncMock(spec=EnvironmentDriver)
+    driver.ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    driver.token = uuid4()
+    environment = uuid4()
+    observed = AsyncMock()
+    monkeypatch.setattr(adapter.live_browse, "publish_environment_pointer", observed)
+    wrapped = adapter.DrivenPage(page, driver, environment, "retained-tab")
+    event = BrowserEvent(kind="browser_pointer", call_id="actual-call", step=1, x=0.2, y=0.4)
+    await wrapped.observe(event)
+    observed.assert_awaited_once_with(driver.ctx, environment, driver.token, "retained-tab", event)
+    observed.reset_mock()
+    await wrapped.observe(event.model_copy(update={"kind": "browser_frame"}))
+    observed.assert_not_awaited()

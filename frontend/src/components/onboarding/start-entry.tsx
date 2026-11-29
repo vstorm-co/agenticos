@@ -34,6 +34,7 @@ export function StartEntry() {
   const showPreferences =
     wantsPreferences &&
     !state.isLoading &&
+    !state.error &&
     !(appAdmin && state.waitingForScope) &&
     state.data?.scopes === undefined;
   const query = search.toString();

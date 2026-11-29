@@ -4665,9 +4665,7 @@
       "slide": "diapositivo",
       "position": "{current} de {total}",
       "previous": "Cartão anterior",
-      "next": "Próximo cartão",
-      "pause": "Pausar rotação",
-      "resume": "Retomar rotação"
+      "next": "Próximo cartão"
     }
   },
   "legal": {

@@ -40,3 +40,23 @@ it("keeps busy tabs readable but refuses clicks while another driver holds them"
   expect(activate).not.toHaveBeenCalled();
   expect(screen.getByRole("tab", { name: "Two" })).toHaveAttribute("aria-disabled", "true");
 });
+
+it("uses the existing host-only icon proxy and keeps private page paths out of icon requests", () => {
+  render(
+    <BrowserPageTabs
+      tabs={{
+        ...tabs,
+        tabs: [
+          { id: "one", title: "Private page", url: "https://private.example/account?token=secret" },
+        ],
+      }}
+      disabled={false}
+      onActivate={vi.fn()}
+      panelId="page"
+      id="tabs"
+    />,
+  );
+  const image = screen.getByRole("tab", { name: "Private page" }).querySelector("img");
+  expect(image).toHaveAttribute("src", "/api/link-icon?host=private.example");
+  expect(image).toHaveAttribute("referrerpolicy", "no-referrer");
+});

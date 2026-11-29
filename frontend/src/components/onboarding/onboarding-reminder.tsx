@@ -1,50 +1,20 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, Compass, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { pendingSharedStart, startIsComplete } from "@/lib/onboarding/scopes";
+import type { StartScope } from "@/lib/onboarding-api";
+import type { ReminderDays } from "@/lib/console-experience-api";
 import styles from "./onboarding-reminder.module.css";
-import { useOnboardingLocationStore } from "@/stores/onboarding-location-store";
-import { useStart } from "@/hooks/use-start";
-import { useAuthStore } from "@/stores";
-import { useOnboardingResume } from "./onboarding-resume-link";
-import { useOnboardingReminderPolicy } from "@/components/settings/console-experience-provider";
 
-/** Completion, reminder policy and snooze timing remain server-owned. */
-export function useOnboardingReminder() {
-  const policy = useOnboardingReminderPolicy();
-  const { href, userId, orgId } = useOnboardingResume();
-  const userLoading = useAuthStore((state) => state.isLoading);
-  const state = useStart(!userLoading && policy.enabled);
-  useEffect(() => {
-    if (
-      userId &&
-      orgId &&
-      !state.error &&
-      state.data?.organization_id === orgId &&
-      startIsComplete(state.data)
-    )
-      useOnboardingLocationStore.getState().clearStartLocation(userId, orgId);
-  }, [userId, orgId, state.error, state.data]);
-  const eligible = Boolean(
-    policy.enabled &&
-    !userLoading &&
-    !state.waitingForScope &&
-    !state.isLoading &&
-    !state.error &&
-    state.data &&
-    state.data.organization_id === orgId &&
-    (pendingSharedStart(state.data) || (!state.data.completed && !state.data.dismissed)),
-  );
-  return { eligible, href, state, policy };
-}
-
-export function OnboardingReminder(props: { collapsed?: boolean; onNavigate?: () => void }) {
-  const reminder = useOnboardingReminder();
-  return reminder.eligible ? <OnboardingReminderCard {...props} reminder={reminder} /> : null;
+export interface OnboardingReminderView {
+  href: string;
+  scope: StartScope;
+  snoozeDays: ReminderDays;
+  dismiss: () => void;
+  dismissing: boolean;
+  failed: boolean;
 }
 
 export function OnboardingReminderCard({
@@ -55,16 +25,13 @@ export function OnboardingReminderCard({
 }: {
   collapsed?: boolean;
   onNavigate?: () => void;
-  reminder: ReturnType<typeof useOnboardingReminder>;
+  reminder: OnboardingReminderView;
   embedded?: boolean;
 }) {
-  const { href, state, policy } = reminder;
+  const { href } = reminder;
   const t = useTranslations("start.sidebarReminder");
   const scopes = useTranslations("start.scopes");
-  const shared =
-    state.data?.active_scope === "deployment" || state.data?.active_scope === "organization"
-      ? state.data.active_scope
-      : null;
+  const shared = reminder.scope === "personal" ? null : reminder.scope;
   const title = shared ? scopes(`${shared}.title`) : t("title");
   if (collapsed)
     return (
@@ -91,10 +58,10 @@ export function OnboardingReminderCard({
         {!shared && (
           <button
             type="button"
-            disabled={state.save.isPending}
-            onClick={() => state.save.mutate({ dismissed: true })}
-            aria-label={t("snoozeDays", { days: policy.snooze_days })}
-            title={t("snoozeDays", { days: policy.snooze_days })}
+            disabled={reminder.dismissing}
+            onClick={reminder.dismiss}
+            aria-label={t("snoozeDays", { days: reminder.snoozeDays })}
+            title={t("snoozeDays", { days: reminder.snoozeDays })}
             className={styles.dismiss}
           >
             <X className="size-3.5" aria-hidden />
@@ -109,10 +76,10 @@ export function OnboardingReminderCard({
             : t("hint")}
       </p>
       <Link href={href} onClick={onNavigate} aria-label={title} className={styles.action}>
-        {scopes("continueShort")}
+        <span className={styles.actionLabel}>{scopes("continueShort")}</span>
         <ArrowRight className="size-3.5" aria-hidden />
       </Link>
-      {!shared && state.save.isError && (
+      {!shared && reminder.failed && (
         <p role="alert" className="text-destructive mt-2 text-xs">
           {t("saveFailed")}
         </p>

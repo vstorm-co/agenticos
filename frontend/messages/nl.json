@@ -4665,9 +4665,7 @@
       "slide": "dia",
       "position": "{current} van {total}",
       "previous": "Vorige kaart",
-      "next": "Volgende kaart",
-      "pause": "Rotatie pauzeren",
-      "resume": "Rotatie hervatten"
+      "next": "Volgende kaart"
     }
   },
   "legal": {

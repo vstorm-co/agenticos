@@ -1,24 +1,16 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+
+import { useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  OnboardingReminderCard,
-  useOnboardingReminder,
-} from "@/components/onboarding/onboarding-reminder";
-import { DesktopInstallCard, useDesktopInstallPrompt } from "./desktop-install-prompt";
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { OnboardingReminderCard } from "@/components/onboarding/onboarding-reminder";
+import { useOnboardingResume } from "@/components/onboarding/onboarding-resume-link";
+import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
+import type { SidebarPromotion } from "@/lib/sidebar-promotions-api";
+import { DesktopInstallCard } from "./desktop-install-prompt";
 import styles from "./sidebar-promotions.module.css";
-function subscribeVisibility(notify: () => void) {
-  document.addEventListener("visibilitychange", notify);
-  return () => document.removeEventListener("visibilitychange", notify);
-}
-function documentVisible() {
-  return document.visibilityState === "visible";
-}
-function serverVisible() {
-  return false;
-}
+
+/** One server decision supplies the cards and their order; unresolved optional data renders nothing. */
 export function SidebarPromotions({
   collapsed = false,
   onNavigate,
@@ -26,107 +18,79 @@ export function SidebarPromotions({
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
-  const onboarding = useOnboardingReminder();
-  const desktop = useDesktopInstallPrompt();
-  const setup = (
-    <OnboardingReminderCard reminder={onboarding} collapsed={collapsed} onNavigate={onNavigate} />
-  );
-  if (collapsed) return onboarding.eligible ? setup : null;
-  if (onboarding.eligible && desktop.eligible)
-    return (
-      <PromotionCarousel
-        setup={<OnboardingReminderCard reminder={onboarding} onNavigate={onNavigate} embedded />}
-        desktop={<DesktopInstallCard dismiss={desktop.dismiss} embedded />}
+  const promotions = useSidebarPromotions();
+  const { href } = useOnboardingResume();
+  if (!promotions.data) return null;
+  const items = collapsed
+    ? promotions.data.items.filter((item) => item.kind === "onboarding")
+    : promotions.data.items;
+  const card = (item: SidebarPromotion, embedded: boolean): ReactNode =>
+    item.kind === "onboarding" ? (
+      <OnboardingReminderCard
+        reminder={{
+          href,
+          scope: item.scope,
+          snoozeDays: item.snooze_days,
+          dismiss: promotions.dismissOnboarding,
+          dismissing: promotions.dismissingOnboarding,
+          failed: promotions.onboardingError,
+        }}
+        collapsed={collapsed}
+        onNavigate={onNavigate}
+        embedded={embedded}
+      />
+    ) : (
+      <DesktopInstallCard
+        dismiss={promotions.dismissDesktop}
+        dismissing={promotions.dismissingDesktop}
+        embedded={embedded}
       />
     );
-  if (onboarding.eligible) return setup;
-  return desktop.eligible ? <DesktopInstallCard dismiss={desktop.dismiss} /> : null;
-}
-function PromotionCarousel({ setup, desktop }: { setup: ReactNode; desktop: ReactNode }) {
-  const t = useTranslations("layout.sidebarPromotions");
-  const reduce = useReducedMotion();
-  const documentIsVisible = useSyncExternalStore(
-    subscribeVisibility,
-    documentVisible,
-    serverVisible,
-  );
-  const [element, setElement] = useState<HTMLElement | null>(null);
-  const [inView, setInView] = useState(false);
-  const [slide, setSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!element) return;
-    const observer = new IntersectionObserver((entries) =>
-      setInView(entries.some((entry) => entry.isIntersecting)),
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [element]);
-  const rotating = !reduce && !paused && !hovered && !focused && documentIsVisible && inView;
-  useEffect(() => {
-    if (!rotating) return;
-    const timer = window.setInterval(() => setSlide((value) => 1 - value), 8000);
-    return () => window.clearInterval(timer);
-  }, [rotating]);
-  const change = () => {
-    setPaused(true);
-    setSlide((value) => 1 - value);
-  };
+  if (items.length < 2) return items[0] ? card(items[0], false) : null;
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- This region only pauses automatic changes on hover/focus; its named buttons own all activation.
-    <section
-      ref={setElement}
-      aria-label={t("title")}
-      aria-roledescription={t("carousel")}
-      className={styles.card}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => {
-        setFocused(true);
-        setPaused(true);
-      }}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
-      }}
-    >
-      <div className={styles.slides} aria-live={rotating ? "off" : "polite"} aria-atomic="true">
-        {[setup, desktop].map((content, index) => (
+    <PromotionCarousel
+      key={items.map((item) => item.kind).join(":")}
+      cards={items.map((item) => ({ kind: item.kind, content: card(item, true) }))}
+    />
+  );
+}
+
+function PromotionCarousel({ cards }: { cards: readonly { kind: string; content: ReactNode }[] }) {
+  const t = useTranslations("layout.sidebarPromotions");
+  const [slide, setSlide] = useState(0);
+  return (
+    <section aria-label={t("title")} aria-roledescription={t("carousel")} className={styles.card}>
+      <div className={styles.slides} aria-live="polite" aria-atomic="true">
+        {cards.map(({ kind, content }, index) => (
           <div
-            key={index}
+            key={kind}
             className={styles.slide}
             aria-hidden={slide !== index}
             inert={slide !== index}
             role="group"
             aria-roledescription={t("slide")}
-            aria-label={t("position", { current: index + 1, total: 2 })}
+            aria-label={t("position", { current: index + 1, total: cards.length })}
           >
             {content}
           </div>
         ))}
       </div>
       <div className={styles.controls}>
-        <button type="button" aria-label={t("previous")} onClick={change}>
+        <button
+          type="button"
+          aria-label={t("previous")}
+          onClick={() => setSlide((value) => (value + cards.length - 1) % cards.length)}
+        >
           <ChevronLeft className="size-3.5" aria-hidden />
         </button>
-        <span aria-hidden>{t("position", { current: slide + 1, total: 2 })}</span>
-        <button type="button" aria-label={t("next")} onClick={change}>
+        <span aria-hidden>{t("position", { current: slide + 1, total: cards.length })}</span>
+        <button
+          type="button"
+          aria-label={t("next")}
+          onClick={() => setSlide((value) => (value + 1) % cards.length)}
+        >
           <ChevronRight className="size-3.5" aria-hidden />
         </button>
-        {!reduce && (
-          <button
-            type="button"
-            aria-label={paused ? t("resume") : t("pause")}
-            onClick={() => setPaused((value) => !value)}
-          >
-            {paused ? (
-              <Play className="size-3.5" aria-hidden />
-            ) : (
-              <Pause className="size-3.5" aria-hidden />
-            )}
-          </button>
-        )}
       </div>
     </section>
   );

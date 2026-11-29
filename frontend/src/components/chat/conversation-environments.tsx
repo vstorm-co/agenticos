@@ -7,6 +7,10 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import { useConversationEnvironments } from "@/hooks/use-conversation-environments";
 import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
+import { workspaceActivityScope, type WorkspaceActivity } from "@/lib/workspace-activity";
+import { useAuthStore } from "@/stores/auth-store";
+import { useOrgStore } from "@/stores/org-store";
+import { useBrowserPanelStore } from "@/stores/browser-panel-store";
 import { isRunning, type Browse } from "@/lib/browse";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { useRequiredChatWorkspace, type WorkspaceEnvironment } from "./chat-workspace-context";
@@ -15,29 +19,30 @@ import { ConversationEnvironmentView } from "./conversation-environment-view";
 
 interface Props {
   conversationId: string | null;
+  hasMessages: boolean;
   agentId: string;
   panels: readonly WorkspaceEnvironment[];
   browses: readonly Browse[];
+  activity?: WorkspaceActivity | null;
   target: EnvironmentExecutionTarget;
   buttonSlot: HTMLElement | null;
-  prepareConversation: () => Promise<string | null>;
-  preparing: boolean;
 }
 
 /** One click restores the last available workspace pane; viewing never provisions a provider. */
 export function ConversationEnvironments({
   conversationId,
+  hasMessages,
   agentId,
   panels,
   browses,
+  activity,
   target,
   buttonSlot,
-  prepareConversation,
-  preparing,
 }: Props) {
   const t = useTranslations("chat.workspace");
   const status = useTranslations("chat.environmentView");
   const common = useTranslations("common");
+  const controls = useTranslations("chat.controls");
   const workspace = useRequiredChatWorkspace();
   const trigger = useRef<HTMLButtonElement>(null);
   const [opening, setOpening] = useState(false);
@@ -56,6 +61,36 @@ export function ConversationEnvironments({
     target,
   );
   const { refresh } = environments;
+  const owner = useAuthStore((state) => state.sessionOwnerId ?? state.user?.id ?? null);
+  const actor = useAuthStore((state) => state.user?.id ?? null);
+  const org = useOrgStore((state) => state.activeOrgId);
+  const activityScope = workspaceActivityScope(owner, actor, org, conversationId, agentId, target);
+  const openedActivity = useRef<string | null>(null);
+  const routedLegacyActivity = useRef<string | null>(null);
+  const browserPanel = useBrowserPanelStore.useApi();
+  const showActivity = useEffectEvent((panel: WorkspaceEnvironment) =>
+    workspace.openEnvironment(panel),
+  );
+  const routeLegacyActivity = useEffectEvent((key: string, callId: string, openingNow: boolean) => {
+    const request = JSON.stringify([key, callId]);
+    if (routedLegacyActivity.current === request) return;
+    routedLegacyActivity.current = request;
+    if (openingNow || workspace.activePanel === "browser") browserPanel.getState().open(callId);
+  });
+  useEffect(() => {
+    if (!activity || activity.scope !== activityScope || !panels.includes(activity.panel)) return;
+    const key = JSON.stringify([activity.scope, activity.id]);
+    const openingNow = openedActivity.current !== key;
+    if (openingNow) {
+      openedActivity.current = key;
+      // Open immediately; a late readiness response must never undo a later dismissal.
+      showActivity(activity.panel);
+    }
+    if (activity.legacyBrowserCallId)
+      routeLegacyActivity(key, activity.legacyBrowserCallId, openingNow);
+    // The first read can precede tool admission. A result refreshes readiness without reopening.
+    void refresh();
+  }, [activity, activityScope, panels, refresh]);
   const activityEnvironmentId = browses.find(
     (browse) => browse.callId === workspace.browserId,
   )?.environmentId;
@@ -104,6 +139,7 @@ export function ConversationEnvironments({
   });
   useEffect(() => {
     if (
+      activity != null ||
       conversationId === null ||
       !panels.includes("desktop") ||
       !desktopEnvironmentId ||
@@ -127,26 +163,21 @@ export function ConversationEnvironments({
     return () => {
       current = false;
     };
-  }, [conversationId, agentId, target, panels, desktopEnvironmentId, desktopCallId, refresh]);
-
-  async function open(kind: WorkspaceEnvironment) {
-    setFailed(false);
-    workspace.openEnvironment(kind, trigger.current);
-    try {
-      if ((await prepareConversation()) === null) setFailed(true);
-    } catch {
-      setFailed(true);
-    }
-  }
+  }, [
+    activity,
+    conversationId,
+    agentId,
+    target,
+    panels,
+    desktopEnvironmentId,
+    desktopCallId,
+    refresh,
+  ]);
 
   async function openWorkspace() {
-    if (conversationId === null) {
-      const first = panels[0];
-      if (!first) {
-        workspace.openPanel("files", trigger.current);
-        return;
-      }
-      await open(first);
+    if (conversationId === null || !hasMessages) return;
+    if (workspace.activePanel !== null) {
+      workspace.close();
       return;
     }
     const last = workspace.activePanel ?? workspace.lastPanel;
@@ -195,13 +226,18 @@ export function ConversationEnvironments({
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={t("open")}
-              title={t("open")}
+              aria-label={t(workspace.activePanel === null ? "open" : "close")}
+              title={
+                conversationId === null || !hasMessages
+                  ? controls("afterFirstMessage")
+                  : t(workspace.activePanel === null ? "open" : "close")
+              }
               data-tour="chat-workspace-open"
               className="touch:size-11 size-8 shrink-0"
-              disabled={preparing || opening}
-              loading={preparing || opening}
-              aria-busy={preparing || opening}
+              disabled={conversationId === null || !hasMessages || opening}
+              loading={opening}
+              aria-busy={opening}
+              aria-expanded={workspace.activePanel !== null}
               onClick={() => void openWorkspace()}
             >
               <FolderOpen className="size-4" aria-hidden />
@@ -223,8 +259,7 @@ export function ConversationEnvironments({
                     size="sm"
                     onClick={() => {
                       setFailed(false);
-                      if (conversationId === null) void open(kind);
-                      else void environments.refresh();
+                      void environments.refresh();
                     }}
                   >
                     {common("retry")}
@@ -235,6 +270,7 @@ export function ConversationEnvironments({
                   conversationId={conversationId}
                   environment={environment}
                   visible={active}
+                  workspaceOpen={workspace.activePanel !== null}
                   onState={environments.remember}
                   onStart={async () => {
                     return await environments.start({
