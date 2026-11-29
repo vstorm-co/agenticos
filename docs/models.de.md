@@ -1,5 +1,5 @@
 ---
-source_sha: "ea49ed2c5fe0"
+source_sha: "9a72351a6f8b"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -786,12 +786,29 @@ wertvoll: die Auswahl füllt sich, bevor irgendjemand einen Key für diesen
 Provider hinterlegt hat. Die anderen fünfzehn werden mit dem eigenen Key der
 Organisation gefragt, sofern es einen gibt.
 
-Sechs Provider veröffentlichen weiterhin nichts, was sich hier lesen ließe:
+Fünf Provider veröffentlichen weiterhin nichts, was sich hier lesen ließe:
 `github` (der Pfad seines Katalogs ist verschwunden), `heroku`, `azure`,
-`bedrock`, `google_cloud`, und ein `litellm`-Proxy, dessen Liste das ist, was das
-Deployment dahintergesetzt hat. `ollama` antwortet im eigenen Netz des
-Deployments statt unter einem festen Host und ist deshalb ebenfalls nicht
-aufgeführt.
+`google_cloud`, und ein `litellm`-Proxy, dessen Liste das ist, was das Deployment
+dahintergesetzt hat. `ollama` antwortet im eigenen Netz des Deployments statt
+unter einem festen Host und ist deshalb ebenfalls nicht aufgeführt.
+
+**Bedrock liest Verfügbarkeitsmetadaten mit dem gewählten Schlüsselpaar.** Ein
+AWS-Schlüsselpaar ist kein Bearer-Token. Der Picker ruft `ListInferenceProfiles`,
+`ListFoundationModels` und `GetFoundationModelAvailability` in der Schlüsselregion
+auf. Er bietet aktive regionsübergreifende Profile dieser Geografie (`eu.` für
+EU-Regionen) und `global.` an, danach On-Demand-Modelle ohne Profil. Ein explizit
+nicht verfügbares Konto oder Abkommen schließt das Modell aus. Direkte
+On-Demand-Modelle müssen auch lokal verfügbar sein; aktive regionsübergreifende
+Profile können in andere Regionen routen.
+Unbekannte Metadaten oder fehlgeschlagene Abfragen ergeben einen Fehler. Das
+Listing ruft weder `Converse` noch `InvokeModel` auf, sendet keinen Prompt und
+legt kein Marketplace-Abkommen an.
+
+Diese Metadaten **beweisen keine** wirksamen IAM/SCP-Rechte für Inferenz,
+regionsübergreifendes Routing oder verfügbare Kontingente. Prüfe das gewählte
+Profil mit einem ausdrücklichen Agententest oder Lauf. Ergebnisse werden eine
+Stunde je Organisation und vollständiger Credential-Version gecacht; Aktualisieren
+liest die Metadaten erneut. Ohne gewähltes Schlüsselpaar bleibt Bedrock `unlisted`.
 
 !!! warning "Eine leere Modalitätsliste bedeutet *nicht angegeben*, niemals 'nur Text'"
 
@@ -852,9 +869,10 @@ Die Modellauswahl verwendet beim Öffnen die Liste des Deployments. Ein kontospe
 
 ### Keins von beiden, und es sagt das auch { #neither-and-it-says-so }
 
-Sieben Provider veröffentlichen kein Listing, das diese Plattform lesen kann, und
+Sechs Provider veröffentlichen kein Listing, das diese Plattform lesen kann, und
 haben keinen kuratierten Eintrag — `github`, `heroku`, `ollama`, `litellm`,
-`azure`, `bedrock` und `google_cloud`.
+`azure` und `google_cloud` — und ebenso `bedrock`, solange kein Schlüsselpaar
+gewählt ist.
 
 Das `source` der Antwort lautet für diese `unlisted`, **nicht** `curated`. Eine
 leere Auswahlliste ist keine Auswahlliste, und eine zu behaupten ist das, was aus

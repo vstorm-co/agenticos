@@ -263,7 +263,7 @@ requests full caching. Explicit `cache: false` remains off; a conflicting
 
 A profile turns it off with `cache: false`, or caches only the instructions and
 tools with `cache: {"messages": false}`. Other provider-specific flags a profile
-already sets, such as `anthropic_cache_messages`, still wins for that profile.
+already sets, such as `anthropic_cache_messages`, still win for that profile.
 
 Daily briefing, suggestions and memory maintenance expose these defaults in the
 organization's model picker, together with reasoning effort. Changes are saved
@@ -721,10 +721,27 @@ for an hour; these lists move on the order of weeks.
 fills in before anybody has stored a key for that provider. The other fifteen are
 asked with the organization's own key when there is one.
 
-Six providers still publish nothing this can read: `github` (its catalog path is
-gone), `heroku`, `azure`, `bedrock`, `google_cloud`, and a `litellm` proxy whose
-list is whatever the deployment put behind it. `ollama` answers on the deployment's
-own network rather than at a fixed host, so it is not listed either.
+Five providers still publish nothing this can read: `github` (its catalog path is
+gone), `heroku`, `azure`, `google_cloud`, and a `litellm` proxy whose list is
+whatever the deployment put behind it. `ollama` answers on the deployment's own
+network rather than at a fixed host, so it is not listed either.
+
+**Bedrock reads availability metadata with the selected key pair.** An AWS key
+pair is not a bearer token, so the picker calls `ListInferenceProfiles`,
+`ListFoundationModels` and `GetFoundationModelAvailability` in the key's region.
+It offers active cross-Region profiles for that geography (`eu.` for an EU region)
+and `global.`, followed by on-demand models no profile covers. Explicitly
+unavailable account or agreement status excludes a model. Direct on-demand models
+also require local region availability; an active cross-Region profile may route
+to other regions. Unknown or
+failed metadata reads report an error. Listing never calls `Converse` or
+`InvokeModel`, submits a prompt, or creates a Marketplace agreement.
+
+Availability metadata does **not** prove effective invocation IAM/SCP permissions,
+cross-Region routing or quotas. Verify the chosen profile through an explicit
+agent test or run before relying on it. Results are cached for an hour per
+organization and full credential version; refreshing rereads metadata. Without a
+selected key pair, Bedrock stays `unlisted`.
 
 !!! warning "An empty modality list means *not stated*, never 'text only'"
 
@@ -780,8 +797,9 @@ The subscription picker reads the deployment’s curated list when opened. It ha
 
 ### Neither, and it says so
 
-Seven providers publish no listing this platform can read and have no curated entry
-— `github`, `heroku`, `ollama`, `litellm`, `azure`, `bedrock` and `google_cloud`.
+Six providers publish no listing this platform can read and have no curated entry
+— `github`, `heroku`, `ollama`, `litellm`, `azure` and `google_cloud` — and so
+does `bedrock` until a key pair is selected.
 
 The response's `source` is `unlisted` for those, **not** `curated`. An empty
 shortlist is not a shortlist, and claiming one is what turns "this platform cannot

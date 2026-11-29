@@ -1,5 +1,5 @@
 ---
-source_sha: "ea49ed2c5fe0"
+source_sha: "9a72351a6f8b"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -742,11 +742,29 @@ procesie przez godzinę; te listy ruszają się w skali tygodni.
 picker wypełnia się, zanim ktokolwiek zapisał klucz dla tego providera. Pozostałych
 piętnastu pytanych jest własnym kluczem organizacji, kiedy taki jest.
 
-Sześciu providerów wciąż nie publikuje niczego, co da się tu odczytać: `github`
-(jego ścieżka katalogu zniknęła), `heroku`, `azure`, `bedrock`, `google_cloud`
-oraz proxy `litellm`, którego lista jest tym, co deployment za nim postawił.
-`ollama` odpowiada we własnej sieci deploymentu, a nie pod stałym hostem, więc też
-nie jest wymieniony.
+Pięciu providerów wciąż nie publikuje niczego, co da się tu odczytać: `github`
+(jego ścieżka katalogu zniknęła), `heroku`, `azure`, `google_cloud` oraz proxy
+`litellm`, którego lista jest tym, co deployment za nim postawił. `ollama`
+odpowiada we własnej sieci deploymentu, a nie pod stałym hostem, więc też nie jest
+wymieniony.
+
+**Bedrock odczytuje metadane dostępności wybraną parą kluczy.** Para kluczy AWS
+nie jest tokenem bearer, więc picker wywołuje `ListInferenceProfiles`,
+`ListFoundationModels` i `GetFoundationModelAvailability` w regionie klucza.
+Oferuje aktywne profile cross-Region z tej geografii (`eu.` dla regionu w UE)
+i `global.`, a następnie modele on-demand nieobjęte profilem. Jawny brak
+dostępności konta lub umowy wyklucza model. Bezpośrednie modele on-demand wymagają
+też dostępności w lokalnym regionie; aktywny profil cross-Region może kierować
+żądanie do innych regionów. Nieznane metadane lub błąd
+ich odczytu zgłaszają błąd. Listing nie wywołuje `Converse` ani `InvokeModel`,
+nie wysyła promptu i nie tworzy umowy Marketplace.
+
+Metadane dostępności **nie dowodzą** uprawnień IAM/SCP do inferencji, możliwości
+routingu cross-Region ani dostępności limitów. Zweryfikuj wybrany profil przez
+jawny test agenta lub uruchomienie, zanim zaczniesz na nim polegać. Wynik trafia
+na godzinę do cache osobnego dla organizacji i pełnej wersji credentiali;
+odświeżenie ponownie odczytuje metadane. Bez wybranej pary kluczy Bedrock pozostaje
+`unlisted`.
 
 !!! warning "Pusta lista modalności znaczy *niepodane*, nigdy „tylko tekst”"
 
@@ -803,9 +821,10 @@ Selektor subskrypcji pobiera po otwarciu listę dostarczaną z wdrożeniem. Nie 
 
 ### Ani jedno, ani drugie — i mówi to wprost { #neither-and-it-says-so }
 
-Siedmiu providerów nie publikuje listingu, który ta platforma potrafiłaby
+Sześciu providerów nie publikuje listingu, który ta platforma potrafiłaby
 odczytać, i nie ma kuratorowanego wpisu — `github`, `heroku`, `ollama`,
-`litellm`, `azure`, `bedrock` i `google_cloud`.
+`litellm`, `azure` i `google_cloud` — tak samo `bedrock`, dopóki nie wybrano pary
+kluczy.
 
 Pole `source` odpowiedzi ma dla nich wartość `unlisted`, **a nie** `curated`.
 Pusta krótka lista nie jest krótką listą, a twierdzenie, że jest, zamienia „ta

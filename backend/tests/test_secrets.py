@@ -38,6 +38,7 @@ from app.core.secret_kinds import (
 from app.core.secret_purposes import LOCAL_SANDBOX_TOKEN_NAME
 from app.core.vault import VaultScope, seal
 from app.repositories import member_repo
+from app.services.model_catalog import CatalogModel
 from app.services.organization_secret import OrganizationSecretService
 from tests.test_model_profiles import service_account_json
 
@@ -1103,3 +1104,127 @@ async def test_ordinary_creation_cannot_claim_deployment_name_using_another_purp
             purpose=purpose,
             value=ApiKeySecret(api_key="explicit-private-value"),
         )
+
+
+class TestTheKeyPairThatListsBedrock:
+    """`bedrock_models`: the selected AWS key pair asks Bedrock what it can run.
+
+    The same vault and visibility checks as `listing_key`; only the kind differs,
+    because an AWS key pair is a signing credential, not a bearer token.
+    """
+
+    @staticmethod
+    def _pair(ctx: AuthContext):
+        row = _row(
+            ctx,
+            AwsCredentialsSecret(
+                aws_access_key_id="AKIA4242",
+                aws_secret_access_key="s3cret-key",
+                region_name="eu-central-1",
+            ),
+        )
+        row.purpose = "bedrock"
+        return row
+
+    @pytest.mark.anyio
+    async def test_a_visible_key_pair_is_opened_and_passed_to_bedrock(self):
+        ctx = _ctx()
+        row = self._pair(ctx)
+        listed = [CatalogModel(id="eu.amazon.nova-pro-v1:0", name="EU Nova Pro")]
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.get",
+                new=AsyncMock(return_value=row),
+            ) as get,
+            patch(
+                "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)
+            ),
+            patch(
+                "app.services.bedrock_models.list_bedrock_models",
+                new=AsyncMock(return_value=listed),
+            ) as list_models,
+        ):
+            models = await OrganizationSecretService(_db()).bedrock_models(
+                ctx, row.id, refresh=True
+            )
+
+        assert models == listed
+        assert get.await_args.kwargs == {"organization_id": ctx.organization_id}
+        secret = list_models.await_args.args[0]
+        assert isinstance(secret, AwsCredentialsSecret)
+        assert secret.aws_access_key_id == "AKIA4242"
+        assert secret.aws_secret_access_key.get_secret_value() == "s3cret-key"
+        assert list_models.await_args.kwargs == {
+            "organization_id": ctx.organization_id,
+            "refresh": True,
+        }
+
+    @pytest.mark.anyio
+    async def test_a_key_pair_the_caller_cannot_see_is_refused_unopened(self):
+        ctx = _ctx()
+        row = self._pair(ctx)
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.get",
+                new=AsyncMock(return_value=row),
+            ),
+            patch(
+                "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=False)
+            ),
+            patch("app.services.organization_secret.unseal_kind", wraps=unseal_kind) as unseal,
+            pytest.raises(BadRequestError, match="not in this organization's vault"),
+        ):
+            await OrganizationSecretService(_db()).bedrock_models(ctx, row.id)
+        unseal.assert_not_called()
+
+    @pytest.mark.anyio
+    async def test_a_missing_key_is_refused(self):
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.get",
+                new=AsyncMock(return_value=None),
+            ),
+            pytest.raises(BadRequestError, match="not in this organization's vault"),
+        ):
+            await OrganizationSecretService(_db()).bedrock_models(_ctx(), uuid.uuid4())
+
+    @pytest.mark.anyio
+    async def test_an_api_key_is_not_a_key_pair(self):
+        ctx = _ctx()
+        row = _row(ctx, ApiKeySecret(api_key="sk-openai-4242"))
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.get",
+                new=AsyncMock(return_value=row),
+            ),
+            patch(
+                "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)
+            ),
+            pytest.raises(BadRequestError, match="Choose AWS credentials"),
+        ):
+            await OrganizationSecretService(_db()).bedrock_models(ctx, row.id)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("purpose", ["s3", "custom", None])
+async def test_bedrock_listing_refuses_other_aws_purposes_before_unseal(
+    purpose: str | None,
+) -> None:
+    ctx = _ctx()
+    row = TestTheKeyPairThatListsBedrock._pair(ctx)
+    row.purpose = purpose
+    with (
+        patch(
+            "app.services.organization_secret.organization_secret_repo.get",
+            new=AsyncMock(return_value=row),
+        ),
+        patch("app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)),
+        patch("app.services.organization_secret.unseal_kind", wraps=unseal_kind) as unseal,
+        patch(
+            "app.services.bedrock_models.list_bedrock_models", new=AsyncMock(return_value=[])
+        ) as list_models,
+        pytest.raises(BadRequestError, match="Choose AWS credentials for this provider"),
+    ):
+        await OrganizationSecretService(_db()).bedrock_models(ctx, row.id)
+    unseal.assert_not_called()
+    list_models.assert_not_awaited()

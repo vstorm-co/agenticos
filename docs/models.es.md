@@ -1,5 +1,5 @@
 ---
-source_sha: "ea49ed2c5fe0"
+source_sha: "9a72351a6f8b"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -758,11 +758,27 @@ selector se rellena antes de que nadie haya guardado una clave para ese provider
 A los otros quince se les pregunta con la clave propia de la organización cuando
 la hay.
 
-Seis providers siguen sin publicar nada que esto pueda leer: `github` (su ruta de
-catálogo ya no está), `heroku`, `azure`, `bedrock`, `google_cloud`, y un proxy
-`litellm` cuya lista es lo que el despliegue haya puesto detrás. `ollama`
-responde en la red del propio despliegue y no en un host fijo, así que tampoco
-está en la lista.
+Cinco providers siguen sin publicar nada que esto pueda leer: `github` (su ruta
+de catálogo ya no está), `heroku`, `azure`, `google_cloud`, y un proxy `litellm`
+cuya lista es lo que el despliegue haya puesto detrás. `ollama` responde en la red
+del propio despliegue y no en un host fijo, así que tampoco está en la lista.
+
+**Bedrock lee metadatos de disponibilidad con el par de claves elegido.** Un
+par de claves de AWS no es un token bearer. El selector llama a
+`ListInferenceProfiles`, `ListFoundationModels` y `GetFoundationModelAvailability`
+en la región de la clave. Ofrece perfiles activos entre regiones de esa geografía
+(`eu.` para una región de la UE) y `global.`, y después modelos bajo demanda sin
+perfil. Un estado explícitamente no disponible de cuenta o acuerdo
+excluye el modelo. Los modelos directos bajo demanda requieren disponibilidad
+local; un perfil activo entre regiones puede dirigir la petición a otras regiones. Los metadatos desconocidos o una consulta fallida producen un
+error. El listado no llama a `Converse` ni `InvokeModel`, no envía prompts y no
+crea acuerdos de Marketplace.
+
+Los metadatos **no demuestran** permisos IAM/SCP efectivos para inferencia,
+rutas entre regiones ni cuotas disponibles. Comprueba el perfil elegido mediante
+una prueba explícita del agente o una ejecución. Los resultados se guardan una
+hora por organización y versión completa de las credenciales; actualizar vuelve
+a leer los metadatos. Sin un par de claves elegido, Bedrock sigue `unlisted`.
 
 !!! warning "Una lista de modalidades vacía significa *no declarado*, nunca «solo texto»"
 
@@ -822,9 +838,9 @@ Al abrir el selector de la suscripción se carga la lista incluida en el desplie
 
 ### Ninguna de las dos, y lo dice { #neither-and-it-says-so }
 
-Siete providers no publican ningún listado que esta plataforma pueda leer y no
-tienen entrada curada — `github`, `heroku`, `ollama`, `litellm`, `azure`,
-`bedrock` y `google_cloud`.
+Seis providers no publican ningún listado que esta plataforma pueda leer y no
+tienen entrada curada — `github`, `heroku`, `ollama`, `litellm`, `azure` y
+`google_cloud` —, y tampoco `bedrock` mientras no se elija un par de claves.
 
 Para esos, el `source` de la respuesta es `unlisted`, **no** `curated`. Una lista
 corta vacía no es una lista corta, y afirmar que lo es es lo que convierte «esta

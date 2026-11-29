@@ -424,7 +424,11 @@ async def list_provider_models(
     api: ModelApi | None = None,
     refresh: bool = False,
 ) -> Any:
-    """List models; `refresh` bypasses this API replica's cache, preserving key and endpoint checks."""
+    """List models; `refresh` rereads metadata while preserving key and endpoint checks.
+
+    Bedrock uses catalog/account availability metadata and never tests inference
+    from this read route. Invocation permissions still belong to an explicit run.
+    """
     if provider == "subscription_accounts":
         # The caller's own signed-in accounts decide what the gateway serves;
         # somebody who signed in to none sees nothing to pick from.
@@ -466,6 +470,24 @@ async def list_provider_models(
             ],
             total=len(choices),
             source="live" if secret_id is not None else "unlisted",
+        )
+    if provider == "bedrock" and base_url is None and secret_id is not None:
+        # An AWS key pair, not an API key: listed from Bedrock itself.
+        choices = await secrets.bedrock_models(ctx, secret_id, refresh=refresh)
+        return ProviderModelList(
+            items=[
+                ProviderModelRead(
+                    id=model.id,
+                    name=model.name,
+                    context_length=None,
+                    output_modalities=list(model.output_modalities),
+                    apis=[],
+                    chat_capable=True,
+                )
+                for model in choices
+            ],
+            total=len(choices),
+            source="live",
         )
     if (
         base_url is None

@@ -2493,3 +2493,31 @@ it("shows a failed subscription price update and allows retrying it", async () =
   expect(onCreated).toHaveBeenCalledWith({ id: "p-1" });
   expect(screen.queryByText("pricing unavailable")).not.toBeInTheDocument();
 });
+
+it("discovers Bedrock metadata with the selected AWS credential and updates it on key changes", async () => {
+  state.purposes = [{ ...purpose("bedrock", "AWS Bedrock"), kind: "aws_credentials" }];
+  state.catalog = [
+    capabilities("bedrock", "AWS Bedrock", { secret_kind: "aws_credentials", apis: ["chat"] }),
+  ];
+  state.secrets = [
+    secret({ id: "aws-a", name: "AWS A", purpose: "bedrock", kind: "aws_credentials" }),
+    secret({ id: "aws-b", name: "AWS B", purpose: "bedrock", kind: "aws_credentials" }),
+  ];
+  state.models = [{ id: "amazon.nova-pro-v1:0", name: "Nova Pro" }];
+  mount();
+  expect(listingRequests).toHaveBeenLastCalledWith("bedrock", undefined, "aws-a", false);
+  await userEvent.click(screen.getByLabelText("Model"));
+  expect(screen.getByRole("option", { name: /Nova Pro/ })).toBeVisible();
+  await userEvent.click(screen.getByRole("option", { name: /Nova Pro/ }));
+  await userEvent.click(screen.getByLabelText("Key"));
+  await userEvent.click(screen.getByRole("option", { name: /AWS B/ }));
+  expect(listingRequests).toHaveBeenLastCalledWith("bedrock", undefined, "aws-b", false);
+  await userEvent.click(screen.getByRole("button", { name: "Add model" }));
+  expect(state.createProfile.mutateAsync).toHaveBeenCalledWith(
+    expect.objectContaining({
+      provider: "bedrock",
+      model: "amazon.nova-pro-v1:0",
+      secret_id: "aws-b",
+    }),
+  );
+});
