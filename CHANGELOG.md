@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.98.0] - 2026-11-29
+
 ### Added
 
 - List Bedrock model and account availability metadata with a selected AWS key pair, without implicit inference requests. Verify invocation permissions through an explicit agent test or run.
@@ -23418,7 +23420,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.97.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.98.0...HEAD
+[1.98.0]: https://github.com/vstorm-co/agenticos/compare/v1.97.0...v1.98.0
 [1.97.0]: https://github.com/vstorm-co/agenticos/compare/v1.96.0...v1.97.0
 [1.96.0]: https://github.com/vstorm-co/agenticos/compare/v1.95.0...v1.96.0
 [1.95.0]: https://github.com/vstorm-co/agenticos/compare/v1.94.0...v1.95.0
