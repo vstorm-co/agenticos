@@ -62,6 +62,9 @@ class BrowserSignInService:
         )
         if row is None:
             raise NotFoundError(message="Sign-in not found", details={"sign_in_id": sign_in_id})
+        from app.services.browser_profile import forget_person
+
+        await forget_person(self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id)
         await sign_in_repo.delete(self.db, db_sign_in=row)
 
 

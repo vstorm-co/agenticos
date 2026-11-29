@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.15"
 
 [manifest]
@@ -11,7 +11,7 @@ overrides = [
 
 [[package]]
 name = "agenticos"
-version = "1.95.0"
+version = "1.97.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiogram" },
@@ -53,7 +53,7 @@ dependencies = [
     { name = "psutil" },
     { name = "psycopg2-binary" },
     { name = "pydantic", extra = ["email"] },
-    { name = "pydantic-ai-backend", extra = ["console", "daytona", "remote", "workspaces"] },
+    { name = "pydantic-ai-backend", extra = ["browser", "console", "daytona", "desktop", "remote", "workspaces"] },
     { name = "pydantic-ai-harness", extra = ["e2b", "opensandbox", "repair-tool-arguments"] },
     { name = "pydantic-ai-otari" },
     { name = "pydantic-ai-skills" },
@@ -96,6 +96,7 @@ mirage = [
 [package.dev-dependencies]
 dev = [
     { name = "anyio", extra = ["trio"] },
+    { name = "cdp-use" },
     { name = "deptry" },
     { name = "httpx" },
     { name = "jsonschema" },
@@ -132,7 +133,7 @@ requires-dist = [
     { name = "boto3", specifier = ">=1.44.7" },
     { name = "cdp-use", marker = "extra == 'browser'", specifier = "==1.4.5" },
     { name = "click", specifier = ">=8.5.1" },
-    { name = "croniter", specifier = ">=6.2.4,<7" },
+    { name = "croniter", specifier = ">=7.0.0,<8" },
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "daytona", specifier = ">=0.226.1,<2" },
     { name = "fastapi", specifier = ">=0.165.0" },
@@ -162,7 +163,7 @@ requires-dist = [
     { name = "psutil", specifier = ">=7.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.13" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.14.4" },
-    { name = "pydantic-ai-backend", extras = ["console", "remote", "workspaces", "daytona"], specifier = ">=0.2.40" },
+    { name = "pydantic-ai-backend", extras = ["browser", "console", "daytona", "desktop", "remote", "workspaces"], specifier = ">=0.3.0" },
     { name = "pydantic-ai-harness", extras = ["e2b", "opensandbox", "repair-tool-arguments"], specifier = ">=0.71.0" },
     { name = "pydantic-ai-otari", specifier = ">=0.1.0,<0.2" },
     { name = "pydantic-ai-skills", specifier = ">=2.1.2" },
@@ -196,6 +197,7 @@ provides-extras = ["browser", "kerberos", "mirage"]
 [package.metadata.requires-dev]
 dev = [
     { name = "anyio", extras = ["trio"], specifier = ">=4.16.0" },
+    { name = "cdp-use", specifier = "==1.4.5" },
     { name = "deptry", specifier = ">=0.23.0" },
     { name = "httpx", specifier = ">=0.28.0" },
     { name = "jsonschema", specifier = ">=4.26.0" },
@@ -924,14 +926,14 @@ wheels = [
 
 [[package]]
 name = "croniter"
-version = "6.2.4"
+version = "7.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "python-dateutil" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/37/57/2e2a65aee2a70483cb28e2b7e15a072d00a523207593b44400d4717bb100/croniter-6.2.4.tar.gz", hash = "sha256:fc124f751b1b04805c2a04b061898b436b45ab2320b045e1e052ea895de65189", size = 166267, upload-time = "2026-07-10T09:52:59.955Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/54/17/3c60d4cf8c8768f8a116328f94ddb2f205e64d5afbb1bcb85f315bfbbf42/croniter-7.0.0.tar.gz", hash = "sha256:a0b2568303c774f6a4ea2d4ce2e72b1ee911029c7070d64a1befe05cdb107f5a", size = 191123, upload-time = "2026-11-09T06:52:40.106Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cd/ba/d678e5bd329646ca51d3c92addbc77804e86d21f4b6b6a027218e6abb010/croniter-6.2.4-py3-none-any.whl", hash = "sha256:8ef3d544107a5c05a150a2d78f8bf5a8eb9c5c4d93405a736b824109574e3f4d", size = 46677, upload-time = "2026-07-10T09:52:58.425Z" },
+    { url = "https://files.pythonhosted.org/packages/4c/89/10f9987ebdef47dbe9db94e9c00dcbd91a6ff1aa46ad58bee5b50fa454c9/croniter-7.0.0-py3-none-any.whl", hash = "sha256:92090bce3cef195a037a46b78430c4cdd6250e90671d9d7dcd9e486147daaca4", size = 63225, upload-time = "2026-11-09T06:52:38.545Z" },
 ]
 
 [[package]]
@@ -3465,7 +3467,7 @@ name = "protobuf-py"
 version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "protobuf-py-ext", marker = "(platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'x86_64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'AMD64' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'ARM64' and platform_python_implementation == 'CPython' and sys_platform == 'win32')" },
+    { name = "protobuf-py-ext", marker = "platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin' or (platform_machine == 'aarch64' or platform_machine == 'x86_64') and platform_python_implementation == 'CPython' and sys_platform == 'linux' or (platform_machine == 'AMD64' or platform_machine == 'ARM64') and platform_python_implementation == 'CPython' and sys_platform == 'win32'" },
     { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/71/2a/6a08d3a3ddbfd745f987c5ff22129a979ea74319fbfe5b9d59c7a6730d25/protobuf_py-0.6.0.tar.gz", hash = "sha256:be6b8d84ba54380ca5e5e50f20e4dd42df81c845cf9dc8c021f147d8c516b341", size = 161533, upload-time = "2026-09-30T06:45:41.388Z" }
@@ -3682,24 +3684,34 @@ email = [
 
 [[package]]
 name = "pydantic-ai-backend"
-version = "0.2.40"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic", extra = ["email"] },
     { name = "wcmatch" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/eb/97/a1a8b5cd0736eed965ab0b015f8b762bdffecb3897a3a80d5c01f8849480/pydantic_ai_backend-0.2.40.tar.gz", hash = "sha256:eb01fc676a1cb445aef0d64aab83473353df2889672cf3550490991afc13a32a", size = 2907331, upload-time = "2026-11-26T14:31:38.832Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3e/19/46ba6fceef6cc5610bee6733abd2423012d160913efc24a81d35f07dfbf2/pydantic_ai_backend-0.3.0.tar.gz", hash = "sha256:bf8748ff68ef3c8f917119e72ae956ed789742ef902c59cdbefde63d2116f691", size = 3119120, upload-time = "2026-11-29T10:16:29.755Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/61/6e/a30bd97d3caa5b11ecaa2030209a69d6ad4b585e2f562c10773bc70c71fc/pydantic_ai_backend-0.2.40-py3-none-any.whl", hash = "sha256:0fce484fbb33de006eb24b14a30f1ce73b0657689833fd0d7be5ba8f5b3a4128", size = 226225, upload-time = "2026-11-26T14:31:37.48Z" },
+    { url = "https://files.pythonhosted.org/packages/5b/d2/6f94a9a6ce6a0adfbff0736d086d0a751ab60cf0b954c4017d182a784257/pydantic_ai_backend-0.3.0-py3-none-any.whl", hash = "sha256:ecc3fc984e9c563cd5a45e5b96b6b2778ac1e3eb3cf8a599b25b97575a5b2b1b", size = 293994, upload-time = "2026-11-29T10:16:28.181Z" },
 ]
 
 [package.optional-dependencies]
+browser = [
+    { name = "anyio" },
+    { name = "httpx" },
+    { name = "websocket-client" },
+    { name = "websockets" },
+]
 console = [
     { name = "chardet" },
     { name = "pydantic-ai-slim" },
 ]
 daytona = [
     { name = "daytona" },
+]
+desktop = [
+    { name = "anyio" },
+    { name = "httpx" },
 ]
 remote = [
     { name = "httpx" },

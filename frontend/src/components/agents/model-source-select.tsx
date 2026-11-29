@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import {
   Select,
@@ -73,9 +74,10 @@ export function ModelSourceSelect({
   disabled?: boolean;
 }) {
   const t = useTranslations();
+  const frame = useRef<HTMLDivElement>(null);
   const options = modelSourceOptions(providers, subscriptions, t);
   return (
-    <div className="space-y-1.5">
+    <div ref={frame} className="space-y-1.5">
       <Select
         value={value === "subscription_accounts" ? "" : value}
         onValueChange={onChange}
@@ -84,7 +86,20 @@ export function ModelSourceSelect({
         <SelectTrigger id={id}>
           <SelectValue placeholder={t("agents.chooseProvider")} />
         </SelectTrigger>
-        <SelectContent className="max-h-80">
+        <SelectContent
+          className="max-h-80"
+          onCloseAutoFocus={(event) => {
+            const focused = document.activeElement;
+            // Radix restores focus on a later turn; the person may already
+            // have opened the next field's popover by then.
+            if (
+              focused instanceof HTMLElement &&
+              focused !== document.body &&
+              !frame.current?.contains(focused)
+            )
+              event.preventDefault();
+          }}
+        >
           {(["subscriptions", "organization", "custom"] as const).map((group) => (
             <SelectGroup key={group}>
               {options.some((entry) => entry.group === group) && (

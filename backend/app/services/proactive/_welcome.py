@@ -64,6 +64,10 @@ GREETING = {
         "Bem-vindo à {organization}! Sou {bot}, o assistente de IA daqui. Pergunte o que "
         "quiser neste chat — ou abra o console: {url}"
     ),
+    "uk": (
+        "Вітаємо в організації {organization}! Я {bot}, ваш ШІ-асистент. Поставте мені запитання "
+        "в цьому чаті або відкрийте консоль: {url}"  # noqa: RUF001 - Ukrainian Cyrillic
+    ),
 }
 
 PLATFORMS = ("slack", "mattermost", "teams")

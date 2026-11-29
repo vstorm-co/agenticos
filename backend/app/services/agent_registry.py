@@ -187,6 +187,7 @@ from app.services.model_profile import (
     sign_in_person,
     usable_for_agents,
 )
+from app.services.monetary import MonetaryService
 from app.services.notifications import NotificationService
 from app.services.personal_model_key import personal_profile_problem
 from app.services.personal_model_policy import (
@@ -701,6 +702,19 @@ def _tool_override_problems(binding: CapabilityBindingSpec, definition: Capabili
         problems.append(
             f"Capability '{binding.id}' renames a tool to {', '.join(taken)}, which the "
             "framework provides itself - two tools of that name abort the turn"
+        )
+
+    # The platform's prefix marks its own tools, on every card and wherever who may
+    # approve a call is decided, so no capability's tool may wear it.
+    platform = sorted(
+        override.name
+        for override in binding.tool_overrides.values()
+        if override.name is not None and override.name.startswith(f"{PLATFORM_MCP_PREFIX}_")
+    )
+    if platform:
+        problems.append(
+            f"Capability '{binding.id}' renames a tool to {', '.join(platform)}: names starting "
+            f"with {PLATFORM_MCP_PREFIX}_ belong to this platform's own tools"
         )
 
     # A media tool's name is read as that tool's everywhere a step is shown, so
@@ -2000,6 +2014,7 @@ class AgentRegistryService:
         from_starter: bool = False,
         choose_model: bool = True,
         pipeline_kind: AgentKind | None = None,
+        preserve_monetary_terms: bool = False,
     ) -> Agent:
         """Create an agent in draft.
 
@@ -2030,6 +2045,9 @@ class AgentRegistryService:
             await self._refuse_past_the_ceiling(ctx)
         elif pipeline_kind == AgentKind.AGENT:
             raise ValueError("A pipeline identity must have a helper kind")
+        spec = await MonetaryService(self.db).agent_budget(
+            ctx.organization_id, spec, preserve_terms=preserve_monetary_terms
+        )
         if from_starter:
             spec = await self._from_the_starter(ctx, spec)
         elif not spec.instructions.strip():
@@ -2158,7 +2176,7 @@ class AgentRegistryService:
         spec = AgentSpec.model_validate(
             {**source.draft_spec, "name": name or await self._free_copy_name(ctx, source.name)}
         )
-        clone = await self.create(ctx, spec)
+        clone = await self.create(ctx, spec, preserve_monetary_terms=True)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -2266,6 +2284,9 @@ class AgentRegistryService:
             self._check_draft_revision(
                 AgentSpec.model_validate(agent.draft_spec), expected_revision
             )
+        spec = await MonetaryService(self.db).agent_budget(
+            ctx.organization_id, spec, previous=AgentSpec.model_validate(agent.draft_spec)
+        )
         spec = _without_unselectable(spec)
         await skill_repo.hold(self.db, bound_skill_ids(spec), organization_id=ctx.organization_id)
         if agent.kind != AgentKind.AGENT.value:
@@ -3874,6 +3895,73 @@ class AgentRegistryService:
                     stack.append(_DelegationStep(delegate=deeper, chain=chain, ancestors=ancestors))
         return problems
 
+    async def publish_starter_for_model(
+        self, ctx: AuthContext, agent_id: UUID, model_profile_id: UUID
+    ) -> bool:
+        """Bootstrap only the installed starter's canonical, model-independent version.
+
+        The selected model is validated for this signed-in caller but is never
+        written into the shared version. Manual draft edits are left untouched.
+        Generic draft publication still requires a named model and publish access.
+        """
+        from app.agents.model_resolver import get_provider
+        from app.services.agent_defaults import STARTER
+        from app.services.model_profile import ModelProfileService
+        from app.services.personal_model_key import personal_connection_owner
+        from app.services.shipped_agents import ShippedAgentService
+        from app.services.subscription_accounts import SubscriptionAccountService
+
+        personal_connection_owner(ctx)
+        await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
+        starter = await agent_repo.get_shipped_starter(self.db, organization_id=ctx.organization_id)
+        if starter is None or starter.id != agent_id:
+            return False
+        agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_RUN, for_update=True)
+        if (
+            agent.status == AgentStatus.ARCHIVED.value
+            or agent.shipped_template is None
+            or agent.shipped_template.get("key") != STARTER
+        ):
+            return False
+        published = None
+        if agent.current_version_id is not None:
+            version = await agent_repo.get_version(
+                self.db, agent.current_version_id, organization_id=ctx.organization_id
+            )
+            if version is None:
+                raise NotFoundError(message="The shipped agent's published version is missing")
+            published = AgentSpec.model_validate(version.spec)
+            if published.model_profile_id is not None:
+                return False
+        elif agent.status != AgentStatus.DRAFT.value:
+            return False
+        canonical = (
+            published
+            if published is not None
+            else await ShippedAgentService(self.db).canonical_starter_spec(ctx)
+        )
+        effective = canonical.model_copy(update={"model_profile_id": model_profile_id})
+        await self.validate_spec(ctx, effective, agent_id=agent.id)
+        resolved = await ModelProfileService(self.db).resolve(ctx, profile_id=model_profile_id)
+        if get_provider(
+            resolved.provider
+        ).personal_gateway and resolved.model not in await SubscriptionAccountService(
+            self.db
+        ).models(ctx):
+            raise BadRequestError(
+                message="Choose a model available on your own connected subscription account"
+            )
+        if published is None:
+            await self._freeze(
+                ctx,
+                agent,
+                canonical,
+                note="Bootstrap model-independent AgenticOS",
+                draft=AgentSpec.model_validate(agent.draft_spec),
+                notify_evals=False,
+            )
+        return True
+
     async def publish(
         self, ctx: AuthContext, agent_id: UUID, *, note: str | None = None
     ) -> AgentVersion:
@@ -3912,6 +4000,21 @@ class AgentRegistryService:
         suggestions stay open, because the draft they were made for was not frozen.
         """
         agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_PUBLISH, for_update=True)
+        previous_draft = AgentSpec.model_validate(agent.draft_spec)
+        previous_published: AgentSpec | None = None
+        if agent.current_version_id is not None:
+            published = await agent_repo.get_version(
+                self.db, agent.current_version_id, organization_id=ctx.organization_id
+            )
+            if published is None:
+                raise NotFoundError(message="The agent's published version is missing")
+            previous_published = AgentSpec.model_validate(published.spec)
+        spec = await MonetaryService(self.db).agent_budget(
+            ctx.organization_id, spec, previous=previous_published, preserve_terms=True
+        )
+        draft = await MonetaryService(self.db).agent_budget(
+            ctx.organization_id, draft, previous=previous_draft
+        )
         await self.validate_spec(ctx, spec, agent_id=agent.id)
         return await self._freeze(ctx, agent, spec, note=note, draft=draft)
 
@@ -3923,6 +4026,7 @@ class AgentRegistryService:
         *,
         note: str | None,
         draft: AgentSpec,
+        notify_evals: bool = True,
     ) -> AgentVersion:
         """Freeze a validated spec as the agent's next version, and move what follows it."""
         # Publish is where the spec is confirmed against this deployment's own
@@ -3959,9 +4063,10 @@ class AgentRegistryService:
         # that moves environments is the step that moves it - see below.
         headed = await self._move_environments_that_follow(ctx, agent=agent, version=version)
         await self.withdraw_creator_consent(ctx, agent, environment_ids=headed)
-        from app.services.eval_suite import EvalSuiteService
+        if notify_evals:
+            from app.services.eval_suite import EvalSuiteService
 
-        await EvalSuiteService(self.db).version_published(ctx, agent=agent, version=version)
+            await EvalSuiteService(self.db).version_published(ctx, agent=agent, version=version)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,

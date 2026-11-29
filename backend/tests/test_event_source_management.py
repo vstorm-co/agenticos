@@ -331,7 +331,7 @@ async def test_invalid_source_update_is_a_domain_refusal_without_mutating_creden
 
 @pytest.mark.security
 @pytest.mark.parametrize(
-    "provider,header", [("hubspot", "X-HubSpot-Signature"), ("github", "X-Hub-Signature")]
+    "provider,header", [("hubspot", "X-HubSpot-Signature"), ("github", "X-Hub-Signature-256")]
 )
 @pytest.mark.parametrize("submit_auth", [False, True])
 async def test_update_rejects_the_existing_providers_signature_as_a_delivery_id(
@@ -359,7 +359,7 @@ async def test_pausing_an_old_source_clears_its_reserved_delivery_id_override(ct
     service, _, _ = setup
     source.provider = "github"
     source.auth = SourceAuth(method="provider").model_dump()
-    source.delivery_id_header = "x-hub-signature"
+    source.delivery_id_header = "x-hub-signature-256"
 
     updated = await service.update(ctx, source.id, EventSourceUpdate(is_active=False))
 

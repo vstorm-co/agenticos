@@ -61,3 +61,18 @@ it("keeps dictation reachable while the primary composer action sends a draft", 
   expect(voice).toHaveBeenCalledOnce();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it("keeps an action keyboard-focusable and activates it without opening another control", async () => {
+  const attach = vi.fn();
+  render(
+    <ChatComposerMenu
+      actions={[{ key: "attach", icon: Paperclip, label: "Files", run: attach }]}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Add to message" }));
+  await userEvent.tab();
+  expect(screen.getByRole("button", { name: "Files" })).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  expect(attach).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

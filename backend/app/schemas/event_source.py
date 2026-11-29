@@ -25,7 +25,6 @@ SIGNATURE_HEADER = {
     "webhook": "x-signature-256",
     "zendesk": "x-zendesk-webhook-signature",
 }
-GITHUB_LEGACY_SIGNATURE_HEADER = "x-hub-signature"
 HUBSPOT_V1_SIGNATURE_HEADER = "x-hubspot-signature"
 
 
@@ -45,9 +44,7 @@ class SourceAuth(BaseModel):
         forbidden = {"authorization", self.header_name, "webhook-signature"}
         if self.method == "provider":
             forbidden.add(SIGNATURE_HEADER[provider])
-            if provider == "github":
-                forbidden.add(GITHUB_LEGACY_SIGNATURE_HEADER)
-            elif provider == "hubspot":
+            if provider == "hubspot":
                 forbidden.add(HUBSPOT_V1_SIGNATURE_HEADER)
         return header.lower() in forbidden
 

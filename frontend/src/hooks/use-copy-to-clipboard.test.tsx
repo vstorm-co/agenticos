@@ -150,3 +150,76 @@ it("restarts feedback for a new copy and clears it once", async () => {
   expect(result.current.copied).toBe(false);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it.each(["rich", "plain", "legacy", "unsupported"] as const)(
+  "copies the available rich or plain representation (mode=%s)",
+  async (mode) => {
+    class Item implements ClipboardItem {
+      readonly presentationStyle = "unspecified";
+      readonly types: readonly string[];
+      constructor(private readonly content: Record<string, Blob>) {
+        this.types = Object.keys(content);
+      }
+      async getType(type: string): Promise<Blob> {
+        const blob = this.content[type];
+        if (!blob) throw new TypeError("Unknown clipboard representation");
+        return blob;
+      }
+    }
+    vi.stubGlobal("ClipboardItem", mode === "unsupported" ? undefined : Item);
+    const write = vi.fn(async (items: ClipboardItem[]): Promise<void> => {
+      expect(items).toHaveLength(1);
+      const [item] = items;
+      expect(item?.types).toEqual(["text/plain", "text/html"]);
+      const plain = await item?.getType("text/plain");
+      const html = await item?.getType("text/html");
+      expect(plain?.type).toBe("text/plain");
+      expect(plain?.size).toBe(5);
+      expect(html?.type).toBe("text/html");
+      expect(html?.size).toBe(12);
+    });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal(
+      "navigator",
+      mode === "legacy"
+        ? {}
+        : {
+            clipboard: mode === "rich" ? { write } : { writeText },
+          },
+    );
+    const execCommand = vi.fn().mockReturnValue(true);
+    Object.defineProperty(document, "execCommand", { configurable: true, value: execCommand });
+    const { result } = renderHook(() => useCopyToClipboard());
+    await act(async () => {
+      expect(await result.current.copy("Draft", "<b>Draft</b>")).toBe(true);
+    });
+    expect(result.current.copied).toBe(true);
+    if (mode === "rich") expect(write).toHaveBeenCalledTimes(1);
+    else expect(write).not.toHaveBeenCalled();
+    if (mode === "plain" || mode === "unsupported")
+      expect(writeText).toHaveBeenCalledExactlyOnceWith("Draft");
+    else expect(writeText).not.toHaveBeenCalled();
+    expect(execCommand).toHaveBeenCalledTimes(mode === "legacy" ? 1 : 0);
+    expect(document.querySelector("textarea")).toBeNull();
+  },
+);
+
+it("cleans up the temporary copy field when focus belongs to an SVG canvas", async () => {
+  vi.stubGlobal("navigator", {});
+  Object.defineProperty(document, "execCommand", { configurable: true, value: () => true });
+  const canvas = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  canvas.setAttribute("tabindex", "0");
+  document.body.append(canvas);
+  canvas.focus();
+  expect(document.activeElement).toBe(canvas);
+  const { result } = renderHook(() => useCopyToClipboard());
+  try {
+    await act(async () => {
+      expect(await result.current.copy("Selected node")).toBe(true);
+    });
+    expect(result.current.copied).toBe(true);
+    expect(document.querySelector("textarea")).toBeNull();
+  } finally {
+    canvas.remove();
+  }
+});

@@ -15,7 +15,7 @@ checked at publish and again when a browse starts - the second check is what
 stops a name that has been pointed somewhere private since.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Literal
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 from zoneinfo import available_timezones
@@ -55,6 +55,11 @@ class BrowserRoute:
 
     timezone: str | None = None
     locale: str | None = None
+    headers: dict[str, str] = field(default_factory=dict, repr=False)
+    managed_proxy_enforced: bool = False
+    managed_skip_sign_ins: bool = False
+    managed_profile: bool = False
+    """Server-only attestation after sandboxd accepts its proxy-enforced runtime."""
 
 
 def _vetted(host: str) -> bool:

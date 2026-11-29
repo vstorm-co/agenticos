@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import {
   node,
 } from "@/components/workflows/validation/fixtures";
 import { apiClient } from "@/lib/api-client";
+import { qk } from "@/lib/query-keys";
 import type {
   EventSource,
   EventSourceDelivery,
@@ -420,6 +421,95 @@ describe("event source management", () => {
     expect(
       await history.findByRole("button", { name: "Inspect delivery receipt-1" }),
     ).toBeVisible();
+  });
+
+  it.each([
+    ["close", false],
+    ["close", true],
+    ["revoke", false],
+    ["revoke", true],
+  ] as const)("discards payloads and pending reads on %s (pending=%s)", async (ending, pending) => {
+    const user = userEvent.setup();
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const detail: EventSourceDeliveryDetail = {
+      id: "receipt-private",
+      received_at: "2026-11-27T15:42:00Z",
+      request: { method: "POST", headers: {}, body: { text: "private receipt body" } },
+      response: { status_code: 202, headers: {}, body: null },
+      dispatches: [],
+    };
+    const deferred = Promise.withResolvers<EventSourceDeliveryDetail>();
+    let signal: AbortSignal | null | undefined;
+    const previous = vi.mocked(apiClient.get).getMockImplementation();
+    if (!previous) throw new Error("The source API fixture must be installed");
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
+      if (path === "/event-sources/s1/deliveries") {
+        return {
+          items: [
+            {
+              id: detail.id,
+              received_at: detail.received_at,
+              pending: 0,
+              admitted: 0,
+              skipped: 0,
+              failed: 0,
+            },
+          ],
+        };
+      }
+      if (path === "/event-sources/s1/deliveries/receipt-private") {
+        signal = options?.signal;
+        return pending ? deferred.promise : detail;
+      }
+      return previous(path, options);
+    });
+    render(<SourceManager />, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={cache}>{children}</QueryClientProvider>
+      ),
+    });
+    const open = await screen.findByRole("button", { name: "Recent deliveries for Issues" });
+    await user.click(open);
+    await user.click(
+      await screen.findByRole("button", { name: "Inspect delivery receipt-private" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Delivery details" })).toHaveFocus(),
+    );
+    await waitFor(() => expect(signal).toBeInstanceOf(AbortSignal));
+    if (!pending) {
+      expect(await screen.findByText(/private receipt body/)).toBeVisible();
+      expect(cache.getQueryData(qk.eventSources.delivery("s1", detail.id))).toEqual(detail);
+    }
+    if (ending === "close") {
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(open).toHaveFocus());
+    } else {
+      items = [{ ...source, can_use: false }];
+      act(() => cache.setQueryData(qk.eventSources.list(), { items, total: 1 }));
+      await waitFor(() =>
+        expect(screen.getByRole("dialog", { name: "Recent deliveries for Issues" })).toBeVisible(),
+      );
+      expect(screen.queryByRole("button", { name: /Inspect delivery/ })).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true),
+      );
+    }
+    await waitFor(() =>
+      expect(
+        cache.getQueryCache().find({ queryKey: qk.eventSources.delivery("s1", detail.id) }),
+      ).toBeUndefined(),
+    );
+    if (pending) {
+      expect(signal?.aborted).toBe(true);
+      await act(async () => {
+        deferred.resolve(detail);
+      });
+      expect(cache.getQueryData(qk.eventSources.delivery("s1", detail.id))).toBeUndefined();
+    }
+    expect(screen.queryByText(/private receipt body/)).not.toBeInTheDocument();
+    cache.clear();
   });
 
   it("keeps the current source visible after use permission is revoked", async () => {

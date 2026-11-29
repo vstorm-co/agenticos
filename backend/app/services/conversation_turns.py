@@ -8,6 +8,8 @@ import asyncio
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from time import monotonic
+from typing import Literal
 from uuid import UUID
 
 import anyio
@@ -29,9 +31,40 @@ RENEW_SECONDS = 15.0
 RELEASE_SECONDS = 5.0
 
 
+def _log_renewal_loss(
+    claim_id: UUID,
+    *,
+    reason: Literal["timeout", "database_error", "ownership_lost"],
+    started_at: float,
+    loop_lag_seconds: float,
+    error_type: str | None = None,
+) -> None:
+    elapsed_ms = max(0.0, monotonic() - started_at) * 1000
+    loop_lag_ms = loop_lag_seconds * 1000
+    logger.warning(
+        "conversation_turn_renewal_lost claim_id=%s reason=%s error_type=%s "
+        "elapsed_ms=%.3f loop_lag_ms=%.3f",
+        str(claim_id),
+        reason,
+        error_type,
+        elapsed_ms,
+        loop_lag_ms,
+        extra={
+            "claim_id": str(claim_id),
+            "reason": reason,
+            "error_type": error_type,
+            "elapsed_ms": elapsed_ms,
+            "loop_lag_ms": loop_lag_ms,
+        },
+    )
+
+
 async def _renew(claim_id: UUID) -> None:
     while True:
+        scheduled_at = monotonic() + RENEW_SECONDS
         await anyio.sleep(RENEW_SECONDS)
+        started_at = monotonic()
+        loop_lag_seconds = max(0.0, started_at - scheduled_at)
         # A failure to prove ownership ends this turn; continuing could race the
         # next owner. The task group propagates the error and cancels its body.
         try:
@@ -39,8 +72,21 @@ async def _renew(claim_id: UUID) -> None:
                 async with get_db_context() as db:
                     owned = await task_repo.renew_turn(db, claim_id)
         except (TimeoutError, SQLAlchemyError) as exc:
+            _log_renewal_loss(
+                claim_id,
+                reason="timeout" if isinstance(exc, TimeoutError) else "database_error",
+                started_at=started_at,
+                loop_lag_seconds=loop_lag_seconds,
+                error_type=type(exc).__name__,
+            )
             raise _LostClaim from exc
         if not owned:
+            _log_renewal_loss(
+                claim_id,
+                reason="ownership_lost",
+                started_at=started_at,
+                loop_lag_seconds=loop_lag_seconds,
+            )
             raise _LostClaim
 
 
