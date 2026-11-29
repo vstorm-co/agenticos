@@ -1,5 +1,6 @@
 "use client";
 
+import type { McpAppData } from "@/lib/mcp-apps-api";
 import { clearApprovalNotice } from "@/lib/approval-cache";
 
 import {
@@ -1295,9 +1296,10 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "tool_result": {
-          const { tool_call_id, content } = wsEvent.data as {
+          const { tool_call_id, content, mcp_app } = wsEvent.data as {
             tool_call_id: string;
             content: string;
+            mcp_app?: McpAppData;
           };
           setWorkspaceActivity((current) =>
             current?.id === tool_call_id && !current.settled
@@ -1318,6 +1320,7 @@ export function useChat(options: UseChatOptions = {}) {
             updateToolCallPart(messageId, tool_call_id, {
               result: content,
               status: "completed",
+              ...(mcp_app ? { mcp_app } : {}),
             });
             const name = owner?.toolCalls?.find((call) => call.id === tool_call_id)?.name;
             const chosen = name ? localeChosenBy(name, content) : null;

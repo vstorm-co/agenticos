@@ -820,6 +820,8 @@ class PortabilityService:
                     data=OrgMcpConnectionUpdate(
                         include_instructions=content.include_instructions,
                         trust_read_only_hints=content.trust_read_only_hints,
+                        mcp_apps=content.mcp_apps,
+                        mcp_app_domains=content.mcp_app_domains,
                     ),
                 )
                 return row.id

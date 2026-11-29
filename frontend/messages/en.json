@@ -2897,7 +2897,11 @@
       "checked": "Availability checked: {status}.",
       "ready": "Ready"
     },
-    "browserOpenCurrent": "Open current browser"
+    "browserOpenCurrent": "Open current browser",
+    "mcpApp": {
+      "title": "Page from {tool}",
+      "unavailable": "This result's page could not be loaded."
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Already approved: {action}",
@@ -5110,7 +5114,11 @@
     "googleOAuthClientRequired": "Google requires a Client ID and client secret from Google Cloud before you can connect.",
     "googleOAuthSetupGuide": "Open Google setup guide",
     "oauthRequiredClient": "Google Cloud OAuth client",
-    "googleOAuthClientHint": "Create a Web application OAuth client, select “Use this client for an AI-powered agent”, and add the exact redirect URL below."
+    "googleOAuthClientHint": "Create a Web application OAuth client, select “Use this client for an AI-powered agent”, and add the exact redirect URL below.",
+    "showServerPages": "Show the server's own pages in the chat",
+    "showServerPagesHint": "Some tools come with an interactive page (MCP Apps), such as a chart or a dashboard. On, it shows under the answer in web chat and can use this server's tools, within the agent's tools and approvals. Off by default: the page is the server operator's code.",
+    "serverPageDomains": "Allowed page origins",
+    "serverPageDomainsHint": "One exact HTTPS origin per line, such as https://viewer.diagrams.net. Only origins also requested by the server are allowed. Leave empty to block external resources. Approved origins may receive page data."
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -6064,6 +6072,10 @@
       "project-tabs": {
         "title": "Chats, files and instructions",
         "body": "Group existing agents, workflows, apps and tables in Resources. Chats opens first; Files and Instructions hold the workspace shared by project chats."
+      },
+      "chat-mcp-app": {
+        "title": "Interact with a server page",
+        "body": "This interactive result comes from a connected MCP server. Its actions stay within the connection’s tools and require approval when configured. External resources stay blocked unless their exact origins are approved in the connection’s Edit dialog."
       },
       "chat-visual": {
         "title": "Drawings",

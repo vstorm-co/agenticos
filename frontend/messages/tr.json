@@ -5166,7 +5166,11 @@
       "manage": "Yönet"
     },
     "trustReadOnlyHints": "Bu sunucunun salt okunur ve kapalı dünya (closed-world) olarak işaretlediği araçları değerlendirmelerin çağırmasına izin ver",
-    "trustReadOnlyHintsHint": "Değerlendirmeler, güvenmediğiniz sürece üretim sunucusuna yapılan her çağrıyı durdurur; güvendiğinizde yalnızca sunucunun hem salt okunur hem kapalı dünya (closed-world) olarak işaretlediği, bu sunucudan başka hiçbir yere ulaşmayan araçları çalıştırır. İki işaret de sunucunun kendi beyanıdır. {count, plural, =0 {Buradaki hiçbir araç salt okunur olduğunu beyan etmiyor.} =1 {Buradaki 1 araç salt okunur olduğunu beyan ediyor.} other {Buradaki # araç salt okunur olduğunu beyan ediyor.}}"
+    "trustReadOnlyHintsHint": "Değerlendirmeler, güvenmediğiniz sürece üretim sunucusuna yapılan her çağrıyı durdurur; güvendiğinizde yalnızca sunucunun hem salt okunur hem kapalı dünya (closed-world) olarak işaretlediği, bu sunucudan başka hiçbir yere ulaşmayan araçları çalıştırır. İki işaret de sunucunun kendi beyanıdır. {count, plural, =0 {Buradaki hiçbir araç salt okunur olduğunu beyan etmiyor.} =1 {Buradaki 1 araç salt okunur olduğunu beyan ediyor.} other {Buradaki # araç salt okunur olduğunu beyan ediyor.}}",
+    "showServerPages": "Server'ın kendi sayfalarını sohbette göster",
+    "showServerPagesHint": "Bazı tool'lar etkileşimli bir sayfayla gelir (MCP Apps), örneğin bir grafik veya bir dashboard. Açıkken sayfa web sohbetinde yanıtın altında görünür ve Agent'ın tool'ları ve onayları sınırları içinde bu server'ın tool'larını kullanabilir. Varsayılan olarak kapalıdır: sayfa server operatörünün kodudur.",
+    "serverPageDomains": "İzin verilen sayfa originleri",
+    "serverPageDomainsHint": "Her satıra https://viewer.diagrams.net gibi tam bir HTTPS origini yazın. Yalnızca server tarafından da istenen originlere izin verilir. Dış kaynakları engellemek için boş bırakın. Onaylanan originler sayfa verilerini alabilir."
   },
   "sandboxes": {
     "activityLogUnreadable": "Etkinlik günlüğü okunamadı",
@@ -9051,6 +9055,10 @@
         "title": "Sohbetler, dosyalar ve talimatlar",
         "body": "Mevcut ajanları, iş akışlarını, uygulamaları ve tabloları Kaynaklar altında gruplayın. Önce Sohbetler açılır; Dosyalar ve Talimatlar proje sohbetlerinin ortak çalışma alanını içerir."
       },
+      "chat-mcp-app": {
+        "title": "Bir server sayfasıyla etkileşim kurun",
+        "body": "Bu etkileşimli sonuç bağlı bir MCP server’dan gelir. Eylemler bağlantının tool’larıyla sınırlıdır ve yapılandırıldığında onay gerektirir. Dış kaynaklar, tam originleri bağlantının düzenleme penceresinde onaylanana kadar engellenir."
+      },
       "chat-visual": {
         "title": "Çizimler",
         "body": "Visuals capability’si olan agent, yazarken diyagramları, açıklayıcı görselleri ve 3D sahneleri burada canlı olarak çizer. Tam ekran açın, indirin, hakkında soru sorun veya paylaşılabilir bağlantıyla uygulama olarak kaydedin."
@@ -10880,7 +10888,11 @@
       "checked": "Kullanılabilirlik kontrol edildi: {status}.",
       "ready": "Hazır"
     },
-    "browserOpenCurrent": "Geçerli tarayıcıyı aç"
+    "browserOpenCurrent": "Geçerli tarayıcıyı aç",
+    "mcpApp": {
+      "title": "{tool} sayfası",
+      "unavailable": "Bu sonucun sayfası yüklenemedi."
+    }
   },
   "admin": {
     "actions": "Eylemler",

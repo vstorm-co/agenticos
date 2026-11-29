@@ -17,6 +17,7 @@ import {
   Label,
   MoreOptions,
   Switch,
+  Textarea,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { needsGoogleOAuthClient } from "@/lib/mcp-oauth";
@@ -139,6 +140,10 @@ function ConnectionForm({
   const [clearToken, setClearToken] = useState(false);
   const [includeInstructions, setIncludeInstructions] = useState(
     draft.existing?.include_instructions ?? false,
+  );
+  const [mcpApps, setMcpApps] = useState(draft.existing?.mcp_apps ?? false);
+  const [mcpAppDomains, setMcpAppDomains] = useState(
+    (draft.existing?.mcp_app_domains ?? []).join("\n"),
   );
   const [scope, setScope] = useState<Scope>(draft.scope);
   const [clientId, setClientId] = useState("");
@@ -502,6 +507,41 @@ function ConnectionForm({
             </div>
           </div>
         )}
+        {draft.existing && (
+          <div className="flex items-start gap-2">
+            <Switch
+              id="mcp-apps"
+              checked={mcpApps}
+              onCheckedChange={setMcpApps}
+              className="mt-0.5"
+            />
+            <div className="min-w-0">
+              <Label htmlFor="mcp-apps" className="leading-snug font-normal">
+                {t("showServerPages")}
+              </Label>
+              <p className="text-muted-foreground mt-0.5 text-xs">{t("showServerPagesHint")}</p>
+            </div>
+          </div>
+        )}
+
+        {draft.existing && mcpApps && (
+          <div className="space-y-2">
+            <Label htmlFor="mcp-app-domains">{t("serverPageDomains")}</Label>
+            <Textarea
+              id="mcp-app-domains"
+              aria-describedby="mcp-app-domains-hint"
+              value={mcpAppDomains}
+              onChange={(event) => setMcpAppDomains(event.target.value)}
+              rows={3}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <p id="mcp-app-domains-hint" className="text-muted-foreground text-xs">
+              {t("serverPageDomainsHint")}
+            </p>
+          </div>
+        )}
 
         {(known || ownClient) && (
           <MoreOptions
@@ -551,6 +591,15 @@ function ConnectionForm({
               auth,
               clearToken,
               includeInstructions,
+              mcpApps,
+              mcpAppDomains: [
+                ...new Set(
+                  mcpAppDomains
+                    .split(/\r?\n/)
+                    .map((origin) => origin.trim())
+                    .filter(Boolean),
+                ),
+              ],
               scope,
               clientId,
               clientSecret,

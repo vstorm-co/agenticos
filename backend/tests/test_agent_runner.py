@@ -746,7 +746,7 @@ class TestPrepare:
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("linked", [False, True])
-    @pytest.mark.parametrize("resumed", [False, True])
+    @pytest.mark.parametrize("resumed", [False, True, "voice"])
     @pytest.mark.parametrize(
         "surface",
         [
@@ -760,7 +760,7 @@ class TestPrepare:
         ],
     )
     async def test_mcp_policy_reaches_the_agent_without_channel_overrides(
-        self, surface: RunSurface, linked: bool, resumed: bool
+        self, surface: RunSurface, linked: bool, resumed: bool | str
     ) -> None:
         """`mcp_servers` is part of the published contract, so it has to act.
 
@@ -814,6 +814,7 @@ class TestPrepare:
                         user_id=ctx.user_id,
                         initiated_by_publisher_fallback=not linked,
                         surface=surface.value,
+                        modality="voice" if resumed == "voice" else "text",
                     ),
                     surface=surface,
                     conversation_id=None,
@@ -848,6 +849,9 @@ class TestPrepare:
             "organization_sources": None,
             # What the run's other tools are called, which no MCP tool may be (#2890).
             "taken_names": taken_tool_names(spec),
+            # Whose binding each server is, for an MCP Apps page's later calls (#3450).
+            "agent_id": agent.id,
+            "allow_mcp_apps": surface == RunSurface.WEB and resumed != "voice",
         }
         # Alongside what the surface brought, not instead of it: the WebSocket
         # chat still attaches its own, and dropping either half would leave an
@@ -4086,6 +4090,7 @@ class TestApprovals:
         approval = MagicMock(
             id=uuid.uuid4(),
             run_id=uuid.uuid4(),
+            mcp_app_tool_call_id=None,
             tool_id="send_email",
             tool_args={"to": "customer@example.com"},
             status=ApprovalStatus.PENDING.value,
@@ -4120,7 +4125,7 @@ class TestApprovals:
     @pytest.mark.anyio
     async def test_an_already_decided_request_cannot_be_decided_again(self):
         """Twice-decided would make the trail ambiguous about who authorised it."""
-        approval = MagicMock(status=ApprovalStatus.APPROVED.value)
+        approval = MagicMock(status=ApprovalStatus.APPROVED.value, mcp_app_tool_call_id=None)
         with (
             patch(
                 "app.services.approvals.agent_run_repo.get_approval",
@@ -4150,6 +4155,7 @@ class TestApprovals:
         approval = MagicMock(
             id=uuid.uuid4(),
             run_id=uuid.uuid4(),
+            mcp_app_tool_call_id=None,
             tool_id="refund",
             tool_args={},
             status=ApprovalStatus.PENDING.value,

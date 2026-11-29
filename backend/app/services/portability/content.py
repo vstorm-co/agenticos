@@ -15,6 +15,7 @@ from app.core.skill_files import (
     validate_skill_metadata,
 )
 from app.schemas.context import ContextModeLiteral
+from app.schemas.mcp_app import McpAppDomain
 from app.schemas.skill import SkillResourceUpdate, SkillUpdate
 from app.services.ingestion_config import IngestionConfig as PortableIngestionConfig
 
@@ -123,6 +124,8 @@ class McpContent(BaseModel):
     allowed_tools: list[str] | None = None
     include_instructions: bool = False
     trust_read_only_hints: bool = False
+    mcp_apps: bool = False
+    mcp_app_domains: list[McpAppDomain] = Field(default_factory=list, max_length=32)
     catalog_key: str | None = None
 
     @field_validator("url")

@@ -239,6 +239,7 @@ from app.agents.mcp import (
     McpSourceIdentity,
     unreachable_briefing,
 )
+from app.agents.mcp_apps import McpAppRecord
 from app.agents.model_context import ModelContextCheck, checking_model_context
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
@@ -473,6 +474,7 @@ from app.services.transcript import (
     STOPPED_TOOL_RESULT,
     RecordedToolCall,
     TranscriptService,
+    settled_apps_in,
     settled_calls_in,
     tool_calls_in,
 )
@@ -3215,6 +3217,9 @@ class _Delegation:
     them the owner's."""
 
     run: AgentRun
+    allow_mcp_apps: bool
+    """The root admission, inherited unchanged by every delegate."""
+
     surface: RunSurface
     """Where the run came from, for the briefing a delegate gets on a personal
     service nobody can speak through - the remedy differs between a chat channel
@@ -4895,10 +4900,18 @@ class AgentRunnerService:
         taken_names = taken_tool_names(spec)
         runtime_run_id = existing_run.id if existing_run is not None else uuid4()
         runtime_refs = _routine_mcp_refs(spec) if routine is not None else spec.mcp_servers
+        allow_mcp_apps = (
+            surface == RunSurface.WEB
+            and voice is None
+            and not public_origin
+            and (existing_run is None or existing_run.modality != "voice")
+        )
         resolved = await build_toolsets_for_agent(
             self.db,
             organization_id=ctx.organization_id,
             refs=runtime_refs,
+            agent_id=agent.id,
+            allow_mcp_apps=allow_mcp_apps,
             sender_user_id=personal_mcp_user_id,
             recheck_sources=personal_mcp is not None,
             test_connections=test_connections.mcp,
@@ -5591,6 +5604,7 @@ class AgentRunnerService:
         )
         runtime = await self._delegation_runtime(
             ctx,
+            allow_mcp_apps=allow_mcp_apps,
             request_computer_access=request_computer_access,
             models_ctx=models_ctx,
             personal_models_blocked=(
@@ -6091,6 +6105,7 @@ class AgentRunnerService:
         ctx: AuthContext,
         *,
         models_ctx: AuthContext,
+        allow_mcp_apps: bool,
         personal_models_blocked: bool,
         spec: AgentSpec,
         agent: Agent,
@@ -6170,6 +6185,7 @@ class AgentRunnerService:
             personal_models_blocked=personal_models_blocked,
             personal_model_root=spec,
             run=run,
+            allow_mcp_apps=allow_mcp_apps,
             surface=surface,
             agent_id=agent.id,
             # Not `str(ctx.user_id)`: a context with no subject would stringify to
@@ -6831,6 +6847,8 @@ class AgentRunnerService:
             self.db,
             organization_id=ctx.organization_id,
             refs=runnable.mcp_servers,
+            agent_id=ref.agent_id,
+            allow_mcp_apps=delegation.allow_mcp_apps,
             sender_user_id=delegation.personal_mcp_user_id,
             recheck_sources=delegation.personal_mcp is not None,
             test_connections=delegation.test_connections.mcp,
@@ -9599,6 +9617,7 @@ class AgentRunnerService:
         budget: BudgetExceeded | None = None
         called: list[RecordedToolCall] = []
         settled: dict[str, str] = {}
+        settled_apps: dict[str, McpAppRecord] = {}
         history_snapshot: list[dict[str, Any]] | None = None
         message_id: UUID | None = None
         # True once this run reaches a terminal state here rather than unwinding -
@@ -9683,6 +9702,7 @@ class AgentRunnerService:
             # the one call a person reviewed as the one call with no recorded
             # output anywhere (agenticos#506).
             settled = settled_calls_in(new_messages)
+            settled_apps = settled_apps_in(new_messages)
             status, output, structured, paused = _classify_output(
                 result,
                 parked=prepared.checkpointed_approvals(),
@@ -9793,6 +9813,7 @@ class AgentRunnerService:
                         ),
                         tool_calls=called,
                         settled=settled,
+                        settled_apps=settled_apps,
                         scripts=prepared.built.deps.code_continuations.script_calls,
                         omitted_scripts=prepared.built.deps.code_continuations.omitted_script_calls,
                         # So the step the run stopped on reads "awaiting approval" when

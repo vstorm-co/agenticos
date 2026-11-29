@@ -235,12 +235,16 @@ class ApprovalService:
         standing_consent_by: UUID | None = None,
         always_asks: bool = False,
         platform_call: bool = False,
+        mcp_app_tool_call_id: UUID | None = None,
+        mcp_app_requester_id: UUID | None = None,
     ) -> ToolApproval:
         """Park a tool call until a human decides - or record one already decided.
 
-        Called from the run's terminal write rather than from inside a tool call,
-        so it takes ids rather than an auth context - the agent, not a member, is
-        what asks - and one of those ids is the row's own. The id is allocated when
+        Model calls are recorded by the run's terminal write. MCP Apps actions
+        instead use an independent transaction and name their source tool call;
+        the source run is provenance and is never resumed by their decision.
+        This takes ids rather than an auth context, including the row's own.
+        For model calls, the id is allocated when
         the call is parked (see :class:`~app.services.agent_runner.ParkedApproval`)
         because parking a call must not touch the shared session, so the row it
         names is written afterwards and cannot let the database mint the id.
@@ -248,7 +252,10 @@ class ApprovalService:
         Args:
             approval_id: The row's id, already handed to the surface and stored in
                 the run's `paused_state`, so the write cannot mint a second one.
-            agent_id: The agent whose run this is, which is what scopes the row.
+            agent_id: The agent whose tool or page action this is, which scopes the row.
+            mcp_app_tool_call_id: The source call for a page action, which must not
+                participate in the source run's approval or resume lifecycle.
+            mcp_app_requester_id: The member who asked the page to perform this action.
             capability_tool_id: The stable id of the tool `tool_id` names, which a
                 binding may have renamed, so a surface words the call by the tool
                 and not by its name. `None` for a tool no capability owns.
@@ -291,6 +298,8 @@ class ApprovalService:
             standing_consent_by=standing_consent_by,
             always_asks=always_asks,
             platform_call=platform_call,
+            mcp_app_tool_call_id=mcp_app_tool_call_id,
+            mcp_app_requester_id=mcp_app_requester_id,
         )
         logger.info(
             "Approval %s requested for tool %s on run %s (delegate: %s)",
@@ -455,7 +464,7 @@ class ApprovalService:
         via_call: bool = False,
         remember_scope: Literal["conversation", "agent"] | None = None,
     ) -> ToolApproval:
-        """Approve or reject a parked tool call.
+        """Approve or reject a parked tool call or an independent page action.
 
         `via_call` is the voice bridge: a call's approval is decided by the
         person on the call, through its socket, and nowhere else - the queue
@@ -482,12 +491,20 @@ class ApprovalService:
             raise NotFoundError(
                 message="Approval not found", details={"approval_id": str(approval_id)}
             )
+        if approval.mcp_app_tool_call_id is not None and approval.created_at + timedelta(
+            hours=settings.APPROVAL_EXPIRY_HOURS
+        ) <= datetime.now(UTC):
+            raise BadRequestError(message="This page action approval expired")
         if approval.status != ApprovalStatus.PENDING.value:
             raise BadRequestError(
                 message=f"This request was already {approval.status}",
                 details={"approval_id": str(approval_id), "status": approval.status},
             )
-        if not via_call and await voice_call_repo.is_live_run(self.db, approval.run_id):
+        if (
+            approval.mcp_app_tool_call_id is None
+            and not via_call
+            and await voice_call_repo.is_live_run(self.db, approval.run_id)
+        ):
             raise BadRequestError(
                 message="This approval belongs to a live voice call and is decided in the call",
                 details={"approval_id": str(approval_id)},
@@ -536,6 +553,8 @@ class ApprovalService:
                 details={"approval_id": approval_id},
             )
         if remember_scope is not None:
+            if approval.mcp_app_tool_call_id is not None:
+                raise BadRequestError(message="A page action must be approved separately each time")
             if not approved or via_call or approval.subagent_name is not None:
                 raise BadRequestError(
                     message="Remembered approval requires approving this agent's own chat tool"
@@ -565,11 +584,14 @@ class ApprovalService:
         # looks for is only real once this decision is - and it needs a
         # session of its own regardless, `agent_run_id`/`organization_id`
         # being the only things it is handed.
-        spawn_after_commit(
-            self.db,
-            wake_after_approval_decision(decided.run_id, organization_id=decided.organization_id),
-            name="workflow-approval-wake",
-        )
+        if decided.mcp_app_tool_call_id is None:
+            spawn_after_commit(
+                self.db,
+                wake_after_approval_decision(
+                    decided.run_id, organization_id=decided.organization_id
+                ),
+                name="workflow-approval-wake",
+            )
         return decided
 
     @staticmethod
@@ -694,6 +716,8 @@ class ApprovalService:
         card and the e-mail still queued for it are the same outcome, so they close
         together (#2575).
         """
+        if decided.mcp_app_tool_call_id is not None:
+            return
         approvals = await agent_run_repo.list_approvals_for_run(
             self.db, run_id=decided.run_id, organization_id=decided.organization_id
         )
@@ -741,7 +765,11 @@ class ApprovalService:
         # Terminal paths claim a run before touching its approvals. Use the same
         # order here, across the whole sweep, before taking any approval lock.
         for run_id, organization_id in sorted(
-            {(approval.run_id, approval.organization_id) for approval in stale}
+            {
+                (approval.run_id, approval.organization_id)
+                for approval in stale
+                if approval.mcp_app_tool_call_id is None
+            }
         ):
             await agent_run_repo.claim_parked_run(self.db, run_id, organization_id=organization_id)
         still_pending = []
@@ -767,7 +795,9 @@ class ApprovalService:
         settled = 0
         notices: list[ChatNotice] = []
         for run_id, organization_id in {
-            (approval.run_id, approval.organization_id) for approval in stale
+            (approval.run_id, approval.organization_id)
+            for approval in stale
+            if approval.mcp_app_tool_call_id is None
         }:
             settled += await self._settle_expired_run(
                 run_id, organization_id=organization_id, at=now, notices=notices
@@ -1054,13 +1084,17 @@ class ApprovalService:
             action=f"approval.{status.value}",
             target_type="tool_approval",
             target_id=str(approval.id),
-            # The arguments are part of what was authorised, so they belong in
-            # the trail as much as the decision does.
+            # Page inputs may contain private form data: keep their source id,
+            # while ordinary model approvals retain the existing argument trail.
             details={
                 "tool_id": approval.tool_id,
                 **({"remember_scope": approval.remember_scope} if approval.remember_scope else {}),
                 "run_id": str(approval.run_id),
-                "tool_args": approval.tool_args,
+                **(
+                    {"tool_args": approval.tool_args}
+                    if approval.mcp_app_tool_call_id is None
+                    else {"mcp_app_tool_call_id": str(approval.mcp_app_tool_call_id)}
+                ),
                 "note": note,
             },
         )

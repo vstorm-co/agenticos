@@ -99,6 +99,7 @@ from app.services.conversation import ConversationService
 from app.services.coding_task_changes import CodingTaskChangeService
 from app.services.conversation_tasks import ConversationTaskService
 from app.services.tasks import TaskService
+from app.services.mcp_app import McpAppService
 from app.services.visual import VisualService
 from app.services.service_connection import ServiceConnectionService
 from app.services.ml import MLService
@@ -206,6 +207,13 @@ def get_visual_service(db: DBSession) -> VisualService:
 
 
 VisualSvc = Annotated[VisualService, Depends(get_visual_service)]
+
+
+def get_mcp_app_service(db: DBSession) -> McpAppService:
+    return McpAppService(db)
+
+
+McpAppSvc = Annotated[McpAppService, Depends(get_mcp_app_service)]
 
 
 def get_sandbox_workspace_service(db: DBSession) -> SandboxWorkspaceService:
@@ -491,7 +499,7 @@ from app.core.exceptions import (
 from app.services import rate_limit
 from app.api.embed_cors import allow_embed_origin
 from app.core.audit import set_api_key
-from app.core.security import encode_untrusted, verify_token
+from app.core.security import encode_untrusted, verify_token, read_mcp_app_page_identity
 from app.db.models.user import User
 from app.api.public_api import ASSISTANT_SURFACES, is_assistant_route, is_public_route
 from app.services.api_key import ApiKeyService, KeyCaller, is_api_key
@@ -1706,6 +1714,23 @@ async def limit_fork(ctx: Auth) -> None:
         limit=rate_limit.fork_limit(),
     )
     _refuse_if_over(decision, "Too many forks in the last minute. Wait and try again.")
+
+
+async def limit_mcp_app_page(token: str) -> AsyncGenerator[None]:
+    """Reserve one verified member/call page load; rotated tokens share all budgets."""
+    identity = read_mcp_app_page_identity(token)
+    if identity is None:
+        raise NotFoundError(message="This page is no longer available.")
+    async with rate_limit.mcp_app_page_load(*identity):
+        yield
+
+
+async def limit_mcp_app_relay(ctx: Auth) -> None:
+    """Refuse a member's MCP Apps pages calling their servers faster than allowed (#3450)."""
+    _refuse_if_over(
+        await rate_limit.mcp_app_relay_allowed(ctx.organization_id, ctx.subject_id),
+        "Too many requests. Try again shortly.",
+    )
 
 
 async def limit_artifact_data(ctx: Auth, rows: bool = Query(True)) -> None:

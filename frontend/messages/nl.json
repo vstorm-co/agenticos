@@ -2897,7 +2897,11 @@
       "checked": "Beschikbaarheid gecontroleerd: {status}.",
       "ready": "Gereed"
     },
-    "browserOpenCurrent": "Huidige browser openen"
+    "browserOpenCurrent": "Huidige browser openen",
+    "mcpApp": {
+      "title": "Pagina van {tool}",
+      "unavailable": "De pagina bij dit resultaat kon niet worden geladen."
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Al goedgekeurd: {action}",
@@ -4994,7 +4998,11 @@
     "googleOAuthClientRequired": "Google vereist een client-ID en clientgeheim uit Google Cloud voordat je kunt koppelen.",
     "googleOAuthSetupGuide": "Configuratiegids van Google openen",
     "oauthRequiredClient": "Google Cloud OAuth-client",
-    "googleOAuthClientHint": "Maak een OAuth-client voor een webapplicatie, kies “Use this client for an AI-powered agent” en voeg de exacte redirect-URL hieronder toe."
+    "googleOAuthClientHint": "Maak een OAuth-client voor een webapplicatie, kies “Use this client for an AI-powered agent” en voeg de exacte redirect-URL hieronder toe.",
+    "showServerPages": "De eigen pagina's van de server in de chat tonen",
+    "showServerPagesHint": "Sommige tools hebben een interactieve pagina (MCP Apps), zoals een grafiek of een dashboard. Aan verschijnt die onder het antwoord in de webchat en kan die de tools van deze server gebruiken, binnen de tools en goedkeuringen van de agent. Standaard uit: de pagina is code van de serverbeheerder.",
+    "serverPageDomains": "Toegestane pagina-origins",
+    "serverPageDomainsHint": "Eén exacte HTTPS-origin per regel, bijvoorbeeld https://viewer.diagrams.net. Alleen origins die de server ook aanvraagt zijn toegestaan. Laat leeg om externe bronnen te blokkeren. Goedgekeurde origins kunnen paginagegevens ontvangen."
   },
   "members": {
     "emailPlaceholder": "collega@example.com",
@@ -5944,6 +5952,10 @@
       "project-tabs": {
         "title": "Chats, bestanden en instructies",
         "body": "Groepeer bestaande agents, workflows, apps en tabellen onder Bronnen. Chats opent eerst; Bestanden en Instructies bevatten de gedeelde werkruimte van projectchats."
+      },
+      "chat-mcp-app": {
+        "title": "Werken met een serverpagina",
+        "body": "Dit interactieve resultaat komt van een verbonden MCP-server. Acties blijven beperkt tot de tools van de verbinding en vragen goedkeuring als dat is ingesteld. Externe bronnen blijven geblokkeerd totdat hun exacte origins in het bewerkingsvenster van de verbinding zijn goedgekeurd."
       },
       "chat-visual": {
         "title": "Tekeningen",

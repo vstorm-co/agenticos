@@ -625,8 +625,18 @@ class ToolApproval(Base, TimestampMixin):
         ForeignKey("agents.id", ondelete="CASCADE"),
         nullable=False,
     )
-    tool_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    tool_id: Mapped[str] = mapped_column(String(128), nullable=False)
     tool_args: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default="{}")
+    mcp_app_tool_call_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tool_calls.id", ondelete="CASCADE"), nullable=True
+    )
+    mcp_app_requester_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    mcp_app_consumed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # The stable id the capability declares the tool under. `tool_id` is the name the
     # model called, which a binding may have renamed, so a surface that words the
     # call by tool reads this one. Null for a tool no capability owns, and on rows

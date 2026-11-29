@@ -3969,8 +3969,11 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
         result = _alembic("check")
         assert result.returncode == 0, result.stderr
         config = Config("alembic.ini")
-        assert ScriptDirectory.from_config(config).get_heads() == [
-            "0390_event_delivery_history_idx"
-        ]
+        heads = ScriptDirectory.from_config(config).get_heads()
+        assert len(heads) == 1
+        with engine.connect() as db:
+            assert (
+                db.execute(text("SELECT version_num FROM alembic_version")).scalars().all() == heads
+            )
     finally:
         engine.dispose()

@@ -2897,7 +2897,11 @@
       "checked": "Verfügbarkeit geprüft: {status}.",
       "ready": "Bereit"
     },
-    "browserOpenCurrent": "Aktuellen Browser öffnen"
+    "browserOpenCurrent": "Aktuellen Browser öffnen",
+    "mcpApp": {
+      "title": "Seite von {tool}",
+      "unavailable": "Die Seite zu diesem Ergebnis konnte nicht geladen werden."
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Bereits genehmigt: {action}",
@@ -4992,7 +4996,11 @@
     "googleOAuthClientRequired": "Google benötigt vor dem Verbinden eine Client-ID und ein Client-Secret aus Google Cloud.",
     "googleOAuthSetupGuide": "Google-Einrichtungsanleitung öffnen",
     "oauthRequiredClient": "OAuth-Client in Google Cloud",
-    "googleOAuthClientHint": "Erstelle einen OAuth-Client vom Typ Web application, wähle „Use this client for an AI-powered agent“ und trage die exakte Weiterleitungs-URL unten ein."
+    "googleOAuthClientHint": "Erstelle einen OAuth-Client vom Typ Web application, wähle „Use this client for an AI-powered agent“ und trage die exakte Weiterleitungs-URL unten ein.",
+    "showServerPages": "Die eigenen Seiten des Servers im Chat zeigen",
+    "showServerPagesHint": "Manche Tools bringen eine interaktive Seite mit (MCP Apps), etwa ein Diagramm oder ein Dashboard. Eingeschaltet erscheint sie im Web-Chat unter der Antwort und kann die Tools dieses Servers nutzen, im Rahmen der Tools und Freigaben des Agenten. Standardmäßig aus: Die Seite ist Code des Serverbetreibers.",
+    "serverPageDomains": "Erlaubte Seiten-Ursprünge",
+    "serverPageDomainsHint": "Ein genauer HTTPS-Ursprung pro Zeile, etwa https://viewer.diagrams.net. Nur auch vom Server angeforderte Ursprünge werden erlaubt. Leer lassen, um externe Ressourcen zu blockieren. Freigegebene Ursprünge können Seitendaten erhalten."
   },
   "members": {
     "emailPlaceholder": "kollege@example.com",
@@ -5943,6 +5951,10 @@
       "project-tabs": {
         "title": "Chats, Dateien und Anweisungen",
         "body": "Gruppiere vorhandene Agenten, Workflows, Apps und Tabellen unter Ressourcen. Chats öffnet zuerst; Dateien und Anweisungen enthalten den gemeinsamen Arbeitsbereich der Projektchats."
+      },
+      "chat-mcp-app": {
+        "title": "Mit einer Serverseite arbeiten",
+        "body": "Dieses interaktive Ergebnis stammt von einem verbundenen MCP-Server. Seine Aktionen bleiben auf die Tools der Verbindung beschränkt und erfordern bei entsprechender Konfiguration eine Freigabe. Externe Ressourcen bleiben gesperrt, bis ihre genauen Ursprünge im Bearbeiten-Dialog der Verbindung freigegeben sind."
       },
       "chat-visual": {
         "title": "Zeichnungen",

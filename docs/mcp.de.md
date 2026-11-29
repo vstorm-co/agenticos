@@ -1,5 +1,5 @@
 ---
-source_sha: "5d850ab1c3cc"
+source_sha: "a14beaed20c4"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -39,6 +39,7 @@ konfigurieren wäre.
 | `allowed_tools` | Eine Allowlist, oder null für „alles, was der Server anbietet“. Ein Binding grenzt darin weiter ein — siehe unten |
 | `is_enabled` | Aus, ohne die Zugangsdaten zu verlieren |
 | `include_instructions` | Fügt die eigenen `initialize`-Anweisungen des Servers zu denen des Agenten hinzu. Standardmäßig aus - es ist der Text des Serverbetreibers, gelesen als Anweisungen des Agenten - und im Edit-Dialog der Verbindung eingeschaltet |
+| `mcp_apps` | Zeigt die Seite, die ein Tool mitbringt ([MCP Apps](#pages-a-tool-comes-with)), im Web-Chat unter der Antwort an und lässt sie die Tools dieses Servers aufrufen. Standardmäßig aus - die Seite ist Code des Serverbetreibers - und im Edit-Dialog der Verbindung eingeschaltet |
 | `last_status` | Was die letzte Prüfung ergeben hat, und wann |
 
 !!! warning "Eine Adresse, die dieses Deployment nicht erreichen darf, wird abgelehnt, und die Ablehnung sagt es"
@@ -668,6 +669,188 @@ Schalten Sie es nur für einen Server ein, von dem Sie wissen, dass er sein
 eigenes System erreicht und sonst nichts. Eingeschaltet wird es im Dialog
 **Tools** der Verbindung. Der Dialog nennt, wie viele Tools angeben, nur zu
 lesen, und die Änderung wird mit dieser Zahl im Audit erfasst.
+
+### Seiten, die ein Tool mitbringt { #pages-a-tool-comes-with }
+
+Manche Server beantworten einen Tool-Aufruf mit einer Seite und mit Daten:
+[MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), die offizielle
+Erweiterung `io.modelcontextprotocol/ui`. Ein Tool nennt in `_meta.ui.resourceUri`
+eine `ui://`-Seite, und ein Host, der Seiten zeigt, stellt sie mit dem Ergebnis dar -
+ein Diagramm, ein Dashboard, eine Grafik, mit der jemand arbeiten kann.
+
+Auf einer Verbindung mit eingeschaltetem `mcp_apps`:
+
+- Die Verbindung sagt dem Server, dass sie Seiten zeigt, und ein Aufruf eines
+  solchen Tools wird mit dem gespeichert, was die Seite braucht: ihrer Adresse,
+  der Eingabe des Aufrufs und dem ganzen Ergebnis des Servers (ohne Bilder und
+  Blobs). Ein Ergebnis über 1 MiB wird nur als Text gezeigt.
+
+- Der **Web-Chat** zeigt die Seite unter der Antwort, sobald der Turn gespeichert
+  ist, und wieder, wenn die Unterhaltung erneut geöffnet wird. Channels, die API,
+  das Embed und Voice zeigen wie bisher das Text-Ergebnis.
+
+- Die Seite wird bei jeder Anzeige vom Server gelesen, über eine signierte Adresse,
+  die fünf Minuten gilt, mit dem Credential der Verbindung. Von der Seite selbst
+  wird hier nichts gespeichert.
+
+- Eine Seite gehört zur genauen gespeicherten Nachricht und zum Tool-Aufruf.
+  Verwendet ein Provider dieselbe Aufruf-ID in einem späteren Turn erneut,
+  ersetzt dies keine ältere Seite. Jeder Abruf der signierten Adresse prüft den
+  aktuellen Zugriff der lesenden Person. Eine neue Verbindungsadresse oder die
+  Autorisierung eines anderen Kontos macht ältere Seiten ungültig. Der
+  Kommunikationskanal gehört zu diesem Dokument: Navigiert der Frame weiter,
+  erhält das nächste Dokument weder den Relay-Zugriff noch eine laufende Antwort.
+
+Mit ausgeschaltetem `mcp_apps` ändert sich nichts: Den Seiten-Eintrag, den Pydantic AI
+an ein solches Ergebnis hängt, verwirft schon das Toolset, sodass ihn keine
+Oberfläche sieht.
+
+!!! warning "Eine Seite ist Code des Serverbetreibers und läuft im Browser der lesenden Person"
+
+    Die Seite hat eine opake Origin und kann weder Cookies, Storage oder DOM
+    der Konsole lesen noch native Dialoge (`alert`, `confirm`, `prompt`) öffnen.
+    Externe Ressourcen und Netzwerkanfragen sind standardmäßig gesperrt. Im
+    Edit-Dialog der Verbindung lassen sich bis zu 32 exakte HTTPS-Origins unter `mcp_app_domains` freigeben. Gewährt werden ausschließlich
+    Origins, die die Ressource in `_meta.ui.csp` anfordert **und** die Verbindung
+    freigibt: `resourceDomains` für Skripte, Styles, Schriftarten, Bilder und
+    Medien sowie `connectDomains` für Fetch-Anfragen. Wildcards, private
+    IP-Adressen, Origins der Installation, verschachtelte Frames und eigene
+    Basis-URLs bleiben gesperrt. Eine freigegebene Origin kann Daten erhalten,
+    die die Seite dorthin sendet; prüfen Sie sie vor der Freigabe. Ein Link wird
+    zuerst der Person zur Entscheidung vorgelegt.
+
+    Ein eigenständiges draw.io-Diagramm kann ohne externe Origins dargestellt
+    werden. Braucht seine Seite zusätzliche Schriftarten oder externe Ressourcen,
+    geben Sie nur die exakten Origins frei, die die aktuelle Ressource anfordert,
+    etwa `https://viewer.diagrams.net`. Metadaten des Inhalts haben Vorrang vor
+    der Ressourcenliste; eine explizit leere Deklaration gewährt nichts. Entfernte
+    Origins werden beim nächsten Laden der Seite gesperrt.
+
+Die Konsole leitet die MCP-Anfragen der Seite an ihren Server weiter: `tools/call` und `resources/read` (nur `ui://`-Ressourcen). Ein
+weitergeleiteter Aufruf darf nur, was der Run durfte, der den ursprünglichen
+Aufruf gemacht hat, und was das Binding des Agenten jetzt erlaubt:
+
+- Er geht an die Verbindung des Aufrufs selbst, und die eigene Verbindung einer
+  Person nur für diese Person. Die lesende Person muss an der Unterhaltung
+  teilnehmen können; ein geteiltes Transkript zu lesen lässt eine Seite nicht
+  handeln.
+
+- Das Tool muss Seiten angeboten werden (`_meta.ui.visibility`). Für das Modell
+  sichtbare Tools werden anhand ihres eigenen Namens gegen die gespeicherte und
+  aktuelle Binding-Liste sowie die aktuelle Verbindungsliste geprüft.
+
+- Ein App-only-Hilfstool mit derselben `resourceUri` wie diese Seite benötigt
+  das ursprüngliche Seiten-Tool auf jeder Liste. Eine ausdrücklich andere oder
+  ungültige URI wird abgelehnt. Ein serverweit geteiltes App-only-Tool ohne
+  `resourceUri` benötigt **sowohl das ursprüngliche Seiten-Tool als auch seinen
+  eigenen Namen** auf jeder einschränkenden Liste; `null` bedeutet uneingeschränkt.
+  Die Erlaubnis, eine Seite anzuzeigen, gewährt kein unaufgeführtes geteiltes Tool.
+  Aufrufe bleiben auf der eigenen Serververbindung dieser Seite.
+
+- Er hält sich auch an das Binding des Agenten, wie es jetzt ist, aus seiner
+  veröffentlichten Version: Ein Tool von der Liste des Bindings zu nehmen oder dort
+  Freigaben zu verlangen, gilt sofort für die Seiten, die schon in Unterhaltungen
+  stehen. Ein archivierter Agent oder einer ohne dieses Binding lässt seine Seiten
+  nichts mehr aufrufen. Ein seither gelockertes Binding lockert das des Runs nicht.
+
+- Ein Aufruf mit Freigabepflicht **wartet in der vorhandenen Freigabewarteschlange**.
+  Unter `writes` betrifft das Tools ohne ausdrückliches `readOnlyHint`. Prüfen
+  Sie das genaue Tool, seine Argumente und die MCP-Verbindung bzw. das Konto.
+  Nur ein Mitglied mit aktuellem `approvals:decide` darf zustimmen; andere
+  Mitglieder können die Seite warten lassen, bis eine berechtigte Person in
+  der Warteschlange entscheidet.
+
+- Die Entscheidung gilt für den gespeicherten Quellaufruf, das anfragende
+  Mitglied, das Tool und die exakten Argumente. Sie erlaubt einen Versand und
+  keine dauerhafte Zustimmung. Vor der Ausführung werden Unterhaltungszugriff,
+  Verbindungsidentität, Tool-Listen und Freigabeberechtigung erneut geprüft.
+  Der ursprüngliche Agenten-Run dient nur als Herkunftsnachweis: Eine Seitenaktion
+  freizugeben setzt ihn nicht fort und startet keinen Modellaufruf.
+
+- Eine wartende Aktion verfällt nach `APPROVAL_EXPIRY_HOURS`, wie andere
+  Tool-Freigaben. Abgelehnte, abgelaufene, unpassende oder bereits verwendete
+  Entscheidungen erlauben keinen Aufruf. Das Schließen der Seite genehmigt
+  nichts; öffnen Sie sie bei Bedarf erneut und fordern Sie eine neue Aktion an.
+
+- Der Versand wird vor dem Serverkontakt dauerhaft gespeichert, das Ergebnis
+  separat als abgeschlossen, Serverfehler oder unbekannt. Bei Timeout oder
+  verlorener Antwort kann die entfernte Wirkung unbekannt bleiben: Prüfen Sie
+  das Zielsystem vor einer neuen Aktion. Die Konsole wiederholt diesen Versand
+  nie automatisch.
+
+- Der [Audit-Trail](governance.md#audit) enthält Freigabeanfragen, Entscheidungen,
+  Verwendung sowie Aufrufversuche und Ergebnisse, ohne Tool-Argumente oder
+  Tool-Ergebnisse in diesen Einträgen. Die Freigabe selbst bewahrt die exakten
+  Argumente zur Prüfung auf. Alle Seiten einer Person teilen 300 Anfragen pro
+  Minute, einschließlich Freigabestatus. Jeder Frame lässt höchstens vier
+  gleichzeitige Anfragen zu und prüft offene Freigaben alle fünf Sekunden.
+  Jeder Ladevorgang reserviert vorab 8 MiB: 64 MiB je gespeichertem Aufruf und
+  Person pro Minute sowie 128 MiB je Person pro Minute. Neue signierte Adressen
+  teilen diese Budgets. Gleichzeitig läuft höchstens ein Ladevorgang je Person
+  und Aufruf sowie 16 je API-Prozess; lokale Grenzen gelten auch bei einem
+  Redis-Ausfall. Dekodiertes HTML, JSON-Antworten und einzelne SSE-Ereignisse
+  sind auf 8 MiB begrenzt. Der Client fordert unkomprimierte Antworten an und
+  verweigert unerwartete Kompression vor dem Dekodieren.
+
+Was der Host einer Seite nicht anbietet, beantwortet er als nicht gefunden: eine
+Nachricht als die Person senden, ändern, was dem Modell gesagt wird, und
+Anzeigemodi außer inline. Server, die über SSE erreicht werden, bekommen keine
+Seiten.
+
+!!! warning "Beide MCP-Apps-Migrationen vor dem Aktivieren anwenden"
+
+    Stoppen Sie alte API-Prozesse und Worker, bevor Sie nach
+    `0390_event_delivery_history_idx.py` zuerst `0391_mcp_apps.py` und dann
+    `0392_mcp_app_approvals.py` anwenden. Die erste ergänzt Schalter und
+    Origin-Liste der Verbindung sowie gespeicherte Seitendatensätze. Bestehende
+    Verbindungen bleiben ausgeschaltet, ohne freigegebene Origins. Die zweite
+    bindet Freigaben an Quellaufruf und anfragende Person und hält den einmaligen
+    Versand fest.
+
+    Sichern Sie die Datenbank vor dem Upgrade. Ein Downgrade wird verweigert,
+    solange Freigabehistorie für Seitenaktionen besteht: Älterer Code würde sie
+    als gewöhnliche Run-Freigaben lesen. Stellen Sie zum Zurückrollen ein Backup
+    vor MCP Apps wieder her; ein reiner Code-Rollback über diese Grenze wird
+    nicht unterstützt. Tool-Namen mit mehr als 64 Zeichen verhindern ebenfalls
+    den Downgrade der Freigabemigration, statt abgeschnitten zu werden.
+
+#### Beispiele mit Excalidraw und Figma { #design-mcp-apps }
+
+**Excalidraw:** Wähle den vorhandenen Katalogeintrag und verbinde ihn ohne
+Zugangsdaten. Aktiviere **Show the server's own pages in the chat**. Der öffentliche
+Endpunkt ist `https://mcp.excalidraw.com/mcp`. Genehmige `https://esm.sh` unter
+**Allowed page origins** nur, wenn die Ressource es weiterhin deklariert: Die aktuelle
+Seite lädt dort Abhängigkeiten. Kein Ursprung wird automatisch genehmigt.
+
+Binde die Verbindung an deinen Agenten, veröffentliche ihn und bitte im Webchat
+um ein kleines Architekturdiagramm. Die Inline-Vorschau bietet Ansichtssteuerungen
+und öffnet sich aus dem gespeicherten Chat erneut. Checkpoint- und Export-Tools
+unterliegen weiterhin der Tool-Liste und Freigaberichtlinie; ohne `readOnlyHint`
+erfordert `writes` eine Freigabe.
+
+Unterstützt wird die **Inline-Vorschau**, nicht der Vollbildeditor. Der Host bietet
+weder Vollbild noch `ui/update-model-context`, mit dem der Editor Änderungen an
+das Modell übermittelt. Die externe Anwendung wird über das Export-Tool und die
+Linkbestätigung der Konsole geöffnet. Siehe die [offizielle Excalidraw-Serverdokumentation](https://github.com/excalidraw/excalidraw-mcp).
+
+Wenn du `allowed_tools` an der Verbindung oder im Agenten-Binding einschränkst,
+füge `create_view` und jedes benötigte geteilte Hilfstool hinzu:
+`export_to_excalidraw`, `save_checkpoint` oder `read_checkpoint`. Füge `read_me`
+hinzu, wenn das Modell die Zeichenanweisungen des Servers benötigt. App-only-Tools
+bleiben vor dem Modell verborgen; die Erlaubnis des Seiten-Tools erweitert keine
+einschränkende Liste.
+
+**Figma:** Der vorhandene Katalogeintrag nutzt `https://mcp.figma.com/mcp` mit OAuth.
+Folge der [Einrichtung des Figma-Remoteservers](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):
+Figma verlangt einen genehmigten MCP-Client und ein Figma-Konto. Der Katalogeintrag
+registriert oder genehmigt AgenticOS nicht bei Figma. Verwende für vom Anbieter
+vergebene Client-Zugangsdaten die OAuth-Clientfelder des Verbindungsdialogs und
+registriere die dort gezeigte exakte Callback-URL.
+
+Figma ist dokumentiert, ohne authentifizierte Kompatibilität zu behaupten: Eine
+anonyme Anfrage liefert `401` und prüft weder Tools noch Apps-Seiten. Aktiviere
+Seiten nur für Tools, die MCP Apps ankündigen; gewöhnlicher Designkontext oder
+ein Link ist keine interaktive Seite.
 
 ### Einen aus dem Builder heraus verbinden { #connecting-one-from-the-builder }
 

@@ -1870,7 +1870,11 @@
       "checked": "Sprawdzono dostępność: {status}.",
       "ready": "Gotowe"
     },
-    "browserOpenCurrent": "Otwórz bieżącą przeglądarkę"
+    "browserOpenCurrent": "Otwórz bieżącą przeglądarkę",
+    "mcpApp": {
+      "title": "Strona z {tool}",
+      "unavailable": "Nie udało się wczytać strony tego wyniku."
+    }
   },
   "errors": {
     "authorizationFailed": "Autoryzacja nie powiodła się",
@@ -7720,6 +7724,10 @@
         "title": "Czaty, pliki i instrukcje",
         "body": "W Zasobach grupuj istniejących agentów, workflowy, aplikacje i tabele. Najpierw otwierają się Chaty; Pliki i Instrukcje przechowują wspólną przestrzeń chatów projektu."
       },
+      "chat-mcp-app": {
+        "title": "Pracuj ze stroną serwera",
+        "body": "Ten interaktywny wynik pochodzi z podłączonego serwera MCP. Jego działania pozostają w granicach narzędzi połączenia i wymagają zatwierdzenia zgodnie z konfiguracją. Zewnętrzne zasoby są blokowane, dopóki ich dokładne originy nie zostaną zatwierdzone w edycji połączenia."
+      },
       "chat-visual": {
         "title": "Rysunki",
         "body": "Agent z Visuals rysuje tu diagramy, explainery i sceny 3D, na żywo, w trakcie pisania. Otwórz rysunek na pełnym ekranie, pobierz go, zapytaj o niego albo zapisz jako aplikację z linkiem do udostępnienia."
@@ -8632,7 +8640,11 @@
     "googleOAuthClientRequired": "Google wymaga identyfikatora klienta i sekretu z Google Cloud, zanim połączysz konto.",
     "googleOAuthSetupGuide": "Otwórz instrukcję konfiguracji Google",
     "oauthRequiredClient": "Klient OAuth w Google Cloud",
-    "googleOAuthClientHint": "Utwórz klienta OAuth typu Web application, zaznacz „Use this client for an AI-powered agent” i dodaj dokładny adres przekierowania poniżej."
+    "googleOAuthClientHint": "Utwórz klienta OAuth typu Web application, zaznacz „Use this client for an AI-powered agent” i dodaj dokładny adres przekierowania poniżej.",
+    "showServerPages": "Pokazuj w czacie własne strony serwera",
+    "showServerPagesHint": "Niektóre narzędzia mają interaktywną stronę (MCP Apps), na przykład wykres lub dashboard. Po włączeniu pojawia się ona pod odpowiedzią w czacie i może korzystać z narzędzi tego serwera w granicach narzędzi i zatwierdzeń agenta. Domyślnie wyłączone: strona to kod operatora serwera.",
+    "serverPageDomains": "Dozwolone originy stron",
+    "serverPageDomainsHint": "Jeden dokładny origin HTTPS w każdym wierszu, np. https://viewer.diagrams.net. Dozwolone są tylko originy, o które prosi również serwer. Puste pole blokuje zewnętrzne zasoby. Zatwierdzone originy mogą otrzymywać dane strony."
   },
   "skills": {
     "addFile": "Dodaj plik",

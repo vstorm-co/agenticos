@@ -2601,6 +2601,7 @@ async def count_pending_approval_runs(
         select(func.count(func.distinct(ToolApproval.run_id)))
         .join(AgentRun, AgentRun.id == ToolApproval.run_id)
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.organization_id == organization_id,
             ToolApproval.status == ApprovalStatus.PENDING.value,
             AgentRun.user_id == user_id,
@@ -2626,6 +2627,8 @@ async def create_approval(
     standing_consent_by: UUID | None = None,
     always_asks: bool = False,
     platform_call: bool = False,
+    mcp_app_tool_call_id: UUID | None = None,
+    mcp_app_requester_id: UUID | None = None,
 ) -> ToolApproval:
     """Write one approval row: pending, or already approved by standing consent.
 
@@ -2649,6 +2652,8 @@ async def create_approval(
         subagent_agent_id=subagent_agent_id,
         always_asks=always_asks,
         platform_call=platform_call,
+        mcp_app_tool_call_id=mcp_app_tool_call_id,
+        mcp_app_requester_id=mcp_app_requester_id,
         status=ApprovalStatus.APPROVED.value if standing else ApprovalStatus.PENDING.value,
         decided_by_user_id=standing_consent_by,
         decided_at=datetime.now(UTC) if standing else None,
@@ -2809,6 +2814,9 @@ class ApprovalRow:
     acts_for_user_id: UUID | None = None
     """Whose authority the run carries: who started it, or the binding's publisher for
     a run a chat account asked. Decides who may approve; never shown."""
+    mcp_app_tool_call_id: UUID | None = None
+    mcp_app_requester_id: UUID | None = None
+    mcp_app_consumed_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -2868,14 +2876,20 @@ async def list_approvals(
     neither.
     """
     narrowing = filters or ApprovalFilters()
+    requester_id = case(
+        (ToolApproval.mcp_app_tool_call_id.is_not(None), ToolApproval.mcp_app_requester_id),
+        else_=AgentRun.user_id,
+    )
     triggered_by = aliased(User)
     decided_by = aliased(User)
     chat_identity = aliased(ChannelIdentity)
     chat_exposure = aliased(AgentExposure)
     chat_bot = aliased(ChannelBot)
     # A chat account asked, and the run stood in under the binding's publisher.
-    asked_by_stranger = AgentRun.initiated_by_publisher_fallback & (
-        AgentRun.channel_identity_id.is_not(None)
+    asked_by_stranger = (
+        ToolApproval.mcp_app_tool_call_id.is_(None)
+        & AgentRun.initiated_by_publisher_fallback
+        & AgentRun.channel_identity_id.is_not(None)
     )
     clauses: list[ColumnElement[bool]] = [ToolApproval.organization_id == organization_id]
     clauses.append(
@@ -2884,7 +2898,7 @@ async def list_approvals(
         else ToolApproval.status == ApprovalStatus.PENDING.value
     )
     if narrowing.triggered_by_user_id is not None:
-        clauses.append(AgentRun.user_id == narrowing.triggered_by_user_id)
+        clauses.append(requester_id == narrowing.triggered_by_user_id)
         clauses.append(~asked_by_stranger)
     if narrowing.created_from is not None:
         clauses.append(ToolApproval.created_at >= narrowing.created_from)
@@ -2892,9 +2906,12 @@ async def list_approvals(
         clauses.append(ToolApproval.created_at <= narrowing.created_to)
     if narrowing.outside_live_calls:
         clauses.append(
-            ~select(VoiceCall.id)
-            .where(VoiceCall.run_id == ToolApproval.run_id, VoiceCall.ended_at.is_(None))
-            .exists()
+            or_(
+                ToolApproval.mcp_app_tool_call_id.is_not(None),
+                ~select(VoiceCall.id)
+                .where(VoiceCall.run_id == ToolApproval.run_id, VoiceCall.ended_at.is_(None))
+                .exists(),
+            )
         )
     if narrowing.answerable_by is not None:
         clauses.append(AgentRun.user_id == narrowing.answerable_by)
@@ -2906,7 +2923,7 @@ async def list_approvals(
         select(
             ToolApproval,
             Agent.name,
-            AgentRun.user_id,
+            requester_id,
             triggered_by.email,
             decided_by.email,
             AgentRun.surface.in_([surface.value for surface in CHANNEL_SURFACES])
@@ -2927,7 +2944,7 @@ async def list_approvals(
         # account being deleted - that is what an audit trail is for.
         .join(Agent, Agent.id == ToolApproval.agent_id)
         .join(AgentRun, AgentRun.id == ToolApproval.run_id)
-        .outerjoin(triggered_by, triggered_by.id == AgentRun.user_id)
+        .outerjoin(triggered_by, triggered_by.id == requester_id)
         .outerjoin(decided_by, decided_by.id == ToolApproval.decided_by_user_id)
         # Each of these reaches at most one row: an identity by its key, a
         # binding by its key, and a bot by the binding's, so none multiplies
@@ -2965,7 +2982,10 @@ async def list_approvals(
             always_asks=approval.always_asks,
             platform_call=approval.platform_call,
             acts_for_user_id=run_user_id,
-            parked_in_chat=bool(parked_in_chat),
+            mcp_app_tool_call_id=approval.mcp_app_tool_call_id,
+            mcp_app_requester_id=approval.mcp_app_requester_id,
+            mcp_app_consumed_at=approval.mcp_app_consumed_at,
+            parked_in_chat=bool(parked_in_chat) and approval.mcp_app_tool_call_id is None,
             asked_in_chat=(
                 ChatAsker(
                     platform=identity.platform,
@@ -3004,6 +3024,7 @@ async def list_approvals_for_run(
     result = await db.execute(
         select(ToolApproval)
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.run_id == run_id,
             ToolApproval.organization_id == organization_id,
         )
@@ -3065,7 +3086,7 @@ async def list_stale_approvals(
         .where(
             ToolApproval.status == ApprovalStatus.PENDING.value,
             ToolApproval.created_at < older_than,
-            AgentRun.modality != "voice",
+            or_(ToolApproval.mcp_app_tool_call_id.is_not(None), AgentRun.modality != "voice"),
         )
         .order_by(ToolApproval.created_at.asc())
         .limit(limit)
@@ -3096,6 +3117,7 @@ async def list_stranded_runs(
         select(AgentRun, last_decided)
         .join(ToolApproval, ToolApproval.run_id == AgentRun.id)
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             AgentRun.status == RunStatus.AWAITING_APPROVAL.value,
             AgentRun.surface.in_(surfaces),
             AgentRun.modality != "voice",
@@ -3227,7 +3249,11 @@ async def expire_pending_approvals(db: AsyncSession, *, run_id: UUID, decided_at
     """
     result = await db.execute(
         sql_update(ToolApproval)
-        .where(ToolApproval.run_id == run_id, ToolApproval.status == ApprovalStatus.PENDING.value)
+        .where(
+            ToolApproval.run_id == run_id,
+            ToolApproval.status == ApprovalStatus.PENDING.value,
+            ToolApproval.mcp_app_tool_call_id.is_(None),
+        )
         .values(status=ApprovalStatus.EXPIRED.value, decided_by_user_id=None, decided_at=decided_at)
         .returning(ToolApproval.id)
     )
@@ -3383,6 +3409,7 @@ async def remembered_tool_approval(
             ),
         )
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.organization_id == run.organization_id,
             ToolApproval.agent_id == run.agent_id,
             ToolApproval.tool_id == tool_name,
@@ -3417,6 +3444,7 @@ async def list_tool_consents(
         select(ToolApproval, Agent.name)
         .join(Agent, Agent.id == ToolApproval.agent_id)
         .where(
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.organization_id == organization_id,
             ToolApproval.decided_by_user_id == user_id,
             ToolApproval.remember_scope.is_not(None),
@@ -3489,3 +3517,12 @@ async def record_workspace_origins(
     kept.update({entry["workspace_id"]: entry for entry in origins})
     run.workspace_origins = list(kept.values())
     await db.flush()
+
+
+async def consume_mcp_app_approval(
+    db: AsyncSession, *, approval: ToolApproval, at: datetime
+) -> None:
+    """Consume an already row-locked page approval before dispatch, never after the network call."""
+    approval.mcp_app_consumed_at = at
+    await db.flush()
+    await db.refresh(approval)

@@ -380,6 +380,10 @@ export interface ManifestCodeRun {
 }
 
 export interface ToolApproval {
+  /** A page request continues only in its original frame, never by resuming the agent run. */
+  mcp_app_tool_call_id?: string | null;
+  mcp_app_requester_id?: string | null;
+  mcp_app_consumed_at?: string | null;
   id: string;
   run_id: string;
   /**

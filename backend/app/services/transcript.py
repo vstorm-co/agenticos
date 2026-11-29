@@ -41,6 +41,7 @@ from pydantic_core import to_jsonable_python
 from app.agents.ask_user import parked_status
 from app.agents.code_checkpoint import ScriptCall
 from app.agents.ephemeral_media import describe_binary
+from app.agents.mcp_apps import McpAppRecord, app_record
 from app.agents.tool_errors import controlled_tool_error
 from app.core.tool_identity import PresentationKind, ToolIdentity
 from app.db.models.conversation import ScriptCallEntry, ScriptCalls
@@ -90,6 +91,8 @@ class RecordedToolCall:
             failure text is replaced with a notice (:func:`_result_text`).
             `None` for a call that never returned - the
             run was parked on it, stopped, or broke before it completed.
+        mcp_app: The MCP Apps page record its toolset kept (#3450), for web chat
+            to draw the page from; `None` for a call with no page shown.
         script_calls: For a `run_code` call, what its script called
             (:func:`script_calls_record`); `None` for any other call, and for a
             script that called nothing.
@@ -101,6 +104,7 @@ class RecordedToolCall:
     result: str | None = None
     tool_id: str | None = None
     presentation_kind: PresentationKind | None = None
+    mcp_app: McpAppRecord | None = None
     script_calls: ScriptCalls | None = None
 
     @property
@@ -251,6 +255,7 @@ def tool_calls_in(
     """
     calls: dict[str, RecordedToolCall] = {}
     results: dict[str, str] = {}
+    apps: dict[str, McpAppRecord] = {}
     for message in messages:
         for part in message.parts:
             if isinstance(part, ToolCallPart):
@@ -266,6 +271,8 @@ def tool_calls_in(
                 )
             elif isinstance(part, ToolReturnPart) and part.tool_call_id in calls:
                 results[part.tool_call_id] = _result_text(part)
+                if (app := app_record(part.metadata)) is not None:
+                    apps[part.tool_call_id] = app
     return [
         RecordedToolCall(
             tool_call_id=call.tool_call_id,
@@ -274,6 +281,7 @@ def tool_calls_in(
             result=results.get(call.tool_call_id),
             tool_id=call.tool_id,
             presentation_kind=call.presentation_kind,
+            mcp_app=apps.get(call.tool_call_id),
             script_calls=script_calls_record(
                 (scripts or {}).get(call.tool_call_id, ()),
                 omitted=(omitted_scripts or {}).get(call.tool_call_id, 0),
@@ -307,6 +315,28 @@ def settled_calls_in(messages: Sequence[ModelMessage]) -> dict[str, str]:
         for message in messages
         for part in message.parts
         if isinstance(part, ToolReturnPart) and part.tool_call_id not in called
+    }
+
+
+def settled_apps_in(messages: Sequence[ModelMessage]) -> dict[str, McpAppRecord]:
+    """The MCP Apps page records of :func:`settled_calls_in`'s returns, by tool call id.
+
+    A parked call's row was written before the call ran, so its page record
+    arrives with the resume, like its result.
+    """
+    called = {
+        part.tool_call_id
+        for message in messages
+        for part in message.parts
+        if isinstance(part, ToolCallPart)
+    }
+    return {
+        part.tool_call_id: app
+        for message in messages
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+        and part.tool_call_id not in called
+        and (app := app_record(part.metadata)) is not None
     }
 
 
@@ -368,6 +398,7 @@ class TranscriptService:
         model_content: str | None = None,
         tool_calls: Sequence[RecordedToolCall] = (),
         settled: Mapping[str, str] | None = None,
+        settled_apps: Mapping[str, McpAppRecord] | None = None,
         steers: Mapping[str | None, list[str]] | None = None,
         scripts: Mapping[str, Sequence[ScriptCall]] | None = None,
         omitted_scripts: Mapping[str, int] | None = None,
@@ -490,6 +521,7 @@ class TranscriptService:
                         run,
                         tool_call_id=tool_call_id,
                         result=(settled or {}).get(tool_call_id),
+                        mcp_app=(settled_apps or {}).get(tool_call_id),
                         script=(scripts or {}).get(tool_call_id, ()),
                         omitted=(omitted_scripts or {}).get(tool_call_id, 0),
                     )
@@ -562,6 +594,7 @@ class TranscriptService:
         result: str | None,
         script: Sequence[ScriptCall],
         omitted: int = 0,
+        mcp_app: McpAppRecord | None = None,
     ) -> None:
         """Close a call this run left open, if the row is still open.
 
@@ -592,6 +625,7 @@ class TranscriptService:
             db_tool_call=row,
             result=result,
             completed_at=datetime.now(UTC),
+            mcp_app=mcp_app,
             script_calls=script_calls,
         )
 
@@ -669,6 +703,7 @@ class TranscriptService:
                 tool_id=call.tool_id,
                 presentation_kind=call.presentation_kind
                 or ("draft" if call.tool_name in draft_tools else None),
+                mcp_app=call.mcp_app,
                 script_calls=call.script_calls,
             )
             if call.result is not None:

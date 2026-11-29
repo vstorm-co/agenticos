@@ -2860,7 +2860,11 @@
       "checked": "Disponibilité vérifiée : {status}.",
       "ready": "Prêt"
     },
-    "browserOpenCurrent": "Ouvrir le navigateur actuel"
+    "browserOpenCurrent": "Ouvrir le navigateur actuel",
+    "mcpApp": {
+      "title": "Page de {tool}",
+      "unavailable": "La page de ce résultat n’a pas pu être chargée."
+    }
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",
@@ -4895,7 +4899,11 @@
     "googleOAuthClientRequired": "Google exige un ID client et un secret client de Google Cloud avant de pouvoir vous connecter.",
     "googleOAuthSetupGuide": "Ouvrir le guide de configuration Google",
     "oauthRequiredClient": "Client OAuth Google Cloud",
-    "googleOAuthClientHint": "Créez un client OAuth de type application Web, sélectionnez “Use this client for an AI-powered agent”, et ajoutez l’URL de redirection exacte ci-dessous."
+    "googleOAuthClientHint": "Créez un client OAuth de type application Web, sélectionnez “Use this client for an AI-powered agent”, et ajoutez l’URL de redirection exacte ci-dessous.",
+    "showServerPages": "Afficher les pages propres du serveur dans le chat",
+    "showServerPagesHint": "Certains outils fournissent une page interactive (MCP Apps), comme un graphique ou un tableau de bord. Activée, elle s’affiche sous la réponse dans le chat web et peut utiliser les outils de ce serveur, dans les limites des outils et des approbations de l’agent. Désactivé par défaut : la page est du code de l’opérateur du serveur.",
+    "serverPageDomains": "Origines autorisées des pages",
+    "serverPageDomainsHint": "Une origine HTTPS exacte par ligne, par exemple https://viewer.diagrams.net. Seules les origines également demandées par le serveur sont autorisées. Laissez vide pour bloquer les ressources externes. Les origines autorisées peuvent recevoir les données de la page."
   },
   "members": {
     "emailPlaceholder": "collegue@example.com",
@@ -5844,6 +5852,10 @@
       "project-tabs": {
         "title": "Chats, fichiers et instructions",
         "body": "Regroupez agents, workflows, applications et tables existants dans Ressources. Chats s’ouvre en premier ; Fichiers et Instructions contiennent l’espace partagé des chats du projet."
+      },
+      "chat-mcp-app": {
+        "title": "Interagir avec une page du serveur",
+        "body": "Ce résultat interactif provient d’un serveur MCP connecté. Ses actions restent limitées aux outils de la connexion et nécessitent une approbation selon la configuration. Les ressources externes restent bloquées tant que leurs origines exactes ne sont pas autorisées dans la fenêtre de modification de la connexion."
       },
       "chat-visual": {
         "title": "Dessins",
