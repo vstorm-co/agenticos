@@ -1385,7 +1385,9 @@ deployment cannot mount.
 | Vault keys | GitHub, Notion, Linear, Slack, Postgres, SSH, IMAP mail and the rest | An `api_key` secret per credential field (`token`, `dsn`, `password`) |
 | An Entra app | OneDrive, SharePoint | An `entra_app` secret, which the run signs in as for a Microsoft Graph token |
 | A Google account | Drive, Docs, Sheets, Slides, Gmail, Calendar | One of the organization's [connected accounts](../secrets.md#connected-accounts), or each person's own |
-| None | Scratch space (`ram`) | Nothing |
+| None | Scratch space (`ram`), public GitHub repositories | Nothing |
+
+GitHub mounts may omit `token` to read public repositories anonymously; they never borrow the host’s GitHub credentials. Private access still uses a vault token. GitHub App credentials are not offered: their nested private key must not be stored in plain spec options. SSH remains password-only through the vault; private-key authentication is not offered.
 
 **Each person's own accounts are found when that person talks to the agent.**
 Somebody with two Google accounts gets two folders under the mount, one named

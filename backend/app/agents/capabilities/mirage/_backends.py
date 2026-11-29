@@ -284,7 +284,10 @@ def _credential(name: str) -> Credential:
 def _hidden(name: str, credential: Credential) -> frozenset[str]:
     hidden = _HIDDEN_FIELDS - _EXPOSED_OVERRIDES.get(name, frozenset())
     if name == "ssh":
-        hidden |= {"passphrase"}
+        hidden |= {"passphrase", "private_key"}
+    if name == "github":
+        # Nested App credentials need a typed vault binding, never plain spec options.
+        hidden |= {"app"}
     if name == "box":
         hidden |= {"access_token", "refresh_token"}
     if name == "lancedb":

@@ -1,5 +1,5 @@
 ---
-source_sha: "fa4ee25fb961"
+source_sha: "fbc53b9735fe"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1470,7 +1470,9 @@ montar.
 | Claves del vault | GitHub, Notion, Linear, Slack, Postgres, SSH, correo IMAP y el resto | Un secreto `api_key` por cada campo de credencial (`token`, `dsn`, `password`) |
 | Una app de Entra | OneDrive, SharePoint | Un secreto `entra_app`, como el que el run inicia sesión para obtener un token de Microsoft Graph |
 | Una cuenta de Google | Drive, Docs, Sheets, Slides, Gmail, Calendar | Una de las [cuentas conectadas](../secrets.md#connected-accounts) de la organización, o las propias de cada persona |
-| Ninguna | Espacio temporal (`ram`) | Nada |
+| Ninguna | Espacio temporal (`ram`), repositorios públicos de GitHub | Nada |
+
+Los montajes GitHub pueden omitir `token` para leer repositorios públicos de forma anónima; nunca toman las credenciales GitHub del host. El acceso privado sigue usando un token del vault. No se ofrecen credenciales de GitHub App: su clave privada anidada no debe guardarse en opciones sin cifrar del spec. SSH sigue admitiendo solo contraseñas del vault; no se ofrece autenticación con clave privada.
 
 **Las cuentas propias de cada persona se buscan cuando esa persona habla con el
 agent.** Quien tiene dos cuentas de Google recibe dos carpetas bajo el punto de
