@@ -51,7 +51,7 @@ second run.
 
 import hashlib
 import json
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Literal
@@ -66,6 +66,7 @@ from pydantic_ai.providers import Provider, infer_provider_class
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 from pydantic_ai.providers.openrouter import OpenRouterProvider
+from pydantic_ai.settings import CacheConfig, ModelSettings
 
 from app import __version__
 from app.core.exceptions import BadRequestError
@@ -83,6 +84,7 @@ from app.core.secret_kinds import (
 from app.schemas.token_pricing import TokenPricing
 
 if TYPE_CHECKING:
+    from pydantic_ai.models.bedrock import BedrockModelSettings
     from pydantic_ai.providers.openai_codex import OpenAICodexCredentialSource
 
     from app.services.chatgpt_plan import VaultChatGPTCredentials
@@ -868,6 +870,69 @@ A profile turns it off with `cache: false`, or narrows it with a `CacheConfig`
 profile still sets - `anthropic_cache_messages` - takes precedence over this
 whole setting for that request, as Pydantic AI defines it.
 """
+
+
+def prompt_cache_for(
+    provider: str,
+    model: str,
+    fallbacks: Sequence[tuple[ResolvedCredential, str]] = (),
+    *,
+    settings: ModelSettings | None = None,
+) -> ModelSettings:
+    """`PROMPT_CACHE`, narrowed where a provider refuses message-level breakpoints.
+
+    Bedrock's non-Anthropic models (Amazon Nova among them) take a cache point on
+    the system prompt and the tool definitions but refuse one inside a message:
+    the Converse API answers "extraneous key [cachePoint] is not permitted" as
+    soon as a conversation carries a tool result, so every tool-using run failed.
+    Their prefix is still cached; only the conversation breakpoint is dropped.
+    Compatibility is applied after caller settings, preserving explicit cache
+    disablement and all other cache options.
+    """
+    merged = ModelSettings(**PROMPT_CACHE)
+    if settings is not None:
+        merged.update(settings)
+    # Agent settings reach every candidate in a fallback chain. A breakpoint
+    # must be valid for all of them, even if the primary is Anthropic.
+    candidates = [
+        (provider, model),
+        *((credential.provider, name) for credential, name in fallbacks),
+    ]
+    if any(
+        provider == "bedrock" and not is_bedrock_anthropic(name) for provider, name in candidates
+    ):
+        cache = merged.get("cache")
+        if cache is not False:
+            prefix: CacheConfig = {**cache} if isinstance(cache, dict) else {}
+            if isinstance(cache, str):
+                prefix["retention"] = cache
+            prefix["messages"] = False
+            merged["cache"] = prefix
+        if "bedrock_cache_messages" in merged:
+            # Native provider flags override the portable cache configuration.
+            compatible: BedrockModelSettings = {**merged, "bedrock_cache_messages": False}
+            merged = compatible
+    return merged
+
+
+def is_bedrock_anthropic(model: str) -> bool:
+    """Whether a Bedrock model or inference profile id names an Anthropic model.
+
+    Foundation model ids start `anthropic.`; cross-Region profiles put their
+    geography in front (`eu.anthropic.`, `global.anthropic.`). Recognized Bedrock
+    foundation-model and inference-profile ARNs carry the same identifier.
+    """
+    if model.startswith("arn:"):
+        arn = model.split(":", 5)
+        if len(arn) != 6 or arn[2] != "bedrock":
+            return False
+        resource, separator, identifier = arn[5].partition("/")
+        if not separator or resource not in {"foundation-model", "inference-profile"}:
+            # Application/custom profiles have opaque IDs: the ARN alone does
+            # not establish which model they invoke.
+            return False
+        model = identifier
+    return model.startswith("anthropic.") or model.partition(".")[2].startswith("anthropic.")
 
 
 def build_model(credential: ResolvedCredential, model: str, session: str | None = None) -> Model:

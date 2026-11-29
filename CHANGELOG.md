@@ -23,6 +23,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Add MartLLM as an OpenAI-compatible model provider with its vault-backed catalog and explicit custom pricing; marketplace rates are never inferred from the model maker. Preserve unpriced usage through fallbacks and nested or streamed accounting.
 
+### Fixed
+
+- Keep Bedrock Nova tool loops working by caching only instructions and tools; omit message cache points for non-Anthropic Bedrock models and fallback chains containing them.
+
 ## [1.97.0] - 2026-11-29
 
 ### Security

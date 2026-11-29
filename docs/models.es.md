@@ -1,5 +1,5 @@
 ---
-source_sha: "5861fffca6e3"
+source_sha: "1451051996dc"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -272,12 +272,19 @@ Pydantic AI, neutral respecto al proveedor. Cada petición de un run vuelve a en
 las instrucciones, los esquemas de herramientas y todo el historial, así que el
 prefijo estable y la conversación se marcan como puntos de caché y cada petición
 lee la anterior desde la caché. Se aplica donde un proveedor admite caché
-explícita - Anthropic, los modelos Anthropic y Nova de Bedrock, los modelos
-Anthropic y Gemini de OpenRouter, OpenAI desde GPT-5.6 - y no cambia nada en uno
-que cachea por su cuenta, como Google. Un perfil lo apaga con `cache: false`, o
-cachea solo instrucciones y herramientas con `cache: {"messages": false}`. Un
-indicador propio de un proveedor que el perfil ya fija, como
-`anthropic_cache_messages`, sigue mandando para ese perfil.
+explícita - Anthropic, los modelos Anthropic de Bedrock, los modelos Anthropic y
+Gemini de OpenRouter, OpenAI desde GPT-5.6 - y no cambia nada en uno que cachea
+por su cuenta, como Google. Los demás modelos de Bedrock, Nova entre ellos,
+rechazan un punto de caché dentro de un mensaje, así que en ellos solo se cachean
+las instrucciones y las herramientas. Si una cadena de modelos de respaldo incluye
+uno de estos modelos, todos sus candidatos usan solo la caché del prefijo, incluso
+si un perfil solicita la caché completa. `cache: false` sigue desactivándola; se
+desactiva cualquier `bedrock_cache_messages` incompatible.
+
+Un perfil lo apaga con `cache: false`, o
+cachea solo instrucciones y herramientas con `cache: {"messages": false}`. Otros
+indicadores propios de un proveedor que el perfil ya fija, como
+`anthropic_cache_messages`, siguen mandando para ese perfil.
 
 El resumen diario, las sugerencias y el mantenimiento de memoria muestran estos
 valores y el esfuerzo de razonamiento en el selector de modelo de la organización.
@@ -752,7 +759,7 @@ en el proceso durante una hora; estas listas se mueven en el orden de semanas.
 **Cinco de ellos no necesitan credencial alguna** — `openrouter`, `sambanova`,
 `vercel`, `ovhcloud` y `huggingface` — que es lo que los hace valiosos: el
 selector se rellena antes de que nadie haya guardado una clave para ese provider.
-A los otros quince se les pregunta con la clave propia de la organización cuando
+A los demás providers se les pregunta con la clave propia de la organización cuando
 la hay.
 
 Seis providers siguen sin publicar nada que esto pueda leer: `github` (su ruta de
