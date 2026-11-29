@@ -1,4 +1,5 @@
 "use client";
+import { MENU_BUTTON_HOVER } from "@/components/ui/control-styles";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { History, X, Loader2 } from "lucide-react";
@@ -12,6 +13,7 @@ import { useTenantId } from "@/hooks/use-organizations";
 import { SearchInput, useDebounced } from "@/components/ui";
 import { ConversationAgents } from "@/components/agents/conversation-agents";
 import type { Conversation } from "@/types";
+import { cn } from "@/lib/utils";
 
 interface Tab extends QuickAskTabState {
   key: string;
@@ -153,7 +155,7 @@ function Workspace() {
           aria-expanded={historyOpen}
           aria-controls="quick-ask-history"
           onClick={() => setHistoryOpen((open) => !open)}
-          className="hover:bg-muted rounded-md p-2"
+          className={cn(MENU_BUTTON_HOVER, "rounded-md p-2")}
         >
           <History className="size-4" aria-hidden />
         </button>
@@ -186,7 +188,10 @@ function Workspace() {
                 <button
                   key={conversation.id}
                   onClick={() => open(conversation)}
-                  className="hover:bg-muted flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-start text-sm transition-colors"
+                  className={cn(
+                    MENU_BUTTON_HOVER,
+                    "flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-start text-sm transition-colors",
+                  )}
                 >
                   <ConversationAgents
                     agents={conversation.agents}

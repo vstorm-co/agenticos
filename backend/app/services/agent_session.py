@@ -89,6 +89,7 @@ from app.services.agent_chat import (
     requested_testing,
     requested_time_zone,
 )
+from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, LiveRunSurface, PersonalServiceGap
 from app.services.approvals import may_approve, may_decide
 from app.services.attachments import load_turn_attachments
@@ -922,6 +923,7 @@ class AgentSession:
         # answer does not belong in the transcript.
         try:
             agent_id = requested_agent_id(data)
+            model_profile_id = requested_model_profile_id(data)
         except AppException as exc:
             await self._emit("error", {"message": exc.message})
             return
@@ -931,6 +933,12 @@ class AgentSession:
                 async with get_db_context() as db:
                     ctx = await self._chat_context(db)
                     setup_agent = await ShippedAgentService(db).setup_candidate(ctx, agent_id)
+                    if setup_agent is not None and model_profile_id is not None:
+                        agent_id = setup_agent.id
+                        if await AgentRegistryService(db).publish_starter_for_model(
+                            ctx, agent_id, model_profile_id
+                        ):
+                            setup_agent = None
             except AppException as exc:
                 await self._emit("error", {"message": exc.message})
                 return
@@ -1174,7 +1182,7 @@ class AgentSession:
                     # The chat may run a published agent on another of the
                     # organization's models. Only the model changes; the run
                     # records which one, and the budget is the agent's.
-                    model_profile_id=requested_model_profile_id(data),
+                    model_profile_id=model_profile_id,
                     environment_id=requested_environment_id(data),
                     # How much this session wants to be asked. Validated inside
                     # `prepare` against the caller's `approvals:decide` and the
@@ -1265,20 +1273,20 @@ class AgentSession:
                                 "context": parked.context,
                                 "account": parked.account,
                                 "always_asks": parked.always_asks,
+                                "platform_call": parked.platform_call,
                                 "may_decide": may_decide(
                                     decider,
-                                    tool_id=parked.tool_name,
                                     always_asks=parked.always_asks,
+                                    platform_call=parked.platform_call,
                                     person_id=self.user.id,
-                                    context=parked.context,
                                 ),
                                 "may_approve": may_approve(
                                     decider,
                                     tool_id=parked.tool_name,
                                     always_asks=parked.always_asks,
+                                    platform_call=parked.platform_call,
                                     person_id=self.user.id,
                                     content_hidden=False,
-                                    context=parked.context,
                                 ),
                             }
                             for parked in turn.parked

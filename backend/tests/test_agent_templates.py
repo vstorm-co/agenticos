@@ -526,7 +526,12 @@ def test_agenticos_ships_the_requested_tools_without_a_shared_coding_account() -
         "runtime": "desktop",
         "include_execute": True,
     }
-    assert bindings["browser_use"]["config"] == {"connection": "built_in", "max_steps": 100}
+    assert bindings["browser_use"]["config"] == {
+        "connection": "built_in",
+        "max_steps": 100,
+        "session_lifetime": "conversation",
+        "session_idle_seconds": 900,
+    }
 
 
 def test_personal_coding_waits_for_a_container_without_switching_accounts_or_execution_mode() -> (
@@ -565,12 +570,18 @@ def test_agenticos_delegates_only_at_the_users_explicit_request() -> None:
     assert "research or review alone is not a request for subagents" in template.instructions
 
 
-def test_agenticos_uses_the_account_language_without_guessing_from_a_greeting() -> None:
+def test_agenticos_uses_account_language_only_as_an_ambiguous_message_fallback() -> None:
     template = agent_templates.get("general/agenticos")
     assert template is not None
-    assert "preferred language is {{language}}" in template.instructions
-    assert "unless the user explicitly requests another language" in template.instructions
-    assert "do not search memory or call tools to guess their language" in template.instructions
+    assert "account language is {{language}}, a fallback" in template.instructions
+    assert (
+        "Respect explicit language requests; otherwise match the current user message"
+        in template.instructions
+    )
+    assert (
+        "Do not search memory, call tools or save a preference just to match a reply language"
+        in template.instructions
+    )
 
 
 def test_agenticos_authoring_skills_ship_their_worked_references() -> None:
@@ -610,3 +621,29 @@ async def test_starter_greeting_initiative_has_private_read_and_consent_boundari
     assert "A blocked call did not display a proposal card" in instructions
     assert "A proposal is not activation" in instructions
     assert "A greeting stays a greeting" not in instructions
+
+
+def test_managed_browser_template_does_not_pin_the_legacy_shared_endpoint(monkeypatch):
+    monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", True)
+    monkeypatch.setattr(settings, "BROWSER_SIGN_IN_CDP_URL", "http://legacy-browser:9222")
+    binding = {"id": "browser_use", "config": {}}
+    assert agent_templates.for_this_deployment((binding,), container_workspace=True) == [binding]
+    explicit = {"id": "browser_use", "config": {"cdp_url": "https://approved.example"}}
+    assert agent_templates.for_this_deployment((explicit,), container_workspace=True) == [explicit]
+
+
+def test_new_agenticos_remote_environments_survive_turns_without_changing_legacy_defaults() -> None:
+    from app.agents.capabilities.browser_use import WebBrowserConfig
+    from app.agents.capabilities.computer_use import ComputerUseConfig
+
+    template = agent_templates.get("general/agenticos")
+    assert template is not None
+    bindings = {binding["id"]: binding for binding in template.capabilities}
+    for capability_id, config_type in (
+        ("browser_use", WebBrowserConfig),
+        ("computer_use", ComputerUseConfig),
+    ):
+        configured = config_type.model_validate(bindings[capability_id]["config"])
+        assert configured.session_lifetime == "conversation"
+        assert configured.session_idle_seconds == 900
+        assert config_type.model_validate({}).session_lifetime == "run"
