@@ -756,6 +756,29 @@ class TestCapabilityAddresses:
             daemon: ["http://desk.example:7000"],
         }
 
+    @pytest.mark.parametrize(
+        "config",
+        [
+            {"connection": "hosted", "hosted_url": "https://retired.example/browser"},
+            {"connection": "retired-invalid-configuration"},
+        ],
+    )
+    def test_a_disabled_browser_never_lends_a_key_to_its_retained_address(
+        self, config: dict[str, str]
+    ) -> None:
+        from app.agents.spec import AgentSpec, CapabilityBindingSpec
+        from app.services.agent_runner import _secret_addresses
+
+        spec = AgentSpec(
+            name="No browser",
+            capabilities=[
+                CapabilityBindingSpec(
+                    id="browser_use", enabled=False, secret_id=uuid.uuid4(), config=config
+                )
+            ],
+        )
+        assert _secret_addresses(spec) == {}
+
     def test_a_desktop_other_than_a_daemon_sends_its_key_to_no_typed_address(self) -> None:
         from app.agents.capabilities import get as capability_def
 

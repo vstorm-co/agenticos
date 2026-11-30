@@ -633,7 +633,7 @@ def _secret_addresses(spec: AgentSpec) -> dict[UUID, list[str]]:
     """
     addresses: dict[UUID, list[str]] = {}
     for binding in spec.capabilities:
-        if binding.secret_id is None:
+        if not binding.enabled or binding.secret_id is None:
             continue
         urls = capability_def(binding.id).secret_addresses(binding.config)
         if urls:
