@@ -320,6 +320,10 @@ own key for:
 
 Those four are pinned by tests, not by convention.
 
+A credential somebody types into a chat is not a vault secret, and it is not kept as
+one: it reaches the model and the stored conversation as a placeholder
+([guardrails](reference/capabilities.md#guardrails)).
+
 ## Access
 
 | Permission | Grants |

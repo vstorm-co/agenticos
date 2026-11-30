@@ -1,5 +1,5 @@
 ---
-source_sha: "fbc53b9735fe"
+source_sha: "e72e7efd0e69"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3119,20 +3119,25 @@ los selecciona y los parametriza en lugar de llevar una guarda en Python.
 
 | Borde | Lee | Censura | Bloqueo |
 | --- | --- | --- | --- |
-| entrada | el prompt del usuario | `redact_secrets_in`, `redact_pii_in` | `blocked_keywords_in` |
+| entrada | el prompt del usuario | secretos siempre; `redact_pii_in` | `blocked_keywords_in` |
 | salida | la respuesta del agent y el texto que muestran sus borradores, dibujos, gráficos, páginas y preguntas | `redact_secrets_out`, `redact_pii_out` | `blocked_keywords_out` |
 | resultado de herramienta | lo que devolvió una herramienta, antes de que lo lea el modelo | `redact_secrets_tool`, `redact_pii_tool` | `blocked_keywords_tool` |
 | argumentos de herramienta | lo que el agent pasa a una herramienta, antes de que se ejecute | `redact_secrets_args`, `redact_pii_args` | `blocked_keywords_args` |
 
 | Configuración | Valor por defecto |  |
 | --- | --- | --- |
-| `redact_secrets_*` | `false` | limpia claves de API, tokens, JWT, bloques PEM, contraseñas en direcciones, claves en query strings y formularios y cabeceras de autorización Basic y Bearer |
+| `redact_secrets_*` | `false` | limpia claves de API, tokens, JWT, bloques PEM, contraseñas en direcciones, claves en query strings y formularios y cabeceras de autorización Basic y Bearer. `redact_secrets_in` se acepta en un spec guardado y ya no se lee: el borde de entrada siempre los limpia |
 | `redact_pii_*` | `false` | limpia correos, números de teléfono (válidos en su plan de numeración), IBAN (mod-97), tarjetas (Luhn) y el SSN de EE. UU. |
 | `blocked_keywords_*` | `""` | términos separados por comas o saltos de línea; una coincidencia termina el run |
 | `phone_regions` | `"US, GB, DE, PL"` | códigos ISO 3166, separados por comas o saltos de línea, cuyos formatos nacionales de teléfono lee la censura de PII, como mucho 16 |
 
-Todos los campos de borde vienen apagados por defecto, y una capability activada
-sin ningún borde configurado no adjunta nada: un agent que no la usa no paga nada.
+Todos los demás campos de borde vienen apagados por defecto. **Los secretos se quitan
+de cada pregunta**, para cada agent, con esta capability o sin ella: una clave escrita
+en un chat, pegada con un archivo o incluida en una dirección llega al modelo, a la
+conversación guardada y a la traza del run como un marcador del tipo
+`[redacted:anthropic_key]`. Un turno guardado antes de que fuera así se limpia cuando
+se vuelve a enviar al modelo; la fila guardada se queda como está. Las credenciales
+que necesita un agent van en el [vault](../secrets.md) o en una conexión.
 
 **Un número de teléfono solo se censura cuando es un número real.** El detector es
 el de libphonenumber, con su nivel `STRICT_GROUPING`: un candidato se acepta solo
@@ -3239,12 +3244,13 @@ la respuesta final. Como el filtro se engancha al flujo de eventos del run, las
 peticiones al modelo de un agent con guardrail se transmiten en streaming incluso a
 través de la API HTTP, así que su modelo debe admitir streaming.
 
-**El borde de entrada cambia lo que lee el modelo, no la transcripción.** Un prompt
-censurado llega al modelo limpio, pero la conversación guarda el mensaje tal como lo
-escribió la persona, datos personales incluidos. Quien pueda leer la conversación
-puede leer ese mensaje.
+**Con los datos personales, el borde de entrada cambia lo que lee el modelo, no la
+transcripción.** Un prompt censurado llega al modelo limpio, pero la conversación
+guarda el mensaje tal como lo escribió la persona, datos personales incluidos. Quien
+pueda leer la conversación puede leer ese mensaje. Los secretos son la excepción:
+tampoco se guardan.
 
-La transcripción para personas conserva el registro original de auditoría. Se guarda otra copia censurada, incluida la descripción de adjuntos, para el historial del modelo y las citas. Los turnos posteriores conservan esa copia aunque después se desactive la censura de entrada. El historial antiguo se revisa antes de gestionar el contexto del run; los turnos bloqueados siguen usando el marcador de rechazo.
+La transcripción para personas conserva el registro original de auditoría, sin sus credenciales. Se guarda otra copia censurada, incluida la descripción de adjuntos, para el historial del modelo y las citas. Los turnos posteriores conservan esa copia aunque después se desactive la censura de entrada. El historial antiguo se revisa antes de gestionar el contexto del run; los turnos bloqueados siguen usando el marcador de rechazo.
 
 **El borde de entrada revisa un adjunto antes de escribirlo.** Un archivo adjunto
 llega al prompt como su nombre, su ruta y sus primeras 20 líneas (como máximo 2.000
@@ -3265,10 +3271,14 @@ revisa: una censura no se puede escribir en un enlace sin romperlo, así que una
 coincidencia en él bloquea. Como los bytes ya no deciden, la revisión previa a
 la escritura prevé un turno con imagen igual que cualquier otro.
 
-**El filtrado de los resultados de herramienta es la razón de que este borde sea el que
-más importa.** Es la única guarda sobre el contenido no confiable que entra en el
-bucle — una página descargada, un archivo, la respuesta de un servidor MCP — donde si
-no una carga de inyección de prompt llegaría al modelo sin leerse.
+**El filtrado de los resultados de herramienta censura y bloquea; no detecta
+instrucciones.** Quita secretos y datos personales de lo que devolvió una herramienta
+y bloquea con las palabras indicadas. No reconoce una instrucción plantada en una
+página descargada, un archivo o la respuesta de un servidor MCP. Lo que impide que
+esa instrucción actúe es la [puerta de aprobación](../governance.md) de las
+herramientas que cambian algo. Lo que llega al modelo desde fuera - un fragmento de
+documento, un resultado de búsqueda web, la respuesta de un servidor MCP externo, un
+archivo adjunto - va cercado y marcado como datos, no como instrucciones.
 
 Una cosa queda deliberadamente fuera de alcance: el
 veredicto `approve` de herramienta del harness no se ha portado: las

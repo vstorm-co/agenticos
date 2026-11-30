@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c31419d2f8"
+source_sha: "4d284beeb677"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -356,6 +356,11 @@ Organisation ihren eigenen Key mitbringen darf:
   sieht sie überhaupt nicht.
 
 Diese vier sind durch Tests festgehalten, nicht durch Konvention.
+
+Zugangsdaten, die jemand in einen Chat eingibt, sind kein Geheimnis im Vault, und sie
+werden auch nicht als solches aufbewahrt: Sie erreichen das Modell und die
+gespeicherte Unterhaltung als Platzhalter
+([Guardrails](reference/capabilities.md#guardrails)).
 
 ## Zugriff { #access }
 

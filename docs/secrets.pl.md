@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c31419d2f8"
+source_sha: "4d284beeb677"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -340,6 +340,10 @@ przynieść własny klucz:
   a model nie widzi go w ogóle.
 
 Te cztery są przypięte testami, a nie konwencją.
+
+Dane uwierzytelniające wpisane w czacie nie są sekretem vaulta i nie są też tak
+przechowywane: trafiają do modelu i do zapisanej rozmowy jako znacznik
+([guardrails](reference/capabilities.md#guardrails)).
 
 ## Dostęp { #access }
 

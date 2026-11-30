@@ -1,5 +1,5 @@
 ---
-source_sha: "fbc53b9735fe"
+source_sha: "e72e7efd0e69"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3261,20 +3261,26 @@ parametrisiert die Konfiguration sie, statt eine Python-Prüfung mitzuführen.
 
 | Kante | Liest | Schwärzen | Blockieren |
 | --- | --- | --- | --- |
-| Eingabe | den Prompt des Nutzers | `redact_secrets_in`, `redact_pii_in` | `blocked_keywords_in` |
+| Eingabe | den Prompt des Nutzers | Geheimnisse immer; `redact_pii_in` | `blocked_keywords_in` |
 | Ausgabe | die Antwort des Agents und den Text, den seine Entwürfe, Zeichnungen, Diagramme, Seiten und Fragen zeigen | `redact_secrets_out`, `redact_pii_out` | `blocked_keywords_out` |
 | Tool-Ergebnis | was ein Tool zurückgab, bevor das Modell es liest | `redact_secrets_tool`, `redact_pii_tool` | `blocked_keywords_tool` |
 | Tool-Argumente | was der Agent einem Tool übergibt, bevor das Tool läuft | `redact_secrets_args`, `redact_pii_args` | `blocked_keywords_args` |
 
 | Konfiguration | Standard |  |
 | --- | --- | --- |
-| `redact_secrets_*` | `false` | API-Schlüssel, Tokens, JWTs, PEM-Blöcke, Passwörter in Adressen, Schlüssel in Query-Strings und Formularen sowie Basic- und Bearer-Authorization-Header entfernen |
+| `redact_secrets_*` | `false` | API-Schlüssel, Tokens, JWTs, PEM-Blöcke, Passwörter in Adressen, Schlüssel in Query-Strings und Formularen sowie Basic- und Bearer-Authorization-Header entfernen. `redact_secrets_in` wird in einem gespeicherten Spec angenommen und nicht mehr gelesen: Die Eingabekante entfernt sie immer |
 | `redact_pii_*` | `false` | E-Mail, Telefonnummer (gültig in ihrem Nummerierungsplan), IBAN (mod-97), Karte (Luhn) und US-SSN entfernen |
 | `blocked_keywords_*` | `""` | durch Komma oder Zeilenumbruch getrennte Begriffe; ein Treffer beendet den Run |
 | `phone_regions` | `"US, GB, DE, PL"` | durch Komma oder Zeilenumbruch getrennte ISO-3166-Codes, deren nationale Telefonformate das PII-Schwärzen liest, höchstens 16 |
 
-Jedes Kantenfeld ist standardmäßig aus, und eine Capability, die ohne konfigurierte
-Kante aktiviert wird, hängt nichts an — ein Agent, der sie nicht nutzt, zahlt nichts.
+Jedes andere Kantenfeld ist standardmäßig aus. **Geheimnisse werden aus jeder Frage
+entfernt**, für jeden Agent, mit dieser Capability oder ohne sie: Ein Schlüssel, der
+in einem Chat eingegeben, mit einer Datei eingefügt oder in einer Adresse mitgegeben
+wird, erreicht das Modell, die gespeicherte Unterhaltung und den Trace des Runs als
+Platzhalter wie `[redacted:anthropic_key]`. Ein Zug, der gespeichert wurde, bevor das
+so war, wird bereinigt, wenn er dem Modell erneut vorgelegt wird; die gespeicherte
+Zeile selbst bleibt, wie sie ist. Zugangsdaten, die ein Agent braucht, gehören in den
+[Vault](../secrets.md) oder eine Verbindung.
 
 **Eine Telefonnummer wird nur geschwärzt, wenn sie eine echte Nummer ist.** Der
 Detektor stammt aus libphonenumber und läuft mit der Stufe `STRICT_GROUPING`: Ein
@@ -3383,12 +3389,14 @@ täte. Weil sich der Filter in den Event-Stream des Runs einhängt, streamen die
 Modellanfragen eines Agents mit Guardrail auch über die HTTP-API, sein Modell muss
 also Streaming unterstützen.
 
-**Die Eingabekante ändert, was das Modell liest, nicht das Transkript.** Ein
-geschwärzter Prompt erreicht das Modell bereinigt, aber die Unterhaltung speichert die
-Nachricht so, wie die Person sie eingegeben hat, einschließlich personenbezogener
-Daten. Wer die Unterhaltung lesen kann, kann auch diese Nachricht lesen.
+**Bei personenbezogenen Daten ändert die Eingabekante, was das Modell liest, nicht
+das Transkript.** Ein geschwärzter Prompt erreicht das Modell bereinigt, aber die
+Unterhaltung speichert die Nachricht so, wie die Person sie eingegeben hat,
+einschließlich personenbezogener Daten. Wer die Unterhaltung lesen kann, kann auch
+diese Nachricht lesen. Geheimnisse sind die Ausnahme: Sie werden auch nicht
+gespeichert.
 
-Das für Menschen sichtbare Transkript bleibt das ursprüngliche Auditprotokoll. Eine separate bereinigte Kopie einschließlich Anhangsbeschreibung wird für Modellhistorie und Zitate gespeichert. Spätere Züge behalten diese Kopie auch nach Deaktivierung der Eingabeschwärzung. Ältere Historie wird vor der Kontextverwaltung geprüft; blockierte Züge verwenden weiterhin den Ablehnungsmarker.
+Das für Menschen sichtbare Transkript bleibt das ursprüngliche Auditprotokoll, ohne seine Zugangsdaten. Eine separate bereinigte Kopie einschließlich Anhangsbeschreibung wird für Modellhistorie und Zitate gespeichert. Spätere Züge behalten diese Kopie auch nach Deaktivierung der Eingabeschwärzung. Ältere Historie wird vor der Kontextverwaltung geprüft; blockierte Züge verwenden weiterhin den Ablehnungsmarker.
 
 **Die Eingabekante prüft einen Anhang, bevor er geschrieben wird.** Eine angehängte
 Datei erreicht den Prompt als ihr Name, ihr Pfad und ihre ersten 20 Zeilen
@@ -3410,11 +3418,15 @@ schreiben, ohne ihn zu zerstören, also blockiert ein Treffer dort. Weil
 die Bytes nicht mehr entscheiden, sagt die Prüfung vor dem Schreiben einen Zug mit
 Bild so voraus wie jeden anderen.
 
-**Die Prüfung von Tool-Ergebnissen ist der Grund, warum diese Kante am meisten
-zählt.** Sie ist die einzige Absicherung gegen nicht vertrauenswürdige Inhalte, die
-in die Schleife gelangen — eine abgerufene Seite, eine Datei, die Antwort eines
-MCP-Servers —, wo eine Prompt-Injection-Nutzlast das Modell sonst ungelesen
-erreichen würde.
+**Die Prüfung von Tool-Ergebnissen schwärzt und blockiert; sie erkennt keine
+Anweisungen.** Sie entfernt Geheimnisse und personenbezogene Daten aus dem, was ein
+Tool zurückgegeben hat, und blockiert bei aufgeführten Wörtern. Eine Anweisung, die in
+einer abgerufenen Seite, einer Datei oder der Antwort eines MCP-Servers versteckt ist,
+erkennt sie nicht. Was eine solche Anweisung am Wirken hindert, ist die
+[Freigabeschranke](../governance.md) für Tools, die etwas verändern. Was von außen
+zum Modell gelangt - ein Dokumentabschnitt, ein Websuchergebnis, die Antwort eines
+externen MCP-Servers, eine angehängte Datei -, ist eingezäunt und als Daten, nicht als
+Anweisungen gekennzeichnet.
 
 Eine Sache steht bewusst außerhalb des Umfangs: Das
 `approve`-Urteil des Harness für ein Tool ist nicht portiert:

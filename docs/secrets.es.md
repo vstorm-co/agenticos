@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c31419d2f8"
+source_sha: "4d284beeb677"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -342,6 +342,10 @@ organización puede traer su propia clave:
   no la ve en absoluto.
 
 Esas cuatro están fijadas por tests, no por convención.
+
+Una credencial que alguien escribe en un chat no es un secreto del vault, y tampoco
+se guarda como tal: llega al modelo y a la conversación guardada como un marcador
+([guardrails](reference/capabilities.md#guardrails)).
 
 ## Acceso { #access }
 

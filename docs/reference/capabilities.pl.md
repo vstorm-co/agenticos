@@ -1,5 +1,5 @@
 ---
-source_sha: "fbc53b9735fe"
+source_sha: "e72e7efd0e69"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3033,21 +3033,25 @@ pythonowego strażnika.
 
 | Krawędź | Czyta | Redagowanie | Blokowanie |
 | --- | --- | --- | --- |
-| wejście | prompt użytkownika | `redact_secrets_in`, `redact_pii_in` | `blocked_keywords_in` |
+| wejście | prompt użytkownika | sekrety zawsze; `redact_pii_in` | `blocked_keywords_in` |
 | wyjście | odpowiedź agenta i tekst, który pokazują jego wersje robocze, rysunki, wykresy, strony i pytania | `redact_secrets_out`, `redact_pii_out` | `blocked_keywords_out` |
 | wynik narzędzia | to, co zwróciło narzędzie, zanim przeczyta to model | `redact_secrets_tool`, `redact_pii_tool` | `blocked_keywords_tool` |
 | argumenty narzędzia | to, co agent przekazuje narzędziu, zanim narzędzie zadziała | `redact_secrets_args`, `redact_pii_args` | `blocked_keywords_args` |
 
 | Konfiguracja | Domyślnie |  |
 | --- | --- | --- |
-| `redact_secrets_*` | `false` | wymaż klucze API, tokeny, JWT, bloki PEM, hasła w adresach, klucze w query stringach i formularzach oraz nagłówki autoryzacji Basic i Bearer |
+| `redact_secrets_*` | `false` | wymaż klucze API, tokeny, JWT, bloki PEM, hasła w adresach, klucze w query stringach i formularzach oraz nagłówki autoryzacji Basic i Bearer. `redact_secrets_in` jest przyjmowane w zapisanym spec i nie jest już czytane: krawędź wejścia zawsze je wymazuje |
 | `redact_pii_*` | `false` | wymaż e-mail, numer telefonu (poprawny w swoim planie numeracji), IBAN (mod-97), kartę (Luhn) i US SSN |
 | `blocked_keywords_*` | `""` | terminy rozdzielone przecinkiem albo nową linią; trafienie kończy run |
 | `phone_regions` | `"US, GB, DE, PL"` | kody ISO 3166 rozdzielone przecinkiem albo nową linią, których krajowe formaty numerów telefonu czyta redagowanie PII, najwyżej 16 |
 
-Każde pole krawędzi jest domyślnie wyłączone, a capability włączona bez
-skonfigurowanej krawędzi nie dołącza niczego — agent, który jej nie używa, nie
-płaci nic.
+Każde inne pole krawędzi jest domyślnie wyłączone. **Sekrety są usuwane z każdego
+pytania**, dla każdego agenta, z tą capability i bez niej: klucz wpisany w czacie,
+wklejony z plikiem albo zawarty w adresie trafia do modelu, do zapisanej rozmowy i do
+trace'u runu jako znacznik w rodzaju `[redacted:anthropic_key]`. Tura zapisana, zanim
+tak było, jest czyszczona przy odtwarzaniu dla modelu; sam zapisany wiersz zostaje bez
+zmian. Dane uwierzytelniające potrzebne agentowi należą do [vaulta](../secrets.md)
+albo połączenia.
 
 **Numer telefonu jest redagowany tylko wtedy, gdy jest prawdziwym numerem.**
 Detektor pochodzi z libphonenumber i działa z poziomem `STRICT_GROUPING`: kandydat
@@ -3151,12 +3155,13 @@ Ponieważ ekran podpina się pod strumień zdarzeń runu, żądania do modelu ag
 guardrailem są streamowane nawet przez HTTP API, więc jego model musi obsługiwać
 streaming.
 
-**Krawędź wejścia zmienia to, co czyta model, a nie transkrypt.** Zredagowany prompt
-dociera do modelu wyczyszczony, ale rozmowa przechowuje wiadomość tak, jak wpisała ją
-osoba, łącznie z danymi osobowymi. Każdy, kto może czytać rozmowę, może przeczytać tę
-wiadomość.
+**Dla danych osobowych krawędź wejścia zmienia to, co czyta model, a nie
+transkrypt.** Zredagowany prompt dociera do modelu wyczyszczony, ale rozmowa
+przechowuje wiadomość tak, jak wpisała ją osoba, łącznie z danymi osobowymi. Każdy,
+kto może czytać rozmowę, może przeczytać tę wiadomość. Wyjątkiem są sekrety: nie są
+też zapisywane.
 
-Transkrypt dla człowieka pozostaje oryginalnym zapisem audytowym. Osobna kopia po redakcji, wraz z briefingiem załącznika, jest zapisywana do odtwarzania przez model i cytowania. Kolejne tury zachowują tę kopię nawet po późniejszym wyłączeniu redakcji wejścia. Starsza historia jest sprawdzana przed zarządzaniem kontekstem runu; zablokowane tury nadal używają znacznika odmowy.
+Transkrypt dla człowieka pozostaje oryginalnym zapisem audytowym, bez danych uwierzytelniających. Osobna kopia po redakcji, wraz z briefingiem załącznika, jest zapisywana do odtwarzania przez model i cytowania. Kolejne tury zachowują tę kopię nawet po późniejszym wyłączeniu redakcji wejścia. Starsza historia jest sprawdzana przed zarządzaniem kontekstem runu; zablokowane tury nadal używają znacznika odmowy.
 
 **Krawędź wejścia sprawdza załącznik, zanim zostanie zapisany.** Załączony plik
 trafia do promptu jako nazwa, ścieżka i pierwsze 20 linii (najwyżej 2000 znaków), a
@@ -3176,10 +3181,14 @@ redakcji nie da się wpisać w link bez jego zepsucia, więc dopasowanie w linku
 blokuje. Ponieważ bajty już nie decydują, sprawdzenie przed
 zapisem przewiduje turę z obrazem tak samo jak każdą inną.
 
-**Prześwietlanie wyników narzędzi jest powodem, dla którego ta krawędź znaczy
-najwięcej.** Jest jedynym strażnikiem nad niezaufaną treścią wchodzącą do pętli —
-pobraną stroną, plikiem, odpowiedzią serwera MCP — gdzie ładunek z prompt injection
-inaczej dotarłby do modelu nieprzeczytany.
+**Prześwietlanie wyników narzędzi redaguje i blokuje; nie wykrywa instrukcji.**
+Wymazuje sekrety i dane osobowe z tego, co zwróciło narzędzie, i blokuje na
+wymienionych słowach. Nie rozpoznaje instrukcji podłożonej w pobranej stronie, pliku
+ani odpowiedzi serwera MCP. To, co powstrzymuje taką instrukcję przed działaniem, to
+[bramka zatwierdzeń](../governance.md) na narzędziach, które coś zmieniają. Treść,
+która trafia do modelu z zewnątrz - fragment dokumentu, wynik wyszukiwania w sieci,
+odpowiedź zewnętrznego serwera MCP, załączony plik - jest ogrodzona i oznaczona jako
+dane, a nie instrukcje.
 
 Jedna rzecz jest celowo poza zakresem: werdykt `approve` z
 narzędzi harnessu nie jest przeniesiony: [zatwierdzenia](../governance.md) już

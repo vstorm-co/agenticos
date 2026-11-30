@@ -2929,20 +2929,24 @@ Python guard.
 
 | Edge | Reads | Redact | Block |
 |---|---|---|---|
-| input | the user's prompt | `redact_secrets_in`, `redact_pii_in` | `blocked_keywords_in` |
+| input | the user's prompt | secrets always; `redact_pii_in` | `blocked_keywords_in` |
 | output | the agent's answer, and the text its drafts, drawings, charts, pages and questions show | `redact_secrets_out`, `redact_pii_out` | `blocked_keywords_out` |
 | tool result | what a tool returned, before the model reads it | `redact_secrets_tool`, `redact_pii_tool` | `blocked_keywords_tool` |
 | tool arguments | what the agent passes a tool, before the tool runs | `redact_secrets_args`, `redact_pii_args` | `blocked_keywords_args` |
 
 | Config | Default | |
 |---|---|---|
-| `redact_secrets_*` | `false` | scrub API keys, tokens, JWTs, PEM blocks, passwords in addresses, keys in query strings and form bodies, and Basic or Bearer authorization headers |
+| `redact_secrets_*` | `false` | scrub API keys, tokens, JWTs, PEM blocks, passwords in addresses, keys in query strings and form bodies, and Basic or Bearer authorization headers. `redact_secrets_in` is accepted in a stored spec and no longer read: the input edge always scrubs them |
 | `redact_pii_*` | `false` | scrub email, phone number (valid in its numbering plan), IBAN (mod-97), card (Luhn) and US SSN |
 | `blocked_keywords_*` | `""` | comma- or newline-separated terms; a match ends the run |
 | `phone_regions` | `"US, GB, DE, PL"` | ISO 3166 codes, comma- or newline-separated, whose national phone formats PII redaction reads, at most 16 |
 
-Every edge field defaults off, and a capability enabled with no edge configured attaches
-nothing — an agent that does not use it pays nothing.
+Every other edge field defaults off. **Secrets are cleared from every question**, for
+every agent, with this capability or without it: a key typed into a chat, pasted with a
+file or carried in an address reaches the model, the stored conversation and the run's
+trace as a placeholder such as `[redacted:anthropic_key]`. A turn stored before that was
+so is cleared when it is replayed to the model; the stored row itself is left as it is.
+A credential an agent needs belongs in the [vault](../secrets.md) or a connection.
 
 **A phone number is redacted only when it is a real number.** The detector is
 libphonenumber's, at its `STRICT_GROUPING` leniency: a candidate is accepted only
@@ -3036,12 +3040,13 @@ long for it ends the run as the final answer would. Because the screen hooks the
 run's event stream, a guarded agent's model requests stream even through the HTTP
 API, so its model must support streaming.
 
-**The input edge changes what the model reads, not the transcript.** A redacted
-prompt reaches the model scrubbed, but the conversation stores the message as the
-person typed it, personal data included. Anyone who can read the conversation can
-read that message.
+**For personal data, the input edge changes what the model reads, not the
+transcript.** A redacted prompt reaches the model scrubbed, but the conversation
+stores the message as the person typed it, personal data included. Anyone who can
+read the conversation can read that message. Secrets are the exception: they are not
+stored either.
 
-The human transcript remains the original audit record. A separate screened copy, including any attachment briefing, is stored for model replay and quotations. Later turns keep that copy even if input redaction is disabled afterwards. Legacy replay is screened before the run’s context management; blocked turns still use the refusal marker.
+The human transcript remains the original audit record, less its credentials. A separate screened copy, including any attachment briefing, is stored for model replay and quotations. Later turns keep that copy even if input redaction is disabled afterwards. Legacy replay is screened before the run’s context management; blocked turns still use the refusal marker.
 
 **The input edge screens an attachment before it is written.** An attached file
 reaches the prompt as its name, its path and its first 20 lines (at most 2,000
@@ -3061,9 +3066,13 @@ into a link without breaking it, so a match there blocks. Because the bytes
 no longer decide, the check before the write predicts a turn with a picture as it
 does any other.
 
-**Tool-result screening is the reason this edge matters most.** It is the only guard
-on untrusted content entering the loop — a fetched page, a file, an MCP server's
-response — where a prompt-injection payload would otherwise reach the model unread.
+**Tool-result screening redacts and blocks; it does not detect instructions.** It
+scrubs secrets and personal data from what a tool returned and blocks on listed words.
+It does not recognise an instruction planted in a fetched page, a file or an MCP
+server's response. What stops such an instruction from acting is the
+[approval gate](../governance.md) on tools that change something. What reaches the
+model from outside - a document passage, a web search result, an outside MCP server's
+response, an attached file - is fenced and labelled as data, not instructions.
 
 One thing is deliberately out of scope: the harness's tool
 `approve` verdict is not ported: [approvals](../governance.md) already park a run per
