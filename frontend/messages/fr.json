@@ -826,6 +826,8 @@
     "approvalForGroup": "Approbation pour {group}",
     "approvalRunFreely": "Exécuter librement",
     "approvalAskFirst": "Demander d’abord",
+    "runsChangesUnasked": "Modifications sans demande",
+    "runsChangesUnaskedHint": "Les outils de ce serveur qui modifient quelque chose s’exécutent sans demander à personne. Choisissez « Demander d’abord » pour les modifications, sauf si l’agent doit agir seul.",
     "approvalForTool": "Demander d’abord avant {tool}",
     "approvalPerTool": "Par outil",
     "connectAnotherOwn": "Connecter un autre compte",

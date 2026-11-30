@@ -7093,6 +7093,8 @@
     "approvalForGroup": "{group} için onay",
     "approvalRunFreely": "Serbestçe çalıştır",
     "approvalAskFirst": "Önce sor",
+    "runsChangesUnasked": "Değişiklikler sorulmadan çalışır",
+    "runsChangesUnaskedHint": "Bu sunucunun bir şeyi değiştiren tool'ları kimseye sorulmadan çalışır. Agent'ın kendi başına hareket etmesi gerekmiyorsa değişiklikler için Önce sor'u seçin.",
     "approvalForTool": "{tool} için önce sor",
     "approvalPerTool": "Tool bazında",
     "connectAnotherOwn": "Başka hesap bağla",

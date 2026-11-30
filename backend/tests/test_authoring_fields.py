@@ -449,7 +449,17 @@ class TestPolicy:
 
     @pytest.mark.security
     def test_narrowing_or_removing_adds_nothing_and_raises_no_approval(self):
-        spec = _spec()
+        spec = _spec(
+            mcp_servers=[
+                {"account": "organization", "connection_id": CONNECTION},
+                {
+                    "account": "personal",
+                    "catalog_key": "notion",
+                    "allowed_tools": ["search"],
+                    "approval": "none",
+                },
+            ]
+        )
         path = "mcp_servers/personal:notion/allowed_tools"
 
         narrowed = fields.stage(spec, path, "set", [])

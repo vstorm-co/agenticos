@@ -826,6 +826,8 @@
     "approvalForGroup": "Approval for {group}",
     "approvalRunFreely": "Run freely",
     "approvalAskFirst": "Ask first",
+    "runsChangesUnasked": "Changes run unasked",
+    "runsChangesUnaskedHint": "This server's tools that change something run without asking anyone. Choose Ask first for changes unless the agent must act on its own.",
     "approvalForTool": "Ask first before {tool}",
     "approvalPerTool": "Per tool",
     "connectAnotherOwn": "Connect another account",

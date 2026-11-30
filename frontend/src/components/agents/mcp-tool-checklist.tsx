@@ -58,6 +58,31 @@ export function asksFirst(
   return approval === "all" || (approval === "writes" && tool.read_only !== true && !defaultAllow);
 }
 
+/**
+ * Whether a binding set to run freely lets a tool that changes something run
+ * without asking: one of its tools the server does not mark read-only, or a server
+ * whose tools are not listed yet. Only `none` says so; a tool set to never ask on
+ * its own is a choice made for that tool.
+ */
+export function runsChangesUnasked(
+  binding: {
+    approval: McpApproval;
+    allowed_tools: string[] | null;
+    tool_approval?: McpToolApproval;
+  },
+  tools: McpToolInfo[] | null,
+): boolean {
+  if (binding.approval !== "none") return false;
+  if (tools === null) return true;
+  const allowed = binding.allowed_tools;
+  return tools.some(
+    (tool) =>
+      (allowed === null || allowed.includes(tool.name)) &&
+      tool.read_only !== true &&
+      !asksFirst(tool, binding.approval, binding.tool_approval ?? {}),
+  );
+}
+
 /** What a group's select says: one answer for all of its tools, or each their own. */
 export type GroupApproval = "ask" | "run" | "mixed";
 
@@ -119,7 +144,7 @@ export function NewToolsSwitch({
  * what a fresh binding means; unticking one narrows to the rest, and ticking it
  * back gives today's tools only. `NewToolsSwitch` says which of the two it is.
  *
- * The group selects say the binding's one setting per group, `none` until
+ * The group selects say the binding's one setting per group, `writes` until
  * somebody sets it; `writes` lets reads run and asks before changes. Asking
  * before a read means asking before everything, and letting changes run means
  * letting everything run. Choosing for a group sets every tool in it, so the
@@ -244,6 +269,9 @@ export function McpToolChecklist({
         prefix={prefix}
         disabled={disabled}
       />
+      {approval === "none" && writes.some((tool) => chosen.has(tool.name) && !asks(tool)) && (
+        <p className="text-warning-ink text-xs">{t("runsChangesUnaskedHint")}</p>
+      )}
     </div>
   );
 }

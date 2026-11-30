@@ -826,6 +826,8 @@
     "approvalForGroup": "Freigabe: {group}",
     "approvalRunFreely": "Ohne Rückfrage",
     "approvalAskFirst": "Erst fragen",
+    "runsChangesUnasked": "Änderungen ohne Rückfrage",
+    "runsChangesUnaskedHint": "Die Tools dieses Servers, die etwas ändern, laufen ohne Rückfrage. Wählen Sie für Änderungen „Erst fragen“, außer der Agent muss selbstständig handeln.",
     "approvalForTool": "Erst fragen: {tool}",
     "approvalPerTool": "Pro Tool",
     "connectAnotherOwn": "Weiteres Konto verbinden",

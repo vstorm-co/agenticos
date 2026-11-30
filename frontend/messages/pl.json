@@ -10662,6 +10662,8 @@
     "approvalForGroup": "Zatwierdzanie: {group}",
     "approvalRunFreely": "Bez pytania",
     "approvalAskFirst": "Najpierw zapytaj",
+    "runsChangesUnasked": "Zmiany bez pytania",
+    "runsChangesUnaskedHint": "Narzędzia tego serwera, które coś zmieniają, działają bez pytania kogokolwiek. Dla zmian wybierz „Najpierw zapytaj”, chyba że agent musi działać sam.",
     "approvalForTool": "Najpierw zapytaj: {tool}",
     "approvalPerTool": "Dla każdego narzędzia",
     "connectAnotherOwn": "Połącz kolejne konto",
