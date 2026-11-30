@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -24,6 +26,7 @@ interface AccessWrite {
   key: ReturnType<typeof qk.triggers.access>;
   ownerId: string | null;
   orgId: string | null;
+  generation: number;
 }
 
 /**
@@ -38,6 +41,36 @@ export function useRoutineAccess(agentId: string, triggerId: string) {
   const t = useTranslations("errors");
   const ownerId = useAuthStore((state) => state.sessionOwnerId ?? state.user?.id ?? null);
   const orgId = useOrgStore((state) => state.activeOrgId);
+  const scope = useRef({ active: false, generation: 0 });
+  useEffect(() => {
+    const lifetime = scope.current;
+    lifetime.active = true;
+    const cancel = () => {
+      lifetime.generation += 1;
+    };
+    const leaveAccount = useAuthStore.subscribe((next, previous) => {
+      if (
+        next.sessionOwnerId !== previous.sessionOwnerId ||
+        next.user?.id !== previous.user?.id ||
+        next.isAuthenticated !== previous.isAuthenticated
+      )
+        cancel();
+    });
+    const leaveOrganization = useOrgStore.subscribe((next, previous) => {
+      if (next.activeOrgId !== previous.activeOrgId) cancel();
+    });
+    return () => {
+      lifetime.active = false;
+      cancel();
+      leaveAccount();
+      leaveOrganization();
+    };
+  }, [agentId, triggerId]);
+  const current = (write: AccessWrite) =>
+    scope.current.active &&
+    scope.current.generation === write.generation &&
+    sessionOwner() === write.ownerId &&
+    useOrgStore.getState().activeOrgId === write.orgId;
   const key = qk.triggers.access(ownerId, orgId, agentId, triggerId);
   const query = useQuery({
     queryKey: key,
@@ -48,24 +81,20 @@ export function useRoutineAccess(agentId: string, triggerId: string) {
   const mutation = useMutation({
     mutationFn: async (write: AccessWrite) => {
       // A save started for one session must not be sent as another.
-      if (
-        write.ownerId === null ||
-        sessionOwner() !== write.ownerId ||
-        useOrgStore.getState().activeOrgId !== write.orgId
-      ) {
+      if (write.ownerId === null || !current(write)) {
         throw new Error(t("sessionExpired"));
       }
       return routineAccessApi.replace(agentId, triggerId, write.update);
     },
     onSuccess: (data, write) => {
       // A late answer is not cached for whoever signed in meanwhile.
-      if (sessionOwner() !== write.ownerId || useOrgStore.getState().activeOrgId !== write.orgId)
-        return;
+      if (!current(write)) return;
       client.setQueryData(write.key, data);
       // The routine lists and their readiness both sit under this prefix.
       void client.invalidateQueries({ queryKey: qk.triggers.all() });
     },
     onError: (error, write) => {
+      if (!current(write)) return;
       // A stale review is explained in the dialog, beside the refreshed one.
       if (!isStaleReview(error)) toast.error(getErrorMessage(error, t));
       void client.invalidateQueries({ queryKey: write.key });
@@ -74,8 +103,13 @@ export function useRoutineAccess(agentId: string, triggerId: string) {
   const save = {
     isPending: mutation.isPending,
     error: mutation.error,
-    mutateAsync: (update: RoutineAccessUpdate) =>
-      mutation.mutateAsync({ update, key, ownerId, orgId }),
+    mutateAsync: async (update: RoutineAccessUpdate) => {
+      const write = { update, key, ownerId, orgId, generation: scope.current.generation };
+      const saved = await mutation.mutateAsync(write);
+      // The dialog may enable a routine next: never continue in a newer context.
+      if (!current(write)) throw new Error(t("sessionExpired"));
+      return saved;
+    },
   };
   return { ...query, save };
 }

@@ -119,12 +119,14 @@ it("does not cache a late answer for whoever signed in meanwhile", async () => {
   const { client, Wrapper } = setup();
   const { result } = renderHook(() => useRoutineAccess("agent", "routine"), { wrapper: Wrapper });
   await waitFor(() => expect(result.current.data).toBeDefined());
-  const saving = result.current.save.mutateAsync(update);
+  const saving = result.current.save.mutateAsync(update).catch((error: unknown) => error);
   await waitFor(() => expect(api.replace).toHaveBeenCalled());
-  useOrgStore.setState({ activeOrgId: "other-org" });
+  act(() => useOrgStore.setState({ activeOrgId: "other-org" }));
   await act(async () => {
     answer(routineAccessFixture({ review_token: "late" }));
-    await saving;
+    await expect(saving).resolves.toMatchObject({
+      message: "Session expired",
+    });
   });
   expect(
     client.getQueryData<{ review_token: string }>(

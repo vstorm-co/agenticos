@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { RoutineAccessDialog } from "@/components/triggers/routine-access-dialog";
 import { useMcpConnections } from "./use-mcp-connections";
 import { useOrgMcpConnections } from "./use-org-mcp-connections";
+import { toast } from "sonner";
+import { useOrgStore } from "@/stores/org-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { apiClient } from "@/lib/api-client";
 import { routineAccessFixture } from "@/test-utils/routine-access";
@@ -140,3 +142,83 @@ it.each([
   }
   expect(apiClient.put).not.toHaveBeenCalled();
 });
+
+afterEach(() => vi.restoreAllMocks());
+
+it.each([
+  ["account", false],
+  ["organization", false],
+  ["account-roundtrip", false],
+  ["organization-roundtrip", false],
+  ["unmount", false],
+  ["agent", false],
+  ["routine", false],
+  ["account", true],
+  ["unmount", true],
+] as const)(
+  "does not enable, close or report a stale save after %s (failed: %s)",
+  async (change, failed) => {
+    useAuthStore.setState({ sessionOwnerId: "creator" });
+    useOrgStore.setState({ activeOrgId: "organization-a" });
+    vi.mocked(apiClient.get).mockResolvedValue(routineAccessFixture());
+    let finish!: (value: unknown) => void;
+    let refuse!: (error: Error) => void;
+    vi.mocked(apiClient.put).mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          finish = resolve;
+          refuse = reject;
+        }),
+    );
+    const errorToast = vi.spyOn(toast, "error").mockReturnValue("error-toast");
+    const onClose = vi.fn();
+    const onSaved = vi.fn(async () => {
+      await apiClient.post("/agents/a1/triggers/t1", { is_active: true });
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <RoutineAccessDialog trigger={trigger} onSaved={onSaved} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Save and enable" }));
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalled());
+
+    if (change === "unmount") view.unmount();
+    else if (change === "agent" || change === "routine") {
+      view.rerender(
+        <QueryClientProvider client={client}>
+          <RoutineAccessDialog
+            trigger={{
+              ...trigger,
+              ...(change === "agent" ? { agent_id: "another-agent" } : { id: "another-routine" }),
+            }}
+            onSaved={onSaved}
+            onClose={onClose}
+          />
+        </QueryClientProvider>,
+      );
+    } else
+      act(() => {
+        if (change === "account" || change === "account-roundtrip") {
+          useAuthStore.setState({ sessionOwnerId: "other-person" });
+          if (change === "account-roundtrip") useAuthStore.setState({ sessionOwnerId: "creator" });
+        } else {
+          useOrgStore.setState({ activeOrgId: "organization-b" });
+          if (change === "organization-roundtrip")
+            useOrgStore.setState({ activeOrgId: "organization-a" });
+        }
+      });
+    await act(async () => {
+      if (failed) refuse(new Error("old context write failed"));
+      else finish(routineAccessFixture({ review_token: "saved" }));
+    });
+
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(errorToast).not.toHaveBeenCalled();
+  },
+);
