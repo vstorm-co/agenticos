@@ -38,7 +38,8 @@ from app.repositories.sync_log import SyncLogScope
 from app.repositories import organization_secret_repo
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
-from app.schemas.rag import RAGSyncLogItem, RAGSyncLogList
+from app.schemas.rag import RAGSyncLogList
+from app.services.rag_sync import as_log_item, sync_run_live
 from app.schemas.sync_source import (
     ConnectorInfo,
     ConnectorList,
@@ -224,6 +225,31 @@ class SyncSourceService:
         """Sources a caller already resolved, as the API lists them."""
         return SyncSourceList(items=[self._to_read(s) for s in sources], total=len(sources))
 
+    async def as_kb_list(self, sources: list[SyncSource], *, scope: SyncLogScope) -> SyncSourceList:
+        """A base's sources with each one's newest run status (`last_run_status`).
+
+        `last_sync_status` is written only when a run ends, so a source mid-run
+        still reads as its previous result. The newest run within `scope` - the
+        history the source's log listing shows - is read for the whole list in one
+        query. A `running` log that is not live (`sync_run_live`, the backstop for
+        a log nothing settled) is reported as no run, and a reader falls back to
+        `last_sync_status`.
+        """
+        newest = await sync_log_repo.newest_by_source(
+            self.db, scope=scope, sync_source_ids=[s.id for s in sources]
+        )
+        items = []
+        for source in sources:
+            item = self._to_read(source)
+            run = newest.get(source.id)
+            if run is not None and (
+                run.status != "running" or sync_run_live(run.status, run.started_at)
+            ):
+                item.last_run_status = run.status
+                item.last_run_error = run.error_message
+            items.append(item)
+        return SyncSourceList(items=items, total=len(items))
+
     async def get_source(self, source_id: str) -> SyncSource:
         """Get a sync source by ID.
 
@@ -245,25 +271,7 @@ class SyncSourceService:
         logs = await sync_log_repo.get_all(
             self.db, scope=scope, sync_source_id=source_id, limit=limit, skip=skip
         )
-        items = [
-            RAGSyncLogItem(
-                id=str(log.id),
-                source=log.source,
-                collection_name=log.collection_name,
-                status=log.status,
-                mode=log.mode,
-                total_files=log.total_files,
-                ingested=log.ingested,
-                updated=log.updated,
-                skipped=log.skipped,
-                removed=log.removed,
-                failed=log.failed,
-                error_message=log.error_message,
-                started_at=log.started_at,
-                completed_at=log.completed_at,
-            )
-            for log in logs
-        ]
+        items = [as_log_item(log) for log in logs]
         return RAGSyncLogList(
             items=items,
             total=await sync_log_repo.count_all(self.db, scope=scope, sync_source_id=source_id),

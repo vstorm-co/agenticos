@@ -28,6 +28,12 @@ export function SyncSourceRow({
 }) {
   const t = useTranslations("pages.kb");
   const locale = useLocale();
+  // The newest run, so a run under way reads as running rather than as the
+  // previous run's result; the last finished one when no run is recorded.
+  // The reason is that run's own: `last_error` is an older run's when the
+  // newest was refused before it started, or is still running.
+  const status = source.last_run_status ?? source.last_sync_status;
+  const reason = source.last_run_status ? (source.last_run_error ?? null) : source.last_error;
   const lastSync = source.last_sync_at ? formatDateTime(source.last_sync_at, locale) : t("never");
   return (
     <li className="overflow-hidden">
@@ -68,10 +74,10 @@ export function SyncSourceRow({
             </p>
           )}
         </div>
-        {source.last_sync_status && (
+        {status && (
           <RagStatusBadge
-            status={source.last_sync_status}
-            message={source.last_error}
+            status={status}
+            message={status === "error" ? reason : null}
             className="shrink-0"
           />
         )}
@@ -113,7 +119,7 @@ export function SyncSourceRow({
           </Button>
         )}
       </div>
-      <SyncSourceLogs logsPath={`/kb/${kbId}/sync-sources/${source.id}/logs`} />
+      <SyncSourceLogs kbId={kbId} sourceId={source.id} />
     </li>
   );
 }

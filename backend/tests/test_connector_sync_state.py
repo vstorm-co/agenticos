@@ -204,6 +204,7 @@ async def _sync(
     active: bool = True,
     rename_error: Exception | None = None,
     row_rename_error: Exception | None = None,
+    complete_effect: list[Exception | None] | None = None,
 ) -> _Run:
     source = MagicMock(
         id=SOURCE_ID,
@@ -220,7 +221,7 @@ async def _sync(
     )
     after = AsyncMock()
     sources = MagicMock(get_source=AsyncMock(return_value=source), update_after_sync=after)
-    complete = AsyncMock(return_value=None)
+    complete = AsyncMock(return_value=None, side_effect=complete_effect)
     vector_store = MagicMock(
         find_existing_document=AsyncMock(return_value=stored),
         set_source_revision=AsyncMock(),
@@ -590,6 +591,18 @@ class TestABadRemoteNameDoesNotFailTheSync:
         summary = run.complete.await_args.kwargs["error_message"]
         assert summary.startswith("1 files failed. ab.md: ")
         assert "\x00" not in run.after.await_args.kwargs["error"]
+
+
+class TestAnOutcomeThatCannotBeRecordedStillClosesTheLog:
+    async def test_a_failed_final_write_leaves_the_log_error_not_running(self) -> None:
+        """The job then returns, so nothing else would settle a log left running."""
+        run = await _sync(
+            _Connector(files=["a.md"]), complete_effect=[RuntimeError("deadlock"), None]
+        )
+
+        last = run.complete.await_args
+        assert last.kwargs["status"] == "error"
+        assert last.kwargs["error_message"] == "This sync's outcome could not be recorded."
 
 
 class TestAFileIsIndexedUnderTheNameItsSourceGivesIt:

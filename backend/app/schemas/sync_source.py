@@ -141,6 +141,12 @@ class SyncSourceRead(BaseSchema):
     last_sync_at: str | None
     last_sync_status: str | None
     last_error: str | None
+    # The newest run's status - `running`, `done`, `error`, `cancelled` - and its
+    # reason, on a knowledge base's source list. `None` elsewhere, with no run,
+    # or for a `running` log nothing settled (`sync_run_live`). The reason is the
+    # run's own: a run refused before it started writes no `last_error`.
+    last_run_status: str | None = None
+    last_run_error: str | None = None
     # Since when the vault credential has been refused; `None` when it works.
     credential_refused_at: str | None = None
     created_at: str | None

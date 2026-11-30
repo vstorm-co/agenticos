@@ -1427,6 +1427,8 @@ def _sync_summary(failed: int, notes: list[str]) -> str | None:
     return " ".join(parts).replace("\x00", "") or None
 
 
+UNRECORDED_OUTCOME = "This sync's outcome could not be recorded."
+
 OVERLAPPING_RUN = "Another sync of this source is still running, so this one did not start."
 
 
@@ -2116,6 +2118,9 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                     )
         except Exception:
             logger.error("Failed to update sync status for source %s", source_id)
+            # The job returns from here, so no settler runs after it: close the
+            # log in a session of its own rather than leave it running.
+            await _update_sync_log(log_id, "error", error_message=UNRECORDED_OUTCOME)
 
     logger.info(
         "Source sync complete: %s - total=%d, ingested=%d, updated=%d, skipped=%d, failed=%d, "

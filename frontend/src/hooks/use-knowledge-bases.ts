@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type InfiniteData,
   useInfiniteQuery,
@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { getErrorMessage, parseErrorMessage } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
+import { SYNC_POLL_MS } from "@/lib/rag-status";
 import type {
   ConnectorList,
   SyncSourceCheck,
@@ -250,6 +251,15 @@ export function useKBDetail(id: string | null) {
     queryFn: () => apiClient.get<SyncSourceList>(`/kb/${id}/sync-sources`),
     enabled,
     retry: false,
+    // Read again while a source's newest run is under way, so its row moves on
+    // to how the run ended. The server reports a log nothing settled as no run,
+    // so it does not poll for ever; nor does a failed read, whose last answer
+    // would otherwise keep it going.
+    refetchInterval: (query) =>
+      query.state.status !== "error" &&
+      query.state.data?.items.some((source) => source.last_run_status === "running")
+        ? SYNC_POLL_MS
+        : false,
   });
   // The organization's integrations, every base's, behind `connections:manage`
   // (#2745). Not asked without it: the answer would be a 403, which the wizard
@@ -311,6 +321,17 @@ export function useKBDetail(id: string | null) {
   const documentsTotal = documentsQuery.data?.pages.at(-1)?.total ?? 0;
 
   const syncSources = sourcesQuery.data?.items ?? [];
+  // When the last run under way ends, the documents it brought in are read: the
+  // poll above settles the rows, not the list of documents.
+  const syncing = syncSources.some((source) => source.last_run_status === "running");
+  const wasSyncing = useRef(false);
+  useEffect(() => {
+    if (wasSyncing.current && !syncing && id) {
+      void queryClient.invalidateQueries({ queryKey: qk.kb.documents(id) });
+      void queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) });
+    }
+    wasSyncing.current = syncing;
+  }, [syncing, id, queryClient]);
   const orgIntegrations = managesIntegrations ? (orgIntegrationsQuery.data?.items ?? []) : [];
   const connectors = connectorsQuery.data?.items ?? [];
   const sectionFailures: KBSectionFailures = {
@@ -672,7 +693,21 @@ export function useKBDetail(id: string | null) {
       if (stillSameTenant(startedIn)) {
         queryClient.setQueryData<SyncSourceList>(qk.kb.syncSources(id), (prev) =>
           prev
-            ? { ...prev, items: prev.items.map((s) => (s.id === sourceId ? updated : s)) }
+            ? {
+                ...prev,
+                // The PATCH answers without the newest run, which only the list
+                // reads: kept, or an edit mid-run shows the previous result and
+                // stops the poll following the run.
+                items: prev.items.map((s) =>
+                  s.id === sourceId
+                    ? {
+                        ...updated,
+                        last_run_status: s.last_run_status,
+                        last_run_error: s.last_run_error,
+                      }
+                    : s,
+                ),
+              }
             : prev,
         );
       }
@@ -724,13 +759,14 @@ export function useKBDetail(id: string | null) {
       try {
         await apiClient.post(`/kb/${id}/sync-sources/${sourceId}/trigger`);
         toast.success(t("syncStarted"));
-        // Refresh later to pick up new docs that the worker pulls in.
-        setTimeout(() => refresh(), 2000);
+        // The trigger opened the run's log, so the sources read now report it
+        // running, and their poll follows it until it ends (`refetchInterval`).
+        await queryClient.invalidateQueries({ queryKey: qk.kb.syncSources(id) });
       } catch (e) {
         toast.error(getErrorMessage(e, tErrors, t("failedTriggerSync")));
       }
     },
-    [id, refresh, t, tErrors],
+    [id, queryClient, t, tErrors],
   );
 
   const deleteSyncSource = useCallback(

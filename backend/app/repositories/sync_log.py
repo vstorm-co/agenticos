@@ -4,7 +4,8 @@ Contains database operations for SyncLog entities.
 """
 
 from dataclasses import dataclass
-from typing import Any
+from datetime import datetime
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import Select, and_, false, func, or_, select, true, update
@@ -98,6 +99,45 @@ async def get_all(
     )
     result = await db.execute(query)
     return list(result.scalars().all())
+
+
+class NewestRun(NamedTuple):
+    """What a source's list row shows of its newest run."""
+
+    status: str
+    started_at: datetime
+    error_message: str | None
+
+
+async def newest_by_source(
+    db: AsyncSession, *, scope: SyncLogScope, sync_source_ids: list[UUID]
+) -> dict[UUID, NewestRun]:
+    """Each source's newest authorized run, in one query.
+
+    The same scope and order as `get_all`, so the newest run here is the first
+    row of that source's history. A source with no run is absent.
+    """
+    if not sync_source_ids:
+        return {}
+    newest = (
+        _scoped_query(scope, None)
+        .where(SyncLog.sync_source_id.in_(sync_source_ids))
+        .order_by(SyncLog.sync_source_id, SyncLog.started_at.desc(), SyncLog.id.desc())
+        .distinct(SyncLog.sync_source_id)
+        .subquery()
+    )
+    rows = await db.execute(
+        select(
+            newest.c.sync_source_id,
+            newest.c.status,
+            newest.c.started_at,
+            newest.c.error_message,
+        )
+    )
+    return {
+        source_id: NewestRun(status, started_at, error_message)
+        for source_id, status, started_at, error_message in rows.tuples()
+    }
 
 
 async def count_all(db: AsyncSession, *, scope: SyncLogScope, sync_source_id: UUID) -> int:

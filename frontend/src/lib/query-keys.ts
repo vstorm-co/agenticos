@@ -829,6 +829,10 @@ export const qk = {
     syncSources: (id: string) => ["kb", id, "sync-sources"] as const,
     orgIntegrations: (id: string) => ["kb", id, "org-integrations"] as const,
     connectors: (id: string) => ["kb", id, "connectors"] as const,
+    // One source's run history, beneath `syncSources` so whatever refreshes the
+    // sources - the page's Refresh, an ingest poll - refreshes an open history too.
+    syncLogs: (id: string, sourceId: string) =>
+      ["kb", id, "sync-sources", sourceId, "logs"] as const,
     // Whether the KB's documents are still indexing, from `/kb/{id}/ingestion`.
     ingestion: (id: string) => ["kb", id, "ingestion"] as const,
     // One document's stored file, as the viewer reads it. Text and bytes keyed

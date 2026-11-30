@@ -176,6 +176,14 @@ export interface SyncSourceRead {
   last_sync_at: string | null;
   last_sync_status: string | null;
   last_error: string | null;
+  /**
+   * The newest run's `sync_logs.status` - `running` while one is under way,
+   * where `last_sync_status` still holds the previous result - and that run's
+   * own reason. Sent on a knowledge base's source list only; null with no run,
+   * or for a `running` log nothing settled (the server's backstop).
+   */
+  last_run_status?: string | null;
+  last_run_error?: string | null;
   /** Since when the connector has reported the credential refused; null while it works. */
   credential_refused_at?: string | null;
   created_at: string | null;
@@ -250,6 +258,8 @@ export interface RAGSyncLog {
   error_message: string | null;
   started_at: string | null;
   completed_at: string | null;
+  /** A run still under way, so worth reading again; the server decides, backstop included. */
+  live: boolean;
 }
 
 export interface RAGSyncLogList {
