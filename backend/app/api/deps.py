@@ -532,6 +532,17 @@ def get_project_service(db: DBSession) -> ProjectService:
 
 ProjectSvc = Annotated[ProjectService, Depends(get_project_service)]
 
+from app.services.project_execution_readiness import ProjectExecutionReadinessService
+
+
+def get_project_execution_readiness_service(db: DBSession) -> ProjectExecutionReadinessService:
+    return ProjectExecutionReadinessService(db)
+
+
+ProjectExecutionReadinessSvc = Annotated[
+    ProjectExecutionReadinessService, Depends(get_project_execution_readiness_service)
+]
+
 from app.services.project_resources import ProjectResourceService
 
 

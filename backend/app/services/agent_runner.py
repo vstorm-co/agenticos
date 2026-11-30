@@ -2791,7 +2791,9 @@ def _with_earlier_attachments_briefing(
         "Missing attachments from an earlier turn are restored in the project's "
         f"`{UPLOAD_DIR}/` directory on first project-file use. Inspect them with "
         "explicit project file tools; they are not copied into the agent's command "
-        "workspace. Transfer a selected file explicitly if a command needs it."
+        "workspace. On a mount-enabled private Docker workspace, commands read "
+        "the original shared files under the server-provided PROJECT_DIR. Use that "
+        "path directly with bound skill scripts; no transfer or second upload is needed."
         if project_files
         else _EARLIER_ATTACHMENTS_BRIEFING
     )
@@ -5404,7 +5406,12 @@ class AgentRunnerService:
                         "and default commands use your own configured workspace, whose runtime may "
                         "differ from the project's. Bound skill files are prepared only in your "
                         "agent workspace on first use; do not assume they exist in the project "
-                        "executor. Project uploads remain project files until explicitly transferred."
+                        "executor. Project uploads remain shared project files. On a mount-enabled "
+                        "private Docker workspace, commands can read the original files under the "
+                        "server-provided PROJECT_DIR, without transferring or uploading them again. "
+                        "Run bound skill scripts in your own workspace and pass their input and "
+                        "explicit shared result paths under PROJECT_DIR. Save only requested "
+                        "results there; keep private skill assets and scratch files with the agent."
                     }
                 )
                 if resources["skills"] and execution_config is not None:

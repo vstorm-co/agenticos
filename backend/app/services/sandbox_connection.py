@@ -43,11 +43,13 @@ from app.repositories import (
 )
 from app.repositories import conversation as conversation_repo
 from app.repositories import pending_sandbox_destroy as pending_destroy_repo
+from app.schemas.project import ProjectExecutionStatus
 from app.schemas.sandbox_connection import (
     SandboxConnectionCreate,
     SandboxConnectionRead,
     SandboxConnectionUpdate,
     SandboxEventList,
+    SandboxFilesystemReadiness,
     SandboxLocalCredentialRead,
     SandboxLocalServiceRead,
     SandboxOperationList,
@@ -872,6 +874,32 @@ class SandboxConnectionService:
         payload = await self._read(resolved, "/policy", resolved.row.id)
         policy = SandboxPolicyRead.model_validate({**payload, "kind": resolved.kind})
         return policy.filesystem_mounts and policy.filesystem_mount_path == "/project"
+
+    async def project_filesystem_status(
+        self, resolved: ResolvedConnection
+    ) -> ProjectExecutionStatus:
+        """Inspect mount configuration and optional verified gateway transport without provisioning.
+
+        Published 0.3.0 hosts predate the diagnostic endpoint. Their existing
+        public-root mount contract remains usable, explicitly unverified here.
+        Responses contain no operator configuration or provider error details.
+        """
+        if resolved.kind != "docker":
+            return "docker_required"
+        payload = await self._read(resolved, "/policy", resolved.row.id)
+        policy = SandboxPolicyRead.model_validate({**payload, "kind": resolved.kind})
+        if not policy.filesystem_mounts or policy.filesystem_mount_path != "/project":
+            return "mounts_disabled"
+        if not policy.filesystem_readiness:
+            return "transport_unchecked"
+        readiness = SandboxFilesystemReadiness.model_validate(
+            await self._read(resolved, "/filesystem-readiness", resolved.row.id)
+        )
+        return (
+            "ready"
+            if readiness.configured and readiness.gateway_transport_ready
+            else "gateway_unavailable"
+        )
 
     async def sessions(
         self, ctx: AuthContext, connection_id: UUID, *, usage: bool = False

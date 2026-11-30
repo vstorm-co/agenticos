@@ -19,6 +19,25 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Project command readiness in Tools & files reports unsupported configuration
+  and gateway transport failures without provisioning workspaces or blocking
+  ordinary chat. Commands verify the gateway before executing; shared results
+  have an explicit `PROJECT_DIR` destination.
+- An importable private workbook skill and real Linux Docker acceptance cover
+  Unicode project inputs, binary templates, shared result versions, overwrite
+  refusal and revoked or expired access. Organizational gateway CA trust uses
+  the reviewed sandboxd/exporter source build linked in the acceptance workflow.
+
+### Fixed
+
+- Chat attachment paths retain their format extension when a Unicode-only or
+  long filename stem is sanitized. Original XLSX attachments remain directly
+  readable by format-aware generators; older stored paths remain intact.
+- Project run instructions describe live `PROJECT_DIR` access for private skill
+  scripts instead of asking for a transfer or second upload.
+
 ## [1.100.0] - 2026-11-30
 
 ### Added

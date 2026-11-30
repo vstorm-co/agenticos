@@ -1523,7 +1523,21 @@
         "project": "Sandbox du projet uniquement",
         "overrideHint": "Facultatif : fixez la destination des commandes pour ce chat. Le mode automatique commence dans l’environnement propre de l’agent.",
         "noProject": "L’agent utilise son workspace configuré. Demandez-lui d’utiliser un projet si nécessaire.",
-        "workspace": "Workspace de l’agent"
+        "workspace": "Workspace de l’agent",
+        "checkAgain": "Vérifier à nouveau",
+        "readiness": {
+          "checking": "Vérification des fichiers du projet en direct…",
+          "ready": "La connexion aux fichiers du projet est vérifiée. Les commandes contrôlent toujours l’accès. Indiquez un dossier du projet pour les résultats partagés.",
+          "transport_unchecked": "Cet hôte prend en charge les fichiers en direct. Mettez sandboxd à jour pour vérifier ici le transport ; chaque commande vérifie toujours son montage.",
+          "files_only": "Cet agent stocke uniquement des fichiers. Demandez à son propriétaire de configurer un environnement Docker exécutant des commandes.",
+          "private_workspace_required": "Demandez au propriétaire un environnement privé par conversation ou exécution pour les fichiers du projet en direct.",
+          "docker_required": "Demandez à votre administrateur une connexion Docker prenant en charge le système de fichiers du projet en direct.",
+          "mounts_disabled": "Demandez à votre administrateur d’activer les montages de fichiers du projet sur cette connexion Docker.",
+          "connection_unavailable": "La connexion des commandes est indisponible. Demandez à votre administrateur de vérifier sa configuration et ses identifiants.",
+          "gateway_unavailable": "La passerelle du projet est indisponible. Demandez à votre administrateur de vérifier son accessibilité et la confiance dans l’AC de l’organisation pour sandboxd et son exportateur.",
+          "new_conversation_required": "Démarrez une nouvelle conversation après activation des montages. Cette ancienne conversation et ses fichiers privés sont conservés.",
+          "unavailable": "La disponibilité n’a pas pu être vérifiée. Le chat et les outils de fichiers du projet autorisés restent disponibles."
+        }
       }
     },
     "conversationArchived": "Cette conversation est archivée",

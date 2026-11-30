@@ -1542,7 +1542,21 @@
         "project": "Project sandbox only",
         "overrideHint": "Optional: pin the command target for this chat. Automatic starts with the agent’s own environment.",
         "noProject": "The agent uses its configured workspace. Ask it to use a project when needed.",
-        "workspace": "Agent workspace"
+        "workspace": "Agent workspace",
+        "checkAgain": "Check again",
+        "readiness": {
+          "checking": "Checking live project files…",
+          "ready": "Project file connection verified. Commands still check access. Specify a project folder for shared results.",
+          "transport_unchecked": "This host supports live files. Update sandboxd to check gateway transport here; each command still verifies its mount.",
+          "files_only": "This agent stores files only. Ask its owner to configure a command-capable Docker workspace.",
+          "private_workspace_required": "Ask the agent owner to select a private conversation- or run-scoped workspace for live project files.",
+          "docker_required": "Ask your deployment administrator to configure a Docker connection with live project filesystem support.",
+          "mounts_disabled": "Ask your deployment administrator to enable live project filesystem mounts on this Docker connection.",
+          "connection_unavailable": "The command connection is unavailable. Ask your deployment administrator to check its configuration and credential.",
+          "gateway_unavailable": "The project gateway is unavailable. Ask your deployment administrator to check gateway reachability and organizational CA trust for sandboxd and its exporter.",
+          "new_conversation_required": "Start a new conversation after mounts are enabled. This older conversation and its private files are preserved.",
+          "unavailable": "Readiness could not be checked. You can still chat and use authorized project file tools."
+        }
       }
     },
     "conversationArchived": "This conversation is archived",

@@ -1542,7 +1542,21 @@
         "project": "Nur Projekt-Sandbox",
         "overrideHint": "Optional: Befehlsziel für diesen Chat festlegen. Automatisch beginnt in der eigenen Umgebung des Agenten.",
         "noProject": "Der Agent verwendet seinen konfigurierten Workspace. Bitte ihn bei Bedarf, ein Projekt zu verwenden.",
-        "workspace": "Agent-Workspace"
+        "workspace": "Agent-Workspace",
+        "checkAgain": "Erneut prüfen",
+        "readiness": {
+          "checking": "Live-Projektdateien werden geprüft…",
+          "ready": "Die Verbindung zu den Projektdateien ist verifiziert. Befehle prüfen weiterhin den Zugriff. Gib einen Projektordner für gemeinsame Ergebnisse an.",
+          "transport_unchecked": "Dieser Host unterstützt Live-Dateien. Aktualisiere sandboxd für die Transportprüfung; jeder Befehl überprüft weiterhin seinen Mount.",
+          "files_only": "Dieser Agent speichert nur Dateien. Bitte seinen Besitzer, eine Docker-Umgebung mit Befehlsausführung einzurichten.",
+          "private_workspace_required": "Bitte den Agentenbesitzer, für Live-Projektdateien eine private Umgebung pro Unterhaltung oder Lauf einzustellen.",
+          "docker_required": "Bitte den Deployment-Administrator, eine Docker-Verbindung mit Unterstützung für das Live-Projektdateisystem einzurichten.",
+          "mounts_disabled": "Bitte den Deployment-Administrator, Live-Projektdatei-Mounts auf dieser Docker-Verbindung zu aktivieren.",
+          "connection_unavailable": "Die Befehlsverbindung ist nicht verfügbar. Bitte den Deployment-Administrator, Konfiguration und Zugangsdaten zu prüfen.",
+          "gateway_unavailable": "Das Projekt-Gateway ist nicht verfügbar. Bitte den Deployment-Administrator, Erreichbarkeit und Vertrauen in die Organisations-CA für sandboxd und den Exporter zu prüfen.",
+          "new_conversation_required": "Starte nach Aktivierung der Mounts eine neue Unterhaltung. Diese ältere Unterhaltung und ihre privaten Dateien bleiben erhalten.",
+          "unavailable": "Die Bereitschaft konnte nicht geprüft werden. Chat und autorisierte Projektdateiwerkzeuge bleiben verfügbar."
+        }
       }
     },
     "conversationArchived": "Diese Unterhaltung ist archiviert",

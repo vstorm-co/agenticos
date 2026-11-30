@@ -1542,7 +1542,21 @@
         "project": "Alleen projectsandbox",
         "overrideHint": "Optioneel: stel het opdrachtdoel voor deze chat vast. Automatisch begint in de eigen omgeving van de agent.",
         "noProject": "De agent gebruikt zijn ingestelde workspace. Vraag hem zo nodig een project te gebruiken.",
-        "workspace": "Agentworkspace"
+        "workspace": "Agentworkspace",
+        "checkAgain": "Opnieuw controleren",
+        "readiness": {
+          "checking": "Live projectbestanden controleren…",
+          "ready": "De verbinding met projectbestanden is geverifieerd. Opdrachten blijven de toegang controleren. Geef een projectmap op voor gedeelde resultaten.",
+          "transport_unchecked": "Deze host ondersteunt live bestanden. Werk sandboxd bij om hier het transport te controleren; elke opdracht blijft de mount controleren.",
+          "files_only": "Deze agent slaat alleen bestanden op. Vraag de eigenaar een Docker-omgeving met opdrachtuitvoering in te stellen.",
+          "private_workspace_required": "Vraag de eigenaar een privéomgeving per gesprek of uitvoering voor live projectbestanden te kiezen.",
+          "docker_required": "Vraag de beheerder een Docker-verbinding met ondersteuning voor het live projectbestandssysteem in te stellen.",
+          "mounts_disabled": "Vraag de beheerder live projectbestandsmounts op deze Docker-verbinding in te schakelen.",
+          "connection_unavailable": "De opdrachtverbinding is niet beschikbaar. Vraag de beheerder de configuratie en aanmeldgegevens te controleren.",
+          "gateway_unavailable": "De projectgateway is niet beschikbaar. Vraag de beheerder de bereikbaarheid en het vertrouwen in de organisatie-CA voor sandboxd en de exporter te controleren.",
+          "new_conversation_required": "Start een nieuw gesprek nadat mounts zijn ingeschakeld. Dit oudere gesprek en de privébestanden blijven behouden.",
+          "unavailable": "De gereedheid kon niet worden gecontroleerd. Chatten en toegestane projectbestandstools blijven beschikbaar."
+        }
       }
     },
     "conversationArchived": "Dit gesprek is gearchiveerd",

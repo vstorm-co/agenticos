@@ -12483,6 +12483,9 @@ async def test_preparation_briefs_and_materialises_agent_skills_in_its_own_execu
         )
     assert "PROJECT_ONLY_TOOLCHAIN_SENTINEL" not in instructions
     assert "Bound skill files are prepared only in your agent workspace" in instructions
+    assert "original files under the server-provided PROJECT_DIR" in instructions
+    assert "without transferring or uploading them again" in instructions
+    assert "explicit shared result paths under PROJECT_DIR" in instructions
     assert project_document.files == {}
     factory = prepared.project_workspace.open_agent_executor
     with patch(

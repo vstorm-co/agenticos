@@ -9569,7 +9569,21 @@
         "project": "Yalnızca proje sandbox’ı",
         "overrideHint": "İsteğe bağlı: bu chat için komut hedefini sabitleyin. Otomatik mod agent’ın kendi ortamında başlar.",
         "noProject": "Agent yapılandırılmış workspace’ini kullanır. Gerektiğinde bir proje kullanmasını isteyin.",
-        "workspace": "Agent workspace’i"
+        "workspace": "Agent workspace’i",
+        "checkAgain": "Yeniden denetle",
+        "readiness": {
+          "checking": "Canlı proje dosyaları denetleniyor…",
+          "ready": "Proje dosyası bağlantısı doğrulandı. Komutlar erişimi denetlemeye devam eder. Paylaşılan sonuçlar için bir proje klasörü belirtin.",
+          "transport_unchecked": "Bu sunucu canlı dosyaları destekliyor. Aktarımı burada denetlemek için sandboxd hizmetini güncelleyin; her komut bağlamasını doğrulamaya devam eder.",
+          "files_only": "Bu ajan yalnızca dosya saklar. Sahibinden komut çalıştırabilen bir Docker ortamı yapılandırmasını isteyin.",
+          "private_workspace_required": "Canlı proje dosyaları için ajan sahibinden konuşma veya çalıştırma başına özel bir ortam seçmesini isteyin.",
+          "docker_required": "Yöneticinizden canlı proje dosya sistemini destekleyen bir Docker bağlantısı yapılandırmasını isteyin.",
+          "mounts_disabled": "Yöneticinizden bu Docker bağlantısında canlı proje dosyası bağlamalarını etkinleştirmesini isteyin.",
+          "connection_unavailable": "Komut bağlantısı kullanılamıyor. Yöneticinizden yapılandırmayı ve kimlik bilgisini denetlemesini isteyin.",
+          "gateway_unavailable": "Proje ağ geçidi kullanılamıyor. Yöneticinizden erişilebilirliği ve sandboxd ile dışa aktarıcıdaki kuruluş CA güvenini denetlemesini isteyin.",
+          "new_conversation_required": "Bağlamalar etkinleştirildikten sonra yeni bir konuşma başlatın. Bu eski konuşma ve özel dosyaları korunur.",
+          "unavailable": "Hazır olma durumu denetlenemedi. Sohbet ve yetkili proje dosyası araçları kullanılabilir."
+        }
       }
     },
     "conversationArchived": "Bu konuşma arşivlendi",

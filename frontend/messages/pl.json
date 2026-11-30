@@ -516,7 +516,21 @@
         "project": "Tylko sandbox projektu",
         "overrideHint": "Opcjonalnie: ustal wykonawcę komend dla tego chatu. Tryb automatyczny zaczyna od własnego środowiska agenta.",
         "noProject": "Agent używa workspace’u ze swojej konfiguracji. Możesz poprosić go o pracę z projektem.",
-        "workspace": "Workspace agenta"
+        "workspace": "Workspace agenta",
+        "checkAgain": "Sprawdź ponownie",
+        "readiness": {
+          "checking": "Sprawdzanie plików projektu na żywo…",
+          "ready": "Połączenie z plikami projektu zostało zweryfikowane. Polecenia nadal sprawdzają dostęp. Wskaż folder projektu dla współdzielonych wyników.",
+          "transport_unchecked": "Ten host obsługuje pliki na żywo. Zaktualizuj sandboxd, aby sprawdzać tu transport bramy; każde polecenie nadal weryfikuje montowanie.",
+          "files_only": "Ten agent tylko przechowuje pliki. Poproś jego właściciela o skonfigurowanie środowiska Docker z wykonywaniem poleceń.",
+          "private_workspace_required": "Poproś właściciela agenta o prywatne środowisko na rozmowę lub uruchomienie dla plików projektu na żywo.",
+          "docker_required": "Poproś administratora wdrożenia o połączenie Docker obsługujące system plików projektu na żywo.",
+          "mounts_disabled": "Poproś administratora wdrożenia o włączenie montowania plików projektu na tym połączeniu Docker.",
+          "connection_unavailable": "Połączenie do wykonywania poleceń jest niedostępne. Poproś administratora wdrożenia o sprawdzenie konfiguracji i poświadczeń.",
+          "gateway_unavailable": "Brama projektu jest niedostępna. Poproś administratora wdrożenia o sprawdzenie dostępności bramy oraz zaufania do firmowego CA w sandboxd i eksporterze.",
+          "new_conversation_required": "Po włączeniu montowania rozpocznij nową rozmowę. Starsza rozmowa i jej prywatne pliki pozostają zachowane.",
+          "unavailable": "Nie udało się sprawdzić gotowości. Nadal możesz rozmawiać i używać dozwolonych narzędzi plików projektu."
+        }
       }
     },
     "conversationArchived": "Ta rozmowa jest zarchiwizowana",
