@@ -7597,7 +7597,7 @@
       "surfaceSocket": "WebSocket",
       "surfaceWidget": "Widget · {name}",
       "toolbox": "Boîte à outils",
-      "twoLimitsWorthKnowing": "Par serveur, cet agent peut être restreint à certains de ses outils - dans les limites de ce que la connexion autorise - et configuré pour s’arrêter en attendant l’approbation d’une personne avant ses écritures ou avant chaque appel. Rien n’attend d’approbation tant que vous ne le réglez pas ici.",
+      "twoLimitsWorthKnowing": "Pour chaque serveur, limitez cet agent aux outils autorisés par la connexion. Par défaut, les nouvelles liaisons demandent une approbation pour les appels que le serveur ne déclare pas en lecture seule, y compris sans indication, sauf exception définie pour un outil. Les liaisons existantes conservent leurs réglages d’approbation enregistrés ; vérifiez-les et modifiez-les ici.",
       "unnamedSpecialist": "Spécialiste sans nom",
       "unsaved": "Non enregistré",
       "uploadAvatar": "Téléverser un avatar",
