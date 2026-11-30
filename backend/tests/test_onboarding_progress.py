@@ -27,7 +27,9 @@ async def test_org_member_progress_uses_only_the_listed_org_and_batch_account_co
         role="owner",
         joined_at=now - timedelta(days=1),
     )
-    person = User(id=user_id, email="member@example.com", onboarding_completed_at=now)
+    person = User(
+        id=user_id, email="member@example.com", is_app_admin=False, onboarding_completed_at=now
+    )
     monkeypatch.setattr(member_repo, "get", AsyncMock(return_value=member))
     listing = AsyncMock(return_value=[(member, person.email, None, None, None)])
     monkeypatch.setattr(member_repo, "list_for_org", listing)
@@ -39,4 +41,6 @@ async def test_org_member_progress_uses_only_the_listed_org_and_batch_account_co
     result, total = await MemberService(db).list_for_org(org_id, user_id)
     listing.assert_awaited_once_with(db, org_id, skip=0, limit=100)
     people.assert_awaited_once_with(db, [user_id])
-    assert total == 1 and result[0][5] == now
+    assert total == 1
+    assert result[0][5] is False
+    assert result[0][6] == now
