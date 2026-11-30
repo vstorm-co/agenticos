@@ -1,5 +1,5 @@
 ---
-source_sha: "0d25941ea6b9"
+source_sha: "72aa22060690"
 ---
 
 # El código de la consola { #the-consoles-code }
@@ -89,7 +89,7 @@ un cambio de cookie en otra pestaña antes de que esta pestaña lo observe.
 
 Todas las llamadas BFF que cambian cookies de sesión y todos los reintentos comparten el bloqueo HTTP de autenticación. Las peticiones que sustituyen o eliminan una sesión invalidan las operaciones anteriores al entrar en ese bloqueo, antes de recibir sus cookies; las lecturas y renovaciones de sesión conservan la generación actual. Incluso un intento fallido de sustitución puede cancelar operaciones anteriores. Sin Web Locks, una cola conserva el orden en la misma pestaña; entre pestañas se requiere Web Locks en un contexto seguro. La cancelación por cambio de sesión protege la cuenta más reciente al cerrar sesión; los fallos de red y abortos de transporte normales siguen borrando localmente la sesión actual.
 
-El plazo de inicio de sesión también incluye la espera del bloqueo de autenticación. Cancelar una petición en cola elimina su listener de aborto y su posterior ejecución no puede enviar HTTP. Una lectura de sesión cancelada no determina la autenticación: la protección ofrece reintentar y no muestra una vista protegida basándose solo en el estado de inicio de sesión persistido.
+El plazo de inicio de sesión también incluye la espera del bloqueo de autenticación. Cancelar una petición en cola elimina su listener de aborto y su posterior ejecución no puede enviar HTTP. Tras una lectura de sesión cancelada, la protección realiza una única comprobación autoritativa antes de ofrecer reintentar. El contenido protegido permanece oculto mientras esa comprobación está pendiente, independientemente del estado de inicio de sesión persistido.
 
 Si una renovación devuelve indicios de sesión incompatibles con la vista aún vigente, el cliente descarta solo esa vista local y su token. No adopta la cuenta indicada por el token, no envía un cierre de sesión ni borra credenciales nativas compartidas. La protección oculta el contenido protegido hasta que una lectura autoritativa de `/auth/me` determine la cuenta actual.
 

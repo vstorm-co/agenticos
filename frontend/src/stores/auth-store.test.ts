@@ -191,6 +191,7 @@ describe("mailbox proof belongs to the session and current address", () => {
 it.each([200, 401])(
   "does not apply an old checkAuth %s after another account signs in",
   async (status) => {
+    useAuthStore.getState().setSessionOwnerId("A");
     useAuthStore.getState().setUser(createMockUser({ id: "A" }));
     let release = (_response: Response) => {};
     const response = new Promise<Response>((resolve) => {
@@ -199,6 +200,7 @@ it.each([200, 401])(
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(response));
     try {
       const check = useAuthStore.getState().checkAuth();
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
       useAuthStore.getState().logout();
       useAuthStore.getState().setSessionOwnerId("B");
       useAuthStore.getState().setUser(createMockUser({ id: "B" }));
@@ -252,5 +254,63 @@ it("drops only the local view without clearing another session's native credenti
     expect(clear).not.toHaveBeenCalled();
   } finally {
     clear.mockRestore();
+  }
+});
+
+it("does not clear B when A's already-sent checkAuth later fails on the transport", async () => {
+  useAuthStore.getState().setSessionOwnerId("A");
+  useAuthStore.getState().setUser(createMockUser({ id: "A" }));
+  let reject: (error: unknown) => void = () => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockReturnValue(
+      new Promise<Response>((_resolve, refuse) => {
+        reject = refuse;
+      }),
+    ),
+  );
+  try {
+    const check = useAuthStore.getState().checkAuth();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    useAuthStore.getState().logout();
+    useAuthStore.getState().setSessionOwnerId("B");
+    useAuthStore.getState().setUser(createMockUser({ id: "B" }));
+    reject(new TypeError("Connection closed"));
+    await check;
+    expect(useAuthStore.getState().user?.id).toBe("B");
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("does not start an old checkAuth after it waited behind a cookie writer", async () => {
+  useAuthStore.getState().setSessionOwnerId("A");
+  useAuthStore.getState().setUser(createMockUser({ id: "A" }));
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const lock = vi.fn(async (_name: string, run: () => Promise<unknown>) => {
+    await gate;
+    return run();
+  });
+  const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
+  vi.stubGlobal("navigator", { locks: { request: lock } });
+  vi.stubGlobal("fetch", fetchMock);
+  const check = useAuthStore.getState().checkAuth();
+  try {
+    await vi.waitFor(() => expect(lock).toHaveBeenCalledOnce());
+    useAuthStore.getState().logout();
+    useAuthStore.getState().setSessionOwnerId("B");
+    useAuthStore.getState().setUser(createMockUser({ id: "B" }));
+    release();
+    await check;
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().user?.id).toBe("B");
+  } finally {
+    release();
+    await check;
+    vi.unstubAllGlobals();
   }
 });

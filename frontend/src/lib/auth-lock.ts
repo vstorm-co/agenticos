@@ -57,7 +57,6 @@ export function withAuthLock<T>(fn: () => Promise<T>, signal?: AbortSignal): Pro
         reject(error);
       },
     );
-    if (signal.aborted) abort();
   });
 }
 
