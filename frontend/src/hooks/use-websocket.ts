@@ -215,10 +215,20 @@ export function useWebSocket({
       // Auth/policy/clean closes won't recover by retrying the same socket.
       if (NO_RETRY_CLOSE_CODES.has(event.code)) return;
 
-      if (reconnect && reconnectAttemptsRef.current < maxReconnectAttempts) {
-        // Exponential backoff (capped) so a flapping/restarting server isn't
-        // hammered, and the console isn't flooded with failed-connection noise.
-        const delay = Math.min(reconnectInterval * 2 ** reconnectAttemptsRef.current, 15000);
+      if (reconnect) {
+        // Exponential backoff, capped: a flapping or restarting server isn't
+        // hammered and the console isn't flooded with failed-connection noise.
+        // The ramp maxes out at `maxReconnectAttempts` steps and then keeps
+        // retrying at that capped interval rather than giving up. A socket whose
+        // server was briefly down (or a laptop that slept) past its attempts used
+        // to stay stuck "reconnecting" until a full reload, because a handshake
+        // refused for any reason reaches the browser as a generic 1006 and
+        // nothing else reopens the socket. Steady retries at a 15s floor are not a
+        // storm. An auth-dead session does not spin here: the consumer's onClose
+        // refreshes the token, and a refused refresh signs out and tears the
+        // socket down deliberately (shouldReconnect is then false).
+        const steps = Math.min(reconnectAttemptsRef.current, maxReconnectAttempts);
+        const delay = Math.min(reconnectInterval * 2 ** steps, 15000);
         reconnectTimeoutRef.current = setTimeout(() => {
           reconnectAttemptsRef.current += 1;
           connectRef.current();
@@ -235,6 +245,41 @@ export function useWebSocket({
   useEffect(() => {
     connectRef.current = connect;
   }, [connect]);
+
+  // Reconnect proactively the moment connectivity could be back, rather than only
+  // on the backoff timer: coming back online, or returning to a window (or tab)
+  // that was hidden while the socket dropped. A handshake refused for any reason -
+  // a server that restarted, a laptop that woke - reaches the browser as a generic
+  // 1006, so without this the person waits out the backoff staring at
+  // "reconnecting"; with it the socket is back as soon as the OS says it can be,
+  // and the app never needs a restart to recover. A deliberate disconnect
+  // (shouldReconnect false) and a socket already open or connecting are left alone.
+  useEffect(() => {
+    if (!reconnect) return;
+    const resume = () => {
+      if (!shouldReconnectRef.current) return;
+      const live = wsRef.current;
+      if (live && (live.readyState === WebSocket.OPEN || live.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      if (navigator.onLine === false) return;
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+      // A real connectivity signal earns a fresh ramp, not the exhausted count.
+      reconnectAttemptsRef.current = 0;
+      connectRef.current();
+    };
+    window.addEventListener("online", resume);
+    window.addEventListener("focus", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.removeEventListener("online", resume);
+      window.removeEventListener("focus", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [reconnect]);
 
   const disconnect = useCallback(() => {
     inboxRef.current?.clear();
