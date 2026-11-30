@@ -34,6 +34,7 @@ interface UseWebSocketOptions {
   onError?: (error: Event) => void;
   reconnect?: boolean;
   reconnectInterval?: number;
+  /** Maximum backoff ramp steps; retries continue at the capped interval. */
   maxReconnectAttempts?: number;
 }
 
@@ -44,7 +45,7 @@ interface UseWebSocketOptions {
 // before it even reaches the server). A dropped connection (1006) or an
 // internal server error (1011+) is worth retrying; an auth close (4001) or a
 // normal close (1000) is not.
-const NO_RETRY_CLOSE_CODES = new Set([1000, 1001, 1005, 1008, 4001, 4401, 4403]);
+const NO_RETRY_CLOSE_CODES = new Set([1000, 1001, 1005, 1008, 4001, 4003, 4401, 4403, 4404]);
 
 /** What identifies the socket this hook is holding.
  *
@@ -141,6 +142,11 @@ export function useWebSocket({
   const connectRef = useRef<() => void>(() => {});
 
   const connect = useCallback(() => {
+    // Explicit recovery supersedes a retry scheduled by the previous socket.
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
     // A pending deferred close means we're mid-teardown; cancel it - we're
     // (re)connecting again, so don't drop the socket out from under ourselves.
     if (closeTimeoutRef.current) {
@@ -210,10 +216,13 @@ export function useWebSocket({
       // refresh) and don't reconnect.
       if (!shouldReconnectRef.current) return;
 
-      onCloseRef.current?.(event);
-
       // Auth/policy/clean closes won't recover by retrying the same socket.
-      if (NO_RETRY_CLOSE_CODES.has(event.code)) return;
+      // Stop browser signals too, while allowing the consumer to explicitly
+      // connect again once it has refreshed credentials or changed context.
+      const terminal = NO_RETRY_CLOSE_CODES.has(event.code);
+      if (terminal) shouldReconnectRef.current = false;
+      onCloseRef.current?.(event);
+      if (terminal || !shouldReconnectRef.current || wsRef.current !== ws) return;
 
       if (reconnect) {
         // Exponential backoff, capped: a flapping or restarting server isn't
@@ -230,6 +239,7 @@ export function useWebSocket({
         const steps = Math.min(reconnectAttemptsRef.current, maxReconnectAttempts);
         const delay = Math.min(reconnectInterval * 2 ** steps, 15000);
         reconnectTimeoutRef.current = setTimeout(() => {
+          reconnectTimeoutRef.current = null;
           reconnectAttemptsRef.current += 1;
           connectRef.current();
         }, delay);
@@ -259,25 +269,27 @@ export function useWebSocket({
     const resume = () => {
       if (!shouldReconnectRef.current) return;
       const live = wsRef.current;
-      if (live && (live.readyState === WebSocket.OPEN || live.readyState === WebSocket.CONNECTING)) {
+      if (
+        live &&
+        (live.readyState === WebSocket.OPEN || live.readyState === WebSocket.CONNECTING)
+      ) {
         return;
       }
       if (navigator.onLine === false) return;
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-        reconnectTimeoutRef.current = null;
-      }
       // A real connectivity signal earns a fresh ramp, not the exhausted count.
       reconnectAttemptsRef.current = 0;
       connectRef.current();
     };
+    const becameVisible = () => {
+      if (document.visibilityState === "visible") resume();
+    };
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
-    document.addEventListener("visibilitychange", resume);
+    document.addEventListener("visibilitychange", becameVisible);
     return () => {
       window.removeEventListener("online", resume);
       window.removeEventListener("focus", resume);
-      document.removeEventListener("visibilitychange", resume);
+      document.removeEventListener("visibilitychange", becameVisible);
     };
   }, [reconnect]);
 
