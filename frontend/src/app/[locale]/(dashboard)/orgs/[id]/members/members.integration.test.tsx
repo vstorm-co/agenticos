@@ -412,7 +412,9 @@ describe("members' account activity", () => {
     await mount();
 
     expect(await screen.findByText("Members' account activity")).toBeInTheDocument();
-    expect(apiClient.get).toHaveBeenCalledWith("/audit/member-accounts?limit=20");
+    expect(apiClient.get).toHaveBeenCalledWith("/audit/member-accounts?limit=20", {
+      headers: { "X-Organization-Id": "org-1" },
+    });
   });
 
   it("is not shown to an Admin, who manages members but not their accounts", async () => {
@@ -421,7 +423,11 @@ describe("members' account activity", () => {
     await roleCell("peer@acme.test");
 
     expect(screen.queryByText("Members' account activity")).toBeNull();
-    expect(apiClient.get).not.toHaveBeenCalledWith("/audit/member-accounts?limit=20");
+    expect(
+      vi
+        .mocked(apiClient.get)
+        .mock.calls.filter(([path]) => path.startsWith("/audit/member-accounts")),
+    ).toEqual([]);
   });
 });
 
