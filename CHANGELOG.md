@@ -33,6 +33,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Upgrade the pinned Monty runtime to 1.7.0, including its statistics module. Retain the complete bundled licence and CPython change notices in the dependency inventory.
 
+- An exact version change of the backend's `sandboxd` service (`ghcr.io/vstorm-co/sandboxd:x.y.z`) no longer makes the host Compose updater refuse a release with `infrastructure_change_requires_pipeline`.
+
 ### Fixed
 
 - Renew workflow dispatch leases after acquiring their row lock, so a slow attempt setup does not consume the new lease and have its live result reclaimed as uncertain. Renewals still refuse a claim that another worker reclaimed or closed while they waited.
@@ -44,6 +46,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Upgrading
 
 - Finish paused Python workflow nodes and agent Code Mode approval executions before upgrading. Saved continuations include exact interpreter and harness versions; checkpoints from the old runtime are deliberately rejected without executing pending calls. Inspect already completed effects before starting replacement work manually.
+- The installed updater is a copy. To get this change, run `deploy/updater/install.py` again as root with the same arguments from a checkout that has it, then `systemctl restart agenticos-updater` while no update is in progress.
 
 ## [1.99.0] - 2026-11-29
 
