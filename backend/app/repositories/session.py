@@ -4,15 +4,25 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import Select, cast, func, select, update
+from sqlalchemy import Select, cast, delete, func, select, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.session import Session
+from app.db.models.session import Session, SessionRefreshHistory
 
 
-async def get_by_id(db: AsyncSession, session_id: UUID) -> Session | None:
+async def get_by_id(
+    db: AsyncSession, session_id: UUID, *, for_update: bool = False
+) -> Session | None:
     """Get session by ID."""
+    if for_update:
+        result = await db.execute(
+            select(Session)
+            .where(Session.id == session_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
     return await db.get(Session, session_id)
 
 
@@ -274,9 +284,16 @@ async def rotate(
 
     The hash being replaced is kept in `previous_refresh_token_hash`, which is
     what makes a later presentation of the spent token recognisable as a replay
-    rather than as any other invalid token (#1519).
+    rather than as any other invalid token (#1519), and in the session's refresh
+    history with when it was spent, which recognises one from any earlier
+    generation.
     """
     now = datetime.now(UTC)
+    db.add(
+        SessionRefreshHistory(
+            token_hash=session.refresh_token_hash, session_id=session.id, spent_at=now
+        )
+    )
     session.previous_refresh_token_hash = session.refresh_token_hash
     session.rotated_at = now
     session.refresh_token_hash = refresh_token_hash
@@ -371,3 +388,27 @@ async def update_push_preferences(
     )
     await db.flush()
     return bool(getattr(result, "rowcount", 0))
+
+
+async def get_live_by_spent_hash(
+    db: AsyncSession, token_hash: str, *, for_update: bool = False
+) -> tuple[Session, datetime] | None:
+    """The live session that spent this refresh token in any earlier rotation, and when."""
+    query = (
+        select(Session, SessionRefreshHistory.spent_at)
+        .join(SessionRefreshHistory, SessionRefreshHistory.session_id == Session.id)
+        .where(SessionRefreshHistory.token_hash == token_hash, Session.is_active.is_(True))
+    )
+    if for_update:
+        query = query.with_for_update(of=Session)
+    row = (await db.execute(query)).one_or_none()
+    return None if row is None else (row[0], row[1])
+
+
+async def delete_spent_before(db: AsyncSession, *, before: datetime) -> int:
+    """Forget refresh tokens spent before `before`; returns how many."""
+    result = await db.execute(
+        delete(SessionRefreshHistory).where(SessionRefreshHistory.spent_at < before)
+    )
+    await db.flush()
+    return int(getattr(result, "rowcount", 0) or 0)

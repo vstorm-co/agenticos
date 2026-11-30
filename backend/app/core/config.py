@@ -453,6 +453,9 @@ class Settings(BaseSettings):
 
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+    # The longest a session lives from its sign-in, however often it refreshes;
+    # the device then signs in again.
+    SESSION_MAX_LIFETIME_DAYS: int = Field(default=30, ge=1)
     # How long after a rotation the refresh token it spent may still refresh
     # once, instead of reading as a replay that ends the session. A browser whose
     # refresh response never arrived - a VPN reconnecting, a laptop lid closing

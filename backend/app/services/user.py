@@ -126,6 +126,17 @@ async def _welcome_email(
         logger.exception("welcome_email_failed", extra={"user_id": str(user_id)})
 
 
+async def _sign_in_link_email(
+    user_id: UUID, email: str, name: str, login_url: str, app_name: str
+) -> None:
+    try:
+        await get_email_service().send_welcome(
+            to=email, name=name, login_url=login_url, app_name=app_name
+        )
+    except Exception:
+        logger.exception("magic_link_email_failed", extra={"user_id": str(user_id)})
+
+
 @dataclass(frozen=True)
 class OAuthAccount:
     """The authenticated account and whether this request created it."""
@@ -164,8 +175,12 @@ class UserService:
     async def _is_first_user(self) -> bool:
         return await user_repo.claim_first_account(self.db)
 
-    async def get_by_id(self, user_id: UUID) -> User:
-        user = await user_repo.get_by_id(self.db, user_id)
+    async def get_by_id(self, user_id: UUID, *, for_update: bool = False) -> User:
+        user = (
+            await user_repo.get_by_id_for_no_key_update(self.db, user_id)
+            if for_update
+            else await user_repo.get_by_id(self.db, user_id)
+        )
         if not user:
             raise NotFoundError(
                 message="User not found",
@@ -1387,8 +1402,40 @@ class UserService:
         user = await user_repo.get_by_email(self.db, email)
         if user is None or not user.is_active:
             return None
-        token = create_magic_link_token(subject=str(user.id), return_to=return_to, email=user.email)
+        nonce = secrets.token_urlsafe(16)
+        user = await user_repo.update(
+            self.db, db_user=user, update_data={"magic_link_nonce": nonce}
+        )
+        token = create_magic_link_token(
+            subject=str(user.id),
+            return_to=return_to,
+            email=user.email,
+            nonce=nonce,
+            credential_version=user.credential_version,
+        )
         return user, token
+
+    async def mail_magic_link(self, email: str, *, return_to: str | None, app_name: str) -> None:
+        """Mail a sign-in link to an active account at `email`, once its nonce has committed.
+
+        Sent after the commit, so a link never reaches an inbox before the nonce
+        that makes it valid is stored. Says nothing either way about the address.
+        """
+        issued = await self.issue_magic_link_token(email, return_to=return_to)
+        if issued is None:
+            return
+        user, token = issued
+        spawn_after_commit(
+            self.db,
+            _sign_in_link_email(
+                user.id,
+                user.email,
+                user.full_name or user.email,
+                f"{settings.FRONTEND_URL.rstrip('/')}/auth/magic-link?token={token}",
+                app_name,
+            ),
+            name="sign-in-link-email",
+        )
 
     async def consume_magic_link_token(self, token: str) -> tuple[User, str | None]:
         """The account the link is for, and where it was headed.
@@ -1398,6 +1445,9 @@ class UserService:
         the client that navigates, and `postSignInDestination` on that side is
         the one place deciding whether a path is safe to honour - the same
         judgement for a password login, an OAuth callback and this (#1214).
+
+        The link signs in once: it is spent here, and refused if a newer link was
+        sent since, or the password changed since it was.
         """
         payload = verify_special_token(token, expected_type="magic_link")
         if payload is None or "sub" not in payload:
@@ -1410,5 +1460,17 @@ class UserService:
         user = await self.get_by_id(user_id)
         if not user.is_active:
             raise AuthenticationError(message="Account is disabled")
+        nonce = payload.get("n")
+        if (
+            not isinstance(nonce, str)
+            or payload.get("cv") != user.credential_version
+            or not await user_repo.claim_magic_link(
+                self.db,
+                user_id=user.id,
+                nonce=nonce,
+                credential_version=user.credential_version,
+            )
+        ):
+            raise AuthenticationError(message="Magic link is invalid or has expired")
         claimed = payload.get("rt")
         return user, claimed if isinstance(claimed, str) else None

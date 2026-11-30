@@ -1,5 +1,5 @@
 ---
-source_sha: "e13f007f78a7"
+source_sha: "675c76118253"
 ---
 
 # Seguridad { #security }
@@ -315,6 +315,7 @@ Encuadrado frente a las salvaguardas técnicas de HIPAA §164.312 y SOC 2 CC6–
 | JWT (HS256), contraseñas con bcrypt | `app/core/security.py` — `verify_token`, `get_password_hash` | `test_security.py`, `test_auth.py` |
 | Claves de API comparadas en tiempo constante | `secrets.compare_digest` (`app/api/deps.py`) | `test_auth.py`, las comprobaciones HMAC de webhooks en los adaptadores de canal |
 | Sesiones en base de datos con revocación | Tabla `sessions` + `SessionService`; token ligado a un claim `sid` (`app/services/session.py`, `app/api/routes/v1/sessions.py`) | `test_session_verify.py`, `test_session_revocation.py` |
+| Un refresh token gastado termina su sesión, y una sesión termina en su límite | Cada refresh token que una sesión rotó se guarda (`session_refresh_history`) hasta que ninguna sesión pueda tenerlo aún; presentarlo de nuevo fuera de `REFRESH_REUSE_GRACE_SECONDS` desde que se gastó termina la sesión y queda auditado, y cerrar sesión con cualquier token de la cadena la termina. Una sesión dura `SESSION_MAX_LIFETIME_DAYS` desde su inicio de sesión. Un enlace de inicio de sesión sirve una vez, el más reciente sustituye a los anteriores y un cambio de contraseña revoca uno enviado. Un código de emparejamiento requiere un inicio de sesión reciente, sirve solo mientras la sesión que lo mostró siga iniciada, y mostrarlo y canjearlo quedan auditados (`app/services/session.py`, `app/services/device_pairing.py`) | `test_account_sessions.py` |
 | Inicio de sesión único contra el propio proveedor de identidad del despliegue | OIDC genérico por discovery — authorization code con PKCE, `email_verified` obligatorio, la cuenta indexada por `sub` (`app/core/oauth.py`, `app/api/routes/v1/oauth.py`). Entra ID, Okta, Keycloak; se configura en [Inicio de sesión único](configuration.md#single-sign-on-generic-oidc) | `test_oidc_sign_in.py` |
 | La política de registro controla el SSO igual que el formulario | `check_may_register` dentro de `get_or_create_oauth_user` — `invite_only` y la lista de dominios permitidos también rechazan un acceso por proveedor (`app/services/user.py`) | `test_oidc_sign_in.py::TestTheRoundTrip`, `test_signup_policy.py` |
 | Inicio de sesión con una cuenta del directorio | El bind LDAP estándar en dos pasos - buscar como la cuenta de servicio y luego hacer bind **como la cuenta** con la contraseña tecleada; una contraseña vacía nunca llega a un bind, el nombre de usuario se escapa al insertarlo en el filtro, dos cuentas coincidentes son un rechazo, TLS se verifica y `ldap://` sin StartTLS se rechaza al arrancar (`app/services/directory/ldap_directory.py`). Véase [Inicio de sesión con el directorio](directory.md#signing-in-with-a-directory-account) | `test_ldap_directory.py`, `test_directory_settings.py` |

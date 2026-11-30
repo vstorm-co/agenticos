@@ -240,8 +240,15 @@ def create_magic_link_token(
     expires_delta: timedelta | None = None,
     return_to: str | None = None,
     email: str | None = None,
+    *,
+    nonce: str | None = None,
+    credential_version: int | None = None,
 ) -> str:
     """Sign-in-by-email JWT. Short-lived (15 min default).
+
+    `n` is the account's `magic_link_nonce`, which using the link clears, so it
+    signs in once and a newer link replaces it. `cv` is the credential version, so
+    a password change or reset revokes a link already sent.
 
     `email` binds mailbox proof to the address this link was actually sent to.
     Legacy links without it can still sign in, but cannot prove a current address.
@@ -255,6 +262,10 @@ def create_magic_link_token(
     """
     expire = datetime.now(UTC) + (expires_delta or timedelta(minutes=15))
     to_encode: dict[str, Any] = {"exp": expire, "sub": str(subject), "type": "magic_link"}
+    if nonce is not None:
+        to_encode["n"] = nonce
+    if credential_version is not None:
+        to_encode["cv"] = credential_version
     if email is not None:
         to_encode["email"] = email
     if return_to is not None:

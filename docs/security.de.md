@@ -1,5 +1,5 @@
 ---
-source_sha: "e13f007f78a7"
+source_sha: "675c76118253"
 ---
 
 # Sicherheit { #security }
@@ -338,6 +338,7 @@ SOC 2 CC6–CC8.
 | JWT (HS256), bcrypt-Passwörter | `app/core/security.py` — `verify_token`, `get_password_hash` | `test_security.py`, `test_auth.py` |
 | API-Keys in konstanter Zeit verglichen | `secrets.compare_digest` (`app/api/deps.py`) | `test_auth.py`, HMAC-Prüfungen der Webhooks in den Kanal-Adaptern |
 | DB-gestützte Sessions mit Widerruf | Tabelle `sessions` + `SessionService`; Token an einen `sid`-Claim gebunden (`app/services/session.py`, `app/api/routes/v1/sessions.py`) | `test_session_verify.py`, `test_session_revocation.py` |
+| Ein verbrauchtes Refresh-Token beendet seine Session, und eine Session endet an ihrer Obergrenze | Jedes Refresh-Token, das eine Session wegrotiert hat, wird aufbewahrt (`session_refresh_history`), bis keine Session es noch halten könnte; wird eines außerhalb von `REFRESH_REUSE_GRACE_SECONDS` nach seinem Verbrauch erneut vorgelegt, endet die Session und das wird auditiert, und eine Abmeldung mit einem beliebigen Token der Kette beendet sie. Eine Session hält `SESSION_MAX_LIFETIME_DAYS` ab der Anmeldung. Ein Anmeldelink gilt einmal, der neueste ersetzt frühere, und eine Passwortänderung widerruft einen verschickten. Ein Kopplungscode erfordert eine kürzliche Anmeldung, gilt nur, solange die Session, die ihn zeigte, angemeldet ist, und Zeigen und Einlösen werden auditiert (`app/services/session.py`, `app/services/device_pairing.py`) | `test_account_sessions.py` |
 | Single Sign-on gegen den eigenen Identitätsanbieter des Deployments | Generisches OIDC per Discovery — Authorization Code mit PKCE, `email_verified` erforderlich, das Konto an `sub` gebunden (`app/core/oauth.py`, `app/api/routes/v1/oauth.py`). Entra ID, Okta, Keycloak; konfiguriert unter [Single Sign-on](configuration.md#single-sign-on-generic-oidc) | `test_oidc_sign_in.py` |
 | Die Registrierungsrichtlinie sichert SSO wie das Formular | `check_may_register` innerhalb von `get_or_create_oauth_user` — `invite_only` und die Domain-Erlaubnisliste weisen auch eine Anbieter-Anmeldung ab (`app/services/user.py`) | `test_oidc_sign_in.py::TestTheRoundTrip`, `test_signup_policy.py` |
 | Anmeldung mit einem Verzeichniskonto | Der übliche zweistufige LDAP-Bind - Suche als Dienstkonto, dann Bind **als das Konto** mit dem eingegebenen Passwort; ein leeres Passwort erreicht nie einen Bind, der Benutzername wird maskiert in den Filter gesetzt, zwei passende Konten sind eine Abweisung, TLS wird geprüft, und `ldap://` ohne StartTLS wird beim Start abgewiesen (`app/services/directory/ldap_directory.py`). Siehe [Verzeichnisanmeldung](directory.md#signing-in-with-a-directory-account) | `test_ldap_directory.py`, `test_directory_settings.py` |

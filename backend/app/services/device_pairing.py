@@ -8,9 +8,11 @@ phone's own address and user agent, so a code nobody scanned leaves no session
 behind in the person's list, and the list names the phone rather than the
 laptop that showed the QR.
 
-What the code carries is who asked and at which credential version. A password
-changed between showing the QR and scanning it - which revokes every session -
-refuses the code too, rather than signing the phone in past the change.
+What the code carries is who asked, from which session, and at which credential
+version. A password changed between showing the QR and scanning it - which
+revokes every session - refuses the code too, and so does the session that showed
+it ending, rather than signing the phone in past either. Showing a code and
+redeeming one are both on the person's trail.
 """
 
 import json
@@ -52,11 +54,22 @@ class DevicePairingService:
         self.users = users
         self.sessions = sessions
 
-    async def issue(self, user: User) -> PairingCode:
-        """A fresh code that signs one device in as `user`, once, within the minute."""
+    async def issue(self, user: User, *, issuer_session_id: UUID | None) -> PairingCode:
+        """A fresh code that signs one device in as `user`, once, within the minute, for as
+        long as the session showing it stays signed in."""
         code = secrets.token_urlsafe(32)
-        grant = json.dumps({"user_id": str(user.id), "credential_version": user.credential_version})
+        grant = json.dumps(
+            {
+                "user_id": str(user.id),
+                "credential_version": user.credential_version,
+                "session_id": None if issuer_session_id is None else str(issuer_session_id),
+            }
+        )
         await self.redis.set(_KEY.format(code=code), grant, ttl=PAIRING_TTL_SECONDS)
+        if issuer_session_id is not None:
+            await self.sessions.record_pairing(
+                user.id, action="session.pairing_code_issued", session_id=issuer_session_id
+            )
         return PairingCode(code=code, expires_in=PAIRING_TTL_SECONDS)
 
     async def preview(self, code: str) -> User:
@@ -66,10 +79,19 @@ class DevicePairingService:
             raise AuthenticationError(message="This pairing code has expired. Show a new one.")
         return await self._user(raw)
 
-    async def _user(self, raw: str) -> User:
+    async def _user(self, raw: str, *, for_update: bool = False) -> User:
         grant = json.loads(raw)
-        user = await self.users.get_by_id(UUID(grant["user_id"]))
-        if not user.is_active or user.credential_version != grant["credential_version"]:
+        # Account recovery takes the user first and then its sessions. Keep the
+        # same order, and hold both until the paired session commits: sign-out
+        # cannot slip between checking the issuer and admitting another device.
+        user = await self.users.get_by_id(UUID(grant["user_id"]), for_update=for_update)
+        issuer = grant.get("session_id")
+        if (
+            not user.is_active
+            or user.credential_version != grant["credential_version"]
+            or issuer is None
+            or not await self.sessions.is_live_sign_in(UUID(issuer), user.id, for_update=for_update)
+        ):
             raise AuthenticationError(message="This pairing code has expired. Show a new one.")
         return user
 
@@ -80,14 +102,14 @@ class DevicePairingService:
 
         Raises:
             AuthenticationError: the code is unknown, spent or expired; or the
-                account was deactivated, or its password changed, since the code
-                was shown. The four are one refusal: a scanner learns nothing
-                about which it hit.
+                account was deactivated, its password changed or the session that
+                showed the code ended since. All are one refusal: a scanner learns
+                nothing about which it hit.
         """
         raw = await self.redis.getdel(_KEY.format(code=code))
         if raw is None:
             raise AuthenticationError(message="This pairing code has expired. Show a new one.")
-        user = await self._user(raw)
+        user = await self._user(raw, for_update=True)
         refresh_token = create_refresh_token(
             subject=str(user.id), credential_version=user.credential_version
         )
@@ -96,6 +118,9 @@ class DevicePairingService:
             refresh_token=refresh_token,
             ip_address=ip_address,
             user_agent=user_agent,
+        )
+        await self.sessions.record_pairing(
+            user.id, action="session.device_paired", session_id=session.id
         )
         access_token = create_access_token(subject=str(user.id), sid=str(session.id))
         return PairedSession(access_token=access_token, refresh_token=refresh_token)

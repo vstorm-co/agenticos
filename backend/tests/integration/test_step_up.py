@@ -178,12 +178,13 @@ class TestHowASessionGetsItsProof:
                 return store.pop(key, None)
 
         sessions = SessionService(db)
+        issuer = await _session(db, user, proved=timedelta(seconds=5), refresh_token="rt-issuer")
         pairing = DevicePairingService(_Redis(), UserService(db), sessions)  # type: ignore[arg-type]
-        code = await pairing.issue(user)
+        code = await pairing.issue(user, issuer_session_id=issuer.id)
 
         await pairing.redeem(code.code, ip_address=None, user_agent=None)
 
-        [row] = await session_repo.get_user_sessions(db, user.id)
+        [row] = [r for r in await session_repo.get_user_sessions(db, user.id) if r.id != issuer.id]
         assert row.authenticated_at is None
 
 

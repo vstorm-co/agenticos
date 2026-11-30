@@ -15,11 +15,11 @@ from app.api.deps import (
     DevicePairingSvc,
     ImpersonationSvc,
     InvitationStagingSvc,
+    RecentSignIn,
     SessionSvc,
     UserSvc,
     enforce_auth_limit,
 )
-from app.core.config import settings
 from app.core.exceptions import AuthenticationError
 from app.core.security import (
     create_access_token,
@@ -88,17 +88,26 @@ async def login(
     return Token(access_token=access_token, refresh_token=refresh_token)
 
 
-@router.post("/pairing-codes", response_model=PairingCodeRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/pairing-codes",
+    response_model=PairingCodeRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[RecentSignIn],
+)
 async def create_pairing_code(
-    request: Request, current_user: CurrentUser, pairing: DevicePairingSvc
+    request: Request,
+    current_user: CurrentUser,
+    session_id: CurrentSessionId,
+    pairing: DevicePairingSvc,
 ) -> Any:
     """A single-use code that signs a phone in as the caller, drawn as a QR (#2097).
 
     Valid for a minute and redeemed once; the session is created at redemption,
-    under the phone's address and user agent.
+    under the phone's address and user agent. Needs a recent sign-in, or the
+    password typed again, and stops working if this session ends first.
     """
     await enforce_auth_limit(request, surface="auth_pairing", identifier=str(current_user.id))
-    issued = await pairing.issue(current_user)
+    issued = await pairing.issue(current_user, issuer_session_id=session_id)
     return PairingCodeRead(code=issued.code, expires_in=issued.expires_in)
 
 
@@ -212,7 +221,7 @@ async def refresh_token(
         # old refresh token's hash is replaced, which is what makes it unusable.
         # The successor is derived from the spent token, so a grace-window reissue
         # can rebuild it byte for byte.
-        expires_at = refresh_expiry()
+        expires_at = refresh_expiry(session.created_at)
         new_refresh_token = successor_refresh_token(
             body.refresh_token,
             subject=str(user.id),
@@ -464,19 +473,9 @@ async def request_magic_link(
     """
     await enforce_auth_limit(request, surface="auth_magic_link", identifier=body.email)
     await branding.require_password_sign_in()
-    issued = await user_service.issue_magic_link_token(body.email, return_to=body.return_to)
-    if issued is not None:
-        link_user, token = issued
-        try:
-            login_url = f"{settings.FRONTEND_URL.rstrip('/')}/auth/magic-link?token={token}"
-            await get_email_service().send_welcome(
-                to=body.email,
-                name=link_user.full_name or body.email,
-                login_url=login_url,
-                app_name=await branding.effective_app_name(),
-            )
-        except Exception:
-            logger.exception("magic_link_email_failed", extra={"email": body.email})
+    await user_service.mail_magic_link(
+        body.email, return_to=body.return_to, app_name=await branding.effective_app_name()
+    )
     return PasswordResetResponse(message="Check your email for a sign-in link.")
 
 

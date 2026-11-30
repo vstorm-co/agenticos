@@ -1,5 +1,5 @@
 ---
-source_sha: "9b3b5851c623"
+source_sha: "3009639aa778"
 ---
 
 # La API HTTP { #the-http-api }
@@ -178,6 +178,14 @@ cierra el socket, no solo la siguiente petición HTTP.
 Renovar no abre una sesión nueva — el refresh token rota en su sitio y el access
 token sigue nombrando la misma — así que una conexión de larga vida no se corta
 por una renovación rutinaria.
+
+Un refresh token que la sesión ya rotó termina la sesión cuando se vuelve a
+presentar, sea cual sea la rotación que lo gastó, salvo que se gastara en los
+últimos `REFRESH_REUSE_GRACE_SECONDS`. Cerrar sesión con cualquier token de la
+cadena de la sesión la termina. Una sesión dura `SESSION_MAX_LIFETIME_DAYS` desde
+su inicio de sesión por mucho que se renueve, y después el dispositivo vuelve a
+iniciar sesión. Un enlace de inicio de sesión sirve una vez, el más reciente
+sustituye a los anteriores y un cambio de contraseña revoca uno ya enviado.
 
 Cerrar sesión en todas partes termina las sesiones y nada más. Las claves API que
 emitió una persona, las aplicaciones que conectó, las cuentas de chat vinculadas a
