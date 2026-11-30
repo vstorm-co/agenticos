@@ -610,7 +610,9 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
     resource_type = _OWNED.get(event.resource)
     if resource_type is None:
         return True
-    if ctx.scope_for(resource_type.view) is PermScope.ALL:
+    # Events invalidate public discovery and operational views without carrying configuration.
+    view = Perm.AGENTS_VIEW if resource_type is AGENT else resource_type.view
+    if ctx.scope_for(view) is PermScope.ALL:
         return True
     if event.action == "deleted":
         # The row is gone, so who could read it cannot be asked. The person who
@@ -619,9 +621,7 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
     if event.id is None:
         return False
     row = await _row(db, event, event.id)
-    return row is not None and await resolve_access(
-        db, ctx, row, resource_type.view, resource_type=resource_type
-    )
+    return row is not None and await resolve_access(db, ctx, row, view, resource_type=resource_type)
 
 
 async def _subscriber(

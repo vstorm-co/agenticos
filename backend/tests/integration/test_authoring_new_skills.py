@@ -116,7 +116,10 @@ async def test_a_reader_without_skill_creation_can_read_the_proposal_but_cannot_
 ) -> None:
     ctx, agent, _ = await _proposed(db)
     limited = replace(
-        ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.RUNS_VIEW})
+        ctx,
+        key_scopes=frozenset(
+            {Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.AGENTS_EDIT, Perm.RUNS_VIEW}
+        ),
     )
     service = AuthoringService(db)
     [hunk] = (await service.for_agent(limited, agent.id)).batch.hunks

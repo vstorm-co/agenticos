@@ -15,6 +15,7 @@ from app.db.models.workflow import Workflow
 from app.repositories import agent_repo, eval_run_repo, resource_grant_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.eval_run import EvalRunRead
+from app.services import agent_registry
 from app.services.eval_run import EvalRunService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -226,7 +227,7 @@ async def test_chat_only_caller_cannot_cancel_another_persons_eval(
     run.created_by_user_id = uuid4()
     cancel = AsyncMock()
     monkeypatch.setattr(eval_run_repo, "cancel_live", cancel)
-    with pytest.raises(NotFoundError):
+    with pytest.raises(AuthorizationError):
         await service.cancel(caller, run.id)
     cancel.assert_not_awaited()
 
@@ -306,5 +307,42 @@ async def test_chat_only_history_reader_cannot_read_an_arm_spec(
 
     arm = EvalRunArm(id=uuid4(), eval_run_id=run.id, spec={"instructions": "Private"})
     monkeypatch.setattr(eval_run_repo, "list_arms", AsyncMock(return_value=[arm]))
-    with pytest.raises(NotFoundError):
+    with pytest.raises(AuthorizationError):
         await service.arm_spec(caller, run.id, arm.id)
+
+
+async def test_archived_agent_keeps_operational_eval_history_but_not_public_discovery(
+    monkeypatch: pytest.MonkeyPatch,
+    caller: AuthContext,
+    agent: Agent,
+    run: EvalRun,
+    service: EvalRunService,
+) -> None:
+    agent.status = AgentStatus.ARCHIVED
+    agent.avatar_url = "private/avatar.png"
+    storage = MagicMock()
+    storage.exists = AsyncMock(return_value=True)
+    monkeypatch.setattr(agent_registry, "get_file_storage", lambda: storage)
+    assert await service._readable(caller, run.id) is run
+    with pytest.raises(NotFoundError):
+        await service.registry.card(caller, agent.id)
+    with pytest.raises(NotFoundError):
+        await service.registry.avatar_path(caller, agent.id)
+
+
+async def test_configuration_reader_can_still_discover_an_archived_agent(
+    monkeypatch: pytest.MonkeyPatch,
+    caller: AuthContext,
+    agent: Agent,
+    service: EvalRunService,
+) -> None:
+    agent.status = AgentStatus.ARCHIVED
+    agent.owner_user_id = caller.user_id
+    agent.avatar_url = "private/avatar.png"
+    agent.categories, agent.tags = [], []
+    monkeypatch.setattr(agent_repo, "published_starters", AsyncMock(return_value={}))
+    storage = MagicMock()
+    storage.exists = AsyncMock(return_value=True)
+    monkeypatch.setattr(agent_registry, "get_file_storage", lambda: storage)
+    assert (await service.registry.card(caller, agent.id)).can_view_configuration
+    assert await service.registry.avatar_path(caller, agent.id) == agent.avatar_url

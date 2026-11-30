@@ -45,6 +45,7 @@ from app.db.models.conversation import Message
 from app.db.models.credential import ModelProfile
 from app.db.models.message_rating import MessageRating
 from app.db.models.organization import Organization
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.user import User
 from app.repositories import agent_repo
 from app.schemas.dataset import DatasetCreate
@@ -107,6 +108,16 @@ async def _world(db, *, models: int = 2):
             "model_profile_id": str(profiles[0].id),
         },
     )
+    db.add(
+        ResourceGrant(
+            organization_id=org.id,
+            subject_user_id=colleague.user_id,
+            resource_type="agent",
+            resource_id=agent.id,
+            level=GrantLevel.READ,
+        )
+    )
+    await db.flush()
     return org, owner, colleague, agent, profiles
 
 
@@ -413,6 +424,16 @@ async def test_a_test_set_the_caller_may_not_edit_is_left_for_one_of_their_own(
     assert (await db.execute(select(Agent).where(Agent.kind == "judge"))).first() is None
     monkeypatch.setattr(agent_test_set, "_NAME_TRIES", 1)
     stranger = await world.member(db, org, OrgRoleName.MEMBER)
+    db.add(
+        ResourceGrant(
+            organization_id=org.id,
+            subject_user_id=stranger.user_id,
+            resource_type="agent",
+            resource_id=agent.id,
+            level=GrantLevel.READ,
+        )
+    )
+    await db.flush()
     with pytest.raises(BadRequestError, match="Every name for this agent's test set is taken"):
         await _service(db).bootstrap_for_agent(stranger, agent.id)
 
