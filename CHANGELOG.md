@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.100.0] - 2026-11-30
+
 ### Added
 
 - Call available workflow actions and MCP tools directly by namespace in Python with actions. Publishing freezes the callable toolset. Calls retain the workflow's permission, approval, budget, and retry checks.
@@ -23467,7 +23469,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.100.0...HEAD
+[1.100.0]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...v1.100.0
 [1.99.0]: https://github.com/vstorm-co/agenticos/compare/v1.98.0...v1.99.0
 [1.98.0]: https://github.com/vstorm-co/agenticos/compare/v1.97.0...v1.98.0
 [1.97.0]: https://github.com/vstorm-co/agenticos/compare/v1.96.0...v1.97.0
