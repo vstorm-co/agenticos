@@ -189,7 +189,7 @@ async def list_collections(access: CollectionAccessSvc, ctx: Auth) -> Any:
     "/collections/{name}",
     status_code=status.HTTP_201_CREATED,
     response_model=RAGMessageResponse,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
+    dependencies=[Depends(require(Perm.COLLECTIONS_CREATE))],
 )
 async def create_collection(
     name: str,

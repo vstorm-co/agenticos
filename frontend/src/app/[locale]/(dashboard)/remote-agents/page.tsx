@@ -32,7 +32,7 @@ export default function RemoteAgentsPage() {
   } = usePermissions();
   const canRead = can(Perm.agentsView);
   const { agents, isLoading, error, retry, register, refresh, remove } = useExternalAgents(canRead);
-  const canManage = can(Perm.agentsEdit);
+  const canManage = can(Perm.agentsCreate);
   const [registering, setRegistering] = useState(false);
 
   return (

@@ -223,7 +223,7 @@ beforeEach(() => {
   // The form only exists for a caller holding `connections:manage`, and most of
   // what is asserted below is about the form rather than about the vault - so
   // the default caller may also store a key, and the tests that care say so.
-  state.permissions = [Perm.secretsEdit, Perm.budgetsManage];
+  state.permissions = [Perm.secretsEdit, Perm.secretsCreate, Perm.budgetsManage];
   onCreatedSecret.handler = undefined;
 });
 
@@ -1741,7 +1741,7 @@ describe("the model the agent is already on", () => {
   });
 
   it("offers a separate model when the caller cannot rebind a model with custom prices", async () => {
-    state.permissions = [Perm.secretsEdit];
+    state.permissions = [Perm.secretsEdit, Perm.secretsCreate];
     state.secrets = [
       secret({ id: "s-1", purpose: "openrouter", name: "Router key" }),
       secret({ id: "s-2", purpose: "openrouter", name: "Router key two" }),
@@ -2442,7 +2442,7 @@ it("starts a different model with automatic pricing", async () => {
 it.each(["openai", "subscription:claude"])(
   "hides %s price controls without budget authority",
   (fixedProviderId) => {
-    state.permissions = [Perm.secretsEdit];
+    state.permissions = [Perm.secretsEdit, Perm.secretsCreate];
     mount({ fixedProviderId });
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Input tokens")).not.toBeInTheDocument();

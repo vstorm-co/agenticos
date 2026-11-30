@@ -487,7 +487,7 @@ export default function AgentBuilderPage({ params }: PageProps) {
   const canPublish = agent?.can_publish === true && ownedByWorkflow === null;
   // Duplicating creates an agent, which only the role allows - a grant on this
   // one never does.
-  const canDuplicate = can(Perm.agentsEdit);
+  const canDuplicate = can(Perm.agentsCreate);
   const duplicate = () =>
     clone.mutate(id, { onSuccess: (created) => router.push(ROUTES.AGENT_DETAIL(created.id)) });
   // Only the platform runs a system agent - nobody chats with it, gives it tools
@@ -546,8 +546,8 @@ export default function AgentBuilderPage({ params }: PageProps) {
   const canTestDraft = canStartEvals && canEdit;
   const [testingDraft, setTestingDraft] = useState(false);
   const resourceCreation = useResourceCreation({
-    mayCreateSkill: canEdit && can(Perm.skillsEdit),
-    mayCreateContext: canEdit && can(Perm.contextEdit),
+    mayCreateSkill: canEdit && can(Perm.skillsCreate),
+    mayCreateContext: canEdit && can(Perm.contextCreate),
     setSpec,
   });
   useTestShortcut(canEdit && !isSystem, () => toggleTesting(!testing));

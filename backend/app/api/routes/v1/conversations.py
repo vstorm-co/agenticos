@@ -396,7 +396,7 @@ async def get_conversation_metadata(
     "/{conversation_id}/visuals/{visual_id}/publish",
     response_model=VisualPublished,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.ARTIFACTS_EDIT))],
+    dependencies=[Depends(require(Perm.ARTIFACTS_CREATE))],
 )
 async def publish_visual(
     conversation_id: UUID, visual_id: str, data: VisualPublish, service: VisualSvc, ctx: Auth

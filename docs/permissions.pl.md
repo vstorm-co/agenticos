@@ -1,5 +1,5 @@
 ---
-source_sha: "b23ee95de918"
+source_sha: "c30201d277f8"
 ---
 
 # Uprawnienia { #permissions }
@@ -98,6 +98,20 @@ Dwa rodzaje uprawnień, i zachowują się różnie.
 `roles:manage`, `org:settings`, `org:delete`, `budgets:manage`,
 `approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`,
 `channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:manage`, `personal:consent`, `mcp:personal:use`.
+
+**Tworzenie** to osobne uprawnienie globalne dla każdego typu zasobu:
+`agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
+`workflows:create`, `secrets:create`, `artifacts:create`, `datasets:create`,
+`event_sources:create` i `projects:create`. Nie ma zakresu, bo nie istnieje jeszcze wiersz,
+do którego zakres mógłby sięgać. Jest oddzielone od `edit`, ponieważ grant
+poszerza `edit` na jednym wierszu, a udostępnienie nigdy nie może dawać prawa do
+dodawania nowych. Każda wbudowana rola ma `<resource>:create` dokładnie tam, gdzie
+ma `<resource>:edit` w jakimkolwiek zakresie, więc Operator ma tylko
+`projects:create`. Wyjątkiem są połączenia MCP: dodanie ich obejmuje `mcp:manage`.
+Zapisanie wizualizacji z czatu jako strony sprawdza `artifacts:create`; strony,
+którą agent publikuje w trakcie runu, tworzy run i tego uprawnienia nie sprawdza.
+Klucze API i granty OAuth wydane przed tym podziałem dostały uprawnienie create dla
+każdego `edit`, który miały (`0393_create_permissions.py`).
 
 Jawny scope `mcp:personal:use` pozwala zewnętrznym runom API lub OAuth korzystać z osobistych połączeń MCP wystawcy credentiala. Wybierz go w **Custom** i potwierdź delegację; żaden preset, także **Full access**, go nie zawiera, a istniejące credentiale zachowują dostęp wyłącznie do zasobów organizacji. Nie daje dostępu do osobistej pamięci, wyszukiwania rozmów ani zgody na routines. Wznowienie po zatwierdzeniu zachowuje pierwotnego właściciela i credential; przed wywołaniem osobistego narzędzia ponownie sprawdzane są połączenia, aktualne scope’y klucza oraz dostęp do agenta głównego i automatycznie dobranych subagentów.
 

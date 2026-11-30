@@ -821,6 +821,7 @@ class AuthoringService:
                 ),
                 SKILL,
             )
+        if ctx.has(Perm.SKILLS_CREATE):
             new_skills = await authoring_repo.count_pending_new_skills(
                 self.db, organization_id=ctx.organization_id
             )
@@ -1054,7 +1055,7 @@ class AuthoringService:
             for hunk in waiting
             if _changes_model(hunk)
         }
-        if not ctx.has(Perm.SKILLS_EDIT):
+        if not ctx.has(Perm.SKILLS_CREATE):
             gates.update(
                 {
                     hunk.id: "create_skill_permission"
@@ -1264,8 +1265,8 @@ class AuthoringService:
                 )
             refuse_never_accepted(hunk)
         if decision.action == "accept" and hunk.kind == HunkKind.CREATE_SKILL.value:
-            if not ctx.has(Perm.SKILLS_EDIT):
-                raise AuthorizationError(message="Creating this skill requires skills:edit")
+            if not ctx.has(Perm.SKILLS_CREATE):
+                raise AuthorizationError(message="Creating this skill requires skills:create")
             if decision.text is not None or decision.value is not None:
                 raise BadRequestError(
                     message="Review a new skill as proposed; edit it after creation"
@@ -1363,8 +1364,8 @@ class AuthoringService:
             BadRequestError: The idea holds no skill text to create from.
             AlreadyExistsError: A skill already has that name.
         """
-        if not ctx.has(Perm.SKILLS_EDIT):
-            raise AuthorizationError(message="Creating this skill requires skills:edit")
+        if not ctx.has(Perm.SKILLS_CREATE):
+            raise AuthorizationError(message="Creating this skill requires skills:create")
         agent = await self._locked(ctx, await self._editable(ctx, agent_id))
         request, report, ideas, idea = await self._idea(ctx, agent, request_id, index)
         if idea.get("skill_id"):

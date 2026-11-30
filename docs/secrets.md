@@ -325,7 +325,8 @@ Those four are pinned by tests, not by convention.
 | Permission | Grants |
 |---|---|
 | `secrets:view` | See that a secret exists, its kind, its label |
-| `secrets:edit` | Create, rotate, delete |
+| `secrets:create` | Store a new secret |
+| `secrets:edit` | Rotate, delete |
 | `mcp:manage` | Organization MCP connections and their credentials |
 | `connections:manage` | Org-wide credentials: model provider connections and sync-source integrations |
 

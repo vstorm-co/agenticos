@@ -33,13 +33,13 @@ from app.services.workflow_registry import WorkflowRegistryService
 def plan_solution(manifest: SolutionManifest) -> SolutionPlan:
     """Validate the shape and fingerprint the exact reviewed bundle; no I/O or spend."""
     payload = json.dumps(manifest.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
-    permissions: set[Perm] = {Perm.AGENTS_EDIT}
+    permissions: set[Perm] = {Perm.AGENTS_CREATE, Perm.AGENTS_EDIT}
     for entries, required in (
-        (manifest.contexts, {Perm.CONTEXT_EDIT}),
-        (manifest.skills, {Perm.SKILLS_EDIT}),
-        (manifest.knowledge, {Perm.COLLECTIONS_EDIT}),
-        (manifest.datasets, {Perm.DATASETS_EDIT}),
-        (manifest.agents, {Perm.AGENTS_EDIT}),
+        (manifest.contexts, {Perm.CONTEXT_CREATE, Perm.CONTEXT_EDIT}),
+        (manifest.skills, {Perm.SKILLS_CREATE, Perm.SKILLS_EDIT}),
+        (manifest.knowledge, {Perm.COLLECTIONS_CREATE, Perm.COLLECTIONS_EDIT}),
+        (manifest.datasets, {Perm.DATASETS_CREATE, Perm.DATASETS_EDIT}),
+        (manifest.agents, {Perm.AGENTS_CREATE, Perm.AGENTS_EDIT}),
         (manifest.workflows, {Perm.WORKFLOWS_CREATE, Perm.WORKFLOWS_EDIT}),
     ):
         if entries:
@@ -81,8 +81,8 @@ class SolutionService:
         live permission. Cache loss/expiry asks for a fresh preparation; reusing
         the original installation key and manifest still replays its durable receipt.
         """
-        if not ctx.has(Perm.AGENTS_EDIT):
-            raise AuthorizationError(message="Preparing a solution requires agents:edit")
+        if not ctx.has(Perm.AGENTS_CREATE):
+            raise AuthorizationError(message="Preparing a solution requires agents:create")
         payload = manifest.model_dump_json()
         if len(payload.encode()) > 1024 * 1024:
             raise BadRequestError(
@@ -119,8 +119,10 @@ class SolutionService:
 
     async def read_installation(self, ctx: AuthContext, installation_key: str) -> SolutionReceipt:
         """Read this principal's historical identities, never grant access to their resources."""
-        if not ctx.has(Perm.AGENTS_EDIT):
-            raise AuthorizationError(message="Reading an installation receipt requires agents:edit")
+        if not ctx.has(Perm.AGENTS_CREATE):
+            raise AuthorizationError(
+                message="Reading an installation receipt requires agents:create"
+            )
         existing = await receipts.get(
             self.db,
             organization_id=ctx.organization_id,

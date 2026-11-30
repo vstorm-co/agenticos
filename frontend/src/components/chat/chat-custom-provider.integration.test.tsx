@@ -80,6 +80,7 @@ function serve(profiles: ModelProfile[] = []) {
           Perm.connectionsManage,
           Perm.secretsView,
           Perm.secretsEdit,
+          Perm.secretsCreate,
         ].map((permission) => ({ permission, scope: "all" })),
       };
     if (path === "/providers/catalog") return { items: providers, total: providers.length };

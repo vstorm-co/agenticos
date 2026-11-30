@@ -325,7 +325,9 @@ class TestAudit:
     ) -> None:
         owner = await _person(db)
         organization = await _organization(db, owner)
-        key = await _issue(db, organization, owner, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT)
+        key = await _issue(
+            db, organization, owner, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_CREATE
+        )
 
         async with client() as http:
             created = await http.post(
@@ -959,7 +961,7 @@ class TestThePlatformServerAsAnAgentsBinding:
         assert "refused" in created
         refusal = json.loads(refusals[0])["error"]
         assert refusal["status"] == 403
-        assert refusal["details"]["required"] == ["agents:edit"]
+        assert refusal["details"]["required"] == ["agents:create"]
 
 
 class TestWorkAKeyAskedForEarlier:

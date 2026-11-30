@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c31419d2f8"
+source_sha: "f7e31608a261"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -346,7 +346,8 @@ Te cztery są przypięte testami, a nie konwencją.
 | Uprawnienie | Daje |
 |---|---|
 | `secrets:view` | Zobaczenie, że sekret istnieje, jego rodzaju i etykiety |
-| `secrets:edit` | Tworzenie, rotowanie, usuwanie |
+| `secrets:create` | Zapisanie nowego sekretu |
+| `secrets:edit` | Rotowanie, usuwanie |
 | `mcp:manage` | Połączenia MCP organizacji i ich poświadczenia |
 | `connections:manage` | Poświadczenia całej organizacji: połączenia do providerów modeli i integracje źródeł synchronizacji |
 

@@ -69,7 +69,12 @@ const account = (owner: "personal" | "organization"): ConnectedAccount => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.permissions = new Set([Perm.secretsEdit, Perm.connectionsView, Perm.mcpManage]);
+  state.permissions = new Set([
+    Perm.secretsEdit,
+    Perm.secretsCreate,
+    Perm.connectionsView,
+    Perm.mcpManage,
+  ]);
   state.loading = false;
   state.error = null;
   state.personalError = null;

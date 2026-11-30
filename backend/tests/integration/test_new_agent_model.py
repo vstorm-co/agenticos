@@ -184,7 +184,8 @@ async def _issue(db: AsyncSession, ctx: AuthContext) -> dict[str, str]:
     created = await ApiKeyService(db).create(
         ctx,
         ApiKeyCreate(
-            name="script", scopes=[Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_PUBLISH]
+            name="script",
+            scopes=[Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_CREATE, Perm.AGENTS_PUBLISH],
         ),
     )
     return {"Authorization": f"Bearer {created.key}"}

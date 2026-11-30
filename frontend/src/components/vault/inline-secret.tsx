@@ -108,7 +108,7 @@ export function InlineSecret({
   // this", and the answer here is that somebody else has to. Said rather than
   // rendered blank, because the picker above it is empty for the same reason and
   // a silent gap is the state this component was written to remove.
-  if (!can(Perm.secretsEdit)) {
+  if (!can(Perm.secretsCreate)) {
     return <p className="text-muted-foreground text-xs">{t("storingNeedsPermission")}</p>;
   }
 

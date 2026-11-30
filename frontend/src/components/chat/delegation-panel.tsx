@@ -297,7 +297,7 @@ function DelegationPanel({
               this is that window. Shown only when the frame carried a definition (a
               dynamic specialist, not a delegate or inline one) and only to a caller
               who may create an agent, which is what promoting does. */}
-          {delegation.specialist !== null && can(Perm.agentsEdit) && (
+          {delegation.specialist !== null && can(Perm.agentsCreate) && (
             <PromoteDynamicSpecialist
               name={delegation.subagent}
               definition={delegation.specialist}

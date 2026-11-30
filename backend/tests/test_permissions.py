@@ -59,6 +59,29 @@ class TestCatalogInvariants:
                 if perm not in RESOURCE_PERMS:
                     assert scope is Scope.ALL, f"{role}.{perm} is global but scoped {scope}"
 
+    def test_every_editable_resource_has_its_own_create(self):
+        """Adding a row is never read off `edit`, which a grant widens on one row."""
+        editable = {
+            perm.value.split(":")[0] for perm in RESOURCE_PERMS if perm.value.endswith(":edit")
+        }
+        missing = {resource for resource in editable if f"{resource}:create" not in set(Perm)}
+        assert not missing, f"{sorted(missing)} can be edited but have no create permission"
+
+    def test_create_is_global(self):
+        creates = [perm for perm in Perm if perm.value.endswith(":create")]
+        assert creates and not set(creates) & RESOURCE_PERMS
+
+    def test_a_built_in_role_creates_exactly_where_it_edits(self):
+        """Splitting create from edit changed nobody's access, and a later edit must not either."""
+        for role, perms in ROLE_PERMS.items():
+            for create in (perm for perm in Perm if perm.value.endswith(":create")):
+                edit = f"{create.value.removesuffix(':create')}:edit"
+                if edit not in set(Perm):
+                    continue
+                assert (create in perms) == (Perm(edit) in perms), (
+                    f"{role} holds {create.value} and {edit} differently"
+                )
+
     def test_owner_holds_everything(self):
         assert set(ROLE_PERMS[OrgRoleName.OWNER]) == set(Perm)
 

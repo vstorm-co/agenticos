@@ -1,5 +1,5 @@
 ---
-source_sha: "b23ee95de918"
+source_sha: "c30201d277f8"
 ---
 
 # Permisos { #permissions }
@@ -101,6 +101,21 @@ Los permisos **globales** son binarios y valen para toda la organización:
 `members:view`, `members:manage`, `roles:manage`, `org:settings`, `org:delete`,
 `budgets:manage`, `approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`,
 `channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:manage`, `personal:consent`, `mcp:personal:use`.
+
+**Crear** es un permiso global propio para cada tipo de recurso:
+`agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
+`workflows:create`, `secrets:create`, `artifacts:create`, `datasets:create`,
+`event_sources:create` y `projects:create`. No tiene alcance, porque todavía no existe una
+fila a la que un alcance pueda llegar. Está separado de `edit` porque un grant
+amplía `edit` sobre una fila, y compartir nunca debe convertirse en la autoridad
+para añadir filas nuevas. Cada rol integrado tiene `<resource>:create` justo donde
+tiene `<resource>:edit` en algún alcance, así que un Operator solo tiene
+`projects:create`. Las conexiones MCP son la excepción: `mcp:manage` cubre añadir
+una. Guardar una visualización del chat como página comprueba `artifacts:create`;
+una página que un agente publica durante un run la crea el run y no se comprueba
+contra él. Las claves de API y los grants OAuth emitidos antes de la separación
+recibieron el permiso create de cada `edit` que tenían
+(`0393_create_permissions.py`).
 
 El scope explícito `mcp:personal:use` permite que las ejecuciones externas por API u OAuth usen las conexiones MCP personales del emisor de la credencial. Selecciónelo en **Custom** y confirme la delegación; ningún ajuste predefinido, incluido **Full access**, lo contiene, y las credenciales existentes conservan solo el acceso de la organización. No concede memoria personal, búsqueda de conversaciones ni consentimiento para rutinas. Las reanudaciones tras una aprobación conservan el propietario y la credencial originales; antes de invocar herramientas personales se comprueban de nuevo las cuentas conectadas, los scopes actuales de la clave y el acceso al agente principal y a los subagentes seleccionados automáticamente.
 

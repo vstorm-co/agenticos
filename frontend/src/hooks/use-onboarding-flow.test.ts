@@ -326,7 +326,7 @@ describe("useOnboardingFlow", () => {
 
   it("asks for the agent limit only of a caller who may create agents", () => {
     // The route refuses a caller without `agents:edit`; they have no create to gate.
-    rig.can = (permission) => permission !== Perm.agentsEdit;
+    rig.can = (permission) => permission !== Perm.agentsEdit && permission !== Perm.agentsCreate;
     renderHook(() => useOnboardingFlow());
     expect(rig.ceilingEnabled).toBe(false);
 
@@ -750,7 +750,10 @@ describe("useOnboardingFlow", () => {
     // ends on the knowledge fork. Skipping there stepped one past the end, the
     // clamp put the reader back on the question they had just answered, and Skip
     // offered it again — forever, the close button the only way out.
-    rig.can = (permission) => permission === Perm.agentsEdit || permission === Perm.collectionsEdit;
+    rig.can = (permission) =>
+      permission === Perm.agentsEdit ||
+      permission === Perm.agentsCreate ||
+      permission === Perm.collectionsEdit;
     rig.kbs = [];
     nav.pathname = "/rag";
     const { result } = renderHook(() => useOnboardingFlow());

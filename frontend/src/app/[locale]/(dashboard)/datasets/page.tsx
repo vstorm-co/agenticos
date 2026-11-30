@@ -41,7 +41,7 @@ export default function DatasetsPage() {
   const { can, isLoading: isLoadingPermissions } = usePermissions();
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Dataset | null>(null);
-  const canCreate = can(Perm.datasetsEdit);
+  const canCreate = can(Perm.datasetsCreate);
   const isFiltering = search.trim() !== "";
 
   const header = (

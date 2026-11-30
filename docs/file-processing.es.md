@@ -1,5 +1,5 @@
 ---
-source_sha: "c2de5e09994d"
+source_sha: "74dc229cd0d9"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1211,7 +1211,8 @@ Lo que eso da, por operación:
 |---|---|
 | Búsqueda — `POST /rag/search`, y la herramienta de recuperación del agent | `collections:view`. Cada colección nombrada se resuelve antes de leer el primer vector, y una a la que el llamante no llega rechaza la búsqueda **entera** en vez de quedar excluida de ella sin más |
 | Lectura — listar colecciones y documentos, estadísticas de una colección, el texto parseado de un documento o su archivo original, logs de sincronización y de ingesta | `collections:view`, y cada respuesta contiene solo las colecciones a las que ese llamante llega |
-| Escritura — crear y borrar una colección, subir, ingerir, reintentar, borrar un documento, configurar o cancelar una fuente de sincronización | `collections:edit` |
+| Creación — una colección o base de conocimiento nueva | `collections:create` |
+| Escritura — borrar una colección, subir, ingerir, reintentar, borrar un documento, configurar o cancelar una fuente de sincronización | `collections:edit` |
 | `POST /rag/sync/local` | La única excepción, y conserva `is_app_admin`: su `path` nombra un directorio del **servidor** y no algo que posea un tenant, así que abrirlo a `collections:edit` le daría a cada miembro la lectura de archivos arbitrarios del servidor, ingeridos en una colección que luego puede buscar |
 
 Un rechazo se informa como **"Collection not found"**, con el mismo mensaje y los

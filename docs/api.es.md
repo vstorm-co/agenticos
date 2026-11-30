@@ -1,5 +1,5 @@
 ---
-source_sha: "ce4c6fc377c9"
+source_sha: "057476ff1b75"
 ---
 
 # La API HTTP { #the-http-api }
@@ -717,7 +717,8 @@ de la API en `$BASE`. Crea la clave en **Settings → API** con los permisos que
 nombra el ejemplo; la consola la muestra una vez.
 
 **Sube un documento a una base de conocimiento y búscalo** — una clave con
-`collections:view` y `collections:edit` (la plantilla _Knowledge ingest_). La
+`collections:view`, `collections:edit` y `collections:create` (la plantilla
+_Knowledge ingest_). La
 ingesta corre en segundo plano, así que una búsqueda justo después de subirlo puede
 no encontrarlo todavía; `GET /api/v1/kb/$KB_ID/documents` muestra su estado, y
 `GET /api/v1/kb/$KB_ID/ingestion` responde `complete` cuando ya no se procesa ninguno.

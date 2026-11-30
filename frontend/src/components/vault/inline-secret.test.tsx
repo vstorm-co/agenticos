@@ -33,7 +33,7 @@ vi.mock("@/hooks", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  held.permissions = [Perm.secretsEdit];
+  held.permissions = [Perm.secretsEdit, Perm.secretsCreate];
   held.error = null;
 });
 

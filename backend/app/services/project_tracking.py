@@ -93,7 +93,7 @@ class ProjectTrackingService:
 
     @staticmethod
     def _can_create(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.AGENTS_EDIT) or not ctx.has(Perm.TABLES_CREATE):
+        if not ctx.has(Perm.AGENTS_CREATE) or not ctx.has(Perm.TABLES_CREATE):
             raise AuthorizationError(
                 message="Creating a project tracker requires creating agents and tables"
             )

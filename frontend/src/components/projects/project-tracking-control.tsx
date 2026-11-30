@@ -30,7 +30,7 @@ export function ProjectTrackingControl({
   const { can } = usePermissions();
   const { data, isLoading, error, refetch, create } = useProjectTracking(project.id);
   const [open, setOpen] = useState(false);
-  const canCreate = can(Perm.agentsEdit) && can(Perm.agentsPublish) && can(Perm.tablesCreate);
+  const canCreate = can(Perm.agentsCreate) && can(Perm.agentsPublish) && can(Perm.tablesCreate);
   if (useChanged(canCreate) && !canCreate) setOpen(false);
   if (!error && !data && !canCreate) return primaryAction;
   return (

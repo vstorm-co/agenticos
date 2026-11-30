@@ -76,7 +76,9 @@ _READ_ONLY = frozenset(
         Perm.MEMBERS_VIEW,
     }
 )
-_KNOWLEDGE_INGEST = frozenset({Perm.COLLECTIONS_VIEW, Perm.COLLECTIONS_EDIT})
+_KNOWLEDGE_INGEST = frozenset(
+    {Perm.COLLECTIONS_VIEW, Perm.COLLECTIONS_EDIT, Perm.COLLECTIONS_CREATE}
+)
 
 
 def api_key_prefix(raw: str) -> str:

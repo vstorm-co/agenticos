@@ -92,7 +92,7 @@ export function PortalAccount({ account }: { account: TriggerAccount }) {
           blockedBy === "oauth_app_secret" &&
           item.portal.oauth_app_kind != null &&
           can(Perm.mcpManage) &&
-          can(Perm.secretsEdit) && (
+          can(Perm.secretsCreate) && (
             <div className="pt-2">
               <Button
                 type="button"

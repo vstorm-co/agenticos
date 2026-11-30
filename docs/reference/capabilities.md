@@ -2341,7 +2341,7 @@ legible after the model wrote it and before the turn ends — so the chat delega
 panel can offer to keep it while the run is still on screen, and the Builder offers
 the same on an inline specialist.
 
-Promotion creates a draft owned by whoever promoted it, gated on `agents:edit`, and
+Promotion creates a draft owned by whoever promoted it, gated on `agents:create`, and
 stops there: it does not publish, does not pin the new agent as a delegate, and does
 not remove the specialist it came from.
 

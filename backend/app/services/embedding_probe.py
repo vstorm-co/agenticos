@@ -181,7 +181,7 @@ class EmbeddingProbeService:
         target = await self._usable(identity, key_field="embedding_endpoint_id", kb=True)
 
         async def authorize(db: AsyncSession, current: AuthContext) -> None:
-            if not current.has(Perm.COLLECTIONS_EDIT) or (
+            if not current.has(Perm.COLLECTIONS_CREATE) or (
                 data.scope == KBScope.APP.value and not current.is_app_admin
             ):
                 raise AuthorizationError(

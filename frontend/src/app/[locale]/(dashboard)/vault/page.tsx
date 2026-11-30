@@ -50,7 +50,7 @@ export default function VaultPage() {
   } = useSecrets();
   const { purposes } = useSecretPurposes();
   const { can } = usePermissions();
-  const canCreate = can(Perm.secretsEdit);
+  const canCreate = can(Perm.secretsCreate);
   const canViewOrganization = can(Perm.connectionsView);
   const canManageOrganization = canViewOrganization && can(Perm.mcpManage);
   const personal = useConnectedAccounts("personal");

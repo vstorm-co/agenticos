@@ -1,5 +1,5 @@
 ---
-source_sha: "5e293badfee9"
+source_sha: "e151950c2ee2"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -707,7 +707,7 @@ así que ninguno se hace desde el diálogo.
 | Para | Necesitas |
 |---|---|
 | Cambiar cómo se califica un dataset | `datasets:edit` sobre él |
-| Crear un juez para él | `datasets:edit` sobre él, y `agents:edit` |
+| Crear un juez para él | `datasets:edit` sobre él, y `agents:create` |
 | Puntuar un run contra él | `datasets:run` sobre él, y `runs:view` |
 | Volver a calificar una respuesta | `datasets:run` sobre él, y `runs:view`; para la respuesta de un eval run, también acceso al agent que respondió |
 | Leer sus puntuaciones | `datasets:view` sobre él |
@@ -726,18 +726,20 @@ un [eval run](evals.md).
 Un dataset es un recurso compartido con un propietario, una visibilidad y
 grants, como un [skill](skills.md) o un [archivo de contexto](context.md). Un
 dataset nuevo lo ve toda la organización, salvo que quien lo crea lo empiece
-como privado; después se cambia desde su página. El catálogo tiene tres
+como privado; después se cambia desde su página. El catálogo tiene cuatro
 permisos para datasets:
 
 | Permiso | Permite a un miembro | Nivel de grant que lo da |
 |---|---|---|
 | `datasets:view` | Leer los casos y versiones de un dataset y exportarlos | `read` |
-| `datasets:edit` | Crear datasets, cambiar casos, importar, eliminar, compartir | `edit` |
+| `datasets:create` | Crear datasets | ninguno: un grant recae sobre un dataset que ya existe |
+| `datasets:edit` | Cambiar casos, importar, eliminar, compartir | `edit` |
 | `datasets:run` | Ejecutar evals sobre un dataset, con `runs:view` | `use` (ya no se ofrece, ver abajo) |
 
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `datasets:view` | all | all | all | all | shared | shared |
+| `datasets:create` | all | all | all | - | all | - |
 | `datasets:edit` | all | all | shared | - | own | - |
 | `datasets:run` | all | all | all | all | shared | - |
 

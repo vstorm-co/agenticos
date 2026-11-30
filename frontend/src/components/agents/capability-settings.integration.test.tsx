@@ -161,7 +161,7 @@ const picker = () => screen.getByLabelText("Secret");
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.permissions = [Perm.secretsEdit];
+  state.permissions = [Perm.secretsEdit, Perm.secretsCreate];
 });
 
 /**

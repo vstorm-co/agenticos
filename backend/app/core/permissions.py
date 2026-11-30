@@ -35,24 +35,34 @@ class Perm(StrEnum):
     recombine the values listed here.
     """
 
+    # Every resource type has its own `CREATE`, global rather than a resource
+    # permission because there is no row yet for a scope to apply to. Creating
+    # is separate from editing because a role may reasonably work in something
+    # shared with it without adding to the organization's set of them, and
+    # because a grant (which widens `EDIT` on one row) must never imply the
+    # authority to make new ones. Every built-in role holds `CREATE` exactly
+    # where it holds `EDIT` at some scope.
     AGENTS_VIEW = "agents:view"
     AGENTS_EDIT = "agents:edit"
+    AGENTS_CREATE = "agents:create"
     AGENTS_PUBLISH = "agents:publish"
     AGENTS_RUN = "agents:run"
     COLLECTIONS_VIEW = "collections:view"
     COLLECTIONS_EDIT = "collections:edit"
+    COLLECTIONS_CREATE = "collections:create"
     SKILLS_VIEW = "skills:view"
     SKILLS_EDIT = "skills:edit"
+    SKILLS_CREATE = "skills:create"
     # Context files are a shared resource shaped exactly like skills: an owner, a
     # visibility, grants. Their own permission rather than reusing `skills:*`
     # because a role may reasonably reach one and not the other.
     CONTEXT_VIEW = "context:view"
     CONTEXT_EDIT = "context:edit"
+    CONTEXT_CREATE = "context:create"
     # Virtual tables are a shared resource shaped like context files: an owner, a
     # visibility, grants. Creating one is its own permission because a role may
     # reasonably be allowed to work in a table somebody shared and not to add to
-    # the organization's set of them; it is global rather than a resource
-    # permission because there is no row yet for a scope to apply to.
+    # the organization's set of them.
     TABLES_VIEW = "tables:view"
     TABLES_EDIT = "tables:edit"
     TABLES_CREATE = "tables:create"
@@ -74,21 +84,29 @@ class Perm(StrEnum):
     # the same answer - and left a member no way to keep a key of their own.
     SECRETS_VIEW = "secrets:view"
     SECRETS_EDIT = "secrets:edit"
+    SECRETS_CREATE = "secrets:create"
     # A page an agent published. A resource like the rest - an owner, a
     # visibility, grants - and its own pair because opening a report is
     # something a role gets without also being able to build the agent that
     # wrote it. `edit` covers managing it: sharing, the public link, deletion.
     ARTIFACTS_VIEW = "artifacts:view"
     ARTIFACTS_EDIT = "artifacts:edit"
+    ARTIFACTS_CREATE = "artifacts:create"
     # Cases are often copied from real conversations, so reading them, changing them
     # and spending model budget running evals over them are three separate answers.
     DATASETS_VIEW = "datasets:view"
     DATASETS_EDIT = "datasets:edit"
+    DATASETS_CREATE = "datasets:create"
     DATASETS_RUN = "datasets:run"
-    # Live ingress and captured events need their own sharing boundary.
+    # Live ingress and captured events need their own sharing boundary. A source
+    # holds a vault credential and stores the full body of every delivery it
+    # accepts, and `USE` listens to raw payloads before any subscriber filter
+    # applies - so it is scoped like a stored key rather than like an agent: a
+    # Builder reaches only the sources that are theirs or were shared with them.
     EVENT_SOURCES_VIEW = "event_sources:view"
     EVENT_SOURCES_USE = "event_sources:use"
     EVENT_SOURCES_EDIT = "event_sources:edit"
+    EVENT_SOURCES_CREATE = "event_sources:create"
 
     # A project: shared files in one container, standing instructions, and the
     # chats people have in it. Three levels because they are three acts - seeing
@@ -97,6 +115,7 @@ class Perm(StrEnum):
     PROJECTS_VIEW = "projects:view"
     PROJECTS_USE = "projects:use"
     PROJECTS_EDIT = "projects:edit"
+    PROJECTS_CREATE = "projects:create"
 
     APPROVALS_DECIDE = "approvals:decide"
     # Promoting past an environment's eval suites, with a reason the audit log keeps.
@@ -374,6 +393,15 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         Perm.PERSONAL_CONSENT: Scope.ALL,
         Perm.MCP_PERSONAL_USE: Scope.ALL,
         Perm.MEMBERS_VIEW: Scope.ALL,
+        Perm.AGENTS_CREATE: Scope.ALL,
+        Perm.COLLECTIONS_CREATE: Scope.ALL,
+        Perm.SKILLS_CREATE: Scope.ALL,
+        Perm.CONTEXT_CREATE: Scope.ALL,
+        Perm.SECRETS_CREATE: Scope.ALL,
+        Perm.ARTIFACTS_CREATE: Scope.ALL,
+        Perm.DATASETS_CREATE: Scope.ALL,
+        Perm.EVENT_SOURCES_CREATE: Scope.ALL,
+        Perm.PROJECTS_CREATE: Scope.ALL,
         Perm.EVENT_SOURCES_VIEW: Scope.SHARED,
         Perm.EVENT_SOURCES_USE: Scope.SHARED,
         Perm.EVENT_SOURCES_EDIT: Scope.OWN,
@@ -407,6 +435,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         Perm.PERSONAL_CONSENT: Scope.ALL,
         Perm.MCP_PERSONAL_USE: Scope.ALL,
         Perm.MEMBERS_VIEW: Scope.ALL,
+        Perm.PROJECTS_CREATE: Scope.ALL,
         Perm.EVENT_SOURCES_VIEW: Scope.SHARED,
         Perm.EVENT_SOURCES_USE: Scope.SHARED,
     },
@@ -444,6 +473,15 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         Perm.PERSONAL_CONSENT: Scope.ALL,
         Perm.MCP_PERSONAL_USE: Scope.ALL,
         Perm.MEMBERS_VIEW: Scope.ALL,
+        Perm.AGENTS_CREATE: Scope.ALL,
+        Perm.COLLECTIONS_CREATE: Scope.ALL,
+        Perm.SKILLS_CREATE: Scope.ALL,
+        Perm.CONTEXT_CREATE: Scope.ALL,
+        Perm.SECRETS_CREATE: Scope.ALL,
+        Perm.ARTIFACTS_CREATE: Scope.ALL,
+        Perm.DATASETS_CREATE: Scope.ALL,
+        Perm.EVENT_SOURCES_CREATE: Scope.ALL,
+        Perm.PROJECTS_CREATE: Scope.ALL,
         Perm.EVENT_SOURCES_VIEW: Scope.SHARED,
         Perm.EVENT_SOURCES_USE: Scope.SHARED,
         Perm.EVENT_SOURCES_EDIT: Scope.OWN,

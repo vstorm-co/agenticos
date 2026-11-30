@@ -2619,10 +2619,10 @@ class SkillCheckService:
             BadRequestError: Every name the set could take is taken.
         """
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
-        if not ctx.has(Perm.DATASETS_EDIT):
+        if not ctx.has(Perm.DATASETS_CREATE):
             raise AuthorizationError(
-                message="A skill's test questions are a dataset, which needs datasets:edit",
-                details={"permission": Perm.DATASETS_EDIT.value},
+                message="A skill's test questions are a dataset, which needs datasets:create",
+                details={"permission": Perm.DATASETS_CREATE.value},
             )
         if await self._test_set(ctx, skill) is not None:
             raise AlreadyExistsError(
