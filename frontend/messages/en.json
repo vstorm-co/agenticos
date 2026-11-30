@@ -20,7 +20,7 @@
     "active": "Active",
     "all": "All",
     "allAgents": "All agents",
-    "appAdmin": "App admin",
+    "appAdmin": "Deployment admin",
     "archived": "Archived",
     "cancel": "Cancel",
     "conversations": "Conversations",
@@ -80,7 +80,7 @@
     "suspendSignsThemOutImmediately": "They are signed out immediately and cannot sign in again until somebody reactivates the account.",
     "suspendUser": "Suspend",
     "demoteUserNamed": "Remove deployment administration from {email}?",
-    "demoteLosesEveryAdminSurface": "They lose every /admin page and the cross-tenant reads behind it. Only another app admin, or the CLI, can give it back.",
+    "demoteLosesEveryAdminSurface": "They lose every /admin page and the cross-tenant reads behind it. Only another deployment admin, or the CLI, can give it back.",
     "demoteUser": "Remove admin",
     "emailCopied": "Email copied",
     "promoteUserNamed": "Give {email} deployment administration?",
@@ -174,7 +174,7 @@
     "askingService": "Asking the service…",
     "atLeast16Characters": "At least 16 characters",
     "audienceAdmins": "Admins",
-    "audienceAdminsHint": "This organization's owners and admins, plus the deployment's app admins.",
+    "audienceAdminsHint": "This organization's owners and organization admins, plus deployment admins.",
     "audienceChosen": "Specific people",
     "audienceChosenHint": "A standing list, whoever happened to run it.",
     "audienceInitiator": "Whoever started the run",
@@ -788,7 +788,7 @@
     "moreOptions": "More options",
     "botsReady": "{count, plural, =1 {1 bot ready} other {# bots ready}}",
     "connectABot": "Connect a bot",
-    "noBotAskAdmin": "No bot yet - an admin adds one",
+    "noBotAskAdmin": "No bot yet. Ask an organization admin to add one.",
     "registerPlatformBot": "Connect a {platform} bot",
     "addOnPlatform": "Add on {platform}",
     "registerAnotherBot": "Connect another bot",
@@ -1306,7 +1306,7 @@
     "useEmailInstead": "Use email and password instead",
     "nativeLogoutFailed": "Signed out, but the app could not clear local access.",
     "providerSignInOnly": "Sign in through your organization’s identity provider. Local passwords and email sign-in links are disabled.",
-    "providerSignInUnavailable": "No identity provider is available. Contact your deployment administrator.",
+    "providerSignInUnavailable": "No identity provider is available. Contact your deployment admin.",
     "chooseSignInMethod": "Choose another sign-in method"
   },
   "billing": {
@@ -1687,7 +1687,7 @@
         },
         "micInsecure": {
           "title": "This page can't use the microphone",
-          "body": "Browsers open the microphone only on HTTPS or on localhost. Ask your administrator to serve the console over HTTPS."
+          "body": "Browsers open the microphone only on HTTPS or on localhost. Ask your deployment admin to serve the console over HTTPS."
         },
         "micNotFound": {
           "title": "No microphone found",
@@ -1695,7 +1695,7 @@
         },
         "unavailable": {
           "title": "Your browser's speech recognition isn't available",
-          "body": "This agent has no speech-to-text provider for dictation, so the browser transcribes, and its service refused. Ask an admin to set up Dictation for this agent, or try another browser."
+          "body": "This agent has no speech-to-text provider for dictation, so the browser transcribes, and its service refused. Ask an organization admin to set up Dictation for this agent, or try another browser."
         },
         "network": {
           "title": "Couldn't reach the speech service",
@@ -2460,7 +2460,7 @@
       "retryCountdown": "Retry in {seconds} s",
       "tryAgain": "Try again",
       "recordAgain": "Record again",
-      "askAdmin": "Ask an admin to set it up.",
+      "askAdmin": "Ask an organization admin to set it up.",
       "openVoiceSettings": "Open Voice settings",
       "setForAgent": "Set one for this agent",
       "announceRecording": "Recording",
@@ -2470,7 +2470,7 @@
       "hint": {
         "requesting": "<strong>Allow the microphone</strong> in your browser's prompt to start recording.",
         "micDenied": "<strong>Microphone blocked for this site.</strong> Click the icon left of the address bar, set Microphone to Allow, then try again.",
-        "micInsecure": "<strong>This page can't use the microphone.</strong> Browsers open the microphone only on HTTPS or on localhost. Ask your administrator to serve the console over HTTPS.",
+        "micInsecure": "<strong>This page can't use the microphone.</strong> Browsers open the microphone only on HTTPS or on localhost. Ask your deployment admin to serve the console over HTTPS.",
         "micNotFound": "<strong>No microphone found.</strong> The browser sees no input device, so it can't ask for one. Connect a microphone, or check that your system lets the browser use it (on Windows: Settings → Privacy & security → Microphone), then try again.",
         "micBusy": "<strong>The microphone didn't start.</strong> Another app may be using it, or your system is blocking the browser. Close the other app or check your system's microphone settings, then try again.",
         "nearLimit": "<strong>{remaining} left.</strong> At {limit} the recording stops and is transcribed.",
@@ -2481,7 +2481,7 @@
         "empty": "<strong>No speech in that recording.</strong> Check the microphone isn't muted, then record again.",
         "tooLarge": "<strong>Recording too large to transcribe.</strong> Keep dictations shorter, and attach long audio as a file.",
         "signedOut": "<strong>You're signed out.</strong> Sign in again, then record again.",
-        "forbidden": "<strong>You're not allowed to dictate to this agent.</strong> Ask an admin for access to it.",
+        "forbidden": "<strong>You're not allowed to dictate to this agent.</strong> Ask an organization admin for access to it.",
         "unsupported": "<strong>This browser's recording isn't in a format the server accepts.</strong> Update the browser, or try Chrome or Firefox.",
         "failedTitle": "Transcription didn't finish.",
         "providerErrorBody": "The speech-to-text provider answered with an error.",
@@ -2592,7 +2592,7 @@
         "unavailable": "This assistant can't take calls right now. Please type your message instead."
       },
       "failure": {
-        "micInsecure": "<strong>This page can't use the microphone.</strong> Browsers open the microphone only on HTTPS or on localhost. Ask your administrator to serve the console over HTTPS.",
+        "micInsecure": "<strong>This page can't use the microphone.</strong> Browsers open the microphone only on HTTPS or on localhost. Ask your deployment admin to serve the console over HTTPS.",
         "micDenied": "<strong>Microphone blocked for this site.</strong> Click the icon left of the address bar, set Microphone to Allow, then try again. Nothing was recorded and no minutes were used.",
         "micNotFound": "<strong>No microphone found.</strong> Connect one, or check that your system lets the browser use it, then try again.",
         "micBusy": "<strong>The microphone didn't start.</strong> Another app may be using it. Close it or check your system's microphone settings, then try again.",
@@ -2832,7 +2832,7 @@
     "routineContinueChat": "Continue in a new chat",
     "approvalOthersWait": "Your answer covers only your own platform calls. The others wait for somebody who can decide approvals.",
     "approvalNeedsItsPerson": "Only the person this run acts for can approve this. You can reject it.",
-    "approvalNeedsItsAdminPerson": "Only the person this run acts for, signed in as an application administrator, can approve this. You can reject it.",
+    "approvalNeedsItsAdminPerson": "Only the person this run acts for, signed in as a deployment admin, can approve this. You can reject it.",
     "environmentView": {
       "agentDriving": "The agent is using this environment. Wait for control to become available.",
       "humanDriving": "A person is controlling this environment.",
@@ -5526,7 +5526,7 @@
       },
       "flow-agent-model-none": {
         "title": "No model in this organization yet",
-        "body": "An agent needs a model to run, and this organization has none. Adding one needs the connections permission you don't have - ask an admin to add a model, then this agent can use it. Choose Next to look at the rest for now."
+        "body": "An agent needs a model to run, and this organization has none. Adding one needs the connections permission you don't have - ask an organization admin to add a model, then this agent can use it. Choose Next to look at the rest for now."
       },
       "flow-agent-model-pick": {
         "title": "Choose its model",
@@ -5702,7 +5702,7 @@
       },
       "notification-bell": {
         "title": "Stay in the loop",
-        "body": "A run that failed, an approval waiting on you, a budget about to run out, a message from an app admin - it all lands here, with an in-app and email toggle for the kinds you can turn off in Settings."
+        "body": "A run that failed, an approval waiting on you, a budget about to run out, a message from a deployment admin - it all lands here, with an in-app and email toggle for the kinds you can turn off in Settings."
       },
       "org-assistant": {
         "title": "The AI Architect",
@@ -6643,7 +6643,7 @@
       },
       "deployment-password-sign-in": {
         "title": "Sign-in methods",
-        "body": "Require your configured identity provider or allow local passwords and email sign-in links. Only the deployment administrator can change this policy."
+        "body": "Require your configured identity provider or allow local passwords and email sign-in links. Only the deployment admin can change this policy."
       },
       "deployment-chat-costs": {
         "title": "Chat costs",
@@ -7734,7 +7734,7 @@
       "noLimit": "No limit",
       "noMcpServersAttached": "No MCP servers attached",
       "noModel": "No model",
-      "noModelNeedsConnections": "Your organization has no model yet, and an agent needs one to publish. Adding a model needs the \"Manage connections\" permission - ask an admin to add one.",
+      "noModelNeedsConnections": "Your organization has no model yet, and an agent needs one to publish. Adding a model needs the \"Manage connections\" permission - ask an organization admin to add one.",
       "noSkillsAttached": "No skills attached",
       "nobodyHasSharedAgent": "Nobody has shared an agent with you yet.",
       "nothingMatches": "Nothing matches",
@@ -8203,7 +8203,7 @@
       "permissionMatrix": "Permission matrix",
       "permissionMatrix2": "Permission matrix",
       "personal": "Personal",
-      "platformSuperadmin": " (platform superadmin - everything is permitted)",
+      "platformSuperadmin": " (deployment admin with all permissions in this organization)",
       "revoke": "Revoke",
       "role2": "Role",
       "roleFor": "Role for {email}",
@@ -8242,7 +8242,8 @@
       "assistantServices": "Assistant and conversations",
       "assistantServicesHint": "Choose how people get help, receive updates and use voice.",
       "backgroundServices": "Background services",
-      "backgroundServicesHint": "Models and budgets for the platform’s internal work."
+      "backgroundServicesHint": "Models and budgets for the platform’s internal work.",
+      "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role."
     },
     "rag": {
       "active": "Active",
@@ -8632,7 +8633,7 @@
       "inputTokenCacheWrite": "Cache write",
       "inputTokenHint": "Totals across recorded model requests. Cache tokens are included in input, not added on top.",
       "systemRoleChannelDecision": "Channel participation decision (system)",
-      "approveNeedsItsAdminPerson": "Only the person this run acts for, signed in as an application administrator, can approve this. You can reject it."
+      "approveNeedsItsAdminPerson": "Only the person this run acts for, signed in as a deployment admin, can approve this. You can reject it."
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",
@@ -8654,7 +8655,7 @@
     "settings": {
       "absencesWorthStatingBecause": "Absences worth stating, because a settings page implies the opposite.",
       "accountDeleted": "Account deleted",
-      "admin": "Admin · ",
+      "admin": "Deployment admin · ",
       "agentActivity": "Agent activity",
       "allConversationsKnowledgeBase": "All conversations, knowledge base contents, API keys, and personal data will be permanently deleted. Active subscriptions will be canceled.",
       "alwaysSent": "Always sent",
@@ -8717,7 +8718,7 @@
       "prefAgentUsageReport": "Per-agent usage report",
       "prefAgentUsageReportTrigger": "One agent's own weekly or monthly spend, if it has asked for its own report under Limits.",
       "prefAnnouncement": "Announcements",
-      "prefAnnouncementTrigger": "An app admin sends a message to a chosen audience across the deployment.",
+      "prefAnnouncementTrigger": "A deployment admin sends a message to a chosen audience across the deployment.",
       "prefWorkflowNotification": "Workflow notifications",
       "prefWorkflowNotificationTrigger": "A workflow you can see sends you a message from one of its steps.",
       "prefWorkflowLogAlert": "Workflow log alerts",
@@ -9303,7 +9304,7 @@
     },
     "adminUpdates": {
       "title": "Application updates",
-      "hint": "Compose server · deployment administrator",
+      "hint": "Compose server · deployment admin",
       "installed": "Installed: {version}",
       "available": "Version {version} is available",
       "releaseUnavailable": "Release information is temporarily unavailable.",
@@ -11677,8 +11678,8 @@
       "description": "What is ready on this computer and for your account on this server. Enable only what you want to use.",
       "refresh": "Check again",
       "requestFailed": "Could not change the system permission. Open System Settings and check again.",
-      "askAdmin": "Ask an administrator to configure a model for this organization.",
-      "askAgentAdmin": "Ask an administrator to publish or share an agent you can use.",
+      "askAdmin": "Ask an organization admin to configure a model for this organization.",
+      "askAgentAdmin": "Ask an organization admin to publish or share an agent you can use.",
       "permissionNote": "These checks capture no screen, audio or clipboard. Permissions are optional and requested only when you click.",
       "screenCaptureDenied": "macOS has not granted screen access to this running app. If AgenticOS is already enabled in System Settings, quit and reopen this copy of the app, then refresh. A different installed copy can have different permissions.",
       "retryScreenshot": "Try the screenshot again",
@@ -14006,7 +14007,7 @@
     "emptyTitle": "No connected applications",
     "emptyWhy": "Add AgenticOS to Claude Code or another MCP client and sign in; it appears here.",
     "deploymentAdminTitle": "Administer the entire installation",
-    "deploymentAdminHint": "Allows deployment settings and updates beyond the selected organization. Only an application administrator can grant deployment:admin; it is never included in an organization preset.",
+    "deploymentAdminHint": "Allows deployment settings and updates beyond the selected organization. Only a deployment admin can grant deployment:admin. Organization presets do not include this scope.",
     "loadFailed": "The sign-in request could not be read."
   },
   "liveUpdates": {
@@ -15948,7 +15949,7 @@
       "aiOff": {
         "body": "AI assistance is off in this organization, so the judge and the reference comparison are skipped and only the rule-based scorers score.",
         "enable": "Enable AI assistance",
-        "askAdmin": "Ask an admin to enable AI assistance."
+        "askAdmin": "Ask an organization admin to enable AI assistance."
       },
       "findDataset": "Find a dataset",
       "question": "Question",
@@ -16587,7 +16588,7 @@
     "draftUnverified": "{count, plural, =1 {One source it named could not be verified and was left out.} other {# sources it named could not be verified and were left out.}}",
     "aiOff": "AI assistance is off in this organization, so no draft can be written. Finding and grouping gaps still works.",
     "enableAi": "Enable AI assistance",
-    "askAdmin": "Ask an admin to turn it on.",
+    "askAdmin": "Ask an organization admin to enable AI assistance.",
     "statusCovered": "Covered",
     "emptyCovered": "No covered topics",
     "emptyCoveredBody": "Topics whose content was added to the knowledge base appear here, until that document is deleted.",
@@ -17436,7 +17437,7 @@
     "aiOff": {
       "body": "AI assistance is off for this organization, so the assistant cannot run.",
       "enable": "Turn it on",
-      "askAdmin": "Ask an admin to turn it on."
+      "askAdmin": "Ask an organization admin to enable AI assistance."
     },
     "skill": {
       "check": "Check with evals"
@@ -18736,7 +18737,7 @@
     "disconnect": "Disconnect",
     "loadFailed": "Your subscription accounts could not be loaded",
     "disabledTitle": "Subscriptions are not enabled here",
-    "disabledDescription": "This deployment has no subscription gateway configured. Ask your deployment administrator to enable it before connecting a personal subscription.",
+    "disabledDescription": "This deployment has no subscription gateway configured. Ask your deployment admin to enable it before connecting a personal subscription.",
     "retry": "Retry",
     "dialogTitle": "Connect {name}",
     "deviceHelp": "Open the sign-in page, enter this code and approve. This window finishes on its own.",
@@ -18806,7 +18807,7 @@
       "loadFailed": "We could not load the available providers. Try again.",
       "noProviders": "No model providers are available on this deployment.",
       "existingModels": "Choose a model already connected to your workspace.",
-      "noExistingModels": "No workspace models are ready yet. Ask an administrator to connect one, or use your own subscription in the previous step."
+      "noExistingModels": "No workspace models are ready yet. Ask an organization admin to connect one, or use your own subscription in the previous step."
     },
     "sidebarReminder": {
       "title": "Finish setup",
@@ -18824,8 +18825,8 @@
     "administration": {
       "title": "Prepare your organization for your team",
       "intro": "Create a company organization, invite people and configure the installation. You can come back to every setting later.",
-      "applicationAdmin": "Application administrator",
-      "organizationAdmin": "Organization administrator",
+      "applicationAdmin": "Deployment admin",
+      "organizationAdmin": "Organization admin",
       "openApp": "Open the app",
       "steps": "Organization setup",
       "workspace": "Organization",
@@ -18997,7 +18998,7 @@
     "repeat": "Set up a recurring task",
     "team": "Prepare for your team",
     "teamHint": "Before inviting: check that a member can run the shared agent and that your server address is reachable from their computer. A localhost address works only on your computer.",
-    "localTeamWarning": "This link uses a local address. Teammates on other computers cannot use it. Ask your deployment administrator for a reachable server address before sharing.",
+    "localTeamWarning": "This link uses a local address. Teammates on other computers cannot use it. Ask your deployment admin for a reachable server address before sharing.",
     "optionalHint": "Text tasks do not require screen access, microphone, notifications or shortcuts. You can enable these optional features when needed.",
     "invitationFailure": "We couldn't accept this invitation. It may be expired, revoked, already accepted or belong to another email address. Check the account you signed in with and ask the sender for a new link if needed.",
     "examples": {
@@ -19209,7 +19210,7 @@
       "loadFailed": "Could not load setup",
       "deployment": {
         "title": "Set up the deployment",
-        "hint": "Shared across this deployment. An application administrator completes this stage once.",
+        "hint": "Shared across this deployment. A deployment admin completes this stage once.",
         "short": "Deployment"
       },
       "organization": {
@@ -22718,7 +22719,7 @@
     "custom": "Advanced / custom endpoint",
     "gateway": "Subscription gateway (custom endpoint)",
     "subscriptionHint": "Models from this account use AgenticOS instructions and tools in your own chats.",
-    "unavailable": "Subscription sign-in is not enabled on this deployment. Ask an administrator to enable it.",
+    "unavailable": "Subscription sign-in is not enabled on this deployment. Ask a deployment admin to enable it.",
     "loading": "Loading your accounts…",
     "connected": "Connected",
     "reconnect": "Reconnect",

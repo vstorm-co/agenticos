@@ -188,6 +188,7 @@ export interface OrganizationMember {
   organization_id: string;
   user_id: string;
   role: OrgRole;
+  is_app_admin: boolean;
   email: string;
   full_name: string | null;
   avatar_url: string | null;

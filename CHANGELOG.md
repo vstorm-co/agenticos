@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Distinguish deployment admins from organization admins across the console. The profile identifies deployment admins, and the Members table shows their deployment badge alongside their assigned organization role. (#3616)
+
 ## [1.100.0] - 2026-11-30
 
 ### Added

@@ -38,6 +38,7 @@ async def list_members(
             organization_id=m.organization_id,
             user_id=m.user_id,
             role=m.role,
+            is_app_admin=is_app_admin,
             email=email,
             full_name=full_name,
             avatar_url=avatar_url,
@@ -50,7 +51,17 @@ async def list_members(
             onboarding_current_step=None if completed_at else m.onboarding_current_step,
             onboarding_updated_at=m.onboarding_updated_at,
         )
-        for m, email, full_name, avatar_url, avatar_color, completed_at, last_action_at, can_change_role in rows
+        for (
+            m,
+            email,
+            full_name,
+            avatar_url,
+            avatar_color,
+            is_app_admin,
+            completed_at,
+            last_action_at,
+            can_change_role,
+        ) in rows
     ]
     return OrganizationMemberList(items=items, total=total)
 
@@ -71,14 +82,21 @@ async def update_member_role(
     ctx: PathOrgAuth,
 ) -> Any:
     """Change a member's role. Requires Owner or Admin."""
-    member, email, full_name, avatar_url, avatar_color, completed_at = await service.change_role(
-        org_id, target_user_id, data.role, requester_id=ctx.subject_id
-    )
+    (
+        member,
+        email,
+        full_name,
+        avatar_url,
+        avatar_color,
+        is_app_admin,
+        completed_at,
+    ) = await service.change_role(org_id, target_user_id, data.role, requester_id=ctx.subject_id)
     return OrganizationMemberRead(
         id=member.id,
         organization_id=member.organization_id,
         user_id=member.user_id,
         role=member.role,
+        is_app_admin=is_app_admin,
         email=email,
         full_name=full_name,
         avatar_url=avatar_url,

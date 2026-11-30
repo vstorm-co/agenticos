@@ -661,7 +661,7 @@
         },
         "micInsecure": {
           "title": "Ta strona nie może użyć mikrofonu",
-          "body": "Przeglądarki udostępniają mikrofon tylko przez HTTPS albo na localhost. Poproś administratora o udostępnienie konsoli przez HTTPS."
+          "body": "Przeglądarki udostępniają mikrofon tylko przez HTTPS albo na localhost. Poproś administratora wdrożenia o udostępnienie konsoli przez HTTPS."
         },
         "micNotFound": {
           "title": "Nie znaleziono mikrofonu",
@@ -669,7 +669,7 @@
         },
         "unavailable": {
           "title": "Rozpoznawanie mowy w przeglądarce jest niedostępne",
-          "body": "Ten agent nie ma dostawcy speech-to-text do dyktowania, więc mowę przepisuje przeglądarka, a jej usługa odmówiła. Poproś administratora o skonfigurowanie dyktowania dla tego agenta albo użyj innej przeglądarki."
+          "body": "Ten agent nie ma dostawcy speech-to-text do dyktowania, więc mowę przepisuje przeglądarka, a jej usługa odmówiła. Poproś admina organizacji o skonfigurowanie dyktowania dla tego agenta albo użyj innej przeglądarki."
         },
         "network": {
           "title": "Nie udało się połączyć z usługą rozpoznawania mowy",
@@ -1433,7 +1433,7 @@
       "retryCountdown": "Ponów za {seconds} s",
       "tryAgain": "Spróbuj ponownie",
       "recordAgain": "Nagraj ponownie",
-      "askAdmin": "Poproś administratora o konfigurację.",
+      "askAdmin": "Poproś admina organizacji o skonfigurowanie dyktowania.",
       "openVoiceSettings": "Otwórz ustawienia Głosu",
       "setForAgent": "Ustaw dla tego agenta",
       "announceRecording": "Nagrywanie",
@@ -1443,7 +1443,7 @@
       "hint": {
         "requesting": "<strong>Zezwól na mikrofon</strong> w okienku przeglądarki, aby zacząć nagrywanie.",
         "micDenied": "<strong>Mikrofon jest zablokowany dla tej strony.</strong> Kliknij ikonę po lewej stronie paska adresu, ustaw Mikrofon na Zezwalaj i spróbuj ponownie.",
-        "micInsecure": "<strong>Ta strona nie może użyć mikrofonu.</strong> Przeglądarki udostępniają mikrofon tylko przez HTTPS albo na localhost. Poproś administratora o udostępnienie konsoli przez HTTPS.",
+        "micInsecure": "<strong>Ta strona nie może użyć mikrofonu.</strong> Przeglądarki udostępniają mikrofon tylko przez HTTPS albo na localhost. Poproś administratora wdrożenia o udostępnienie konsoli przez HTTPS.",
         "micNotFound": "<strong>Nie znaleziono mikrofonu.</strong> Przeglądarka nie widzi żadnego urządzenia wejściowego, więc nie może o nie zapytać. Podłącz mikrofon albo sprawdź, czy system pozwala przeglądarce z niego korzystać (w Windows: Ustawienia → Prywatność i zabezpieczenia → Mikrofon), i spróbuj ponownie.",
         "micBusy": "<strong>Mikrofon się nie uruchomił.</strong> Może go używać inna aplikacja albo system blokuje przeglądarkę. Zamknij tę aplikację lub sprawdź ustawienia mikrofonu w systemie i spróbuj ponownie.",
         "nearLimit": "<strong>Zostało {remaining}.</strong> Po {limit} nagranie zatrzyma się i zostanie przepisane.",
@@ -1454,7 +1454,7 @@
         "empty": "<strong>W nagraniu nie wykryto mowy.</strong> Sprawdź, czy mikrofon nie jest wyciszony, i nagraj ponownie.",
         "tooLarge": "<strong>Nagranie jest za duże do przepisania.</strong> Dyktuj krócej, a długie nagrania dołączaj jako plik.",
         "signedOut": "<strong>Twoja sesja wygasła.</strong> Zaloguj się ponownie i nagraj jeszcze raz.",
-        "forbidden": "<strong>Nie masz uprawnień, by dyktować temu agentowi.</strong> Poproś administratora o dostęp.",
+        "forbidden": "<strong>Nie masz uprawnień, by dyktować temu agentowi.</strong> Poproś admina organizacji o dostęp.",
         "unsupported": "<strong>Nagranie z tej przeglądarki nie jest w formacie, który przyjmuje serwer.</strong> Zaktualizuj przeglądarkę albo użyj Chrome lub Firefoksa.",
         "failedTitle": "Transkrypcja się nie zakończyła.",
         "providerErrorBody": "Provider zamiany mowy na tekst zwrócił błąd.",
@@ -1565,7 +1565,7 @@
         "unavailable": "Ten asystent nie może teraz odbierać rozmów. Zamiast tego napisz wiadomość."
       },
       "failure": {
-        "micInsecure": "<strong>Ta strona nie może używać mikrofonu.</strong> Przeglądarki udostępniają mikrofon tylko przez HTTPS albo na localhost. Poproś administratora, aby udostępnił konsolę przez HTTPS.",
+        "micInsecure": "<strong>Ta strona nie może używać mikrofonu.</strong> Przeglądarki udostępniają mikrofon tylko przez HTTPS albo na localhost. Poproś administratora wdrożenia o udostępnienie konsoli przez HTTPS.",
         "micDenied": "<strong>Mikrofon jest zablokowany dla tej strony.</strong> Kliknij ikonę po lewej stronie paska adresu, ustaw Mikrofon na Zezwalaj i spróbuj ponownie. Nic nie zostało nagrane i nie zużyto żadnych minut.",
         "micNotFound": "<strong>Nie znaleziono mikrofonu.</strong> Podłącz go albo sprawdź, czy system pozwala przeglądarce z niego korzystać, a potem spróbuj ponownie.",
         "micBusy": "<strong>Mikrofon się nie uruchomił.</strong> Może używa go inna aplikacja. Zamknij ją albo sprawdź ustawienia mikrofonu w systemie, a potem spróbuj ponownie.",
@@ -1805,7 +1805,7 @@
     "routineContinueChat": "Kontynuuj w nowym chacie",
     "approvalOthersWait": "Twoja odpowiedź dotyczy tylko Twoich wywołań platformy. Pozostałe czekają na kogoś, kto może decydować o zatwierdzeniach.",
     "approvalNeedsItsPerson": "Zatwierdzić to może tylko osoba, w której imieniu działa ten run. Możesz to odrzucić.",
-    "approvalNeedsItsAdminPerson": "Może to zatwierdzić tylko osoba, w której imieniu działa run, zalogowana jako administrator aplikacji. Możesz odrzucić.",
+    "approvalNeedsItsAdminPerson": "Może to zatwierdzić tylko osoba, w której imieniu działa run, zalogowana jako administrator wdrożenia. Możesz odrzucić.",
     "environmentView": {
       "agentDriving": "Agent korzysta z tego środowiska. Poczekaj, aż sterowanie będzie dostępne.",
       "humanDriving": "Osoba steruje tym środowiskiem.",
@@ -1958,7 +1958,7 @@
     "active": "Aktywny",
     "all": "Wszyscy",
     "allAgents": "Wszyscy agenci",
-    "appAdmin": "Admin aplikacji",
+    "appAdmin": "Administrator wdrożenia",
     "archived": "Zarchiwizowany",
     "cancel": "Anuluj",
     "lastSeen": "Ostatnio widziany",
@@ -1973,7 +1973,7 @@
     "suspendSignsThemOutImmediately": "Zostaną natychmiast wylogowani i nie zalogują się ponownie, dopóki ktoś nie przywróci konta.",
     "suspendUser": "Zawieś",
     "demoteUserNamed": "Odebrać administrację instalacją użytkownikowi {email}?",
-    "demoteLosesEveryAdminSurface": "Straci każdą stronę /admin i odczyty międzytenantowe za nimi. Uprawnienie może przywrócić tylko inny app admin albo CLI.",
+    "demoteLosesEveryAdminSurface": "Straci każdą stronę /admin i odczyty międzytenantowe za nimi. Uprawnienie może przywrócić tylko inny administrator wdrożenia albo CLI.",
     "demoteUser": "Odbierz admina",
     "emailCopied": "Skopiowano adres e-mail",
     "promoteUserNamed": "Nadać {email} administrację instalacją?",
@@ -2793,7 +2793,7 @@
       "noLimit": "Bez limitu",
       "noMcpServersAttached": "Brak podpiętych serwerów MCP",
       "noModel": "Brak modelu",
-      "noModelNeedsConnections": "Twoja organizacja nie ma jeszcze modelu, a agent potrzebuje go do publikacji. Dodanie modelu wymaga uprawnienia \"Zarządzanie połączeniami\" - poproś admina, żeby go dodał.",
+      "noModelNeedsConnections": "Twoja organizacja nie ma jeszcze modelu, a agent potrzebuje go do publikacji. Dodanie modelu wymaga uprawnienia \"Zarządzanie połączeniami\" - poproś admina organizacji, żeby go dodał.",
       "noSkillsAttached": "Brak podpiętych skilli",
       "nobodyHasSharedAgent": "Nikt jeszcze nie udostępnił Ci agenta.",
       "nothingMatches": "Nic nie pasuje",
@@ -3252,7 +3252,7 @@
       "permissionMatrix": "Macierz uprawnień",
       "permissionMatrix2": "Macierz uprawnień",
       "personal": "Osobista",
-      "platformSuperadmin": " (superadmin platformy - wszystko jest dozwolone)",
+      "platformSuperadmin": " (administrator wdrożenia z pełnymi uprawnieniami w tej organizacji)",
       "revoke": "Unieważnij",
       "role2": "Rola",
       "roleFor": "Rola dla {email}",
@@ -3291,7 +3291,8 @@
       "assistantServices": "Asystent i rozmowy",
       "assistantServicesHint": "Ustaw pomoc dla użytkowników, aktualizacje i rozmowy głosowe.",
       "backgroundServices": "Usługi w tle",
-      "backgroundServicesHint": "Modele i budgety do wewnętrznych zadań platformy."
+      "backgroundServicesHint": "Modele i budgety do wewnętrznych zadań platformy.",
+      "deploymentAdminHint": "Ma wszystkie uprawnienia w tej organizacji, niezależnie od przypisanej roli."
     },
     "rag": {
       "active": "Aktywne",
@@ -3680,7 +3681,7 @@
       "inputTokenCacheWrite": "Zapis cache",
       "inputTokenHint": "Suma zapisanych zapytań modelu. Tokeny cache są częścią wejścia, a nie dodatkową pozycją.",
       "systemRoleChannelDecision": "Decyzja o dołączeniu do kanału (system)",
-      "approveNeedsItsAdminPerson": "Może to zatwierdzić tylko osoba, w której imieniu działa run, zalogowana jako administrator aplikacji. Możesz odrzucić."
+      "approveNeedsItsAdminPerson": "Może to zatwierdzić tylko osoba, w której imieniu działa run, zalogowana jako administrator wdrożenia. Możesz odrzucić."
     },
     "sandboxes": {
       "noAccess": "Brak dostępu do połączeń sandboxów",
@@ -3710,7 +3711,7 @@
       "prefArtifactShareRequestedTrigger": "Ktoś prosi o otwarcie lub udostępnienie Twojej strony albo zmienia dane, które pokazuje.",
       "absencesWorthStatingBecause": "Braki warte wymienienia, bo strona ustawień sugeruje coś przeciwnego.",
       "accountDeleted": "Konto usunięte",
-      "admin": "Admin · ",
+      "admin": "Administrator wdrożenia · ",
       "agentActivity": "Aktywność agentów",
       "allConversationsKnowledgeBase": "Wszystkie rozmowy, zawartość baz wiedzy, klucze API i dane osobowe zostaną trwale usunięte. Aktywne subskrypcje zostaną anulowane.",
       "alwaysSent": "Zawsze wysyłane",
@@ -3773,7 +3774,7 @@
       "prefAgentUsageReport": "Raport użycia agenta",
       "prefAgentUsageReportTrigger": "Tygodniowe lub miesięczne wydatki jednego agenta, jeśli poprosił o własny raport w Limitach.",
       "prefAnnouncement": "Ogłoszenia",
-      "prefAnnouncementTrigger": "Admin aplikacji wysyła wiadomość do wybranych odbiorców w całym wdrożeniu.",
+      "prefAnnouncementTrigger": "Administrator wdrożenia wysyła wiadomość do wybranej grupy odbiorców w całym wdrożeniu.",
       "prefIngestionCompleted": "Dokument pobrany",
       "prefIngestionCompletedTrigger": "Plik kończy parsowanie i indeksowanie do bazy wiedzy.",
       "prefIngestionFailed": "Ingestia nieudana",
@@ -7177,7 +7178,7 @@
       },
       "flow-agent-model-none": {
         "title": "W tej organizacji nie ma jeszcze modelu",
-        "body": "Agent potrzebuje modelu, żeby działać, a ta organizacja żadnego nie ma. Dodanie wymaga uprawnienia do połączeń, którego nie masz - poproś administratora o dodanie modelu, wtedy ten agent będzie mógł go użyć. Wybierz Dalej, żeby na razie obejrzeć resztę."
+        "body": "Agent potrzebuje modelu, żeby działać, a ta organizacja żadnego nie ma. Dodanie wymaga uprawnienia do połączeń, którego nie masz - poproś admina organizacji o dodanie modelu, wtedy ten agent będzie mógł go użyć. Wybierz Dalej, żeby na razie obejrzeć resztę."
       },
       "flow-agent-model-pick": {
         "title": "Wybierz jego model",
@@ -7353,7 +7354,7 @@
       },
       "notification-bell": {
         "title": "Bądź na bieżąco",
-        "body": "Nieudany run, prośba o zatwierdzenie czekająca na Ciebie, budżet bliski wyczerpania, wiadomość od administratora aplikacji - wszystko trafia tutaj, z osobnym przełącznikiem w aplikacji i mailem dla rodzajów, które można wyłączyć w Ustawieniach."
+        "body": "Nieudany run, prośba o zatwierdzenie czekająca na Ciebie, budżet bliski wyczerpania, wiadomość od administratora wdrożenia - wszystko trafia tutaj, z osobnym przełącznikiem w aplikacji i mailem dla rodzajów, które można wyłączyć w Ustawieniach."
       },
       "org-assistant": {
         "title": "AI Architect",
@@ -10010,7 +10011,7 @@
     "askingService": "Odpytywanie usługi…",
     "atLeast16Characters": "Co najmniej 16 znaków",
     "audienceAdmins": "Administratorzy",
-    "audienceAdminsHint": "Właściciele i administratorzy tej organizacji oraz administratorzy aplikacji tego wdrożenia.",
+    "audienceAdminsHint": "Właściciele i admini tej organizacji oraz administratorzy wdrożenia.",
     "audienceChosen": "Konkretne osoby",
     "audienceChosenHint": "Stała lista, niezależnie od tego, kto akurat to uruchomił.",
     "audienceInitiator": "Ktokolwiek uruchomił run",
@@ -10624,7 +10625,7 @@
     "moreOptions": "Więcej opcji",
     "botsReady": "{count, plural, one {1 bot gotowy} few {# boty gotowe} many {# botów gotowych} other {# bota gotowego}}",
     "connectABot": "Podłącz bota",
-    "noBotAskAdmin": "Brak bota - doda go administrator",
+    "noBotAskAdmin": "Nie ma jeszcze bota. Poproś admina organizacji o dodanie go.",
     "registerPlatformBot": "Podłącz bota {platform}",
     "addOnPlatform": "Dodaj w {platform}",
     "registerAnotherBot": "Podłącz kolejnego bota",
@@ -14186,7 +14187,7 @@
     "emptyTitle": "Brak podłączonych aplikacji",
     "emptyWhy": "Dodaj AgenticOS do Claude Code albo innego klienta MCP i zaloguj się; pojawi się tutaj.",
     "deploymentAdminTitle": "Administracja całą instalacją",
-    "deploymentAdminHint": "Pozwala zmieniać ustawienia i aktualizować instalację poza wybraną organizacją. Tylko administrator aplikacji może nadać deployment:admin; zakres nigdy nie jest częścią profilu organizacji.",
+    "deploymentAdminHint": "Pozwala zmieniać ustawienia i aktualizować instalację poza wybraną organizacją. Tylko administrator wdrożenia może nadać deployment:admin; zakres nigdy nie jest częścią profilu organizacji.",
     "loadFailed": "Nie udało się odczytać prośby o dostęp."
   },
   "liveUpdates": {
@@ -15364,8 +15365,8 @@
       "description": "Stan tego komputera oraz Twojego konta na tym serwerze. Włącz tylko to, z czego chcesz korzystać.",
       "refresh": "Sprawdź ponownie",
       "requestFailed": "Nie udało się zmienić uprawnienia systemowego. Otwórz Ustawienia systemowe i sprawdź ponownie.",
-      "askAdmin": "Poproś administratora o skonfigurowanie modelu dla organizacji.",
-      "askAgentAdmin": "Poproś administratora o opublikowanie lub udostępnienie agenta, z którego możesz korzystać.",
+      "askAdmin": "Poproś admina organizacji o skonfigurowanie modelu dla tej organizacji.",
+      "askAgentAdmin": "Poproś admina organizacji o opublikowanie lub udostępnienie agenta, z którego możesz korzystać.",
       "permissionNote": "Sprawdzenie nie przechwytuje ekranu, dźwięku ani schowka. Uprawnienia są opcjonalne i wymagają kliknięcia.",
       "screenCaptureDenied": "macOS nie udostępnia ekranu tej uruchomionej aplikacji. Jeśli AgenticOS jest już włączony w ustawieniach systemowych, zamknij i otwórz ponownie tę kopię aplikacji, a następnie odśwież status. Inna zainstalowana kopia może mieć inne uprawnienia.",
       "retryScreenshot": "Spróbuj ponownie zrobić zrzut",
@@ -15721,7 +15722,7 @@
       "aiOff": {
         "body": "Wsparcie AI jest wyłączone w tej organizacji, więc sędzia i porównanie z odpowiedzią wzorcową są pomijane, a oceniają tylko oceniacze oparte na regułach.",
         "enable": "Włącz wsparcie AI",
-        "askAdmin": "Poproś administratora o włączenie wsparcia AI."
+        "askAdmin": "Poproś admina organizacji o włączenie wsparcia AI."
       },
       "findDataset": "Znajdź dataset",
       "question": "Pytanie",
@@ -16360,7 +16361,7 @@
     "draftUnverified": "{count, plural, one {Jednego wskazanego źródła nie udało się zweryfikować i zostało pominięte.} few {# wskazanych źródeł nie udało się zweryfikować i zostały pominięte.} many {# wskazanych źródeł nie udało się zweryfikować i zostały pominięte.} other {# wskazanego źródła nie udało się zweryfikować i zostały pominięte.}}",
     "aiOff": "Wsparcie AI jest wyłączone w tej organizacji, więc nie da się napisać szkicu. Wykrywanie i grupowanie luk działa dalej.",
     "enableAi": "Włącz wsparcie AI",
-    "askAdmin": "Poproś administratora o włączenie.",
+    "askAdmin": "Poproś admina organizacji o włączenie wsparcia AI.",
     "statusCovered": "Uzupełnione",
     "emptyCovered": "Brak uzupełnionych tematów",
     "emptyCoveredBody": "Tu pojawiają się tematy, których treść dodano do bazy wiedzy, dopóki ten dokument nie zostanie usunięty.",
@@ -17209,7 +17210,7 @@
     "aiOff": {
       "body": "Wsparcie AI jest wyłączone w tej organizacji, więc asystent nie może działać.",
       "enable": "Włącz je",
-      "askAdmin": "Poproś administratora o włączenie."
+      "askAdmin": "Poproś admina organizacji o włączenie wsparcia AI."
     },
     "skill": {
       "check": "Sprawdź w ewaluacji"
@@ -18509,7 +18510,7 @@
     "disconnect": "Odłącz",
     "loadFailed": "Nie udało się wczytać Twoich kont subskrypcyjnych",
     "disabledTitle": "Subskrypcje nie są tutaj włączone",
-    "disabledDescription": "Ta instalacja nie ma skonfigurowanej bramy subskrypcji. Poproś administratora instalacji o jej włączenie przed podłączeniem osobistej subskrypcji.",
+    "disabledDescription": "Ta instalacja nie ma skonfigurowanej bramy subskrypcji. Poproś administratora wdrożenia o jej włączenie przed podłączeniem osobistej subskrypcji.",
     "retry": "Spróbuj ponownie",
     "dialogTitle": "Połącz: {name}",
     "deviceHelp": "Otwórz stronę logowania, wpisz ten kod i zatwierdź. To okno zamknie się samo.",
@@ -18579,7 +18580,7 @@
       "loadFailed": "Nie udało się wczytać dostępnych dostawców. Spróbuj ponownie.",
       "noProviders": "W tej instancji nie ma dostępnych dostawców modeli.",
       "existingModels": "Wybierz model już podłączony do tej przestrzeni.",
-      "noExistingModels": "Nie ma jeszcze gotowych modeli w tej przestrzeni. Poproś administratora o podłączenie modelu lub użyj własnej subskrypcji w poprzednim kroku."
+      "noExistingModels": "Nie ma jeszcze gotowych modeli w tej przestrzeni. Poproś admina organizacji o podłączenie modelu lub użyj własnej subskrypcji w poprzednim kroku."
     },
     "sidebarReminder": {
       "title": "Dokończ konfigurację",
@@ -18597,8 +18598,8 @@
     "administration": {
       "title": "Przygotuj organizację dla swojego zespołu",
       "intro": "Utwórz organizację firmy, zaproś ludzi i skonfiguruj wdrożenie. Do każdego ustawienia możesz wrócić później.",
-      "applicationAdmin": "Administrator aplikacji",
-      "organizationAdmin": "Administrator organizacji",
+      "applicationAdmin": "Administrator wdrożenia",
+      "organizationAdmin": "Admin organizacji",
       "openApp": "Otwórz aplikację",
       "steps": "Konfiguracja organizacji",
       "workspace": "Organizacja",
@@ -18770,7 +18771,7 @@
     "repeat": "Ustaw zadanie cykliczne",
     "team": "Przygotuj dla zespołu",
     "teamHint": "Przed zaproszeniem sprawdź, czy członek może uruchomić wspólnego agenta i czy adres serwera jest osiągalny z jego komputera. Adres localhost działa tylko u Ciebie.",
-    "localTeamWarning": "Ten link używa lokalnego adresu. Osoby na innych komputerach nie będą mogły go użyć. Przed udostępnieniem poproś administratora o osiągalny adres serwera.",
+    "localTeamWarning": "Ten link używa lokalnego adresu. Osoby na innych komputerach nie będą mogły go użyć. Przed udostępnieniem poproś administratora wdrożenia o osiągalny adres serwera.",
     "optionalHint": "Zadania tekstowe nie wymagają dostępu do ekranu, mikrofonu, powiadomień ani skrótów. Te opcjonalne funkcje włączysz w razie potrzeby.",
     "invitationFailure": "Nie udało się przyjąć zaproszenia. Mogło wygasnąć, zostać wycofane, być już przyjęte albo dotyczyć innego adresu email. Sprawdź zalogowane konto i w razie potrzeby poproś nadawcę o nowy link.",
     "examples": {
@@ -18982,7 +18983,7 @@
       "loadFailed": "Nie udało się wczytać konfiguracji",
       "deployment": {
         "title": "Konfiguracja wdrożenia",
-        "hint": "Ustawienia wspólne dla całego wdrożenia. Administrator aplikacji przechodzi ten etap tylko raz.",
+        "hint": "Ustawienia wspólne dla całego wdrożenia. Administrator wdrożenia przechodzi ten etap tylko raz.",
         "short": "Wdrożenie"
       },
       "organization": {
@@ -22491,7 +22492,7 @@
     "custom": "Zaawansowane / własny endpoint",
     "gateway": "Gateway subskrypcji (własny endpoint)",
     "subscriptionHint": "Modele z tego konta korzystają z instrukcji i narzędzi AgenticOS w Twoich czatach.",
-    "unavailable": "Logowanie do subskrypcji nie jest włączone w tej instalacji. Poproś administratora o jego włączenie.",
+    "unavailable": "Logowanie do subskrypcji nie jest włączone w tym wdrożeniu. Poproś administratora wdrożenia o jego włączenie.",
     "loading": "Wczytywanie Twoich kont…",
     "connected": "Połączono",
     "reconnect": "Zaloguj ponownie",

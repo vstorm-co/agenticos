@@ -109,6 +109,7 @@ const ROLE_VARIANT: Record<OrgRole, "default" | "secondary" | "outline"> = {
 export default function OrgMembersPage({ params }: PageProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("pages.orgs");
+  const tAdmin = useTranslations("pages.admin");
   const onboarding = useTranslations("onboardingStatus");
   const tc = useTranslations("common");
   const tSetup = useTranslations("setupHints");
@@ -222,6 +223,16 @@ export default function OrgMembersPage({ params }: PageProps) {
                 <p className="text-muted-foreground truncate text-xs" title={m.email}>
                   {m.email}
                 </p>
+                {m.is_app_admin && (
+                  <Badge
+                    variant="outline"
+                    title={t("deploymentAdminHint")}
+                    className="text-muted-foreground mt-1 max-w-full font-normal whitespace-normal"
+                  >
+                    <span>{tAdmin("app")}</span>
+                    <span className="sr-only">{t("deploymentAdminHint")}</span>
+                  </Badge>
+                )}
               </div>
             </div>
           );
@@ -372,6 +383,7 @@ export default function OrgMembersPage({ params }: PageProps) {
     tDirectory,
     tDiscord,
     t,
+    tAdmin,
     tc,
     locale,
     onboarding,

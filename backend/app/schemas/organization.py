@@ -309,6 +309,12 @@ class OrganizationMemberRead(BaseSchema):
     organization_id: _ID
     user_id: _ID
     role: str
+    is_app_admin: bool = Field(
+        description=(
+            "Whether the member's account is a deployment admin. This grants all organization "
+            "permissions in organizations where the account is a member."
+        ),
+    )
     email: str
     full_name: str | None = None
     avatar_url: str | None = None

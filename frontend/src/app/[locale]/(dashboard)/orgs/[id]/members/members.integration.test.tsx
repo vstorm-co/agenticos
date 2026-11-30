@@ -85,6 +85,7 @@ function member(
   role: string,
   canChangeRole = false,
   source: "manual" | "directory" = "manual",
+  isAppAdmin = false,
 ) {
   return {
     // `id` as well as `user_id`: the table keys its rows on it, and four rows
@@ -98,6 +99,7 @@ function member(
     avatar_url: null,
     avatar_color: null,
     role,
+    is_app_admin: isAppAdmin,
     joined_at: "2026-07-01T00:00:00Z",
     // The server's own answer to whether `change_role` would accept this, so the
     // page draws a selector only where a change would land rather than one whose
@@ -148,6 +150,14 @@ function serve(
           member(ME, "me@acme.test", role, mayChangeRole(role, role)),
           member("user-peer", "peer@acme.test", "admin", mayChangeRole(role, "admin")),
           member(
+            "user-deployment-admin",
+            "deployment@acme.test",
+            "member",
+            mayChangeRole(role, "member"),
+            "manual",
+            true,
+          ),
+          member(
             "user-builder",
             "builder@acme.test",
             "builder",
@@ -156,7 +166,7 @@ function serve(
           ),
           member("user-owner", "owner@acme.test", "owner", mayChangeRole(role, "owner")),
         ],
-        total: 4,
+        total: 5,
       });
     }
     return Promise.resolve({ items: [], total: 0 });
@@ -364,6 +374,24 @@ describe("the members table's role control", () => {
       expect.stringContaining("Changing the role here takes it over"),
     );
     expect(within(await roleCell("peer@acme.test")).queryByText("Directory")).toBeNull();
+  });
+
+  it("shows a deployment admin badge independently of the member's organization role", async () => {
+    serve("admin");
+    await mount();
+
+    const deploymentAdmin = within(await roleCell("deployment@acme.test"));
+    expect(deploymentAdmin.getByRole("combobox")).toHaveTextContent("member");
+    expect(deploymentAdmin.getByText("Deployment admin")).toBeVisible();
+    expect(
+      deploymentAdmin.getByText(
+        "Has all organization permissions here, regardless of the assigned role.",
+      ),
+    ).toHaveClass("sr-only");
+
+    const organizationAdmin = within(await roleCell("peer@acme.test"));
+    expect(organizationAdmin.getByText("admin", { exact: true })).toBeVisible();
+    expect(organizationAdmin.queryByText("Deployment admin")).not.toBeInTheDocument();
   });
 
   it("marks it beside the plain label too, for a caller who cannot change it", async () => {

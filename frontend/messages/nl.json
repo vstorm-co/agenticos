@@ -20,7 +20,7 @@
     "active": "Actief",
     "all": "Alle",
     "allAgents": "Alle agents",
-    "appAdmin": "App-beheerder",
+    "appAdmin": "Installatiebeheerder",
     "archived": "Gearchiveerd",
     "cancel": "Annuleren",
     "conversations": "Gesprekken",
@@ -80,7 +80,7 @@
     "suspendSignsThemOutImmediately": "Ze worden meteen uitgelogd en kunnen pas weer inloggen als iemand het account opnieuw activeert.",
     "suspendUser": "Schorsen",
     "demoteUserNamed": "Installatiebeheer afnemen van {email}?",
-    "demoteLosesEveryAdminSurface": "Ze verliezen elke /admin-pagina en de organisatieoverstijgende leesrechten die erachter zitten. Alleen een andere app-beheerder, of de CLI, kan dit teruggeven.",
+    "demoteLosesEveryAdminSurface": "Ze verliezen elke /admin-pagina en de organisatieoverstijgende leesrechten die erachter zitten. Alleen een andere installatiebeheerder, of de CLI, kan dit teruggeven.",
     "demoteUser": "Beheer afnemen",
     "emailCopied": "E-mailadres gekopieerd",
     "promoteUserNamed": "{email} installatiebeheer geven?",
@@ -173,7 +173,7 @@
     "askingService": "De service wordt bevraagd…",
     "atLeast16Characters": "Minstens 16 tekens",
     "audienceAdmins": "Beheerders",
-    "audienceAdminsHint": "De eigenaren en beheerders van deze organisatie, plus de app-beheerders van de installatie.",
+    "audienceAdminsHint": "De eigenaren en beheerders van deze organisatie, plus de installatiebeheerders.",
     "audienceChosen": "Specifieke personen",
     "audienceChosenHint": "Een vaste lijst, wie de run ook startte.",
     "audienceInitiator": "Wie de run startte",
@@ -785,7 +785,7 @@
     "moreOptions": "Meer opties",
     "botsReady": "{count, plural, =1 {1 bot klaar} other {# bots klaar}}",
     "connectABot": "Een bot koppelen",
-    "noBotAskAdmin": "Nog geen bot - een beheerder voegt er een toe",
+    "noBotAskAdmin": "Er is nog geen bot. Vraag een organisatiebeheerder om er een toe te voegen.",
     "registerPlatformBot": "Een {platform}-bot koppelen",
     "addOnPlatform": "Toevoegen op {platform}",
     "registerAnotherBot": "Nog een bot koppelen",
@@ -1306,7 +1306,7 @@
     "useEmailInstead": "In plaats daarvan e-mail en wachtwoord gebruiken",
     "nativeLogoutFailed": "Uitgelogd, maar de app kon de lokale toegang niet wissen.",
     "providerSignInOnly": "Meld u aan via de identiteitsprovider van uw organisatie. Lokale wachtwoorden en aanmeldlinks per e-mail zijn uitgeschakeld.",
-    "providerSignInUnavailable": "Er is geen identiteitsprovider beschikbaar. Neem contact op met uw beheerder.",
+    "providerSignInUnavailable": "Er is geen identiteitsprovider beschikbaar. Neem contact op met uw installatiebeheerder.",
     "chooseSignInMethod": "Een andere aanmeldmethode kiezen"
   },
   "billing": {
@@ -1687,7 +1687,7 @@
         },
         "micInsecure": {
           "title": "Deze pagina kan de microfoon niet gebruiken",
-          "body": "Browsers openen de microfoon alleen via HTTPS of op localhost. Vraag je beheerder om de console via HTTPS aan te bieden."
+          "body": "Browsers geven alleen toegang tot de microfoon via HTTPS of op localhost. Vraag je installatiebeheerder om de console via HTTPS aan te bieden."
         },
         "micNotFound": {
           "title": "Geen microfoon gevonden",
@@ -1695,7 +1695,7 @@
         },
         "unavailable": {
           "title": "De spraakherkenning van je browser is niet beschikbaar",
-          "body": "Deze agent heeft geen spraak-naar-tekstprovider om te dicteren, dus de browser transcribeert, en de service ervan weigerde. Vraag een beheerder om Dicteren in te stellen voor deze agent, of probeer een andere browser."
+          "body": "Deze agent heeft geen spraak-naar-tekstprovider om te dicteren, dus de browser transcribeert, en de service ervan weigerde. Vraag een organisatiebeheerder om Dicteren in te stellen voor deze agent, of probeer een andere browser."
         },
         "network": {
           "title": "Kon de spraakservice niet bereiken",
@@ -2447,7 +2447,7 @@
       "retryCountdown": "Opnieuw over {seconds} s",
       "tryAgain": "Opnieuw proberen",
       "recordAgain": "Opnieuw opnemen",
-      "askAdmin": "Vraag een beheerder om het in te stellen.",
+      "askAdmin": "Vraag een organisatiebeheerder om dicteren in te stellen.",
       "openVoiceSettings": "Steminstellingen openen",
       "setForAgent": "Er een instellen voor deze agent",
       "announceRecording": "Opnemen",
@@ -2457,7 +2457,7 @@
       "hint": {
         "requesting": "<strong>Sta de microfoon toe</strong> in de vraag van je browser om de opname te starten.",
         "micDenied": "<strong>Microfoon geblokkeerd voor deze site.</strong> Klik op het pictogram links van de adresbalk, zet Microfoon op Toestaan en probeer het opnieuw.",
-        "micInsecure": "<strong>Deze pagina kan de microfoon niet gebruiken.</strong> Browsers openen de microfoon alleen via HTTPS of op localhost. Vraag je beheerder om de console via HTTPS aan te bieden.",
+        "micInsecure": "<strong>Deze pagina kan de microfoon niet gebruiken.</strong> Browsers geven alleen toegang tot de microfoon via HTTPS of op localhost. Vraag je installatiebeheerder om de console via HTTPS aan te bieden.",
         "micNotFound": "<strong>Geen microfoon gevonden.</strong> De browser ziet geen invoerapparaat, dus hij kan er niet om vragen. Sluit een microfoon aan, of controleer of je systeem de browser hem laat gebruiken (op Windows: Instellingen → Privacy en beveiliging → Microfoon), en probeer het opnieuw.",
         "micBusy": "<strong>De microfoon startte niet.</strong> Een andere app gebruikt hem misschien, of je systeem blokkeert de browser. Sluit de andere app of controleer de microfooninstellingen van je systeem, en probeer het opnieuw.",
         "nearLimit": "<strong>Nog {remaining}.</strong> Bij {limit} stopt de opname en wordt ze getranscribeerd.",
@@ -2468,7 +2468,7 @@
         "empty": "<strong>Geen spraak in die opname.</strong> Controleer of de microfoon niet gedempt is en neem opnieuw op.",
         "tooLarge": "<strong>Opname te groot om te transcriberen.</strong> Houd dictaten korter en voeg lange audio toe als bestand.",
         "signedOut": "<strong>Je bent uitgelogd.</strong> Log opnieuw in en neem dan opnieuw op.",
-        "forbidden": "<strong>Je mag niet dicteren aan deze agent.</strong> Vraag een beheerder om toegang.",
+        "forbidden": "<strong>Je mag niet dicteren aan deze agent.</strong> Vraag een organisatiebeheerder om toegang.",
         "unsupported": "<strong>De opname van deze browser heeft een formaat dat de server niet accepteert.</strong> Werk de browser bij, of probeer Chrome of Firefox.",
         "failedTitle": "Transcriptie niet voltooid.",
         "providerErrorBody": "De spraak-naar-tekstprovider antwoordde met een fout.",
@@ -2579,7 +2579,7 @@
         "unavailable": "Deze assistent kan nu geen gesprekken aannemen. Typ je bericht in plaats daarvan."
       },
       "failure": {
-        "micInsecure": "<strong>Deze pagina kan de microfoon niet gebruiken.</strong> Browsers openen de microfoon alleen via HTTPS of op localhost. Vraag je beheerder om de console via HTTPS aan te bieden.",
+        "micInsecure": "<strong>Deze pagina kan de microfoon niet gebruiken.</strong> Browsers geven alleen toegang tot de microfoon via HTTPS of op localhost. Vraag je installatiebeheerder om de console via HTTPS aan te bieden.",
         "micDenied": "<strong>Microfoon geblokkeerd voor deze site.</strong> Klik op het pictogram links van de adresbalk, zet Microfoon op Toestaan en probeer het opnieuw. Er is niets opgenomen en er zijn geen minuten gebruikt.",
         "micNotFound": "<strong>Geen microfoon gevonden.</strong> Sluit er een aan, of controleer of je systeem de browser hem laat gebruiken, en probeer het opnieuw.",
         "micBusy": "<strong>De microfoon startte niet.</strong> Een andere app gebruikt hem misschien. Sluit die app of controleer de microfooninstellingen van je systeem, en probeer het opnieuw.",
@@ -2819,7 +2819,7 @@
     "routineContinueChat": "Verder in een nieuwe chat",
     "approvalOthersWait": "Je antwoord geldt alleen voor je eigen platformaanroepen. De andere wachten op iemand die over goedkeuringen mag beslissen.",
     "approvalNeedsItsPerson": "Alleen de persoon voor wie deze run handelt, kan dit goedkeuren. Je kunt het afwijzen.",
-    "approvalNeedsItsAdminPerson": "Alleen de persoon namens wie deze run werkt, aangemeld als applicatiebeheerder, kan dit goedkeuren. Je kunt het afwijzen.",
+    "approvalNeedsItsAdminPerson": "Alleen de persoon namens wie deze run werkt, aangemeld als installatiebeheerder, kan dit goedkeuren. Je kunt het afwijzen.",
     "workspace": {
       "title": "Workspace",
       "visuals": "Visuals",
@@ -5410,7 +5410,7 @@
       },
       "flow-agent-model-none": {
         "title": "Nog geen model in deze organisatie",
-        "body": "Een agent heeft een model nodig om te draaien, en deze organisatie heeft er geen. Er een toevoegen vereist het recht voor koppelingen, en dat heb je niet - vraag een beheerder om een model toe te voegen, dan kan deze agent het gebruiken. Kies Volgende om voorlopig de rest te bekijken."
+        "body": "Een agent heeft een model nodig om te draaien, en deze organisatie heeft er geen. Er een toevoegen vereist het recht voor koppelingen, en dat heb je niet - vraag een organisatiebeheerder om een model toe te voegen, dan kan deze agent het gebruiken. Kies Volgende om voorlopig de rest te bekijken."
       },
       "flow-agent-model-pick": {
         "title": "Kies zijn model",
@@ -5586,7 +5586,7 @@
       },
       "notification-bell": {
         "title": "Blijf op de hoogte",
-        "body": "Een mislukte run, een goedkeuring die op je wacht, een budget dat bijna op is, een bericht van een app-beheerder - het komt allemaal hier terecht, met een schakelaar voor in de app en per e-mail voor de soorten die je in Instellingen kunt uitzetten."
+        "body": "Een mislukte run, een goedkeuring die op je wacht, een budget dat bijna op is, een bericht van een installatiebeheerder - het komt allemaal hier terecht, met een schakelaar voor in de app en per e-mail voor de soorten die je in Instellingen kunt uitzetten."
       },
       "org-assistant": {
         "title": "De AI-Architect",
@@ -6495,7 +6495,7 @@
       },
       "deployment-password-sign-in": {
         "title": "Aanmeldmethoden",
-        "body": "Vereis de ingestelde identiteitsprovider of sta lokale wachtwoorden en aanmeldlinks per e-mail toe. Alleen de beheerder kan dit beleid wijzigen."
+        "body": "Vereis de ingestelde identiteitsprovider of sta lokale wachtwoorden en aanmeldlinks per e-mail toe. Alleen de installatiebeheerder kan dit beleid wijzigen."
       },
       "deployment-chat-costs": {
         "title": "Chatkosten",
@@ -7618,7 +7618,7 @@
       "noLimit": "Geen limiet",
       "noMcpServersAttached": "Geen MCP-servers gekoppeld",
       "noModel": "Geen model",
-      "noModelNeedsConnections": "Je organisatie heeft nog geen model, en een agent heeft er een nodig om te publiceren. Een model toevoegen vereist het recht \"Koppelingen beheren\" - vraag een beheerder om er een toe te voegen.",
+      "noModelNeedsConnections": "Je organisatie heeft nog geen model, en een agent heeft er een nodig om te publiceren. Een model toevoegen vereist het recht \"Koppelingen beheren\" - vraag een organisatiebeheerder om er een toe te voegen.",
       "noSkillsAttached": "Geen skills gekoppeld",
       "nobodyHasSharedAgent": "Niemand heeft nog een agent met je gedeeld.",
       "nothingMatches": "Niets gevonden",
@@ -8087,7 +8087,7 @@
       "permissionMatrix": "Rechtenmatrix",
       "permissionMatrix2": "Rechtenmatrix",
       "personal": "Persoonlijk",
-      "platformSuperadmin": " (platform-superbeheerder - alles is toegestaan)",
+      "platformSuperadmin": " (installatiebeheerder met alle rechten in deze organisatie)",
       "revoke": "Intrekken",
       "role2": "Rol",
       "roleFor": "Rol voor {email}",
@@ -8126,7 +8126,8 @@
       "assistantServices": "Assistent en gesprekken",
       "assistantServicesHint": "Kies hoe mensen hulp krijgen, updates ontvangen en spraak gebruiken.",
       "backgroundServices": "Achtergrondservices",
-      "backgroundServicesHint": "Modellen en budgetten voor het interne werk van het platform."
+      "backgroundServicesHint": "Modellen en budgetten voor het interne werk van het platform.",
+      "deploymentAdminHint": "Heeft alle rechten in deze organisatie, ongeacht de toegewezen rol."
     },
     "rag": {
       "active": "Actief",
@@ -8516,7 +8517,7 @@
       "inputTokenCacheWrite": "Geschreven naar cache",
       "inputTokenHint": "Totalen over de vastgelegde modelverzoeken. Cachetokens zitten in de invoer, ze worden er niet bij opgeteld.",
       "systemRoleChannelDecision": "Beslissing over deelname aan een kanaal (systeem)",
-      "approveNeedsItsAdminPerson": "Alleen de persoon namens wie deze run werkt, aangemeld als applicatiebeheerder, kan dit goedkeuren. Je kunt het afwijzen."
+      "approveNeedsItsAdminPerson": "Alleen de persoon namens wie deze run werkt, aangemeld als installatiebeheerder, kan dit goedkeuren. Je kunt het afwijzen."
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",
@@ -8538,7 +8539,7 @@
     "settings": {
       "absencesWorthStatingBecause": "Afwezigheden die het vermelden waard zijn, omdat een instellingenpagina het tegendeel suggereert.",
       "accountDeleted": "Account verwijderd",
-      "admin": "Beheerder · ",
+      "admin": "Installatiebeheerder · ",
       "agentActivity": "Activiteit van agents",
       "allConversationsKnowledgeBase": "Alle gesprekken, inhoud van kennisbanken, API-sleutels en persoonlijke gegevens worden definitief verwijderd. Actieve abonnementen worden opgezegd.",
       "alwaysSent": "Altijd verstuurd",
@@ -8601,7 +8602,7 @@
       "prefAgentUsageReport": "Gebruiksrapport per agent",
       "prefAgentUsageReportTrigger": "De eigen wekelijkse of maandelijkse uitgaven van één agent, als die onder Limieten om een eigen rapport heeft gevraagd.",
       "prefAnnouncement": "Mededelingen",
-      "prefAnnouncementTrigger": "Een app-beheerder stuurt een bericht naar een gekozen doelgroep binnen de installatie.",
+      "prefAnnouncementTrigger": "Een installatiebeheerder stuurt een bericht naar een geselecteerde doelgroep in de hele installatie.",
       "prefWorkflowNotification": "Workflowmeldingen",
       "prefWorkflowNotificationTrigger": "Een workflow die je kunt zien, stuurt je een bericht vanuit een van zijn stappen.",
       "prefWorkflowLogAlert": "Waarschuwingen uit workflowlogs",
@@ -11561,8 +11562,8 @@
       "description": "Wat er klaar is op deze computer en voor je account op deze server. Schakel alleen in wat je wilt gebruiken.",
       "refresh": "Opnieuw controleren",
       "requestFailed": "Kon het systeemrecht niet wijzigen. Open Systeeminstellingen en controleer opnieuw.",
-      "askAdmin": "Vraag een beheerder om een model in te stellen voor deze organisatie.",
-      "askAgentAdmin": "Vraag een beheerder om een agent te publiceren of te delen die je kunt gebruiken.",
+      "askAdmin": "Vraag een organisatiebeheerder om een model in te stellen voor deze organisatie.",
+      "askAgentAdmin": "Vraag een organisatiebeheerder om een agent te publiceren of met je te delen.",
       "permissionNote": "Deze controles leggen geen scherm, audio of klembord vast. Rechten zijn optioneel en worden alleen gevraagd als je klikt.",
       "screenCaptureDenied": "macOS heeft deze draaiende app geen schermtoegang gegeven. Als AgenticOS al is ingeschakeld in Systeeminstellingen, sluit dan deze kopie van de app af, open hem opnieuw en vernieuw. Een andere geïnstalleerde kopie kan andere rechten hebben.",
       "retryScreenshot": "De screenshot opnieuw proberen",
@@ -13890,7 +13891,7 @@
     "emptyTitle": "Geen gekoppelde applicaties",
     "emptyWhy": "Voeg AgenticOS toe aan Claude Code of een andere MCP-client en log in. De applicatie verschijnt dan hier.",
     "deploymentAdminTitle": "De hele installatie beheren",
-    "deploymentAdminHint": "Geeft toegang tot installatie-instellingen en updates buiten de gekozen organisatie. Alleen een applicatiebeheerder kan deployment:admin toekennen; het zit nooit in een voorinstelling van een organisatie.",
+    "deploymentAdminHint": "Geeft toegang tot installatie-instellingen en updates buiten de gekozen organisatie. Alleen een installatiebeheerder kan deployment:admin toekennen; het zit nooit in een voorinstelling van een organisatie.",
     "loadFailed": "Het inlogverzoek kon niet worden gelezen."
   },
   "liveUpdates": {
@@ -15832,7 +15833,7 @@
       "aiOff": {
         "body": "AI-ondersteuning staat uit in deze organisatie, dus de beoordelaar en de vergelijking met de referentie worden overgeslagen en alleen de regelgebaseerde scorers scoren.",
         "enable": "AI-ondersteuning inschakelen",
-        "askAdmin": "Vraag een beheerder om AI-ondersteuning in te schakelen."
+        "askAdmin": "Vraag een organisatiebeheerder om AI-ondersteuning in te schakelen."
       },
       "findDataset": "Een dataset zoeken",
       "question": "Vraag",
@@ -16471,7 +16472,7 @@
     "draftUnverified": "{count, plural, =1 {Eén bron die het noemde, kon niet worden geverifieerd en is weggelaten.} other {# bronnen die het noemde, konden niet worden geverifieerd en zijn weggelaten.}}",
     "aiOff": "AI-ondersteuning staat uit in deze organisatie, dus er kan geen concept worden geschreven. Lacunes vinden en groeperen werkt nog steeds.",
     "enableAi": "AI-ondersteuning inschakelen",
-    "askAdmin": "Vraag een beheerder om het in te schakelen.",
+    "askAdmin": "Vraag een organisatiebeheerder om AI-ondersteuning in te schakelen.",
     "statusCovered": "Beantwoord",
     "emptyCovered": "Geen beantwoorde onderwerpen",
     "emptyCoveredBody": "Onderwerpen waarvan de inhoud aan de kennisbank is toegevoegd, verschijnen hier, tot dat document wordt verwijderd.",
@@ -17320,7 +17321,7 @@
     "aiOff": {
       "body": "AI-ondersteuning staat uit voor deze organisatie, dus de assistent kan niet draaien.",
       "enable": "Inschakelen",
-      "askAdmin": "Vraag een beheerder om het in te schakelen."
+      "askAdmin": "Vraag een organisatiebeheerder om AI-ondersteuning in te schakelen."
     },
     "skill": {
       "check": "Controleren met evals"
@@ -18620,7 +18621,7 @@
     "disconnect": "Ontkoppelen",
     "loadFailed": "Je abonnementsaccounts konden niet worden geladen",
     "disabledTitle": "Abonnementen zijn hier niet ingeschakeld",
-    "disabledDescription": "Voor deze installatie is geen abonnementsgateway ingesteld. Vraag de beheerder deze in te schakelen voordat je een persoonlijk abonnement koppelt.",
+    "disabledDescription": "Voor deze installatie is geen abonnementsgateway ingesteld. Vraag een installatiebeheerder deze in te schakelen voordat je een persoonlijk abonnement koppelt.",
     "retry": "Opnieuw proberen",
     "dialogTitle": "{name} koppelen",
     "deviceHelp": "Open de inlogpagina, voer deze code in en keur goed. Dit venster rondt vanzelf af.",
@@ -18690,7 +18691,7 @@
       "loadFailed": "We konden de beschikbare providers niet laden. Probeer het opnieuw.",
       "noProviders": "Er zijn geen modelproviders beschikbaar op deze installatie.",
       "existingModels": "Kies een model dat al aan je workspace is gekoppeld.",
-      "noExistingModels": "Er zijn nog geen workspacemodellen klaar. Vraag een beheerder er een te koppelen, of gebruik je eigen abonnement in de vorige stap."
+      "noExistingModels": "Er zijn nog geen modellen beschikbaar in de werkruimte. Vraag een organisatiebeheerder om er een te koppelen of gebruik je eigen abonnement in de vorige stap."
     },
     "sidebarReminder": {
       "title": "Instellen afronden",
@@ -18708,7 +18709,7 @@
     "administration": {
       "title": "Je organisatie klaarmaken voor je team",
       "intro": "Maak een bedrijfsorganisatie aan, nodig mensen uit en stel de installatie in. Je kunt later naar elke instelling terugkeren.",
-      "applicationAdmin": "Applicatiebeheerder",
+      "applicationAdmin": "Installatiebeheerder",
       "organizationAdmin": "Organisatiebeheerder",
       "openApp": "De app openen",
       "steps": "Organisatie instellen",
@@ -18881,7 +18882,7 @@
     "repeat": "Een terugkerende taak instellen",
     "team": "Voorbereiden voor je team",
     "teamHint": "Controleer vóór het uitnodigen dat een lid de gedeelde agent kan uitvoeren en dat je serveradres bereikbaar is vanaf hun computer. Een localhost-adres werkt alleen op je eigen computer.",
-    "localTeamWarning": "Deze link gebruikt een lokaal adres. Teamgenoten op andere computers kunnen hem niet gebruiken. Vraag de beheerder van je installatie om een bereikbaar serveradres voordat je deelt.",
+    "localTeamWarning": "Deze link gebruikt een lokaal adres. Teamgenoten op andere computers kunnen hem niet gebruiken. Vraag je installatiebeheerder om een bereikbaar serveradres voordat je deelt.",
     "optionalHint": "Teksttaken vereisen geen schermtoegang, microfoon, meldingen of sneltoetsen. Je kunt deze optionele functies inschakelen wanneer je ze nodig hebt.",
     "invitationFailure": "We konden deze uitnodiging niet aanvaarden. Ze is misschien verlopen, ingetrokken, al aanvaard of hoort bij een ander e-mailadres. Controleer met welk account je bent aangemeld en vraag de afzender zo nodig om een nieuwe link.",
     "examples": {
@@ -19093,7 +19094,7 @@
       "loadFailed": "Configuratie kon niet worden geladen",
       "deployment": {
         "title": "Implementatie instellen",
-        "hint": "Gedeeld voor deze hele implementatie. Een applicatiebeheerder voltooit deze fase één keer.",
+        "hint": "Gedeeld voor deze hele implementatie. Een installatiebeheerder voltooit deze fase één keer.",
         "short": "Implementatie"
       },
       "organization": {
@@ -22465,7 +22466,7 @@
     "custom": "Geavanceerd / eigen endpoint",
     "gateway": "Abonnementsgateway (eigen endpoint)",
     "subscriptionHint": "Modellen van dit account gebruiken de instructies en tools van AgenticOS in je eigen chats.",
-    "unavailable": "Inloggen met een abonnement is niet ingeschakeld op deze installatie. Vraag een beheerder het in te schakelen.",
+    "unavailable": "Inloggen met een abonnement is niet ingeschakeld voor deze installatie. Vraag een installatiebeheerder om het in te schakelen.",
     "loading": "Je accounts laden…",
     "connected": "Gekoppeld",
     "reconnect": "Opnieuw koppelen",
