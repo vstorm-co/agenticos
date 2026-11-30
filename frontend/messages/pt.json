@@ -14553,10 +14553,6 @@
       }
     },
     "guardrails": {
-      "redact_secrets_in": {
-        "title": "Ocultar segredos na pergunta",
-        "description": "Oculta chaves de API e tokens do prompt do usuário"
-      },
       "redact_pii_in": {
         "title": "Ocultar dados pessoais na pergunta",
         "description": "Oculta e-mails, telefones, IBANs, cartões e SSNs do prompt"

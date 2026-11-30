@@ -56,6 +56,7 @@ from app.agents.visual_reports import VisualReports
 from app.core.exceptions import AuthorizationError, BadRequestError, RunFailedError
 from app.core.field_errors import field_problems
 from app.core.permissions import AuthContext, Perm
+from app.core.redaction import scrubbed, without_secrets
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
@@ -675,8 +676,10 @@ class ChatAgentRunner:
                 # (#2559): a refused file must not outlive its turn.
                 screen=input_edge,
             )
-            user_input = await router.build_prompt(_as_text(user_input), attachments)
-            replay_attachments = router.context or None
+            user_input = without_secrets(
+                await router.build_prompt(_as_text(user_input), attachments)
+            )
+            replay_attachments = scrubbed(router.context) if router.context else None
             # Kept on the prompt's row so the next turn's history still carries
             # the file - it is otherwise in this one request and nowhere else.
             if router.context and prompt_message_id is not None and conversation_id is not None:

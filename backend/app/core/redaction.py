@@ -6,6 +6,8 @@ carries a prefix of a provider the harness does not list, so these patterns are
 added to its own and every caller uses this detector rather than the harness's.
 """
 
+from typing import Any
+
 from pydantic_ai_harness.guardrails.detectors import secret_data
 
 PLATFORM_SECRET_PATTERNS: dict[str, str] = {
@@ -35,6 +37,19 @@ PLATFORM_SECRET_PATTERNS: dict[str, str] = {
 }
 
 redact_secrets = secret_data(extra=PLATFORM_SECRET_PATTERNS)
+
+
+def scrubbed(text: str) -> str:
+    """`text` with every credential this detector finds replaced by its placeholder."""
+    verdict = redact_secrets(text)
+    return str(verdict.replacement) if verdict.action == "replace" else text
+
+
+def without_secrets(prompt: str | list[Any]) -> str | list[Any]:
+    """A prompt with every credential in its words replaced, its pictures and files as they came."""
+    if isinstance(prompt, str):
+        return scrubbed(prompt)
+    return [scrubbed(part) if isinstance(part, str) else part for part in prompt]
 
 
 def holds_credential(value: object) -> bool:

@@ -69,7 +69,12 @@ async def test_two_turns_and_a_guardrail_disabled_later_replay_only_the_screened
     unguarded: Agent = Agent(model=FunctionModel(answer))
     await unguarded.run("Repeat it", message_history=history)
     assert private.encode() not in seen[-1]
-    assert row.content == raw and row.attachment_context == attachment
+    # The human transcript keeps a person's words as typed, but never a credential.
+    kept = (row.content, row.attachment_context)
+    if private.startswith("sk-"):
+        assert private not in "".join(kept)
+    else:
+        assert kept == (raw, attachment)
     # A blocked turn takes precedence even over a stale or malformed replacement.
     row.guardrail_refused = True
     row.model_content = private

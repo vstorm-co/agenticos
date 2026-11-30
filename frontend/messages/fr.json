@@ -14304,10 +14304,6 @@
       }
     },
     "guardrails": {
-      "redact_secrets_in": {
-        "title": "Masquer les secrets dans la question",
-        "description": "Masquer les clés API et les tokens du prompt de l’utilisateur"
-      },
       "redact_pii_in": {
         "title": "Masquer les données personnelles dans la question",
         "description": "Masquer les e-mails, numéros de téléphone, IBAN, cartes et numéros de sécurité sociale du prompt"

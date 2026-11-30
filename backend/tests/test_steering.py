@@ -180,8 +180,11 @@ async def test_a_steer_meets_the_agents_input_guardrail(blocked: bool):
         assert any("Added by the person" in text for text in seen[1])
 
 
+@pytest.mark.security
 def test_a_spec_s_steers_are_screened_by_its_own_input_guardrail():
-    """The runner reads the spec's guardrails binding: on, off, or absent."""
+    """The runner reads the spec's guardrails binding: on, off, or absent - and clears
+    secrets from every one."""
+    from app.agents.capabilities.guardrails import GuardrailBlocked
     from app.agents.spec import AgentSpec, CapabilityBindingSpec
     from app.services.agent_runner import input_screen_for
 
@@ -200,9 +203,13 @@ def test_a_spec_s_steers_are_screened_by_its_own_input_guardrail():
         ],
     )
 
-    assert input_screen_for(guarded) is not None
-    assert input_screen_for(switched_off) is None
-    assert input_screen_for(AgentSpec(name="Ops")) is None
+    key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+    with pytest.raises(GuardrailBlocked):
+        input_screen_for(guarded)("what is my salary")
+    for spec in (switched_off, AgentSpec(name="Ops")):
+        screen = input_screen_for(spec)
+        assert screen("what is my salary").action == "allow"
+        assert key not in str(screen(f"use {key}").replacement)
 
 
 def test_parallel_coding_listeners_route_corrections_without_consuming_each_others() -> None:

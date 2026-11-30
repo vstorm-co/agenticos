@@ -38,6 +38,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 from app.core.exceptions import AppException, AuthenticationError, NotFoundError, RateLimitError
 from app.core.permissions import AuthContext
+from app.core.redaction import scrubbed
 from app.db.models.workflow_run import WorkflowRunTrigger
 from app.db.session import get_db_context
 from app.repositories import conversation as conversation_repo
@@ -168,7 +169,7 @@ class WorkflowRunSocket:
                 frame.workflow_id,
                 triggered_by=WorkflowRunTrigger.CHAT,
                 run_input={
-                    "prompt": frame.message,
+                    "prompt": scrubbed(frame.message),
                     "conversation_id": str(conversation.id),
                     "user_id": str(ctx.user_id),
                 },

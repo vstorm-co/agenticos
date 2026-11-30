@@ -14553,10 +14553,6 @@
       }
     },
     "guardrails": {
-      "redact_secrets_in": {
-        "title": "Geheimen verbergen in de vraag",
-        "description": "API-sleutels en tokens weglakken uit de prompt van de gebruiker"
-      },
       "redact_pii_in": {
         "title": "Persoonsgegevens verbergen in de vraag",
         "description": "E-mailadressen, telefoonnummers, IBAN's, betaalkaartnummers en Amerikaanse socialezekerheidsnummers (SSN's) weglakken uit de prompt"

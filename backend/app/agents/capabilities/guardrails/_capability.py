@@ -46,6 +46,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
 from pydantic import BaseModel, Field, field_validator
+from pydantic.json_schema import SkipJsonSchema
 from pydantic_ai.capabilities import AbstractCapability, CombinedCapability, WrapModelRequestHandler
 from pydantic_ai.messages import (
     AgentStreamEvent,
@@ -152,10 +153,10 @@ class GuardrailsConfig(BaseModel):
     """Which checks run on which edge.
 
     Flat booleans and one delimited string per edge, so the Builder can render the
-    whole form. Every edge field defaults off: an agent that enables the capability
-    but configures no edge gets no guardrail at all, and the builder returns `None`.
-    `phone_regions` is the one field with a value by default, and it only changes
-    what a PII redaction reads.
+    whole form. Every edge field defaults off, but a question is cleared of secrets
+    whatever this says: `redact_secrets_in` is accepted and not read. `phone_regions`
+    is the one field with a value by default, and it only changes what a PII
+    redaction reads.
 
     Three edges are the ones the harness's text detectors have adapters for - the
     prompt (a `str`), the output (via `for_text`) and a tool result (via
@@ -166,7 +167,9 @@ class GuardrailsConfig(BaseModel):
     tool does - an e-mail sent with a placeholder where the key was.
     """
 
-    redact_secrets_in: bool = Field(
+    # Accepted so a stored spec keeps loading, and no longer read: secrets are
+    # redacted from every question, so the Builder no longer offers the switch.
+    redact_secrets_in: SkipJsonSchema[bool] = Field(
         title="Hide secrets in the question",
         default=False,
         description="Redact API keys and tokens from the user's prompt",
@@ -294,6 +297,20 @@ def _edge_detector(
     Returns `None` when nothing is configured for the edge, so the caller attaches
     no guardrail there rather than an inert one.
     """
+    redactors = _redactors(
+        redact_secrets_on=redact_secrets_on,
+        redact_pii_on=redact_pii_on,
+        phone_regions=phone_regions,
+    )
+    keyword_detector = blocked_keywords(keywords) if keywords else None
+    if not redactors and keyword_detector is None:
+        return None
+    return _chain(redactors, keyword_detector, edge=edge)
+
+
+def _redactors(
+    *, redact_secrets_on: bool, redact_pii_on: bool, phone_regions: tuple[str, ...]
+) -> list[TextDetector]:
     redactors: list[TextDetector] = []
     if redact_pii_on:
         # The phone detector refuses a text this long, so it is refused before any
@@ -306,10 +323,12 @@ def _edge_detector(
         # After the harness patterns, so a card or an SSN is already a placeholder
         # and cannot be read as a national phone number.
         redactors.extend((redact_personal_data, phone_numbers(phone_regions)))
-    keyword_detector = blocked_keywords(keywords) if keywords else None
-    if not redactors and keyword_detector is None:
-        return None
+    return redactors
 
+
+def _chain(
+    redactors: list[TextDetector], keyword_detector: TextDetector | None, *, edge: str
+) -> TextDetector:
     def detect(text: str) -> GuardrailResult:
         cleaned = text
         replaced = False
@@ -971,19 +990,24 @@ def _resumed_prompt_parts(messages: Sequence[ModelMessage]) -> list[UserPromptPa
     )
 
 
-def input_screen(config: GuardrailsConfig) -> TextDetector | None:
+def input_screen(config: GuardrailsConfig | None = None) -> TextDetector:
     """The input edge's detector, for words that reach the model past the first message.
 
     What a person adds while the agent works is appended from the second request
     on, where the harness's input guardrail no longer looks - so the steer is
-    screened with the same detector before it is appended. `None` without an
-    input edge configured.
+    screened with the same detector before it is appended. Every question is
+    cleared of secrets, so there is always one: with no guardrail, `config` is
+    `None` and that is all it does.
     """
-    return _edge_detector(
-        redact_secrets_on=config.redact_secrets_in,
-        redact_pii_on=config.redact_pii_in,
-        phone_regions=parse_phone_regions(config.phone_regions),
-        keywords=_keywords(config.blocked_keywords_in),
+    config = config or GuardrailsConfig()
+    keywords = _keywords(config.blocked_keywords_in)
+    return _chain(
+        _redactors(
+            redact_secrets_on=True,
+            redact_pii_on=config.redact_pii_in,
+            phone_regions=parse_phone_regions(config.phone_regions),
+        ),
+        blocked_keywords(keywords) if keywords else None,
         edge="input",
     )
 
@@ -1035,9 +1059,14 @@ ANSWER_SKIPPED_FIELDS = frozenset({"source", "path", "visual_id", "bindings", "a
 """Fields of an answer tool that name something rather than say it."""
 
 
+def secrets_screen() -> ScreenedPrompt:
+    """The input edge of an agent with no guardrail: its questions cleared of secrets."""
+    return ScreenedPrompt(guard=input_screen())
+
+
 def build_guardrails(
     config: GuardrailsConfig, *, answer_tools: frozenset[str] = frozenset()
-) -> CombinedCapability[object] | None:
+) -> CombinedCapability[object]:
     """The harness capabilities this configuration asks for, combined into one.
 
     One capability per configured edge, wrapped in a `CombinedCapability` so a
@@ -1047,16 +1076,11 @@ def build_guardrails(
     written, and neither is safe without the other. `answer_tools` names the tools
     whose arguments are what the person is shown, such as a draft or a drawing: with the
     output edge on, a call to one is screened by the same detector as the text.
-    `None` when no edge is configured - the
-    "enabled but inert" state does not exist, which is the "pays nothing when
-    absent" contract every capability owes.
+    The input edge is always there: a question is cleared of secrets whatever else
+    is configured.
     """
-    edges: list[AbstractCapability[object]] = []
+    edges: list[AbstractCapability[object]] = [ScreenedPrompt(guard=input_screen(config))]
     phone_regions = parse_phone_regions(config.phone_regions)
-
-    input_detector = input_screen(config)
-    if input_detector is not None:
-        edges.append(ScreenedPrompt(guard=input_detector))
 
     stream = output_screen(config)
     if stream is not None:
@@ -1088,8 +1112,6 @@ def build_guardrails(
     if args_detector is not None:
         edges.append(ScreenedToolArgs(screen=args_detector))
 
-    if not edges:
-        return None
     return CombinedCapability(capabilities=edges)
 
 
@@ -1115,7 +1137,7 @@ def transcript_screens(config: GuardrailsConfig) -> TranscriptScreens:
     phone_regions = parse_phone_regions(config.phone_regions)
     return TranscriptScreens(
         caller=_edge_detector(
-            redact_secrets_on=config.redact_secrets_in,
+            redact_secrets_on=True,
             redact_pii_on=config.redact_pii_in,
             phone_regions=phone_regions,
             keywords=_keywords(config.blocked_keywords_in),

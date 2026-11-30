@@ -39,6 +39,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.permissions import AuthContext
+from app.core.redaction import scrubbed
 from app.db.models.agent_run import RunSurface
 from app.db.models.background_job import BackgroundJob, JobStatus
 from app.db.session import get_db_context
@@ -138,7 +139,7 @@ class ApiRunService:
                     organization_id=ctx.organization_id,
                     user_id=ctx.subject_id,
                     api_key_id=ctx.api_key_id,
-                    prompt=request.prompt,
+                    prompt=scrubbed(request.prompt),
                     conversation_id=conversation_id,
                     environment_id=request.environment_id,
                     project_execution_target=request.project_execution_target,

@@ -14675,10 +14675,6 @@
       }
     },
     "guardrails": {
-      "redact_secrets_in": {
-        "title": "Hide secrets in the question",
-        "description": "Redact API keys and tokens from the user's prompt"
-      },
       "redact_pii_in": {
         "title": "Hide personal data in the question",
         "description": "Redact emails, phone numbers, IBANs, cards and SSNs from the prompt"

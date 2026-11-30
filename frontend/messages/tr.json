@@ -5470,10 +5470,6 @@
       }
     },
     "guardrails": {
-      "redact_secrets_in": {
-        "title": "Sorudaki gizli bilgileri gizle",
-        "description": "Kullanıcının prompt'undaki API key'leri ve token'ları sansürle"
-      },
       "redact_pii_in": {
         "title": "Sorudaki kişisel verileri gizle",
         "description": "Prompt'taki e-posta, telefon numarası, IBAN, kart numarası ve SSN'leri sansürle"

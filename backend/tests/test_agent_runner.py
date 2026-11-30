@@ -2743,9 +2743,8 @@ class TestAThreadsEarlierAttachmentsAreBroughtBack:
             assert prepared.earlier_attachments_checked is use_workspace
             kwargs = dict(find.await_args.kwargs)
             screen = kwargs.pop("screen")
-            # Without a guardrail, nothing is screened.
-            guarded = spec is not None and any(b.id == "guardrails" for b in spec.capabilities)
-            assert (screen is None) == (not guarded)
+            # Guarded or not, what comes back is cleared of secrets.
+            assert screen("key sk-ant-api03-ABCDEFGHIJKLMNOPQR").action == "replace"
             assert kwargs == {
                 "conversation_id": conversation_id,
                 "organization_id": ctx.organization_id,

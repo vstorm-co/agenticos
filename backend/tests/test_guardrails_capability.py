@@ -61,7 +61,6 @@ from app.agents.capabilities import CapabilityBinding, CapabilityBuildContext, g
 from app.agents.capabilities.guardrails import (
     GuardrailBlocked,
     GuardrailsConfig,
-    TranscriptScreens,
     build_guardrails,
     transcript_screens,
 )
@@ -74,6 +73,7 @@ from app.agents.capabilities.guardrails._capability import (
     ScreenedToolArgs,
     _edge_detector,
     _keywords,
+    input_screen,
 )
 
 pytestmark = pytest.mark.anyio
@@ -222,8 +222,24 @@ def test_the_keyword_check_reads_already_redacted_text():
     assert SECRET not in str(verdict.replacement)
 
 
-def test_no_edge_configured_builds_nothing():
-    assert build_guardrails(GuardrailsConfig()) is None
+@pytest.mark.security
+@pytest.mark.parametrize("config", [GuardrailsConfig(), GuardrailsConfig(redact_secrets_in=False)])
+def test_a_question_is_cleared_of_secrets_whatever_the_guardrail_says(
+    config: GuardrailsConfig,
+) -> None:
+    combined = build_guardrails(config)
+
+    [edge] = combined.capabilities
+    assert isinstance(edge, ScreenedPrompt)
+    verdict = input_screen(config)(f"use {SECRET} please")
+    assert verdict.action == "replace"
+    assert SECRET not in str(verdict.replacement)
+    assert input_screen()(f"use {SECRET}").action == "replace"
+
+
+def test_the_switch_that_no_longer_turns_secrets_off_is_not_offered():
+    assert "redact_secrets_in" not in GuardrailsConfig.model_json_schema()["properties"]
+    assert GuardrailsConfig.model_validate({"redact_secrets_in": False}).redact_secrets_in is False
 
 
 def test_each_configured_edge_attaches_its_harness_capability():
@@ -244,7 +260,11 @@ def test_each_configured_edge_attaches_its_harness_capability():
 def test_only_the_configured_edge_is_attached():
     combined = build_guardrails(GuardrailsConfig(redact_pii_out=True))
     assert isinstance(combined, CombinedCapability)
-    assert [type(edge) for edge in combined.capabilities] == [OutputGuardrail, ScreenedStream]
+    assert sorted(type(edge).__name__ for edge in combined.capabilities) == [
+        "OutputGuardrail",
+        "ScreenedPrompt",
+        "ScreenedStream",
+    ]
 
 
 def test_the_stream_is_left_alone_without_an_output_check():
@@ -816,12 +836,14 @@ def _build(config_blob: object) -> object:
     )
 
 
-def test_the_builder_contributes_nothing_for_a_default_config():
-    assert _build(GuardrailsConfig()) is None
+@pytest.mark.parametrize("config", [GuardrailsConfig(), None])
+def test_the_builder_attaches_the_input_edge_for_a_default_or_foreign_config(
+    config: GuardrailsConfig | None,
+) -> None:
+    built = _build(config)
 
-
-def test_the_builder_falls_back_to_defaults_for_a_foreign_config():
-    assert _build(None) is None
+    assert isinstance(built, CombinedCapability)
+    assert [type(edge) for edge in built.capabilities] == [ScreenedPrompt]
 
 
 def test_a_configured_binding_builds_the_capability():
@@ -1260,8 +1282,12 @@ def test_transcripts_are_screened_by_the_input_and_output_edges():
         screens.caller("my password is hunter2")
 
 
-def test_an_agent_with_no_edges_has_no_transcript_screens():
-    assert transcript_screens(GuardrailsConfig()) == TranscriptScreens(caller=None, agent=None)
+def test_an_agent_with_no_edges_still_clears_secrets_from_what_a_caller_says():
+    screens = transcript_screens(GuardrailsConfig())
+
+    assert screens.agent is None
+    assert screens.caller is not None
+    assert SECRET not in str(screens.caller(f"the key is {SECRET}").replacement)
 
 
 # Tool arguments (agenticos#2000): an edge of its own, off unless configured.
@@ -1273,8 +1299,10 @@ def test_the_tool_arguments_edge_is_off_unless_configured():
     assert not any(isinstance(edge, ScreenedToolArgs) for edge in built.capabilities)
 
     built = build_guardrails(GuardrailsConfig(redact_secrets_args=True))
-    assert built is not None
-    assert [type(edge) for edge in built.capabilities] == [ScreenedToolArgs]
+    assert sorted(type(edge).__name__ for edge in built.capabilities) == [
+        "ScreenedPrompt",
+        "ScreenedToolArgs",
+    ]
 
 
 def _emails(sent: list[str]) -> Agent:

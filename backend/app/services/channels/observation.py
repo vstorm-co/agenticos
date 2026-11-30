@@ -12,6 +12,7 @@ from app.agents.model_resolver import is_decision_api
 from app.agents.spec import AgentSpec, ModelSettingsSpec, OrgMcpServerRef
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, Perm
+from app.core.redaction import scrubbed
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.channel_bot import ChannelBot
@@ -130,7 +131,7 @@ async def observe(
             message=ObservedChannelMessage(
                 message_id=incoming.message_id,
                 author_id=incoming.platform_user_id,
-                text=incoming.text[:2000],
+                text=scrubbed(incoming.text)[:2000],
                 received_at=datetime.now(UTC),
             ),
             addressed=addressed

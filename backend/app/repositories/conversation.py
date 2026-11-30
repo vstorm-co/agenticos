@@ -4,7 +4,7 @@ from collections.abc import Collection, Mapping, Sequence
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any, Literal, NamedTuple
+from typing import Any, Literal, NamedTuple, overload
 from uuid import UUID, uuid5
 
 from pydantic import JsonValue
@@ -37,6 +37,7 @@ from sqlalchemy.orm import aliased, defer, load_only, raiseload, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.permissions import Scope
+from app.core.redaction import scrubbed
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
@@ -1591,11 +1592,11 @@ async def fork_conversation(
         copy = Message(
             conversation_id=fork.id,
             role=original.role,
-            content=original.content,
+            content=_kept(original.role, original.content),
             thinking=original.thinking,
             model_name=original.model_name,
             parts=_without_source_workspace(original.parts, source.id),
-            attachment_context=original.attachment_context,
+            attachment_context=_kept(original.role, original.attachment_context),
             context_used_tokens=original.context_used_tokens,
             agent_id=agent_id,
             agent_version_id=version_id,
@@ -1606,7 +1607,7 @@ async def fork_conversation(
             else None,
             interrupted=original.interrupted,
             guardrail_refused=original.guardrail_refused,
-            model_content=original.model_content,
+            model_content=_kept(original.role, original.model_content),
             created_at=original.created_at,
             tool_calls=[
                 ToolCall(
@@ -2620,6 +2621,23 @@ async def _lock_message_order(db: AsyncSession, conversation_id: UUID) -> None:
     )
 
 
+@overload
+def _kept(role: str, text: str) -> str: ...
+
+
+@overload
+def _kept(role: str, text: None) -> None: ...
+
+
+@overload
+def _kept(role: str, text: str | None) -> str | None: ...
+
+
+def _kept(role: str, text: str | None) -> str | None:
+    """What is stored of a turn's text: a person's words are cleared of credentials."""
+    return scrubbed(text) if role == "user" and text is not None else text
+
+
 async def create_message(
     db: AsyncSession,
     *,
@@ -2647,15 +2665,15 @@ async def create_message(
     reply_to_message_id: UUID | None = None,
     attachment_context: str | None = None,
 ) -> Message:
-    """Create a new message."""
+    """Create a new message. A person's turn is stored cleared of credentials."""
     await _lock_message_order(db, conversation_id)
     message = Message(
         conversation_id=conversation_id,
         role=role,
-        content=content,
-        model_content=model_content,
+        content=_kept(role, content),
+        model_content=_kept(role, model_content),
         client_message_id=client_message_id,
-        attachment_context=attachment_context,
+        attachment_context=_kept(role, attachment_context),
         channel_identity_id=channel_identity_id,
         author_user_id=author_user_id,
         reply_to_message_id=reply_to_message_id,
@@ -2781,7 +2799,7 @@ async def create_voice_turn(
         .values(
             conversation_id=conversation_id,
             role=role,
-            content=content,
+            content=_kept(role, content),
             turn_id=turn_id,
             interrupted=interrupted,
             run_id=run_id,
@@ -2907,7 +2925,7 @@ async def set_attachment_context(
     await db.execute(
         sql_update(Message)
         .where(Message.id == message_id, Message.conversation_id == conversation_id)
-        .values(attachment_context=context)
+        .values(attachment_context=_kept("user", context))
     )
 
 
@@ -3205,7 +3223,7 @@ async def set_model_content(
             Message.conversation_id == conversation_id,
             Message.role == "user",
         )
-        .values(model_content=content)
+        .values(model_content=_kept("user", content))
     )
     await db.flush()
 
@@ -3228,9 +3246,9 @@ async def add_channel_reference(
         .values(
             conversation_id=conversation_id,
             role="user",
-            content=content,
+            content=_kept("user", content),
             channel_identity_id=identity_id,
-            model_content=f"[Thread reference, posted {stamp}]\n{content}",
+            model_content=_kept("user", f"[Thread reference, posted {stamp}]\n{content}"),
         )
         .returning(Message.id)
     )

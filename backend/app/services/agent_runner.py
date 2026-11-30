@@ -301,6 +301,7 @@ from app.core.exceptions import (
     RunFailedError,
 )
 from app.core.permissions import AuthContext, Perm, Scope
+from app.core.redaction import scrubbed, without_secrets
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.core.tool_identity import ToolIdentity
 from app.core.update_gate import require_admission
@@ -604,12 +605,13 @@ def _served(skills: list[Skill]) -> list[UUID]:
     return [skill.latest_version_id for skill in skills if skill.latest_version_id is not None]
 
 
-def input_screen_for(spec: AgentSpec) -> Callable[[str], GuardrailResult] | None:
-    """The input guardrail this spec's steers are screened with, or `None` without one."""
+def input_screen_for(spec: AgentSpec) -> Callable[[str], GuardrailResult]:
+    """The input screen this spec's words are read with: its guardrail's input edge,
+    or, with none, the clearing of secrets every question gets."""
     for binding in spec.capabilities:
         if binding.id == "guardrails" and binding.enabled:
             return input_screen(GuardrailsConfig.model_validate(binding.config))
-    return None
+    return input_screen()
 
 
 def _output_screen(spec: AgentSpec) -> ScreenedStream | None:
@@ -8306,6 +8308,9 @@ class AgentRunnerService:
         caller learns which run to read (#2121). The other surfaces answer a
         failure their own way and keep the original exception.
         """
+        # Before anything sends, records, traces or shows them.
+        prompt = scrubbed(prompt)
+        said = None if said is None else scrubbed(said)
         if aside:
             # Said as the person asked it; told to the model as a side question.
             said = prompt if said is None else said
@@ -8365,8 +8370,8 @@ class AgentRunnerService:
                 # (#2559): a refused file must not outlive its turn.
                 screen=input_edge,
             )
-            assembled = await router.build_prompt(prompt, attachments)
-            attachment_context = router.context or None
+            assembled = without_secrets(await router.build_prompt(prompt, attachments))
+            attachment_context = scrubbed(router.context) if router.context else None
         if content:
             assembled = [
                 *(assembled if isinstance(assembled, list) else [assembled]),

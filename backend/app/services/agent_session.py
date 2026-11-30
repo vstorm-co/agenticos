@@ -56,6 +56,7 @@ from app.core.exceptions import (
     RunExecutionError,
 )
 from app.core.permissions import AuthContext
+from app.core.redaction import scrubbed
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
@@ -913,7 +914,9 @@ class AgentSession:
     async def process_message(self, data: dict[str, Any]) -> None:
         """Process one user turn: persist input, run the agent, stream events, persist output."""
         self._outcome = None
-        user_message = data.get("message", "")
+        message = data.get("message", "")
+        # Before anything stores, echoes, traces or answers it.
+        user_message = scrubbed(message) if isinstance(message, str) else message
         file_ids = data.get("file_ids", [])
 
         if not user_message and not file_ids:

@@ -41,6 +41,7 @@ from app.core.config import settings
 from app.core.exceptions import BadRequestError, ConcurrentChangeError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
+from app.core.redaction import scrubbed
 from app.db.locks import LOCK_NOT_AVAILABLE, lock_wait_within
 from app.db.models.agent_run import RunStatus
 from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolCall
@@ -110,7 +111,7 @@ _UNFINISHED_RUN = frozenset(
 
 def _api_title(prompt: str) -> str:
     """A conversation opened over the API is named for what it was first asked."""
-    first = " ".join(prompt.split())
+    first = " ".join(scrubbed(prompt).split())
     return first if len(first) <= 80 else f"{first[:79]}…"
 
 

@@ -712,6 +712,20 @@ class TestATurnThatFinished:
     arrive while the turn is still on screen.
     """
 
+    @pytest.mark.security
+    async def test_a_pasted_key_is_cleared_before_the_turn_is_stored_echoed_or_run(self):
+        key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+
+        with _chat(run) as chat:
+            await session.process_message(_message(f"deploy with {key}"))
+
+        stored = chat.prompt.await_args
+        assert stored is not None and "deploy with [redacted" in str(stored)
+        for seen in (stored, _sent_events(session), run.await_args):
+            assert key not in str(seen)
+
     async def test_new_chat_starts_a_conversation_instead_of_continuing_the_open_one(self):
         """The console sends `conversation_id: null` for a new chat. The session read
         it as "no id given" and wrote the message into the conversation the socket

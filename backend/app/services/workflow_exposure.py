@@ -40,6 +40,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import field_details
 from app.core.permissions import AuthContext, Perm
+from app.core.redaction import scrubbed
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
@@ -1011,7 +1012,7 @@ class WorkflowExposureService:
             thread_id=thread_id,
             chat_type="private" if incoming.chat_type == "private" else "group",
             message_id=incoming.message_id,
-            text=incoming.text,
+            text=scrubbed(incoming.text),
             sender=ChannelSender(
                 platform_user_id=incoming.platform_user_id,
                 username=incoming.platform_username,

@@ -14412,10 +14412,6 @@
       }
     },
     "guardrails": {
-      "redact_secrets_in": {
-        "title": "Сховати секрети",
-        "description": "Редагувати API ключів і tokens від користувача prompt"
-      },
       "redact_pii_in": {
         "title": "Ховати особисті дані",
         "description": "Редагувати електронні листи, телефонні номери, IBAN, картки та SSN з prompt"

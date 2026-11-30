@@ -14361,10 +14361,6 @@
       }
     },
     "guardrails": {
-      "redact_secrets_in": {
-        "title": "Geheimnisse in der Frage verbergen",
-        "description": "API-Schlüssel und Tokens aus dem Prompt des Nutzers entfernen"
-      },
       "redact_pii_in": {
         "title": "Personendaten in der Frage verbergen",
         "description": "E-Mail-Adressen, Telefonnummern, IBANs, Kartennummern und SSNs aus dem Prompt entfernen"

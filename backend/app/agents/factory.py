@@ -72,6 +72,7 @@ from app.agents.capabilities.guardrails import (
     GuardrailsConfig,
     answer_tools,
     input_screen,
+    secrets_screen,
 )
 from app.agents.capabilities.media import (
     CONVERSATION_RESOURCE as MEDIA_CONVERSATION_RESOURCE,
@@ -434,6 +435,8 @@ def build_agent(
         },
         secrets=secrets,
     )
+    if not any(binding.enabled and binding.capability_id == "guardrails" for binding in bindings):
+        configured.append(secrets_screen())
     # Before hooks run in list order, and a compaction strategy rebuilds the
     # request from the run's history in its own: reminders appended before it
     # would be dropped (see `SystemReminders.before_model_request`).
@@ -780,11 +783,11 @@ def _reviewers(
     return reviewers
 
 
-def _input_screen(spec: AgentSpec) -> Callable[[str], GuardrailResult] | None:
+def _input_screen(spec: AgentSpec) -> Callable[[str], GuardrailResult]:
     for binding in spec.capabilities:
         if binding.id == "guardrails" and binding.enabled:
             return input_screen(GuardrailsConfig.model_validate(binding.config))
-    return None
+    return input_screen()
 
 
 def _defer_for_tool_search(

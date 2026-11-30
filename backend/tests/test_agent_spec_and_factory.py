@@ -379,7 +379,11 @@ class TestFactory:
             resources={"kb_collection_names": ["kb_1"]},
         )
         assert built.model_label == "GPT-4.1 (prod)"
-        assert [type(c).__name__ for c in built.capabilities] == ["Clock", "Knowledge"]
+        assert [type(c).__name__ for c in built.capabilities] == [
+            "Clock",
+            "Knowledge",
+            "ScreenedPrompt",
+        ]
 
     def test_the_workflows_an_agent_binds_reach_page_publishing(self):
         """A page's actions are checked against what the spec binds, never what the model
@@ -485,7 +489,7 @@ class TestFactory:
         built.agent.root_capability.apply(attached.append)
         gauge = next(c for c in attached if isinstance(c, ReportContextSize))
 
-        assert built.capabilities == []
+        assert [type(c).__name__ for c in built.capabilities] == ["ScreenedPrompt"]
         await gauge.after_model_request(
             _run_context(),
             request_context=_request_context(),
@@ -604,7 +608,7 @@ class TestFactory:
             granted_scopes=frozenset({"knowledge:read"}),
             resources={"kb_collection_names": ["kb_1"]},
         )
-        assert built.capabilities == []
+        assert [type(c).__name__ for c in built.capabilities] == ["ScreenedPrompt"]
 
 
 class TestToolSearchDefersMcp:
@@ -1047,7 +1051,7 @@ class TestRunReviewers:
 
         assert (reviewer.name, reviewer.every, reviewer.model) == ("sources", 4, model.build())
         assert reviewer.model_settings == {"temperature": 0.0}
-        assert reviewer.screen is None
+        assert reviewer.screen is not None
         assert "scope is incomplete or unresolved" in caplog.text
         assert "draft is incomplete or unresolved" in caplog.text
 
@@ -1197,7 +1201,7 @@ class TestAnApprovalTheGateCouldNotEnforce:
         """The refusal is about the approval, not about the provider searching."""
         built = self._build({"id": "web_research", "config": {"method": "native"}}, "web:read")
 
-        assert len(built.capabilities) == 1
+        assert [type(c).__name__ for c in built.capabilities] == ["WebSearch", "ScreenedPrompt"]
 
     def test_a_disabled_binding_is_not_a_reason_to_refuse(self):
         built = self._build(
@@ -1210,7 +1214,7 @@ class TestAnApprovalTheGateCouldNotEnforce:
             "web:read",
         )
 
-        assert built.capabilities == []
+        assert [type(c).__name__ for c in built.capabilities] == ["ScreenedPrompt"]
 
 
 class TestMaxSteps:

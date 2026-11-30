@@ -11195,10 +11195,6 @@
       }
     },
     "guardrails": {
-      "redact_secrets_in": {
-        "title": "Ukryj sekrety w pytaniu",
-        "description": "Usuń klucze API i tokeny z promptu użytkownika"
-      },
       "redact_pii_in": {
         "title": "Ukryj dane osobowe w pytaniu",
         "description": "Usuń adresy e-mail, numery telefonów, IBAN-y, numery kart i SSN z promptu"

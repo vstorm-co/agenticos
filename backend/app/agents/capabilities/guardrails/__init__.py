@@ -19,6 +19,7 @@ from app.agents.capabilities.guardrails._capability import (
     build_guardrails,
     input_screen,
     output_screen,
+    secrets_screen,
     tool_args_screen,
     transcript_screens,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "build_guardrails",
     "input_screen",
     "output_screen",
+    "secrets_screen",
     "tool_args_screen",
     "transcript_screens",
 ]
@@ -79,13 +81,11 @@ def answer_tools(bindings: Iterable[CapabilityBinding]) -> frozenset[str]:
     config_schema=GuardrailsConfig,
     protective=True,
 )
-def _build(ctx: CapabilityBuildContext) -> CombinedCapability[object] | None:
-    """Build the configured guardrail edges, or nothing when none are configured.
+def _build(ctx: CapabilityBuildContext) -> CombinedCapability[object]:
+    """Build the configured guardrail edges, and the input edge every question has.
 
-    Returns `None` for an all-default config: enabling the capability without
-    turning on any edge attaches no guardrail, which is the "pays nothing when
-    absent" contract. A configured edge that only redacts costs a few regex passes
-    per request and never calls a model, so an agent's budget is untouched.
+    An edge that only redacts costs a few regex passes per request and never calls
+    a model, so an agent's budget is untouched.
     """
     config = ctx.config if isinstance(ctx.config, GuardrailsConfig) else GuardrailsConfig()
     return build_guardrails(
