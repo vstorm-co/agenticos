@@ -1005,7 +1005,9 @@ async def test_mcp_never_reads_refused_turns_quotes_or_conversation_titles(
             await session.call_tool("read_conversation", {"conversation_id": str(chat.id)})
         )
         assert transcript["total"] == 1
-        assert [item["content"] for item in transcript["items"]] == ["approved request"]
+        assert [item["untrusted"]["content"] for item in transcript["items"]] == [
+            "approved request"
+        ]
         assert transcript["items"][0]["reply_to"] is None
         assert "XYZZY" not in json.dumps([listing, transcript])
         empty = _content(
