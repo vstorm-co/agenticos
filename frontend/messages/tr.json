@@ -15,6 +15,8 @@
       "requireMfa": "İki adımlı doğrulamayı zorunlu kıl",
       "organizationPolicyHint": "Üyeler bu kuruluşa erişmeden önce iki adımlı doğrulamayı tamamlamalıdır.",
       "deploymentPolicyHint": "Bu kuruluma erişmek için herkesin iki adımlı doğrulamayı tamamlaması gerekir.",
+      "sessionVerified": "Bu oturum iki adımlı doğrulamayla onaylandı.",
+      "setupBeforePolicy": "Bu gereksinimi değiştirmek için hesabınızda iki adımlı doğrulamayı ayarlayın.",
       "policyEditorHint": "Bu politikayı değiştirmek için iki adımlı doğrulamayla giriş yapın.",
       "enablePolicy": "İki adımlı doğrulamayı zorunlu kıl",
       "disablePolicy": "Zorunluluğu kaldır",

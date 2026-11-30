@@ -14,6 +14,7 @@ import { Button } from "@/components/ui";
 import { ProfileIdentitySettings } from "@/components/settings/profile-identity-settings";
 import type { Onboarding } from "@/lib/onboarding-api";
 import { personalStartStep } from "@/lib/onboarding/scopes";
+import { StartAccountMfa } from "./start-account-mfa";
 import { StartScopeProgress } from "./start-scope-progress";
 import { StartActions, StartNavigation, StartNavigationScope } from "./start-navigation";
 import { StartLanguage } from "./start-language";
@@ -207,6 +208,7 @@ export function StartMember({
                   ) : (
                     <p>{t(knownProfile ? "memberExistingProfile" : "memberWelcomeBody")}</p>
                   )}
+                  {knownProfile && <StartAccountMfa />}
                   <StartActions>
                     {knownProfile && (
                       <Button variant="ghost" onClick={() => go("profile")}>
@@ -231,6 +233,7 @@ export function StartMember({
                     <StartGuide message={t(item === "profile" ? "profileGuide" : "contextGuide")} />
                     <div className={styles.stageStudio} data-start-studio>
                       <div className={styles.profileCard} data-start-profile>
+                        {item === "profile" && step === item && <StartAccountMfa />}
                         <StartNavigationScope active={step === item}>
                           <ProfileIdentitySettings
                             section={item === "profile" ? "identity" : "context"}

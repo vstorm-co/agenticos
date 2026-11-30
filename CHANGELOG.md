@@ -22,7 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - Add two-step verification for local accounts with authenticator apps and one-time recovery codes. Deployments using OIDC can require an accepted MFA authentication context in the provider's ID token.
-- Let deployment and organization administrators require verified two-step sessions and see authenticator enrollment or prior OIDC verification on their user lists.
+- Let deployment and organization administrators require verified two-step sessions and see authenticator enrollment or prior OIDC verification on their user lists. Guided setup includes account enrollment and both policy controls.
 
 ## [1.100.0] - 2026-11-30
 

@@ -5,6 +5,7 @@ import { expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/stores";
+import type { User } from "@/types";
 import { TotpSettings } from "./totp-settings";
 
 vi.mock("@/lib/api-client", async () => {
@@ -34,6 +35,7 @@ it("enrolls an authenticator, reveals recovery codes once, and replaces the sess
   await userEvent.click(
     await screen.findByRole("button", { name: "Enable two-step verification" }),
   );
+  expect(screen.getByLabelText("Current password")).toHaveFocus();
   await userEvent.type(screen.getByLabelText("Current password"), "my-password");
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(
@@ -41,9 +43,11 @@ it("enrolls an authenticator, reveals recovery codes once, and replaces the sess
   ).toBeInTheDocument();
   expect(apiClient.post).toHaveBeenCalledWith("/auth/mfa/totp/enroll", { password: "my-password" });
 
+  expect(screen.getByLabelText("Six-digit code")).toHaveFocus();
   await userEvent.type(screen.getByLabelText("Six-digit code"), "012345");
   await userEvent.click(screen.getByRole("button", { name: "Verify" }));
   expect(await screen.findByText("one-use-recovery-code")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Save your recovery codes" })).toHaveFocus();
   expect(apiClient.post).toHaveBeenCalledWith("/auth/mfa/totp/confirm", {
     enrollment: "pending-setup",
     code: "012345",
@@ -53,4 +57,34 @@ it("enrolls an authenticator, reveals recovery codes once, and replaces the sess
   await userEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(screen.queryByText("one-use-recovery-code")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Disable two-step verification" })).toBeInTheDocument();
+});
+
+it("clears the current session's verified state after disabling the authenticator", async () => {
+  useAuthStore.setState({ user: { id: "u-1", mfa_verified: true } as User });
+  vi.mocked(apiClient.get).mockResolvedValueOnce({ available: true, enabled: true });
+  vi.mocked(apiClient.post).mockResolvedValueOnce({ access_token: "replacement" });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <TotpSettings userId="u-1" />
+    </QueryClientProvider>,
+  );
+  try {
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Disable two-step verification" }),
+    );
+    await userEvent.type(screen.getByLabelText("Current password"), "my-password");
+    await userEvent.type(screen.getByLabelText("Authenticator code or recovery code"), "012345");
+    await userEvent.click(screen.getByRole("button", { name: "Disable two-step verification" }));
+    expect(
+      await screen.findByRole("button", { name: "Enable two-step verification" }),
+    ).toBeVisible();
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/mfa/totp/disable", {
+      password: "my-password",
+      code: "012345",
+    });
+    expect(useAuthStore.getState().user?.mfa_verified).toBe(false);
+  } finally {
+    useAuthStore.setState({ user: null, accessToken: null });
+  }
 });

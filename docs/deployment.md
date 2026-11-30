@@ -167,6 +167,8 @@ An existing session without verified MFA can still reach authenticator setup. Ac
 
 The deployment user list and the organization member list for administrators show whether a local authenticator is enabled and whether OIDC MFA has previously been verified. The OIDC badge records the latest verification. Access checks use the current session.
 
+During guided setup, you can enroll an authenticator while setting up your profile and continue without enrolling when MFA is optional. Installation administrators can set the installation policy in the access step. Organization administrators can set the organization policy in the workspace settings step. Each administrator can enroll their authenticator there before applying the policy.
+
 ## Who may register
 
 `signup_mode`, applied in `app/services/signup_policy.py` — the one place, and it

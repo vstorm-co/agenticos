@@ -1,5 +1,5 @@
 ---
-source_sha: "b2a1d30a032c"
+source_sha: "f10e43948d46"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -186,6 +186,8 @@ Installationsadministratoren können die Zwei-Schritt-Verifizierung unter **Admi
 Eine vorhandene Sitzung ohne bestätigte MFA kann den Authenticator einrichten. Der Zugriff ist nach der Einrichtung oder nach erneuter Anmeldung mit bestätigter MFA möglich. Bei OIDC prüft AgenticOS den akzeptierten Kontext im ID-Token. Bestehende API-Schlüssel und Dienstidentitäten behalten ihre Berechtigungen.
 
 Die Benutzerliste der Installation und die Mitgliederliste für Organisationsadministratoren zeigen den lokalen Authenticator und eine frühere OIDC-MFA-Bestätigung. Das OIDC-Abzeichen enthält die letzte Bestätigung. Für die Zugriffskontrolle zählt die aktuelle Sitzung.
+
+Im Einrichtungsassistenten kannst du beim Einrichten deines Profils einen Authenticator hinzufügen. Ist MFA optional, kannst du ohne Einrichtung fortfahren. Installationsadministratoren legen die Vorgabe im Schritt für den Zugang fest, Organisationsadministratoren in den Arbeitsbereichseinstellungen. Beide können dort ihren Authenticator einrichten, bevor sie die Vorgabe ändern.
 
 ## Wer sich registrieren darf { #who-may-register }
 

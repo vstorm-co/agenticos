@@ -1215,6 +1215,8 @@
       "requireMfa": "Exiger la vérification en deux étapes",
       "organizationPolicyHint": "Les membres doivent terminer la vérification en deux étapes pour accéder à cette organisation.",
       "deploymentPolicyHint": "La vérification en deux étapes est obligatoire pour accéder à cette installation.",
+      "sessionVerified": "Cette session est confirmée par la vérification en deux étapes.",
+      "setupBeforePolicy": "Configurez la vérification en deux étapes sur votre compte pour modifier cette exigence.",
       "policyEditorHint": "Connectez-vous avec la vérification en deux étapes pour modifier cette règle.",
       "enablePolicy": "Exiger la vérification en deux étapes",
       "disablePolicy": "Supprimer l’exigence",

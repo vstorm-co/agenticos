@@ -1209,6 +1209,8 @@
       "requireMfa": "Tweestapsverificatie verplichten",
       "organizationPolicyHint": "Leden moeten tweestapsverificatie voltooien om toegang te krijgen tot deze organisatie.",
       "deploymentPolicyHint": "Iedereen moet tweestapsverificatie voltooien om toegang te krijgen tot deze installatie.",
+      "sessionVerified": "Deze sessie is bevestigd met tweestapsverificatie.",
+      "setupBeforePolicy": "Stel tweestapsverificatie in voor je account om deze instelling te wijzigen.",
       "policyEditorHint": "Meld je aan met tweestapsverificatie om dit beleid te wijzigen.",
       "enablePolicy": "Tweestapsverificatie verplichten",
       "disablePolicy": "Vereiste verwijderen",

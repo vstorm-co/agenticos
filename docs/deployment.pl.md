@@ -1,5 +1,5 @@
 ---
-source_sha: "b2a1d30a032c"
+source_sha: "f10e43948d46"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -174,6 +174,8 @@ Administrator wdrożenia może wymagać weryfikacji dwuetapowej w **Administracj
 Istniejąca sesja bez potwierdzenia MFA daje dostęp do konfiguracji aplikacji uwierzytelniającej. Dostęp wraca po jej skonfigurowaniu lub ponownym logowaniu z MFA. Dla OIDC AgenticOS sprawdza akceptowany kontekst w tokenie ID. Istniejące klucze API i tożsamości usług zachowują swoje uprawnienia.
 
 Lista użytkowników wdrożenia oraz lista członków widoczna dla administratorów organizacji pokazują aktywację lokalnej aplikacji i wcześniejsze potwierdzenie MFA przez OIDC. Odznaka OIDC wskazuje ostatnie potwierdzenie. Kontrola dostępu opiera się na bieżącej sesji.
+
+W kreatorze możesz skonfigurować aplikację uwierzytelniającą podczas ustawiania profilu. Jeśli MFA jest opcjonalne, możesz przejść dalej bez konfiguracji. Administrator wdrożenia ustawia wymóg w kroku dotyczącym dostępu, a administrator organizacji w kroku ustawień przestrzeni roboczej. Każdy z nich może w tym samym miejscu skonfigurować aplikację uwierzytelniającą przed zmianą wymogu.
 
 ## Kto może się zarejestrować { #who-may-register }
 

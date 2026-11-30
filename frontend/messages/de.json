@@ -1209,6 +1209,8 @@
       "requireMfa": "Zwei-Schritt-Verifizierung verlangen",
       "organizationPolicyHint": "Mitglieder müssen die Zwei-Schritt-Verifizierung abschließen, bevor sie auf diese Organisation zugreifen.",
       "deploymentPolicyHint": "Alle Benutzer müssen die Zwei-Schritt-Verifizierung abschließen, bevor sie auf diese Installation zugreifen.",
+      "sessionVerified": "Diese Sitzung wurde mit Zwei-Schritt-Verifizierung bestätigt.",
+      "setupBeforePolicy": "Richte die Zwei-Schritt-Verifizierung für dein Konto ein, um diese Vorgabe zu ändern.",
       "policyEditorHint": "Melden Sie sich mit Zwei-Schritt-Verifizierung an, um diese Richtlinie zu ändern.",
       "enablePolicy": "Zwei-Schritt-Verifizierung verlangen",
       "disablePolicy": "Anforderung entfernen",

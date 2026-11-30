@@ -1,5 +1,5 @@
 ---
-source_sha: "b2a1d30a032c"
+source_sha: "f10e43948d46"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -179,6 +179,8 @@ Los administradores de la instalación pueden exigir la verificación en dos pas
 Una sesión existente sin MFA verificada permite configurar la aplicación de autenticación. El acceso se recupera al configurarla o al volver a iniciar sesión con MFA verificada. Con OIDC, AgenticOS comprueba el contexto aceptado en el token de ID. Las claves de API y las identidades de servicio conservan sus permisos.
 
 La lista de usuarios del despliegue y la lista de miembros para los administradores de la organización muestran la aplicación local y la verificación previa de MFA mediante OIDC. La insignia de OIDC indica la última verificación. El control de acceso se basa en la sesión actual.
+
+En la configuración guiada puedes añadir una aplicación de autenticación al configurar tu perfil. Cuando MFA es opcional, puedes continuar sin configurarla. Los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
 
 ## Quién puede registrarse { #who-may-register }
 

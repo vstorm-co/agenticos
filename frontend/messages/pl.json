@@ -178,6 +178,8 @@
       "requireMfa": "Wymagaj weryfikacji dwuetapowej",
       "organizationPolicyHint": "Członkowie muszą przejść weryfikację dwuetapową przed uzyskaniem dostępu do tej organizacji.",
       "deploymentPolicyHint": "Każdy użytkownik musi przejść weryfikację dwuetapową przed uzyskaniem dostępu do tej instalacji.",
+      "sessionVerified": "Ta sesja została potwierdzona weryfikacją dwuetapową.",
+      "setupBeforePolicy": "Włącz weryfikację dwuetapową na swoim koncie, aby zmienić ten wymóg.",
       "policyEditorHint": "Zaloguj się z weryfikacją dwuetapową, aby zmienić tę politykę.",
       "enablePolicy": "Wymagaj weryfikacji dwuetapowej",
       "disablePolicy": "Usuń wymaganie",

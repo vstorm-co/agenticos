@@ -1209,6 +1209,8 @@
       "requireMfa": "Require two-step verification",
       "organizationPolicyHint": "Members must complete two-step verification before accessing this organization.",
       "deploymentPolicyHint": "Everyone must complete two-step verification before accessing this installation.",
+      "sessionVerified": "Two-step verification confirmed for this session.",
+      "setupBeforePolicy": "Set up two-step verification for your account to change this policy.",
       "policyEditorHint": "Sign in with two-step verification to change this policy.",
       "enablePolicy": "Require two-step verification",
       "disablePolicy": "Remove requirement",

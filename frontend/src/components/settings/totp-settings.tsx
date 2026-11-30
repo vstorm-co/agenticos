@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { MfaCodeField } from "@/components/auth/mfa-code-field";
 import { useBranding } from "@/components/branding/branding-provider";
@@ -19,10 +19,12 @@ type Step =
 export function TotpSettings({
   userId,
   required = false,
+  enrollmentOnly = false,
   onDone,
 }: {
   userId: string;
   required?: boolean;
+  enrollmentOnly?: boolean;
   onDone?: () => void;
 }) {
   const { passwordSignInEnabled } = useBranding();
@@ -35,13 +37,20 @@ export function TotpSettings({
   const passwordId = useId();
   const errorId = useId();
   const titleId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const recoveryHeading = useRef<HTMLHeadingElement>(null);
+  const currentStep = step?.kind;
+  useEffect(() => {
+    if (currentStep === "recovery") recoveryHeading.current?.focus();
+    else if (currentStep) formRef.current?.querySelector("input")?.focus();
+  }, [currentStep]);
 
   if (!passwordSignInEnabled || status.data?.available === false) {
-    return required ? (
+    return required || enrollmentOnly ? (
       <p className="text-muted-foreground text-sm">{t("providerRequiredHint")}</p>
     ) : null;
   }
-  if (required && status.data?.enabled && step?.kind !== "recovery") {
+  if ((required || enrollmentOnly) && status.data?.enabled && step?.kind !== "recovery") {
     return <p className="text-muted-foreground text-sm">{t("verifyAgainHint")}</p>;
   }
   const enabled = status.data?.enabled === true;
@@ -113,7 +122,9 @@ export function TotpSettings({
       )}
       {step?.kind === "recovery" && (
         <div className="space-y-3">
-          <h3 className="text-sm font-medium">{t("recoveryHeading")}</h3>
+          <h3 ref={recoveryHeading} tabIndex={-1} className="text-sm font-medium">
+            {t("recoveryHeading")}
+          </h3>
           <p className="text-muted-foreground text-sm">{t("recoveryHint")}</p>
           <pre className="bg-muted overflow-auto rounded-lg p-3 text-sm">
             {step.codes.join("\n")}
@@ -137,6 +148,7 @@ export function TotpSettings({
       {step && step.kind !== "recovery" && (
         <form
           key={step.kind}
+          ref={formRef}
           aria-labelledby={titleId}
           method="post"
           onSubmit={submit}
