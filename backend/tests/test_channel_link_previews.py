@@ -10,6 +10,7 @@ that draws Markdown images is sent them as links.
 
 import json
 import re
+import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
@@ -199,6 +200,21 @@ class TestImagesAsLinks:
     )
     def test_no_image_survives_in_any_shape(self, text: str):
         assert re.search(r"(?<!\\)!\[", images_as_links(text)) is None
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "![a](" * 40_000,
+            "![a](" + "x" * 400_000,
+            "![" + "[x]!" * 100_000,
+            "![a](u " + '"' + "t" * 400_000,
+        ],
+    )
+    def test_a_long_reply_with_unclosed_images_is_rewritten_promptly(self, text: str):
+        started = time.perf_counter()
+        rewritten = images_as_links(text)
+        assert time.perf_counter() - started < 2
+        assert re.search(r"(?<!\\)!\[", rewritten) is None
 
 
 @pytest.fixture

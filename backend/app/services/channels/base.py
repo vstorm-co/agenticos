@@ -45,8 +45,8 @@ def mentionable_text(text: str) -> str:
 
 
 _IMAGE = re.compile(
-    r"!\[(?P<alt>(?:[^\[\]\n]|\[[^\[\]\n]*\])*)\]"
-    r"(?P<target>\((?P<url>[^)\s]*)[^)\n]*\)|\[[^\]\n]*\])"
+    r"!\[(?P<alt>(?:[^\[\]\n]|\[[^\[\]\n]*+\])*+)\]"
+    r"(?P<target>\((?P<url>[^)\s\[]*+)[^)\n\[]*+\)|\[[^\[\]\n]*+\])"
 )
 _IMAGE_OPENER = re.compile(r"!(?=\[)")
 
@@ -61,6 +61,10 @@ def images_as_links(text: str) -> str:
     that is escaped, so no shape the rewrite misses is drawn. Code is rewritten
     too: where a code span starts is the platform parser's call, and a span this
     one misread would let an image through.
+
+    Every part of the pattern stops at the next `[` and never gives characters
+    back, so a reply is rewritten in time linear in its length whatever it holds.
+    An address that itself contains `[` is left to the escape.
     """
 
     def unimaged(match: re.Match[str]) -> str:
