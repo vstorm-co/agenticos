@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Move stored MCP bindings that run changes unasked to ask before writes with `agenticos cmd mcp-approvals`. `--dry-run` reports what would change; `--org`, `--published-before` and `--skip-agent` narrow it. A published agent gets a new version and its draft the same change, other members' private agents included. The report names the routines that start waiting for approval and the pinned environments that still need a promotion; the audit entry holds counts only.
+
 ### Security
 
 - Ask before an MCP server's writes on a new binding. A binding that states no `approval` asks before every tool the server does not mark read-only, and the Builder writes `writes` for a server it binds. A server card in the Builder shows **Changes run unasked** while its binding lets a change run without asking.
@@ -33,7 +37,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- `SPEC_VERSION` moves to 16. Stored agents and exported YAML at version 15 or earlier load unchanged: an MCP binding that stated no `approval` keeps `none`. Review the bindings the Builder marks **Changes run unasked**, and choose **Ask first** where a change should wait for a person. A new binding, and a version 16 document that leaves `approval` out, ask before writes.
+- `SPEC_VERSION` moves to 16. Stored agents and exported YAML at version 15 or earlier load unchanged: an MCP binding that stated no `approval` keeps `none`. Review the bindings the Builder marks **Changes run unasked**, and choose **Ask first** where a change should wait for a person, or run `agenticos cmd mcp-approvals --dry-run` and then without `--dry-run` to move them all. A new binding, and a version 16 document that leaves `approval` out, ask before writes.
 
 - Unedited copies of the Architect and the starter agent refresh to ask before fetching, running commands and, for the starter agent, browsing, driving the screen and starting coding agents. An edited copy takes this through **Review built-in update**. A routine on one of them that does any of these may now wait for approval.
 

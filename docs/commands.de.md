@@ -1,5 +1,5 @@
 ---
-source_sha: "71182b8bda14"
+source_sha: "060237a42b51"
 ---
 
 # Befehle { #commands }
@@ -737,3 +737,49 @@ Geänderte Anweisungen werden als neue Agentenversion veröffentlicht. Veröffen
 Der Leitfaden ist ein geteilter Skill: Aktualisierte Inhalte und Ressourcen erhöhen seine Version und erreichen alle Agenten, die diese Kopie verwenden. Eigene Änderungen sind wie Anweisungen geschützt. Kopien unbekannter Herkunft bleiben `untracked`; das Upgrade erkennt nur exakt zuvor von AgenticOS ausgelieferte Anweisungen. Ein Deployment-Upgrade überschreibt den installierten Architect nicht automatisch: Übernimm die neue Vorlage mit diesem Befehl.
 
 Ein Sammellauf meldet Organisationen ohne Eigentümer als übersprungen und verarbeitet die übrigen weiter. Ein gezielter Lauf mit `--org` schlägt ausdrücklich fehl, wenn diese Organisation keinen Eigentümer hat.
+
+## MCP-Bindings auf Fragen vor Schreibzugriffen umstellen { #moving-mcp-bindings-to-ask-before-writes }
+
+Ein MCP-Binding, das vor der Spec-Version 16 gespeichert wurde, behält die Freigabe,
+mit der es gespeichert wurde, und ein Binding auf **Ohne Rückfrage** führt die
+schreibenden Tools seines Servers weiterhin ohne Rückfrage aus. Dieser Befehl stellt
+diese Bindings auf Fragen vor Schreibzugriffen um:
+
+```bash
+uv run agenticos cmd mcp-approvals --dry-run
+uv run agenticos cmd mcp-approvals --org <org-id>
+uv run agenticos cmd mcp-approvals --published-before 2026-12-01 --skip-agent <agent-id>
+```
+
+Nichts ändert sich, bevor er läuft, und `--dry-run` schreibt nichts. Ohne `--org`
+werden alle Organisationen verarbeitet.
+
+Ein Binding wird umgestellt, wenn es auf `none` steht und eines seiner erlaubten Tools
+danach fragen würde: ein Tool, das der Server nicht als nur lesend kennzeichnet und
+das keine eigene Freigabe hat. Ein Binding, dessen Server-Tools nicht bekannt sind,
+wird ebenfalls umgestellt. Ein Binding, das keine Tools oder nur lesende erlaubt,
+bleibt, wie es ist, und das Plattform-Binding fragt bereits vor Schreibzugriffen.
+
+Ein veröffentlichter Agent erhält eine neue Version mit der Notiz „MCP bindings ask
+before writes (operator command)“, so wie eine Bearbeitung im Builder veröffentlicht
+wird. Sein Entwurf erhält dieselbe Änderung und behält seine übrigen unfertigen
+Bearbeitungen. Bei einem Agenten, der nie veröffentlicht wurde, wird der Entwurf
+geändert. Umgebungen, die Veröffentlichungen folgen, wechseln auf die neue Version;
+eine festgelegte Umgebung bleibt auf ihrer Version, bis jemand sie promotet. Private
+Agenten anderer Mitglieder werden ebenfalls geändert.
+
+Der Bericht listet jeden Agenten mit den umgestellten Bindings, die aktiven Routinen,
+die nun auf eine Freigabe warten, die festgelegten Umgebungen und wie viele private
+Agenten geändert wurden. Jeder Agent wird einzeln geändert: Ein Agent, dessen Spec
+die Veröffentlichung ablehnt, wird mit dem Grund als übersprungen gemeldet, und die
+übrigen werden trotzdem umgestellt.
+
+Um Entscheidungen nach dem Upgrade unberührt zu lassen, lässt `--published-before`
+Versionen, die an oder nach diesem Datum (UTC) veröffentlicht wurden, und ab dann
+gespeicherte Entwürfe unverändert. Ein Datum unterscheidet kein bewusstes **Ohne Rückfrage**
+von einem alten Binding, das unverändert erneut veröffentlicht wurde; nennen Sie
+diese Agenten deshalb mit `--skip-agent`, das sich wiederholen lässt.
+
+Jede Organisation erhält einen Audit-Eintrag, `mcp.bindings_ask_before_writes`, mit
+den Zählungen, dem Grund `operator command` und ohne Akteur. Er nennt keinen Agenten,
+keinen Server und kein Tool.
