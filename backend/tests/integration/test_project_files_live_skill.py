@@ -324,7 +324,10 @@ async def test_imported_private_skill_uses_live_shared_project_files(
     await db.commit()
     async with live_host(tmp_path) as (url, token):
         secret = await OrganizationSecretService(db).create(
-            owner, name="Acceptance sandbox", value=ApiKeySecret(api_key=SecretStr(token))
+            owner,
+            name="Acceptance sandbox",
+            value=ApiKeySecret(api_key=SecretStr(token)),
+            endpoints=[url],
         )
         connection = await SandboxConnectionService(db).create(
             owner,
