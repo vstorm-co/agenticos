@@ -20,7 +20,7 @@ from app.agents.capabilities.budget import (
     SpendLimit,
     guarded_by,
 )
-from app.agents.llmtr import LlmtrModel
+from app.agents.profile_pricing import PriceRequiredModel
 from app.core.exceptions import BadRequestError
 from app.services.model_catalog import LISTINGS, _read_listing
 
@@ -52,7 +52,7 @@ async def test_unpriced_primary_is_refused_before_any_paid_request(streaming: bo
     inner = TestModel(model_name="llmtr/unpriced-native")
     guard = limited()
     with pytest.raises(BadRequestError, match="active dollar budget"):
-        await answer(LlmtrModel(inner), streaming, guard)
+        await answer(PriceRequiredModel(inner, "llmtr"), streaming, guard)
     assert inner.last_model_request_parameters is None
     assert guard.ledger.total_usd == 0
 
@@ -63,7 +63,7 @@ async def test_unpriced_fallback_is_refused_under_another_providers_budget() -> 
         raise ModelHTTPError(status_code=503, model_name="gpt-4o")
 
     fallback = TestModel(model_name="llmtr/unpriced-fallback")
-    model = FallbackModel(FunctionModel(unavailable), LlmtrModel(fallback))
+    model = FallbackModel(FunctionModel(unavailable), PriceRequiredModel(fallback, "llmtr"))
     with pytest.raises(BadRequestError, match="active dollar budget"):
         await answer(model, False, limited("openai"))
     assert fallback.last_model_request_parameters is None
@@ -75,7 +75,9 @@ async def test_unpriced_models_can_run_without_a_dollar_ceiling(
     streaming: bool, empty_guard: bool
 ) -> None:
     inner = TestModel(model_name="llmtr/unpriced-native")
-    await answer(LlmtrModel(inner), streaming, BudgetGuard() if empty_guard else None)
+    await answer(
+        PriceRequiredModel(inner, "llmtr"), streaming, BudgetGuard() if empty_guard else None
+    )
     assert inner.last_model_request_parameters is not None
 
 
@@ -83,7 +85,7 @@ async def test_unpriced_models_can_run_without_a_dollar_ceiling(
 async def test_priced_routed_model_records_known_spend(streaming: bool) -> None:
     guard = limited()
     inner = TestModel(model_name="gpt-4o")
-    await answer(LlmtrModel(inner), streaming, guard)
+    await answer(PriceRequiredModel(inner, "llmtr"), streaming, guard)
     assert inner.last_model_request_parameters is not None
     assert guard.ledger.total_usd > 0 and not guard.ledger.has_unpriced_models
 
@@ -95,7 +97,7 @@ async def test_an_incomplete_prior_bill_cannot_resume_a_dollar_budget(streaming:
     ledger.record("llmtr/unpriced-native", RequestUsage(input_tokens=1, output_tokens=1), "llmtr")
     inner = TestModel(model_name="gpt-4o")
     with pytest.raises(BadRequestError, match="active dollar budget"):
-        await answer(LlmtrModel(inner), streaming, limited(ledger=ledger))
+        await answer(PriceRequiredModel(inner, "llmtr"), streaming, limited(ledger=ledger))
     assert inner.last_model_request_parameters is None
 
 
@@ -104,7 +106,7 @@ async def test_an_incomplete_prior_bill_cannot_resume_a_dollar_budget(streaming:
 async def test_auxiliary_llmtr_calls_obey_the_ambient_budget(streaming: bool) -> None:
     inner = TestModel(model_name="llmtr/unpriced-auxiliary")
     with guarded_by(limited()), pytest.raises(BadRequestError, match="active dollar budget"):
-        await answer(LlmtrModel(inner), streaming)
+        await answer(PriceRequiredModel(inner, "llmtr"), streaming)
     assert inner.last_model_request_parameters is None
 
 

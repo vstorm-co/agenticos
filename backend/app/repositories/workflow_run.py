@@ -1120,6 +1120,7 @@ async def list_stale_approval_waits(db: AsyncSession, *, limit: int = 100) -> li
         select(ToolApproval.id)
         .where(
             ToolApproval.run_id == AgentRun.id,
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.status == ApprovalStatus.PENDING.value,
         )
         .exists()
@@ -1717,6 +1718,19 @@ async def renew_lease(
     Returns whether it was: `False` means the row was reclaimed, closed or
     cancelled since, and the holder has lost it.
     """
+    # An UPDATE can project clock_timestamp() before waiting on a row lock.
+    # Lock first so a slow begin_attempt cannot consume the renewed lease.
+    held = await db.scalar(
+        select(DispatchOutbox.id)
+        .where(
+            DispatchOutbox.node_run_id == node_run_id,
+            DispatchOutbox.claimed_by == token,
+            DispatchOutbox.status == DispatchOutboxStatus.CLAIMED.value,
+        )
+        .with_for_update()
+    )
+    if held is None:
+        return False
     result = await db.execute(
         sql_update(DispatchOutbox)
         .where(

@@ -178,12 +178,15 @@ class TestWaitingForHealthIgnoresAProbeFromBeforeThisStart:
         assert "app: unhealthy" in result.stderr
 
 
-@pytest.mark.parametrize("file_name", ["docker-compose.yml", "docker-compose-dev.yml"])
+@pytest.mark.security
+@pytest.mark.parametrize("file_name", COMPOSE_FILES)
 def test_the_browser_shares_a_network_only_with_what_drives_it(file_name: str) -> None:
-    """A page the browser is sent to - or redirected to - must not reach Postgres,
-    Redis or MinIO (Codex review of #2062). It sits on a network of its own,
-    which only the API and the worker join to reach its DevTools port - and
-    its egress proxy, the way out it is given, which joins nothing else."""
+    """Both the shared browser and managed sessions stay off storage networks.
+
+    Only the API, worker and egress proxy join the shared browser. Managed
+    containers join an internal session network whose only static service is
+    the proxy; production gives that proxy a separate way out.
+    """
     services = _services(file_name)
 
     def networks(name: str) -> set[str]:
@@ -191,9 +194,16 @@ def test_the_browser_shares_a_network_only_with_what_drives_it(file_name: str) -
         return set(declared if isinstance(declared, list) else declared.keys())
 
     assert networks("browser") == {"browser"}
-    assert networks("browser-egress") == {"browser"}
+    proxy_networks = {"browser", "browser-sessions"}
+    if file_name == "docker-compose-prod.yml":
+        proxy_networks.add("browser-egress")
+    assert networks("browser-egress") == proxy_networks
     on_it = {name for name in services if "browser" in networks(name)}
     assert on_it == {"browser", "browser-egress", "app", "worker"}
+    on_sessions = {name for name in services if "browser-sessions" in networks(name)}
+    assert on_sessions == {"browser-egress"}
+    compose = yaml.safe_load((REPO_ROOT / file_name).read_text())
+    assert compose["networks"]["browser-sessions"]["internal"] is True
 
 
 @pytest.mark.security

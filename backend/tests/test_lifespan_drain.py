@@ -13,11 +13,14 @@ is exercised is the real `background.drain()` wiring on the way out.
 """
 
 import asyncio
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import FastAPI
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import background
 
@@ -66,6 +69,23 @@ _ADAPTER_CLASSES = {
 
 def _stub_startup(monkeypatch: pytest.MonkeyPatch) -> None:
     from app import main
+
+    # Startup now reconciles currency settings. Keep this unit harness at the
+    # repository boundary instead of depending on an integration test having
+    # created this worker's database earlier in the randomized suite.
+    @asynccontextmanager
+    async def database() -> AsyncGenerator[AsyncSession]:
+        yield AsyncMock(spec=AsyncSession)
+
+    monkeypatch.setattr(main, "get_db_context", database)
+    monkeypatch.setattr(
+        "app.services.currency.deployment_settings_repo.get", AsyncMock(return_value=None)
+    )
+    monkeypatch.setattr(
+        "app.services.currency.organization_repo.inherited_reporting_quotes",
+        AsyncMock(return_value=[]),
+    )
+    monkeypatch.setattr(main, "_reap_voice_calls", AsyncMock())
 
     for name in (
         "setup_logfire",

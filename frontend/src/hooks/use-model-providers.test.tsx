@@ -458,6 +458,23 @@ describe("useProviderModels", () => {
     return waitFor(() => expect(result.current.source).toBe("curated"));
   });
 
+  it("asks for the region's list, and lists again when the region changes (#3526)", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0, source: "live" });
+
+    const { result, rerender } = renderHook(
+      ({ region }: { region: "eu" | "global" }) =>
+        useProviderModels("stav", undefined, undefined, false, region),
+      { wrapper, initialProps: { region: "eu" } },
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(apiClient.get).toHaveBeenLastCalledWith("/providers/stav/models?region=eu");
+
+    rerender({ region: "global" });
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenLastCalledWith("/providers/stav/models?region=global"),
+    );
+  });
+
   it("does not fetch before a provider is chosen", () => {
     renderHook(() => useProviderModels(""), { wrapper });
 
@@ -651,6 +668,7 @@ it.each([
   "opencode_go",
   "ollama_cloud",
   "cliproxyapi",
+  "martllm",
 ])("does not list a custom %s endpoint before a key is selected", (provider) => {
   vi.mocked(apiClient.get).mockClear();
   renderHook(() => useProviderModels(provider, "https://gateway.example/api/v1"), { wrapper });
@@ -746,3 +764,34 @@ it.each([
     expect(result.current.canRefresh).toBe(false);
   },
 );
+
+it("partitions Bedrock metadata and refresh by the selected AWS vault credential", async () => {
+  vi.mocked(apiClient.get).mockImplementation(async (path) => ({
+    items: [
+      {
+        id: String(path).includes("secret_id=aws-b") ? "amazon.nova-b" : "amazon.nova-a",
+        name: "Nova",
+      },
+    ],
+    total: 1,
+    source: "live",
+  }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  function localWrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+  const { result, rerender } = renderHook(
+    ({ secretId }: { secretId: string }) => useProviderModels("bedrock", undefined, secretId),
+    { wrapper: localWrapper, initialProps: { secretId: "aws-a" } },
+  );
+  await waitFor(() => expect(result.current.models[0]?.id).toBe("amazon.nova-a"));
+  expect(apiClient.get).toHaveBeenCalledWith("/providers/bedrock/models?secret_id=aws-a");
+  rerender({ secretId: "aws-b" });
+  await waitFor(() => expect(result.current.models[0]?.id).toBe("amazon.nova-b"));
+  await act(async () => {
+    await result.current.refetch();
+  });
+  expect(apiClient.get).toHaveBeenLastCalledWith(
+    "/providers/bedrock/models?secret_id=aws-b&refresh=true",
+  );
+});

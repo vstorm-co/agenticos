@@ -61,6 +61,7 @@ export function getLocaleLabel(locale: Locale): string {
     fr: "Français",
     nl: "Nederlands",
     pt: "Português",
+    uk: "Українська",
   };
   return labels[locale];
 }
@@ -74,6 +75,7 @@ export function getLocaleFlag(locale: Locale): string {
     fr: "🇫🇷",
     nl: "🇳🇱",
     pt: "🇧🇷",
+    uk: "🇺🇦",
   };
   return flags[locale];
 }

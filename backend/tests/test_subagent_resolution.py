@@ -49,6 +49,7 @@ from app.agents.model_resolver import ModelRequestSpec
 from app.agents.spec import (
     AgentSpec,
     CapabilityBindingSpec,
+    ExternalAgentRef,
     ObservabilitySpec,
     OrgMcpServerRef,
     PersonalMcpServerRef,
@@ -327,6 +328,7 @@ async def _prepare(
     voice: VoiceRun | None = None,
     surface: RunSurface = RunSurface.API,
     public_origin: bool = False,
+    memory_room_key: str | None = None,
     acts_for_sender: bool = False,
     request_computer_access: ComputerAccessCallback | None = None,
 ) -> _Prepared:
@@ -437,6 +439,7 @@ async def _prepare(
             voice=voice,
             surface=surface,
             public_origin=public_origin,
+            memory_room_key=memory_room_key,
             acts_for_sender=acts_for_sender,
             request_computer_access=request_computer_access,
             local=local,
@@ -896,10 +899,12 @@ class TestAPublishedDelegate:
         with pytest.raises(BadRequestError, match="no longer exists"):
             await _prepare(spec, versions={pinned.id: pinned})
 
-    @pytest.mark.parametrize("surface", [RunSurface.API, RunSurface.MATTERMOST])
+    @pytest.mark.parametrize("surface", [RunSurface.API, RunSurface.MATTERMOST, RunSurface.WEB])
     @pytest.mark.parametrize("linked", [False, True])
+    @pytest.mark.parametrize("public_origin", [False, True])
+    @pytest.mark.parametrize("shared", [False, True])
     async def test_it_gets_its_own_mcp_connections_back(
-        self, surface: RunSurface, linked: bool
+        self, surface: RunSurface, linked: bool, public_origin: bool, shared: bool
     ) -> None:
         """A delegate is a published agent, and half its tools coming from MCP
         does not make them optional."""
@@ -927,7 +932,12 @@ class TestAPublishedDelegate:
             new=AsyncMock(return_value=ResolvedMcpToolsets(["linear-toolset"], [])),
         ) as toolsets:
             prepared = await _prepare(
-                spec, versions={pinned.id: pinned}, surface=surface, acts_for_sender=linked
+                spec,
+                versions={pinned.id: pinned},
+                surface=surface,
+                acts_for_sender=linked,
+                public_origin=public_origin,
+                memory_room_key="room:web:project" if shared else None,
             )
             built = prepared.built("linear-bot")
 
@@ -939,6 +949,10 @@ class TestAPublishedDelegate:
             )
         ]
         assert built["extra_toolsets"] == ["linear-toolset"]
+        expected_apps = surface == RunSurface.WEB and not public_origin
+        assert all(
+            call.kwargs["allow_mcp_apps"] == expected_apps for call in toolsets.await_args_list
+        )
 
     async def test_it_answers_with_the_environments_test_connections_too(self):
         """Staging means the sandbox CRM at every level of the tree: a delegate
@@ -995,6 +1009,61 @@ class TestAPublishedDelegate:
         prepared = await _prepare(spec, versions={pinned.id: pinned}, isolation=isolation)
 
         assert prepared.built("mailer")["isolation"] is isolation
+
+    @pytest.mark.security
+    async def test_an_invented_specialist_runs_under_the_runs_isolation_with_nothing_bound(self):
+        """`create_agent` and `delegate` stay live in an eval because what they build is
+        held exactly as the run is, and holds nothing that could reach further."""
+        isolation = RunIsolation()
+        prepared = await _prepare(
+            _delegating(allow_dynamic=True), profiles=[_profile("fast")], isolation=isolation
+        )
+        dynamic = prepared.runtime.dynamic
+        assert dynamic is not None
+
+        with patch(f"{RUNNER}.build_agent", new=prepared.build):
+            dynamic.build(name="checker", instructions="Check the totals.", model="fast")
+        built = prepared._arguments(prepared.build.call_args_list[-1])
+
+        assert built["isolation"] is isolation
+        assert built["spec"].capabilities == []
+        assert built["extra_toolsets"] == []
+
+    @pytest.mark.security
+    async def test_a_delegates_own_remote_agent_is_held_one_level_down(self):
+        """The isolation and the names of the remote agents go down the tree: a local
+        delegate that delegates to another system's agent sends it nothing either."""
+        delegate_id = uuid.uuid4()
+        remote = MagicMock(id=uuid.uuid4(), slug="reviewer", secret_id=uuid.uuid4())
+        pinned = _version(
+            delegate_id,
+            _delegating(
+                name="Mailer", external_agents=[ExternalAgentRef(external_agent_id=remote.id)]
+            ),
+        )
+        spec = _delegating(
+            max_depth=2, subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
+        )
+        isolation = RunIsolation()
+        send = AsyncMock()
+
+        with (
+            patch(
+                f"{RUNNER}.external_agent_repo.get_many",
+                new=AsyncMock(return_value={remote.id: remote}),
+            ),
+            patch("app.agents.a2a_delegate.send_message", new=send),
+        ):
+            prepared = await _prepare(spec, versions={pinned.id: pinned}, isolation=isolation)
+            built = prepared.built("mailer")
+            runtime = built["resources"][SUBAGENT_RUNTIME_RESOURCE]
+            held = runtime.named("reviewer")
+            answer = await held.build().run("Review clause 4")
+
+        assert built["isolation"] is isolation
+        assert runtime.remote_names == frozenset({"reviewer"})
+        send.assert_not_awaited()
+        assert "not sent" in answer.output
 
     @pytest.mark.security
     async def test_a_delegates_platform_credential_is_the_runs_own_persons(self):
