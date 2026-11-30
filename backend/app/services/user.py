@@ -126,6 +126,17 @@ async def _welcome_email(
         logger.exception("welcome_email_failed", extra={"user_id": str(user_id)})
 
 
+async def _sign_in_link_email(
+    user_id: UUID, email: str, name: str, login_url: str, app_name: str
+) -> None:
+    try:
+        await get_email_service().send_welcome(
+            to=email, name=name, login_url=login_url, app_name=app_name
+        )
+    except Exception:
+        logger.exception("magic_link_email_failed", extra={"user_id": str(user_id)})
+
+
 @dataclass(frozen=True)
 class OAuthAccount:
     """The authenticated account and whether this request created it."""
@@ -1403,6 +1414,28 @@ class UserService:
             credential_version=user.credential_version,
         )
         return user, token
+
+    async def mail_magic_link(self, email: str, *, return_to: str | None, app_name: str) -> None:
+        """Mail a sign-in link to an active account at `email`, once its nonce has committed.
+
+        Sent after the commit, so a link never reaches an inbox before the nonce
+        that makes it valid is stored. Says nothing either way about the address.
+        """
+        issued = await self.issue_magic_link_token(email, return_to=return_to)
+        if issued is None:
+            return
+        user, token = issued
+        spawn_after_commit(
+            self.db,
+            _sign_in_link_email(
+                user.id,
+                user.email,
+                user.full_name or user.email,
+                f"{settings.FRONTEND_URL.rstrip('/')}/auth/magic-link?token={token}",
+                app_name,
+            ),
+            name="sign-in-link-email",
+        )
 
     async def consume_magic_link_token(self, token: str) -> tuple[User, str | None]:
         """The account the link is for, and where it was headed.

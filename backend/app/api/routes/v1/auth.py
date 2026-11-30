@@ -20,7 +20,6 @@ from app.api.deps import (
     UserSvc,
     enforce_auth_limit,
 )
-from app.core.config import settings
 from app.core.exceptions import AuthenticationError
 from app.core.security import (
     create_access_token,
@@ -474,19 +473,9 @@ async def request_magic_link(
     """
     await enforce_auth_limit(request, surface="auth_magic_link", identifier=body.email)
     await branding.require_password_sign_in()
-    issued = await user_service.issue_magic_link_token(body.email, return_to=body.return_to)
-    if issued is not None:
-        link_user, token = issued
-        try:
-            login_url = f"{settings.FRONTEND_URL.rstrip('/')}/auth/magic-link?token={token}"
-            await get_email_service().send_welcome(
-                to=body.email,
-                name=link_user.full_name or body.email,
-                login_url=login_url,
-                app_name=await branding.effective_app_name(),
-            )
-        except Exception:
-            logger.exception("magic_link_email_failed", extra={"email": body.email})
+    await user_service.mail_magic_link(
+        body.email, return_to=body.return_to, app_name=await branding.effective_app_name()
+    )
     return PasswordResetResponse(message="Check your email for a sign-in link.")
 
 
