@@ -420,15 +420,32 @@ class TestTheApprovalReadsAsARequest:
 
         assert text.endswith("Where it goes: payload.to `ana@example.com`")
 
-    def test_a_long_destination_is_cut_and_the_prompt_stays_within_one_message(self):
-        recipients = [f"person{n}@example.com" for n in range(400)]
-        args = {"subject": "Hi", "to": "x" * 500, "cc": recipients, "path": "\u200b" * 300}
+    @pytest.mark.security
+    def test_a_long_address_keeps_where_it_goes(self):
+        """The end of an address is where it goes, so a cut keeps it and says it cut."""
+        to = "ceo.acme.com." + "a" * 180 + "@evil.example"
 
-        text = approval_text("mail_send", args, "Work")
+        text = approval_text("mail_send", {"subject": "Hi", "to": to})
 
+        assert "@evil.example` (cut, full value in the console)" in text
+        assert "to `ceo.acme.com." in text and len(text) <= 2800
+
+    @pytest.mark.security
+    def test_a_long_list_counts_its_items_and_keeps_the_last(self):
+        cc = [f"person{n}@acme.com" for n in range(30)] + ["outsider@evil.example"]
+
+        text = approval_text("mail_send", {"subject": "Hi", "cc": cc})
+
+        assert "cc (31 items) `person0@acme.com" in text
+        assert "outsider@evil.example` (cut, full value in the console)" in text
+
+    def test_a_cut_never_splits_a_written_out_character(self):
+        text = approval_text("mail_send", {"subject": "Hi", "path": "\u200b" * 300})
+
+        cut = text.split("path `", 1)[1].split("`", 1)[0]
+        head, tail = cut.split("…")
+        assert head.endswith("}") and tail.startswith("\\u{")
         assert len(text) <= 2800
-        assert f"to `{'x' * 199}…`" in text
-        assert text.count("…") >= 2
 
     def test_destinations_past_one_message_are_left_to_the_console(self):
         many = dict.fromkeys(("to", "cc", "bcc", "recipient", "email", "channel"), "y" * 300)

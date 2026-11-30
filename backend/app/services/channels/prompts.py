@@ -124,7 +124,11 @@ _WRAPPERS = ("task", "record", "data", "draft", "payload", "values")
 console's list."""
 
 _DESTINATION_SHOWN = 200
-"""How much of one destination the approval message quotes."""
+"""How much of one value the approval message quotes: its start and its end, since the end
+of an address is where it goes."""
+
+_TAIL_SHOWN = 79
+"""How much of a cut value's end the approval message keeps."""
 
 _PROMPT_SHOWN = 2800
 """The longest approval message, below Slack's 3,000-character section and Telegram's
@@ -185,10 +189,14 @@ def _service_name(prefix: str) -> str:
     return named or prefix.capitalize()
 
 
-def _literal(text: str, limit: int = _DESTINATION_SHOWN) -> str:
+def _literal(text: str) -> str:
     """`text` as every chat app shows it character for character: a code span, its lines
     joined, with invisible characters and what could end the span or start a link written
-    out as `\\u{XXXX}`, cut to `limit` characters inside the span."""
+    out as `\\u{XXXX}`.
+
+    Past `_DESTINATION_SHOWN` characters the span keeps the start and the end with an
+    ellipsis between, and says the rest is in the console.
+    """
     shown = "".join(
         " "
         if char in "\n\r\t"
@@ -197,7 +205,20 @@ def _literal(text: str, limit: int = _DESTINATION_SHOWN) -> str:
         else char
         for char in text
     )
-    return f"`{_cut(shown, limit)}`"
+    if len(shown) <= _DESTINATION_SHOWN:
+        return f"`{shown}`"
+    head = _outside_escape(shown, _DESTINATION_SHOWN - _TAIL_SHOWN - 1, backward=True)
+    tail = _outside_escape(shown, len(shown) - _TAIL_SHOWN, backward=False)
+    return f"`{shown[:head]}…{shown[tail:]}` (cut, full value in the console)"
+
+
+def _outside_escape(shown: str, at: int, *, backward: bool) -> int:
+    """`at`, moved off any `\\u{XXXX}` it would split: before it, or past it."""
+    opened = shown.rfind("\\u{", 0, at + 2)
+    closed = shown.find("}", opened) if opened != -1 else -1
+    if opened == -1 or closed < at:
+        return at
+    return opened if backward else closed + 1
 
 
 def call_destinations(args: dict[str, object]) -> list[tuple[str, str]]:
@@ -222,13 +243,11 @@ def call_destinations(args: dict[str, object]) -> list[tuple[str, str]]:
                 if (isinstance(item, str) and item.strip())
                 or (isinstance(item, int | float) and not isinstance(item, bool))
             ]
-            if shown:
-                found.append((f"{prefix}{key}", ", ".join(shown)))
+            if len(shown) > 1:
+                found.append((f"{prefix}{key} ({len(shown)} items)", ", ".join(shown)))
+            elif shown:
+                found.append((f"{prefix}{key}", shown[0]))
     return found
-
-
-def _cut(text: str, limit: int) -> str:
-    return text if len(text) <= limit else f"{text[: limit - 1]}…"
 
 
 def call_summary(args: dict[str, object]) -> str | None:
