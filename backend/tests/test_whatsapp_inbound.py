@@ -46,6 +46,7 @@ from app.services.channels.whatsapp_payload import (
 )
 from app.services.channels.whatsapp_templates import LateTemplate
 from app.services.channels.whatsapp_window import FILES_NOT_DELIVERED, NUDGE_REPLY_ID, NUDGE_THANKS
+from app.services.message_history import ModelHistory
 from app.worker.jobs import WhatsAppDelivery
 from tests.test_whatsapp_payload import FIXTURES
 
@@ -2275,7 +2276,11 @@ class _Line:
             patch.object(
                 ChannelMessageRouter, "_thread_context", AsyncMock(return_value=([], [], []))
             ),
-            patch.object(ChannelMessageRouter, "_load_history", AsyncMock(return_value=[])),
+            patch.object(
+                ChannelMessageRouter,
+                "_load_history",
+                AsyncMock(return_value=ModelHistory([], revision=None)),
+            ),
             patch.object(ChannelMessageRouter, "_start_workflow", AsyncMock(return_value=False)),
             patch.object(ChannelMessageRouter, "_acknowledge", AsyncMock()),
             patch.object(ChannelMessageRouter, "_open_reply", AsyncMock(return_value=(None, None))),

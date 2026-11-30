@@ -31,6 +31,7 @@ from app.services.channels.whatsapp import WhatsAppAdapter
 from app.services.channels.whatsapp_graph import WhatsAppCredentials, WhatsAppGraphError
 from app.services.channels.whatsapp_inbound import process_channel_events_in_order
 from app.services.channels.whatsapp_payload import parse_webhook, to_event
+from app.services.message_history import ModelHistory
 from tests.test_whatsapp_payload import FIXTURES
 from tests.whatsapp_fakes import OpenWindow
 
@@ -421,7 +422,9 @@ class TestMessages:
             patch(f"{router}.conversation_repo.count_messages", AsyncMock(return_value=0)),
             patch(
                 f"{router}.ConversationService",
-                return_value=MagicMock(model_history=AsyncMock(return_value=[])),
+                return_value=MagicMock(
+                    model_history=AsyncMock(return_value=ModelHistory([], revision=None))
+                ),
             ),
             patch(f"{router}.ChannelAgentRouter", return_value=agents),
             patch(f"{router}.ChannelAttachmentService", return_value=service),

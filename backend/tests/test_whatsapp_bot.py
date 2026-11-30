@@ -352,7 +352,7 @@ class TestSendHealthInTheConsoleList:
                 new=AsyncMock(return_value=len(bots)),
             ),
             patch(
-                "app.services.channel_bot.agent_exposure_repo.active_agents_for_bots",
+                "app.services.channel_bot.agent_exposure_repo.bindings_for_bots",
                 new=AsyncMock(return_value={}),
             ),
             patch(
