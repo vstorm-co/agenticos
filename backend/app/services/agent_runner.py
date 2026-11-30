@@ -635,10 +635,7 @@ def _secret_addresses(spec: AgentSpec) -> dict[UUID, list[str]]:
     for binding in spec.capabilities:
         if binding.secret_id is None:
             continue
-        definition = capability_def(binding.id)
-        if definition.secret is None or not definition.secret.sent_to:
-            continue
-        urls = definition.secret.addresses(definition.validate_config(binding.config))
+        urls = capability_def(binding.id).secret_addresses(binding.config)
         if urls:
             addresses.setdefault(binding.secret_id, []).extend(urls)
     return addresses
