@@ -188,6 +188,7 @@ export const qk = {
   },
   agents: {
     all: () => ["agents"] as const,
+    card: (id: string) => ["agents", "card", id] as const,
     /** Every agent the caller sees, all pages read - the eval start dialog's picker. */
     every: () => ["agents", "every"] as const,
     // What `@` offers in the composer for one agent - under `agents`, so a

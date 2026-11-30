@@ -118,6 +118,10 @@ const page = vi.hoisted(() => ({
   skills: [] as unknown[],
 }));
 
+vi.mock("@/components/agents/agent-access-page", () => ({
+  AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

@@ -178,6 +178,7 @@ class RunManifestRead(BaseSchema):
             was cut.
     """
 
+    configuration_redacted: bool = False
     run_id: UUID
     recorded_at: datetime
     instructions: str | None = None

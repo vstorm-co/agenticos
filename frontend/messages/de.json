@@ -5235,6 +5235,10 @@
         "title": "Testverbindungen",
         "body": "Eine benannte Umgebung kann die MCP-Server und Vault-Schlüssel des Agents durch Testversionen ersetzen - ein Sandbox-CRM, ein Testpostfach. Dort laufen Evals, und ein schreibendes Tool ohne Testverbindung wird angehalten und aufgezeichnet statt ausgeführt."
       },
+      "agent-chat-profile": {
+        "title": "Mit diesem Agent chatten",
+        "body": "Dieses öffentliche Profil stellt den Agent vor. Öffne einen Chat, um ihn zu nutzen; dein Team verwaltet den Konfigurationszugriff."
+      },
       "agent-instructions": {
         "title": "Die Instruktionen sind das Verhalten",
         "body": "Öffnen Sie einen Agent, landen Sie im Builder, wo er Tab für Tab zusammengesetzt wird. Bauen kommt zuerst: Die Instruktionen sind sein Verhalten, geschrieben in schlichtem Markdown statt in Code."
@@ -7623,6 +7627,7 @@
       "lastDays": "Letzte {days} Tage.",
       "lastRequestContext": "Was das Modell zuletzt gesehen hat",
       "loosenAFilterAbove": "Lockern Sie oben einen Filter, und die Historie kommt zurück.",
+      "configurationPrivate": "Du kannst Dauer und Verbrauch dieses Runs prüfen. Prompts, Tool-Konfiguration und Modellkontext erfordern Zugriff auf die Agent-Konfiguration.",
       "manifestCouldNotBeRead": "Was hineinging, konnte nicht gelesen werden",
       "messagesCount": "{count, plural, =1 {1 Nachricht} other {# Nachrichten}}",
       "milliseconds": "{ms} ms",
@@ -9647,6 +9652,8 @@
     "editDataConfirmGroup": "Alle in {name}, jetzt oder später, können die Daten ändern, die alle auf dieser Seite sehen, auch neue Tabellen und Spalten, ohne Sie zu fragen. Das gilt auch für API-Läufe.",
     "editDataConfirmAction": "Zugriff geben",
     "levelRead": "Darf ansehen",
+    "levelReadConfiguration": "Darf Konfiguration ansehen",
+    "levelReadConfigurationOnly": "Darf nur Konfiguration ansehen",
     "levelUse": "Darf verwenden",
     "levelUseNoEffect": "Darf verwenden - ohne Wirkung: Evals auszuführen erfordert die Berechtigung, Runs zu lesen",
     "notSharedWithAnyone": "Noch mit niemandem geteilt.",

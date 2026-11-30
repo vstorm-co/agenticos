@@ -719,6 +719,8 @@
     "editDataConfirmGroup": "{name} grubundaki herkes, şimdi veya daha sonra, sizden izin almadan yeni tablolar ve sütunlar dahil bu sayfadaki herkesin gördüğü verileri değiştirebilir. Buna API üzerinden yaptıkları çalıştırmalar da dahildir.",
     "editDataConfirmAction": "Erişim ver",
     "levelRead": "Görüntüleyebilir",
+    "levelReadConfiguration": "Yapılandırmayı görüntüleyebilir",
+    "levelReadConfigurationOnly": "Yalnızca yapılandırmayı görüntüleyebilir",
     "levelUse": "Kullanabilir",
     "notSharedWithAnyone": "Henüz kimseyle paylaşılmadı.",
     "secretRuntimeNote": "Paylaşım, bu anahtarı bir Agent'a kimlerin bağlayabileceğini ve kimlerin yenileyebileceğini denetler; anahtardan kimlerin yararlanacağını değil. Bir Agent bu anahtarı kullandığında, anahtarı burada göremeyenler de dahil olmak üzere o Agent'ı çalıştırabilen herkes için anahtarla çalışır.",
@@ -4733,6 +4735,7 @@
       "lastDays": "Son {days} gün.",
       "lastRequestContext": "Modelin en son gördükleri",
       "loosenAFilterAbove": "Geçmişi görmek için yukarıdaki filtreyi gevşetin.",
+      "configurationPrivate": "Bu çalıştırmanın süresini ve kaynak kullanımını inceleyebilirsiniz. İstemleri, araç yapılandırmasını ve model bağlamını okumak için agent yapılandırmasına erişim gerekir.",
       "manifestCouldNotBeRead": "Girdi okunamadı",
       "messagesCount": "{count, plural, =1 {1 mesaj} other {# mesaj}}",
       "milliseconds": "{ms} ms",
@@ -8460,6 +8463,10 @@
       "agent-history": {
         "title": "Her sürüm saklanır",
         "body": "Her yayımlama spec’i bir sürüm olarak sabitler. Bu sürümü bir ortama taşıyabilir, önceki sürüme dönebilir veya run geçmişini bu sürümle karşılaştırabilirsiniz."
+      },
+      "agent-chat-profile": {
+        "title": "Bu agent ile sohbet edin",
+        "body": "Bu herkese açık profil agent’ı tanıtır. Kullanmak için bir sohbet açın; ekibiniz yapılandırma erişimini yönetir."
       },
       "agent-instructions": {
         "title": "Davranışı talimatlar belirler",

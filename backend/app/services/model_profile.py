@@ -717,7 +717,7 @@ class ModelProfileService:
         )
         if users:
             visible = await accessible_ids(
-                self.db, ctx, users, Perm.AGENTS_VIEW, resource_type=AGENT
+                self.db, ctx, users, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
             )
             named = [agent for agent in users if agent.id in visible]
             hidden = len(users) - len(named)

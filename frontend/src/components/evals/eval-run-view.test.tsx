@@ -45,7 +45,7 @@ const loaded = vi.hoisted(() => ({
   agent: { can_run: true, can_edit: true } as
     { can_run: boolean; can_edit: boolean; can_publish?: boolean; name?: string } | undefined,
 }));
-vi.mock("@/hooks/use-agents", () => ({ useAgent: () => ({ agent: loaded.agent }) }));
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: () => ({ data: loaded.agent }) }));
 
 const skills = vi.hoisted(() => ({ asked: [] as (string | null)[], readable: true }));
 vi.mock("@/hooks/use-skills", () => ({

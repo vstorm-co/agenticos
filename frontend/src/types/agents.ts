@@ -573,6 +573,7 @@ export interface Agent {
    * here where the role-level check would say false. Hides create controls; the
    * backend re-checks on every create, so it is not a security boundary.
    */
+  can_view_configuration?: boolean;
   can_run: boolean;
   /**
    * Whether the current caller may edit this agent - resolved per caller like
@@ -630,7 +631,7 @@ export interface Agent {
    */
   personal_model_key?: boolean;
   published_model?: PublishedModel | null;
-  /** Enabled bindings from the frozen version; absent on older servers. */
+  /** Published interaction feature ids; configuration readers also see other enabled ids. */
   published_capabilities?: string[] | null;
   /**
    * The coding agent the published version runs on the person's own computer, or
@@ -658,6 +659,8 @@ export interface Agent {
    */
   updated_at?: string | null;
 }
+
+export type { AgentCard } from "@/lib/agent-card-api";
 
 export interface AgentDetail extends Agent {
   can_review_shipped_update?: boolean;

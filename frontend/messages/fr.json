@@ -5140,6 +5140,10 @@
         "title": "Connexions de test",
         "body": "Un environnement nommé peut répondre aux serveurs MCP et aux clés du vault de l’agent avec des équivalents de test (un CRM sandbox, une boîte mail de test). Les évals s’y exécutent, et un outil qui écrit sans connexion de test est retenu et consigné au lieu d’être exécuté."
       },
+      "agent-chat-profile": {
+        "title": "Discuter avec cet agent",
+        "body": "Ce profil public présente l’agent. Ouvrez un chat pour l’utiliser ; votre équipe gère l’accès à sa configuration."
+      },
       "agent-instructions": {
         "title": "Les instructions font le comportement",
         "body": "Ouvrez un agent et vous arrivez dans le Builder, où il s’assemble onglet par onglet. Construire vient en premier : les instructions sont son comportement, écrites en Markdown simple plutôt qu’en code."
@@ -8121,6 +8125,7 @@
       "lastDays": "{days} derniers jours.",
       "lastRequestContext": "Ce que le modèle a vu en dernier",
       "loosenAFilterAbove": "Assouplissez un filtre ci-dessus et l’historique revient.",
+      "configurationPrivate": "Vous pouvez consulter la durée et la consommation de ce run. Ses prompts, la configuration des outils et le contexte du modèle nécessitent un accès à la configuration de l’agent.",
       "manifestCouldNotBeRead": "Ce qui est entré n’a pas pu être lu",
       "messagesCount": "{count, plural, =1 {1 message} other {# messages}}",
       "milliseconds": "{ms} ms",
@@ -9532,6 +9537,8 @@
     "editDataConfirmGroup": "Toute personne de {name}, maintenant ou plus tard, peut modifier les données que tout le monde voit sur cette page, y compris de nouvelles tables et colonnes, sans vous demander. Cela couvre aussi ses runs via l’API.",
     "editDataConfirmAction": "Donner l’accès",
     "levelRead": "Peut voir",
+    "levelReadConfiguration": "Peut consulter la configuration",
+    "levelReadConfigurationOnly": "Peut uniquement consulter la configuration",
     "levelUse": "Peut utiliser",
     "levelUseNoEffect": "Peut utiliser - sans effet : exécuter des évals exige la permission de lire les runs",
     "notSharedWithAnyone": "Pas encore partagé.",

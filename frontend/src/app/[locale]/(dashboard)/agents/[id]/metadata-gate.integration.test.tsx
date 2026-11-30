@@ -60,6 +60,10 @@ const mutation = () => ({
 let allowed: Set<Permission>;
 let shown: AgentDetail = EDITABLE;
 
+vi.mock("@/components/agents/agent-access-page", () => ({
+  AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
 vi.mock("@/hooks", async () => {
   // The real one: the Builder keeps its tab in `?tab=`, as local state here.
   const { useUrlState } =
