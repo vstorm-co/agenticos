@@ -89,7 +89,7 @@ dependencies = [
     # freeze the detectors and the model registry they read. Every agent also
     # wraps RepairToolArguments, whose json-repair dependency is selected by
     # its capability extra in the 0.64 release.
-    "pydantic-ai-harness[e2b,opensandbox,repair-tool-arguments]>=0.75.0",
+    "pydantic-ai-harness[code-mode,e2b,opensandbox,repair-tool-arguments]>=0.76.0",
     # The provider adapter uses SDK 1.2 retry and transport configuration explicitly.
     "opensandbox>=1.2.1,<2",
     "websockets>=17.4",
@@ -105,7 +105,7 @@ dependencies = [
     "python-docx>=1.1.0",
     "openpyxl>=3.1.0",
     "llama-cloud>=2.18.0",
-    "liteparse>=2.21.2",
+    "liteparse>=2.21.3",
     # `html.parse` reads markup with bs4's standard-library parser and picks
     # elements with soupsieve. Both already ship through `pydantic-ai-slim`'s
     # web-fetch extra; declared here so a release of it cannot drop them.
@@ -137,7 +137,7 @@ dependencies = [
     "tqdm>=4.70.1",
     "tavily-python>=0.8.5",
     # Saved workflow checkpoints require the exact Monty version that wrote them.
-    "pydantic-monty==1.6.0",
+    "pydantic-monty==1.7.0",
     # Floors at 2.0, where each skill became its own deferred capability. The
     # platform's three skills tools collapsed to one: the catalog is the model's
     # own capability list, `load_capability` opens a skill, and only
@@ -288,7 +288,7 @@ dev = [
     "pytest-cov>=6.1.0",
     "httpx>=0.28.0",
     "ruff>=0.17.6",
-    "ty>=0.0.111",
+    "ty>=0.0.112",
     "pre-commit>=4.7.0",
     "pytest-xdist>=3.8.0",
     # Shuffles the suite every run and prints the seed, so an order-dependent
