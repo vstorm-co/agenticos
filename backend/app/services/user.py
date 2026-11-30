@@ -1389,7 +1389,17 @@ class UserService:
         user = await user_repo.get_by_email(self.db, email)
         if user is None or not user.is_active:
             return None
-        token = create_magic_link_token(subject=str(user.id), return_to=return_to, email=user.email)
+        nonce = secrets.token_urlsafe(16)
+        user = await user_repo.update(
+            self.db, db_user=user, update_data={"magic_link_nonce": nonce}
+        )
+        token = create_magic_link_token(
+            subject=str(user.id),
+            return_to=return_to,
+            email=user.email,
+            nonce=nonce,
+            credential_version=user.credential_version,
+        )
         return user, token
 
     async def consume_magic_link_token(self, token: str) -> tuple[User, str | None]:
@@ -1400,6 +1410,9 @@ class UserService:
         the client that navigates, and `postSignInDestination` on that side is
         the one place deciding whether a path is safe to honour - the same
         judgement for a password login, an OAuth callback and this (#1214).
+
+        The link signs in once: it is spent here, and refused if a newer link was
+        sent since, or the password changed since it was.
         """
         payload = verify_special_token(token, expected_type="magic_link")
         if payload is None or "sub" not in payload:
@@ -1412,5 +1425,12 @@ class UserService:
         user = await self.get_by_id(user_id)
         if not user.is_active:
             raise AuthenticationError(message="Account is disabled")
+        nonce = payload.get("n")
+        if (
+            not isinstance(nonce, str)
+            or payload.get("cv") != user.credential_version
+            or not await user_repo.claim_magic_link(self.db, user_id=user.id, nonce=nonce)
+        ):
+            raise AuthenticationError(message="Magic link is invalid or has expired")
         claimed = payload.get("rt")
         return user, claimed if isinstance(claimed, str) else None
