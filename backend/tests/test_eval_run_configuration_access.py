@@ -269,6 +269,7 @@ async def test_workflow_read_grant_preserves_inline_agent_configuration_access(
     agent.workflow_id = workflow.id
     monkeypatch.setattr(workflow_repo, "get", AsyncMock(return_value=workflow))
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=level))
+    assert await service.registry.may_view_configuration(viewer, agent)
     assert await service.registry.get(viewer, agent.id) is agent
 
 
