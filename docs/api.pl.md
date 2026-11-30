@@ -1,5 +1,5 @@
 ---
-source_sha: "9312fe44cfa2"
+source_sha: "a8679ad9fad0"
 ---
 
 # API HTTP { #the-http-api }
@@ -171,6 +171,13 @@ tylko następne żądanie HTTP.
 Odświeżenie nie zaczyna nowej sesji — refresh token rotuje w miejscu, a access
 token dalej nazywa tę samą sesję — więc długo żyjące połączenie nie zostaje
 przerwane przez rutynowe odświeżenie.
+
+Refresh token, który sesja już zrotowała, kończy sesję, gdy zostanie pokazany
+ponownie, niezależnie od tego, która rotacja go zużyła, chyba że zużyto go w ciągu
+ostatnich `REFRESH_REUSE_GRACE_SECONDS`. Wylogowanie dowolnym tokenem z łańcucha
+sesji ją kończy. Sesja trwa `SESSION_MAX_LIFETIME_DAYS` od logowania, niezależnie
+od liczby odświeżeń, po czym urządzenie loguje się ponownie. Link logowania działa
+raz, najnowszy zastępuje wcześniejsze, a zmiana hasła unieważnia już wysłany.
 
 Wylogowanie się wszędzie kończy sesje i nic więcej. Klucze API wydane przez
 osobę, połączone przez nią aplikacje, powiązane z nią konta czatu i sekrety

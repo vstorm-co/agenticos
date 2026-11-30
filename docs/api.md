@@ -163,6 +163,13 @@ Refreshing does not start a new session — the refresh token rotates in place a
 the access token keeps naming the same one — so a long-lived connection is not cut
 off by a routine refresh.
 
+A refresh token the session has already rotated away ends the session when it is
+presented again, whichever rotation spent it, unless it was spent within the last
+`REFRESH_REUSE_GRACE_SECONDS`. Signing out with any token of the session's chain
+ends it. A session lasts `SESSION_MAX_LIFETIME_DAYS` from its sign-in however often
+it refreshes, and the device then signs in again. A sign-in link works once, the
+newest replaces any earlier one, and a password change revokes one already sent.
+
 Signing out everywhere ends sessions and nothing else. API keys a person issued,
 applications they connected, chat accounts linked to them and the signing secrets
 of event routines that run as them keep working. `GET /api/v1/users/me/credentials`

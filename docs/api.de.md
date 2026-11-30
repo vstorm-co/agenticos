@@ -1,5 +1,5 @@
 ---
-source_sha: "9312fe44cfa2"
+source_sha: "a8679ad9fad0"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -184,6 +184,15 @@ HTTP-Anfrage.
 Ein Refresh startet keine neue Session — das Refresh-Token rotiert an Ort und
 Stelle und das Access-Token nennt weiterhin dieselbe —, sodass eine langlebige
 Verbindung von einem routinemäßigen Refresh nicht gekappt wird.
+
+Ein Refresh-Token, das die Session bereits wegrotiert hat, beendet die Session,
+wenn es erneut vorgelegt wird, gleich welche Rotation es verbraucht hat, es sei
+denn, es wurde in den letzten `REFRESH_REUSE_GRACE_SECONDS` verbraucht. Eine
+Abmeldung mit einem beliebigen Token aus der Kette der Session beendet sie. Eine
+Session hält ab der Anmeldung `SESSION_MAX_LIFETIME_DAYS`, wie oft sie auch
+erneuert wird, danach meldet sich das Gerät erneut an. Ein Anmeldelink gilt einmal,
+der neueste ersetzt frühere, und eine Passwortänderung widerruft einen schon
+verschickten.
 
 Eine Abmeldung überall beendet Sessions und sonst nichts. API-Schlüssel, die eine
 Person ausgestellt hat, Anwendungen, die sie verbunden hat, mit ihr verknüpfte

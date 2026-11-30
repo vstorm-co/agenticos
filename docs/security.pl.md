@@ -1,5 +1,5 @@
 ---
-source_sha: "e13f007f78a7"
+source_sha: "675c76118253"
 ---
 
 # Bezpieczeństwo { #security }
@@ -309,6 +309,7 @@ w mocy. Ujęte względem zabezpieczeń technicznych HIPAA §164.312 i SOC 2 CC6�
 | JWT (HS256), hasła przez bcrypt | `app/core/security.py` — `verify_token`, `get_password_hash` | `test_security.py`, `test_auth.py` |
 | Klucze API porównywane w stałym czasie | `secrets.compare_digest` (`app/api/deps.py`) | `test_auth.py`, sprawdzenia HMAC webhooków w adapterach kanałów |
 | Sesje w bazie danych z unieważnianiem | Tabela `sessions` + `SessionService`; token związany z claimem `sid` (`app/services/session.py`, `app/api/routes/v1/sessions.py`) | `test_session_verify.py`, `test_session_revocation.py` |
+| Zużyty refresh token kończy swoją sesję, a sesja kończy się w limicie | Każdy refresh token, który sesja zrotowała, jest przechowywany (`session_refresh_history`), dopóki żadna sesja nie mogłaby go jeszcze mieć; ponowne pokazanie go poza `REFRESH_REUSE_GRACE_SECONDS` od zużycia kończy sesję i trafia do audytu, a wylogowanie dowolnym tokenem z łańcucha ją kończy. Sesja trwa `SESSION_MAX_LIFETIME_DAYS` od logowania. Link logowania działa raz, najnowszy zastępuje wcześniejsze, a zmiana hasła unieważnia wysłany. Kod parowania wymaga niedawnego logowania, działa tylko póki sesja, która go pokazała, jest zalogowana, a pokazanie i użycie go trafiają do audytu (`app/services/session.py`, `app/services/device_pairing.py`) | `test_account_sessions.py` |
 | Logowanie jednokrotne przez własnego dostawcę tożsamości wdrożenia | Generyczne OIDC przez discovery — authorization code z PKCE, wymagane `email_verified`, konto kluczowane po `sub` (`app/core/oauth.py`, `app/api/routes/v1/oauth.py`). Entra ID, Okta, Keycloak; konfiguracja w [Logowaniu jednokrotnym](configuration.md#single-sign-on-generic-oidc) | `test_oidc_sign_in.py` |
 | Polityka rejestracji bramkuje SSO tak samo jak formularz | `check_may_register` wewnątrz `get_or_create_oauth_user` — `invite_only` i lista dozwolonych domen odmawiają też logowaniu przez dostawcę (`app/services/user.py`) | `test_oidc_sign_in.py::TestTheRoundTrip`, `test_signup_policy.py` |
 | Logowanie kontem katalogowym | Standardowy dwuetapowy bind LDAP — wyszukanie jako konto serwisowe, potem bind **jako to konto** z wpisanym hasłem; puste hasło nigdy nie dociera do bindu, nazwa użytkownika jest escapowana do filtra, dwa pasujące konta oznaczają odmowę, TLS jest weryfikowany, a `ldap://` bez StartTLS jest odrzucane przy starcie (`app/services/directory/ldap_directory.py`). Zobacz [Logowanie katalogowe](directory.md#signing-in-with-a-directory-account) | `test_ldap_directory.py`, `test_directory_settings.py` |
