@@ -148,6 +148,8 @@ class DropboxAccount:
     page_size: int = 2000
     cursors_issued: int = 0
     sequence: int = 0
+    lineage_revoked: bool = False
+    other_refresh_tokens: set[str] = field(default_factory=set)
 
     # -- the tree ---------------------------------------------------------------
 
@@ -345,6 +347,11 @@ class DropboxAccount:
             )
         if host == "content.dropboxapi.com":
             return self._content(request, endpoint)
+        if endpoint == "auth/token/revoke":
+            # Ends the lineage the access token came from; the body is `null`.
+            self.valid_tokens.discard(token)
+            self.lineage_revoked = True
+            return httpx.Response(200, content=b"null")
         body = json.loads(request.content)
         if endpoint == "files/list_folder":
             return self._list_folder(body)
@@ -360,7 +367,10 @@ class DropboxAccount:
             return invalid_client()
         if form["client_secret"] != [self.app_secret]:
             return invalid_client()
-        if form["refresh_token"] != [self.refresh_token]:
+        known = {self.refresh_token, *self.other_refresh_tokens}
+        if form["refresh_token"][0] not in known or (
+            self.lineage_revoked and form["refresh_token"] == [self.refresh_token]
+        ):
             return invalid_grant()
         self.tokens_issued += 1
         token = access_token(self.tokens_issued)

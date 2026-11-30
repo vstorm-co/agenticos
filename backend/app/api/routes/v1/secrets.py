@@ -49,6 +49,7 @@ from app.schemas.secret import (
     SecretReferenceList,
     SecretReferenceRead,
     SecretUpdate,
+    SecretUpdateRead,
 )
 
 router = APIRouter()
@@ -235,15 +236,26 @@ async def reconnect_official_chatgpt_sign_in(
     return await service.reconnect(ctx, secret_id, callback_url=data.callback_url)
 
 
-@router.patch("/{secret_id}", response_model=SecretRead)
+@router.patch("/{secret_id}", response_model=SecretUpdateRead)
 async def update_secret(secret_id: UUID, data: SecretUpdate, service: SecretSvc, ctx: Auth) -> Any:
-    """Rename, re-describe or rotate. Rotating a key with custom model prices needs budget permission."""
-    return await service.update(
+    """Rename, re-describe or rotate. Rotating a key with custom model prices needs budget permission.
+
+    Replacing a Dropbox credential's refresh token also asks Dropbox to revoke the
+    earlier authorization; `previous_authorization` says how that went.
+    """
+    outcome = await service.update_reporting(
         ctx,
         secret_id,
         name=data.name,
         description=data.description,
         value=data.value,
+    )
+    reported = outcome.previous_authorization
+    return SecretUpdateRead.model_validate(
+        {
+            **SecretRead.model_validate(outcome.secret).model_dump(),
+            "previous_authorization": reported.value if reported else None,
+        }
     )
 
 

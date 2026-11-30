@@ -11,8 +11,15 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 const toastSuccess = vi.fn();
+const toastWarning = vi.fn();
+const toastInfo = vi.fn();
 vi.mock("sonner", () => ({
-  toast: { success: (...args: unknown[]) => toastSuccess(...args), error: vi.fn() },
+  toast: {
+    success: (...args: unknown[]) => toastSuccess(...args),
+    warning: (...args: unknown[]) => toastWarning(...args),
+    info: (...args: unknown[]) => toastInfo(...args),
+    error: vi.fn(),
+  },
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -121,6 +128,52 @@ describe("useSecrets", () => {
     await result.current.rotate.mutateAsync({ id: "s1", value: { kind: "api_key", api_key: "x" } });
 
     expect(toastSuccess.mock.calls.at(-1)?.[0]).toMatch(/old value is gone/i);
+  });
+
+  it.each([
+    ["not_revoked", toastWarning, /may still be valid at Dropbox/i],
+    ["kept", toastInfo, /left valid/i],
+  ])("says what became of a Dropbox authorization that was %s", async (outcome, toaster, text) => {
+    vi.mocked(apiClient.patch).mockResolvedValue({
+      name: "Dropbox",
+      hint: "h567",
+      previous_authorization: outcome,
+    });
+    const { result } = renderHook(() => useSecrets(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await result.current.rotate.mutateAsync({ id: "s1", value: { kind: "api_key", api_key: "x" } });
+
+    expect(toaster.mock.calls.at(-1)?.[0]).toMatch(text);
+  });
+
+  it("adds nothing about Dropbox when the earlier authorization was revoked or there was none", async () => {
+    vi.mocked(apiClient.patch)
+      .mockResolvedValueOnce({ name: "A", hint: "1", previous_authorization: "revoked" })
+      .mockResolvedValueOnce({ name: "A", hint: "1", previous_authorization: null });
+    const { result } = renderHook(() => useSecrets(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await result.current.rotate.mutateAsync({ id: "s1", name: "A" });
+    await result.current.rotate.mutateAsync({ id: "s1", name: "A" });
+
+    expect(toastWarning).not.toHaveBeenCalled();
+    expect(toastInfo).not.toHaveBeenCalled();
+  });
+
+  it("tells a Dropbox credential's deleter that Dropbox is asked to revoke it", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path === "/secrets"
+        ? { items: [{ id: "d1", kind: "dropbox_app", name: "Dropbox" }], total: 1 }
+        : { items: [], total: 0 },
+    );
+    vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+    const { result } = renderHook(() => useSecrets(), { wrapper });
+    await waitFor(() => expect(result.current.secrets).toHaveLength(1));
+
+    await result.current.remove.mutateAsync("d1");
+
+    expect(toastSuccess.mock.calls.at(-1)?.[0]).toMatch(/asks Dropbox to revoke/i);
   });
 
   it("says deleting a secret breaks the agents bound to it", async () => {

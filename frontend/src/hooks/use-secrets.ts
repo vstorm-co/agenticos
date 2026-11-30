@@ -20,6 +20,7 @@ import type {
   SecretKindList,
   SecretList,
   SecretPurposeList,
+  SecretUpdated,
   SecretVisibility,
   StorableSecretKind,
 } from "@/types/secrets";
@@ -84,7 +85,8 @@ export function useSecrets() {
   });
 
   const rotate = useMutation({
-    mutationFn: ({ id, ...data }: SecretEdit) => apiClient.patch<Secret>(`/secrets/${id}`, data),
+    mutationFn: ({ id, ...data }: SecretEdit) =>
+      apiClient.patch<SecretUpdated>(`/secrets/${id}`, data),
     onSuccess: async (secret, { id, value }) => {
       await Promise.all([
         ...(value === undefined ? [] : [resetCredentialCatalogs(queryClient, id, secret.purpose)]),
@@ -94,14 +96,24 @@ export function useSecrets() {
       // something: the id survives, so every agent bound to it keeps working,
       // and the value it used a second ago is gone.
       toast.success(t("secretRotated", { name: secret.name, hint: secret.hint }));
+      // What became of the Dropbox authorization the new value replaced.
+      if (secret.previous_authorization === "not_revoked") {
+        toast.warning(t("dropboxPreviousNotRevoked"));
+      } else if (secret.previous_authorization === "kept") {
+        toast.info(t("dropboxPreviousKept"));
+      }
     },
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => apiClient.delete<void>(`/secrets/${id}`),
-    onSuccess: async (_result, id) => {
+    onSuccess: async (_, id) => {
+      // Read before the list is refetched: the row is gone from it afterwards.
+      const kind = queryClient
+        .getQueryData<SecretList>(qk.secrets.list())
+        ?.items.find((item) => item.id === id)?.kind;
       await Promise.all([resetCredentialCatalogs(queryClient, id), invalidate()]);
-      toast.success(t("secretDeleted"));
+      toast.success(t(kind === "dropbox_app" ? "secretDeletedDropbox" : "secretDeleted"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });

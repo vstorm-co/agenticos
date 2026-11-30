@@ -1,5 +1,6 @@
 """Dropbox's token endpoint: the refresh path, and what its refusals may say."""
 
+import asyncio
 import logging
 
 import httpx
@@ -7,12 +8,16 @@ import pytest
 from pydantic import SecretStr
 
 from app.core.exceptions import ExternalServiceError
+from app.core.secret_kinds import DropboxAppSecret
 from app.services.dropbox_oauth import (
+    REVOKE_URL,
     TOKEN_URL,
     AccessToken,
     DropboxOAuth,
     DropboxTokenRefused,
     DropboxUnavailable,
+    PreviousAuthorization,
+    retire_authorization,
 )
 from tests.dropbox_fake import (
     APP_KEY,
@@ -164,3 +169,208 @@ async def test_an_answer_with_no_usable_token_is_refused_without_quoting_it(body
     assert caught.value.message == "Dropbox answered the sign-in with no usable token."
     assert caught.value.__suppress_context__
     assert "bearer" not in repr(caught.value)
+
+
+# -- revoke -----------------------------------------------------------------------
+
+
+async def _signed_in(account: DropboxAccount) -> SecretStr:
+    return (await _refresh(_oauth(account))).value
+
+
+async def test_a_revoke_sends_the_access_token_as_a_bearer_and_no_body() -> None:
+    account = DropboxAccount()
+    token = await _signed_in(account)
+
+    await _oauth(account).revoke(token)
+
+    request = account.requests[-1]
+    assert str(request.url) == REVOKE_URL
+    assert request.headers["authorization"] == f"Bearer {token.get_secret_value()}"
+    assert request.content == b""
+    assert account.lineage_revoked
+
+
+@pytest.mark.security
+async def test_a_revoked_access_token_is_refused_with_the_tag_and_no_prose(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    account = DropboxAccount()
+
+    with caplog.at_level(logging.WARNING), pytest.raises(DropboxTokenRefused) as caught:
+        await _oauth(account).revoke(SecretStr("sl.not-a-token"))
+
+    assert caught.value.code == "invalid_access_token"
+    assert "sl.not-a-token" not in caplog.text + str(caught.value)
+    assert "req-0123456789abcdef" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "answer", [throttled(3), server_error(500), httpx.ConnectError("https://internal.example")]
+)
+async def test_a_revoke_that_cannot_be_answered_is_unavailable(
+    answer: httpx.Response | Exception,
+) -> None:
+    account = DropboxAccount()
+    account.queue("auth/token/revoke", answer)
+
+    with pytest.raises(DropboxUnavailable):
+        await _oauth(account).revoke(SecretStr("sl.x"))
+
+
+async def test_a_revoke_answered_with_another_status_names_only_the_number() -> None:
+    account = DropboxAccount()
+    account.queue("auth/token/revoke", httpx.Response(418, text="teapot sl.secret"))
+
+    with pytest.raises(ExternalServiceError) as caught:
+        await _oauth(account).revoke(SecretStr("sl.x"))
+
+    assert caught.value.message == "Dropbox answered HTTP 418 when an authorization was revoked."
+    assert "sl.secret" not in repr(caught.value)
+
+
+# -- retire_authorization ---------------------------------------------------------
+
+
+def _app(token: str = REFRESH_TOKEN) -> DropboxAppSecret:
+    return DropboxAppSecret(
+        app_key=APP_KEY, app_secret=SecretStr(APP_SECRET), refresh_token=SecretStr(token)
+    )
+
+
+async def _retire(
+    account: DropboxAccount,
+    replacement: DropboxAppSecret | None = None,
+    *,
+    previous: DropboxAppSecret | None = None,
+    shared: bool = False,
+) -> PreviousAuthorization:
+    return await retire_authorization(
+        _oauth(account), previous or _app(), replacement, shared=shared
+    )
+
+
+def _revoke_calls(account: DropboxAccount) -> int:
+    return sum(1 for request in account.requests if request.url.path.endswith("token/revoke"))
+
+
+async def test_the_earlier_lineage_is_revoked_once_the_replacement_is_accepted() -> None:
+    account = DropboxAccount()
+    replacement = _app()
+
+    assert await _retire(account, replacement) is PreviousAuthorization.REVOKED
+    assert _revoke_calls(account) == 1
+
+
+async def test_a_deleted_credential_is_revoked_with_no_replacement_to_check() -> None:
+    account = DropboxAccount()
+
+    assert await _retire(account) is PreviousAuthorization.REVOKED
+    assert account.tokens_issued == 1
+
+
+async def test_an_already_revoked_refresh_token_counts_as_revoked_with_no_revoke_call() -> None:
+    account = DropboxAccount()
+
+    assert await _retire(account, previous=_app("revoked-" + REFRESH_TOKEN)) is (
+        PreviousAuthorization.REVOKED
+    )
+    assert _revoke_calls(account) == 0
+
+
+@pytest.mark.parametrize(
+    "answer", [invalid_client(), throttled(), server_error(), httpx.ConnectError("x")]
+)
+async def test_a_refresh_dropbox_cannot_honour_leaves_it_not_revoked(
+    answer: httpx.Response | Exception,
+) -> None:
+    account = DropboxAccount()
+    account.queue("oauth2/token", answer)
+
+    assert await _retire(account) is PreviousAuthorization.NOT_REVOKED
+    assert _revoke_calls(account) == 0
+
+
+async def test_an_unexpected_refresh_answer_leaves_it_not_revoked() -> None:
+    account = DropboxAccount()
+    account.queue("oauth2/token", httpx.Response(418))
+
+    assert await _retire(account) is PreviousAuthorization.NOT_REVOKED
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(401, json={"error": {".tag": "invalid_access_token"}}),
+        server_error(),
+        httpx.ConnectError("x"),
+    ],
+)
+async def test_a_revoke_dropbox_refuses_leaves_it_not_revoked(
+    answer: httpx.Response | Exception,
+) -> None:
+    account = DropboxAccount()
+    account.queue("auth/token/revoke", answer)
+
+    assert await _retire(account) is PreviousAuthorization.NOT_REVOKED
+
+
+@pytest.mark.parametrize("answer", [invalid_grant(), throttled(), httpx.Response(418)])
+async def test_a_replacement_dropbox_does_not_accept_keeps_the_earlier_lineage(
+    answer: httpx.Response | Exception,
+) -> None:
+    account = DropboxAccount()
+    account.queue("oauth2/token", answer)
+
+    assert await _retire(account, _app("another-" + REFRESH_TOKEN)) is PreviousAuthorization.KEPT
+    assert _revoke_calls(account) == 0
+    assert account.tokens_issued == 0
+
+
+async def test_a_token_another_credential_holds_is_kept_with_no_request_at_all() -> None:
+    account = DropboxAccount()
+
+    assert await _retire(account, _app(), shared=True) is PreviousAuthorization.KEPT
+    assert account.requests == []
+
+
+async def test_the_fifteen_second_bound_leaves_it_not_revoked(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr("app.services.dropbox_oauth.RETIRE_TIMEOUT_SECONDS", 0.01)
+
+    async def never(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(10)
+        raise AssertionError
+
+    oauth = DropboxOAuth(httpx.MockTransport(never))
+    with caplog.at_level(logging.WARNING):
+        outcome = await retire_authorization(oauth, _app(), None, shared=False)
+
+    assert outcome is PreviousAuthorization.NOT_REVOKED
+    assert REFRESH_TOKEN not in caplog.text
+
+
+@pytest.mark.security
+async def test_no_token_reaches_a_log_whatever_the_outcome(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    account = DropboxAccount()
+    account.queue("auth/token/revoke", server_error())
+
+    with caplog.at_level(logging.DEBUG):
+        await _retire(account, _app("another-" + REFRESH_TOKEN))
+
+    assert REFRESH_TOKEN not in caplog.text
+    assert APP_SECRET not in caplog.text
+    assert "sl." not in caplog.text
+
+
+async def test_a_programming_error_is_not_swallowed() -> None:
+    def broken(request: httpx.Request) -> httpx.Response:
+        raise RuntimeError("bug")
+
+    with pytest.raises(RuntimeError):
+        await retire_authorization(
+            DropboxOAuth(httpx.MockTransport(broken)), _app(), None, shared=False
+        )

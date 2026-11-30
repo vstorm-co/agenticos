@@ -22,6 +22,10 @@ for the live webhook verifier, never for an API response.
 """
 
 import hashlib
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from secrets import compare_digest
 from typing import TYPE_CHECKING, cast
 from uuid import UUID, uuid4
 
@@ -39,6 +43,7 @@ from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import (
     ApiKeySecret,
     AwsCredentialsSecret,
+    DropboxAppSecret,
     GithubOAuthAppSecret,
     GoogleOAuthAppSecret,
     McpOAuthClientSecret,
@@ -74,6 +79,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.dropbox_oauth import DropboxOAuth, PreviousAuthorization, retire_authorization
 from app.services.notifications import NotificationService
 from app.services.sharing import Deferred, ShareChange, register_sharing_guard
 
@@ -87,11 +93,29 @@ if TYPE_CHECKING:
 OAuthAppSecret = GithubOAuthAppSecret | GoogleOAuthAppSecret | MicrosoftOAuthAppSecret
 
 
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class SecretUpdateOutcome:
+    """A saved secret, and what became of the authorization a rotation replaced.
+
+    `previous_authorization` is set only when a Dropbox credential's refresh token
+    changed.
+    """
+
+    secret: OrganizationSecret
+    previous_authorization: PreviousAuthorization | None = None
+
+
 class OrganizationSecretService:
     """Manage the secrets an organization's capabilities may reference."""
 
-    def __init__(self, db: AsyncSession) -> None:
+    def __init__(
+        self, db: AsyncSession, *, dropbox_oauth: Callable[[], DropboxOAuth] = DropboxOAuth
+    ) -> None:
         self.db = db
+        self._dropbox_oauth = dropbox_oauth
 
     @staticmethod
     def _check_purpose(purpose: str, kind: SecretKind) -> None:
@@ -316,7 +340,28 @@ class OrganizationSecretService:
         value: StorableSecret | None = None,
         _deployment_managed: bool = False,
     ) -> OrganizationSecret:
-        """Rename, re-describe or rotate a secret.
+        """Rename, re-describe or rotate a secret; see :meth:`update_reporting`."""
+        outcome = await self.update_reporting(
+            ctx,
+            secret_id,
+            name=name,
+            description=description,
+            value=value,
+            _deployment_managed=_deployment_managed,
+        )
+        return outcome.secret
+
+    async def update_reporting(
+        self,
+        ctx: AuthContext,
+        secret_id: UUID,
+        *,
+        name: str | None = None,
+        description: str | None = None,
+        value: StorableSecret | None = None,
+        _deployment_managed: bool = False,
+    ) -> SecretUpdateOutcome:
+        """Rename, re-describe or rotate a secret, and report a revoked authorization.
 
         A rotation may not change the kind: agents were published against a
         capability that requires one shape, and swapping an API key for an AWS
@@ -329,6 +374,11 @@ class OrganizationSecretService:
             AuthorizationError: If a rotation would change the credential of a
                 custom-priced model without budget permission.
             AlreadyExistsError: If the new name is taken.
+
+        Rotating a Dropbox credential to a different refresh token asks Dropbox to
+        revoke the earlier one (:meth:`_retire_dropbox`). That runs after every check
+        that can refuse and before the write, so its outbound call never holds the
+        audit chain lock; its outcome never blocks the rotation.
         """
         secret = await self._get(ctx, secret_id, perm=Perm.SECRETS_EDIT)
         if not _deployment_managed and (
@@ -341,6 +391,7 @@ class OrganizationSecretService:
             raise BadRequestError(
                 message="The automatic deployment sandbox credential is managed by the deployment; create a separate Vault credential for another host"
             )
+        previous_authorization: PreviousAuthorization | None = None
         update_data: dict[str, object] = {}
 
         if name is not None and name != secret.name:
@@ -374,8 +425,10 @@ class OrganizationSecretService:
             update_data["key_version"] = sealed.key_version
 
         if not update_data:
-            return secret
+            return SecretUpdateOutcome(secret)
 
+        if isinstance(value, DropboxAppSecret):
+            previous_authorization = await self._retire_dropbox(ctx, secret, value)
         secret = await organization_secret_repo.update(
             self.db, secret=secret, update_data=update_data
         )
@@ -392,10 +445,19 @@ class OrganizationSecretService:
             action="secret.rotated" if value is not None else "secret.updated",
             target_type="secret",
             target_id=str(secret.id),
-            details={"name": secret.name, "kind": secret.kind, "hint": secret.hint},
+            details={
+                "name": secret.name,
+                "kind": secret.kind,
+                "hint": secret.hint,
+                **(
+                    {"previous_authorization": previous_authorization.value}
+                    if previous_authorization is not None
+                    else {}
+                ),
+            },
         )
         await notifications.security_event(entry, recipients=audience)
-        return secret
+        return SecretUpdateOutcome(secret, previous_authorization)
 
     async def delete(self, ctx: AuthContext, secret_id: UUID) -> None:
         """Delete a secret.
@@ -406,6 +468,11 @@ class OrganizationSecretService:
         another secret is the alternative, and it is worse.
         """
         secret = await self._get(ctx, secret_id, perm=Perm.SECRETS_EDIT)
+        previous_authorization = (
+            await self._retire_dropbox(ctx, secret, None)
+            if secret.kind == SecretKind.DROPBOX_APP.value
+            else None
+        )
         await organization_secret_repo.delete(
             self.db, secret_id, organization_id=ctx.organization_id
         )
@@ -422,7 +489,15 @@ class OrganizationSecretService:
             action="secret.deleted",
             target_type="secret",
             target_id=str(secret_id),
-            details={"name": secret.name, "kind": secret.kind},
+            details={
+                "name": secret.name,
+                "kind": secret.kind,
+                **(
+                    {"previous_authorization": previous_authorization.value}
+                    if previous_authorization is not None
+                    else {}
+                ),
+            },
         )
         await notifications.security_event(entry, recipients=audience)
 
@@ -912,6 +987,68 @@ class OrganizationSecretService:
         if not allowed:
             raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
         return secret
+
+    @staticmethod
+    def _holds_token(other: OrganizationSecret, token: str, scope: VaultScope) -> bool:
+        """Whether another Dropbox credential holds `token`; one that cannot be opened counts.
+
+        Treated as sharing so the earlier authorization is kept rather than revoked
+        under a credential this cannot read.
+        """
+        try:
+            opened = unseal_kind(
+                other.sealed_secret,
+                model=DropboxAppSecret,
+                scope=scope,
+                key_version=other.key_version,
+            )
+        except BadRequestError:
+            logger.warning("Dropbox credential %s cannot be opened to compare tokens", other.id)
+            return True
+        return compare_digest(token.encode(), opened.refresh_token.get_secret_value().encode())
+
+    async def _retire_dropbox(
+        self, ctx: AuthContext, secret: OrganizationSecret, replacement: DropboxAppSecret | None
+    ) -> PreviousAuthorization | None:
+        """Ask Dropbox to revoke the authorization `secret` holds, as it is replaced or deleted.
+
+        `None` when nothing was asked: the refresh token is unchanged. Otherwise
+        the outcome of :func:`retire_authorization`. The tokens are opened here and
+        go straight to the Dropbox client; nothing but the outcome leaves.
+        """
+        scope = VaultScope.organization(ctx.organization_id)
+        try:
+            previous = unseal_kind(
+                secret.sealed_secret,
+                model=DropboxAppSecret,
+                scope=scope,
+                key_version=secret.key_version,
+            )
+        except BadRequestError:
+            # A credential that cannot be opened has no token to revoke, and must not
+            # block replacing or deleting it.
+            logger.warning(
+                "The earlier Dropbox authorization of secret %s cannot be opened", secret.id
+            )
+            return PreviousAuthorization.NOT_REVOKED
+        old_token = previous.refresh_token.get_secret_value()
+        if replacement is not None and compare_digest(
+            old_token.encode(), replacement.refresh_token.get_secret_value().encode()
+        ):
+            return None
+        holders = await organization_secret_repo.list_by_kind(
+            self.db, organization_id=ctx.organization_id, kind=SecretKind.DROPBOX_APP.value
+        )
+        shared = any(
+            self._holds_token(other, old_token, scope) for other in holders if other.id != secret.id
+        )
+        oauth = self._dropbox_oauth()
+        try:
+            outcome = await retire_authorization(oauth, previous, replacement, shared=shared)
+        finally:
+            await oauth.aclose()
+        logger.info("Earlier Dropbox authorization of secret %s: %s", secret.id, outcome.value)
+        return outcome
 
     async def _refuse_duplicate_name(self, ctx: AuthContext, name: str) -> None:
         existing = await organization_secret_repo.get_by_name(

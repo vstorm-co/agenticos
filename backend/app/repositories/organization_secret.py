@@ -80,6 +80,23 @@ async def list_org_visible_by_kind(
     return list(result.scalars().all())
 
 
+async def list_by_kind(
+    db: AsyncSession, *, organization_id: UUID, kind: str
+) -> list[OrganizationSecret]:
+    """Every secret of a kind in the organization, whatever its visibility.
+
+    For a check that must see all holders of a credential - whether another secret
+    uses the same token - rather than the ones a caller may pick.
+    """
+    result = await db.execute(
+        select(OrganizationSecret).where(
+            OrganizationSecret.organization_id == organization_id,
+            OrganizationSecret.kind == kind,
+        )
+    )
+    return list(result.scalars().all())
+
+
 async def get_many(
     db: AsyncSession, secret_ids: list[UUID], *, organization_id: UUID
 ) -> dict[UUID, OrganizationSecret]:

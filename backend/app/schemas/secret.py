@@ -221,6 +221,20 @@ class SecretRead(BaseSchema, TimestampSchema):
     )
 
 
+class SecretUpdateRead(SecretRead):
+    """A saved secret, plus what became of the authorization a rotation replaced."""
+
+    previous_authorization: Literal["revoked", "not_revoked", "kept"] | None = Field(
+        default=None,
+        description=(
+            "Set when a Dropbox credential's refresh token changed: `revoked` - Dropbox "
+            "ended the earlier authorization; `not_revoked` - it could not be asked, so "
+            "the earlier one may still be valid there; `kept` - it was left valid because "
+            "the new one was not accepted or another credential uses it"
+        ),
+    )
+
+
 class SecretSummary(SecretRead):
     """Safe vault metadata with this caller's effective actions."""
 

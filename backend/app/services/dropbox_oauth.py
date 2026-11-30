@@ -10,18 +10,23 @@ an exception: `DropboxTokenRefused.code` is a tag that matched a fixed shape, ne
 the endpoint's prose (`error_description`), which can quote what was sent.
 """
 
+import asyncio
 import logging
 import re
 from dataclasses import dataclass
+from enum import StrEnum
 
 import httpx
 from pydantic import BaseModel, SecretStr, ValidationError
 
 from app.core.exceptions import ExternalServiceError
+from app.core.secret_kinds import DropboxAppSecret
 
 logger = logging.getLogger(__name__)
 
 TOKEN_URL = "https://api.dropboxapi.com/oauth2/token"
+REVOKE_URL = "https://api.dropboxapi.com/2/auth/token/revoke"
+RETIRE_TIMEOUT_SECONDS = 15
 _TIMEOUT = httpx.Timeout(30.0)
 _TRANSIENT = frozenset({429, 500, 502, 503, 504})
 _ERROR_CODE = re.compile(r"^[a-z_]{1,64}$")
@@ -74,8 +79,19 @@ def _refusal_code(response: httpx.Response) -> str:
     except ValueError:
         body = None
     error = body.get("error") if isinstance(body, dict) else None
+    if isinstance(error, dict):
+        # The revoke endpoint nests it: {"error": {".tag": "invalid_access_token"}}.
+        error = error.get(".tag")
     code = error.split(":", 1)[0].strip() if isinstance(error, str) else ""
     return code if _ERROR_CODE.fullmatch(code) else f"HTTP {response.status_code}"
+
+
+class PreviousAuthorization(StrEnum):
+    """What became of the authorization a vault change replaced."""
+
+    REVOKED = "revoked"
+    NOT_REVOKED = "not_revoked"
+    KEPT = "kept"
 
 
 class DropboxOAuth:
@@ -136,6 +152,99 @@ class DropboxOAuth:
             ) from None
         return AccessToken(value=answer.access_token, expires_in=answer.expires_in)
 
+    async def revoke(self, access_token: SecretStr) -> None:
+        """End the refresh-token lineage the access token belongs to, and no other.
+
+        Raises:
+            DropboxTokenRefused: Dropbox did not accept the access token.
+            DropboxUnavailable: throttled, a server error, or not reachable.
+            ExternalServiceError: any other answer.
+        """
+        try:
+            response = await self._client.post(
+                REVOKE_URL,
+                headers={"Authorization": f"Bearer {access_token.get_secret_value()}"},
+            )
+        except httpx.TransportError:
+            raise DropboxUnavailable from None
+        status = response.status_code
+        if status == 200:
+            return
+        if status in (400, 401):
+            logger.warning(
+                "Dropbox refused a token revocation (HTTP %d, request %s)",
+                status,
+                response.headers.get("x-dropbox-request-id"),
+            )
+            raise DropboxTokenRefused(_refusal_code(response))
+        if status in _TRANSIENT:
+            header = (response.headers.get("retry-after") or "").strip()
+            raise DropboxUnavailable(float(header) if header.isdigit() else None)
+        raise ExternalServiceError(
+            message=f"Dropbox answered HTTP {status} when an authorization was revoked.",
+            details={"status": status},
+        )
+
     async def aclose(self) -> None:
         """Release the HTTP client."""
         await self._client.aclose()
+
+
+_REFUSALS = (DropboxTokenRefused, DropboxUnavailable, ExternalServiceError)
+
+
+async def _retire(
+    oauth: DropboxOAuth, previous: DropboxAppSecret, replacement: DropboxAppSecret | None
+) -> PreviousAuthorization:
+    if replacement is not None:
+        try:
+            await oauth.refresh(
+                replacement.app_key, replacement.app_secret, replacement.refresh_token
+            )
+        except _REFUSALS:
+            # Leave the old lineage valid rather than leave the sources with nothing.
+            logger.warning("Dropbox did not accept the replacement; keeping the earlier one")
+            return PreviousAuthorization.KEPT
+    try:
+        token = await oauth.refresh(previous.app_key, previous.app_secret, previous.refresh_token)
+    except DropboxTokenRefused as refused:
+        # An already revoked refresh token has nothing left to end.
+        return (
+            PreviousAuthorization.REVOKED
+            if refused.code == "invalid_grant"
+            else PreviousAuthorization.NOT_REVOKED
+        )
+    except DropboxUnavailable, ExternalServiceError:
+        logger.warning("Dropbox could not be asked for the earlier access token")
+        return PreviousAuthorization.NOT_REVOKED
+    try:
+        await oauth.revoke(token.value)
+    except _REFUSALS:
+        logger.warning("Dropbox did not revoke the earlier authorization")
+        return PreviousAuthorization.NOT_REVOKED
+    return PreviousAuthorization.REVOKED
+
+
+async def retire_authorization(
+    oauth: DropboxOAuth,
+    previous: DropboxAppSecret,
+    replacement: DropboxAppSecret | None,
+    *,
+    shared: bool,
+) -> PreviousAuthorization:
+    """Revoke the refresh-token lineage a vault change replaces, if that is safe.
+
+    Best effort inside a 15 second bound, and it never raises for anything Dropbox
+    does: the vault operation goes ahead whatever the outcome. `shared` says another
+    credential holds the same token, so revoking would break it. With a
+    `replacement`, the old lineage is revoked only once Dropbox accepts the new one.
+    Messages and logs carry no token and no text from Dropbox.
+    """
+    if shared:
+        return PreviousAuthorization.KEPT
+    try:
+        async with asyncio.timeout(RETIRE_TIMEOUT_SECONDS):
+            return await _retire(oauth, previous, replacement)
+    except TimeoutError:
+        logger.warning("Revoking the earlier Dropbox authorization timed out")
+        return PreviousAuthorization.NOT_REVOKED
