@@ -97,7 +97,7 @@ const EMPTY_FORM: SyncSourceCreate = {
   config: {},
   secret_id: null,
   organizational_unit: null,
-  sync_mode: "full",
+  sync_mode: "new_only",
   schedule_minutes: null,
 };
 

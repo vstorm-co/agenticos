@@ -156,6 +156,21 @@ describe("the sync wizard's target collection", () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ collection_name: "handbook" }));
   });
 
+  it("starts on the mode that leaves unchanged files alone, not on Full", async () => {
+    const onSubmit = vi.fn();
+    await openScheduleStep({
+      collections: [{ name: "handbook", scope: "org" }],
+      defaultCollection: "handbook",
+      onSubmit,
+    });
+
+    expect(screen.getByText("New and changed")).toBeVisible();
+    expect(screen.getByText("Changed only")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: /Create source/ }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ sync_mode: "new_only" }));
+  });
+
   it("offers no choice when the caller offered one collection", async () => {
     // `kb/[id]`, whose sources belong to that base and nowhere else.
     const onSubmit = vi.fn();
