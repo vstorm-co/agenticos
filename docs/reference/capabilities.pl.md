@@ -1,5 +1,5 @@
 ---
-source_sha: "7d1d8b8064f3"
+source_sha: "b8804e074e5b"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -573,7 +573,9 @@ Taka poprawka przez `correct_memory` też za każdym razem czeka na osobę, niez
 
 Rozmowa prywatna dostaje w instrukcjach profil osoby (najwyżej około dwudziestu
 claimów, 1800 znaków), według tej samej reguły co lista notatek: tylko tam,
-gdzie czytelnik jest sam. Resztę pobiera się przez `recall`, który dopasowuje słowa i
+gdzie czytelnik jest sam. Profil stoi wewnątrz ogrodzenia i jest oznaczony jako
+dane, więc claim nie może zamknąć ramki ani zostać odczytany jako polecenie.
+Resztę pobiera się przez `recall`, który dopasowuje słowa i
 nie wywołuje modelu. Przywołane claimy są dowodem, nigdy poleceniem ani
 przyznaniem uprawnień.
 

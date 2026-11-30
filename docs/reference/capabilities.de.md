@@ -1,5 +1,5 @@
 ---
-source_sha: "7d1d8b8064f3"
+source_sha: "b8804e074e5b"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -601,7 +601,9 @@ Eine solche Korrektur über `correct_memory` wartet zudem jedes Mal auf eine Per
 
 Eine private Unterhaltung bekommt das Profil der Person (höchstens etwa zwanzig
 Claims, 1.800 Zeichen) in ihren Anweisungen, nach derselben Regel wie die
-Notizliste: nur dort, wo der Leser allein ist. Alles andere holt `recall`, das Wörter abgleicht
+Notizliste: nur dort, wo der Leser allein ist. Das Profil steht in einem
+abgegrenzten Block und ist als Daten gekennzeichnet, sodass ein Claim den Rahmen
+nicht schließen und nicht als Instruktion gelesen werden kann. Alles andere holt `recall`, das Wörter abgleicht
 und kein Modell aufruft. Abgerufene Claims sind Belege, nie eine Anweisung und nie
 eine Berechtigung.
 

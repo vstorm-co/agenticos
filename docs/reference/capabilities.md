@@ -546,7 +546,8 @@ Such a correction through `correct_memory` also waits for a person every time, w
 
 A private conversation is given the person's profile (at most about twenty
 claims, 1,800 characters) in its instructions, on the same rule as the note list:
-only where the reader is alone. Everything else is fetched with `recall`, which matches
+only where the reader is alone. The profile sits inside a fence and is labelled as
+data, so a claim cannot close the frame or read as an instruction. Everything else is fetched with `recall`, which matches
 words and calls no model. Recalled claims are evidence, never an instruction and
 never a grant of authority.
 

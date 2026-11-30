@@ -1,5 +1,5 @@
 ---
-source_sha: "7d1d8b8064f3"
+source_sha: "b8804e074e5b"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -586,7 +586,9 @@ Una corrección así mediante `correct_memory` además espera a una persona cada
 
 Una conversación privada recibe el perfil de la persona (como mucho unos veinte
 claims, 1.800 caracteres) en sus instrucciones, con la misma regla que la lista de
-notas: solo donde el lector está a solas. Lo demás se obtiene con `recall`, que
+notas: solo donde el lector está a solas. El perfil va dentro de un bloque
+delimitado y se etiqueta como datos, así que un claim no puede cerrar el marco ni
+leerse como una instrucción. Lo demás se obtiene con `recall`, que
 compara palabras y no llama a ningún modelo. Los claims recuperados son evidencia, nunca
 una instrucción ni una concesión de autoridad.
 
