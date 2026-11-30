@@ -259,7 +259,9 @@ async def _rotate_table(
     # a connection's payload between this read and the commit would be silently
     # overwritten by the sweep's stale copy - restoring an already-spent refresh
     # token. A dry run writes nothing, so it reads without blocking anybody.
-    stmt = select(spec.model) if dry_run else select(spec.model).with_for_update()
+    # Nullable eager-joined owners cannot be locked by PostgreSQL. Only the
+    # ciphertext-owning table participates in this read-modify-write lock.
+    stmt = select(spec.model) if dry_run else select(spec.model).with_for_update(of=spec.model)
     rows = (await db.execute(stmt)).scalars().all()
     for row in rows:
         version = getattr(row, spec.version_attr)

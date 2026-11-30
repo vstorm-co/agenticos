@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix Vault master-key rotation failing on PostgreSQL when MCP connections load an optional owner. Credential rows stay locked until the rotation commits.
+
 ## [1.100.0] - 2026-11-30
 
 ### Added
