@@ -427,7 +427,10 @@ describe("RotateSecretDialog", () => {
     await userEvent.type(screen.getByLabelText(/Api Key/, { selector: "input" }), "sk-new");
     await userEvent.click(screen.getByRole("button", { name: "Rotate" }));
 
-    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("endpoints");
+    expect(onSubmit).toHaveBeenCalledWith({
+      id: "s1",
+      value: { kind: "api_key", api_key: "sk-new" },
+    });
   });
 
   it("keeps where the key may go unless the new value says otherwise", async () => {
