@@ -396,7 +396,8 @@ async def test_a_paper_edit_is_picked_up_by_the_first_run_after_dropbox_saves_th
     assert (quiet.status, quiet.total_files) == ("done", 0)
 
 
-TEAM_CONFIG: dict[str, Any] = {"folders": ["/Team dir", "/Dawid W/Handbook"], "space": "team"}
+TEAM_CONFIG: dict[str, Any] = {"folders": ["/"], "space": "team"}
+TEAM = {f"dropbox://id:{i}" for i in ("plan", "rules")}
 
 
 def _team(account: DropboxAccount) -> None:
@@ -404,6 +405,7 @@ def _team(account: DropboxAccount) -> None:
     account.team_space()
     account.add_team_folder("teamdir", "Team dir")
     account.add("plan", "plan.md", parent="teamdir", content=b"The roadmap plan ships quarterly.")
+    account.add("rules", "rules.md", parent="team-root", content=b"Team rules: reply in a day.")
 
 
 def _rooted(account: DropboxAccount) -> bool:
@@ -454,7 +456,7 @@ async def test_writing_personal_explicitly_relists_once_and_downloads_nothing(
     assert await _tracked(db) == ALL
 
 
-async def test_a_team_source_reads_a_team_folder_and_the_member_folder_and_then_stops_early(
+async def test_a_team_source_reads_the_team_top_without_the_own_folder_and_then_stops_early(
     engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
 ) -> None:
     _team(account)
@@ -462,10 +464,9 @@ async def test_a_team_source_reads_a_team_folder_and_the_member_folder_and_then_
 
     first = await _sync(engine, source_id)
 
-    assert (first.status, first.ingested, first.failed) == ("done", 5, 0)
-    assert await _tracked(db) == ALL | {_address("plan")}
+    assert (first.status, first.ingested, first.failed) == ("done", 2, 0)
+    assert await _tracked(db) == TEAM, "the member's own folder was read by Team space"
     assert await _found(engine, "roadmap quarterly") == [_address("plan")]
-    assert await _found(engine, "paper onboarding steps") == [_address("intro")]
     account.requests.clear()
 
     again = await _sync(engine, source_id)
@@ -475,7 +476,6 @@ async def test_a_team_source_reads_a_team_folder_and_the_member_folder_and_then_
         "oauth2/token",
         "users/get_current_account",
         "files/list_folder/continue",
-        "files/list_folder/continue",
     ]
     source = await db.get(SyncSource, uuid.UUID(source_id))
     assert source is not None and source.sync_state is not None
@@ -484,29 +484,33 @@ async def test_a_team_source_reads_a_team_folder_and_the_member_folder_and_then_
     account.add("new", "new.md", parent="teamdir", content=b"A new team note about budgets.")
     changed = await _sync(engine, source_id)
 
-    assert (changed.status, changed.ingested, changed.skipped) == ("done", 1, 5)
+    assert (changed.status, changed.ingested, changed.skipped) == ("done", 1, 2)
 
 
-async def test_switching_a_source_to_the_team_space_keeps_every_document_by_id(
+async def test_switching_a_source_to_the_team_space_drops_the_own_folder_after_a_full_listing(
     engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
 ) -> None:
+    """The own folder's documents go because Team space no longer lists them.
+
+    They are removed by the ordinary pass after a complete listing - nothing failed,
+    and nothing a listing still names is touched - and the team's files come in.
+    """
     _team(account)
     source_id = await _source(engine)
     await _sync(engine, source_id)
-    await _set_config(engine, source_id, {"folders": ["/Dawid W/Handbook"], "space": "team"})
+    await _set_config(engine, source_id, TEAM_CONFIG)
     account.requests.clear()
 
     switched = await _sync(engine, source_id)
 
-    assert (switched.status, switched.removed, switched.failed, switched.skipped) == (
+    assert (switched.status, switched.failed, switched.ingested, switched.removed) == (
         "done",
         0,
-        0,
-        4,
+        2,
+        len(ALL),
     )
     assert "files/list_folder/continue" not in account.paths(), "a personal cursor was continued"
-    assert _listings(account) > 0 and _downloads(account) == 0
-    assert await _tracked(db) == ALL
+    assert await _tracked(db) == TEAM
 
 
 @pytest.mark.security
@@ -527,7 +531,23 @@ async def test_a_team_source_without_account_info_is_flagged_and_removes_nothing
     assert not any(p.startswith("files/") for p in account.paths())
     source = await db.get(SyncSource, uuid.UUID(source_id))
     assert source is not None and source.credential_refused_at is not None
-    assert await _tracked(db) == ALL | {_address("plan")}
+    assert await _tracked(db) == TEAM
+
+
+async def test_a_team_source_naming_the_own_folder_fails_and_removes_nothing(
+    engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
+) -> None:
+    _team(account)
+    source_id = await _source(engine, TEAM_CONFIG)
+    await _sync(engine, source_id)
+    await _set_config(engine, source_id, {"folders": ["/", "/Dawid W"], "space": "team"})
+
+    refused = await _sync(engine, source_id)
+
+    assert refused.status == "error"
+    assert refused.error_message is not None
+    assert "/Dawid W is in your own Dropbox folder" in refused.error_message
+    assert await _tracked(db) == TEAM
 
 
 @pytest.mark.security

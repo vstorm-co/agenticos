@@ -17,7 +17,9 @@ change log - moves only when `save_paper` is called.
 namespace (a personal account, or a team without a separate team space), so every
 existing test is a personal account. `team_space()` turns it into a team member's
 account as the probes on a Business team found it (factbase 6.12): the home tree
-becomes the member's own folder inside a team root that also holds team folders.
+becomes the member's own folder, listed inside a team root that also holds team
+folders and, with `add(..., parent="team-root")`, loose files (none existed on the
+probed team; Dropbox lists a root's files with its folders).
 `users/get_current_account` answers the `root_info`, and the `Dropbox-API-Path-Root`
 header on `files/*` picks the view: absent, the home; `root` with the account's root
 id, the team root; any other root id, 422 `invalid_root`. Ids resolve the same under

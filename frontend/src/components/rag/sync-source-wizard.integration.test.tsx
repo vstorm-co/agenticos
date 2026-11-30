@@ -962,7 +962,7 @@ describe("testing the connection from the credential step", () => {
       vi.fn().mockResolvedValue({
         ok: true,
         findings: [],
-        notes: ["Your own folder is /Dawid W there."],
+        notes: ["Team space leaves out your own Dropbox folder, /Dawid W."],
       }),
     );
     await pickTheCredential();
@@ -970,7 +970,7 @@ describe("testing the connection from the credential step", () => {
     await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
 
     const works = await screen.findByText("The connection works.");
-    const note = screen.getByText("Your own folder is /Dawid W there.");
+    const note = screen.getByText("Team space leaves out your own Dropbox folder, /Dawid W.");
     expect(note).toBeVisible();
     expect(note.tagName).toBe("LI");
     expect(works.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -982,7 +982,7 @@ describe("testing the connection from the credential step", () => {
       vi.fn().mockResolvedValue({
         ok: false,
         findings: ["The library has no folder."],
-        notes: ["Paths start at the team's root."],
+        notes: ["Name a team folder from the top, e.g. /Marketing."],
       }),
     );
     await pickTheCredential();
@@ -990,7 +990,7 @@ describe("testing the connection from the credential step", () => {
     await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
 
     expect(await screen.findByText("The library has no folder.")).toBeVisible();
-    expect(screen.getByText("Paths start at the team's root.")).toBeVisible();
+    expect(screen.getByText("Name a team folder from the top, e.g. /Marketing.")).toBeVisible();
     expect(screen.queryByText("The connection works.")).toBeNull();
   });
 

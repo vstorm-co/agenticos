@@ -35,10 +35,13 @@ deployment's network and no `PinnedAsyncClient` is needed. Redirects are not fol
 source configured before the choice existed) reads the authorizing account's own
 Dropbox exactly as described above. Team space reads the team's shared root: each
 `files/*` request carries `Dropbox-API-Path-Root` naming the account's root namespace,
-read from `users/get_current_account` once per sync, so team folders sit at the top
-and the member's own folder appears there under their name. Nothing else changes:
-paths are typed from that root, files keep their ids (and so their documents), and the
-reach is still the member's - a folder they cannot open is not read. Cursors are bound
+read from `users/get_current_account` once per sync, so team folders and any loose
+files sit at the top. The member's own folder is listed there too, under their name
+(`root_info.home_path`), and Team space leaves it out: Personal reads it, so no file
+belongs to both. A configured folder in it is refused; one Dropbox cannot name safely
+is not left out, and the check says so. Nothing else changes: paths are typed from
+that root, files keep their ids (and so their documents), and the reach is still the
+member's - a folder they cannot open is not read. Cursors are bound
 to the header they were issued under, so a team version names its root
 (`dropbox-team/1 <root> <cursor> ...`) and is never continued under another one. A
 team-linked admin app, which would read the whole team, is not supported.
@@ -130,8 +133,8 @@ class DropboxConfig(BaseModel):
         description=(
             "One folder per line, starting with /, e.g. /Handbook. / is the whole space - "
             "or, for an app with App folder access, the app's own folder. In Team space, / is "
-            "the top of the team space, where your own folder and the team's folders sit side "
-            "by side."
+            "the top of your team's shared folders (e.g. /Marketing), and your own Dropbox "
+            "folder is not part of it."
         ),
         json_schema_extra={"x-textarea": True},
     )
@@ -139,10 +142,10 @@ class DropboxConfig(BaseModel):
         default="personal",
         title="Space",
         description=(
-            "Personal reads the authorizing account's own Dropbox. Team space reads the "
-            "team's shared root: team folders sit at its top (/Marketing), and the "
-            "account's own folder appears there under the member's name. A source sees "
-            "only what that account can open."
+            "Personal reads your own Dropbox, including the files at its top. Team space "
+            "reads your team's shared folders and any files at the team's top, and leaves "
+            "out your own Dropbox folder. A source sees only what the authorizing account "
+            "can open."
         ),
         json_schema_extra={"x-enum-labels": {"personal": "Personal", "team": "Team space"}},
     )
@@ -375,9 +378,9 @@ def _folder_refusal(exc: _Conflict, folder: str, space: str) -> BadRequestError 
         # as missing, so the sentence names both.
         return BadRequestError(
             message=(
-                f"There is no folder {shown} in the team space, or the Dropbox account this "
-                "source reads cannot open it. Name a folder from the top of the team space, "
-                "e.g. /Marketing."
+                f"There is no folder {shown} among your team's shared folders, or the Dropbox "
+                "account this source reads cannot open it. Name a team folder from the top, "
+                "e.g. /Marketing; your own Dropbox folder is read by Personal space."
             )
         )
     if exc.tags == ("path", "not_found"):
@@ -626,32 +629,84 @@ class _Dropbox:
         return self._token
 
 
+def _showable(path: str | None) -> str | None:
+    """`path` when it can sit in one of our sentences as it is, else `None`.
+
+    Format characters (bidi overrides, zero-width marks) would let a name rewrite how
+    the sentence around it reads, as control characters would.
+    """
+    if (
+        path
+        and path.startswith("/")
+        and len(path) <= 1000
+        and not _CONTROL.search(path)
+        and not any(unicodedata.category(c) == "Cf" for c in path)
+    ):
+        return path
+    return None
+
+
+def _own_folder(info: _RootInfo) -> str | None:
+    """The member's own folder as the team space lists it, which Team space leaves out.
+
+    `None` when the account has no separate team space (Team reads what Personal
+    reads) or when Dropbox's name for it cannot be shown, in which case nothing is
+    left out and the check says so.
+    """
+    if info.root_namespace_id == info.home_namespace_id:
+        return None
+    return _showable(info.home_path)
+
+
 def _team_note(info: _RootInfo) -> str:
-    """Where the account's own folder sits in the team space, in our words."""
+    """What Team space shows, and the own folder it leaves out, in our words."""
     if info.root_namespace_id == info.home_namespace_id:
         return (
             "This Dropbox account has no separate team space, so Team space shows the same "
             "folders as Personal."
         )
-    home = info.home_path
-    if (
-        home
-        and home.startswith("/")
-        and len(home) <= 1000
-        and not _CONTROL.search(home)
-        # Format characters (bidi overrides, zero-width marks) would let the name
-        # rewrite how the sentence around it reads.
-        and not any(unicodedata.category(c) == "Cf" for c in home)
-    ):
+    own = _own_folder(info)
+    if own is not None:
         return (
-            "Team space shows your team's shared folders. Your own Dropbox folder is "
-            f"{home} in it, so a folder called Reports in your own Dropbox is {home}/Reports "
-            f"here. Team folders sit next to {home}."
+            "Team space shows your team's shared folders and any files at the team's top. It "
+            f"leaves out your own Dropbox folder, {own}: use Personal space for that."
         )
     return (
-        "Team space shows your team's shared folders. Your own Dropbox folder is in it under "
-        "your name, and team folders sit next to it."
+        "Team space shows your team's shared folders and any files at the team's top. Your "
+        "own Dropbox folder could not be named, so it is not left out: use Personal space "
+        "for your own files."
     )
+
+
+def _inside(path: str, folder: str) -> bool:
+    """Whether `path` is `folder` or below it; Dropbox paths ignore case."""
+    return path.lower() == folder.lower() or path.lower().startswith(f"{folder.lower()}/")
+
+
+def _refuse_own_folders(folders: list[str], own: str | None) -> None:
+    """Refuse a Team space folder that is the member's own folder or inside it.
+
+    Raises:
+        BadRequestError: one is; the message says where Personal space has it.
+    """
+    if own is None:
+        return
+    for folder in folders:
+        if not _inside(folder, own):
+            continue
+        if _showable(folder) is None:
+            raise BadRequestError(
+                message=(
+                    "This folder is in your own Dropbox folder, which Team space leaves out. "
+                    "Read it with a Personal space source."
+                )
+            )
+        raise BadRequestError(
+            message=(
+                f"{folder} is in your own Dropbox folder, which Team space leaves out. Read "
+                f"it with a Personal space source, where it is {folder[len(own) :] or '/'}."
+            )
+        )
 
 
 def _sign_in_refusal(code: str) -> SourceCredentialRefused:
@@ -715,6 +770,7 @@ class DropboxConnector(BaseSyncConnector):
 
         Raises:
             SourceCredentialRefused: the credential lacks `account_info.read`.
+            BadRequestError: a Team space folder is the member's own folder or in it.
         """
         if parsed.space == "personal":
             # Set on every call, not once: a session that read the team space must
@@ -724,7 +780,15 @@ class DropboxConnector(BaseSyncConnector):
         if session.account is None:
             session.account = await session.current_account()
         session.path_root = session.account.root_info.root_namespace_id
+        _refuse_own_folders(parsed.folders, self._own(session, parsed))
         return session.path_root
+
+    @staticmethod
+    def _own(session: _Dropbox, parsed: DropboxConfig) -> str | None:
+        """The own folder this Team space source leaves out; `None` for Personal."""
+        if parsed.space == "personal" or session.account is None:
+            return None
+        return _own_folder(session.account.root_info)
 
     async def remote_version(
         self, config: ConnectorConfig, credential: StorableSecret | None, previous: str | None
@@ -804,14 +868,21 @@ class DropboxConnector(BaseSyncConnector):
         path pattern applies relative to whichever configured folder lists the file first.
         A team root that changed mid-walk ends the listing: every later folder would
         fail the same way.
+
+        Team space leaves out the member's own folder: it is skipped where the walk
+        meets it (only from `/`, since a configured folder in it is refused), so it is
+        never queued and nothing below it is reached by id either.
         """
         parsed = DropboxConfig.model_validate(config)
         session = self._session(credential)
         await self._root(session, parsed)
+        own = self._own(session, parsed)
         files: list[RemoteFile] = []
         problems: list[str] = []
         seen: set[str] = set()
         for folder in parsed.folders:
+            # The own folder's path below this configured folder, lower-cased, if it is there.
+            skip = own[len(folder) + 1 :].lower() if own and _inside(own, folder) else None
             # (what to list, the path below the configured folder, whether it is the configured one)
             queue: deque[tuple[str, str, bool]] = deque([(folder, "", True)])
             while queue:
@@ -821,7 +892,7 @@ class DropboxConnector(BaseSyncConnector):
                         session, target, folder, configured, parsed.space
                     )
                     async for entry in self._entries(session, first):
-                        self._take(entry, relative, parsed, queue, files, seen)
+                        self._take(entry, relative, parsed, queue, files, seen, skip)
                 except SourceCredentialRefused, SourceChangedDuringSync:
                     raise
                 except AppException as exc:
@@ -866,10 +937,16 @@ class DropboxConnector(BaseSyncConnector):
         queue: deque[tuple[str, str, bool]],
         files: list[RemoteFile],
         seen: set[str],
+        skip: str | None,
     ) -> None:
-        """Queue a folder, or add a file the patterns select, to what the listing answers."""
+        """Queue a folder, or add a file the patterns select, to what the listing answers.
+
+        `skip` is a folder path (lower-cased, below the configured folder) never entered.
+        """
         path = f"{relative}/{entry.name}".lstrip("/")
         if entry.tag == "folder":
+            if path.lower() == skip:
+                return
             # A folder the account cannot open would fail to list on every run, and
             # that would keep the listing incomplete, so nothing would ever be removed.
             if entry.sharing_info is not None and entry.sharing_info.no_access:
