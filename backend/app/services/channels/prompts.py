@@ -119,6 +119,17 @@ _DESTINATIONS = (
 )
 """The arguments that say where a call sends or writes - the console's list."""
 
+_WRAPPERS = ("task", "record", "data", "draft", "payload", "values")
+"""The objects a call's subject is wrapped in, whose destinations are said as well - the
+console's list."""
+
+_DESTINATION_SHOWN = 200
+"""How much of one destination the approval message quotes."""
+
+_PROMPT_SHOWN = 2800
+"""The longest approval message, below Slack's 3,000-character section and Telegram's
+4,096-character message, so the buttons always arrive."""
+
 _WRITTEN_OUT = frozenset("`<>")
 """What could end a code span or start a chat app's link, besides invisible characters."""
 
@@ -174,10 +185,10 @@ def _service_name(prefix: str) -> str:
     return named or prefix.capitalize()
 
 
-def _literal(text: str) -> str:
+def _literal(text: str, limit: int = _DESTINATION_SHOWN) -> str:
     """`text` as every chat app shows it character for character: a code span, its lines
     joined, with invisible characters and what could end the span or start a link written
-    out as `\\u{XXXX}`."""
+    out as `\\u{XXXX}`, cut to `limit` characters inside the span."""
     shown = "".join(
         " "
         if char in "\n\r\t"
@@ -186,24 +197,38 @@ def _literal(text: str) -> str:
         else char
         for char in text
     )
-    return f"`{shown}`"
+    return f"`{_cut(shown, limit)}`"
 
 
 def call_destinations(args: dict[str, object]) -> list[tuple[str, str]]:
-    """Each argument that says where a call goes, as `(name, value)`, in a fixed order."""
+    """Each argument that says where a call goes, as `(name, value)`, in a fixed order.
+
+    Top-level arguments first, then those inside a wrapping object (`payload.to`).
+    """
+    scopes: list[tuple[str, dict[str, object]]] = [("", args)]
+    scopes += [
+        (f"{wrapper}.", nested)
+        for wrapper in _WRAPPERS
+        if isinstance(nested := args.get(wrapper), dict)
+    ]
     found: list[tuple[str, str]] = []
-    for key in _DESTINATIONS:
-        value = args.get(key)
-        items = value if isinstance(value, list) else [value]
-        shown = [
-            str(item).strip()
-            for item in items
-            if (isinstance(item, str) and item.strip())
-            or (isinstance(item, int | float) and not isinstance(item, bool))
-        ]
-        if shown:
-            found.append((key, ", ".join(shown)))
+    for prefix, scope in scopes:
+        for key in _DESTINATIONS:
+            value = scope.get(key)
+            items = value if isinstance(value, list) else [value]
+            shown = [
+                str(item).strip()
+                for item in items
+                if (isinstance(item, str) and item.strip())
+                or (isinstance(item, int | float) and not isinstance(item, bool))
+            ]
+            if shown:
+                found.append((f"{prefix}{key}", ", ".join(shown)))
     return found
+
+
+def _cut(text: str, limit: int) -> str:
+    return text if len(text) <= limit else f"{text[: limit - 1]}…"
 
 
 def call_summary(args: dict[str, object]) -> str | None:
@@ -237,15 +262,19 @@ def approval_text(tool_name: str, args: dict[str, object], account: str | None =
     """
     summary = call_summary(args)
     about = f": {_literal(summary)}" if summary else "."
-    acting = f" as *{account}*" if account else ""
+    acting = f" as {_literal(account)}" if account else ""
+    asked = f"I need your approval to *{call_action(tool_name)}*{acting}{about}"
     where = [(key, value) for key, value in call_destinations(args) if value != summary]
-    goes = (
-        "\nWhere it goes: "
-        + ", ".join(f"{key.replace('_', ' ')} {_literal(value)}" for key, value in where)
-        if where
-        else ""
-    )
-    return f"I need your approval to *{call_action(tool_name)}*{acting}{about}{goes}"
+    said: list[str] = []
+    for key, value in where:
+        part = f"{key.replace('_', ' ')} {_literal(value)}"
+        if len(asked) + len(", ".join([*said, part])) + 60 > _PROMPT_SHOWN:
+            break
+        said.append(part)
+    left = len(where) - len(said)
+    if left:
+        said.append(f"{left} more in the console")
+    return f"{asked}\nWhere it goes: {', '.join(said)}" if said else asked
 
 
 def _parked_calls(run: AgentRun) -> list[str]:

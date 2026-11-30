@@ -403,8 +403,41 @@ class TestTheApprovalReadsAsARequest:
 
     def test_the_account_is_named_when_the_call_has_one(self):
         assert approval_text("gmail_send", {"to": "ana@example.com"}, "Work") == (
-            "I need your approval to *send in Gmail* as *Work*: `ana@example.com`"
+            "I need your approval to *send in Gmail* as `Work`: `ana@example.com`"
         )
+
+    @pytest.mark.security
+    def test_the_account_is_shown_as_literal_text(self):
+        text = approval_text("gmail_send", {"to": "ana@example.com"}, "*Work*\u202e <x>")
+
+        assert " as `*Work*\\u{202E} \\u{003C}x\\u{003E}`:" in text
+
+    @pytest.mark.security
+    def test_a_destination_inside_a_wrapping_object_is_named(self):
+        text = approval_text(
+            "mail_send", {"payload": {"to": "ana@example.com", "subject": "Report"}}
+        )
+
+        assert text.endswith("Where it goes: payload.to `ana@example.com`")
+
+    def test_a_long_destination_is_cut_and_the_prompt_stays_within_one_message(self):
+        recipients = [f"person{n}@example.com" for n in range(400)]
+        args = {"subject": "Hi", "to": "x" * 500, "cc": recipients, "path": "\u200b" * 300}
+
+        text = approval_text("mail_send", args, "Work")
+
+        assert len(text) <= 2800
+        assert f"to `{'x' * 199}…`" in text
+        assert text.count("…") >= 2
+
+    def test_destinations_past_one_message_are_left_to_the_console(self):
+        many = dict.fromkeys(("to", "cc", "bcc", "recipient", "email", "channel"), "y" * 300)
+        args = {**many, "payload": dict(many), "data": dict(many)}
+
+        text = approval_text("mail_send", args)
+
+        assert len(text) <= 2800
+        assert text.endswith("more in the console")
 
     @pytest.mark.security
     def test_an_approval_prompt_names_where_the_call_writes_as_literal_text(self):
