@@ -104,6 +104,7 @@ decides which fields exist.
 | `git_token` | An access token for git over HTTPS, and the one host it may be sent to |
 | `entra_app` | A Microsoft Entra app registration's tenant id, client id and client secret |
 | `http_credential` | A token a workflow's HTTP step sends, an optional username, and the origins it may be sent to |
+| `webhook_credentials` | Write-only username and password for inbound webhook Basic Auth, without a value hint; not an outbound HTTP credential |
 | `smtp_account` | SMTP host, port, TLS mode, sender and login credentials, sealed together for workflow email |
 | `microsoft_oauth_app` | The same three fields, for an app registration people sign in through |
 | `openai_codex` | A ChatGPT sign-in: an access token, a refresh token and the account id |
@@ -194,6 +195,14 @@ deleted key leaves its profiles marked `missing_key` until they get another,
 including one in front of a gateway. Only a profile saved with no key on purpose
 keeps running without one ([A profile without a key](models.md#a-profile-without-a-key)).
 
+**Service connections.** An embedding connection of the OpenAI-compatible style may name a
+Vault key, an API key whose purpose is `openai_compatible`. Only an organization-owned connection can
+hold one; a deployment-wide connection is keyless. Binding a key is lending it, as for a model
+profile: choosing it, at creation and on every key change, needs `secrets:view` on that key. A deleted
+key leaves the connection refusing by name instead of sending requests without it, and the key's value
+is never in the connection's row, its API responses or its audit entries. Rotating the value in place
+does not retest the connection.
+
 **Speech to text.** An API key whose purpose is the provider, named by id next to
 the provider and model wherever speech to text is set up: the organization's
 default, an agent's override and a channel bot's own pair. Nothing looks a key
@@ -255,6 +264,8 @@ as a channel bot's signing secret. It is never returned or logged in the clear; 
 verification unseals it, compares in constant time, and a delivery that fails is a 403.
 See [Concepts](concepts.md#trigger).
 
+**Reusable event sources.** The source can reference an organization-visible Vault secret with `credentials.vault_secret_id`. Provider, HMAC and API-key authentication use `api_key`; inbound Basic Auth uses `webhook_credentials`. The source resolves the live value for each delivery, so Vault rotation applies without copying credentials into sources or workflow definitions. Selecting the key requires `secrets:view`; personal, cross-organization and incompatible keys are refused. `webhook_credentials` does not replace the origin-restricted `http_credential` used for outbound HTTP requests.
+
 **Workflow webhooks.** The HMAC key a workflow webhook's deliveries are signed with,
 minted by the platform, sealed to the organization and stored on the webhook's row
 with its `key_version`. It is shown once, when it is made or replaced, and never
@@ -282,6 +293,7 @@ own key for:
 | Exa | `web_research` |
 | Logfire | Per-agent [observability](reference/spec.md#observability) — traces to a project of its own |
 | LlamaParse | PDF parsing, billed to the organization's own key |
+| Docling Serve (purpose `docling`) | Document parsing on a Docling Serve the organization hosts; the key is optional, belongs to an organization-owned connection and is sent as `X-Api-Key` |
 | ElevenLabs | [`text_to_speech`](reference/capabilities.md#text-to-speech) — speech in the voices on the organization's ElevenLabs account |
 | BytePlus ModelArk | [`video_generation`](reference/capabilities.md#video-generation) — ByteDance's Seedance video models |
 
@@ -321,6 +333,9 @@ Scopes differ by role — an Owner edits any secret in the organization, a Membe
 edits only their own. A secret can also be shared to a specific member or agent
 with a resource grant, which widens access to that one row without promoting
 anybody. See [Permissions](permissions.md).
+
+Rotating a vault credential used by a model profile with custom prices also
+requires `budgets:manage`.
 
 ## Operations
 
@@ -394,3 +409,14 @@ External A2A source consent also binds the referenced vault credential’s autho
 Personal Copilot OAuth access tokens use the existing user-sealed model credential store; no organization-key fallback occurs. Device authorization state is owner/tenant/agent-bound and expires in Redis; tokens never reach API responses or audit details. New sign-ins, key replacement and disconnection advance a database generation in the same transaction. This metadata survives key deletion to refuse older pending grants, is included in the owner’s personal-data export without the generation value, and is removed with membership or user deletion. Disconnect removes the local credential; revoke the OAuth application separately in GitHub.
 
 Before each model request, personal Copilot credentials are checked against the stored connection revision. Disconnecting or replacing the connection stops subsequent requests in an active run; an already submitted request cannot be withdrawn.
+
+
+## MCP OAuth client storage
+
+The `mcp_oauth_client` kind seals a server URL, public client ID and optional client secret together. Select purpose `custom` when adding it in Vault. Only organization-visible instances participate in automatic MCP sign-in. The database keeps a normalized server identity for unique matching; it never stores the client secret in plaintext. Making a private client organization-visible is refused if another client already occupies that server's slot.
+
+Personal OAuth grants record the source organization, secret ID and authorization generation inside their own sealed payload. Source rotation, deletion or loss of organization visibility invalidates these grants. See [shared MCP OAuth clients](mcp.md#shared-mcp-oauth-clients) for connection behavior.
+
+Private managed-browser profile keys use `VaultScope.user`, including their organization, connection and logical profile identity inside the encrypted envelope. They are not organization secrets and never enter a spec, API response or audit payload. Vault rotation covers orphan cleanup receipts as well as live profiles. The encrypted browser archive stays on sandboxd storage; [browser sleep and erasure](sandbox.md#state-after-browser-and-desktop-sleep) describe its lifetime.
+
+The automatically stored deployment sandbox credential has a reserved Vault name. Ordinary Vault creation, renaming and manual rotation cannot claim or alter that identity; deployment setup rotates it through its trusted path. It is accepted only for this deployment’s known local sandboxd URLs, including at probe and runtime resolution. A remote host requires a separate explicitly selected Vault entry, even when an operator intentionally configures equal token values. Removing a connection’s credential remains possible and disables its use. Older entries renamed before this protection have no immutable provenance and cannot be retrospectively classified as automatic credentials.

@@ -1,4 +1,4 @@
-import type { EvidenceItem } from "@/types/authoring";
+import type { EvidenceItem, StepFailure } from "@/types/authoring";
 
 /** Durable improvement sessions; question and answer text stays behind runs:view. */
 export type ImprovementStatus =
@@ -24,6 +24,9 @@ export type ImprovementStage =
   | "judging";
 /** How a session's attempts reach their candidate: one proposal, or a search of many. */
 export type ImprovementMode = "steps" | "search";
+/** Why a session failed or stopped for want of data, as the code beside its English `error`. */
+export type ImprovementFailure =
+  StepFailure | "too_few_held_out" | "no_evidence" | "search_too_few_training";
 /** How a search attempt tries variants of the agent's instructions. */
 export interface SearchOptions {
   budget_usd: string;
@@ -103,7 +106,19 @@ export interface ImprovementTarget {
   mode?: ImprovementMode;
   search?: SearchOptions | null;
 }
+/** The dataset's guidance the improver reads below the platform's rules, and who last changed it. */
+export interface HelperGuidance {
+  text: string;
+  updated_at?: string | null;
+  /** A current member's full name; null when unknown or no longer a member. */
+  updated_by_name?: string | null;
+  /** Whoever last changed it has left the organization. */
+  updated_by_former_member?: boolean;
+}
+
 export interface ImprovementEstimate {
+  /** The dataset's guidance for the improver, when it has any. */
+  guidance?: HelperGuidance | null;
   proposal_usd: string;
   knowledge_usd?: string;
   eval_usd: string;
@@ -179,6 +194,8 @@ export interface ImprovementIteration {
   batch_id: string | null;
   eval_run_ids: string[];
   candidate_spec_hash: string | null;
+  /** A fingerprint of the attempt's verdict and detail; a review judging a case again changes it. */
+  result_hash?: string | null;
   included_hunk_ids?: string[] | null;
   /** What the person who asked for this attempt told its helper. */
   note?: string | null;
@@ -196,10 +213,18 @@ export interface ImprovementIteration {
   /** A search attempt's progress and the variants it found. */
   variant_search?: VariantSearch | null;
 }
+/** A successful stop without permission to read the session's evidence or metadata. */
+export interface ImprovementStopReceipt {
+  id: string;
+  status: ImprovementStatus;
+}
+
 export interface Improvement {
   published_version_id?: string | null;
   published_version?: number | null;
   next_version?: number | null;
+  /** The draft held edits before the session started; publishing releases them unmeasured. */
+  unmeasured_draft_edits?: boolean;
   offer_automatic_check?: boolean;
   can_restart?: boolean;
   can_discard?: boolean;
@@ -229,7 +254,12 @@ export interface Improvement {
   next_step_blocked?: NextStepBlocked | null;
   try_again_blocked?: TryAgainBlocked | null;
   stop_reason: string | null;
+  /** Why it failed or stopped, in English; null without runs:view. */
   error: string | null;
+  /** Null on a session that failed before codes were recorded, and without runs:view. */
+  error_code?: ImprovementFailure | null;
+  /** The counts `error` names: `missing` for `too_few_held_out`, `minimum` for `search_too_few_training`. */
+  error_params?: Record<string, number> | null;
   created_at: string;
   finished_at: string | null;
   iterations: ImprovementIteration[];

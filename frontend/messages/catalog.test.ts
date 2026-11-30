@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 
 import { CHAT_NOTIFICATION_CHANNELS } from "../src/lib/notification-preferences-api";
@@ -10,6 +11,7 @@ import tr from "./tr.json";
 import fr from "./fr.json";
 import nl from "./nl.json";
 import pt from "./pt.json";
+import uk from "./uk.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -163,6 +165,7 @@ describe.each([
   ["fr.json", fr],
   ["nl.json", nl],
   ["pt.json", pt],
+  ["uk.json", uk],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -344,6 +347,27 @@ function icuContract(message: string): IcuContract {
   };
 }
 
+it("French covers the visual workspace, preview tool and onboarding messages", () => {
+  const translated = new Map(entries(fr));
+  const prefixes = [
+    "chat.workspace.",
+    "chat.visuals.",
+    "capabilityConfig.visuals.",
+    "onboarding.steps.chat-workspace-tabs.",
+    "onboarding.steps.chat-visual-workspace.",
+  ];
+  const missing = entries(en)
+    .map(([key]) => key)
+    .filter(
+      (key) =>
+        prefixes.some((prefix) => key.startsWith(prefix)) ||
+        key === "chat.tools.previewVisual" ||
+        key === "chat.tools.previewingVisual",
+    )
+    .filter((key) => !translated.has(key));
+  expect(missing).toEqual([]);
+});
+
 it("French preserves the arguments, rich-text links and selector values supplied by callers", () => {
   const translated = new Map(entries(fr));
   const mismatches = entries(en).flatMap(([key, message]) => {
@@ -357,6 +381,7 @@ it("French preserves the arguments, rich-text links and selector values supplied
 it.each([
   ["Dutch", nl],
   ["Portuguese", pt],
+  ["Ukrainian", uk],
 ])(
   "%s preserves the arguments, rich-text links and selector values supplied by callers",
   (_language, catalog) => {
@@ -386,6 +411,65 @@ describe.each([
         .map(([key]) => key)
         .sort(),
     ).toEqual(expected);
+  });
+});
+
+it("covers the Ukrainian console and consent controls", () => {
+  const sourceKeys = new Set(entries(en).map(([key]) => key));
+  const translatedKeys = new Set(entries(uk).map(([key]) => key));
+  expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
+  expect(
+    [...sourceKeys].filter((key) => !key.startsWith("legal.") && !translatedKeys.has(key)),
+  ).toEqual([]);
+
+  const t = createTranslator({ locale: "uk", messages: uk.legal });
+  expect(t("acceptAll")).toBe("Прийняти всі");
+  expect(t("rejectOptional")).toBe("Відхилити необов’язкові");
+  expect(t("savePreferences")).toBe("Зберегти налаштування");
+});
+
+it("keeps technical identifiers and all choices in the Ukrainian onboarding example", () => {
+  expect(uk.eventSources.auth.hmac).toContain("SHA-256");
+  expect(uk.start.examples.compare.prompt.match(/€\d+/g)).toEqual(
+    en.start.examples.compare.prompt.match(/€\d+/g),
+  );
+});
+
+it("formats Ukrainian plural branches with the actual count", () => {
+  const t = createTranslator({ locale: "uk", messages: { inboxCount: uk.nav.inboxCount } });
+
+  expect(t("inboxCount", { count: 1 })).toBe("1 очікує");
+  expect(t("inboxCount", { count: 21 })).toBe("21 очікує");
+  expect(t("inboxCount", { count: 22 })).toBe("22 очікують");
+  expect(t("inboxCount", { count: 25 })).toBe("25 очікують");
+  expect(t("inboxCount", { count: 1.5 })).toBe("1,5 очікує");
+});
+
+describe.each([
+  ["French", fr],
+  ["Turkish", tr],
+])("%s catalog for Improve, the assistant and evals", (_language, catalog) => {
+  it("covers every message of those screens without obsolete keys", () => {
+    const screens = ["improvement.", "skillImprovement.", "authoring.", "evals."];
+    const ofScreens = (messages: unknown) =>
+      entries(messages)
+        .map(([key]) => key)
+        .filter((key) => screens.some((prefix) => key.startsWith(prefix)))
+        .sort();
+    expect(ofScreens(catalog)).toEqual(ofScreens(en));
+  });
+  it("preserves the current screen arguments and selector branches", () => {
+    const translated = new Map(entries(catalog));
+    const prefixes = ["improvement.", "skillImprovement.", "authoring.", "evals."];
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      if (!prefixes.some((prefix) => key.startsWith(prefix))) return [];
+      const value = translated.get(key);
+      return value !== undefined &&
+        JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
   });
 });
 
@@ -444,3 +528,20 @@ it.each([en, pl, de, tr])(
     }
   },
 );
+
+describe.each([
+  ["en", en],
+  ["pl", pl],
+  ["de", de],
+  ["fr", fr],
+  ["nl", nl],
+  ["pt", pt],
+  ["tr", tr],
+])("%s protected-source copy", (_locale, catalog) => {
+  it("provides localized masked labels for both case lists and answer review", () => {
+    const messages = new Map(entries(catalog));
+    for (const key of ["datasets.maskedConversation", "datasets.scoring.maskedConversation"]) {
+      expect(messages.get(key), key).toBeTruthy();
+    }
+  });
+});

@@ -2,7 +2,10 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
-import { Input, Label } from "@/components/ui";
+import { MonetaryInput } from "@/components/money/monetary-input";
+import { useMoney } from "@/components/providers/currency-provider";
+import type { MonetaryInputs } from "@/hooks/use-monetary-inputs";
+import { Label } from "@/components/ui";
 import { useModelProviders } from "@/hooks/use-model-providers";
 import { cn } from "@/lib/utils";
 import type { ImprovementMode } from "@/types/improvement";
@@ -17,6 +20,7 @@ export const MIN_SEARCH_QUESTIONS = 10;
  * `trainQuestions` out decides that itself, as a skill does agent by agent.
  */
 export function StartMode({
+  monetary,
   mode,
   onModeChange,
   trainQuestions,
@@ -27,6 +31,7 @@ export function StartMode({
   onGradingModelChange,
   children,
 }: {
+  monetary: MonetaryInputs;
   mode: ImprovementMode;
   onModeChange: (mode: ImprovementMode) => void;
   trainQuestions?: number | null;
@@ -39,6 +44,7 @@ export function StartMode({
   /** More of the search's settings, shown above its budget. */
   children?: ReactNode;
 }) {
+  const money = useMoney();
   const t = useTranslations("improvement.startSearch");
   const { profiles, profilesStatus } = useModelProviders();
   const tooFew =
@@ -94,12 +100,15 @@ export function StartMode({
         <div className="space-y-4 rounded-lg border p-3">
           {children}
           <div className="space-y-1.5">
-            <Label htmlFor="improvement-search-budget">{t("budget")}</Label>
-            <Input
+            <Label htmlFor="improvement-search-budget">
+              {t("budget", { currency: money.currency ?? "—" })}
+            </Label>
+            <MonetaryInput
               id="improvement-search-budget"
-              inputMode="decimal"
+              monetary={monetary}
+              field="search.budget_usd"
               value={budget}
-              onChange={(event) => onBudgetChange(event.target.value)}
+              onValueChange={onBudgetChange}
             />
             <p className="text-muted-foreground text-xs">{t("budgetHint")}</p>
           </div>

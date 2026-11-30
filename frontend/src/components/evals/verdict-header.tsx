@@ -1,5 +1,8 @@
 "use client";
 
+import { compareUsd, sumUsd } from "@/lib/money";
+import { useMoney } from "@/components/providers/currency-provider";
+
 import Link from "next/link";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { GitCompare, ListFilter, RotateCcw, Settings2, Square, TriangleAlert } from "lucide-react";
@@ -11,11 +14,12 @@ import { Badge, Button, Card, CardContent, Progress } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
 import { formatDateTime } from "@/lib/utils";
 import type { EvalComparison, EvalRun, EvalRunArm } from "@/types/eval-runs";
+import { InvalidReason } from "./invalid-reason";
 import { SuiteCheckVerdict } from "./suite-check-verdict";
 import { EvalStatusBadge } from "./eval-status-badge";
 import { ResultOverview } from "./result-overview";
 import { sideName } from "./names";
-import { percent, usd } from "./format";
+import { percent } from "./format";
 import { SendToReviewButton } from "./send-to-review-button";
 import { JudgeNotes } from "./judge-notes";
 import { UngradedNote } from "./ungraded-note";
@@ -42,6 +46,7 @@ export function VerdictHeader({
   run,
   candidate,
   canPublish,
+  canEdit,
   canEditDataset,
   comparison,
   onCancel,
@@ -57,6 +62,8 @@ export function VerdictHeader({
   candidate: EvalRunArm | undefined;
   /** Whether the caller may publish this agent - the role's publish and an edit on it. */
   canPublish: boolean;
+  /** Whether the caller may edit this agent, which reading a tested draft's spec takes. */
+  canEdit: boolean;
   canEditDataset: boolean;
   comparison: EvalComparison | undefined;
   onCancel?: () => void;
@@ -72,6 +79,7 @@ export function VerdictHeader({
   const tc = useTranslations("common");
   const journey = useTranslations("datasets.journey");
   const locale = useLocale();
+  const money = useMoney();
   const live = run.status === "queued" || run.status === "running";
   const reruns = run.attempts_total - run.first_total;
   const compares = run.paired || comparison?.baseline != null;
@@ -250,9 +258,12 @@ export function VerdictHeader({
                     </Button>
                   </p>
                 )}
-                {comparison?.invalid_reason &&
+                {comparison &&
                   !(stage && comparison.invalid_reason_code === "too_few_held_out") && (
-                    <p className="text-muted-foreground text-sm">{comparison.invalid_reason}</p>
+                    <InvalidReason
+                      comparison={comparison}
+                      className="text-muted-foreground text-sm"
+                    />
                   )}
                 {comparison !== undefined && comparison.changed > 0 && (
                   <p className="text-muted-foreground text-sm">
@@ -300,16 +311,16 @@ export function VerdictHeader({
               {stage
                 ? t("runMetaStage", {
                     date: formatDateTime(run.created_at, locale),
-                    cost: usd(run.cost_usd, locale),
+                    cost: money.cost(run.cost_usd, locale),
                   })
                 : t("runMeta", {
                     date: formatDateTime(run.created_at, locale),
-                    cost: usd(run.cost_usd, locale),
-                    estimate: usd(run.expected_usd, locale),
+                    cost: money.cost(run.cost_usd, locale),
+                    estimate: money.cost(run.expected_usd, locale),
                     ceiling:
-                      compares && Number(run.rerun_ceiling_usd) > 0
-                        ? usd(
-                            String(Number(run.estimate_usd) + Number(run.rerun_ceiling_usd)),
+                      compares && compareUsd(run.rerun_ceiling_usd ?? "0", "0") === 1
+                        ? money.cost(
+                            sumUsd(run.estimate_usd ?? "0", run.rerun_ceiling_usd ?? "0"),
                             locale,
                           )
                         : "none",
@@ -340,7 +351,8 @@ export function VerdictHeader({
               )}
               {baseline !== null &&
                 baseline.version_number !== null &&
-                candidate.version_number !== baseline.version_number && (
+                candidate.version_number !== baseline.version_number &&
+                (candidate.version_number !== null || canEdit) && (
                   <Button size="sm" variant="outline" asChild>
                     <Link
                       href={`${ROUTES.AGENTS}/${agentId}?tab=history&from=${baseline.version_number}&${

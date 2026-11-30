@@ -1,3 +1,4 @@
+import type { McpAppData } from "@/lib/mcp-apps-api";
 import type { ChatPerson } from "./conversation";
 import type { Mentionable } from "./mention";
 
@@ -67,6 +68,12 @@ export interface ChatMessage {
   clientMessageId?: string;
   /** A saved bubble still addressed by its local id while deltas arrive. */
   persistedId?: string;
+  /**
+   * The live answer of a turn whose socket went away. Its `message_saved`
+   * was due on that socket and will not come, so a re-read replaces it with the
+   * saved row, and a replay of the same turn replaces it on attachment.
+   */
+  socketDropped?: boolean;
   id: string;
   role: MessageRole;
   content: string;
@@ -177,6 +184,8 @@ export interface ToolCall {
   name: string;
   args: Record<string, unknown>;
   result?: unknown;
+  /** The page its MCP server shows with the result, where the connection shows pages (#3450). */
+  mcp_app?: McpAppData | null;
   status:
     | "pending"
     | "running"
@@ -403,6 +412,8 @@ export interface BrowserFrame {
     | "browser_control_error";
   /** Which `browse_web` call this belongs to; one turn can browse twice. */
   call_id: string;
+  /** The actual retained target, when this activity adopted an owned environment. */
+  environment_id?: string | null;
   step: number;
   url?: string | null;
   title?: string | null;
@@ -451,7 +462,7 @@ export interface TurnUsage {
   /** Of `input_tokens`, those written to the provider's cache - priced above it. */
   cache_write_tokens?: number | null;
   /** The turn's cost as a Decimal string, the shape every REST surface uses. */
-  cost_usd: string;
+  cost_usd?: string | null;
   /**
    * Whether `cost_usd` is a floor rather than the whole of it.
    *
@@ -460,7 +471,7 @@ export interface TurnUsage {
    * as a caveat rather than dropped - a number nobody can act on is still worth
    * more than nothing, provided it does not claim to be exact.
    */
-  cost_is_partial: boolean;
+  cost_is_partial?: boolean | null;
   budget_percent: number | null;
   /** This agent's own monthly cap, which is the one an author can raise. */
   agent_budget_percent: number | null;
@@ -540,6 +551,12 @@ export interface ActionRequest {
   content_hidden?: boolean;
   /** Only a person's answer could let the call run; with `content_hidden`, only Reject is offered. */
   always_asks?: boolean;
+  /** One of the platform's own tools, as the platform binding marked it - never by its name. */
+  platform_call?: boolean;
+  /** Whether this person may answer the call at all: `approvals:decide`, or it is their own platform call. */
+  may_decide?: boolean;
+  /** Whether an approval from this person would be accepted. */
+  may_approve?: boolean;
 }
 
 export interface ReviewConfig {
@@ -785,7 +802,7 @@ export interface ConversationCost {
   input_tokens: number;
   output_tokens: number;
   /** A string on the wire, because money is `Numeric`. */
-  cost_usd: string | number;
+  cost_usd?: string | number | null;
   /** Null where no turn recorded the flag - "nobody knows", not "exact". */
   cost_is_partial: boolean | null;
 }

@@ -1,8 +1,9 @@
 "use client";
+
+import { useMoney } from "@/components/providers/currency-provider";
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, Card } from "@/components/ui";
-import { usd } from "@/components/evals/format";
 import { useImprovement } from "@/hooks/use-improvements";
 import { getErrorMessage } from "@/lib/api-error";
 import { subjectOf } from "@/lib/improvement-subject";
@@ -58,6 +59,7 @@ export function VariantSearchCard({
   const tSkill = useTranslations("skillImprovement.search");
   const tErrors = useTranslations("errors");
   const locale = useLocale();
+  const money = useMoney();
   const [error, setError] = useState<string | null>(null);
   const percent = (score: number | null) =>
     score === null ? "—" : new Intl.NumberFormat(locale, { style: "percent" }).format(score);
@@ -75,8 +77,8 @@ export function VariantSearchCard({
       </p>
       <p>
         {t("spent", {
-          cost: usd(search.cost_usd, locale),
-          budget: usd(search.budget_usd, locale),
+          cost: money.cost(search.cost_usd, locale),
+          budget: money.cost(search.budget_usd, locale),
         })}
       </p>
       <p>{kind === "skill" ? tSkill("scores", scores) : t("scores", scores)}</p>

@@ -26,6 +26,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.skills import SkillBody
+from app.agents.spec import AgentSpec
 from app.core.exceptions import (
     AppException,
     NotFoundError,
@@ -87,7 +88,7 @@ from app.services.improvement_search import (
 from app.services.improvement_states import SEARCH_CHOICES
 from app.services.skill_agents import LineAgent, SkillAgentService
 from app.services.skill_check import SkillCheckService
-from app.services.skill_search_access import runs_dataset
+from app.services.skill_search_access import may_read_text, runs_dataset, source_of
 from app.services.skill_versions import SkillVersionService
 from app.worker.jobs import (
     ADVANCE_SKILL_IMPROVEMENT,
@@ -102,6 +103,11 @@ type SearchAgentReason = Literal[
 """Why an agent of the line cannot be searched with: too few training questions in the
 dataset its check uses, no run access to the agent, no such dataset, or no run access
 to it."""
+
+
+SEARCH_ACCESS_LOST = (
+    "Whoever took the step can no longer run the agent chosen for the search or its dataset"
+)
 
 
 @dataclass(frozen=True)
@@ -275,11 +281,7 @@ class SkillSearchService:
                 StopReason.STALE, "The agent chosen for the search no longer answers on this line"
             )
         if option.reason in ("no_run_access", "no_dataset_access"):
-            return SearchRefusal(
-                StopReason.PERMISSION,
-                "Whoever took the step can no longer run the agent chosen for the search or "
-                "its dataset",
-            )
+            return SearchRefusal(StopReason.PERMISSION, SEARCH_ACCESS_LOST)
         if option.dataset is None or not option.available:
             return SearchRefusal(
                 StopReason.NO_DATA,
@@ -528,6 +530,7 @@ class SkillBodySubject(SearchSubject[SkillImprovementRun, SkillImprovementIterat
     frame = PromptFrame(
         subject="the body of a skill, the instructions AI agents load when a task calls for it",
         noun="skill body",
+        tag="skill_body",
     )
     tracks_costs = True
 
@@ -581,6 +584,10 @@ class SkillBodySubject(SearchSubject[SkillImprovementRun, SkillImprovementIterat
             db, run.base_version_id, organization_id=self.organization_id, skill_id=run.skill_id
         )
         assert base is not None, "a session's base is a version its line served"
+        served = await agent_repo.get_version(
+            db, UUID(target["version_id"]), organization_id=self.organization_id
+        )
+        assert served is not None, "a search pins a version its agent published"
         return Answerer(
             agent_id=UUID(target["agent_id"]),
             seed=base.content,
@@ -590,6 +597,23 @@ class SkillBodySubject(SearchSubject[SkillImprovementRun, SkillImprovementIterat
                 dataset_version=target["dataset_version"],
                 version=target["agent_version"],
             ),
+            # The body is read in place of the line's: a longer one costs each answer its
+            # extra length at the served version's model.
+            priced_as=AgentSpec.model_validate(served.spec).model_copy(
+                update={"instructions": base.content}
+            ),
+        )
+
+    async def may_go_on(
+        self,
+        db: AsyncSession,
+        ctx: AuthContext,
+        run: SkillImprovementRun,
+        progress: SearchProgress,
+    ) -> bool:
+        skill = await skill_repo.get(db, run.skill_id, organization_id=self.organization_id)
+        return skill is not None and await may_read_text(
+            db, ctx, skill, source_of(cast(SkillSearchProgress, progress))
         )
 
     def dataset(self, run: SkillImprovementRun, progress: SearchProgress) -> tuple[UUID, int]:

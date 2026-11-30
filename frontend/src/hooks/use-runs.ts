@@ -408,6 +408,10 @@ export function useDecideApproval() {
       // The invalidation refetches the queue, so the read below is fresh.
       await queryClient.invalidateQueries({ queryKey: qk.runs.all() });
       const approved = approval.status === "approved";
+      if (approval.mcp_app_tool_call_id) {
+        toast.success(t(approved ? "decisionApproved" : "decisionRejected"));
+        return;
+      }
       if (approval.continues_in_chat) {
         // The server continues a chat run itself once its last call is decided;
         // a resume from here would answer the chat twice.

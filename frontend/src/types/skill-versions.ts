@@ -50,11 +50,20 @@ export interface SkillVersionSummary {
 }
 
 export interface SkillVersionResource {
+  encoding?: "utf8" | "base64";
   name: string;
   description: string | null;
   size_bytes: number;
   /** The SHA-256 of the file's content: equal digests, same content. */
   digest: string;
+}
+
+/** One file with its body, as one version holds it. */
+export interface SkillVersionFile {
+  encoding?: "utf8" | "base64";
+  name: string;
+  description: string | null;
+  content: string;
 }
 
 export interface SkillVersionRead extends SkillVersionSummary {

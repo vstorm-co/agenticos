@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import Field, PrivateAttr, field_validator
+from pydantic import Field, PrivateAttr, computed_field, field_validator
 
 from app.db.models.eval_run import (
     ArmRole,
@@ -157,6 +157,12 @@ class EvalRunRequest(BaseSchema):
         max_length=1000,
         description="Only these case identities in the selected version; omitted runs every case",
     )
+    quoted_usd: Decimal | None = Field(
+        default=None,
+        ge=0,
+        description="The estimate's `at_most_usd` the person agreed to; a start that could now "
+        "cost more is refused, and omitted it is not checked",
+    )
 
     @field_validator("case_ids")
     @classmethod
@@ -201,6 +207,7 @@ class EvalRunEstimate(BaseSchema):
     """
 
     cases: int
+    dataset_version: int = Field(description="The dataset version priced; pin it on the start")
     arms: list[ArmEstimate]
     judge_usd: Decimal
     judge_model_profile_id: UUID | None = Field(
@@ -209,6 +216,14 @@ class EvalRunEstimate(BaseSchema):
     )
     total_usd: Decimal
     rerun_ceiling_usd: Decimal
+
+    @computed_field(
+        description="The most the run may cost: its first answers, the judge and every rerun"
+    )
+    @property
+    def at_most_usd(self) -> Decimal:
+        return self.total_usd + self.rerun_ceiling_usd
+
     expected_usd: Decimal = Field(
         description="What the run most likely costs: its first answers, the judge, and the "
         "confirming reruns a compared run usually asks - about half of its ceiling"
@@ -543,6 +558,18 @@ class EvalCallRead(BaseSchema):
     args: dict[str, Any]
     outcome: CallOutcomeLiteral
     reason: str | None = None
+    script: bool = Field(
+        default=False,
+        description="A code-mode script: the calls it made follow it and are graded in its place",
+    )
+    parent: str | None = Field(
+        default=None, description="For a call a code-mode script made, the script's call id"
+    )
+    omitted: int = Field(
+        default=0,
+        description="For a code-mode script, how many of its calls its run did not keep; "
+        "the trajectory is not graded when any were left out",
+    )
 
 
 class EvalAttemptRead(BaseSchema):
@@ -683,6 +710,19 @@ class EfficiencyRead(BaseSchema):
     p95_ms: TrendLiteral
 
 
+InvalidReasonCode = Literal[
+    "knowledge_not_retrieved",
+    "too_few_held_out",
+    "scoring_changed",
+    "judge_changed_mid_run",
+    "judge_instructions_changed",
+    "judge_differs",
+    "knowledge_draft_changed",
+    "held_out_ungraded",
+]
+"""Why two sides cannot be compared, as a code a client can translate."""
+
+
 class EvalComparisonRead(BaseSchema):
     """A candidate arm against its baseline, quality first and efficiency beside it.
 
@@ -701,8 +741,16 @@ class EvalComparisonRead(BaseSchema):
     verdict: VerdictLiteral | None
     overall: OverallLiteral | None
     p_value: float | None
-    invalid_reason: str | None
-    invalid_reason_code: Literal["knowledge_not_retrieved", "too_few_held_out"] | None = None
+    invalid_reason: str | None = Field(
+        description="Why the two sides cannot be compared, as an English sentence"
+    )
+    invalid_reason_code: InvalidReasonCode | None = Field(
+        default=None, description="`invalid_reason` as a code, for a client to put in its own words"
+    )
+    invalid_reason_params: dict[str, int] = Field(
+        default_factory=dict,
+        description="The numbers `invalid_reason` names: `missing` for `too_few_held_out`",
+    )
     regressions_confirmed: int
     regressions_unconfirmed: int
     fixed_confirmed: int

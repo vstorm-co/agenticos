@@ -39,16 +39,27 @@ const STALE: Record<ChangeResource, (orgId: string) => QueryKey[]> = {
     qk.organizations.groups(orgId),
     // A role changed may be the reader's own.
     qk.organizations.permissions(orgId),
+    qk.eventSources.all(),
     // Or a routine creator's, who may no longer run its agent.
     qk.triggers.readinessAll(),
   ],
   invitation: (orgId) => [qk.invitations.list(orgId)],
   // A group's members and shares are who reaches what it was shared.
-  group: (orgId) => [qk.organizations.groups(orgId), qk.sharing.all(), qk.triggers.readinessAll()],
+  group: (orgId) => [
+    qk.organizations.groups(orgId),
+    qk.sharing.all(),
+    qk.triggers.readinessAll(),
+    qk.eventSources.all(),
+  ],
   // The organization's settings, the AI Architect's among them.
   organization: (orgId) => [
     qk.organizations.all(),
     qk.assistant(orgId),
+    // Access changes also arrive as anonymous organization hints after a
+    // directory permission or a source's last share has been revoked.
+    qk.organizations.permissions(orgId),
+    qk.eventSources.all(),
+    qk.sharing.all(),
     qk.triggers.readinessAll(),
   ],
   trigger: () => [qk.triggers.all()],

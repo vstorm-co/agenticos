@@ -32,6 +32,7 @@ from sqlalchemy import (
     literal,
     or_,
     select,
+    tuple_,
     update,
 )
 from sqlalchemy import case as sa_case
@@ -64,6 +65,11 @@ from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.dashboard_layout import DashboardLayout
 from app.db.models.dataset import DatasetCase
 from app.db.models.eval_run import EvalRun, EvalRunCase
+from app.db.models.improvement import (
+    ImprovementIteration,
+    ImprovementRun,
+    ImprovementSearchVariant,
+)
 from app.db.models.intercepted_tool_call import InterceptedToolCall
 from app.db.models.knowledge_gap import (
     DraftAuthor,
@@ -93,7 +99,8 @@ from app.db.models.routine_device_wait import RoutineDeviceWait
 from app.db.models.routine_health import RoutineHealthObservation
 from app.db.models.run_manifest import RunManifest
 from app.db.models.session import Session
-from app.db.models.skill_improvement import SkillImprovementRun
+from app.db.models.skill_check import SkillCheck
+from app.db.models.skill_improvement import SkillImprovementIteration, SkillImprovementRun
 from app.db.models.skill_proposal import SkillProposal
 from app.db.models.suggestion import Suggestion, SuggestionKind
 from app.db.models.system_agent_profile import SYSTEM_ROLES
@@ -1084,6 +1091,142 @@ async def comments_of(db: AsyncSession, user_id: UUID) -> dict[UUID, list[str]]:
     return dict(comments)
 
 
+async def clear_search_variant_text(db: AsyncSession, revision_ids: list[UUID]) -> int:
+    """Clear what Improve searches wrote over the datasets these case revisions are in.
+
+    A search writes each variant's instructions and rationale from its dataset's
+    training questions and reference answers, and records no case a variant drew
+    on, so every variant of every session on a dataset that held one of these
+    revisions loses its text. Its scores and counts stay, and a variant left
+    without text is never adopted.
+
+    Returns:
+        How many variants were cleared.
+    """
+    if not revision_ids:
+        return 0
+    datasets = select(DatasetCase.dataset_id, DatasetCase.organization_id).where(
+        DatasetCase.id.in_(revision_ids)
+    )
+    sessions = select(ImprovementRun.id).where(
+        tuple_(ImprovementRun.dataset_id, ImprovementRun.organization_id).in_(datasets)
+    )
+    attempts = select(ImprovementIteration.id).where(ImprovementIteration.run_id.in_(sessions))
+    skill_attempts = _skill_searches_over(revision_ids)
+    result = await db.execute(
+        sql_update(ImprovementSearchVariant)
+        .where(
+            or_(
+                ImprovementSearchVariant.iteration_id.in_(attempts),
+                ImprovementSearchVariant.skill_iteration_id.in_(skill_attempts),
+            ),
+            or_(
+                ImprovementSearchVariant.instructions != "",
+                ImprovementSearchVariant.rationale != "",
+            ),
+        )
+        .values(instructions="", rationale="")
+        .returning(ImprovementSearchVariant.id)
+    )
+    cleared = len(result.scalars().all())
+    await db.flush()
+    return cleared
+
+
+def _skill_searches_over(revision_ids: list[UUID]) -> Select[UUID]:
+    """The skill attempts whose search answered from a dataset holding one of these
+    revisions: a skill search pins its dataset in the attempt's progress."""
+    datasets = select(cast(DatasetCase.dataset_id, Text), DatasetCase.organization_id).where(
+        DatasetCase.id.in_(revision_ids)
+    )
+    return select(SkillImprovementIteration.id).where(
+        tuple_(
+            SkillImprovementIteration.search["target"]["dataset_id"].astext,
+            SkillImprovementIteration.organization_id,
+        ).in_(datasets)
+    )
+
+
+async def clear_skill_search_winners(db: AsyncSession, revision_ids: list[UUID]) -> int:
+    """Clear what a skill search adopted from the datasets these case revisions are in.
+
+    The winner of a skill search is copied twice before anybody decides on it: into
+    the attempt's edits for Changes and into the text its check measures. Both are
+    written from the dataset's training questions as the variant was, so both lose
+    their text; the edits keep their place in the body and the check its verdict.
+
+    Returns:
+        How many edits and checks were cleared.
+    """
+    if not revision_ids:
+        return 0
+    attempts = _skill_searches_over(revision_ids)
+    batches = select(SkillImprovementIteration.batch_id).where(
+        SkillImprovementIteration.id.in_(attempts),
+        SkillImprovementIteration.batch_id.is_not(None),
+    )
+    hunks = await db.execute(
+        sql_update(SpecProposalHunk)
+        .where(
+            SpecProposalHunk.batch_id.in_(batches),
+            or_(
+                SpecProposalHunk.new_text != "",
+                SpecProposalHunk.edited_text.is_not(None),
+                SpecProposalHunk.rationale != "",
+            ),
+        )
+        .values(new_text="", edited_text=None, rationale="")
+        .returning(SpecProposalHunk.id)
+    )
+    datasets = select(cast(DatasetCase.dataset_id, Text), DatasetCase.organization_id).where(
+        DatasetCase.id.in_(revision_ids)
+    )
+    checks = await db.execute(
+        sql_update(SkillCheck)
+        .where(
+            tuple_(SkillCheck.search_source["dataset_id"].astext, SkillCheck.organization_id).in_(
+                datasets
+            ),
+            SkillCheck.candidate_content != "",
+        )
+        .values(candidate_content="")
+        .returning(SkillCheck.id)
+    )
+    cleared = len(hunks.scalars().all()) + len(checks.scalars().all())
+    await db.flush()
+    return cleared
+
+
+async def clear_attempt_notes_of(db: AsyncSession, user_id: UUID) -> int:
+    """Clear the notes on the attempts of Improve sessions this person started or last continued.
+
+    A note is what the person who asked for an attempt told its helper, and it
+    records no author, so every note of a session they started or took the
+    latest step of goes.
+
+    Returns:
+        How many attempts lost their note.
+    """
+    sessions = select(ImprovementRun.id).where(
+        or_(
+            ImprovementRun.created_by_user_id == user_id,
+            ImprovementRun.actor_user_id == user_id,
+        )
+    )
+    result = await db.execute(
+        sql_update(ImprovementIteration)
+        .where(
+            ImprovementIteration.run_id.in_(sessions),
+            ImprovementIteration.note.is_not(None),
+        )
+        .values(note=None)
+        .returning(ImprovementIteration.id)
+    )
+    cleared = len(result.scalars().all())
+    await db.flush()
+    return cleared
+
+
 async def clear_case_notes_of(
     db: AsyncSession, user_id: UUID, *, comments: dict[UUID, list[str]]
 ) -> int:
@@ -1624,6 +1767,7 @@ async def routine_source_export_size(db: AsyncSession, user_id: UUID) -> int:
         select(
             func.coalesce(func.sum(func.length(cast(AgentTrigger.approved_sources, Text))), 0)
             + func.coalesce(func.sum(func.length(cast(AgentTrigger.action_consents, Text))), 0)
+            + func.coalesce(func.sum(func.length(cast(AgentTrigger.tool_settings, Text))), 0)
             + func.count(AgentTrigger.id) * 1024
         ).where(AgentTrigger.created_by_user_id == user_id)
     )
@@ -1635,7 +1779,7 @@ async def purge_routine_authority(db: AsyncSession, user_id: UUID) -> None:
     await db.execute(
         sql_update(AgentTrigger)
         .where(AgentTrigger.created_by_user_id == user_id)
-        .values(approved_sources=None, action_consents=[])
+        .values(approved_sources=None, action_consents=[], tool_settings=[])
     )
     await db.execute(
         sql_update(AgentRun).where(AgentRun.user_id == user_id).values(routine_policy=None)

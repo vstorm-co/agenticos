@@ -1,5 +1,7 @@
 "use client";
 
+import { useMoney } from "@/components/providers/currency-provider";
+
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -7,7 +9,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, CircleDot, Loader2, MoreHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { usd } from "@/components/evals/format";
+import { useFailureWords } from "@/components/authoring/failure-words";
 import {
   Tabs,
   TabsContent,
@@ -110,6 +112,7 @@ export function ImprovementShell({
 }) {
   const t = useTranslations("improvement");
   const tErrors = useTranslations("errors");
+  const failure = useFailureWords("session")(session);
   const actions = useImprovement(subjectOf(session), session.id);
   // Without ?step= the screen follows the session; a person who opens another step
   // stays there, and can link to it, until they go back to the current one.
@@ -254,10 +257,15 @@ export function ImprovementShell({
               : t(`stop.${session.stop_reason}`)}
           </p>
         )}
-        {session.error && (
+        {failure.text && (
           <NativeDisclosure className="text-muted-foreground text-sm">
             <summary className="cursor-pointer">{t("technicalDetails")}</summary>
-            <p className="mt-2 break-words">{session.error}</p>
+            <p className="mt-2 break-words">{failure.text}</p>
+            {failure.detail && (
+              <p lang="en" className="mt-1 text-xs break-words">
+                {failure.detail}
+              </p>
+            )}
           </NativeDisclosure>
         )}
         <TabsContent value={recordTab} forceMount asChild>
@@ -373,6 +381,7 @@ function SessionLine({ session, working }: { session: Improvement; working: bool
   const t = useTranslations("improvement");
   const stop = stopOf(session);
   const locale = useLocale();
+  const money = useMoney();
   const finishedAttempt =
     session.status === "stopped" && ATTEMPT_RESULT_REASONS.includes(session.stop_reason ?? "");
   const used = Math.min(
@@ -401,8 +410,8 @@ function SessionLine({ session, working }: { session: Improvement; working: bool
       <span aria-hidden>·</span>
       <span>
         {t(isClosed(session) ? "record.spent" : "spend", {
-          spent: usd(session.spent_usd, locale),
-          budget: usd(session.budget_usd, locale),
+          spent: money.cost(session.spent_usd, locale),
+          budget: money.cost(session.budget_usd, locale),
         })}
       </span>
       {!isClosed(session) && (

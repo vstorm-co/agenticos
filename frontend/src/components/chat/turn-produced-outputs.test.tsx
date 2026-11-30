@@ -1,4 +1,6 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { expect, it, vi } from "vitest";
 import { MediaSurfaceContext } from "@/lib/generated-media";
 import type { ToolCall } from "@/types";
@@ -190,4 +192,49 @@ it("does not show a file card when a completed SDK write reports an explicit fai
     />,
   );
   expect(view.container).toBeEmptyDOMElement();
+});
+
+function ProducedWorkspaceState() {
+  const workspace = useRequiredChatWorkspace();
+  return (
+    <output aria-label="Produced workspace">
+      {workspace.activePanel}:{workspace.environment}
+    </output>
+  );
+}
+
+it("routes registered renamed Computer screenshots to Desktop without guessing from filenames", async () => {
+  render(
+    <ChatWorkspaceProvider shared conversationId="chat" environmentPanels={["desktop"]}>
+      <TurnProducedOutputs
+        calls={[
+          call(
+            "saved evidence",
+            { kind: "desktop_screenshot", filename: "capture.png", caption: "Desktop proof" },
+            { tool_id: "computer_save_screenshot" },
+          ),
+          call("generate_image", {
+            kind: "generated_image",
+            filename: "ordinary_screenshot.png",
+            prompt: "Ordinary illustration",
+          }),
+          call(
+            "external screenshot",
+            { kind: "desktop_screenshot", filename: "not-native.png", caption: "External" },
+            { tool_id: null, presentation_kind: "generic" },
+          ),
+        ]}
+      />
+      <ProducedWorkspaceState />
+    </ChatWorkspaceProvider>,
+  );
+  expect(screen.queryByRole("img", { name: "External" })).not.toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Ordinary illustration" })).toHaveAttribute(
+    "src",
+    "/api/generated/ordinary_screenshot.png",
+  );
+  await userEvent.click(screen.getByRole("img", { name: "Ordinary illustration" }));
+  expect(screen.getByLabelText("Produced workspace")).not.toHaveTextContent("desktop");
+  await userEvent.click(screen.getByRole("button", { name: "Desktop proof" }));
+  expect(screen.getByLabelText("Produced workspace")).toHaveTextContent("desktop:desktop");
 });

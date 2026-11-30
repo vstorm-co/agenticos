@@ -26,6 +26,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any, TypedDict
 
+from pydantic import JsonValue
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -124,6 +125,10 @@ class SkillImprovementRun(Base):
 
     __tablename__ = "skill_improvement_runs"
 
+    monetary_terms: Mapped[dict[str, JsonValue]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'")
+    )
+
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
@@ -188,8 +193,8 @@ class SkillImprovementRun(Base):
         nullable=True,
         index=True,
     )
-    estimate_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
-    budget_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
+    estimate_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False)
+    budget_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False)
     best_iteration_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("skill_improvement_iterations.id", ondelete="SET NULL", use_alter=True),
@@ -352,13 +357,13 @@ class SkillImprovementIteration(Base):
     check_verdict: Mapped[str | None] = mapped_column(String(16), nullable=True)
     verdict: Mapped[str | None] = mapped_column(String(16), nullable=True)
     cost_usd: Mapped[Decimal] = mapped_column(
-        Numeric(12, 6), nullable=False, default=Decimal(0), server_default="0"
+        Numeric(38, 6), nullable=False, default=Decimal(0), server_default="0"
     )
     search: Mapped[SkillSearchProgress | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
     search_cost_usd: Mapped[Decimal] = mapped_column(
-        Numeric(12, 6), nullable=False, default=Decimal(0), server_default="0"
+        Numeric(38, 6), nullable=False, default=Decimal(0), server_default="0"
     )
     """What the attempt's search spent on proposing and scoring variants; its check's cost
     is `cost_usd`."""

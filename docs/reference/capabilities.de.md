@@ -1,5 +1,5 @@
 ---
-source_sha: "48eead872cf1"
+source_sha: "fbc53b9735fe"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -128,6 +128,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `knowledge` | Wissenssuche | knowledge | `search_documents` | `knowledge:read` | — | unverändert |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | angepasst |
 | `context` | Kontext | knowledge | `list_context`, `read_context` | — | — | unverändert |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Gedächtnis | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | unverändert |
 | `conversation_search` | Frühere Gespräche | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | unverändert |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | unverändert |
@@ -136,10 +137,9 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `browser_use` | Webbrowser | research | `browse_web`, `browser_open`, `browser_new_tab`, `browser_tabs`, `browser_switch_tab`, `browser_close_tab`, `browser_read`, `browser_click`, `browser_type`, `browser_select`, `browser_scroll`, `browser_back` | `web:browse` | über das Extra `browser` | übergeben |
 | `computer_use` | Computer-Bedienung | research | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` | `computer:use` | für einen Daemon | übergeben |
 | `code_execution` | Berechnungen | analysis | `run_python` | `code:execute` | — | unverändert |
-| `sandbox` | Sandbox | analysis | `ls`, `read_file`, `glob`, `grep`, `write_file`, `edit_file`, `execute`, `select_project_workspace` | `sandbox:execute` | für Daytona | übergeben |
 | `mirage` | Virtuelles Terminal | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | pro Ordner, über das Extra `mirage` | übergeben |
 | `charts` | Diagramme | analysis | `create_chart` | — | — | unverändert |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual` | — | — | unverändert |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | unverändert |
 | `image_generation` | Bilderzeugung | analysis | `generate_image` | — | erforderlich | unverändert |
 | `text_to_speech` | Sprachausgabe | analysis | `generate_speech` | — | erforderlich | unverändert |
 | `video_generation` | Videoerzeugung | analysis | `generate_video` | — | erforderlich | übergeben |
@@ -215,7 +215,7 @@ einen Spec ab, der diese Capability zu führen versucht — siehe
 ## Was ein Eval ausführt { #what-an-eval-runs }
 
 Ein Eval führt den Agent wirklich aus, also führt es ein Tool nur aus, wenn das
-Tool außerhalb des Runs nichts ändert oder eine Testverbindung der
+Tool die eigenen Daten dieses Deployments liest oder eine Testverbindung der
 [Umgebung](../environments.md#in-an-eval) erreicht. Jede Capability erklärt,
 welche ihrer Tools nur lesen — `read_only`, neben `side_effecting` —, und ein
 Tool, das nichts erklärt, schreibt. Dies sind die Tools, die schreiben und die
@@ -223,21 +223,60 @@ ein Eval anhält und aufzeichnet:
 
 | id | Tools, die schreiben |
 | --- | --- |
-| `artifacts` | `publish_artifact` |
+| `artifacts` | `publish_artifact`, `export_artifact`, `share_artifact` |
 | `ask_user` | `ask_user_question` |
-| `browser_use` | `browse_web`, `browser_open`, `browser_read`, `browser_click`, `browser_type`, `browser_select`, `browser_scroll`, `browser_back` |
+| `background_tasks` | `start_background_task`, `list_background_tasks`, `stop_background_task` |
+| `browser_use` | `browse_web`, `browser_open`, `browser_new_tab`, `browser_tabs`, `browser_switch_tab`, `browser_close_tab`, `browser_read`, `browser_click`, `browser_type`, `browser_select`, `browser_scroll`, `browser_back` |
+| `channel_actions` | `react_to_chat_message`, `send_chat_message` |
 | `coding_agent` | `run_coding_agent` |
+| `computer_use` | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` |
+| `drafts` | `write_draft` |
+| `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
+| `follow_ups` | `suggest_next_steps`, `propose_setup` |
 | `image_generation` | `generate_image` |
-| `memory_files` | `write_memory`, `edit_memory`, `delete_memory` |
-| `memory_mem0` | `remember` |
-| `sandbox` | `write_file`, `edit_file`, `execute`, `select_project_workspace` |
+| `memory_files` | `write_memory`, `edit_memory`, `delete_memory`, `remember`, `correct_memory`, `share_memory` |
+| `mirage` | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` |
+| `monitor` | `start_monitor`, `list_monitors`, `stop_monitor` |
+| `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
+| `projects` | `write_project_file`, `transfer_project_file` |
+| `sandbox` | `write_file`, `edit_file`, `execute` |
+| `text_to_speech` | `generate_speech` |
+| `video_generation` | `generate_video` |
 | `visuals` | `draw`, `revise_visual`, `read_visual` |
+| `workflows` | `run_workflow` |
 
-Jedes andere Tool oben liest nur. Delegieren zählt als Lesen: Die eigenen Tools
-eines Delegaten unterliegen ihren eigenen Erklärungen. `side_effecting` und
-`read_only` beantworten verschiedene Fragen: Das erste ist, wonach die Freigabe
-standardmäßig fragt, das zweite, was ein Eval ausführen darf, und ein nicht
-erklärtes Tool ist beim ersten ungesperrt und beim zweiten blockiert.
+Jedes andere Tool oben liest nur, aber Lesen reicht nicht, um in einem Eval zu
+laufen. Ein Eval führt Text aus, den noch niemand geprüft hat — die Varianten
+von Improve, eine Skill-Änderung in Prüfung —, und ein Lesezugriff kann
+trotzdem aus dem Deployment hinaustragen, was das Modell in ihn hineinlegt.
+Deshalb führt ein Eval einen Lesezugriff nur aus, wenn er auf einer
+festgeschriebenen Liste von Lesezugriffen steht, die drinnen bleiben
+(`LIVE_IN_ISOLATION` in `app/agents/isolation.py`), und hält diese an und
+zeichnet sie mit dem Grund `external` auf:
+
+| id | Tools, die nur lesen und trotzdem angehalten werden |
+| --- | --- |
+| `artifacts` | `preview_artifact` |
+| `channel_actions` | `list_chat_connections`, `find_chat_channels`, `read_chat_messages` |
+| `channel_tools` | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` |
+| `web_fetch` | `web_fetch`, unabhängig von seinen `allowed_domains` |
+| `web_research` | `web_search` |
+
+Ein Binding von `web_fetch` oder `web_research`, das den Aufruf an den
+Modell-Provider übergibt (`native`, oder `auto` bei einem Abruf), wird in einem
+Eval mit der eigenen Methode dieses Deployments gebaut, sodass der Aufruf den
+Wächter erreicht und angehalten wird. Ein Tool, das der Registry hinzugefügt
+wird, wird angehalten, bis es auf die Liste gesetzt wird.
+
+Delegation bleibt auf der Liste: Ein Delegat dieses Deployments läuft unter
+derselben Isolation, und seine eigenen Tools unterliegen ihren eigenen
+Erklärungen. Ein Delegat, der der Agent eines anderen Systems ist
+([A2A](#remote-agents)), nicht: Eine Aufgabe für ihn wird mit dem Grund
+`external` angehalten, und der Delegat selbst wird ohne seinen Endpunkt und
+ohne seinen Schlüssel gebaut. `side_effecting` und `read_only` beantworten
+verschiedene Fragen: Das erste ist, wonach die Freigabe standardmäßig fragt, das
+zweite, ob ein Tool überhaupt etwas ändert, und ein nicht erklärtes Tool ist
+beim ersten ungesperrt und beim zweiten blockiert.
 
 Eine Umgebung kann den Vault-Schlüssel einer Capability gegen einen Testschlüssel
 tauschen, aber ein getauschter Schlüssel macht einen Schreibvorgang nicht von
@@ -1274,9 +1313,27 @@ und Speicher die einzigen Grenzen, die zu setzen sich lohnt.
     einen Betreiber noch ein erneutes Deployment brauchen — und die Obergrenzen
     sind gedeckelt statt offen.
 
+## Projekte { #projects }
+
+`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`
+und `write_project_file` nutzen Projekte, auf die das aktuelle Mitglied zugreifen darf.
+Die Capability deklariert `projects:read` und `projects:write`; der Lauf prüft den Schreib-Scope erneut.
+Nur `write_project_file` verändert Inhalte; Shellausführung wird nicht gewährt.
+
+Die Auswahl startet keine Laufzeit, gilt für einen Lauf und meldet den separaten
+Befehls-Executor. Verknüpfte private Kanalsender können sie nutzen, ungeprüfte
+Raumpublika nicht. Grenzen: 100 Verzeichniseinträge und 256 KB UTF-8. Reservierte Pfade,
+ausbrechende Symlinks und Änderungen seit dem Lesen werden abgelehnt.
+[Projekte](../projects.md) erklärt Executor-Auswahl und Dateiherkunft.
+
 ## Sandbox { #files-shell }
 
-`select_project_workspace` wählt ein zugängliches Projekt für Datei- und Shell-Tools bis zum Ende des Runs. Ohne Projekt-ID wird der ursprüngliche Workspace wiederhergestellt. Eine Fortsetzung nach einer Freigabe behält die Auswahl; die nächste Gesprächsrunde beginnt im ursprünglichen Workspace. Der Gesprächsverlauf bleibt in seinem Thread. Jeder Zugriff wird erneut autorisiert; Routinen bleiben auf ihre geprüfte Projektquelle beschränkt. Isolierte Evaluationen können keine dauerhaften Projekte auswählen.
+`select_project_workspace` ist die ältere Dateikontext-Auswahl und ändert keinen
+Befehls-Executor. `select_execution_target` wählt ausdrücklich `agent` oder `project`,
+ohne Dateien zu kopieren oder einzubinden. Das Projekt benötigt ein ausführbares
+Backend; vorhandene Sandbox-Shellwerkzeuge müssen aktiviert sein. Freigaben, aktueller
+Zugriff, geprüfte Routinenquellen und Isolation gelten weiterhin. Fortsetzungen
+behalten die Auswahl; die nächste gewöhnliche Gesprächsrunde nicht.
 
 `ls`, `read_file`, `glob`, `grep` — _Lesen._
 `write_file`, `edit_file`, `execute` — _Schreiben und Ausführen._
@@ -1473,7 +1530,9 @@ den dieses Deployment nicht einbinden kann.
 | Vault-Schlüssel | GitHub, Notion, Linear, Slack, Postgres, SSH, IMAP-Mail und die übrigen | Ein `api_key`-Secret pro Zugangsfeld (`token`, `dsn`, `password`) |
 | Eine Entra-App | OneDrive, SharePoint | Ein `entra_app`-Secret, als das sich der Run für ein Microsoft-Graph-Token anmeldet |
 | Ein Google-Konto | Drive, Docs, Sheets, Slides, Gmail, Kalender | Eines der [verbundenen Konten](../secrets.md#connected-accounts) der Organisation oder die eigenen jeder Person |
-| Keine | Arbeitsbereich (`ram`) | Nichts |
+| Keine | Arbeitsbereich (`ram`), öffentliche GitHub-Repositorys | Nichts |
+
+GitHub-Mounts können `token` weglassen, um öffentliche Repositorys anonym zu lesen; sie übernehmen niemals GitHub-Zugangsdaten des Hosts. Privater Zugriff verwendet weiterhin einen Vault-Token. GitHub-App-Zugangsdaten werden nicht angeboten: Ihr verschachtelter privater Schlüssel darf nicht in einfachen Spec-Optionen gespeichert werden. SSH bleibt auf Passwörter aus dem Vault beschränkt; Authentifizierung mit privaten Schlüsseln wird nicht angeboten.
 
 **Die eigenen Konten einer Person werden gefunden, wenn sie mit dem Agenten
 spricht.** Wer zwei Google-Konten hat, bekommt unter dem Einhängepunkt zwei
@@ -2000,11 +2059,25 @@ Lässt einen Agenten einen lange laufenden Befehl starten - einen Test-Watcher, 
 `draw` — _Zeichnet im Gespräch: ein Diagramm, eine Karte, einen Ablauf, eine Erklärung, eine 3D-Szene._
 `revise_visual` — _Ändert ein Visual durch exakte Ersetzungen, ohne es neu zu zeichnen._
 `read_visual` — _Liest ein Visual dieses Gesprächs, wie es jetzt ist, mit angewendeten Überarbeitungen._
+`preview_visual` — _Prüft ein Visual dieses Gesprächs: Screenshot und Renderdiagnose._
+
+**Vor dem Speichern prüfen.** `preview_visual(visual_id, width=1000, appearance="light")`
+rendert die Zeichnung mit Überarbeitungen und Bildern, ohne sie zu veröffentlichen.
+Die Breite liegt zwischen 240 und 1600 Pixeln, das Farbschema ist `light` oder
+`dark`; 390 prüft die Telefonansicht. Zurück kommen Renderfehler, Konsolenwarnungen,
+Richtlinienverstöße und blockierte Anfragen sowie ein bis zu 2400 Pixel hoher
+Screenshot. Zuschnitt und Zeitüberschreitung werden genannt. Jede Diagnoseliste
+enthält höchstens zehn Einträge.
+
+Die Bereitstellung benötigt `ARTIFACT_RENDER_CDP_URL` und das Backend-Extra `browser`.
+Ohne Renderer erklärt das Tool, weshalb kein Screenshot vorliegt. Mit
+`preview_screenshot: false` erhält ein Modell ohne Bilderkennung weiterhin den
+Bericht. Der Quelltext wird neu gerendert; aktuelle Eingaben der Person in der
+Chat-Vorschau werden nicht gelesen.
 
 Zeichnet im Chat selbst. `kind` ist `svg` für Diagramme und Illustrationen,
 `mermaid` für Flussdiagramme, Sequenzen und ER-Diagramme oder `html` für alles
-Interaktive - Schieberegler, `<canvas>`, three.js, eine Karte. Keine Konfiguration;
-der mitgelieferte Skill `visual-design` trägt den Stil und fünf Vorlagen, und der
+Interaktive - Schieberegler, `<canvas>`, three.js, eine Karte. Der mitgelieferte Skill `visual-design` trägt den Stil und fünf Vorlagen, und der
 Builder bindet ihn, zusammen mit Charts, wenn Visuals eingeschaltet wird.
 
 **Es wählt zuerst die Form.** Nicht jede Antwort ist eine Zeichnung. Der Text des
@@ -2624,6 +2697,15 @@ Endpunkt die Plattform auf ihr eigenes Netz richten kann. Das Veröffentlichen l
 einen Verweis auf eine nicht vorhandene Registrierung ab, und ein Run, dessen
 Registrierung inzwischen entfernt wurde, scheitert und nennt sie.
 
+Ein [Eval](#what-an-eval-runs), und jeder andere isolierte Run, sendet einem
+Remote Agent nichts. Eine Aufgabe für ihn wird angehalten und mit dem Grund
+`external` aufgezeichnet, und das Modell erfährt, dass der Agent in einem
+isolierten Run nicht verfügbar ist. Der Delegat wird ohne seinen Endpunkt
+gebaut, und sein Schlüssel wird nicht entsiegelt, sodass auch ein Aufruf, der
+ihn auf anderem Weg erreichte, nicht hinausgelangen könnte. Das gilt auf jeder
+Ebene des Delegationsbaums: Ein Delegat dieses Deployments, der an einen Remote
+Agent delegiert, wird genauso angehalten.
+
 Was eine Delegation kostet und welche Run-Zeile sie festhält, steht unter
 [Governance](../governance.md#delegation-spends-the-parents-budget). Wer an wen
 delegieren darf, steht unter
@@ -3186,7 +3268,7 @@ parametrisiert die Konfiguration sie, statt eine Python-Prüfung mitzuführen.
 
 | Konfiguration | Standard |  |
 | --- | --- | --- |
-| `redact_secrets_*` | `false` | API-Schlüssel, Tokens, JWTs und PEM-Blöcke entfernen |
+| `redact_secrets_*` | `false` | API-Schlüssel, Tokens, JWTs, PEM-Blöcke, Passwörter in Adressen, Schlüssel in Query-Strings und Formularen sowie Basic- und Bearer-Authorization-Header entfernen |
 | `redact_pii_*` | `false` | E-Mail, Telefonnummer (gültig in ihrem Nummerierungsplan), IBAN (mod-97), Karte (Luhn) und US-SSN entfernen |
 | `blocked_keywords_*` | `""` | durch Komma oder Zeilenumbruch getrennte Begriffe; ein Treffer beendet den Run |
 | `phone_regions` | `"US, GB, DE, PL"` | durch Komma oder Zeilenumbruch getrennte ISO-3166-Codes, deren nationale Telefonformate das PII-Schwärzen liest, höchstens 16 |
@@ -3584,7 +3666,7 @@ einwirken.
     still entfernt und ein Aufruf mit Seiteneffekten dann unbeaufsichtigt läuft,
     ohne dass etwas es meldet. Eine id, die keine solche Capability bereitstellt,
 
-wird beim Veröffentlichen abgelehnt, und ebenso ein Name, den kein Modell aufrufen könnte, oder einer, den schon ein anderes Tool des Agenten trägt - das einer anderen Capability oder eines, das die Plattform selbst hinzufügt, etwa `request_capability`.
+wird beim Veröffentlichen abgelehnt, und ebenso ein Name, den kein Modell aufrufen könnte, oder einer, den schon ein anderes Tool des Agenten trägt - das einer anderen Capability oder eines, das die Plattform selbst hinzufügt, etwa `request_capability`. Auch darf ein neuer Name nicht mit `agenticos_` beginnen, dem Präfix der eigenen Tools der Plattform. Wer einen Aufruf freigeben darf, hängt nie von seinem Namen ab: Das Binding der Plattform markiert ihre eigenen Tools, und ein Aufruf hält diese Markierung fest, wenn er auf eine Freigabe wartet.
 
 ## Scopes { #scopes }
 
@@ -3599,6 +3681,8 @@ geprüft wird, wenn der Agent zusammengebaut wird:
 | `web:fetch` | `web_fetch` |
 | `web:browse` | `browser_use` |
 | `code:execute` | `code_execution` |
+| `projects:read` | `projects` |
+| `projects:write` | `projects` |
 | `sandbox:execute` | `sandbox` |
 | `agents:delegate` | `subagents` |
 | `tables:read` | `virtual_tables` und jeder [Workflow-Knoten für Tabellen](workflow-nodes.md#virtual-tables) |

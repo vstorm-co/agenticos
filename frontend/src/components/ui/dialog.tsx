@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { usePortalContainer } from "./portal-container";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -44,6 +45,7 @@ const DialogContent = React.forwardRef<
       onInteractOutside,
       onEscapeKeyDown,
       onOpenAutoFocus,
+      onCloseAutoFocus,
       dismissible = true,
       mobilePresentation = "center",
       ...props
@@ -51,13 +53,19 @@ const DialogContent = React.forwardRef<
     ref,
   ) => {
     const t = useTranslations("common");
+    // Radix gives focus back to a `DialogTrigger` on close. A dialog opened from state
+    // has none, so without this keyboard focus would fall to the page's body.
+    const opener = React.useRef<HTMLElement | null>(null);
+    const container = usePortalContainer();
     return (
-      <DialogPortal>
+      <DialogPortal container={container}>
         <DialogOverlay />
         <DialogPrimitive.Content
           ref={ref}
           data-mobile-presentation={mobilePresentation}
           onOpenAutoFocus={(event) => {
+            opener.current =
+              document.activeElement instanceof HTMLElement ? document.activeElement : null;
             onOpenAutoFocus?.(event);
             if (event.defaultPrevented || !(event.target instanceof HTMLElement)) return;
             const field = event.target.querySelector<HTMLElement>(
@@ -66,6 +74,21 @@ const DialogContent = React.forwardRef<
             if (!field || field.getClientRects().length === 0 || field.closest("[inert]")) return;
             event.preventDefault();
             field.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+            const target = opener.current;
+            opener.current = null;
+            if (event.defaultPrevented || !target?.isConnected) return;
+            // Focus a dialog's own action moved elsewhere stays where it was put.
+            const focused = document.activeElement;
+            const lost =
+              focused === null ||
+              focused === document.body ||
+              (event.target instanceof Node && event.target.contains(focused));
+            if (!lost) return;
+            event.preventDefault();
+            target.focus({ preventScroll: true });
           }}
           onInteractOutside={(event) => {
             onInteractOutside?.(event);

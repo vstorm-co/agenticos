@@ -107,6 +107,7 @@ from app.services.dataset import DatasetService
 from app.services.eval_comparison import Attempt
 from app.services.eval_run import EvalRunService, scoring_hash
 from app.services.eval_suite_threshold import judge
+from app.services.monetary import MonetaryService
 from app.worker.jobs import CHECK_EVAL_SUITES, Tick
 
 logger = logging.getLogger(__name__)
@@ -160,17 +161,24 @@ def binds(spec: AgentSpec, kind: DependencyKind, resource_id: UUID) -> bool:
     collections change that version's answers as much as the parent's do. A
     delegate is another agent, with suites of its own.
     """
+    return resource_id in bound_ids(spec, kind)
+
+
+def bound_ids(spec: AgentSpec, kind: DependencyKind) -> set[UUID]:
+    """Every skill, knowledge base or context file a version reads - its own and those
+    of the specialists it defines, as `binds` asks of one."""
     field = _BOUND_FIELD[kind]
-    if resource_id in getattr(spec, field):
-        return True
+    ids: set[UUID] = set(getattr(spec, field))
     binding = delegation_binding(spec)
     if binding is None:
-        return False
+        return ids
     try:
         config = SubagentsConfig.model_validate(binding.config)
     except ValidationError:
-        return False
-    return any(resource_id in getattr(specialist, field) for specialist in config.inline)
+        return ids
+    for specialist in config.inline:
+        ids.update(getattr(specialist, field))
+    return ids
 
 
 def reads_skill_line(spec: AgentSpec, skill_id: UUID, fork_id: UUID | None) -> bool:
@@ -658,6 +666,11 @@ class EvalSuiteService:
         if data.environment_id is not None:
             await self._check_environment(ctx, agent, data.environment_id)
         await self._check_name(ctx, agent, data.name)
+        terms = await MonetaryService(self.db).terms(
+            ctx.organization_id,
+            values={"max_run_usd": data.max_run_usd},
+            inputs=data.monetary_inputs,
+        )
         now = datetime.now(UTC)
         try:
             async with self.db.begin_nested():
@@ -676,6 +689,7 @@ class EvalSuiteService:
                         on_promotion=data.on_promotion,
                         on_dependency_change=data.on_dependency_change,
                         max_run_usd=data.max_run_usd,
+                        monetary_terms=terms,
                         **self._threshold_columns(data.threshold),
                         **self._schedule_columns(data.schedule, now=now),
                     ),
@@ -698,7 +712,13 @@ class EvalSuiteService:
         # Held for the write, so a pin moved meanwhile is not left on another dataset.
         await eval_suite_repo.lock(self.db, suite.id, organization_id=ctx.organization_id)
         fields = data.model_fields_set
-        values: dict[str, Any] = {"owner_user_id": ctx.user_id}
+        terms = await MonetaryService(self.db).terms(
+            ctx.organization_id,
+            values={"max_run_usd": data.max_run_usd} if "max_run_usd" in fields else {},
+            inputs=data.monetary_inputs,
+            previous=suite.monetary_terms,
+        )
+        values: dict[str, Any] = {"owner_user_id": ctx.user_id, "monetary_terms": terms}
         if data.name is not None and data.name != suite.name:
             await self._check_name(ctx, agent, data.name)
             values["name"] = data.name
@@ -1053,6 +1073,36 @@ class EvalSuiteService:
             baseline_version=baseline_version if baseline_version != version.version else None,
         )
 
+    async def price_on_version(
+        self,
+        ctx: AuthContext,
+        agent_id: UUID,
+        suite_id: UUID,
+        *,
+        version: AgentVersion,
+        baseline_version: int | None,
+    ) -> Decimal:
+        """The most `run_on_version` would spend on this suite now: the run it would
+        start, its first answers and every rerun. Gated as `run_on_version` is."""
+        agent = await self._editable(ctx, agent_id)
+        suite = await self._suite(ctx, agent.id, suite_id)
+        request, _ = await self._hand_request(
+            ctx,
+            suite,
+            version,
+            baseline_version=baseline_version if baseline_version != version.version else None,
+            now=datetime.now(UTC),
+        )
+        estimate = await self.evals.estimate(
+            ctx,
+            agent.id,
+            request,
+            scoring=_pinned_scoring(suite),
+            judge_version_id=suite.pinned_judge_version_id,
+            judge_pinned=pin_of(suite) is not None,
+        )
+        return estimate.total_usd + estimate.rerun_ceiling_usd
+
     async def _run_by_hand(
         self,
         ctx: AuthContext,
@@ -1086,29 +1136,9 @@ class EvalSuiteService:
             due_at=now,
             baseline_version=baseline_version,
         )
-        alone: EvalRunRequest | None = None
-        if baseline_version is None:
-            request, alone = await self._drift_request(suite, version.id, version.version, now=now)
-        else:
-            request = self._request(
-                suite, version.version, baseline_version=baseline_version, baseline_run=None
-            )
-        try:
-            request, ran_alone = await self._capped(ctx, suite, request, alone)
-        except _OverCap as over:
-            raise BadRequestError(
-                message=(
-                    f"A run of '{suite.name}' is estimated at ${over.estimate:.2f}, over "
-                    f"the suite's ${over.cap:.2f} ceiling. Raise the ceiling to run it."
-                ),
-                details={
-                    "suite_id": suite.id,
-                    "reason": "over_cost_cap",
-                    # Money is stringified deliberately: a Decimal encodes to a float.
-                    "estimate_usd": str(over.estimate),
-                    "max_run_usd": str(over.cap),
-                },
-            ) from None
+        request, ran_alone = await self._hand_request(
+            ctx, suite, version, baseline_version=baseline_version, now=now
+        )
         run = await self.evals.start(
             ctx,
             agent.id,
@@ -1116,6 +1146,7 @@ class EvalSuiteService:
             scoring=_pinned_scoring(suite),
             judge_version_id=suite.pinned_judge_version_id,
             judge_pinned=pin_of(suite) is not None,
+            hold_usd=suite.max_run_usd,
         )
         result = await eval_suite_repo.add_result(
             self.db,
@@ -1133,6 +1164,45 @@ class EvalSuiteService:
         assert result is not None, "a running result never conflicts with a waiting one"
         self._announce(suite)
         return result
+
+    async def _hand_request(
+        self,
+        ctx: AuthContext,
+        suite: EvalSuite,
+        version: AgentVersion,
+        *,
+        baseline_version: int | None,
+        now: datetime,
+    ) -> tuple[EvalRunRequest, bool]:
+        """The run a suite started by hand starts on `version`, and whether it runs alone.
+
+        Raises:
+            BadRequestError: Neither the pair nor the candidate alone fits the
+                suite's cost ceiling.
+        """
+        alone: EvalRunRequest | None = None
+        if baseline_version is None:
+            request, alone = await self._drift_request(suite, version.id, version.version, now=now)
+        else:
+            request = self._request(
+                suite, version.version, baseline_version=baseline_version, baseline_run=None
+            )
+        try:
+            return await self._capped(ctx, suite, request, alone)
+        except _OverCap as over:
+            raise BadRequestError(
+                message=(
+                    f"A run of '{suite.name}' is estimated at ${over.estimate:.2f}, over "
+                    f"the suite's ${over.cap:.2f} ceiling. Raise the ceiling to run it."
+                ),
+                details={
+                    "suite_id": suite.id,
+                    "reason": "over_cost_cap",
+                    # Money is stringified deliberately: a Decimal encodes to a float.
+                    "estimate_usd": str(over.estimate),
+                    "max_run_usd": str(over.cap),
+                },
+            ) from None
 
     async def _capped(
         self,
@@ -1530,6 +1600,7 @@ class EvalSuiteService:
                     scoring=_pinned_scoring(suite),
                     judge_version_id=suite.pinned_judge_version_id,
                     judge_pinned=pin_of(suite) is not None,
+                    hold_usd=suite.max_run_usd,
                 )
         except _OverCap as over:
             message = (
@@ -1773,6 +1844,8 @@ class EvalSuiteService:
             verdict=comparison.verdict,
             overall=comparison.overall,
             invalid_reason=comparison.invalid_reason,
+            invalid_reason_code=comparison.invalid_reason_code,
+            invalid_reason_params=comparison.invalid_reason_params,
             regressions_confirmed=comparison.regressions_confirmed,
             regressions_unconfirmed=comparison.regressions_unconfirmed,
             fixed_confirmed=comparison.fixed_confirmed,

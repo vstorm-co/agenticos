@@ -157,3 +157,34 @@ it("does not retry a historical step after moving to a newer step", async () => 
   act(() => options.action.onClick());
   expect(apiClient.patch).toHaveBeenCalledTimes(2);
 });
+
+it.each([
+  ["deployment", null, "admin.deployment", "/me/onboarding/deployment"],
+  ["organization", org, "admin.models", "/me/onboarding/scopes/organization"],
+  ["personal", org, "member.tools", "/me/onboarding/scopes/personal"],
+] as const)(
+  "routes %s progress to its own scope without changing completion",
+  async (scope, organizationId, step, path) => {
+    useOrgStore.setState({ activeOrgId: organizationId });
+    const response =
+      organizationId === null
+        ? { ...result, organization_id: null, organization_name: null }
+        : result;
+    vi.mocked(apiClient.patch).mockResolvedValue(response);
+    const client = new QueryClient();
+    client.setQueryData(qk.onboarding.state("person", org), { ...result, completed: true });
+    renderHook(() => useReportStartStep(step, organizationId, true, scope), {
+      wrapper: makeWrapper(client),
+    });
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        path,
+        { current_step: step },
+        ...(organizationId === null ? [] : [{ headers: { "X-Organization-Id": organizationId } }]),
+      ),
+    );
+    expect(client.getQueryData(qk.onboarding.state("person", org))).toMatchObject({
+      completed: true,
+    });
+  },
+);

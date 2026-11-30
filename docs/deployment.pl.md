@@ -1,5 +1,5 @@
 ---
-source_sha: "fa596edf1ff5"
+source_sha: "02fa31bb1dcc"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -19,7 +19,11 @@ bez ponownego wdrożenia, bez zmiennej środowiskowej, bez przebudowy.
     To ta sama władza, która już administruje użytkownikami i tenantami w całej
     instalacji.
 
-Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Ogłoszenia i tryb konserwacji, Głos i aplikację oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Zapis obejmuje edytowane pola ze wszystkich sekcji; Odrzuć zmiany przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie.
+Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Ogłoszenia i tryb konserwacji, Usługi i koszty oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Zapis obejmuje edytowane pola ze wszystkich sekcji; Odrzuć zmiany przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie.
+
+Sekcja Usługi i koszty zawiera też ręczne kursy walut i domyślną preferencję waluty organizacji. Kursy oznaczają jednostki waluty za USD; USD musi wynosić dokładnie 1. Wyczyszczenie nadpisania przywraca `DEFAULT_ORG_CURRENCY` i `CURRENCY_RATES`. Ustawienia nie zmieniają znaczenia zapisanych cen ani istniejących limitów USD.
+
+Koszty raportowe, szacunki i pola limitów używają jednego utrwalonego kursu organizacji. Zmiana ręcznych kursów cen wpływa na przyszłe przeliczenia cen, nie na ten kurs raportowy. Jawna zmiana waluty organizacji lub domyślnej waluty wdrożenia utrwala nowy kurs bez zmiany rozliczeń i limitów USD. Oryginalne deklaracje limitów pozostają dostępne; zobacz [walutę limitu](governance.pl.md#limit-currency).
 
 ## Tożsamość { #identity }
 
@@ -133,6 +137,29 @@ origin, na potrzeby zamiany mowy na tekst w czacie.
     przeglądarka może wybrać dowolną z wartości. Dołączony `nginx/nginx.conf`
     ustawia tylko `Strict-Transport-Security`, który należy do tego, co terminuje
     TLS; istniejąca konfiguracja proxy, która dodaje pozostałe, powinna je usunąć.
+
+## Logowanie wyłącznie przez dostawcę tożsamości { #provider-only-sign-in }
+
+W **Admin → Wdrożenie →
+Dostęp i konta** wyłącz **Zezwalaj na logowanie lokalne** po skonfigurowaniu
+dostawcy. Wyłącza to hasła lokalne, rejestrację, reset hasła i linki logowania
+przez e-mail zarówno w formularzach, jak i API. Istniejące sesje pozostają ważne.
+Hasła katalogowe sprawdza LDAP, więc są odrębną metodą logowania. Tworzenie kont
+przez SSO nadal podlega zasadom rejestracji i zaproszeń wdrożenia.
+
+Publiczna odpowiedź brandingu wymienia tylko skonfigurowanych dostawców. Konsola
+filtruje tę listę przez `OAUTH_PROVIDERS`; domyślnie dopuszcza
+`google,oidc,ldap,kerberos`. Przycisk nieskonfigurowanego Google nie jest widoczny.
+Jeśli jawnie ustawiasz filtr, uwzględnij właściwego dostawcę przed wyłączeniem
+logowania lokalnego. Konsola nie pozwala wyłączyć ostatniej widocznej metody;
+API wymaga co najmniej jednego skonfigurowanego dostawcy.
+
+**Odzyskanie dostępu przez operatora:** ustaw
+`AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED=true` w środowisku API i zrestartuj wszystkie
+repliki API. Logowanie lokalne znów działa, zapisana zasada pozostaje bez zmian,
+a panel administracji pokazuje wymuszenie. Użyj istniejącego lokalnego hasła
+administratora lub formularza resetu hasła po włączeniu wymuszenia. Napraw dostawcę, usuń
+wymuszenie i ponownie uruchom repliki. Sama flaga nie nadaje konta, roli ani sesji.
 
 ## Kto może się zarejestrować { #who-may-register }
 

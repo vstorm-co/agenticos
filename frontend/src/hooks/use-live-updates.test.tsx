@@ -7,7 +7,7 @@ import { useLiveUpdates } from "./use-live-updates";
 import { onRemoteChange, staleQueries } from "@/lib/live-updates";
 import { COALESCE_MS } from "@/lib/coalesced-invalidation";
 import { qk } from "@/lib/query-keys";
-import { useAuthStore, useLiveFeedStore, useOrgStore } from "@/stores";
+import { useAuthStore, useBrowserPanelStore, useLiveFeedStore, useOrgStore } from "@/stores";
 import type { ChangeEvent } from "@/types/change-events";
 
 interface SocketOptions {
@@ -16,7 +16,7 @@ interface SocketOptions {
   protocols: () => string[] | undefined;
   onMessage: (message: MessageEvent) => void;
   onOpen: () => void;
-  onClose: () => void;
+  onClose: (event: CloseEvent) => void;
 }
 
 const socket = vi.hoisted(() => ({
@@ -133,11 +133,39 @@ describe("whether the feed is live", () => {
 
     socket.options?.onOpen();
     expect(useLiveFeedStore.getState().connected).toBe(true);
-    socket.options?.onClose();
+    socket.options?.onClose(new CloseEvent("close", { code: 1006 }));
     expect(useLiveFeedStore.getState().connected).toBe(false);
     socket.options?.onOpen();
     unmount();
     expect(useLiveFeedStore.getState().connected).toBe(false);
+  });
+});
+
+describe("revoked access", () => {
+  it("clears tenant stores and resets retained payloads on the server's revoked close", () => {
+    const key = qk.eventSources.delivery("source", "receipt");
+    client.setQueryData(key, { body: "retained private payload" });
+    useBrowserPanelStore.setState({ openCallId: "private-browse" });
+    renderHook(() => useLiveUpdates(), { wrapper });
+
+    socket.options?.onClose(new CloseEvent("close", { code: 4403 }));
+
+    expect(client.getQueryData(key)).toBeUndefined();
+    expect(useBrowserPanelStore.getState().openCallId).toBeNull();
+    expect(useOrgStore.getState().activeOrgId).toBe("org-1");
+  });
+
+  it.each([1006, 1011])("preserves retained data on an ordinary transport close %s", (code) => {
+    const key = qk.eventSources.delivery("source", "receipt");
+    const detail = { body: "retained private payload" };
+    client.setQueryData(key, detail);
+    useBrowserPanelStore.setState({ openCallId: "private-browse" });
+    renderHook(() => useLiveUpdates(), { wrapper });
+
+    socket.options?.onClose(new CloseEvent("close", { code }));
+
+    expect(client.getQueryData(key)).toEqual(detail);
+    expect(useBrowserPanelStore.getState().openCallId).toBe("private-browse");
   });
 });
 
@@ -148,7 +176,7 @@ describe("coming back after a drop", () => {
 
     socket.options?.onOpen();
     expect(invalidate).not.toHaveBeenCalled();
-    socket.options?.onClose();
+    socket.options?.onClose(new CloseEvent("close", { code: 1006 }));
     socket.options?.onOpen();
 
     expect(invalidate).toHaveBeenCalledWith();

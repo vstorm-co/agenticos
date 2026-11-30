@@ -1,5 +1,9 @@
 "use client";
 
+import { MonetaryInput } from "@/components/money/monetary-input";
+import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
+import { useMoney } from "@/components/providers/currency-provider";
+
 import { Sparkles, MessageSquare } from "lucide-react";
 import { SectionCard } from "@/components/settings/settings-section";
 import { EmptyState } from "@/components/states";
@@ -12,7 +16,7 @@ import { limitText, limitValue, sessionLimit, usd } from "@/components/evals/for
 import { EvidenceOnly, evidenceOnlyDataset } from "@/components/improvement/evidence-only";
 import { StartMode } from "@/components/improvement/start-search";
 import { ErrorState, LoadingState } from "@/components/states";
-import { Button, Input, Label } from "@/components/ui";
+import { Button, Label } from "@/components/ui";
 import { useSkillImprovements } from "@/hooks/use-skill-improvement";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -38,6 +42,8 @@ export function SkillStart({
   /** An agent's session that handed its problems with this skill over. */
   fromRun?: string | null;
 }) {
+  const monetary = useMonetaryInputs();
+  const money = useMoney();
   const t = useTranslations("skillImprovement.start");
   const ts = useTranslations("improvement.startSearch");
   const setup = useTranslations("improvementSetup");
@@ -124,7 +130,7 @@ export function SkillStart({
   if (refusal !== null && quote === null) return <ErrorState description={refusal} />;
   if (quote === null) return <LoadingState variant="pending" />;
 
-  const limit = typedLimit ?? limitText(sessionLimit(quote), locale);
+  const limit = typedLimit ?? sessionLimit(quote);
   const typed = Number(limitValue(limit));
   // The session is refused a limit that cannot pay for its first proposal.
   const belowEstimate = typed > 0 && typed < Number(quote.total_usd);
@@ -147,7 +153,14 @@ export function SkillStart({
     ) {
       setRefusal(null);
       try {
-        const session = await start.mutateAsync({ budgetUsd: limitValue(limit), search });
+        const { budget_usd, monetary_inputs } = monetary.payload({
+          budget_usd: limitValue(limit),
+        });
+        const session = await start.mutateAsync({
+          budgetUsd: budget_usd,
+          search,
+          monetaryInputs: monetary_inputs,
+        });
         router.push(`${ROUTES.SKILL_DETAIL(skillId)}/improve/${session.id}`);
       } catch (failure) {
         setRefusal(getErrorMessage(failure, tErrors));
@@ -207,10 +220,10 @@ export function SkillStart({
           <p className="text-sm font-medium">{setup("costs")}</p>
           <p className="text-muted-foreground text-sm leading-relaxed">
             {t("price", {
-              cost: usd(quote.total_usd, locale),
-              perRound: usd(quote.per_round_usd, locale),
+              cost: money.cost(quote.total_usd, locale),
+              perRound: money.cost(quote.per_round_usd, locale),
               rounds: quote.max_iterations,
-              limit: usd(typed > 0 ? String(typed) : sessionLimit(quote), locale),
+              limit: money.cost(typed > 0 ? limit : sessionLimit(quote), locale),
             })}
           </p>
           {Number(quote.search_usd) > 0 && (
@@ -222,20 +235,23 @@ export function SkillStart({
             </p>
           )}
           <div className="max-w-xs space-y-1.5">
-            <Label htmlFor="skill-improvement-limit">{t("limit")}</Label>
-            <Input
+            <Label htmlFor="skill-improvement-limit">
+              {t("limit", { currency: money.currency ?? "—" })}
+            </Label>
+            <MonetaryInput
               id="skill-improvement-limit"
-              inputMode="decimal"
+              monetary={monetary}
+              field="budget_usd"
               disabled={start.isPending}
               value={limit}
-              onChange={(event) => setTypedLimit(event.target.value)}
+              onValueChange={setTypedLimit}
             />
             <p className="text-muted-foreground text-xs">{t("limitHint")}</p>
           </div>
         </div>
         {belowEstimate && (
           <p role="alert" className="text-sm">
-            {t("belowEstimate", { cost: usd(quote.total_usd, locale) })}
+            {t("belowEstimate", { cost: money.cost(quote.total_usd, locale) })}
           </p>
         )}
         {!quote.affordable && quote.reason === null && (

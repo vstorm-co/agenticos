@@ -1,5 +1,5 @@
 ---
-source_sha: "b67c12b7a802"
+source_sha: "57382ae4b40b"
 ---
 
 # Configuración { #configuration }
@@ -94,7 +94,9 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Tope por archivo del texto parseado que se pega en un prompt sin workspace |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Tope agregado del texto de adjuntos en un turno |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | El techo de gasto mensual con el que arranca una organización **nueva**, en USD, para que no esté a un agent desbocado de una factura sorpresa. Se aplica solo en la creación; las organizaciones existentes no se tocan y a cualquier organización se le puede quitar el tope después. Tiene que ser positivo; déjalo **vacío** para que las organizaciones empiecen sin tope (la postura anterior, de adhesión voluntaria) |
-| `STAV_NOK_PER_USD` | vacío | NOK por USD mantenidas por el operador para los costes facturados por Stav. Finito y positivo; por ejemplo, `10` divide NOK entre 10 (ejemplo, no tipo actual). USD no requiere ajuste. No se consulta ningún tipo; sin conversión se usa el catálogo y los modelos desconocidos siguen con coste parcial |
+| `STAV_NOK_PER_USD` | vacío | NOK por USD mantenidas por el operador para los costes facturados por Stav. Finito y positivo; por ejemplo, `10` divide NOK entre 10 (ejemplo, no tipo actual). Los importes en USD y los importes de cero no requieren un tipo de cambio. Una factura válida distinta de cero sin tipo utilizable conserva su importe y moneda, queda sin precio y bloquea nuevas solicitudes con límite; no se sustituye por el catálogo |
+| `DEFAULT_ORG_CURRENCY` | `USD` | Moneda predeterminada de la organización sin ajuste de despliegue. USD si no se configura; debe tener un tipo de cambio. No cambia las unidades de precios ni límites USD existentes. |
+| `CURRENCY_RATES` | `{"USD":"1"}` | Objeto JSON de unidades de moneda por USD, por ejemplo `{"USD":"1","EUR":"0.9","PLN":"4"}`. USD debe ser exactamente 1; tipos finitos y positivos. La administración sustituye este documento. |
 
 Para enviar imágenes a canales en producción, configura `VISUAL_RENDER_CDP_URL=http://visual-render:9222` y `BROWSER_CDP_ALLOWED_HOSTS=["visual-render"]` en `backend/.env`. `scripts/deploy.sh` activa entonces el perfil `visuals` en `docker-compose-prod.yml`; para iniciar manualmente, añade `--profile visuals`.
 
@@ -130,6 +132,8 @@ ordinario conservan el límite de 1 MiB. Sube ambos límites de carga al aumenta
 el mayor ajuste. Consulta el
 [despliegue con Nginx](deploy.md#option-b-nginx). Compose ejecuta uvicorn sin
 un límite de cuerpo propio.
+
+Las cargas de ZIP portables tienen un límite independiente de 512 MiB en ambos hosts. La consola transmite `/api/portability/{id}/upload` a la API sin almacenar todo el archivo en Next.js. Las solicitudes de control admiten 4 MiB y las de importación de texto 25 MiB para el envoltorio de cadena JSON; el documento decodificado mantiene el límite de 4 MiB. Conserva estas ubicaciones específicas al sustituir la configuración del proxy.
 
 ## Autenticación { #authentication }
 
@@ -168,6 +172,12 @@ ciphertext es por tanto inútil fuera del tenant para el que se selló.
 
 Validación en producción: `API_KEY` no puede usar el valor por defecto con
 `ENVIRONMENT=production`.
+
+El acceso local se controla en **Admin → Despliegue → Acceso y cuentas**,
+independientemente del filtro de proveedores. Consulte
+[Acceso solo mediante el proveedor](deployment.md#provider-only-sign-in) para la
+política, su aplicación en la API y la anulación de recuperación del operador
+`AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED`.
 
 ### OAuth2 (Google) { #oauth2-google }
 
@@ -229,7 +239,7 @@ Dos botones en el frontend, configurados allí:
 
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
-| `OAUTH_PROVIDERS` | `google` | Añade `oidc` para mostrar el botón de SSO; solo `oidc` deja únicamente SSO. `ldap` añade el formulario del directorio y `kerberos` el botón de inicio de sesión de Windows, más abajo |
+| `OAUTH_PROVIDERS` | `google,oidc,ldap,kerberos` | Orden y filtro de proveedores configurados en el backend. Vacío oculta los botones. Las contraseñas locales se controlan por separado en Admin → Despliegue → Acceso y cuentas. |
 | `OIDC_DISPLAY_NAME` | `SSO` | Cómo llama el botón al proveedor: `Acme SSO`, `Okta` |
 | `OIDC_ICON` | (vacío) | `google`, `github` o `microsoft` — las marcas que la página de inicio de sesión ya lleva. Cualquier otra cosa dibuja una llave simple |
 
@@ -755,16 +765,22 @@ fija cada archivo compose de aquí.
 
 ### Embeddings { #embeddings }
 
-Nada aquí. Cada colección nombra el provider a través del cual genera sus
-embeddings, el modelo, y o bien la clave del vault de la organización que lo
-paga o bien — para el provider sin clave `ollama` — un **servicio local**, una
-fila bajo Knowledge → Integrations que dice dónde responde el Ollama del
-deployment o de la organización. Consulta [Procesamiento de archivos](file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
+Nada aquí. Cada colección nombra el provider a través del cual genera sus embeddings, el
+modelo, y o bien la clave del vault de la organización que lo paga o bien — para el
+provider sin clave `ollama` — una **conexión de servicio**, una fila bajo Knowledge →
+Integrations que dice dónde responde el Ollama del deployment o de la organización.
+
+El provider propio `openai_compatible` también toma una conexión, con un modelo escrito
+como texto y una clave opcional del vault de la organización; solo una conexión
+propiedad de la organización puede tener clave, una conexión que la tiene no puede
+perderla, y una conexión de todo el deployment no tiene clave. La API es
+`/api/v1/service-connections`. Consulta [Procesamiento de
+archivos](file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
 
 Antes había aquí dos variables. `EMBEDDING_MODEL` preseleccionaba un modelo para
 las colecciones nuevas y ha desaparecido: el formulario ofrece los modelos que
 sirve el provider elegido. `EMBEDDING_OLLAMA_BASE_URL` nombraba un único Ollama
-para todo el deployment y ahora es un servicio local, por organización o de todo
+para todo el deployment y ahora es una conexión de servicio, por organización o de todo
 el deployment.
 
 ### Parseo de documentos — se configura por colección, no aquí { #document-parsing-configured-per-collection-not-here }
@@ -786,7 +802,7 @@ Dos cosas que antes se quedaban aquí son ahora filas en el producto. Una clave
 de LlamaParse es una entrada del vault que nombra la configuración de ingesta de
 la colección (`llamaparse_secret_id`), y una colección en LlamaParse sin ella se
 rechaza ya en el formulario: `LLAMAPARSE_API_KEY` ha desaparecido. Un servidor de
-OCR al que LiteParse envía páginas es un servicio local de tipo `ocr` bajo
+OCR al que LiteParse envía páginas es una conexión de servicio de tipo `ocr` bajo
 Knowledge → Integrations, elegido por colección (`ocr_endpoint_id`), registrado
 por el operador de una organización o — para todas las organizaciones — por el
 administrador del deployment; `LITEPARSE_OCR_SERVER_URL` también ha
@@ -948,6 +964,8 @@ Los casos de prueba sobre los que corren los evals. Consulta [Datasets](datasets
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
 | `DATASET_MAX_VERSION_ROWS_PER_ORG` | `5000000` | Cuántas revisiones de casos pueden guardar juntos los datasets de una organización. Cada caso añadido y cada edición es una revisión, guardada para las versiones que la contienen; una versión guarda solo lo que cambió, así que un dataset de 10.000 casos editado 500 veces guarda 10.500, no 5 millones. Añadir o editar por encima del límite se rechaza indicando cuántas hay guardadas; quitar un caso no guarda nada y siempre está permitido, y borrar los datasets que nadie necesita libera sus revisiones. El nombre es anterior a este significado: contaba cada caso de cada versión mientras las versiones copiaban sus casos. El límite es aproximado: cada cambio se comprueba por separado, así que cambios simultáneos en datasets distintos pueden superarlo un poco. Protege el almacenamiento; no sirve para facturar |
+| `DATASET_IMPORT_MAX_BYTES` | `10485760` | El archivo más grande que lee una importación de dataset (10 MB). Un archivo mayor se lee solo un byte más allá del límite y se rechaza por demasiado grande, nombrando el campo del archivo; divídelo en varias importaciones |
+| `DATASET_IMPORT_MAX_ROWS` | `10000` | Cuántas filas puede tener una importación de dataset. El archivo se lee fila a fila y se rechaza en la primera fila que supera el límite, así que un archivo de muchas filas pequeñas no cuesta más que uno en el límite. El techo propio de un dataset, 10.000 casos, sigue aplicándose a lo que añade una importación |
 
 ## Workspaces de los agents { #agent-workspaces }
 
@@ -1374,7 +1392,7 @@ API debería llevar un techo es una decisión aparte, no esta.
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | La configuración de una página alojada, **por página** — y su logo, en un contador propio. El [formulario](workflows.md#from-a-form) de un workflow se lee en un contador de este tamaño por formulario. Ver más abajo |
 | `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` | `20` | Las respuestas que admite un [formulario](workflows.md#from-a-form) de un workflow, **por formulario**: cada una es una ejecución que paga quien lo publicó, y el servidor de la consola las reenvía todas, así que una dirección no contaría a nadie |
 | `RATE_LIMIT_WORKFLOW_WEBHOOK_PER_MINUTE` | `60` | Entregas que admite un [webhook](workflows.md) de un workflow o un disparador de GitHub, **por webhook**, contadas cuando la firma se verifica y la entrega iniciaría un run, así que desconocidos y entregas omitidas no gastan nada: cada una es una ejecución |
-| `RATE_LIMIT_WORKFLOW_WEBHOOK_IP_PER_MINUTE` | `600` | Peticiones que una dirección puede enviar a las direcciones de webhook y de disparador de GitHub de los workflows en un minuto, sea cual sea su contenido, contadas antes de leer nada. Amplio, porque remitentes como GitHub entregan para muchos hooks desde pocas direcciones |
+| `RATE_LIMIT_WORKFLOW_WEBHOOK_IP_PER_MINUTE` | `600` | Peticiones por minuto desde una dirección IP, contadas en conjunto para los webhooks de los workflows, sus disparadores de GitHub y las URL de las fuentes de eventos reutilizables. El límite se aplica antes de leer el cuerpo de la petición. El valor predeterminado tiene en cuenta a proveedores como GitHub, que envían muchos webhooks desde unas pocas direcciones |
 | `WORKFLOW_EMAIL_MAX_PER_PRINCIPAL_PER_HOUR` | `100` | Destinatarios únicos por usuario, abarcando claves y organizaciones; [email.send](reference/workflow-nodes.md#email-send) |
 | `WORKFLOW_EMAIL_MAX_PER_ORG_PER_HOUR` | `500` | Destinatarios únicos por organización; [email.send](reference/workflow-nodes.md#email-send) |
 | `WORKFLOW_EMAIL_MAX_PER_DEPLOYMENT_PER_HOUR` | `1000` | Destinatarios únicos en todo el despliegue; [email.send](reference/workflow-nodes.md#email-send) |
@@ -1735,3 +1753,14 @@ despliegue así al que lleguen otras personas.
 ## GitHub Copilot OAuth { #github-copilot-oauth }
 
 Establece `GITHUB_COPILOT_OAUTH_CLIENT_ID` (vacío por defecto) con la aplicación OAuth propia del despliegue y habilita device flow. Sin ella se rechaza el inicio personal Copilot. Es distinto de GitHub Models y las credenciales del conector GitHub. Autorizar GitHub no confirma acceso Copilot; también debe pasar la comprobación de modelos de chat de la cuenta. No se admiten concesiones GitHub App caducables ni gateways Enterprise propios. Consulta [cuentas Copilot](models.md#github-copilot-accounts).
+
+## Entornos del chat privado { #conversation-environment-limits }
+
+| Ajuste | Predeterminado | Significado |
+| --- | --- | --- |
+| `CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS` | `900` | Límite del despliegue para la retención inactiva de Browser use y Computer use: 60–86400 segundos. El panel muestra el menor valor entre este límite y `session_idle_seconds` de la capability. |
+| `CONVERSATION_ENVIRONMENTS_PER_USER` | `4` | Entornos pendientes por miembro de organización: 1–100. Los recursos remotos conocidos pendientes de eliminación cuentan hasta que la limpieza termine. |
+
+Los bindings eligen `session_lifetime` (`run` o `conversation`). Los existentes sin los campos nuevos conservan duración por run; los nuevos de la consola eligen expresamente conversación y 900 segundos. Un entorno por run abierto manualmente termina tras un run que realmente lo utilice. Considera el coste del recurso del proveedor antes de ampliar la inactividad. Abrir y observar un entorno no requiere llamadas al modelo.
+
+Mantén el worker disponible para aprovisionar, comprobar caducidades y realizar limpieza duradera. El propietario del navegador permanece conectado desde API/worker para aplicar la política de salida; perderlo elimina deliberadamente el contexto aislado. Un reinicio puede caducar el navegador antes del límite, en lugar de restaurar una sesión desprotegida o copiada. Consulta [duración de navegador y escritorio](sandbox.es.md#conversation-environments).

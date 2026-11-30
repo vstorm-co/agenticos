@@ -88,7 +88,35 @@
     "sessions": "Sessões",
     "sessionsCouldNotBeRead": "Não foi possível ler as sessões."
   },
+  "environmentConnection": {
+    "needsSandbox": "Escolha uma ligação ao serviço e o runtime desktop nas definições Sandbox deste agente.",
+    "askAdministrator": "Um administrador pode verificar este anfitrião em Ligações → Sandboxes.",
+    "checking": "A ler anfitriões configurados…",
+    "cannotRead": "Não é possível ler as ligações: {error}",
+    "missingConnection": "O anfitrião selecionado não está registado nesta organização. Adicione-o em Ligações → Sandboxes.",
+    "disabled": "O anfitrião {name} está desativado.",
+    "requiresSandboxd": "O anfitrião {name} tem de ser uma ligação sandboxd para navegação gerida.",
+    "providerRuntime": "Este fornecedor utiliza as suas próprias definições de runtime ou modelo.",
+    "checkingHost": "A verificar o anfitrião {name}…",
+    "hostUnavailable": "Não foi possível verificar o anfitrião {name}: {error}",
+    "runtimeMissing": "O anfitrião {name} não permite o runtime {runtime}.",
+    "selectDesktop": "Selecione o runtime desktop nas definições Sandbox deste agente.",
+    "ready": "O anfitrião {name} permite {runtime}. O ambiente inicia a pedido; esta verificação não inicia nenhum contentor.",
+    "managedBrowser": "Não precisa de URL DevTools nem de uma chave de navegador separada. Usa a ligação Sandbox do agente ou o anfitrião predefinido da organização. Um endpoint DevTools explícito continua disponível nas definições avançadas.",
+    "interactiveUnavailable": "Este anfitrião não ativa ambientes Browser geridos. Verifique a versão do sandboxd e as definições interativas.",
+    "profilesUnavailable": "Ative a persistência cifrada dos perfis do navegador neste anfitrião antes de reter sessões privadas.",
+    "homeNotPersistent": "A persistência do HOME do ambiente de trabalho está desativada neste anfitrião; as definições das aplicações podem perder-se após suspensão.",
+    "managedEnvironments": "Ambientes geridos",
+    "browserProfiles": "Perfis cifrados do navegador",
+    "desktopHome": "Persistência do HOME do ambiente de trabalho",
+    "enabledValue": "Ativado",
+    "disabledValue": "Desativado",
+    "desktopPageAlt": "O ambiente de trabalho atual do agente",
+    "desktopWatching": "O ambiente de trabalho do agente",
+    "desktopHolding": "O ambiente de trabalho do agente — tem o controlo: clique, escreva e desloque aqui"
+  },
   "agents": {
+    "pricedModelConnectionLocked": "Alterar a chave ou o endpoint de um modelo com preços personalizados exige permissão para gerenciar orçamentos.",
     "profileDefaults": "Padrões do modelo",
     "profileDefaultsHint": "Estes padrões se aplicam em todos os lugares onde este modelo salvo é usado. Agentes individuais podem substituí-los. Deixe os parâmetros não suportados nos padrões do provedor.",
     "profileThinkingOn": "Ativado · esforço do provedor",
@@ -1168,7 +1196,8 @@
     "appWide": "Em toda a aplicação",
     "appWideNotForAgents": "Agentes não podem usar bases de conhecimento de toda a aplicação. Desmarque a base para removê-la.",
     "otherOrganization": "Outra organização",
-    "otherOrganizationNotForAgents": "Esta base de conhecimento pertence a outra organização, então os agentes daqui não podem usá-la. Desmarque a base para removê-la."
+    "otherOrganizationNotForAgents": "Esta base de conhecimento pertence a outra organização, então os agentes daqui não podem usá-la. Desmarque a base para removê-la.",
+    "testedSpecUnread": "Não foi possível ler a versão que este run testou. {reason}"
   },
   "auth": {
     "agreeToTerms": "Ao criar uma conta, você concorda com nossos <terms>Termos</terms> e com nossa <privacy>Política de Privacidade</privacy>.",
@@ -1179,7 +1208,6 @@
     "confirmPassword": "Confirmar senha",
     "continueWithGithub": "Continuar com GitHub",
     "continueWithGoogle": "Continuar com Google",
-    "googleNotConfigured": "O login com Google não está configurado nesta implantação.",
     "continueWithProvider": "Continuar com {provider}",
     "continueWithMicrosoft": "Continuar com Microsoft",
     "createHeading": "Criar uma conta",
@@ -1276,7 +1304,10 @@
     "directorySignIn": "Entrar com {provider}",
     "directoryUsername": "Nome de usuário do {provider}",
     "useEmailInstead": "Use e-mail e senha",
-    "nativeLogoutFailed": "Você saiu, mas o app não conseguiu limpar o acesso local."
+    "nativeLogoutFailed": "Você saiu, mas o app não conseguiu limpar o acesso local.",
+    "providerSignInOnly": "Entre pelo provedor de identidade da sua organização. Senhas locais e links de acesso por e-mail estão desativados.",
+    "providerSignInUnavailable": "Nenhum provedor de identidade está disponível. Entre em contato com o administrador da implantação.",
+    "chooseSignInMethod": "Escolher outro método de acesso"
   },
   "billing": {
     "description": "Gerencie sua assinatura de {org}.",
@@ -1495,7 +1526,24 @@
         "approve_all": "Aprovar tudo",
         "ask_all": "Perguntar sempre"
       },
-      "afterFirstMessage": "Disponível após a primeira mensagem."
+      "afterFirstMessage": "Disponível após a primeira mensagem.",
+      "projectExecution": {
+        "title": "Ficheiros do projeto",
+        "hint": "Os ficheiros partilhados ficam no projeto. O agente mantém as suas ferramentas e pode usar o sandbox do projeto quando necessário.",
+        "filesOnly": "Os ficheiros partilhados do projeto estão disponíveis sem executar comandos.",
+        "projectFilesOnly": "Os ficheiros partilhados ficam no projeto. Este projeto não tem ambiente de comandos; o agente mantém as suas ferramentas.",
+        "local": "Os ficheiros do projeto continuam partilhados. Os comandos continuam a usar a pasta autorizada neste computador.",
+        "loading": "A verificar o projeto deste chat…",
+        "unavailable": "Não foi possível verificar o projeto. Tente novamente para ver o workspace atual.",
+        "advanced": "Destino avançado de comandos",
+        "commandTarget": "Destino de comandos",
+        "automatic": "Automático — o agente escolhe",
+        "agent": "Apenas workspace do agente",
+        "project": "Apenas sandbox do projeto",
+        "overrideHint": "Opcional: fixe o destino de comandos deste chat. O modo automático começa no ambiente próprio do agente.",
+        "noProject": "O agente usa o workspace configurado. Peça-lhe para usar um projeto quando necessário.",
+        "workspace": "Workspace do agente"
+      }
     },
     "conversationArchived": "Esta conversa está arquivada",
     "conversationDeleted": "Conversa excluída",
@@ -1605,7 +1653,16 @@
       "readNoticeBody": "Tente novamente para verificar a conexão do arquivo. Você pode continuar usando esta conversa.",
       "connectionSettings": "Conexões do Sandbox",
       "technicalDetails": "Detalhes técnicos",
-      "zipFailed": "Não foi possível baixar a pasta."
+      "zipFailed": "Não foi possível baixar a pasta.",
+      "fileLocation": "Localização dos ficheiros",
+      "chooseLocation": "Escolher uma localização",
+      "agentLocation": "Ficheiros do agente · {name}",
+      "projectLocation": "Ficheiros do projeto · {name}",
+      "locationUnavailable": "Esta localização já não está disponível. Escolha outra.",
+      "locationsTruncated": "Algumas localizações foram omitidas desta lista.",
+      "filesTruncated": "Esta lista de ficheiros está incompleta.",
+      "loading": "A carregar ficheiros…",
+      "retry": "Tentar novamente"
     },
     "generateShareLink": "Gerar link de compartilhamento",
     "helpful": "Útil",
@@ -1813,7 +1870,9 @@
       "retryShared": "Tentar novamente as conversas compartilhadas",
       "searchFailed": "Não foi possível buscar conversas.",
       "searchMatches": "{count, plural, one {# mensagem correspondente} other {# mensagens correspondentes}}",
-      "searchKeys": "↑ ↓ para navegar · Enter para abrir · Esc para fechar"
+      "searchKeys": "↑ ↓ para navegar · Enter para abrir · Esc para fechar",
+      "flatView": "Atividade mais recente (lista simples)",
+      "groupedView": "Agrupar chats por projeto"
     },
     "skipComment": "Pular comentário",
     "sourceCount": "{count, plural, =1 {1 fonte} other {# fontes}}",
@@ -2165,7 +2224,20 @@
       "runAcpAgent": "Agente ACP externo",
       "runningAcpAgent": "Agente ACP externo",
       "inspectAcpAgent": "Ler opções de modelo ACP",
-      "readingAcpModels": "Lendo opções de modelo ACP"
+      "readingAcpModels": "Lendo opções de modelo ACP",
+      "approveAcceptImprovement": "Aceitar a tentativa {attempt} para {agent} ({verdict, select, better {melhor} criteria_better {melhor nos critérios} no_change {sem mudança} criteria_worse {pior nos critérios} regression {pior} inconclusive {inconclusiva} other {não medida}}) {publish, select, yes {e publicá-la} other {como rascunho}}",
+      "approvePublishAgent": "Publicar {agent}",
+      "approveChangeSkillVersion": "{state, select, main {Mover {agent} para a linha principal de {skill}} pinned {Fixar {agent} em {skill} v{version}} other {Mover {agent} para o fork {fork} de {skill}}}",
+      "approveAcceptSkillImprovement": "{outcome, select, apply {Aplicar o skill melhorado {skill}} apply_and_pin {Aplicar o skill melhorado {skill} e fixar os agents que ele prejudicaria} fork_for_helped {Criar um fork de {skill} para os agents que ele ajudou} fork_for_chosen {Criar um fork de {skill} para: {agents}} catch_up {Atualizar o fork de {skill} com a main} other {Devolver o fork de {skill} à main}}",
+      "approveStartEvalRun": "Testar {agent} no dataset {dataset} v{version}",
+      "selectingProjectContext": "Selecionando contexto do projeto…",
+      "selectedProjectContext": "Contexto do projeto selecionado",
+      "selectingExecutionTarget": "Selecionando destino dos comandos…",
+      "selectedExecutionTarget": "Destino dos comandos selecionado",
+      "transferringProjectFile": "A transferir ficheiro do projeto…",
+      "transferredProjectFile": "Ficheiro do projeto transferido",
+      "previewingVisual": "Visualizando um visual",
+      "previewVisual": "Visualizar um visual"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -2345,7 +2417,19 @@
       "followUpAsks": "O desenho pede para enviar isto como sua mensagem:",
       "followUpSend": "Enviar",
       "followUpEdit": "Editar",
-      "followUpDismiss": "Dispensar"
+      "followUpDismiss": "Dispensar",
+      "downloadSvg": "SVG — arquivo vetorial",
+      "downloadPng": "PNG — imagem para apresentações",
+      "preparingPng": "Preparando PNG…",
+      "pngDownloadFailed": "Não foi possível baixar o PNG. Tente novamente.",
+      "openWorkspace": "Abrir painel lateral",
+      "dockWorkspace": "Voltar ao painel lateral",
+      "closeWorkspace": "Fechar visual",
+      "workspaceTitle": "Visual: {title}",
+      "workspaceViews": "Modos de exibição do visual",
+      "resizeWorkspace": "Redimensionar painel do visual",
+      "previewTab": "Prévia",
+      "codeTab": "Código"
     },
     "dictation": {
       "cancel": "Cancelar ditado",
@@ -2732,7 +2816,92 @@
     "queuedPaused": "Fila pausada",
     "resumeQueue": "Retomar fila",
     "routineHistoryReadOnly": "Este é um histórico de rotina somente leitura. Bifurque uma resposta para continuar em um novo chat.",
-    "routineContinueChat": "Continuar em um novo chat"
+    "routineContinueChat": "Continuar em um novo chat",
+    "approvalOthersWait": "Sua resposta vale apenas para as suas próprias chamadas à plataforma. As outras aguardam alguém que possa decidir aprovações.",
+    "approvalNeedsItsPerson": "Somente a pessoa em nome de quem esta execução age pode aprovar isto. Você pode rejeitar.",
+    "approvalNeedsItsAdminPerson": "Somente a pessoa em nome de quem esta execução atua, conectada como administradora da aplicação, pode aprovar. Você pode rejeitar.",
+    "workspace": {
+      "title": "Workspace",
+      "visuals": "Visuais",
+      "browser": "Navegador",
+      "files": "Arquivos",
+      "resize": "Redimensionar workspace",
+      "expand": "Expandir workspace",
+      "dock": "Acoplar workspace",
+      "allFiles": "Voltar para todos os arquivos",
+      "close": "Fechar workspace",
+      "desktop": "Ambiente de trabalho",
+      "open": "Abrir workspace"
+    },
+    "environmentView": {
+      "agentDriving": "O agente está a utilizar este ambiente. Aguarde até o controlo estar disponível.",
+      "humanDriving": "Uma pessoa está a controlar este ambiente.",
+      "canTakeOver": "Está a observar. Assuma o controlo para interagir.",
+      "watchOnly": "Apenas visualização.",
+      "refresh": "Verificar disponibilidade",
+      "end": "Terminar ambiente",
+      "start": "Abrir ambiente",
+      "startNew": "Abrir novo ambiente",
+      "retry": "Voltar a ligar a vista",
+      "confirmTitle": "Terminar este ambiente?",
+      "confirmDescription": "Fechar o painel mantém o ambiente disponível. Terminar liberta a sessão; o estado não guardado da página pode perder-se.",
+      "failure": {
+        "start": "Não foi possível abrir o ambiente. Verifique a disponibilidade e tente novamente.",
+        "end": "Não foi possível terminar o ambiente. Pode continuar em execução.",
+        "state": "Não foi possível atualizar a prontidão. Verifique a disponibilidade antes de continuar.",
+        "refresh": "Não foi possível verificar a disponibilidade. Tente novamente."
+      },
+      "phase": {
+        "expired": {
+          "title": "Ambiente terminado",
+          "description": "Abra-o novamente para continuar."
+        },
+        "failed": {
+          "title": "Ambiente indisponível",
+          "description": "Verifique a disponibilidade ou tente explicitamente abri-lo novamente."
+        },
+        "notStarted": {
+          "title": "Ambiente não iniciado",
+          "description": "Abra este ambiente quando precisar. Não é iniciada uma execução do agente."
+        },
+        "starting": {
+          "title": "A preparar ambiente",
+          "description": "Pode sair deste painel e regressar quando estiver pronto."
+        },
+        "forbidden": {
+          "title": "Acesso indisponível",
+          "description": "O seu acesso mudou. Verifique a disponibilidade para obter as permissões atuais."
+        },
+        "malformed": {
+          "title": "Não foi possível verificar a vista em direto",
+          "description": "A transmissão foi interrompida. Volte a ligar para obter uma nova vista em direto."
+        },
+        "disconnected": {
+          "title": "Vista em direto desligada",
+          "description": "Volte a ligar para continuar a observar o mesmo ambiente."
+        },
+        "connecting": {
+          "title": "A ligar a vista em direto",
+          "description": "A aguardar o ecrã atual do ambiente."
+        }
+      },
+      "browserTitle": "Navegador",
+      "desktopTitle": "Ambiente de trabalho",
+      "loadFailed": "Não foi possível carregar o ambiente. Tente novamente.",
+      "loading": "Carregando ambiente…",
+      "runLifetime": "Fecha após um run do agente que utiliza este ambiente.",
+      "idleMinutes": "Mantido por até {minutes, plural, one {# minuto} other {# minutos}} de inatividade.",
+      "idleSeconds": "Mantido por até {seconds, plural, one {# segundo} other {# segundos}} de inatividade.",
+      "options": "Opções do ambiente",
+      "lifetime": "Quando é fechado",
+      "checked": "Disponibilidade verificada: {status}.",
+      "ready": "Pronto"
+    },
+    "browserOpenCurrent": "Abrir o navegador atual",
+    "mcpApp": {
+      "title": "Página de {tool}",
+      "unavailable": "Não foi possível carregar a página deste resultado."
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Já aprovada: {action}",
@@ -3666,6 +3835,13 @@
       "background-tasks": {
         "title": "Tópicos em segundo plano",
         "description": "Seu trabalho delegado e seus resultados"
+      },
+      "event-sources": {
+        "title": "Fontes de eventos",
+        "description": "Veja quantas fontes de webhook estão ativas ou pausadas.",
+        "empty": "Ainda não há fontes de eventos",
+        "active": "Ativas",
+        "paused": "Pausadas"
       }
     },
     "edit": {
@@ -4146,7 +4322,7 @@
     "adding": "Adicionando…",
     "appliesEachFileYou": "Isso se aplica a cada arquivo que você adicionar a seguir e fica registrado nele. A coleção mantém as próprias configurações - todo upload posterior segue essas configurações.",
     "applyChanges": "{count, plural, =1 {Aplicar 1 alteração} other {Aplicar # alterações}}",
-    "builtInReadersRegardless": "Arquivos de texto, Markdown e Word usam os leitores integrados, independentemente da opção escolhida.",
+    "builtInReadersRegardless": "Arquivos de texto e Markdown usam o leitor integrado, independentemente do analisador escolhido.",
     "cancel": "Cancelar",
     "cancel2": "Cancelar",
     "cancel3": "Cancelar",
@@ -4213,7 +4389,7 @@
     "knowledgeBasesAlreadyUsing": "As bases de conhecimento que já a usam mantêm a própria cópia - isto apenas remove aquela que nenhuma sincronização está usando.",
     "leaveEmptyAutoGenerate": "Deixe em branco para gerar automaticamente",
     "leftAloneCollectionInherits": "Sem alterações, esta coleção herda os padrões que a implantação estiver configurada para usar. Os valores abaixo são os da plataforma; alterar qualquer um deles envia todos, e eles passam a ser os desta coleção até alguém editá-los.",
-    "liteparseReadsTextLayer": "O LiteParse lê primeiro a camada de texto e aplica OCR em uma página somente quando não há nada nela. O OCR domina o custo de uma análise, e a maioria dos documentos é digital desde a origem. Desative para aplicar OCR em todas as páginas independentemente.",
+    "liteparseReadsTextLayer": "Primeiro a camada de texto: uma página só recebe OCR quando não há nada nela. O OCR domina o custo de uma análise, e a maioria dos documentos é digital desde a origem. Desative para aplicar OCR em todas as páginas.",
     "llamaparseKey": "Chave do LlamaParse",
     "llamaparseTier": "Plano do LlamaParse",
     "loadingModels": "Carregando modelos…",
@@ -4221,7 +4397,7 @@
     "maximumPages": "Máximo de páginas",
     "model": "Modelo",
     "model2": "Modelo",
-    "modelIsFixed": "Modelo, fixado pelos vetores já armazenados",
+    "modelIsFixed": "Modelo, fixado pelos vetores já guardados. Uma mudança é testada com eles.",
     "modelsUnreadable": "A lista de provedores não pôde ser lida, então nenhum provedor ou chave pode ser escolhido. A criação desta coleção será recusada até que isso seja resolvido.",
     "name": "Nome",
     "nameCopy": "Nome da cópia",
@@ -4245,7 +4421,10 @@
     "overlapRepeats": "trechos adjacentes repetem sua sobreposição, então o texto da fronteira aparece duas vezes",
     "pageNumber": "Página {number}",
     "pageParsedNothingReadable": "Esta página foi analisada sem nada legível - provavelmente um escaneamento ilegível.",
-    "pagePictureTextCarries": "Uma página que é uma imagem de texto não contém texto para extrair. O PyMuPDF envia essa página ao modelo de imagem; o LiteParse executa o próprio OCR.",
+    "scannedPagesDocling": "Uma página ou imagem que é uma imagem de texto não contém texto para extrair. O Docling lê-a com o seu próprio OCR; com isto desligado, uma imagem enviada não tem nada para indexar.",
+    "scannedPagesLiteparse": "Uma página que é uma imagem de texto não contém texto para extrair. O LiteParse lê-a com o seu próprio OCR.",
+    "scannedPagesLlamaparse": "O LlamaParse lê sozinho as páginas digitalizadas, seja qual for esta definição.",
+    "scannedPagesPymupdf": "Uma página que é uma imagem de texto não contém texto para extrair. O PyMuPDF envia essa página ao modelo de imagem.",
     "nextUploadsTitle": "Como os próximos uploads são lidos e organizados",
     "parseTimeoutSeconds": "Tempo limite da análise (segundos)",
     "parsed": "Processado",
@@ -4266,15 +4445,15 @@
     "problemWholeBetween": "Um número inteiro entre {min} e {max}.",
     "productDocs": "Documentação do produto",
     "prompt": "Prompt",
-    "providerMoveKeepsTheIndex": "O mesmo modelo servido de outro lugar continua sendo o mesmo modelo, então nada já indexado muda: a próxima requisição apenas vai para o novo provedor, com a nova chave.",
+    "providerMoveKeepsTheIndex": "Uma mudança é testada com fragmentos já guardados: se o novo fornecedor devolver os mesmos vetores, nada do que já está indexado muda – o pedido seguinte vai simplesmente para o novo fornecedor.",
     "readAsImages": "Ler como imagens",
-    "readScannedPages": "Ler páginas digitalizadas",
+    "readScannedPages": "Ler páginas digitalizadas (OCR)",
     "reasoning": "Raciocínio",
     "remove": "Remover",
     "removeNamed": "Remover {name}?",
     "integrationActions": "Ações",
     "integrationDetails": "Conexão / agendamento",
-    "integrationsDescription": "Fontes reutilizáveis alimentam suas bases de conhecimento. Serviços locais fornecem embeddings e processamento de OCR na sua própria rede.",
+    "integrationsDescription": "As fontes reutilizáveis alimentam as suas bases de conhecimento. As ligações de serviço são os pontos de acesso de embeddings e OCR que as suas coleções usam.",
     "integrationsEmpty": "Nenhuma integração ainda",
     "integrationsCount": "{count, plural, one {# integração} other {# integrações}}",
     "reusableIntegrations": "Integrações",
@@ -4308,11 +4487,12 @@
     "endpointModelsUnconfirmed": "Não foi possível consultar este endpoint sobre quais modelos ele serve, então todos os modelos do OpenRouter são listados. Um modelo que ele não serve vai falhar no primeiro upload.",
     "endpointServesNoModel": "Este endpoint não serve nenhum dos modelos de embedding oferecidos pelo AgenticOS. Deixe o endpoint vazio ou escolha outro provedor.",
     "endpointLacksCollectionModel": "Este endpoint não serve {model}, o modelo com que os vetores desta coleção foram gerados. Deixe o endpoint vazio ou escolha um que o sirva.",
-    "localServicesHint": "Servidores na própria rede da implantação - um Ollama que gera embeddings, um sidecar de OCR para o LiteParse - registrados uma vez e escolhidos por coleção. Nada enviado para eles sai da implantação.",
+    "connectionActive": "Ativo",
+    "serviceConnectionsHint": "Pontos de acesso registados uma vez e escolhidos por coleção: um Ollama que gera embeddings, um gateway compatível com OpenAI com a sua chave do cofre, um sidecar de OCR para o LiteParse.",
     "addServer": "Adicionar servidor",
-    "failedLoadLocalServices": "Falha ao carregar os serviços locais",
-    "localServiceKind": "Tipo",
-    "embeddingServer": "Servidor de embeddings (Ollama)",
+    "failedLoadServiceConnections": "Não foi possível carregar as ligações de serviço",
+    "serviceConnectionKind": "Tipo",
+    "embeddingServer": "Servidor de embeddings",
     "ocrServer": "Servidor de OCR (LiteParse)",
     "address": "Endereço",
     "addressHint": "A raiz em que o serviço responde. A raiz compatível com OpenAI do Ollama termina em /v1; a de um servidor de OCR é sua base.",
@@ -4338,7 +4518,76 @@
     "citedFileGone": "Este arquivo não está mais na base de conhecimento - foi excluído ou substituído depois de ser citado.",
     "embeddingEndpoint": "Endpoint",
     "embeddingEndpointHint": "Deixe vazio para usar a API global do OpenRouter, ou informe uma URL regional como https://eu.openrouter.ai/api/v1. O roteamento na UE exige um plano elegível do OpenRouter; o ZDR é configurado separadamente no OpenRouter.",
-    "noConnectorsAvailable": "Nenhum conector de fonte está disponível. Um administrador pode habilitar um conector para esta implantação."
+    "noConnectorsAvailable": "Nenhum conector de fonte está disponível. Um administrador pode habilitar um conector para esta implantação.",
+    "parsedSnapshotOnly": "Texto analisado importado. O ficheiro original não foi incluído.",
+    "apiStyle": "Estilo de API",
+    "apiStyleOllama": "Ollama",
+    "apiStyleOpenAICompatible": "Compatível com OpenAI",
+    "apiStyleLiteparse": "LiteParse",
+    "apiStyleDocling": "Docling Serve",
+    "doclingAddressExample": "http://docling:5001",
+    "documentParserServer": "Analisador de documentos (Docling)",
+    "testConnection": "Testar a ligação",
+    "doclingTestOk": "O Docling Serve {version} respondeu.",
+    "doclingTestKeyRefused": "O Docling Serve recusou a chave.",
+    "doclingTestKeyRequired": "Este Docling Serve exige uma chave. Escolha uma acima.",
+    "doclingTestUnreachable": "Nada responde neste endereço.",
+    "doclingTestNotDocling": "Algo respondeu, mas não é um Docling Serve.",
+    "parserDocling": "Docling",
+    "parserDoclingHint": "O seu próprio Docling Serve. Mantém a disposição, as tabelas e as páginas.",
+    "doclingConnection": "Ligação ao Docling",
+    "doclingConnectionHint": "O Docling Serve pelo qual esta coleção converte. É da própria coleção: um carregamento não pode escolher outro.",
+    "doclingLanguages": "Idiomas de OCR",
+    "doclingLanguagesHint": "Códigos de duas letras, como “de” ou “en”, até {max}. Deixe vazio para usar o padrão do Docling. Enter para adicionar.",
+    "doclingLanguagePlaceholder": "de, en",
+    "doclingLanguageInvalid": "Os códigos de idioma têm duas letras, como “de” ou “en”.",
+    "removeLanguage": "Remover {code}",
+    "doclingPreset": "Predefinição de OCR",
+    "doclingPresetHint": "Que motor de OCR o Docling usa: auto, easyocr, rapidocr ou tesseract. Só funcionam os motores instalados no seu Docling Serve.",
+    "tableMode": "Modo de tabelas",
+    "tableModeAccurate": "Preciso",
+    "tableModeAccurateHint": "Mais lento, segue as tabelas complexas com mais fidelidade.",
+    "tableModeFast": "Rápido",
+    "tableModeFastHint": "Mais rápido, com reconstrução de tabelas mais simples.",
+    "whereDoclingStops": "Onde o Docling pára. É isto que limita o custo de um documento - o tempo limite só limita a espera.",
+    "howLongDoclingMay": "Quanto tempo a plataforma espera pelo Docling num documento. Deixa de esperar após 3000 segundos, mesmo com um valor mais alto, para que a recusa chegue antes do limite da própria tarefa; o próprio Docling não é parado.",
+    "problemDoclingLanguages": "Os idiomas de OCR são códigos de duas letras, no máximo {max}.",
+    "problemDoclingPreset": "A predefinição de OCR tem letras minúsculas, dígitos, “-” e “_”, até 64 carateres.",
+    "connectionKey": "Chave do cofre",
+    "connectionKeyHint": "Enviada com cada pedido. Escolha uma chave do cofre da sua organização ou adicione uma aqui.",
+    "connectionHasKey": "Chave do cofre",
+    "deploymentWideKeyless": "Uma ligação de toda a implementação não pode ter chave. Registe uma ligação da organização para usar uma.",
+    "editServer": "Editar servidor",
+    "testSettings": "Testar",
+    "testingSettings": "A testar…",
+    "testCost": "{count, plural, =0 {Nenhuma chamada de embedding} one {Até # chamada de embedding} other {Até # chamadas de embedding}}. Pode consumir tokens do provedor; chamadas com chave contam para o orçamento mensal da organização.",
+    "probePassed": "{count, plural, =0 {Ainda nada guardado, por isso nada pode quebrar} one {# base de conhecimento mantém os seus vetores} other {# bases de conhecimento mantêm os seus vetores}}",
+    "probeOutcome": {
+      "passed": "Aprovado",
+      "no_chunks": "Ainda nada guardado, por isso nada pode quebrar",
+      "unreachable": "Não foi possível contactar o ponto de acesso",
+      "key_refused": "O ponto de acesso recusou a chave",
+      "model_unknown": "O ponto de acesso não conhece este modelo ou não devolveu nenhum vetor",
+      "wrong_width": "O ponto de acesso responde com outra largura de vetor",
+      "vectors_differ": "O ponto de acesso devolve vetores diferentes dos guardados"
+    },
+    "probeFailedAdvice": "Crie uma nova base de conhecimento para estas definições.",
+    "saveWithoutTest": "Guardar sem testar",
+    "unverifiedTitle": "Guardar sem testar?",
+    "unverifiedBody": "A pesquisa quebra se o novo ponto de acesso servir outro modelo, e os documentos ingeridos a partir de agora recebem vetores do novo ponto de acesso.",
+    "unverifiedConfirm": "Guardar mesmo assim",
+    "unverifiedAffected": "{count, plural, one {# base de conhecimento é afetada.} other {# bases de conhecimento são afetadas.}}",
+    "openaiCompatibleAddressExample": "https://gateway.example.com/v1",
+    "customModel": "Modelo",
+    "customModelHint": "O nome do modelo exatamente como o ponto de acesso o espera.",
+    "measuredWidth": "{dim, plural, one {Largura medida: # dimensão} other {Largura medida: # dimensões}}",
+    "modelTestedAgainstStored": "Modelo com que os vetores guardados foram criados. Outro modelo é permitido, mas é testado com os fragmentos guardados.",
+    "testCostUnavailable": "Não foi possível ler quantas sondagens o teste faz.",
+    "tested": "Testado",
+    "blockedMissingSettings": "Preencha primeiro as definições em falta.",
+    "blockedRunTest": "Execute primeiro o teste; guardar fica disponível quando passar.",
+    "deploymentWideCollection": "Todas as organizações (todo o deployment)",
+    "deploymentWideCollectionHint": "Pertence ao deployment, não a uma organização: todas as organizações podem pesquisá-la. Só pode usar conexões de todo o deployment e providers sem chave, sem chaves do vault."
   },
   "knowledgeBases": {
     "active": "Ativa",
@@ -4368,7 +4617,8 @@
     "title": "Bases de conhecimento",
     "updated": "Base de conhecimento atualizada",
     "uploadFailed": "Falha no envio",
-    "uploaded": "{name} enviado"
+    "uploaded": "{name} enviado",
+    "documentIndexingQueued": "Indexação do documento na fila"
   },
   "layout": {
     "breadcrumb": "Trilha de navegação",
@@ -4396,6 +4646,7 @@
       "outboxWaiting": "{count, plural, =1 {1 mensagem aguardando envio} other {# mensagens aguardando envio}}",
       "unreachable": "Não foi possível acessar o servidor. Exibindo o que foi salvo neste dispositivo às {time}."
     },
+    "staleRead": "Parte desta página deixou de ser atualizada e pode estar desatualizada. {reason}",
     "install": {
       "offer": "Instale o AgenticOS como aplicativo: com janela própria, notificações e ícone na tela inicial.",
       "iosHint": "Para instalar o AgenticOS, toque em Compartilhar e depois em Adicionar à Tela de Início.",
@@ -4411,7 +4662,15 @@
       "download": "Baixar o aplicativo de desktop",
       "dismiss": "Lembrar em 14 dias"
     },
-    "signInAgain": "Entrar novamente"
+    "signInAgain": "Entrar novamente",
+    "sidebarPromotions": {
+      "title": "Primeiros passos",
+      "carousel": "carrossel",
+      "slide": "diapositivo",
+      "position": "{current} de {total}",
+      "previous": "Cartão anterior",
+      "next": "Próximo cartão"
+    }
   },
   "legal": {
     "acceptAll": "Aceitar tudo",
@@ -4734,12 +4993,16 @@
     "cardYoursAndOrganizations": "Sua e da organização",
     "accountActions": "Mais para {name}",
     "watch": "Acompanhar",
-    "trustReadOnlyHints": "Permitir que avaliações chamem ferramentas que este servidor marca como somente leitura",
-    "trustReadOnlyHintsHint": "As avaliações bloqueiam cada chamada a um servidor de produção, a menos que você confie nele: a marca de somente leitura é uma declaração do próprio servidor. {count, plural, =0 {Nenhuma ferramenta aqui declara isso.} =1 {1 ferramenta aqui declara isso.} other {# ferramentas aqui declaram isso.}}",
+    "trustReadOnlyHints": "Permitir que avaliações chamem ferramentas que este servidor marca como somente leitura e de mundo fechado (closed-world)",
+    "trustReadOnlyHintsHint": "As avaliações bloqueiam cada chamada a um servidor de produção, a menos que você confie nele, e então executam só as ferramentas que ele marca como somente leitura e de mundo fechado (closed-world), ou seja, que não alcançam nada além deste servidor. As duas marcas são declarações do próprio servidor. {count, plural, =0 {Nenhuma ferramenta aqui declara ser somente leitura.} =1 {1 ferramenta aqui declara ser somente leitura.} other {# ferramentas aqui declaram ser somente leitura.}}",
     "googleOAuthClientRequired": "O Google exige um Client ID e um client secret do Google Cloud antes que você possa conectar.",
     "googleOAuthSetupGuide": "Abrir guia de configuração do Google",
     "oauthRequiredClient": "Cliente OAuth do Google Cloud",
-    "googleOAuthClientHint": "Crie um cliente OAuth do tipo Aplicativo da Web, selecione “Usar este cliente para um agente de IA” e adicione exatamente a URL de redirecionamento abaixo."
+    "googleOAuthClientHint": "Crie um cliente OAuth do tipo Aplicativo da Web, selecione “Usar este cliente para um agente de IA” e adicione exatamente a URL de redirecionamento abaixo.",
+    "showServerPages": "Mostrar as páginas do próprio servidor no chat",
+    "showServerPagesHint": "Algumas ferramentas trazem uma página interativa (MCP Apps), como um gráfico ou um dashboard. Ativada, ela aparece abaixo da resposta no chat web e pode usar as ferramentas deste servidor, dentro das ferramentas e aprovações do agente. Desativado por padrão: a página é código do operador do servidor.",
+    "serverPageDomains": "Origens permitidas das páginas",
+    "serverPageDomainsHint": "Uma origem HTTPS exata por linha, por exemplo https://viewer.diagrams.net. Apenas as origens também solicitadas pelo servidor são permitidas. Deixe vazio para bloquear recursos externos. As origens aprovadas podem receber dados da página."
   },
   "members": {
     "emailPlaceholder": "colega@example.com",
@@ -4852,7 +5115,8 @@
     "monitoring": "Monitoramento",
     "backgroundWork": "Trabalho em segundo plano",
     "developerAccess": "API e MCP",
-    "subscriptions": "Assinaturas"
+    "subscriptions": "Assinaturas",
+    "eventSources": "Fontes de eventos"
   },
   "navigation": {
     "dashboard": "Painel",
@@ -4937,6 +5201,10 @@
       "skill-improvement-session": {
         "title": "Percorrer esta sessão",
         "body": "Veja as etapas, o resultado de cada agente e o que você pode fazer com a mudança."
+      },
+      "create-event-source": {
+        "title": "Criar nova fonte",
+        "body": "Cada fonte de eventos tem uma única URL de webhook. Os workflows e as rotinas se inscrevem na fonte."
       }
     },
     "steps": {
@@ -5322,7 +5590,7 @@
       },
       "org-assistant": {
         "title": "O Arquiteto de IA",
-        "body": "Ative ou desative o assistente da organização e defina como ele cumprimenta as pessoas. Nome, modelo e conhecimento são editados no Construtor de agentes, como em qualquer agente."
+        "body": "Ative ou desative o AI Architect da organização. Edite o modelo, as instruções e o conhecimento em Agentes, como para qualquer outro agente."
       },
       "org-members": {
         "title": "Quem está aqui",
@@ -5456,9 +5724,9 @@
         "title": "Comece por um modelo",
         "body": "Vinte e oito agentes prontos, organizados por setor. Ao instalar um, é criado um rascunho com as habilidades já vinculadas."
       },
-      "knowledge-local-services": {
-        "title": "Serviços locais",
-        "body": "Servidores na sua própria rede: registre um Ollama para gerar embeddings sem chave, ou um servidor OCR para o LiteParse, e escolha um por coleção - assim, uma base de conhecimento pode ficar inteiramente no seu hardware."
+      "knowledge-service-connections": {
+        "title": "Ligações de serviço",
+        "body": "Ligações de serviço: pontos de acesso de embeddings e OCR – um Ollama, um gateway compatível com OpenAI com a sua chave do cofre, um servidor de OCR – registados uma vez e escolhidos por coleção."
       },
       "artifacts-list": {
         "title": "Páginas publicadas",
@@ -5683,7 +5951,11 @@
       },
       "project-tabs": {
         "title": "Chats, arquivos e instruções",
-        "body": "Inicie um chat no projeto, adicione arquivos e pastas com que os agentes trabalham e defina o que cada agente aqui recebe como instrução. No aplicativo de desktop, você também pode conectar uma pasta local sem enviar seus arquivos."
+        "body": "Agrupe agentes, workflows, aplicações e tabelas existentes em Recursos. Chats abre primeiro; Ficheiros e Instruções contêm o espaço partilhado dos chats do projeto."
+      },
+      "chat-mcp-app": {
+        "title": "Interagir com uma página do servidor",
+        "body": "Este resultado interativo vem de um servidor MCP conectado. As ações ficam limitadas às ferramentas da conexão e exigem aprovação quando configurada. Os recursos externos continuam bloqueados até que as origens exatas sejam aprovadas na edição da conexão."
       },
       "chat-visual": {
         "title": "Desenhos",
@@ -6019,11 +6291,11 @@
       },
       "project-tracking": {
         "title": "Mantenha o projeto em dia",
-        "body": "Revise um agente de origem publicado e suas contas e, em seguida, publique explicitamente um acompanhador privado com uma tabela de tarefas e uma rotina comum do projeto."
+        "body": "Abra Opções da tabela de tarefas junto de Tabela de tarefas e escolha Automatizar a atualização de tarefas. Reveja um agente de origem publicado e as suas contas antes de publicar explicitamente um acompanhador privado que atualiza a mesma tabela de forma programada."
       },
       "flow-project-tracker-create": {
         "title": "Configurar um acompanhador de projeto?",
-        "body": "Revise um agente publicado editável e suas contas e, em seguida, publique explicitamente um acompanhador privado com uma tabela de tarefas e verificações programadas."
+        "body": "Abra Opções da tabela de tarefas e escolha Automatizar a atualização de tarefas. Reveja um agente publicado editável e as suas contas e publique explicitamente um acompanhador privado com verificações programadas da tabela do projeto."
       },
       "channels-phone": {
         "title": "Configure o roteamento de telefone",
@@ -6220,6 +6492,90 @@
       "channels-binding": {
         "title": "Escolha quem responde",
         "body": "Vincule um agente a um bot ou remova o vínculo. Um bot responde como um único agente; o ambiente, a pausa e as consultas continuam na aba Disponibilidade do agente."
+      },
+      "deployment-password-sign-in": {
+        "title": "Métodos de acesso",
+        "body": "Exija o provedor de identidade configurado ou permita senhas locais e links de acesso por e-mail. Somente o administrador da implantação pode alterar essa política."
+      },
+      "deployment-chat-costs": {
+        "title": "Custos do chat",
+        "body": "Permita que as organizações mostrem custos no chat. Desativar oculta-os para todos."
+      },
+      "organization-chat-costs": {
+        "title": "Custos do chat",
+        "body": "Escolha quem vê os custos de respostas, delegações e conversas. A contabilidade, os budgets e o acesso a Activity e ao painel permanecem inalterados."
+      },
+      "personal-chat-costs": {
+        "title": "Custos do chat",
+        "body": "Oculte custos nos seus chats. As restrições da organização ou do deployment continuam a aplicar-se."
+      },
+      "deployment-console-navigation": {
+        "title": "Disponibilidade da consola",
+        "body": "Escolha a navegação e as sugestões opcionais disponíveis para as organizações. As permissões dos recursos permanecem inalteradas."
+      },
+      "organization-console-navigation": {
+        "title": "Consola por função",
+        "body": "Escolha a navegação visível para cada função integrada. Isto altera a apresentação, nunca as permissões de acesso."
+      },
+      "organization-console-notices": {
+        "title": "Sugestões do produto",
+        "body": "Escolha sugestões opcionais para esta organização. Os avisos de disponibilidade e segurança não são afetados."
+      },
+      "personal-console-navigation": {
+        "title": "A minha navegação",
+        "body": "Mantenha as secções que utiliza. As restrições da organização e do deployment continuam a aplicar-se."
+      },
+      "personal-console-notices": {
+        "title": "Sugestões do produto",
+        "body": "Mantenha sugestões úteis. As restrições da organização e do deployment continuam a aplicar-se."
+      },
+      "personal-console-catalogs": {
+        "title": "Catálogos",
+        "body": "Escolha as galerias que deseja explorar. Os limites da organização e da implantação continuam válidos."
+      },
+      "event-sources-header": {
+        "title": "Fontes de eventos",
+        "body": "Cada fonte de eventos tem uma única URL de webhook. Os workflows e as rotinas se inscrevem na fonte."
+      },
+      "event-sources-create": {
+        "title": "Criar nova fonte",
+        "body": "Configure o remetente para enviar JSON por POST à URL do webhook da fonte. Use a mesma URL para todos os assinantes."
+      },
+      "event-sources-deliveries": {
+        "title": "Entregas recentes",
+        "body": "Abra as entregas recentes de uma fonte para ver quais eventos foram aceitos e como foram encaminhados aos assinantes. Se puder usar a fonte, escolha Inspecionar em uma entrega para ver a solicitação, a resposta e os resultados do encaminhamento."
+      },
+      "flow-event-source-create": {
+        "title": "Criar nova fonte",
+        "body": "Configure o remetente para enviar JSON por POST à URL do webhook da fonte. Use a mesma URL para todos os assinantes."
+      },
+      "workflow-python-actions": {
+        "title": "Chamar ferramentas a partir do Python",
+        "body": "Escolha Python com ações para chamar diretamente as ferramentas MCP e as ações do fluxo pelo espaço de nomes. Cada chamada tem as suas próprias aprovações e o seu registo de execução."
+      },
+      "project-resources": {
+        "title": "Reunir recursos relacionados",
+        "body": "Associe agentes, workflows, Apps e tabelas existentes sem alterar as permissões. Abra-os aqui ou escolha um workflow associado como ponto de entrada do projeto."
+      },
+      "chat-workspace-tabs": {
+        "title": "Um workspace ao lado do seu chat",
+        "body": "Alterne entre Visuais, Navegador e Arquivos aqui. A página e o arquivo selecionados permanecem abertos quando você troca de aba. Expanda o workspace para ter mais espaço ou feche-o para voltar à conversa."
+      },
+      "chat-visual-workspace": {
+        "title": "Uma página ao lado do seu chat",
+        "body": "Abra um visual no painel lateral redimensionável para continuar conversando enquanto o utiliza. Alterne entre Prévia e Código, expanda ou feche o painel sem redefinir os controles."
+      },
+      "skills-arrange": {
+        "title": "Organizar a biblioteca",
+        "body": "Veja as skills pelo agente que as usa, pela origem ou pela categoria. Organizar não muda quem pode ver uma skill."
+      },
+      "skills-import": {
+        "title": "Importar pacote",
+        "body": "Escolha uma pasta de habilidade ou ZIP com SKILL.md. Ficheiros e metadados são preservados. A importação não executa scripts, testes ou instalações."
+      },
+      "chat-environments": {
+        "title": "Abrir ambiente",
+        "body": "Escolha Navegador ou Desktop no menu workspace e abra o ambiente. Você pode usá-lo antes de solicitar algo ao agente. Fechar o painel mantém a sessão; encerrar o ambiente a libera."
       },
       "skill-improvement-mode": {
         "title": "Passo a passo ou pesquisa",
@@ -6479,7 +6835,7 @@
         },
         "webhook": {
           "name": "Webhook",
-          "description": "Uma entrega HTTP assinada de outro sistema inicia uma execução."
+          "description": "Um evento autenticado inicia uma execução. Selecione ou crie uma fonte de eventos no editor."
         },
         "schedule": {
           "name": "Agendamento",
@@ -6768,9 +7124,9 @@
       "settingsLimitsHint": "O que as execuções podem fazer e gastar ao mesmo tempo. Cada etapa mantém seus próprios limites, entre eles o teto de custo de uma etapa de agente, e estes valem acima deles.",
       "settingsConcurrent": "Execuções em andamento ao mesmo tempo",
       "settingsConcurrentHint": "Um início acima deste número é recusado até que uma termine: o remetente de um webhook é orientado a tentar novamente, um agendamento aguarda o próximo ciclo, e uma tabela ou caixa de e-mail tenta de novo.",
-      "settingsRunBudget": "Máximo que uma execução pode gastar (USD)",
+      "settingsRunBudget": "Máximo que uma execução pode gastar ({currency})",
       "settingsRunBudgetHint": "Uma execução que atingir esse valor para antes da próxima etapa, por falta de orçamento.",
-      "settingsMonthlyBudget": "Máximo que as execuções podem gastar por mês (USD)",
+      "settingsMonthlyBudget": "Máximo que as execuções podem gastar por mês ({currency})",
       "settingsMonthlyBudgetHint": "Contado no mês civil em UTC, incluindo execuções de teste. Ao ser atingido, nenhuma execução inicia até o mês virar ou o orçamento ser aumentado.",
       "settingsNoLimit": "Sem limite",
       "stats": {
@@ -6868,7 +7224,9 @@
       "runQuestionsFailed": "Não foi possível carregar as perguntas.",
       "runQuestionsRetry": "Tentar novamente",
       "startRunSchema": "Esquema de entrada esperado",
-      "nameRequired": "Digite um nome para este workflow."
+      "nameRequired": "Digite um nome para este workflow.",
+      "triggerSourceCredentials": "Gerenciar credenciais em Fontes de eventos",
+      "runPythonCall": "Chamada {index}: {name}"
     },
     "retention": {
       "title": "Retenção de dados",
@@ -7159,7 +7517,11 @@
       "noMembers": "Sem membros",
       "membersTruncated": "Mostrando os primeiros {shown} de {total} membros",
       "serviceMapTiles": "Blocos de mapa",
-      "serviceMapTilesDetail": "De onde os mapas dos visuais obtêm o plano de fundo"
+      "serviceMapTilesDetail": "De onde os mapas dos visuais obtêm o plano de fundo",
+      "passwordSignInTitle": "Métodos de acesso",
+      "passwordSignInHint": "O acesso local inclui senhas, cadastro, recuperação de senha e links de acesso por e-mail. Configure um provedor de identidade antes de desativá-lo.",
+      "passwordSignInEnabled": "Permitir acesso local",
+      "passwordSignInForced": "A configuração de recuperação do operador está habilitando o acesso local."
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"
@@ -7204,7 +7566,6 @@
       "duplicate": "Duplicar",
       "eachPublishFreezesSpec": "Cada publicação congela uma especificação. As execuções registram a versão, então o que um agente fez na última terça-feira continua rastreável após uma dúzia de edições. Restaurar publica uma nova versão copiada da antiga: a linha do tempo mostra que houve uma reversão, em vez de fingir que a versão ruim nunca existiu.",
       "environments": "Ambientes",
-      "exportYaml": "Exportar YAML",
       "filterByStatus": "Filtrar por status",
       "filterByCategory": "Filtrar por categoria",
       "filterByTag": "Filtrar por tag",
@@ -7244,7 +7605,7 @@
       "mcpServersDescription": "Ferramentas externas que este agente pode chamar, do <servers>catálogo</servers>. Vincule um servidor à conta da organização, que responde por todos, ou à conta de cada pessoa, que ela mesma conecta. A conexão de um membro nunca é vinculada diretamente - um agente que todos executam não pode depender de quem está por trás da credencial.",
       "model": "Modelo",
       "modelSettings": "Configurações do modelo",
-      "monthlyUsd": "Mensal (USD)",
+      "monthlyUsd": "Mensal ({currency})",
       "monthlyUsdHint": "As execuções são interrompidas quando este agente gasta esse valor em um mês do calendário. Deixar em branco mantém apenas o limite da organização.",
       "moreActions": "Mais ações",
       "n100Default": "100 (padrão)",
@@ -7556,7 +7917,6 @@
       "bases": "Bases",
       "chooseFiles": "Escolher arquivos",
       "chunkCount": "{count, plural, =1 {1 fragmento} other {# fragmentos}}",
-      "clear": "Limpar",
       "collectionItselfUnchanged": "A coleção em si não foi alterada.",
       "configureConnectorsAtWorkspace": "Configure os conectores no nível da organização para começar a sincronizar de fontes externas.",
       "connect": "Conectar",
@@ -7609,9 +7969,8 @@
       "nothingHasBeenUploaded": "Nada foi enviado aqui ainda.",
       "openCollection": "Abrir {name}",
       "overridden": "substituído",
-      "parseOptions": "Opções de análise",
       "parsedWith": "Analisado com",
-      "parsedWithOverrides": "Os próximos arquivos que você adicionar serão analisados com <strong>{count, plural, =1 {1 alteração} other {# alterações}}</strong> das configurações desta coleção, e isso será indicado.",
+      "parsedWithOverrides": "Os próximos arquivos que você adicionar, e os arquivos com falha que tentar novamente, serão analisados com <strong>{count, plural, =1 {1 alteração} other {# alterações}}</strong> das configurações desta coleção, e isso será indicado.",
       "previewFile": "Visualizar arquivo",
       "previewFile2": "Visualizar arquivo",
       "processing": "Processando…",
@@ -7651,7 +8010,17 @@
       "indexingInProgress": "{count, plural, =1 {Indexando: 1 documento em andamento} other {Indexando: # documentos em andamento}}",
       "indexingComplete": "Indexação concluída",
       "indexingFailed": "{count, plural, =1 {1 documento falhou} other {# documentos falharam}}",
-      "moreUploads": "{count, plural, one {# arquivo a mais na fila de envio} other {# arquivos a mais na fila de envio}}"
+      "moreUploads": "{count, plural, one {# arquivo a mais na fila de envio} other {# arquivos a mais na fila de envio}}",
+      "indexDocument": "Indexar",
+      "retryDocument": "Tentar novamente",
+      "indexDocumentNamed": "Indexar {name}",
+      "retryDocumentNamed": "Tentar {name} novamente",
+      "indexDocumentHint": "Indexa este original com as configurações atuais da base de conhecimento e alterações pendentes de upload. Podem existir custos do provedor.",
+      "revertPendingChanges": "Reverter",
+      "settings": "Configurações",
+      "uploadOptions": "Opções de envio",
+      "uploadWithDifferentSettings": "Enviar com outras configurações…",
+      "retryDocumentHint": "Tenta novamente com as configurações atuais da base de conhecimento e alterações pendentes de upload. Podem existir custos do provedor."
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "O catálogo está compilado no backend, e ninguém adicionou um servidor próprio. Uma lista vazia aqui significa que esta implantação não inclui nenhum.",
@@ -8020,6 +8389,7 @@
       "askedFor": "Para {email}",
       "contentHidden": "O que esta chamada cita da sua execução é mostrado somente para quem pode ver essa execução.",
       "approveNeedsTheRun": "Somente quem pode ver a execução pode aprovar isto. Você pode rejeitar.",
+      "approveNeedsItsPerson": "Somente a pessoa em nome de quem esta execução age pode aprovar isto. Você pode rejeitar.",
       "account": "Conta: {account}",
       "openTheRun": "Abrir a execução",
       "decidedByWhom": "por {email}",
@@ -8033,6 +8403,7 @@
       "actionInService": "{action} em {service}",
       "approvalDetails": "Detalhes",
       "approvalNoArguments": "Não requer nenhum argumento.",
+      "approvalQuotedPrice": "Estimativa informada: {price}",
       "cache": {
         "title": "Cache de prompt",
         "description": "Requisições cujo prompt em cache não foi lido de volta. Uma quebra é um prefixo que mudou (ferramentas reordenadas, um timestamp nas instruções) e foi cobrado pela taxa cheia de entrada; uma expiração significa que o cache do provedor já tinha vencido.",
@@ -8148,7 +8519,8 @@
       "inputTokenCacheRead": "Leitura do cache",
       "inputTokenCacheWrite": "Escrita no cache",
       "inputTokenHint": "Totais das requisições de modelo registradas. Os tokens de cache estão incluídos na entrada, não somados a ela.",
-      "systemRoleChannelDecision": "Decisão de participação no canal (sistema)"
+      "systemRoleChannelDecision": "Decisão de participação no canal (sistema)",
+      "approveNeedsItsAdminPerson": "Somente a pessoa em nome de quem esta execução atua, conectada como administradora da aplicação, pode aprovar. Você pode rejeitar."
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",
@@ -8393,6 +8765,13 @@
     },
     "skills": {
       "allCategories": "Todas as categorias",
+      "arrange": {
+        "agent": "Por agente",
+        "origin": "Por origem",
+        "category": "Por categoria",
+        "none": "Sem seções"
+      },
+      "arrangeBy": "Organizar por",
       "askAdministratorAccessSkills": "Peça a um administrador acesso às skills.",
       "categoryCount": "{count, plural, =1 {1 categoria} other {# categorias}}",
       "clearFilter": "Limpar filtro",
@@ -8407,6 +8786,17 @@
       "nobodyHasWrittenSkill": "Ninguém escreveu uma skill para esta organização ainda.",
       "recentlyUpdated": "Atualizadas recentemente",
       "searchSkills": "Pesquisar skills…",
+      "section": {
+        "drafted": "Só em rascunho",
+        "unused": "Não usadas por um agente que você vê",
+        "org": "Organização",
+        "private": "Privadas",
+        "platform": "Integradas · Plataforma",
+        "gallery": "Integradas · {industry}",
+        "uncategorized": "Sem categoria"
+      },
+      "showAll": "{count, plural, =1 {Mostrar 1} other {Mostrar todas (#)}}",
+      "showFewer": "Mostrar menos",
       "skillCount": "{count, plural, =1 {1 skill} other {# skills}}",
       "skillKnowHowWritten": "Uma skill é um conhecimento escrito uma vez e compartilhado por todo agente que precisa dele, como o tratamento de reembolsos ou o padrão de estilo da casa. Edite-a aqui e cada agente vinculado a ela estará atualizado na próxima execução.",
       "skills": "Skills",
@@ -8492,7 +8882,7 @@
     },
     "signIns": {
       "cancel": "Cancelar",
-      "description": "Sites nos quais o navegador dos seus agentes começa já autenticado quando age por você. Só são mantidos quando você devolve o navegador com \"Mantenha-me conectado\" marcado.",
+      "description": "Sites guardados para os agentes que atuam em seu nome. Esquecer um site também redefine todos os seus perfis pessoais do navegador gerido nesta organização e termina as suas sessões noutros sites desses perfis.",
       "empty": "Nenhum login mantido",
       "emptyHint": "Entre em um site aqui, ou assuma o navegador durante uma navegação e devolva-o com \"Mantenha-me conectado\" marcado: o site aparecerá aqui.",
       "forget": "Esquecer",
@@ -8974,7 +9364,8 @@
     "done": "Concluído",
     "error": "Falhou",
     "processing": "Processando",
-    "running": "Em execução"
+    "running": "Em execução",
+    "stored": "Armazenado · não indexado"
   },
   "sandboxes": {
     "activityLogUnreadable": "Não foi possível ler esse registro de atividade",
@@ -8998,7 +9389,7 @@
       "localServiceAlreadyConnected": "Um serviço de sandbox respondeu em {url}, e esta organização já tem uma conexão apontando para lá.",
       "localServiceFound": "Um serviço de sandbox respondeu em {url}, então o campo acima foi preenchido.",
       "name": "Nome",
-      "namePlaceholder": "Docker local",
+      "namePlaceholder": "Anfitrião sandbox",
       "pickFromVault": "Escolher uma chave do cofre",
       "save": "Salvar",
       "secretNameDaytona": "Chave de API do Daytona",
@@ -9008,8 +9399,8 @@
       "turningOffRefusesNew": "Desativar isto recusa novas sandboxes aqui, sem apagar o registro do que os agentes fizeram nela.",
       "useByDefault": "Usar isto por padrão",
       "whatAgentAuthorsWill": "O que os autores de agentes verão ao escolher um host.",
-      "whereOrganizationAposS": "Onde os agentes desta organização executam comandos de shell e mantêm arquivos.",
-      "whereSandboxServiceAnswers": "Ele guarda o socket do Docker, então não deve ser acessível de fora da sua rede.",
+      "whereOrganizationAposS": "Onde os agentes executam comandos, guardam ficheiros e utilizam ambientes Browser/Desktop suportados, neste servidor ou noutro anfitrião.",
+      "whereSandboxServiceAnswers": "Endereço do sandboxd neste ou noutro servidor. A API tem de o alcançar; selecione as credenciais Vault desse anfitrião.",
       "willUseDeploymentToken": "Se deixado vazio, o token com que o próprio serviço de sandbox desta implantação foi iniciado será armazenado no cofre e usado.",
       "kindE2b": "E2B na nuvem",
       "e2bKeyHint": "Uma chave de API do seu painel E2B. As sandboxes são executadas e cobradas nessa conta.",
@@ -9055,7 +9446,7 @@
       "network": "Rede",
       "notKept": "Removido",
       "perOrganization": "Sandboxes por organização",
-      "readFromServiceItself": "Lido do próprio serviço e alterável somente ali - no seu ambiente, onde seu arquivo compose o inicia. Não há endpoint de escrita de propósito: uma aplicação que pudesse reconfigurar o processo que detém o socket do Docker controlaria o host.",
+      "readFromServiceItself": "Lido do anfitrião sandbox selecionado e alterável apenas na configuração do seu operador. Pode ser outro servidor. O AgenticOS não disponibiliza deliberadamente um endpoint para escrever estas definições.",
       "runtimesHeading": "Runtimes que um agente pode solicitar",
       "sandboxdIdleTimeout": "SANDBOXD_IDLE_TIMEOUT",
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
@@ -9077,7 +9468,7 @@
       "placeholder": "o próprio do serviço",
       "selectedNotOnThisHost": "Este host não informou o runtime selecionado. Escolha um que ele informe, ou um agente que use este padrão falhará na primeira chamada de ferramenta.",
       "serviceDefault": "O que o serviço usar por padrão",
-      "shipped": "Estes são os runtimes incluídos nesta implantação.",
+      "shipped": "Sugestões do catálogo local. Um anfitrião remoto pode permitir outros runtimes; teste-o para ler a política real.",
       "test": "Testar e verificar este host",
       "typeAlias": "Digite um alias"
     },
@@ -9272,14 +9663,14 @@
     "share": "Compartilhar",
     "sharingUpdated": "Compartilhamento atualizado",
     "visibilityOrg": "Todos na organização",
-    "visibilityOrgReaches": "Todos na organização que podem visualizar {resource, select, agent {agentes} skill {skills} collection {coleções} artifact {apps} dataset {datasets} context {arquivos de contexto} mcp_connection {servidores MCP} project {projetos} workflow {workflows} other {segredos}} em geral.",
+    "visibilityOrgReaches": "Todos na organização que podem visualizar {resource, select, agent {agentes} skill {skills} collection {coleções} artifact {apps} dataset {datasets} context {arquivos de contexto} mcp_connection {servidores MCP} project {projetos} workflow {workflows} event_source {fontes de eventos} other {segredos}} em geral.",
     "visibilityPrivate": "Somente pessoas com acesso",
-    "visibilityPrivateReaches": "Somente as pessoas listadas acima. Ninguém mais encontra {resource, select, agent {este agente} skill {esta skill} collection {esta coleção} artifact {este app} dataset {este dataset} context {este arquivo de contexto} mcp_connection {este servidor MCP} project {este projeto} other {este segredo}} na lista - e, se ainda não tiver um proprietário, ele passa a ser seu.",
+    "visibilityPrivateReaches": "Somente as pessoas listadas acima. Ninguém mais encontra {resource, select, agent {este agente} skill {esta skill} collection {esta coleção} artifact {este app} dataset {este dataset} context {este arquivo de contexto} mcp_connection {este servidor MCP} project {este projeto} event_source {esta fonte de eventos} other {este segredo}} na lista - e, se ainda não tiver um proprietário, ele passa a ser seu.",
     "visibilityTeam": "Equipe (não é mais oferecido)",
     "visibilityTeamReaches": "Qualquer pessoa cuja função alcance {resource, select, agent {agentes} skill {skills} collection {coleções} artifact {apps} dataset {datasets} context {arquivos de contexto} mcp_connection {servidores MCP} project {projetos} workflow {workflows} other {segredos}} da equipe. Esta organização não tem equipes - escolha uma das duas opções acima.",
     "visibilityUpdated": "Visibilidade atualizada",
     "workflowPrivateReaches": "O proprietário, as pessoas e os grupos listados acima e as funções que podem acessar todos os workflows. Funções limitadas a workflows compartilhados podem perder o acesso quando você o torna privado.",
-    "workflowRuntimeNote": "O compartilhamento também controla o acesso às execuções anteriores. Ele não pausa agendamentos nem desativa webhooks.",
+    "workflowRuntimeNote": "Quem tem acesso às execuções do workflow pode ver os dados dos eventos entregues, inclusive em execuções anteriores. Compartilhar o workflow não concede acesso à fonte de eventos, não pausa os agendamentos nem desativa os webhooks.",
     "groupsHeading": "Grupos",
     "membersHeading": "Membros",
     "groupSubject": "Grupo",
@@ -9288,7 +9679,8 @@
     "owner": "Proprietário",
     "shareNamed": "Compartilhar {name}",
     "requestSent": "Solicitação enviada para {name}",
-    "requestSentNobody": "Solicitação enviada. Ninguém pode aprová-la ainda."
+    "requestSentNobody": "Solicitação enviada. Ninguém pode aprová-la ainda.",
+    "eventSourceRuntimeNote": "Quem tem a permissão “Pode usar” pode capturar os dados enviados pela fonte sem filtros."
   },
   "skills": {
     "addFile": "Adicionar arquivo",
@@ -9693,7 +10085,8 @@
         "unscorable": "Não verificado: nada consegue avaliar as perguntas dele. Configure a avaliação no dataset delas.",
         "all_evidence": "Não verificado: todas as perguntas vieram das conversas de onde esta alteração foi aprendida.",
         "cancelled": "Não verificado: a verificação foi interrompida antes de terminar.",
-        "own_not_asked": "Não verificado: as próprias perguntas não foram feitas depois que as da skill mostraram piora."
+        "own_not_asked": "Não verificado: as próprias perguntas não foram feitas depois que as da skill mostraram piora.",
+        "too_few_questions": "Não verificado: ele tem poucas perguntas de teste para verificar a mudança."
       },
       "verdict": {
         "passed": "Nenhum agente piorou e pelo menos um melhorou.",
@@ -9720,6 +10113,7 @@
       "nobody": "Nenhum destes agentes pode ser verificado, então a verificação não mediria nada. Adicione perguntas de teste para que ela possa ser feita, ou continue sem verificação e confirme que ninguém foi verificado.",
       "startUnchecked": "Continuar sem verificação",
       "noReaders": "Nenhum agente lê esta linha, então não há ninguém para verificar. Continuar aplica a mudança imediatamente.",
+      "stoppedUpdating": "Esta verificação deixou de ser atualizada e pode estar desatualizada. {reason}",
       "proposalGoneTitle": "Esta atualização não está mais pendente",
       "proposalGoneDescription": "Ela foi aplicada, descartada ou substituída em outra sessão. A lista foi atualizada.",
       "backToChanges": "Voltar às atualizações"
@@ -9743,7 +10137,25 @@
       "testOptional": "Testar antes de aplicar (opcional)",
       "hiddenAgents": "{count, plural, one {# outro agente} other {# outros agentes}}",
       "testOptionalShort": "Testar (opcional)",
-      "compareShort": "Mudanças"
+      "compareShort": "Mudanças",
+      "quotesCredential": "Esta alteração cita uma credencial, então não pode ser aplicada nem testada. Descarte-a e faça a alteração manualmente."
+    },
+    "package": {
+      "title": "Importar pacote",
+      "description": "Escolha uma pasta de habilidade ou ZIP com SKILL.md. Ficheiros e metadados são preservados. A importação não executa scripts, testes ou instalações.",
+      "directory": "Escolher pasta",
+      "zip": "Escolher ZIP",
+      "limits": "8 MiB por ficheiro · 32 MiB por pacote · 1.024 ficheiros.",
+      "reading": "A ler o pacote…",
+      "summary": "{count} ficheiros de recursos · {size}",
+      "private": "Cria uma habilidade privada com a primeira versão completa. As habilidades existentes não são substituídas.",
+      "apply": "Importar habilidade",
+      "cancel": "Cancelar",
+      "imported": "Habilidade importada",
+      "binary": "Binário",
+      "text": "Texto",
+      "download": "Descarregar ficheiro",
+      "binaryHelp": "Os ficheiros binários são preservados. Descarregue este ficheiro ou substitua-o por um envio."
     }
   },
   "states": {
@@ -9774,7 +10186,7 @@
     "emailAddress": "Endereço de e-mail",
     "emptyMeansUnlimited": "Vazio significa ilimitado.",
     "emptyNoLimit": "vazio para não ter limite.",
-    "enterAmountDollarsLeave": "Informe um valor em dólares, ou deixe vazio para não ter limite.",
+    "enterAmountDollarsLeave": "Insira um valor válido ou deixe em branco para não definir um limite.",
     "howManyPeople": "Quantas pessoas",
     "inviteEmailed": "E-mail enviado para {email}. O link abaixo é a sua cópia, caso não chegue.",
     "inviteLinkLabel": "Link de convite",
@@ -9785,7 +10197,6 @@
     "inviteWithLink": "Convidar com um link",
     "joinAs": "Entrar como",
     "joined": "Entrou",
-    "limitUsd": "Limite (USD)",
     "manageOrganizations": "Gerenciar organizações",
     "member": "Membro",
     "monthlyLimitRemoved": "Limite mensal removido",
@@ -9897,7 +10308,7 @@
       "model": "Modelo",
       "modelHint": "Usado apenas para sugerir melhorias a partir de conversas. O monitoramento usa o modelo de cada agente selecionado.",
       "modelRequired": "Escolha o modelo em que ele será executado antes de ativá-lo.",
-      "label": "Limite por pessoa (USD por mês)",
+      "label": "Limite por pessoa ({currency} por mês)",
       "days": "Dias",
       "timing": "Quando",
       "timingFixed": "Em um horário definido",
@@ -9908,7 +10319,7 @@
       "save": "Salvar",
       "saved": "Configurações de segundo plano salvas",
       "off": "Recursos em segundo plano estão desativados",
-      "invalid": "Informe um valor em dólares, igual a 0 ou maior.",
+      "invalid": "Insira um valor não negativo.",
       "welcome": "Mensagem de boas-vindas em aplicativos de chat",
       "welcomeHint": "Um novo membro recebe uma mensagem direta dos seus bots do Slack, Teams e Mattermost.",
       "welcomeText": "Mensagem",
@@ -9931,7 +10342,7 @@
       "enabled": "Executar este papel",
       "model": "Modelo",
       "modelHint": "Escolhido manualmente, nunca padrão: o papel gasta dinheiro que ninguém pediu naquele momento.",
-      "budget": "Orçamento mensal (USD)",
+      "budget": "Orçamento mensal ({currency})",
       "noBudget": "Sem limite próprio",
       "invalid": "Digite um número igual ou maior que zero.",
       "modelRequired": "Escolha o modelo que esta função usa antes de ativá-la.",
@@ -10040,6 +10451,7 @@
     }
   },
   "vault": {
+    "webhookCredentials": "Credenciais de webhook",
     "access": "Acesso",
     "actions": "Ações",
     "addKeyNamed": "Adicionar uma chave: {name}",
@@ -10499,7 +10911,7 @@
       "revoke": "Revogar",
       "waitingDevice": "Aguardando o computador ({count})"
     },
-    "budgetLabel": "Orçamento mensal (USD, opcional)",
+    "budgetLabel": "Orçamento mensal ({currency}, opcional)",
     "budgetCreatorOnly": "Somente quem criou esta rotina pode aumentar ou remover o limite dela enquanto ela roda como essa pessoa.",
     "budgetHint": "Quanto esta rotina pode gastar por mês. Ao atingir o limite, ela pausa e recomeça no dia 1. Ela apenas restringe os limites do agente e da organização, nunca os amplia.",
     "budgetPlaceholder": "Sem limite próprio",
@@ -10520,23 +10932,17 @@
     "endsAtHint": "Deixe em branco para executar até ser interrompida. Este horário usa {zone}, independentemente do fuso do agendamento.",
     "endsAtInvalid": "Escolha um horário futuro válido ou limpe o campo para remover o término.",
     "actionConsents": {
-      "checkConnections": "Verifique estas conexões para revisar as ações delas: {names}.",
       "personalAccount": "{name} · sua conta",
       "organizationAccount": "{name} · conta da organização",
       "title": "Consentimento de ações",
       "description": "As ações de rotina pedem aprovação por padrão. Permita apenas que as ações listadas sejam executadas sem perguntar. O consentimento vale para esta versão publicada e a configuração da rotina; as aprovações exigidas pelo agente continuam valendo. Cada ação MCP vale somente para a conta indicada.",
       "retry": "Tentar novamente",
-      "notAllowedPermission": "Você não tem permissão para decidir aprovações, então não pode conceder consentimento permanente a esta rotina. Peça a um administrador da organização. Você ainda pode revogar todo o consentimento.",
-      "notAllowedOrganization": "Sua organização desativou o consentimento permanente, então esta rotina não pode pular aprovações. Ele pode ser ativado em Orçamento e aprovações. Você ainda pode revogar todo o consentimento.",
-      "openApprovalSettings": "Abrir configurações de aprovação",
       "empty": "Esta versão não tem ações elegíveis para autorizar aqui.",
       "revokeAll": "Revogar tudo",
       "save": "Salvar consentimento",
       "search": "Pesquisar ações",
       "selectGroup": "Selecionar ações elegíveis em {name}",
       "noMatches": "Nenhuma ação corresponde à sua pesquisa.",
-      "reselectPrevious": "Selecionar novamente as ações revisadas anteriormente",
-      "tooMany": "{count} ações selecionadas; o limite é {limit}. Desmarque ações antes de salvar.",
       "changed": {
         "version": "A versão publicada do agente mudou. Revise as ações dele novamente.",
         "intent": "O trabalho ou o destino da rotina mudou. Revise as ações novamente.",
@@ -10548,8 +10954,7 @@
       "useAgent": "Usar as configurações do agente",
       "useAgentHint": "Seleciona exatamente as ações que este agente já executa sem pedir confirmação em um chat, substituindo a seleção atual. O consentimento aqui só pode restringir o que as configurações do agente concedem, nunca ampliar. Uma ação que o agente pede antes de executar não é oferecida. Nada é salvo até você escolher Salvar consentimento.",
       "allowHeading": "Permitir que estas ações sejam executadas sem pedir aprovação",
-      "alwaysAsks": "Sempre pede: exigido pelo agente ou pela plataforma",
-      "alwaysAsk": "{count, plural, =1 {1 ação sempre pede aprovação, conforme exigido pelo agente ou pela conexão. As execuções que a usam param para uma pessoa, independentemente do que você escolher aqui.} other {# ações sempre pedem aprovação, conforme exigido pelos respectivos agentes ou conexões. As execuções que as usam param para uma pessoa, independentemente do que você escolher aqui.}}"
+      "alwaysAsks": "Sempre pede: exigido pelo agente ou pela plataforma"
     },
     "sourceConsents": {
       "title": "Fontes",
@@ -10639,7 +11044,28 @@
       "readiness_checking": "Verificando se esta rotina pode ser executada…",
       "readiness_unavailable": "Não foi possível verificar se esta rotina pode ser executada. Executar agora ainda verificará as permissões dela."
     },
-    "deliveryPending": "Enviando a última resposta ao chat"
+    "deliveryPending": "Enviando a última resposta ao chat",
+    "toolSettings": {
+      "title": "Ferramentas da rotina",
+      "description": "Por predefinição, as ferramentas seguem as definições do agente. Nesta rotina, peça confirmação antes de usar uma ferramenta ou desative-a. As aprovações obrigatórias mantêm-se; os agentes delegados mantêm as suas definições.",
+      "legacyMode": "Ao guardar, aplicam-se as regras de aprovação do agente e são removidas as autorizações permanentes anteriores desta rotina.",
+      "agentAsks": "O agente exige aprovação",
+      "agentFree": "O agente permite utilização automática",
+      "follow": "Seguir o agente",
+      "ask": "Perguntar sempre",
+      "off": "Desativada",
+      "search": "Procurar uma ferramenta",
+      "reset": "Seguir o agente em todas as ferramentas",
+      "empty": "Esta rotina não tem ferramentas configuráveis.",
+      "noMatches": "Nenhuma ferramenta corresponde à pesquisa.",
+      "personalAccount": "Conta pessoal · {name}",
+      "organizationAccount": "Conta da organização · {name}",
+      "unavailable": "Verifique estas ligações para ver as ferramentas: {names}.",
+      "unavailableSettings": "Restrições de ferramentas indisponíveis",
+      "unavailableSettingsBody": "Estas restrições são mantidas mesmo quando uma ferramenta não está disponível. Remova explicitamente uma restrição para deixar de a manter.",
+      "removeRestriction": "Remover restrição de {name}"
+    },
+    "createdDescriptionShared": "Esta rotina usa a URL e as credenciais existentes da fonte de eventos. Não é necessário registrar outro webhook no provedor."
   },
   "portals": {
     "backToServices": "Voltar para os serviços",
@@ -11334,6 +11760,14 @@
           "description": "Inicie um desktop E2B separado para esta execução. Selecione abaixo a chave E2B da organização; não é necessária uma conexão Sandbox.",
           "summary": "Um desktop isolado hospedado pela E2B."
         }
+      },
+      "session_lifetime": {
+        "run": {
+          "label": "Este run"
+        },
+        "conversation": {
+          "label": "Esta conversa"
+        }
       }
     },
     "browser_use": {
@@ -11341,7 +11775,7 @@
         "built_in": {
           "label": "Integrado",
           "summary": "O navegador incluído nesta implantação.",
-          "description": "Use o serviço de navegador incluído nesta implantação. O endereço do DevTools dele está configurado abaixo."
+          "description": "Utilizar o serviço Browser configurado. O modo gerido seleciona automaticamente o anfitrião Sandbox, sem URL DevTools nem chave de navegador separada. Um endpoint explícito é opcional."
         },
         "proxy": {
           "label": "Por meio de um proxy",
@@ -11357,6 +11791,14 @@
           "label": "Este computador (aplicativo desktop)",
           "summary": "Um navegador privado no seu computador pareado.",
           "description": "Requer o aplicativo desktop pareado e o Navegador local selecionado neste chat. Sua sessão pessoal do navegador não é compartilhada."
+        }
+      },
+      "session_lifetime": {
+        "run": {
+          "label": "Este run"
+        },
+        "conversation": {
+          "label": "Esta conversa"
         }
       }
     },
@@ -11424,7 +11866,8 @@
         "completed": "Seu teste foi concluído.",
         "failed": "Seu teste não pôde ser concluído.",
         "cancelled": "Seu teste foi cancelado.",
-        "budget_exceeded": "Seu teste parou ao atingir o orçamento."
+        "budget_exceeded": "Seu teste parou ao atingir o orçamento.",
+        "quote": "Seu teste parou ao atingir o preço que você aceitou."
       },
       "questions": {
         "ready": "Suas perguntas de teste foram escritas e aguardam sua revisão.",
@@ -11529,6 +11972,7 @@
     "needsAttention": "Requer atenção"
   },
   "workflows": {
+    "pickerWebhookCredentials": "Credenciais de webhook",
     "created": "Workflow criado",
     "duplicated": "Workflow duplicado",
     "publishedVersion": "Versão publicada {version}",
@@ -12377,8 +12821,26 @@
     },
     "stepEditorView": "Visualização da etapa",
     "stepEditorSettings": "Configurações da etapa",
-    "problemTableSchemaChanged": "Esta tabela mudou desde que a etapa foi configurada: uma coluna que ela lê foi removida ou teve o tipo alterado. Atualize-a para o esquema atual e verifique o que lê esta etapa.",
-    "problemTableDependenciesChanged": "Remova ou substitua as vinculações de filtro, ordenação e valor alteradas nesta etapa antes de atualizar o esquema da tabela."
+    "problemTableSchemaChanged": "O esquema da tabela mudou. Revise os nomes, tipos e valores das colunas usados nesta etapa antes de atualizar a referência à tabela.",
+    "problemTableDependenciesChanged": "Remova ou substitua as vinculações de filtro, ordenação e valor alteradas nesta etapa antes de atualizar o esquema da tabela.",
+    "webhookSourceAudience": "Quem pode ver as execuções deste workflow também pode ver os dados entregues pela fonte de eventos. Isso inclui execuções anteriores, mesmo que você compartilhe o workflow só depois. Ver uma execução não concede acesso à fonte.",
+    "pythonActions": "Associações de funções guardadas",
+    "pythonWorkflowToolsHint": "Chame as ferramentas disponíveis pelo espaço de nomes, como mcp__github__search_issues(query=...). Os nomes disponíveis são guardados na publicação.",
+    "pythonInputGuide": "Entrada · Leia os valores associados em args: {keys}",
+    "pythonInputUnbound": "nenhum campo de entrada associado",
+    "pythonFunctionsGuide": "Funções · Chame {names} com argumentos nomeados.",
+    "pythonOutputGuide": "Saída · A última expressão torna-se o resultado deste passo.",
+    "pythonExampleGuide": "Como escrever este passo",
+    "pythonCallGuide": "Use args para os dados de entrada e chame as funções associadas pelo nome. Cada função devolve o resultado da ação; termine com o valor que o próximo passo deve receber.",
+    "pythonExamplePlaceholders": "Substitua cada ... por uma entrada ou um valor literal. Adicionar uma função ou editar o script não executa nenhuma ação.",
+    "pythonActionsDiscover": "Adicione uma etapa Python com ações para chamar ferramentas MCP e ações do fluxo.",
+    "pythonInsertCall": "Inserir chamada de função no cursor",
+    "pythonActionUnavailable": "Ação indisponível",
+    "pythonRemoveAction": "Remover {name}",
+    "pythonToolArguments": "Esquema dos argumentos da ferramenta",
+    "pythonRequiredConfigArgs": "Forneça {fields} em cada chamada ou defina um valor padrão abaixo.",
+    "pythonOverrideFields": "Substituições opcionais: {fields}. Omita esses argumentos para usar os valores configurados.",
+    "pythonResultFields": "Campos do resultado: {fields}"
   },
   "artifacts": {
     "title": "Aplicativos",
@@ -13276,7 +13738,7 @@
     "addToGroupNothing": "Não há nada que você possa compartilhar com este grupo: tudo o que você pode editar já está aqui.",
     "addToGroupLevel": "Eles podem",
     "addToGroupShare": "{count, plural, =0 {Compartilhar} =1 {Compartilhar 1} other {Compartilhar #}}",
-    "monthlyBudget": "Orçamento mensal (USD)",
+    "monthlyBudget": "Orçamento mensal ({currency})",
     "monthlyBudgetHint": "As execuções iniciadas pelos membros deste departamento são interrompidas ao atingir o limite. O líder e os administradores são avisados em 80%.",
     "noBudget": "Sem limite",
     "thisMonth": "Este mês",
@@ -13909,6 +14371,14 @@
       "example2": "Continuar uma sessão nomeada com outra tarefa",
       "needs": "Aplicativo de desktop, um programa ACP registrado e com login feito, e uma pasta aprovada com acesso total.",
       "never": "Executa com o acesso da sua conta local. Sem confinamento somente leitura nem encaminhamento de ferramentas da plataforma. Defina a Aprovação humana como Sempre perguntar para aprovar cada tarefa."
+    },
+    "projects": {
+      "name": "Projetos",
+      "does": "Encontra projetos acessíveis, seleciona seu contexto de referência e lê ou atualiza arquivos de texto compartilhados.",
+      "example1": "Encontre o projeto Atlas e resuma seu briefing",
+      "example2": "Atualize o relatório combinado sem executar comandos",
+      "needs": "Acesso atual ao projeto e aos arquivos. Comandos precisam separadamente de Sandbox e de um ambiente disponível.",
+      "never": "Selecionar contexto não move o chat, não monta arquivos na área do agente nem permite comandos. Permissões e aprovações continuam valendo."
     }
   },
   "capabilityCategories": {
@@ -13947,7 +14417,7 @@
     "browser_use": {
       "cdp_url": {
         "title": "Endpoint do DevTools",
-        "description": "Endpoint do Chromium DevTools a ser controlado - um serviço de navegador executado pelo operador, não um processo no contêiner da API."
+        "description": "Endpoint Chromium DevTools aprovado opcional. Deixe vazio no modo Built in gerido para utilizar automaticamente o anfitrião Sandbox selecionado."
       },
       "allowed_domains": {
         "title": "Domínios permitidos",
@@ -13979,7 +14449,7 @@
       },
       "connection": {
         "title": "Como o navegador acessa a web",
-        "description": "Integrado usa o navegador e o endereço da implantação. Um proxy envia as navegações por um endereço próprio, como um residencial ou regional, que os sites bloqueiam com menos frequência. Um navegador hospedado executa as navegações em um serviço de navegador pago, acessado por CDP. Este computador exige um desktop pareado e navegação local selecionada para este chat."
+        "description": "Built in utiliza o serviço Browser configurado. No modo gerido, seleciona automaticamente o anfitrião Sandbox do agente ou o predefinido da organização. Endpoints explícitos são substituições opcionais. Um proxy utiliza o proxy escolhido; um navegador alojado utiliza um serviço CDP externo. Este computador requer um ambiente de trabalho emparelhado."
       },
       "proxy_url": {
         "title": "Endereço do proxy",
@@ -14004,6 +14474,14 @@
       "prefer_native_browser": {
         "title": "Usar o navegador local nativo",
         "description": "Usa uma aba nativa incorporada para navegação local por DOM. Desative para compatibilidade com o Chromium isolado. A visão e as substituições de idioma e fuso horário usam o Chromium."
+      },
+      "session_lifetime": {
+        "title": "Duração da sessão",
+        "description": "No chat web privado, fechar o ambiente remoto gerido pela aplicação após um run que o utilize, ou mantê-lo entre mensagens. Os dispositivos locais emparelhados e as outras interfaces mantêm o comportamento atual das sessões."
+      },
+      "session_idle_seconds": {
+        "title": "Limite de inatividade (segundos)",
+        "description": "Encerrar o ambiente remoto de chat gerido pela aplicação após esta inatividade, limitado pela política da implantação. Apenas observar não prolonga a sessão; fechar o painel só desliga a visualização."
       }
     },
     "channel_tools": {
@@ -14534,6 +15012,14 @@
       "preview": {
         "title": "Pré-visualização ao vivo",
         "description": "Mostra a área de trabalho ao vivo no chat enquanto o agente a opera."
+      },
+      "session_lifetime": {
+        "title": "Duração da sessão",
+        "description": "No chat web privado, fechar o ambiente remoto gerido pela aplicação após um run que o utilize, ou mantê-lo entre mensagens. Os dispositivos locais emparelhados e as outras interfaces mantêm o comportamento atual das sessões."
+      },
+      "session_idle_seconds": {
+        "title": "Limite de inatividade (segundos)",
+        "description": "Encerrar o ambiente remoto de chat gerido pela aplicação após esta inatividade, limitado pela política da implantação. Apenas observar não prolonga a sessão; fechar o painel só desliga a visualização."
       }
     },
     "phone_calls": {
@@ -14586,6 +15072,12 @@
       "platform_tools": {
         "title": "Encaminhar ferramentas da plataforma",
         "description": "Permite que este runtime nativo chame as ferramentas já admitidas nesta execução do AgenticOS. Permissões da plataforma, orçamentos, aprovações e a triagem de resultados continuam valendo. Exige o computador privado e aprovado do membro que inicia a tarefa."
+      }
+    },
+    "visuals": {
+      "preview_screenshot": {
+        "title": "Mostrar ao modelo uma imagem do visual",
+        "description": "Retorne uma captura de tela quando o agent visualizar um visual. Desative para modelos que não leem imagens; os diagnósticos de renderização continuam disponíveis."
       }
     }
   },
@@ -14687,7 +15179,14 @@
     "nativeTake": "Assumir controle",
     "nativeCloseTab": "Fechar aba",
     "nativeViewport": "Página do navegador nativo",
-    "nativeDesktopOnly": "Esta aba está aberta no aplicativo de desktop pareado. Continue por lá para usar o navegador nativo."
+    "nativeDesktopOnly": "Esta aba está aberta no aplicativo de desktop pareado. Continue por lá para usar o navegador nativo.",
+    "youControl": "Você controla",
+    "agentControls": "O agente controla",
+    "otherViewerControls": "Outro usuário controla",
+    "viewOnly": "Somente visualização",
+    "takingOverShort": "Assumindo…",
+    "openPages": "Páginas abertas do navegador",
+    "untitledPage": "Página sem título"
   },
   "remoteAgents": {
     "optionalSettings": "Autenticação e identificador (opcional)",
@@ -14877,8 +15376,9 @@
       "sharedWorkspace": "Workspace compartilhado do projeto"
     },
     "tracking": {
-      "title": "Acompanhamento automático do projeto",
-      "description": "Crie uma tabela de tarefas com visualizações salvas e publique uma cópia privada de um agente selecionado como seu acompanhador agendado.",
+      "options": "Opções da tabela de tarefas",
+      "title": "Automatizar a atualização de tarefas",
+      "description": "Crie um agente e uma rotina agendada que verificam o progresso nas fontes aprovadas e atualizam a tabela de tarefas partilhada deste projeto. Também pode editar a mesma tabela manualmente.",
       "audience": "A rotina age em seu nome e grava seus relatórios na conversa compartilhada deste projeto. O agente de origem permanece inalterado.",
       "baseAgent": "Agente de origem que você pode editar",
       "chooseAgent": "Escolha um agente publicado",
@@ -14901,7 +15401,27 @@
       "scopeHint": "O projeto reutiliza um único quadro de tarefas. O acesso segue o projeto; pessoas e agentes são registros vinculados, e o campo de próximo passo controla a transferência.",
       "openTracker": "Agente de acompanhamento"
     },
-    "initialSetup": "Instruções e padrões"
+    "initialSetup": "Instruções e padrões",
+    "newChatIn": "Novo chat em {name}",
+    "resources": {
+      "title": "Recursos",
+      "search": "Pesquisar recursos",
+      "add": "Adicionar recursos existentes",
+      "hint": "Os recursos mantêm as próprias permissões. Remover uma ligação não elimina o recurso.",
+      "empty": "Sem recursos associados",
+      "agent": "Agente",
+      "workflow": "Workflow",
+      "app": "Aplicação",
+      "table": "Tabela",
+      "main": "Workflow principal",
+      "unsetMain": "Remover workflow principal",
+      "setMain": "Definir como workflow principal",
+      "remove": "Remover {name} do projeto",
+      "kind": "Tipo de recurso",
+      "addSelected": "Adicionar seleção ({count})",
+      "filterHint": "Escolha um projeto para filtrar este catálogo.",
+      "noMatches": "Nenhum recurso correspondente."
+    }
   },
   "voiceGlow": {
     "title": "Brilho de voz",
@@ -15297,7 +15817,8 @@
         "judgeGradedTwice": "O juiz avaliou este critério mais de uma vez, então nenhuma das avaliações conta.",
         "judgeUngraded": "O juiz não deu nota na escala para este critério.",
         "judgeReasonEcho": "O juiz repetiu o critério em vez de explicar por que a resposta o atende.",
-        "judgeCounterUnsupported": "O juiz aprovou a resposta como diferente do contraexemplo, embora a resposta repita o contraexemplo ou o juiz tenha citado apenas o que os dois têm em comum."
+        "judgeCounterUnsupported": "O juiz aprovou a resposta como diferente do contraexemplo, embora a resposta repita o contraexemplo ou o juiz tenha citado apenas o que os dois têm em comum.",
+        "scriptCallsNotKept": "Um script no modo de código fez mais chamadas do que o run guardou, por isso as chamadas de ferramentas não foram avaliadas."
       },
       "scoreRun": "Avaliar em relação a um caso",
       "scoreRunBody": "Executa todos os avaliadores configurados no dataset sobre a resposta desta execução. O resultado é guardado no dataset.",
@@ -15402,7 +15923,7 @@
       "criterionCoverage": "Aplica-se a {count} de {total} casos",
       "noteForTag": "para casos com a tag {tag}",
       "noteAddedToTags": "A nota agora é um critério do juiz para casos com as tags {tags}.",
-      "maskedConversation": "De uma conversa que você não pode abrir",
+      "maskedConversation": "Fonte indisponível ou origem não verificada",
       "countsAsPassed": "Conta como aprovado.",
       "countsAsFailed": "Conta como reprovado.",
       "reviewEffect": {
@@ -15470,7 +15991,7 @@
     "versionChange": "v{number} · {change, select, add {adicionado} edit {editado} remove {removido} import {importado} generate {aceito dos rascunhos} other {alterado}} {count, plural, =1 {1 caso} other {# casos}}",
     "importFile": "Escolha um arquivo CSV ou JSONL para importar",
     "importTitle": "Importar casos",
-    "importBody": "Um arquivo CSV ou JSONL de até 10 MB, em UTF-8, com um caso por linha. Apenas input é obrigatório, e uma célula vazia deixa o campo vazio. O arquivo se torna a próxima versão da base de dados; se uma linha for recusada, nada é importado.",
+    "importBody": "Um arquivo CSV ou JSONL de até {megabytes, number} MB, em UTF-8, com um caso por linha. Apenas input é obrigatório, e uma célula vazia deixa o campo vazio. O arquivo se torna a próxima versão da base de dados; se uma linha for recusada, nada é importado.",
     "importColumn": {
       "input": "A mensagem com que o agente será testado.",
       "history": "As mensagens anteriores, como uma lista JSON de role e content.",
@@ -15668,6 +16189,7 @@
     "editCase": "Editar",
     "evals": "Avaliações",
     "linkedCaseGone": "O caso indicado por este vínculo não está na versão mais recente da base de dados.",
+    "linkedCaseUnread": "Não foi possível ler o caso indicado por este vínculo. {reason}",
     "argKey": "Chamada {number}, argumento {arg}: nome",
     "argValue": "Chamada {number}, argumento {arg}: valor",
     "removeArg": "Remover argumento {arg} da chamada {number}",
@@ -15691,7 +16213,7 @@
     "newDatasetHere": "Você ainda não tem uma base de dados para adicionar, então esta resposta cria uma, visível para toda a organização.",
     "newDatasetFromActivity": "Respostas da Atividade",
     "backToDataset": "Voltar para {name}",
-    "maskedConversation": "De uma conversa que você não pode abrir",
+    "maskedConversation": "Fonte indisponível ou origem não verificada",
     "privateConversationWarning": "Esta conversa é privada de {name}. O texto dela ficará visível para leitores deste dataset que podem ver execuções.",
     "anotherMember": "outro membro",
     "checkingSource": "Verificando a privacidade da fonte…",
@@ -15784,6 +16306,9 @@
       "number": "Número do caso"
     },
     "helpers": {
+      "guidance": "Orientações específicas do dataset",
+      "guidanceHint": "Adicionadas abaixo das regras da plataforma para este assistente. As regras sempre se aplicam; as orientações não podem alterá-las nem removê-las.",
+      "platformRules": "Regras da plataforma (somente leitura)",
       "generatorTitle": "Geração de casos",
       "generatorDescription": "Escolha o modelo e as instruções usados para rascunhar casos para este dataset. Os casos gerados aguardam sua aprovação.",
       "improverTitle": "Melhoria do agente",
@@ -16035,6 +16560,16 @@
     "cancelRun": "Parar",
     "progress": "Casos respondidos",
     "comparisonFailed": "Não foi possível ler o veredito.",
+    "invalidReason": {
+      "knowledge_not_retrieved": "A pesquisa não devolveu o rascunho para cada melhoria confirmada.",
+      "too_few_held_out": "{missing, plural, =1 {Adicione mais 1 pergunta de teste reservada para medir uma mudança.} other {Adicione mais # perguntas de teste reservadas para medir uma mudança.}}",
+      "scoring_changed": "As duas execuções foram avaliadas com configurações de avaliação diferentes.",
+      "judge_changed_mid_run": "O avaliador mudou enquanto os casos desta execução eram avaliados, então as notas não são comparáveis. Execute-a de novo.",
+      "judge_instructions_changed": "As instruções do avaliador mudaram entre os dois lados, então as notas não são comparáveis. Execute a referência de novo para avaliar os dois da mesma forma.",
+      "judge_differs": "Os dois lados foram avaliados por outro avaliador, modelo ou critério.",
+      "knowledge_draft_changed": "O rascunho de conhecimento mudou ou foi removido. Verifique-o de novo.",
+      "held_out_ungraded": "Perguntas reservadas continuam sem avaliação ou incompletas."
+    },
     "compareArm": "Comparar este modelo",
     "draft": "Rascunho",
     "proposed": "Alterações propostas",
@@ -16205,6 +16740,7 @@
         "executed": "executada",
         "replayed": "da gravação",
         "blocked": "não executada (teria gravado dados)",
+        "blockedReason": "{reason, select, external {não executada (teria alcançado o exterior)} needs_approval {não executada (exige aprovação)} other {não executada (teria gravado dados)}}",
         "divergent": "não está na gravação"
       },
       "scorer": {
@@ -16502,7 +17038,7 @@
         "efficiencyHint": "Limites opcionais em relação à linha de base. Se deixados vazios, nada é verificado.",
         "costRise": "O custo por caso aprovado pode aumentar em (%)",
         "p95Rise": "A latência p95 pode aumentar em (%)",
-        "maxRunUsd": "Ignorar uma execução cuja estimativa total for acima de ($)",
+        "maxRunUsd": "Ignorar uma execução cuja estimativa total for acima de ({currency})",
         "maxRunUsdHint": "Inclui reexecuções e a versão anterior. O custo real pode ser diferente; uma avaliação em andamento não é interrompida por este limite.",
         "description": "Observação",
         "estimateRun": "Uma execução: cerca de {amount} para {count, plural, =1 {1 caso} other {# casos}}.",
@@ -16637,12 +17173,14 @@
       "dismissAll": "Descartar todas",
       "verifyReport": "O que o assistente concluiu sobre suas edições",
       "skillCreated": "Skill {name} criada e adicionada ao rascunho",
-      "working": "Lendo as execuções…"
+      "working": "Lendo as execuções…",
+      "checkQuotesCredential": "Uma sugestão cita uma credencial, então estas sugestões não podem ser verificadas. Remova a credencial editando-a quando possível ou descarte essa sugestão."
     },
     "suggestion": {
       "tool": "Ferramenta {tool}",
       "instructions": "Instruções",
       "fromVerify": "Da verificação das suas edições",
+      "reworded": "Reescrita na etapa Alterações",
       "status": {
         "accepted": "Aceita no rascunho",
         "dismissed": "Descartada"
@@ -16654,7 +17192,10 @@
       "accept": "Aceitar",
       "edit": "Editar",
       "dismiss": "Descartar",
-      "undo": "Desfazer"
+      "undo": "Desfazer",
+      "quotesCredential": "Esta sugestão cita uma credencial, então não pode ser aceita como está. Remova a credencial editando-a ou descarte a sugestão.",
+      "quotesCredentialDismiss": "Esta sugestão cita uma credencial, então não pode ser aceita. Descarte-a e faça a alteração manualmente.",
+      "quotesCredentialReadOnly": "Esta sugestão contém credenciais e não pode ser aceite como está."
     },
     "field": {
       "editLabel": "Seu valor",
@@ -16711,6 +17252,7 @@
     "evidence": {
       "none": "Não há evidências que possam ser verificadas.",
       "dropped": "{count, plural, =1 {1 item citado não foi encontrado} other {# itens citados não foram encontrados}} nas execuções e {count, plural, =1 {foi removido} other {foram removidos}}.",
+      "hidden": "{count, plural, =1 {1 item citado vem de um agente que você não pode ver e não é mostrado.} other {# itens citados vêm de agentes que você não pode ver e não são mostrados.}}",
       "conversation": "conversa {number}",
       "testQuestion": "pergunta de teste {number}",
       "aConversation": "uma conversa"
@@ -16811,7 +17353,8 @@
       "liveHint": "Aplicar tem efeito imediato: todos os agentes que leem o arquivo usarão o novo conteúdo na próxima execução.",
       "expects": "Esperado: {effect}",
       "applied": "Alteração aplicada em {name}",
-      "discarded": "Alteração descartada em {name}"
+      "discarded": "Alteração descartada em {name}",
+      "quotesCredential": "Esta alteração cita uma credencial, então não pode ser aplicada nem verificada. Descarte-a e faça a alteração manualmente."
     },
     "describe": {
       "open": "Criar com {name}"
@@ -16836,6 +17379,7 @@
         "no_change": "Ela não altera nada",
         "unknown_tool": "O agente não tem essa ferramenta",
         "invalid_tool_change": "Um nome ou descrição de ferramenta que o agente não pode usar",
+        "hidden_characters": "O texto contém caracteres que uma pessoa não consegue ver",
         "not_a_target": "Algo que o assistente não pode alterar",
         "operation": "Não é uma alteração permitida para essa configuração",
         "loosens_approval": "Ela afrouxaria a aprovação",
@@ -16843,6 +17387,7 @@
         "unknown_capability": "Esta capacidade não existe",
         "invalid_config": "As configurações dela não são válidas",
         "does_not_apply": "Não se encaixa no rascunho",
+        "reaches_network": "Ela adiciona uma capability que vai além desta implantação. Adicione-a no Builder, onde se definem os limites dela",
         "not_grantable": "Ela adiciona algo que quem pediu não pode conceder",
         "dismissed_before": "Alguém a descartou antes",
         "unsupported": "Afirmou que a edição é respaldada, sem evidência verificável",
@@ -16916,7 +17461,8 @@
       "view": "Como mostrar a alteração",
       "unified": "Unificado",
       "split": "Lado a lado",
-      "showUnchanged": "{count, plural, one {Mostrar # linha sem alteração} other {Mostrar # linhas sem alteração}}"
+      "showUnchanged": "{count, plural, one {Mostrar # linha sem alteração} other {Mostrar # linhas sem alteração}}",
+      "hidden": "Esta alteração contém caracteres que não desenham nada ou reordenam o texto. Cada um está escrito pelo seu código."
     },
     "instructionsEditor": {
       "current": "Instruções atuais",
@@ -17012,6 +17558,9 @@
     "gapsLabel": "{count, plural, =1 {1 lacuna aberta na base de conhecimento} other {# lacunas abertas na base de conhecimento}}"
   },
   "improvement": {
+    "acceptChanged": "A tentativa que você ia aceitar mudou desde que a revisou. A sessão foi atualizada; revise-a novamente.",
+    "unmeasuredEdits": "O rascunho tinha edições anteriores ao início desta sessão. Publicar também as libera, e nenhuma verificação as mediu.",
+    "publishUnmeasuredEdits": "Publicar também essas edições",
     "attributionUnconfirmed": "Alteração {number}: o resultado não foi confirmado.",
     "includeInTest": "Incluir no teste",
     "includeChange": "Incluir a alteração {number} no teste",
@@ -17066,7 +17615,7 @@
     "estimating": "Estimando o tempo e o custo…",
     "sessionQuote": "Até {cost} (estimativa) para analisar {answers, plural, one {# exemplo de origem selecionado} other {# exemplos de origem selecionados}}. Cada tentativa depois disso leva cerca de {minutes, plural, one {# minuto} other {# minutos}} e custa aproximadamente {perRound}, com novo preço calculado antes de você pressioná-la; o limite de {limit} cobre a sessão inteira.",
     "evidence": "Com base em {count, plural, one {# resposta} other {# respostas}} com feedback.",
-    "budget": "Limite de gastos da sessão (USD)",
+    "budget": "Limite de despesas da sessão ({currency})",
     "start": "Começar a melhorar",
     "working": "Ainda trabalhando…",
     "loading": "Carregando o resultado…",
@@ -17098,6 +17647,7 @@
     "causedBreak": "Quebrada por esta mudança: {question}",
     "causedFix": "Corrigida por esta mudança: {question}",
     "openCheck": "Abrir a verificação completa",
+    "changedMore": "{count, plural, =1 {Mais 1 resposta alterada está na verificação.} other {Mais # respostas alteradas estão na verificação.}}",
     "permission": "Para melhorar este agente, é necessário poder editá-lo e ver as execuções.",
     "retryRead": "Tentar ler novamente",
     "stepsLabel": "Etapas de melhoria",
@@ -17121,6 +17671,7 @@
       "noneBetter": "{count, plural, =0 {Nenhuma tentativa foi medida, então nada mostra se {agent} melhorou.} one {A tentativa não tornou {agent} melhor.} other {Nenhuma das # tentativas tornou {agent} melhor.}}",
       "worse": "A tentativa {number} piorou o resultado: {broken, plural, one {# pergunta quebrou} other {# perguntas quebraram}}.",
       "topics": "{count, plural, one {# tópico está} other {# tópicos estão}} ausente{count, plural, one {} other {s}} da base de conhecimento.",
+      "topicsUnread": "Nem todos os tópicos encontrados nesta sessão puderam ser lidos. A lista abaixo diz quais e por quê.",
       "limit": "{max, plural, one {Foi a única tentativa permitida nesta sessão.} other {Isso usou todas as # tentativas permitidas nesta sessão.}}",
       "hint": {
         "no_change": "Duas tentativas seguidas não mudaram nada, então outra provavelmente não ajudará.",
@@ -17353,8 +17904,11 @@
     "resultAgent": "No agente: {fixed, plural, one {# pergunta corrigida} other {# perguntas corrigidas}}, {broken} com novo problema.",
     "resultAgentUnknown": "No agente: ainda não há resultado medido.",
     "resultKnowledge": "Na base de conhecimento: {count, plural, =0 {nada ausente} one {# tema ausente} other {# temas ausentes}}{added, plural, =0 {} one {, # adicionado desde então} other {, # adicionados desde então}}.",
+    "resultKnowledgeUnread": "Na base de conhecimento: não foi possível ler o que falta.",
     "acceptKnowledge": "{missing, plural, =0 {Na base de conhecimento: nada a adicionar} one {# tema ainda está ausente da base de conhecimento} other {# temas ainda estão ausentes da base de conhecimento}}{missing, plural, =0 {} other {{ready, plural, =0 {: escreva rascunhos dos que você quiser} other {: # com rascunho, prontos para adicionar}}{stale, plural, =0 {} other {, # com rascunho desatualizado}}}}",
     "noKnowledgeDocuments": "Nada está ausente na base de conhecimento.",
+    "topicsSkipped": "{count, plural, =1 {Não foi possível ler 1 tópico encontrado nesta sessão: ele foi removido ou você não pode vê-lo.} other {Não foi possível ler # tópicos encontrados nesta sessão: foram removidos ou você não pode vê-los.}}",
+    "topicsMore": "{count, plural, =1 {Mais 1 tópico encontrado nesta sessão está nas <link>lacunas de conhecimento do agente</link>.} other {Mais # tópicos encontrados nesta sessão estão nas <link>lacunas de conhecimento do agente</link>.}}",
     "reviewAndAdd": "Revisar e adicionar",
     "notNow": "Agora não",
     "acceptAgent": "No agente: {version, plural, =0 {a nova versão} other {versão #}} vai corrigir {fixed, plural, one {# pergunta} other {# perguntas}}, quebrar {broken}{costKnown, select, yes {, custo {cost} por resposta} other {}}. Testado em {total, plural, one {# pergunta} other {# perguntas}}, sendo {heldOut} delas não usadas para escrever as alterações.",
@@ -17619,8 +18173,17 @@
     "startDescription": "Use feedback e casos de teste para propor melhorias. Revise cada passo antes de aplicar alterações.",
     "startDataset": "Dataset",
     "startDatasetHint": "Escolha os casos usados para verificar as respostas deste agente.",
+    "linkedDatasetUnusable": "O dataset do vínculo não pode ser usado: foi removido ou você não pode executá-lo. {usual, select, yes {O habitual é usado no lugar dele.} other {Escolha outro abaixo.}}",
+    "linkedDatasetUnread": "Não foi possível ler o dataset do vínculo, então nada foi orçado ainda. {reason}",
     "analysisEstimate": "Custo estimado da análise",
+    "guidance": {
+      "title": "Orientações do dataset para o assistente",
+      "hint": "O assistente as lê abaixo das regras da plataforma, que sempre se aplicam. Quem edita este dataset as escreveu.",
+      "changed": "{who, select, named {Última alteração por {name}.} former {Última alteração por um ex-membro.} other {}}",
+      "changedOn": "{who, select, named {Última alteração por {name} em {date}.} former {Última alteração por um ex-membro em {date}.} other {Última alteração em {date}.}}"
+    },
     "startCostHint": "A análise vem primeiro. Cada tentativa seguinte é estimada separadamente, em torno de {cost}, dentro do limite da sessão.",
+    "measuredOn": "Medido em {name}.",
     "comparisonInvalid": "Estes resultados não podem ser comparados. Revise as respostas individuais sem tratar as diferenças como correções ou regressões.",
     "skills": {
       "title": "Pertence a uma habilidade",
@@ -17649,7 +18212,7 @@
       "search": "Pesquisar variantes",
       "searchHint": "O assistente escreve muitas versões das instruções e pontua cada uma nas perguntas de treinamento. A melhor vai para Alterações e depois é verificada como qualquer tentativa.",
       "tooFew": "A pesquisa precisa de pelo menos {needed} perguntas de treinamento; este dataset tem {count, plural, =0 {nenhuma} =1 {1} other {#}}. Adicione perguntas ou melhore passo a passo.",
-      "budget": "Orçamento da pesquisa (USD)",
+      "budget": "Orçamento da pesquisa ({currency})",
       "budgetHint": "A pesquisa para quando a próxima variante não couber no orçamento. Ela pode ultrapassá-lo em no máximo a única variante que está pontuando.",
       "gradingModel": "Modelo que avalia as variantes",
       "datasetJudge": "O modelo avaliador do dataset",
@@ -17698,7 +18261,10 @@
       "exactChange": "Compare a redação exata",
       "invalid": "O teste não conseguiu comparar as versões de forma confiável. Revise o teste antes de tirar conclusões.",
       "noExamples": "Não há respostas alteradas para mostrar. Abra o teste completo para ver todas as perguntas."
-    }
+    },
+    "permissionRuns": "Ler uma sessão do Improve requer runs:view, que esta função não tem. Peça acesso a um proprietário da organização.",
+    "changeQuotesCredential": "Esta alteração cita uma credencial, então não pode ser testada nem aplicada. Deixe-a de fora.",
+    "selectionQuotesCredential": "Uma alteração escolhida cita uma credencial. Deixe-a de fora para testar as outras."
   },
   "unsaved": {
     "title": "Você tem alterações não salvas",
@@ -17792,8 +18358,8 @@
     "calls_per_hour": "Chamadas em cada período contínuo de 1 hora",
     "calls_per_day": "Chamadas em cada período contínuo de 24 horas",
     "max_concurrent": "Chamadas simultâneas",
-    "daily_budget_usd": "Orçamento diário de telefonia (USD)",
-    "price_per_minute_usd": "Tarifa conservadora por trecho/minuto (USD)",
+    "daily_budget_usd": "Orçamento diário de telefonia ({currency})",
+    "price_per_minute_usd": "Tarifa conservadora por segmento e minuto",
     "costHint": "Inclua uma margem para taxas da Twilio e destinos. Minutos inteiros e possíveis trechos de transferência são reservados antes da discagem. Orçamentos de modelo são aplicados separadamente; as estimativas não são uma fatura.",
     "transferTargets": "Contatos permitidos para transferência",
     "saveRouting": "Salvar roteamento telefônico",
@@ -18057,6 +18623,8 @@
     "connectAnother": "Adicionar conta",
     "disconnect": "Desconectar",
     "loadFailed": "Não foi possível carregar suas contas de assinatura",
+    "disabledTitle": "As subscrições não estão ativadas aqui",
+    "disabledDescription": "Esta instalação não tem uma gateway de subscrições configurada. Peça ao administrador para a ativar antes de ligar uma subscrição pessoal.",
     "retry": "Tentar novamente",
     "dialogTitle": "Conectar {name}",
     "deviceHelp": "Abra a página de login, insira este código e aprove. Esta janela será concluída automaticamente.",
@@ -18130,14 +18698,16 @@
     },
     "sidebarReminder": {
       "title": "Concluir configuração",
-      "hint": "Adicione seus dados, escolha como os agentes vão ajudar e experimente sua primeira tarefa.",
+      "hint": "Seu perfil, conexões e preferências.",
       "snooze": "Lembrar amanhã",
       "saveFailed": "Não foi possível ocultar o lembrete. Tente novamente.",
       "heading": "Deixe este workspace com a sua cara",
       "manualTitle": "Configuração guiada",
       "manualHint": "Volte à configuração sempre que precisar, mesmo com os lembretes desativados.",
       "manualAction": "Abrir configuração",
-      "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}"
+      "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}",
+      "deploymentHint": "Configure esta instalação uma única vez.",
+      "organizationHint": "Defina as configurações compartilhadas da equipe."
     },
     "administration": {
       "title": "Prepare sua organização para sua equipe",
@@ -18400,7 +18970,7 @@
       "budgetTitle": "Qual é um limite mensal confortável?",
       "budgetGuide": "Você controla o uso de IA. Escolha um valor inicial ou mova o controle deslizante. Só salvarei quando você continuar.",
       "unlimited": "Sem limite",
-      "budgetSlider": "Orçamento mensal em dólares americanos",
+      "budgetSlider": "Controle do orçamento mensal ({currency})",
       "budgetInvalid": "Escolha um valor positivo ou nenhum limite.",
       "budgetHint": "Isto limita o uso de IA monitorado entre os agentes desta organização. Não é uma assinatura nem crédito pré-pago. A cobrança do provedor é separada.",
       "workspaceReadyTitle": "Pronto para sua primeira tarefa",
@@ -18498,6 +19068,60 @@
       "position": "{current} de {total}",
       "continue": "Continuar",
       "finish": "Continuar para a configuração"
+    },
+    "configurationGuide": {
+      "title": "Explorar definições opcionais",
+      "hint": "Pode terminar a configuração agora e voltar a estas opções mais tarde. Abrir uma ligação não altera as definições.",
+      "preferencesTitle": "Personalizar a consola",
+      "preferencesBody": "Escolha a navegação, a descoberta de catálogos, a visibilidade dos custos do chat e as sugestões dentro dos limites da organização.",
+      "projectsTitle": "Reunir o trabalho em projetos",
+      "projectsBody": "Partilhe ficheiros, instruções e recursos associados entre chats. Os agentes mantêm as suas ferramentas; um sandbox de projeto opcional executa builds partilhados.",
+      "transferTitle": "Exportar e importar agentes",
+      "transferBody": "Escolha os Skills, Context e conteúdos de conhecimento incluídos. Reveja as dependências antes de importar; segredos de contas e índices de pesquisa ficam excluídos.",
+      "workflowTitle": "Criar workflows com ações Python",
+      "workflowBody": "Associe ferramentas a funções com nome e invoque-as em Python. Cada ação mantém as suas permissões, aprovações e registo de execução.",
+      "organizationTitle": "Definir padrões da organização",
+      "organizationBody": "Configure navegação, catálogos, dashboard e avisos por função, além da visibilidade dos custos. Os membros podem personalizar as opções permitidas."
+    },
+    "scopes": {
+      "progress": "Progresso da configuração",
+      "stages": "Etapas da configuração",
+      "position": "Etapa {current} de {total}",
+      "completed": "Concluído",
+      "saveFailed": "Não foi possível guardar o progresso da configuração. Tenta novamente esta etapa.",
+      "allDoneTitle": "A configuração está concluída",
+      "allDoneHint": "A configuração partilhada está concluída e o teu progresso pessoal foi preservado. Revê qualquer etapa ou abre a aplicação.",
+      "openApp": "Abrir a aplicação",
+      "workspaceTitle": "Criar ou escolher uma organização",
+      "workspaceHint": "A instalação está configurada. Escolhe um espaço da empresa para as predefinições partilhadas e continua com a tua configuração pessoal.",
+      "loadFailed": "Não foi possível carregar a configuração",
+      "deployment": {
+        "title": "Configurar a instalação",
+        "hint": "Partilhado por toda esta instalação. Um administrador da aplicação conclui esta etapa uma única vez.",
+        "short": "Instalação"
+      },
+      "organization": {
+        "title": "Configurar a organização",
+        "hint": "Partilhado por esta organização. Uma pessoa autorizada conclui esta etapa para a equipa.",
+        "short": "Organização"
+      },
+      "personal": {
+        "title": "A tua configuração pessoal",
+        "hint": "O teu perfil, ligações e preferências. Este progresso pertence-te.",
+        "short": "Pessoal"
+      },
+      "modelsShared": "O acesso partilhado opcional aos fornecedores configura-se no Vault com visibilidade para a organização. Esta etapa não altera o teu modelo pessoal.",
+      "toolsShared": "O acesso partilhado opcional às ferramentas usa ligações MCP da organização. Liga as contas privadas mais tarde na tua configuração pessoal.",
+      "openVault": "Abrir o Vault",
+      "openConnections": "Abrir ligações MCP",
+      "returnToSetup": "A página abre num novo separador. Regressa a esta configuração quando terminares.",
+      "resourcesPermission": "As tuas permissões não permitem ver estes recursos partilhados. Podes continuar; uma pessoa autorizada pode configurá-los mais tarde.",
+      "sharedReview": "Esta etapa partilhada está concluída. O formulário aberto continua disponível para revisão. Continua quando quiseres sair dele.",
+      "continueReview": "Continuar para a próxima etapa",
+      "stageCompleted": "{stage} — Concluído",
+      "continueShort": "Continuar",
+      "skipShort": "Ignorar",
+      "finishShort": "Concluir"
     }
   },
   "skillImprovement": {
@@ -18540,7 +19164,8 @@
         "all_evidence": "Não verificado: todas as perguntas vieram das conversas a partir das quais a mudança foi aprendida.",
         "cancelled": "Não verificado: a verificação foi interrompida antes de as execuções terminarem.",
         "own_not_asked": "Não verificado: as perguntas próprias dele não foram feitas, e agora elas decidem o resultado.",
-        "too_few_questions": "Perguntas de teste insuficientes para verificar a mudança. {heldOut} perguntas foram verificadas."
+        "too_few_questions": "Perguntas de teste insuficientes para verificar a mudança. {heldOut} perguntas foram verificadas.",
+        "unfinished": "As suas próprias perguntas não terminaram. As perguntas do skill não confirmaram uma regressão, o que por si só não mostra que a alteração é segura para ele."
       },
       "skillSetOnly": "Verificado apenas nas perguntas da própria skill: não havia nenhuma própria no ponto em que ela era carregada.",
       "stage": {
@@ -18626,7 +19251,7 @@
       "continue": "Continuar nela",
       "hidden": "{count, plural, =1 {Mais 1 agente que você não vê usa esta linha.} other {Mais # agentes que você não vê usam esta linha.}}",
       "price": "Até {cost} (estimativa) para a primeira proposta; cada tentativa depois dela custa cerca de {perRound}, até {rounds, plural, =1 {1 tentativa} other {# tentativas}}. O limite de {limit} cobre a sessão inteira.",
-      "limit": "Limite de gasto para a sessão inteira (USD)",
+      "limit": "Limite de despesas de toda a sessão ({currency})",
       "limitHint": "Preenchido para a primeira proposta e para cada tentativa que ela possa fazer. Reduza-o para parar mais cedo; a sessão para antes de uma etapa que o ultrapassaria.",
       "belowEstimate": "O limite está abaixo do custo da sessão até a primeira proposta, {cost}. Aumente-o para pelo menos esse valor.",
       "unaffordable": "O orçamento da organização não cobre isso.",
@@ -18655,15 +19280,16 @@
     "understand": {
       "title": "Entender",
       "loading": "Lendo o que deu errado…",
-      "summary": "{count, plural, =0 {Nenhum problema com a skill encontrado} =1 {1 problema com a skill} other {# problemas com a skill}}{elsewhere, plural, =0 {} other {, # respostas cujo problema está em outro lugar}}{fine, plural, =0 {} other {, # que estavam bem}}.",
+      "summary": "{count, plural, =0 {Nenhum problema com a skill encontrado} =1 {1 problema com a skill} other {# problemas com a skill}}{elsewhere, plural, =0 {} =1 {, 1 resposta cujo problema está em outro lugar} other {, # respostas cujo problema está em outro lugar}}{fine, plural, =0 {} =1 {, 1 que estava bem} other {, # que estavam bem}}.",
       "usageUnknown": "{count, plural, =1 {1 resposta é de antes de os carregamentos da skill serem registrados e não é contada.} other {# respostas são de antes de os carregamentos da skill serem registrados e não são contadas.}}",
+      "seedWithheld": "{count, plural, =1 {1 problema repassado pela sessão do agente foi deixado de fora: ele cita uma resposta a uma pergunta que a verificação desta skill avalia.} other {# problemas repassados pela sessão do agente foram deixados de fora: eles citam respostas a perguntas que a verificação desta skill avalia.}}",
       "agent": "{name} ({runs})",
       "occursIn": "Em {runs, plural, =1 {1 resposta} other {# respostas}}, em {agents}{hidden, plural, =0 {} =1 { e 1 agente que você não vê} other { e # agentes que você não vê}}.",
       "hiddenExamples": "{count, plural, =1 {+1 exemplo oculto} other {+# exemplos ocultos}}"
     },
     "checkEstimate": {
       "agents": "{count, plural, =0 {Nenhum agente desta linha pode ser verificado.} =1 {Será verificado em 1 agente: {names}.} other {Será verificado em # agentes: {names}.}}",
-      "unchecked": "{name} não pode ser verificado: {reason, select, no_questions {não tem perguntas de teste em que carregou a skill} no_access {você pode não ter permissão para executá-lo} no_budget {o orçamento dele acabou} no_published_version {não tem versão publicada} inconclusive {a execução dele não conseguiu avaliar todas as respostas} other {a verificação dele falhou}}.",
+      "unchecked": "{name} não pode ser verificado: {reason, select, no_questions {não tem perguntas de teste em que carregou a skill} no_access {você pode não ter permissão para executá-lo} no_budget {o orçamento dele acabou} no_published_version {não tem versão publicada} inconclusive {a execução dele não conseguiu avaliar todas as respostas} failed {a verificação dele falhou} unscorable {nada pode avaliar as perguntas dele} all_evidence {todas as perguntas vieram das conversas de onde esta mudança foi aprendida} cancelled {a verificação foi interrompida antes de terminar} own_not_asked {as próprias perguntas dele não foram feitas} too_few_questions {ele tem poucas perguntas de teste para verificar a mudança} other {a verificação não conseguiu medi-lo}}.",
       "hidden": "{count, plural, =1 {Mais 1 agente que você não vê usa esta linha.} other {Mais # agentes que você não vê usam esta linha.}}",
       "thorough": "A descrição mudou, e ela define quando os agentes abrem a skill; por isso, as perguntas próprias de cada agente também são feitas."
     },
@@ -18696,6 +19322,17 @@
       "part": "Parte {number}",
       "unchangedLines": "{count, plural, =1 {1 linha que nenhum dos lados alterou} other {# linhas que nenhum dos lados alterou}}",
       "files": "Arquivos",
+      "file": {
+        "side": "{side, select, base {Ponto de partida comum} fork {Bifurcação} other {Principal}}: {size}",
+        "absent": "{side, select, base {Ponto de partida comum} fork {Bifurcação} other {Principal}}: não há este arquivo",
+        "show": "Mostrar o que mudou",
+        "hide": "Ocultar o que mudou",
+        "compare": "{side, select, fork {O que a bifurcação mudou} other {O que a principal mudou}}",
+        "tooLarge": "Grande demais para comparar aqui. Baixe cada lado para lê-lo.",
+        "notText": "Não é texto, então não pode ser comparado aqui. Baixe cada lado para lê-lo.",
+        "download": "{side, select, base {Baixar o ponto de partida} fork {Baixar a versão da bifurcação} other {Baixar a versão principal}}",
+        "readFailed": "Não foi possível ler o arquivo. {reason}"
+      },
       "state": {
         "same": "Sem alteração",
         "fork": "Do fork",
@@ -18755,7 +19392,7 @@
       "agents": "{count, plural, =0 {Nenhum agente que você pode ver lê esta linha.} =1 {1 agente verifica o resultado.} other {# agentes verificam o resultado.}}",
       "hidden": "{count, plural, =1 {Mais 1 agente que você não pode ver lê esta linha.} other {Mais # agentes que você não pode ver leem esta linha.}}",
       "price": "Propor os textos dos conflitos custa cerca de {cost}. A verificação tem preço em Alterações.",
-      "limit": "Limite de gastos da sessão (USD)",
+      "limit": "Limite de despesas da sessão ({currency})",
       "limitHint": "Você pode aumentá-lo em Alterações, quando a verificação tiver preço.",
       "unaffordable": "O orçamento da organização não cobre isto.",
       "start": {
@@ -18773,6 +19410,17 @@
       "live": "Movido para a principal e publicado: {names}.",
       "drafts": "{count, plural, =1 {Movido para a principal no seu rascunho, que aguarda publicação: {names}.} other {Movidos para a principal nos seus rascunhos, que aguardam publicação: {names}.}}",
       "refused": "{name} permanece na bifurcação: {reason}",
+      "refusal": {
+        "agent_not_found": "você não pode alterá-lo, ou ele não existe mais",
+        "workflow_agent": "ele está configurado na etapa do seu workflow",
+        "architect_admin_only": "só um administrador pode alterar o AI Architect",
+        "system_agent_admin_only": "é um agente de sistema, que só um administrador pode alterar",
+        "via_specialist": "ele usa a skill só por meio de um especialista, que se altera no Builder do agente",
+        "not_bound": "ele não usa a skill",
+        "binding_problems": "a skill não pode ser vinculada a ele dessa forma",
+        "system_agent_parts": "um agente de sistema não pode conter isso",
+        "does_not_publish": "ele ainda não pode ser publicado"
+      },
       "hidden": "{count, plural, =1 {1 agente que você não pode ver foi mantido como estava.} other {# agentes que você não pode ver foram mantidos como estavam.}}",
       "archived": "Ninguém mais usa a bifurcação, então ela foi arquivada.",
       "remaining": "{count, plural, =0 {A bifurcação foi mantida como estava.} =1 {1 agente ainda usa a bifurcação, então ela não foi arquivada.} other {# agentes ainda usam a bifurcação, então ela não foi arquivada.}}"
@@ -19191,7 +19839,7 @@
       },
       "trigger_webhook": {
         "name": "Webhook",
-        "description": "Uma entrega HTTP assinada chega no endereço próprio deste fluxo de trabalho."
+        "description": "Um evento JSON autenticado chega a uma fonte reutilizável ou ao endereço deste workflow."
       },
       "trigger_workflow_call": {
         "name": "Chamado por um fluxo de trabalho",
@@ -19208,6 +19856,10 @@
       "workflow_run": {
         "name": "Executar um fluxo de trabalho",
         "description": "Executa outro fluxo de trabalho como etapa e repassa o que ele responder."
+      },
+      "code_python_actions": {
+        "name": "Python com ações",
+        "description": "Escreva código Python que chama ações do fluxo e ferramentas MCP pelo nome."
       }
     },
     "port": {
@@ -21629,6 +22281,41 @@
             "title": "Entrada"
           }
         }
+      },
+      "trigger_webhook": {
+        "config": {
+          "require_source": {
+            "title": "Exigir fonte",
+            "description": "Para publicar um novo rascunho no editor, é preciso selecionar uma fonte reutilizável"
+          },
+          "source_id": {
+            "title": "ID da fonte",
+            "description": "Fonte de eventos reutilizável que este workflow passará a acompanhar quando for publicado"
+          }
+        }
+      },
+      "code_python_actions": {
+        "config": {
+          "code": {
+            "title": "Código",
+            "description": "Leia os valores vinculados como `args`; a última expressão é o resultado."
+          },
+          "timeout_seconds": {
+            "title": "Tempo limite (segundos)"
+          },
+          "max_memory_mb": {
+            "title": "Memória máxima (MB)"
+          },
+          "actions": {
+            "title": "Ações",
+            "description": "Nomes das funções Python e versões das ações do fluxo de trabalho que elas chamam."
+          }
+        },
+        "input": {
+          "args": {
+            "title": "Args"
+          }
+        }
       }
     }
   },
@@ -21703,7 +22390,103 @@
     "maintenanceEnd": "Fim da manutenção planejada",
     "maintenanceEndHint": "Opcional. Horário em {zone}, armazenado em UTC. Apenas informativo; um administrador deve encerrar a manutenção.",
     "maintenanceEndInformational": "Esta é uma estimativa. O acesso será restabelecido quando um administrador encerrar a manutenção.",
-    "invalidTime": "Escolha uma data e hora locais válidas."
+    "invalidTime": "Escolha uma data e hora locais válidas.",
+    "costs": {
+      "title": "Custos do chat",
+      "audience": "Quem vê custos no chat",
+      "everyone": "Todos",
+      "spend_privileged": "Pessoas com acesso às despesas",
+      "nobody": "Ninguém no chat",
+      "organizationHint": "Escolha quem vê os custos de respostas, delegações e conversas. A contabilidade, os budgets e o acesso a Activity e ao painel permanecem inalterados.",
+      "personalLabel": "Mostrar custos nos meus chats",
+      "personalHint": "Oculte custos nos seus chats. As restrições da organização ou do deployment continuam a aplicar-se.",
+      "restricted": "A sua organização ou deployment oculta os custos do chat para esta conta.",
+      "deploymentHint": "Permita que as organizações mostrem custos no chat. Desativar oculta-os para todos.",
+      "available": "Permitir custos no chat"
+    },
+    "presentation": {
+      "organizationTitle": "Consola por função",
+      "organizationHint": "Escolha a navegação visível para cada função integrada. Isto altera a apresentação, nunca as permissões de acesso.",
+      "personalTitle": "A minha navegação",
+      "personalHint": "Mantenha as secções que utiliza. As restrições da organização e do deployment continuam a aplicar-se.",
+      "deploymentTitle": "Disponibilidade da consola",
+      "deploymentHint": "Escolha a navegação e as sugestões opcionais disponíveis para as organizações. As permissões dos recursos permanecem inalteradas.",
+      "navigationHint": "As páginas ocultas continuam acessíveis por URL com as permissões necessárias. As definições da conta e a mudança de organização continuam disponíveis.",
+      "simple": "Assistente simples",
+      "inheritNavigation": "Usar a navegação herdada",
+      "role": "Função",
+      "preview": "Pré-visualização da navegação",
+      "previewRole": "Pré-visualizar como {role}",
+      "previewHint": "Apenas navegação, filtrada por esta função e pelas suas permissões. Ninguém é personificado e não são carregados dados privados.",
+      "saveBeforeRole": "Guarde ou descarte as alterações antes de escolher outra função.",
+      "noticesTitle": "Sugestões do produto",
+      "noticesHint": "Escolha sugestões opcionais para esta organização. Os avisos de disponibilidade e segurança não são afetados.",
+      "personalNoticesHint": "Mantenha sugestões úteis. As restrições da organização e do deployment continuam a aplicar-se.",
+      "desktop_install_prompt": "Convite para a aplicação de desktop",
+      "desktop_install_promptHint": "Sugira a instalação da aplicação de desktop. As instalações existentes e as dispensas locais permanecem inalteradas.",
+      "product_notices": "Novidades do produto",
+      "product_noticesHint": "Notas de versão automáticas e sugestões de instalação em dispositivos móveis. Os avisos de serviço e segurança continuam visíveis.",
+      "restricted": "A sua organização ou deployment restringe esta opção.",
+      "discard": "Descartar alterações",
+      "roles": {
+        "owner": "Proprietário",
+        "admin": "Administrador",
+        "builder": "Criador",
+        "operator": "Operador",
+        "member": "Membro",
+        "viewer": "Leitor"
+      },
+      "loadError": "Não foi possível carregar as preferências da consola.",
+      "customizeNavigation": "Personalizar barra lateral"
+    },
+    "catalogs": {
+      "personalTitle": "Catálogos",
+      "personalHint": "Escolha as galerias que deseja explorar. Os limites da organização e da implantação continuam válidos.",
+      "mcp_gallery": "Galeria MCP",
+      "skill_gallery": "Galeria de Skills",
+      "hint": "A escolha do catálogo não altera permissões de ferramentas nem conexões existentes. Escolhas pessoais só podem restringir os limites herdados.",
+      "inherit": "Usar catálogo herdado",
+      "all": "Todas as entradas disponíveis",
+      "mcp_galleryAvailable": "Apenas servidores conectados pela organização",
+      "skill_galleryAvailable": "Apenas Skills instalados visíveis",
+      "allowList": "Escolher entradas",
+      "selected": "{count, plural, =1 {1 entrada selecionada} other {# entradas selecionadas}}",
+      "remove": "Remover {name}",
+      "empty": "Nenhuma entrada correspondente",
+      "discard": "Descartar alterações",
+      "previous": "Anterior",
+      "emptySelection": "Uma seleção vazia não oferece entradas na galeria.",
+      "managerHint": "Esta função gerencia o catálogo. Os limites da organização se aplicam a funções sem gerenciamento do catálogo; os limites da implantação e pessoais continuam válidos.",
+      "limit": "Escolha até {count, plural, one {# entrada} other {# entradas}} ou todas as entradas disponíveis."
+    },
+    "dashboard": {
+      "title": "Painel padrão",
+      "hint": "O layout padrão desta função se torna sua página inicial. Layouts pessoais salvos têm prioridade. Os widgets continuam respeitando as permissões de cada pessoa.",
+      "arrange": "Organizar e salvar meu painel",
+      "privateFilters": "Remova os filtros de pessoa e agente antes de compartilhar este layout como padrão da organização.",
+      "copy": "Copiar meu layout salvo",
+      "inherit": "Usar painel padrão",
+      "standard": "Sem padrão da função: a página inicial padrão é usada.",
+      "preview": "Apenas prévia do layout. Os dados e as permissões são resolvidos para cada pessoa ao abrir.",
+      "empty": "Este padrão da função intencionalmente não contém cartões.",
+      "discard": "Descartar alterações"
+    },
+    "rolePreview": {
+      "open": "Abrir prévia do console",
+      "hint": "Padrões da função antes das escolhas pessoais. A navegação usa seu rascunho atual; dashboard, catálogos e avisos usam configurações salvas. Os cartões não carregam dados privados.",
+      "navigation": "Navegação",
+      "dashboard": "Dashboard",
+      "catalogs": "Catálogos",
+      "emptyDashboard": "Nenhum cartão do dashboard é exibido.",
+      "emptyNavigation": "Nenhuma entrada de navegação principal é exibida.",
+      "wholeCatalog": "Todas as entradas permitidas pelas permissões existentes",
+      "approvedLimit": "{count, plural, =0 {Nenhuma entrada} one {Até # entrada aprovada} other {Até # entradas aprovadas}}",
+      "mcp_galleryAvailable": "Somente servidores conectados pela organização",
+      "skill_galleryAvailable": "Somente Skills instalados visíveis",
+      "shown": "Visível",
+      "hidden": "Oculto",
+      "unavailable": "Indisponível com estas permissões"
+    }
   },
   "modelSources": {
     "subscriptions": "Suas assinaturas",
@@ -21754,5 +22537,321 @@
     "inProgress": "Em andamento",
     "unknown": "Não disponível",
     "otherStep": "Configuração"
+  },
+  "modelPricing": {
+    "title": "Preços",
+    "automaticAvailable": "Tarifas automáticas indicativas em USD por milhão de tokens. A tarifa real pode depender das faixas de uso ou do valor informado pelo provedor.",
+    "automaticUnavailable": "Os preços automáticos de tokens estão indisponíveis. O custo informado pelo provedor ainda pode ser registrado após uma solicitação.",
+    "input": "Tokens de entrada",
+    "output": "Tokens de saída",
+    "cache_read": "Tokens lidos do cache",
+    "cache_write": "Tokens gravados no cache",
+    "cacheDefault": "Deixe em branco para usar o preço de entrada.",
+    "overrideCurrency": "Usar preços personalizados (por milhão de tokens)",
+    "currency": "Moeda dos preços"
+  },
+  "currencies": {
+    "title": "Moedas e taxas de câmbio",
+    "manualRates": "Informe quantas unidades da moeda equivalem a 1 USD. As taxas são manuais. Os custos registrados mantêm a taxa aplicada quando foram gerados.",
+    "deploymentDefault": "Moeda padrão das organizações",
+    "rate": "{currency} por USD",
+    "remove": "Remover {currency}",
+    "code": "Código da moeda",
+    "newRate": "Unidades por USD",
+    "add": "Adicionar moeda",
+    "reset": "Usar os padrões do ambiente",
+    "organization": "Moeda da organização",
+    "organizationHint": "Herde o padrão da implantação ou selecione uma moeda para os relatórios. Os preços e limites existentes mantêm suas unidades originais.",
+    "inherit": "Herdar ({currency})",
+    "rateUnavailable": "{currency} (taxa de câmbio indisponível)",
+    "loadFailed": "Não foi possível carregar as configurações de moeda",
+    "retry": "Tentar novamente",
+    "saveFailed": "Não foi possível salvar a moeda",
+    "amountInvalid": "Introduza um valor válido e não negativo na moeda dos relatórios.",
+    "budgetLabel": "Orçamento ({currency})",
+    "limitLabel": "Limite ({currency})",
+    "perMinuteLabel": "Preço por minuto ({currency})",
+    "quoteHint": "Taxa dos relatórios: 1 USD = {rate} {currency}. Fica fixa até alterar a preferência de moeda; os novos custos dos modelos usam as taxas de preços atuais.",
+    "spentOfLimit": "Gasto este mês: {spent} de {limit}.",
+    "spentNoLimit": "Gasto este mês: {spent}. Sem limite.",
+    "amountPositive": "Insira um valor superior a zero.",
+    "amountMaximum": "Introduza no máximo {amount} {currency}.",
+    "switchOrganizationHint": "Mude para esta organização antes de alterar os limites. As permissões, despesas e taxa dos relatórios devem pertencer à mesma organização.",
+    "switchOrganization": "Mudar para esta organização",
+    "criterionLimit": "Custo ≤ {amount}",
+    "criterionObserved": "Observado: {amount}; limite: {limit}."
+  },
+  "portability": {
+    "exportTitle": "Exportar agente",
+    "exportDescription": "Escolha a definição do agente e os conteúdos associados a incluir.",
+    "secretsHint": "Os segredos do Vault e as partilhas ficam aqui. Reconecte o OAuth e configure os parâmetros de URL e os cabeçalhos personalizados no destino.",
+    "loading": "A carregar dependências…",
+    "includedContent": "Conteúdo incluído",
+    "rootDefinition": "Definição do agente · obrigatória",
+    "referenceOnly": "Apenas referência · volte a ligar ou escolha na importação",
+    "format": "Formato do ficheiro",
+    "close": "Fechar",
+    "downloading": "A preparar a transferência…",
+    "download": "Transferir",
+    "importComplete": "Importação concluída",
+    "importCompleteHint": "Os rascunhos privados estão prontos para revisão. Nada foi publicado ou executado.",
+    "importTitle": "Importar agente",
+    "mappingHint": "Escolha o que criar, reutilizar ou ignorar. Os recursos existentes nunca são substituídos.",
+    "importDescription": "Envie um pacote ZIP do AgenticOS, uma configuração YAML ou JSON, ou cole uma configuração abaixo.",
+    "fileTooLarge": "Os ficheiros de configuração não podem exceder 4 MiB.",
+    "readError": "Não foi possível ler o ficheiro. Selecione-o novamente.",
+    "importCounts": "Criados: {created} · reutilizados: {reused} · ignorados: {skipped}",
+    "skippedHint": "As associações ignoradas foram removidas. Reveja o rascunho antes de publicar.",
+    "actionFor": "Ação para {name}",
+    "reuse": "Usar recurso existente",
+    "skip": "Ignorar este recurso",
+    "newName": "Nome da nova cópia",
+    "skipHint": "As associações a este recurso serão removidas do rascunho importado.",
+    "chooseFile": "Escolher um arquivo ZIP, YAML ou JSON",
+    "pasteConfiguration": "Ou colar a configuração",
+    "openDraft": "Abrir rascunho",
+    "back": "Voltar",
+    "working": "A processar…",
+    "importDrafts": "Importar rascunhos privados",
+    "review": "Rever dependências",
+    "operationError": "Não foi possível concluir a operação. Tente novamente.",
+    "createCopy": "Criar cópia",
+    "missingRoot": "A resposta da importação não identificou o novo rascunho. Atualize a lista antes de tentar novamente.",
+    "destinationResource": "Recurso de destino",
+    "searchDestinations": "Pesquisar recursos",
+    "chooseDestination": "Escolher um recurso",
+    "selectedDestination": "Recurso selecionado",
+    "noDestinations": "Nenhum recurso correspondente.",
+    "previousDestinations": "Recursos anteriores",
+    "nextDestinations": "Próximos recursos",
+    "chooseExistingOwner": "Escolha primeiro um agente ou Skill de destino existente para selecionar a sua versão ou fork.",
+    "zipFormat": "ZIP · inclui arquivos",
+    "transferWorking": "Preparando a transferência em segundo plano…",
+    "transferFailed": "A transferência falhou. Verifique a configuração e inicie uma nova transferência.",
+    "zipTooLarge": "Os pacotes ZIP não podem exceder 512 MiB.",
+    "noTransferSelected": "Nenhuma transferência selecionada",
+    "noReviewedTransfer": "Nenhuma transferência revisada selecionada",
+    "exportWorkflowTitle": "Exportar workflow",
+    "exportWorkflowDescription": "Escolha a definição do workflow e o conteúdo vinculado.",
+    "workflowRootDefinition": "Definição do workflow · obrigatória",
+    "importWorkflowTitle": "Importar workflow",
+    "omittedBefore": "Vínculos a remover: {count}.",
+    "omittedAfter": "Vínculos removidos: {count}.",
+    "reviewBeforePublish": "Revise o rascunho e reconecte os recursos ausentes antes de publicar.",
+    "affectedBindings": "Mostrar vínculos afetados",
+    "publishedVersionHint": "Escolha uma versão publicada existente do agente de destino. Os delegados nunca são publicados automaticamente.",
+    "reselectZip": "O envio foi interrompido. Selecione o ZIP original novamente para enviá-lo desde o início.",
+    "layerDefinition": "Definição",
+    "layerSkillFiles": "Arquivos Skill",
+    "layerContext": "Conteúdo de contexto",
+    "layerOriginals": "Documentos originais",
+    "layerParsedText": "Cópias do texto processado",
+    "unavailableLayer": "Camada de conteúdo indisponível",
+    "fileLayersZip": "Escolha ZIP para incluir arquivos e texto processado.",
+    "indexExcluded": "Índices de pesquisa e vetores não são incluídos. Os documentos importados ficam armazenados até o processamento ser iniciado explicitamente.",
+    "importLegacy": "Importar arquivo antigo de workflow",
+    "exportLegacy": "Exportar arquivo antigo de workflow",
+    "startNewTransfer": "Iniciar nova transferência",
+    "unsupportedMapping": "Este recurso não tem adaptador de importação. Ignore o vínculo e configure-o no editor de destino.",
+    "searchResources": "Pesquisar recursos incluídos",
+    "noResources": "Nenhum recurso correspondente.",
+    "groups": {
+      "root": "Definição obrigatória",
+      "agents": "Agentes",
+      "workflows": "Workflows",
+      "skills": "Skills",
+      "context": "Context",
+      "knowledge": "Bases de conhecimento",
+      "connections": "Modelos e ligações",
+      "other": "Outros recursos"
+    }
+  },
+  "stepFailure": {
+    "technicalDetails": "Detalhes técnicos",
+    "step": {
+      "system_agent_not_seeded": "Não foi possível configurar um agent de sistema de que esta etapa precisa.",
+      "system_agent_missing": "Um agent de sistema de que esta etapa precisa, ou a versão escolhida para ele, já não existe. Escolha outro.",
+      "system_agent_unpublished": "Um agent de sistema de que esta etapa precisa não tem uma versão publicada. Escolha um modelo e publique-o.",
+      "system_agent_archived": "Um agent de sistema de que esta etapa precisa está arquivado. Restaure-o para voltar a usá-lo.",
+      "system_agent_no_access": "Quem iniciou isto não pode executar um agent de sistema de que esta etapa precisa. Peça acesso a ele.",
+      "system_agent_no_model": "Um agent de sistema de que esta etapa precisa não consegue chegar ao seu modelo.",
+      "system_agent_failed": "Um agent de sistema de que esta etapa precisa não deu uma resposta utilizável. O run dele fica guardado em Atividade.",
+      "only_anonymised": "Todos os casos do dataset foram anonimizados quando a pessoa de quem vieram foi apagada. Reescreva ou remova esses casos primeiro.",
+      "all_evidence": "Todos os casos do dataset vieram das conversas de que esta alteração foi derivada, por isso nenhum pode medi-la. Adicione casos de outras conversas ou escolha outro dataset.",
+      "no_scorer": "Nada na avaliação do dataset consegue decidir um caso. Adicione uma verificação, uma chamada de ferramenta esperada ou ative o avaliador.",
+      "no_reruns": "Um run medido em relação a uma referência precisa de pelo menos uma repetição, e esta implantação não tem nenhuma configurada.",
+      "evidence_too_large": "As evidências da proposta são grandes demais para isolar o teste com segurança. Peça uma nova proposta.",
+      "budget": "O budget acabou antes de esta etapa terminar.",
+      "not_found": "Algo de que esta etapa precisa já não existe ou já não está visível.",
+      "not_allowed": "Quem iniciou isto já não tem permissão para fazer esta etapa.",
+      "changed": "Algo que esta etapa leu mudou enquanto ela era executada. Tente novamente.",
+      "run_failed": "Um run de que esta etapa precisava falhou, ou o provider do modelo não respondeu.",
+      "refused": "Esta etapa foi recusada.",
+      "failed": "Esta etapa falhou no servidor."
+    },
+    "session": {
+      "too_few_held_out": "{missing, plural, one {Adicione mais # pergunta de teste reservada para medir uma mudança.} other {Adicione mais # perguntas de teste reservadas para medir uma mudança.}}",
+      "no_evidence": "Ainda não há runs de chat avaliados nem falhas nas perguntas de treino.",
+      "search_too_few_training": "{minimum, plural, one {Uma busca precisa de pelo menos # pergunta de treino para esta tentativa.} other {Uma busca precisa de pelo menos # perguntas de treino para esta tentativa.}}"
+    },
+    "request": {
+      "no_runs_view": "Quem iniciou isto já não pode ler runs.",
+      "evidence_erased": "Uma fonte de evidências foi apagada enquanto o assistente trabalhava. Comece de novo com as evidências atuais.",
+      "no_edit_agent": "Quem iniciou isto já não pode editar o agent.",
+      "agent_gone": "O agent já não existe.",
+      "no_published_version": "O agent não tem uma versão publicada com que comparar.",
+      "skill_gone": "O skill já não existe.",
+      "no_edit_skill": "Quem iniciou isto já não pode editar o skill.",
+      "session_moved_on": "A sessão de melhoria seguiu em frente.",
+      "conflicts_unanswered": "O assistente não respondeu a todos os conflitos; resolva-os em Alterações.",
+      "session_stopped": "A sessão de melhoria parou.",
+      "context_gone": "O arquivo de contexto já não existe.",
+      "no_edit_context": "Quem iniciou isto já não pode editar o arquivo de contexto.",
+      "unknown_skill_use": "Não se sabe de nenhum run neste período que tenha usado o skill. {runs, plural, one {# run com avaliação negativa ou com falha é de antes de os usos serem registrados, por isso não se sabe se ele usou o skill.} other {# runs com avaliação negativa ou com falha são de antes de os usos serem registrados, por isso não se sabe se eles o usaram.}}",
+      "hidden_characters": "O texto proposto contém caracteres que não se veem, por isso não foi registado. Peça novamente.",
+      "no_evidence": "Ainda não há nada com que aprender: nenhum run neste período foi avaliado ou falhou. Amplie o período ou volte quando algumas respostas tiverem sido avaliadas.",
+      "key_revoked": "A chave de API que iniciou isto foi revogada ou já não existe, por isso foi interrompido.",
+      "not_a_member": "Quem iniciou isto já não é membro.",
+      "unexpected": "O assistente parou inesperadamente. Tente novamente.",
+      "stalled": "O assistente parou sem terminar. Tente novamente.",
+      "withdrawn": "O pedido foi cancelado antes de começar. Tente novamente."
+    }
+  },
+  "eventSources": {
+    "activity": "Atividade",
+    "deliveries": {
+      "inspector": {
+        "inspect": "Inspecionar",
+        "inspectNamed": "Inspecionar entrega {id}",
+        "title": "Detalhes da entrega",
+        "description": "A resposta HTTP confirma o recebimento, não o sucesso do run de um assinante.",
+        "back": "Voltar às entregas",
+        "loadError": "Não foi possível carregar os detalhes da entrega.",
+        "receiptId": "ID do recibo",
+        "receivedAt": "Recebido em",
+        "request": "Solicitação",
+        "response": "Resposta",
+        "statusCode": "HTTP {status}",
+        "retainedHeaders": "Cabeçalhos armazenados",
+        "headers": "Cabeçalhos",
+        "noHeaders": "Nenhum cabeçalho registrado.",
+        "body": "Corpo",
+        "copyBody": "Copiar corpo da solicitação",
+        "bodyUnavailable": "O corpo da solicitação não é mais mantido.",
+        "emptyResponse": "Sem corpo de resposta.",
+        "states": {
+          "pending": "Pendente",
+          "admitted": "Encaminhado",
+          "skipped": "Ignorado",
+          "failed": "Com falha"
+        }
+      },
+      "title": "Entregas recentes",
+      "forSource": "Entregas recentes de {name}",
+      "description": "Exibe até 20 eventos aceitos. Encaminhado significa que um assinante aceitou o evento, não que seu run foi concluído com sucesso.",
+      "receipt": "Recibo",
+      "dispatch": "Resultados do encaminhamento",
+      "pending": "{count, number} pendentes",
+      "admitted": "{count, number} encaminhados",
+      "skipped": "{count, number} ignorados",
+      "failed": "{count, number} com falha",
+      "noDispatches": "Nenhum encaminhamento",
+      "empty": "Nenhuma entrega recente.",
+      "loadError": "Não foi possível carregar as entregas recentes.",
+      "refresh": "Atualizar"
+    },
+    "vaultBasicHelp": "Nome de usuário e senha para verificar solicitações de webhook recebidas. Essas credenciais nunca são enviadas a uma URL externa.",
+    "vaultCredentialHelp": "Escolha uma credencial da organização no Vault. A fonte usa o valor atual, inclusive após a rotação.",
+    "manageSources": "Gerenciar fontes de eventos",
+    "title": "Fontes de eventos",
+    "description": "Cada fonte de eventos tem uma única URL de webhook. Os workflows e as rotinas se inscrevem na fonte.",
+    "name": "Nome",
+    "provider": "Provedor",
+    "providers": {
+      "webhook": "Webhook personalizado",
+      "github": "GitHub",
+      "linear": "Linear",
+      "hubspot": "HubSpot",
+      "zendesk": "Zendesk"
+    },
+    "authentication": "Autenticação",
+    "auth": {
+      "hmac": "HMAC personalizado (SHA-256)",
+      "basic": "Autenticação básica",
+      "api_key": "Chave de API",
+      "standard_webhooks": "Standard Webhooks"
+    },
+    "username": "Nome de usuário",
+    "password": "Senha",
+    "secret": "Segredo",
+    "manualSetup": "Configure o remetente para enviar JSON por POST à URL do webhook da fonte. Use a mesma URL para todos os assinantes.",
+    "visibility": "Visibilidade",
+    "private": "Privada",
+    "organization": "Organização",
+    "deliveryHeader": "Cabeçalho de ID da entrega (opcional)",
+    "deliveryHelp": "Os IDs de eventos do provedor são detectados automaticamente. Sem um ID de evento, novas tentativas podem gerar execuções adicionais.",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "create": "Criar fonte",
+    "header": "Nome do cabeçalho",
+    "prefix": "Prefixo da assinatura ou da chave (opcional)",
+    "encoding": "Codificação da assinatura",
+    "legacy": "Usar o formato antigo de assinatura com carimbo de data e hora",
+    "standardHelp": "Assinaturas simétricas v1 abrangem o ID, o carimbo de data e hora e o corpo, com tolerância de cinco minutos para o horário.",
+    "selectSource": "Fonte de eventos",
+    "dedicated": "Endpoint dedicado (resposta síncrona)",
+    "chooseSource": "Selecione uma fonte existente",
+    "paused": "Pausada",
+    "active": "Ativa",
+    "liveUrl": "URL do webhook da fonte",
+    "revealOnce": "Copie este segredo agora. Ele não será exibido novamente.",
+    "createNew": "Criar nova fonte",
+    "loadError": "Não foi possível carregar as fontes de eventos.",
+    "retry": "Tentar novamente",
+    "liveWarning": "Aguarde eventos na URL do webhook da fonte por dois minutos. Os assinantes ativos continuam funcionando normalmente. As amostras são opcionais e expiram após dez minutos.",
+    "noUse": "É preciso ter permissão de uso da fonte para capturar eventos.",
+    "captureError": "Não foi possível capturar a amostra do evento. Isso não afeta o processamento das entregas em tempo real.",
+    "expired": "O tempo de espera terminou. Inicie uma nova captura quando o remetente estiver pronto.",
+    "caught": "Evento capturado. A amostra está pronta para uso.",
+    "listen": "Aguardar evento",
+    "listenTo": "Aguardar evento de {name}",
+    "sourceUnavailable": "Fonte atual (indisponível)",
+    "listening": "Aguardando um evento autenticado…",
+    "pasteExample": "Ou cole um exemplo em JSON",
+    "exampleJson": "Objeto JSON de exemplo",
+    "invalidJson": "Insira um objeto JSON válido.",
+    "sampleTooLarge": "Esta amostra excede o limite de {limit} bytes do editor.",
+    "useExample": "Usar exemplo",
+    "noView": "Você não tem permissão para ver as fontes de eventos.",
+    "empty": "Ainda não há fontes de eventos. Crie uma fonte para receber eventos para rotinas e workflows.",
+    "edit": "Editar",
+    "done": "Concluir",
+    "pause": "Pausar fonte",
+    "resume": "Retomar fonte",
+    "pauseHelp": "Pausar esta fonte interrompe novas entregas. Também é possível pausar cada assinante separadamente.",
+    "replaceCredentials": "Substituir credenciais",
+    "status": "Status",
+    "subscribers": "Assinantes",
+    "actions": "Ações",
+    "usageError": "Não foi possível carregar os assinantes.",
+    "usage": "{count, plural, =0 {Nenhum assinante} =1 {1 assinante} other {# assinantes}}",
+    "routine": "Rotina",
+    "workflow": "Workflow",
+    "delete": "Excluir fonte",
+    "confirmDelete": "Confirmar exclusão",
+    "deleteBlocked": "Desvincule os assinantes antes de excluir esta fonte.",
+    "sourceRoutine": "Criar rotina a partir de uma fonte de eventos",
+    "privateRoutine": "Rotina privada",
+    "privateWorkflow": "Workflow privado",
+    "filters": {
+      "event_types": "Tipos de evento",
+      "actions": "Ações",
+      "subscription_types": "Tipos de assinatura",
+      "property_names": "Nomes das propriedades",
+      "help": "Separe os valores com vírgulas. Deixe o filtro em branco para aceitar qualquer valor."
+    },
+    "eventPreset": "Eventos desta rotina",
+    "currentFilters": "Filtros atuais ou padrão",
+    "presetError": "Não foi possível carregar as predefinições de eventos."
   }
 }

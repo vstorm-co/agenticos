@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
@@ -22,7 +22,7 @@ import { useSkillCheck, type SkillCheckBody } from "@/hooks/use-skill-check";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
-import { formatCostUsd } from "@/lib/utils";
+import { useMoney } from "@/components/providers/currency-provider";
 import type { SkillCheck, SkillCheckEstimate } from "@/types/skill-checks";
 import { CheckDecision } from "./check-decision";
 import { CheckPlan, CheckProgress } from "./check-plan";
@@ -102,7 +102,10 @@ export function SkillCheckDialog({
   canDecide?: boolean;
 }) {
   const t = useTranslations("skills.check");
+  const money = useMoney();
+  const locale = useLocale();
   const tErrors = useTranslations("errors");
+  const common = useTranslations("common");
   const [checkId, setCheckId] = useState<string | null>(resume ?? null);
   const { check, reading, estimate, start, apply, fork, discard, cancel } = useSkillCheck(
     skillId,
@@ -196,10 +199,17 @@ export function SkillCheckDialog({
             </Button>
           </div>
         )}
-        {check === null && reading.error !== null && (
-          <p role="alert" className="text-destructive text-sm">
-            {getErrorMessage(reading.error, tErrors)}
-          </p>
+        {reading.error !== null && (
+          <div role="alert" className="flex flex-wrap items-center gap-2">
+            <p className="text-destructive min-w-0 flex-1 text-sm">
+              {check === null
+                ? getErrorMessage(reading.error, tErrors)
+                : t("stoppedUpdating", { reason: getErrorMessage(reading.error, tErrors) })}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => void reading.refetch()}>
+              {common("retry")}
+            </Button>
+          </div>
         )}
         {!pricing && reading.isLoading && <Skeleton className="h-24 w-full" />}
         {plan !== null && <CheckPlan agents={plan.agents} hidden={plan.hidden} />}
@@ -223,8 +233,8 @@ export function SkillCheckDialog({
                 : unchecked || noReaders
                   ? null
                   : t("price", {
-                      expected: formatCostUsd(Number(plan.expected_usd)),
-                      most: formatCostUsd(Number(plan.at_most_usd)),
+                      expected: money.cost(plan.expected_usd, locale),
+                      most: money.cost(plan.at_most_usd, locale),
                     })}
             </p>
             <Button

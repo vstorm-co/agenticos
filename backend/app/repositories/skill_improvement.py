@@ -6,19 +6,17 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import UUID as SQLUUID
-from sqlalchemy import cast, column, func, or_, select, true, update
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.agent_run import AgentRun
+from app.core.currency import sum_usd
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.authoring import AuthoringRequest
-from app.db.models.case_score import CaseScore
 from app.db.models.eval_run import EvalRunCase
 from app.db.models.improvement import ACTIVE_STATUSES, OPEN_STATUSES
 from app.db.models.skill_check import SkillCheckAgent
 from app.db.models.skill_improvement import SkillImprovementIteration, SkillImprovementRun
+from app.repositories.eval_run import judge_costs
 
 _ACTIVE = tuple(status.value for status in ACTIVE_STATUSES)
 _RESTING = tuple(status.value for status in OPEN_STATUSES if status not in ACTIVE_STATUSES)
@@ -322,7 +320,7 @@ async def check_cost(db: AsyncSession, check_id: UUID, *, organization_id: UUID)
     """What a check's eval runs cost, across every agent and stage it ran: every
     answer, and every grading the judge made of one."""
     answers, gradings = await check_cost_parts(db, check_id, organization_id=organization_id)
-    return answers + gradings
+    return sum_usd((answers, gradings))
 
 
 async def check_cost_parts(
@@ -349,28 +347,7 @@ async def check_cost_parts(
             EvalRunCase.eval_run_id.in_(select(runs.c.run_id)),
         )
     )
-    result = (
-        func.jsonb_array_elements(CaseScore.results)
-        .table_valued(column("value", JSONB))
-        .render_derived(name="result")
-    )
-    graded_by = result.c.value["judge_run_id"].astext
-    gradings = (
-        select(cast(graded_by, SQLUUID))
-        .select_from(CaseScore)
-        .join(result, true())
-        .where(
-            CaseScore.organization_id == organization_id,
-            CaseScore.eval_run_id.in_(select(runs.c.run_id)),
-            graded_by.is_not(None),
-        )
-    )
-    judged = await db.scalar(
-        select(func.coalesce(func.sum(AgentRun.cost_usd), 0)).where(
-            AgentRun.organization_id == organization_id,
-            AgentRun.id.in_(gradings),
-        )
-    )
+    judged, _ = await judge_costs(db, select(runs.c.run_id), organization_id=organization_id)
     return Decimal(total or 0), Decimal(judged or 0)
 
 

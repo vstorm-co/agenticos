@@ -1,5 +1,5 @@
 ---
-source_sha: "febed1aea968"
+source_sha: "761bdeb95ee6"
 ---
 
 # La sandbox { #the-sandbox }
@@ -8,6 +8,10 @@ Un contenedor en el que un agent puede escribir archivos y ejecutar comandos.
 
 Es como un run lee la hoja de cálculo que alguien adjuntó, dibuja una gráfica,
 clona un repositorio o guarda notas entre mensajes.
+
+!!! info "Entornos gestionados publicados"
+
+    AgenticOS utiliza el cliente publicado `pydantic-ai-backend` y la imagen `ghcr.io/vstorm-co/sandboxd` en la versión `0.3.0`. Compose descarga la imagen publicada; no hace falta compilar desde Git. En hosts externos, ejecuta la versión correspondiente del daemon antes de activar sesiones gestionadas de Browser o Computer. Al actualizar, mantén alineados el archivo lock congelado de Python y la versión de la imagen del servicio.
 
 !!! danger "Esta es la única parte de la plataforma que ejecuta código que nadie de aquí escribió"
 
@@ -55,6 +59,43 @@ con el token que hay en `SANDBOXD_TOKEN`. Los demás backends de sandbox -las
 conexiones `daytona` y `e2b`, y `state`- son servicios alojados y un documento en
 Postgres, y ninguno implica nada de lo anterior; tampoco el ordenador propio de la
 persona (ver [Más allá de sandboxd](#beyond-sandboxd)).
+
+### Archivos del proyecto en vivo en el sandbox del agente { #live-project-files-in-the-agent-sandbox }
+
+Un host sandboxd 0.2.40 configurado para ello expone los archivos del proyecto
+elegido dentro del contenedor privado del agente de conversación/ejecución en
+`/project/<UUID de concesión inmutable>`. Conserva imagen, paquetes y workspace
+propios. Cada comando recibe `PROJECT_DIR`; las rutas relativas siguen usando su
+workspace normal. El gateway autenticado sirve los datos en vivo, incluidos
+proyectos almacenados en la base de datos, sin copiarlos al agente. El ejecutor
+explícito del proyecto sigue siendo una opción separada.
+
+El operador activa juntos `SANDBOXD_FILESYSTEM_GATEWAY_URL` y
+`SANDBOXD_FILESYSTEM_EXPORT_IMAGE`, con contenedores retenidos y raíz de workspace
+duradera. La imagen del exportador tiene la misma versión fijada de sandboxd que el
+SDK. La URL termina en `/api/v1/project-filesystem` y debe ser accesible desde
+sandboxd y su puente privado auxiliar. Puede usarse una URL HTTPS accesible del API;
+nombres internos de Compose como `api` no están disponibles en el puente aislado.
+`host.docker.internal:<puerto>` exige un API ligado a una interfaz accesible desde
+Docker; un puerto publicado solo en loopback de producción no basta.
+
+En Compose, añade `-f docker-compose.project-filesystem.yml` después de los archivos base y proxy al activar montajes en vivo. `scripts/deploy.sh` genera la misma configuración fuera del checkout cuando ambas opciones están configuradas, conserva la reversión a versiones anteriores y rechaza la configuración parcial. Solo sandboxd recibe un puente de salida separado; se mantienen la red privada de datos, el aislamiento de agentes y la ausencia de puertos publicados del supervisor.
+
+La función permanece desactivada hasta configurarla. Los clientes no eligen rutas
+del host, imágenes ni direcciones del gateway. El auxiliar no publica puertos; el
+agente no entra en su puente ni recibe FUSE o privilegios adicionales de montaje.
+Sesiones antiguas sin montaje requieren recuperación explícita conservando sus
+archivos. Scopes y proveedores incompatibles rechazan comandos del proyecto en vez
+de usar otros archivos. Reiniciar el auxiliar invalida handles NFS y detiene al
+agente hasta recuperar explícitamente el sistema de archivos; no crea un reemplazo
+vacío.
+
+El almacenamiento nativo necesita atributos extendidos duraderos y enlaces duros
+atómicos; son compatibles el almacenamiento Linux verificado y el proveedor state en
+base de datos. Los bind mounts de macOS pueden rechazar los requisitos nativos. No se
+admiten enlaces simbólicos ni cambios de propietario.
+[Proyectos](projects.md#what-an-agent-gets-in-a-project) describe el acceso por
+concesión y el ejecutor explícito opcional del proyecto.
 
 ### El servicio y el backend cambian juntos { #the-service-and-the-backend-move-together }
 
@@ -824,4 +865,65 @@ sesión que limpiar.
 
 El backend `state` incluye archivos y directorios vacíos en el límite de almacenamiento, también al fusionar cambios simultáneos. Si los documentos aceptados por separado no caben juntos, el documento compartido no cambia y el estado posterior se confirma como copia de recuperación en **Documents**. La ejecución registra un error con el identificador de la copia; una modificación del proyecto devuelve un conflicto en lugar de éxito. Las copias de proyectos requieren permisos de visualización y uso. Una clave foránea elimina la copia junto con su origen, incluso durante una eliminación de datos simultánea. Reducir el límite por debajo del tamaño de un documento existente permite seguir reduciendo ese documento.
 
-Las instrucciones de workbench explican que los comandos usan POSIX `/bin/sh`, no Bash. Por ejemplo, `mkdir -p sources inbox notes` crea tres carpetas; esta shell no expande `{sources,inbox,notes}`. Los archivos del proyecto pertenecen a `/workspace`; el directorio personal (`~`) queda fuera de los archivos compartidos. Cada comando inicia un proceso nuevo: las variables y los cambios de directorio no pasan a la siguiente llamada. Se indica al agente que revise los fallos y verifique los archivos antes de anunciar el éxito.
+Las instrucciones de workbench explican que los comandos usan POSIX `/bin/sh`, no Bash. Por ejemplo, `mkdir -p sources inbox notes` crea tres carpetas; esta shell no expande `{sources,inbox,notes}`. El ejecutor activo conserva su carpeta de trabajo. Con acceso en vivo, `PROJECT_DIR` apunta a `/project/<UUID de concesión>`; usa esa ruta para archivos compartidos. El directorio personal (`~`) queda fuera. Cada comando inicia un proceso nuevo: las variables y los cambios de directorio no pasan a la siguiente llamada. Se indica al agente que revise los fallos y verifique los archivos antes de anunciar el éxito.
+
+## Duración de navegador y escritorio por conversación { #conversation-environments }
+
+`browser_use` y `computer_use` configuran `session_lifetime` (`run` o `conversation`) y `session_idle_seconds` (60–86400). Los campos ausentes en bindings existentes conservan `run`; publicar una especificación antigua no prolonga la facturación de forma implícita. Los nuevos bindings de la consola eligen expresamente `conversation` con 900 segundos, que el autor puede cambiar. `CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS` limita el período efectivo mostrado. `CONVERSATION_ENVIRONMENTS_PER_USER` incluye los recursos conocidos pendientes de limpieza.
+
+La retención se aplica al chat web privado autenticado ordinario. API, canales, evals y dispositivos emparejados mantienen su contrato. Ningún recurso se inicia antes de **Open** o del primer uso real de una herramienta. La adopción comprueba propietario, membresía, permiso de ejecución del agente y conexión actuales. Poder escribir en un chat compartido no concede el navegador privado de otra persona. Republicar solo instrucciones puede reutilizar el mismo destino de un binding sin cambios; otra conexión, clave, generación de proyecto o destino exige un entorno nuevo. El escritorio de proyecto utiliza el executor autorizado seleccionado y su directorio real, nunca un run inventado ni una concesión de archivos caducada.
+
+Un propietario CDP permanece conectado y aplica la política de solicitudes incluso sin observadores del panel o del agente. El contexto aislado usa `disposeOnDetach` de Chromium: perder el proceso API/worker propietario o su transporte termina el navegador, sin dejar JavaScript ejecutándose sin protección de salida. Tras reiniciar, el destino original consta como caducado; no se sustituye a partir de URLs o cookies guardadas. El escritorio también verifica la referencia original del proveedor y su directorio. Un escritorio E2B separado sigue siendo una pantalla independiente, no se presenta como el workspace de shell.
+
+Las concesiones físicas serializan entradas manuales y del agente, incluidas vistas privadas del mismo executor o equipo. Los heartbeats protegen el trabajo activo; perder permisos o el token bloquea nuevas entradas. End revoca la admisión antes del trabajo duradero de limpieza. Los barridos y trabajos conservan referencias cifradas tras borrar objetos superiores y reintentan eliminaciones fallidas. Antes de revertir `0376_conversation_environments.py`, termina los entornos y completa la limpieza; la migración no descarta un registro de recursos activos.
+
+Los contextos del navegador se aíslan por propietario y conversación. El escritorio sigue el alcance configurado del workspace o proyecto: un executor con alcance de agente o compartido tiene una interfaz física común. La concesión serializa el control; no convierte ese escritorio compartido en privado. El menú exclusivo del propietario protege el acceso a la vista del chat, no el contenido de pantalla de un executor compartido deliberadamente.
+
+Tomar el control, introducir datos manualmente y devolver el control cuentan como actividad. Los frames pasivos y los heartbeats del control humano no amplían la inactividad; un controlador agente activo protege el trabajo en curso. La navegación heredada por run sin destino preparado manualmente conserva su navegador por turno y los checkpoints de URL/cookies. Un destino por run preparado manualmente mantiene en cambio su DOM vivo exacto hasta que termina un run que lo utiliza.
+
+Un observador autorizado del navegador adapta una página inactiva al ancho, alto y densidad de píxeles reales del panel. Un arrendamiento físico exclusivo y breve protege cada ajuste, sin conceder entrada humana ni ampliar la inactividad. Mientras controla un agente u otro observador, el ajuste espera un estado inactivo confirmado; la imagen conserva sus proporciones. Las pantallas físicas de escritorio no cambian de tamaño. La barra identifica quién controla y muestra botones con texto para tomar y devolver el control.
+
+Un escritorio de sandbox conservado requiere un ejecutor en contenedor con ámbito de conversación, usuario, agente o proyecto. Los escritorios existentes con duración por ejecución que usan ejecutores efímeros run/channel conservan su fábrica original por ejecución y no pueden abrirse manualmente entre ejecuciones. End y el vencimiento por inactividad cierran la vista propia y la sesión de control; no destruyen un daemon compartido ni el contenedor del espacio de trabajo, cuyo ciclo de vida depende de su propia configuración. Los contextos de navegador propios y los escritorios E2B separados se eliminan.
+
+Un escritorio Docker privado conservado puede mantener una [ruta de archivos del
+proyecto](projects.es.md#what-an-agent-gets-in-a-project) después de terminar la
+ejecución del agente. La primera herramienta real del proyecto puede preparar el
+escritorio. El acceso a archivos no amplía la inactividad; terminar el entorno revoca la
+ruta.
+
+## Estado tras suspender el navegador y el escritorio { #state-after-browser-and-desktop-sleep }
+
+Compose asigna a cada proyecto su propio puente para navegadores administrados: `${COMPOSE_PROJECT_NAME}_browser_sessions`. `AGENTICOS_BROWSER_NETWORK` cambia el nombre tanto en la definición de red como en los runtimes de sandboxd. Use un puente distinto para cada despliegue.
+
+Antes de revertir `0387_private_browser_profiles.py`, olvide todos los perfiles de navegador guardados y espere a que sus trabajos de limpieza borren los datos remotos. La reversión se rechaza mientras quede algún registro de perfil, incluidos los pendientes de borrado remoto.
+
+La persistencia requiere activar `SANDBOXD_PERSIST_BROWSER_PROFILES` en sandboxd con un `SANDBOXD_WORKSPACE_ROOT` duradero. Los archivos compose incluidos activan esa opción; AgenticOS sigue requiriendo `BROWSER_SANDBOX_ENABLED`. Los modos persistentes requieren un único proceso sandboxd propietario del directorio de trabajo.
+
+El navegador administrado conserva un perfil privado y cifrado de Chromium tras suspender la GUI: cookies, local storage e IndexedDB. Su clave se sella en el ámbito personal de Vault. El ámbito user sigue siendo por persona **y agente**, igual que los archivos del ejecutor; no comparte un navegador global entre todos los agentes. La identidad lógica sigue el ámbito de conversación, usuario o agente del ejecutor, separado además por persona y conexión. Sin la capacidad Sandbox, el ámbito predeterminado es la conversación. Los ámbitos run/channel y los proyectos compartidos o conversaciones compartidas para editar usan perfiles efímeros sin inicios de sesión personales guardados.
+
+Leer un destino caducado no despierta el navegador. Abra explícitamente el entorno para iniciar una nueva generación desde el perfil guardado. No presuponga que los formularios sin guardar, la memoria JavaScript o los procesos activos sobrevivan a la suspensión de la GUI. Finalizar el entorno de una conversación cierra sus propias pestañas; otra conversación que use el mismo perfil privado sigue disponible. Cerrar el panel solo desconecta la vista.
+
+Los inicios de sesión recordados explícitamente solo se importan al primer perfil privado nuevo y vacío. Los siguientes inicios conservan el estado de cierre de sesión actual, sin volver a importar cookies antiguas. Si la preparación inicial falla antes de importar, inicie sesión manualmente al reintentar. Olvidar un inicio de sesión guardado revoca todos sus perfiles administrados de esa organización para impedir que el archivo antiguo lo restaure. Los registros de limpieza sobreviven al borrado del propietario y a fallos del proveedor hasta eliminar los datos remotos.
+
+En los entornos de escritorio, `SANDBOXD_PERSIST_DESKTOP_HOME=true` conserva HOME y los ajustes de aplicaciones aparte de `/workspace`. El catálogo define el `home_path` escribible; el escritorio incluido usa `/home/agent`. Los datos siguen el ámbito compartido existente del ejecutor: un escritorio de agente o proyecto es compartido, incluidos los ajustes de aplicaciones. Los archivos del proyecto mantienen autorización y montaje separados.
+
+El HOME del escritorio queda fuera del espacio Files y de sus descargas o archivos, para que la configuración de aplicaciones no se publique silenciosamente como archivo del agente.
+
+El navegador y el escritorio administrados pueden ejecutarse en un host sandboxd remoto. Registra su URL de servicio y token de Vault en Conexiones → Sandboxes. Ambos usan la conexión de servicio Sandbox seleccionada por el agente; sin ella, el navegador usa el host predeterminado de la organización. La detección local del servicio es una ayuda opcional de configuración.
+
+El Builder lee la política autenticada del host seleccionado sin crear contenedores. Distingue un host no disponible de un runtime de navegador o escritorio ausente. Un runtime permitido puede iniciarse bajo demanda; no significa que ya haya una interfaz gráfica en ejecución. El modo Built in administrado no necesita URL DevTools ni clave separada. Un endpoint CDP explícito y aprobado sigue siendo editable en los ajustes avanzados y selecciona la ruta anterior del navegador.
+
+### Probar una compilación local sin publicar { #testing-an-unpublished-local-build }
+
+Compila el wheel del SDK en su repositorio con `uv build --wheel`. Establece `BACKEND_WHEEL` con su ruta absoluta y `SDK_CHECKOUT` con el repositorio del SDK. Ejecuta lo siguiente desde `backend/` de AgenticOS tras sincronizar normalmente las dependencias. El entorno separado de sandboxd instala los extras `server` y `docker` del lockfile del SDK, incluido el cifrado de perfiles mediante `cryptography`. Superpón el wheel exacto con `--no-deps` en ambos entornos: no debe volver a resolver ni actualizar las dependencias Pydantic AI de la aplicación. Conserva la configuración y las credenciales existentes de sandboxd en su entorno.
+
+```bash
+uv pip install --python .venv/bin/python --reinstall --no-deps "$BACKEND_WHEEL"
+UV_PROJECT_ENVIRONMENT=/tmp/agenticos-local-sandboxd \
+  uv sync --project "$SDK_CHECKOUT" --locked --no-dev --extra server --extra docker
+uv pip install --python /tmp/agenticos-local-sandboxd/bin/python --reinstall --no-deps "$BACKEND_WHEEL"
+/tmp/agenticos-local-sandboxd/bin/python -c "import cryptography, docker; print(cryptography.__version__)"
+/tmp/agenticos-local-sandboxd/bin/python -m pydantic_ai_backends.remote.server
+```
+
+Inicia la API y el worker con sus comandos habituales mediante `.venv/bin/python`, o establece `UV_NO_SYNC=1` para `uv run`. Una sincronización normal sustituye la compilación local por la dependencia publicada de `uv.lock` (actualmente 0.2.40). No introduzcas una versión sin publicar en el lockfile. Reinicia sandboxd con el Python de su entorno tras instalar el mismo wheel; no ejecutes dos servidores persistentes sobre el mismo directorio de trabajo.

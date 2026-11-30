@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { BrandingProvider } from "@/components/branding/branding-provider";
+import { BUILT_IN_BRANDING } from "@/lib/branding";
 import { DeploymentSettingsForm } from "@/components/admin/deployment-settings-form";
 import type { DeploymentSettings, DeploymentSettingsPatch } from "@/hooks/use-deployment-settings";
 import DeploymentSettingsPage from "./page";
@@ -39,7 +41,15 @@ vi.mock("@/lib/api-client", () => ({
 function queryWrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return function Wrapper({ children }: { children: ReactNode }) {
-    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    return (
+      <QueryClientProvider client={client}>
+        <BrandingProvider
+          branding={{ ...BUILT_IN_BRANDING, signInProviders: settings?.sign_in_providers ?? [] }}
+        >
+          {children}
+        </BrandingProvider>
+      </QueryClientProvider>
+    );
   };
 }
 
@@ -99,6 +109,7 @@ const SAVED: DeploymentSettings = {
 };
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/admin/settings");
   settings = null;
   error = null;
   loading = true;
@@ -110,7 +121,7 @@ describe("deployment settings loading", () => {
     const { container, rerender } = render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
     // Only form surfaces matter here; a decorative header may change freely.
     const formCards = () =>
-      Array.from(container.querySelectorAll(".shadow-card")).filter(
+      Array.from(container.querySelectorAll('[data-slot="service-card"]')).filter(
         (card) => card.querySelector("input,textarea,button[role=combobox]") !== null,
       );
     const cards = formCards();
@@ -201,4 +212,67 @@ it("guides setup from access settings and advances only when edited settings hav
   if (!firstSave) throw new Error("Expected deployment settings to be saved");
   act(() => firstSave[1].onSuccess());
   expect(next).toHaveBeenCalledOnce();
+});
+
+it("saves only the edited currency document", async () => {
+  settings = SAVED;
+  loading = false;
+  const user = userEvent.setup();
+  render(<DeploymentSettingsForm />, { wrapper: queryWrapper() });
+  await user.click(screen.getByRole("tab", { name: "Services & costs" }));
+  await user.type(screen.getByLabelText("Currency code"), "EUR");
+  await user.type(screen.getByLabelText("Units per USD"), "0.9");
+  await user.click(screen.getByRole("button", { name: "Add currency" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(save).toHaveBeenCalledWith(
+    { currency_settings: { default_currency: "USD", rates: { USD: "1", EUR: "0.9" } } },
+    expect.any(Object),
+  );
+});
+
+it("previews the environment values before saving a cleared currency override", async () => {
+  settings = {
+    ...SAVED,
+    currency_settings: { default_currency: "EUR", rates: { USD: "1", EUR: "0.9" } },
+    effective_currency_settings: { default_currency: "EUR", rates: { USD: "1", EUR: "0.9" } },
+    environment_currency_settings: { default_currency: "USD", rates: { USD: "1" } },
+  };
+  loading = false;
+  const user = userEvent.setup();
+  render(<DeploymentSettingsForm />, { wrapper: queryWrapper() });
+  await user.click(screen.getByRole("tab", { name: "Services & costs" }));
+  await user.click(screen.getByRole("button", { name: "Use environment defaults" }));
+  expect(screen.queryByLabelText("EUR per USD")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(save).toHaveBeenCalledWith({ currency_settings: null }, expect.any(Object));
+});
+
+describe("local sign-in policy", () => {
+  it("saves the policy without resending other deployment settings", async () => {
+    loading = false;
+    settings = { ...SAVED, password_sign_in_enabled: true, sign_in_providers: ["oidc"] };
+    window.history.replaceState(null, "", "/admin/settings?section=access");
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    await userEvent.click(screen.getByRole("switch", { name: "Allow local sign-in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenCalledWith({ password_sign_in_enabled: false }, expect.any(Object));
+  });
+
+  it("keeps the last visible sign-in method enabled", () => {
+    loading = false;
+    settings = { ...SAVED, password_sign_in_enabled: true, sign_in_providers: [] };
+    window.history.replaceState(null, "", "/admin/settings?section=access");
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    expect(screen.getByRole("switch", { name: "Allow local sign-in" })).toBeDisabled();
+  });
+
+  it("shows the operator override without changing the saved switch", () => {
+    loading = false;
+    settings = { ...SAVED, password_sign_in_enabled: false, password_sign_in_forced: true };
+    window.history.replaceState(null, "", "/admin/settings?section=access");
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    expect(screen.getByText(/operator recovery override currently enables/)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Allow local sign-in" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Allow local sign-in" })).toBeEnabled();
+  });
 });

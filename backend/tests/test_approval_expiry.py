@@ -54,6 +54,8 @@ def _approval(
         else datetime.now(UTC) - timedelta(hours=2),
         tool_id="send_email",
         tool_args={"to": "customer@example.com"},
+        platform_call=False,
+        mcp_app_tool_call_id=None,
     )
 
 
@@ -809,6 +811,9 @@ class TestALiveCallsApproval:
                 "app.services.approvals.voice_call_repo.is_live_run",
                 new=AsyncMock(return_value=True),
             ) as live,
+            patch(
+                "app.services.approvals.agent_run_repo.get_run", new=AsyncMock(return_value=None)
+            ),
             patch(
                 "app.services.approvals.agent_run_repo.decide_approval", new=AsyncMock()
             ) as decided,

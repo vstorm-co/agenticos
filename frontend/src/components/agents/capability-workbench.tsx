@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { CapabilityDetail } from "@/components/agents/capability-settings";
+import { EnvironmentConnectionStatus } from "./environment-connection-status";
 import { ImageGenerationSection } from "@/components/agents/image-generation-section";
 import { MirageSection } from "@/components/agents/mirage-section";
 import { WorkflowsSection } from "@/components/agents/workflows-section";
@@ -317,6 +318,15 @@ export function CapabilityWorkbench({
                   system={system}
                 />
               ))}
+              settingsExtra={
+                focused.id === "browser_use" || focused.id === "computer_use" ? (
+                  <EnvironmentConnectionStatus
+                    binding={bound ?? unboundBinding(focused.id)}
+                    definition={focused}
+                    bindings={selected}
+                  />
+                ) : undefined
+              }
               approvals={system === undefined}
               // The one action on this panel that is not configuration: the
               // agent's notes are emptied from inside the capability that keeps

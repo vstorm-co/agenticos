@@ -9,7 +9,8 @@ the files in it are whatever somebody uploaded to a chat.
 """
 
 import uuid
-from unittest.mock import MagicMock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from sqlalchemy.dialects import postgresql
@@ -279,3 +280,75 @@ async def test_project_file_mutations_refresh_the_snapshot_under_a_tenant_scoped
     assert "project" in compiled.params.values()
     assert "FOR UPDATE" in str(compiled)
     assert statement.get_execution_options()["populate_existing"] is True
+
+
+@pytest.mark.security
+async def test_project_origin_inventory_keeps_newest_row_and_excludes_unbound_rows() -> None:
+    organization_id, project_id = uuid.uuid4(), uuid.uuid4()
+    newest, older = _workspace(project_id=project_id), _workspace(project_id=project_id)
+    unbound = _workspace(project_id=None)
+    session = _RecordingSession(SimpleNamespace(scalars=lambda: [newest, unbound, older]))
+    found = await agent_workspace_repo.active_for_projects(
+        session, organization_id=organization_id, project_ids=[project_id]
+    )
+    assert found == {project_id: newest}
+    params = _filters(session)
+    assert organization_id in params.values()
+    assert [project_id] in params.values()
+
+
+async def test_project_chat_without_active_project_workspace_retains_its_conversation_files() -> (
+    None
+):
+    organization_id, conversation_id, project_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    own = _workspace()
+    session = SimpleNamespace(scalar=AsyncMock(return_value=project_id))
+    with (
+        patch.object(
+            agent_workspace_repo, "get_for_project", new=AsyncMock(return_value=None)
+        ) as project,
+        patch.object(
+            agent_workspace_repo, "list_for_conversation", new=AsyncMock(return_value=[own])
+        ) as conversation,
+    ):
+        found = await agent_workspace_repo.kept_for_conversation(
+            session, organization_id=organization_id, conversation_id=conversation_id
+        )
+    assert found is own
+    project.assert_awaited_once_with(
+        session, organization_id=organization_id, project_id=project_id
+    )
+    conversation.assert_awaited_once_with(
+        session, organization_id=organization_id, conversation_id=conversation_id
+    )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("initial", [None, "previous-session"])
+@pytest.mark.parametrize("accepted", [False, True])
+async def test_idle_session_publish_is_tenant_and_original_session_fenced(initial, accepted):
+    db = AsyncMock()
+    workspace_id, organization_id, connection_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    db.scalar.return_value = workspace_id if accepted else None
+    result = await agent_workspace_repo.record_live_session(
+        db,
+        workspace_id=workspace_id,
+        organization_id=organization_id,
+        scope_key="owned-key",
+        connection_id=connection_id,
+        initial_session_id=initial,
+        session_id="new-session",
+    )
+    assert result is accepted
+    statement = db.scalar.await_args.args[0]
+    compiled = statement.compile(dialect=postgresql.dialect())
+    assert {workspace_id, organization_id, connection_id, "owned-key", "new-session"} <= set(
+        compiled.params.values()
+    )
+    sql = str(compiled)
+    assert "RETURNING agent_workspaces.id" in sql
+    if initial is None:
+        assert "session_id IS NULL" in sql
+    else:
+        assert initial in compiled.params.values()
+    db.commit.assert_not_awaited()

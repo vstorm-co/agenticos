@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   useApprovals,
+  useDecideApproval,
   useDelegatedRuns,
   usePrefetchRuns,
   useRunManifest,
@@ -864,4 +865,25 @@ describe("useRunManifest", () => {
 
     expect(apiClient.get).not.toHaveBeenCalled();
   });
+});
+
+describe("MCP Apps approval decisions", () => {
+  it.each([true, false])(
+    "does not resume the completed source run after deciding a page request (%s)",
+    async (approved) => {
+      vi.clearAllMocks();
+      vi.mocked(apiClient.post).mockResolvedValue({
+        status: approved ? "approved" : "rejected",
+        mcp_app_tool_call_id: "source-call",
+        run_id: "completed-run",
+      });
+      const { result } = renderHook(() => useDecideApproval(), { wrapper });
+      await result.current.mutateAsync({ id: "approval", approved });
+      expect(apiClient.post).toHaveBeenCalledTimes(1);
+      expect(apiClient.post).toHaveBeenCalledWith("/approvals/approval", {
+        approved,
+        note: undefined,
+      });
+    },
+  );
 });

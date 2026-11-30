@@ -12,7 +12,7 @@ from pydantic import JsonValue
 from sqlalchemy import ColumnElement, and_, case, exists, func, or_, select, true, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.agent import Agent
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.authoring import (
     AuthoringRequest,
@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from app.db.models.case_score import CaseScore
     from app.db.models.dataset import Dataset, DatasetCase
     from app.db.models.eval_run import EvalRunArm, EvalRunCase
+    from app.schemas.authoring import AuthoringFailure
 
 
 async def create_request(
@@ -146,7 +147,13 @@ async def update_request(
 
 
 async def fail_unfinished(
-    db: AsyncSession, request_id: UUID, *, organization_id: UUID, error: str, now: datetime
+    db: AsyncSession,
+    request_id: UUID,
+    *,
+    organization_id: UUID,
+    error: str,
+    error_code: AuthoringFailure,
+    now: datetime,
 ) -> bool:
     """Fail a request still queued or running. `False` when it had already ended, which keeps its outcome.
 
@@ -173,7 +180,13 @@ async def fail_unfinished(
                 (AuthoringStatus.QUEUED.value, AuthoringStatus.RUNNING.value)
             ),
         )
-        .values(status=AuthoringStatus.FAILED.value, error=error, finished_at=now)
+        .values(
+            status=AuthoringStatus.FAILED.value,
+            error=error,
+            error_code=error_code,
+            error_params=None,
+            finished_at=now,
+        )
         .returning(AuthoringRequest.id)
     )
     return result.scalar_one_or_none() is not None
@@ -231,6 +244,44 @@ async def latest_batch(
         .limit(1)
     )
     return result.scalar_one_or_none()
+
+
+async def dismissed_since_publish(
+    db: AsyncSession, *, organization_id: UUID, agent_id: UUID
+) -> list[SpecProposalHunk]:
+    """The agent's suggestions a person dismissed and no publish has closed on since.
+
+    That is every dismissal in the open batch, and in any other batch created or
+    decided after the agent's newest version; for an agent never published, every
+    batch counts. A suggestion a check left out is marked dismissed with no
+    decision time, and is not one a person made.
+    """
+    published_at = (
+        select(AgentVersion.created_at)
+        .where(AgentVersion.agent_id == agent_id, AgentVersion.organization_id == organization_id)
+        .order_by(AgentVersion.version.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    result = await db.execute(
+        select(SpecProposalHunk)
+        .join(SpecProposalBatch, SpecProposalBatch.id == SpecProposalHunk.batch_id)
+        .where(
+            SpecProposalBatch.organization_id == organization_id,
+            SpecProposalBatch.agent_id == agent_id,
+            SpecProposalHunk.organization_id == organization_id,
+            SpecProposalHunk.status == HunkStatus.DISMISSED.value,
+            SpecProposalHunk.decided_at.is_not(None),
+            or_(
+                published_at.is_(None),
+                SpecProposalBatch.status == BatchStatus.OPEN.value,
+                SpecProposalBatch.created_at > published_at,
+                SpecProposalHunk.decided_at > published_at,
+            ),
+        )
+        .order_by(SpecProposalHunk.decided_at)
+    )
+    return list(result.scalars().all())
 
 
 async def create_batch(
@@ -297,6 +348,23 @@ async def update_batch(
 ) -> SpecProposalBatch:
     for field, value in values.items():
         setattr(batch, field, value)
+    await db.flush()
+    await db.refresh(batch)
+    return batch
+
+
+async def append_check_run(
+    db: AsyncSession, *, organization_id: UUID, batch: SpecProposalBatch, run_id: UUID
+) -> SpecProposalBatch:
+    """Add a check's eval run to a batch in one statement, so checks started together all land."""
+    await db.execute(
+        update(SpecProposalBatch)
+        .where(
+            SpecProposalBatch.id == batch.id,
+            SpecProposalBatch.organization_id == organization_id,
+        )
+        .values(check_eval_run_ids=func.array_append(SpecProposalBatch.check_eval_run_ids, run_id))
+    )
     await db.flush()
     await db.refresh(batch)
     return batch
@@ -780,7 +848,10 @@ async def train_answers(
 
     Only answers the agent itself gave, as a version or its draft: a spec an
     improvement attempt proposed is not what the agent is, and one that was
-    rejected never becomes it.
+    rejected never becomes it. So a check of a proposal gives only its baseline's
+    answers - its candidate ran the proposed change, a suggested spec or a skill or
+    context file body - and a knowledge check gives none: its baseline is an
+    attempt's projected candidate.
 
     `case_ids` are an improvement attempt's own learning questions, in place of the
     dataset's stored partition. `until` leaves out runs from that moment on.
@@ -820,8 +891,12 @@ async def train_answers(
             EvalRun.created_at >= since,
             EvalRun.created_at < until if until is not None else true(),
             or_(
-                EvalRunArm.role == "candidate",
-                and_(EvalRun.proposal_check.is_not(None), EvalRunArm.role == "baseline"),
+                and_(EvalRun.proposal_check.is_(None), EvalRunArm.role == "candidate"),
+                and_(
+                    EvalRun.proposal_check.is_not(None),
+                    EvalRun.proposal_check["knowledge"].astext.is_(None),
+                    EvalRunArm.role == "baseline",
+                ),
             ),
             EvalRunArm.source != "explicit",
             EvalRunCase.attempt == 0,

@@ -324,9 +324,9 @@ async def test_deciding_the_last_approval_of_a_run_resolves_what_asked_about_it(
         context={"run_id": str(run_id)},
         event=NotificationEventType.APPROVAL_REQUESTED,
     )
-    decided = SimpleNamespace(run_id=run_id, organization_id=org.id)
-    pending = SimpleNamespace(status=ApprovalStatus.PENDING.value)
-    settled = SimpleNamespace(status=ApprovalStatus.APPROVED.value)
+    decided = SimpleNamespace(run_id=run_id, organization_id=org.id, mcp_app_tool_call_id=None)
+    pending = SimpleNamespace(status=ApprovalStatus.PENDING.value, mcp_app_tool_call_id=None)
+    settled = SimpleNamespace(status=ApprovalStatus.APPROVED.value, mcp_app_tool_call_id=None)
 
     async def approvals(items):
         async def listed(*args, **kwargs):

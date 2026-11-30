@@ -1,5 +1,5 @@
 ---
-source_sha: "b67c12b7a802"
+source_sha: "57382ae4b40b"
 ---
 
 # Konfiguration { #configuration }
@@ -93,7 +93,9 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Obergrenze pro Datei für den in einen Prompt ohne Workspace eingefügten geparsten Text |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Gesamtobergrenze für Anhangstext über eine Runde |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | Die monatliche Ausgabenobergrenze, mit der eine **neue** Organisation startet, in USD, damit sie nicht einen entlaufenen Agent von einer überraschenden Rechnung entfernt ist. Gilt nur bei der Erstellung; bestehende Organisationen bleiben unberührt, und jede Organisation lässt sich danach wieder auf kein Cap zurücksetzen. Muss positiv sein; lassen Sie den Wert **leer**, damit Organisationen ohne Cap starten (die ältere Opt-in-Haltung) |
-| `STAV_NOK_PER_USD` | leer | Vom Betreiber gepflegte NOK pro USD für von Stav berechnete Kosten. Endlich und positiv; etwa `10` teilt NOK durch 10 (nur ein Beispiel, kein aktueller Kurs). USD braucht keine Einstellung. Kein Kursabruf; ohne Umrechnung gilt der Preiskatalog und unbekannte Modelle bleiben unvollständig bepreist |
+| `STAV_NOK_PER_USD` | leer | Vom Betreiber gepflegte NOK pro USD für von Stav berechnete Kosten. Endlich und positiv; etwa `10` teilt NOK durch 10 (nur ein Beispiel, kein aktueller Kurs). USD-Beträge und Rechnungsbeträge von null benötigen keinen Kurs. Eine gültige Rechnung ungleich null ohne verwendbaren Kurs behält Betrag und Währung, bleibt unbepreist und blockiert weitere gedeckelte Anfragen; der Katalog ersetzt sie nicht |
+| `DEFAULT_ORG_CURRENCY` | `USD` | Standardwährung der Organisation ohne Überschreibung durch die Bereitstellung. Standard USD; die Währung benötigt einen Kurs. Bestehende Preise und USD-Limits behalten ihre Einheiten. |
+| `CURRENCY_RATES` | `{"USD":"1"}` | JSON-Objekt mit Währungseinheiten pro USD, etwa `{"USD":"1","EUR":"0.9","PLN":"4"}`. USD muss genau 1 sein; Kurse müssen endlich und positiv sein. Administrationseinstellungen überschreiben dieses Dokument. |
 
 Für Bilder in Produktionskanälen setzen Sie `VISUAL_RENDER_CDP_URL=http://visual-render:9222` und `BROWSER_CDP_ALLOWED_HOSTS=["visual-render"]` in `backend/.env`. `scripts/deploy.sh` aktiviert dann das Profil `visuals` in `docker-compose-prod.yml`; beim manuellen Start ergänzen Sie `--profile visuals`.
 
@@ -128,6 +130,8 @@ nötig, um Uploads über dem Standard von 1 MiB zu erlauben: Die Vorlage setzt
 der Konsole. Konsolenseiten, Authentifizierung und gewöhnliches JSON behalten
 die Grenze von 1 MiB. Erhöhen Sie beide Upload-Grenzen mit dem größten Upload-Limit. Siehe [Nginx-Deployment](deploy.md#option-b-nginx).
 Die Compose-Dateien starten uvicorn ohne eigene Body-Grenze.
+
+Portable ZIP-Uploads haben auf beiden Hosts eine eigene Grenze von 512 MiB. Die Konsole streamt `/api/portability/{id}/upload` zur API, ohne das Archiv in Next.js zu puffern. Transfersteuerung erlaubt 4 MiB; Textimporte erlauben 25 MiB für die JSON-Zeichenkettenhülle, während das dekodierte Dokument auf 4 MiB begrenzt bleibt. Behalten Sie diese gezielten Locations beim Ersetzen der Proxy-Konfiguration bei.
 
 ## Authentifizierung { #authentication }
 
@@ -167,6 +171,12 @@ für den er versiegelt wurde, nutzlos.
 
 Prüfung für die Produktion: `API_KEY` darf bei `ENVIRONMENT=production` nicht der
 Standardwert sein.
+
+Die lokale Kontoanmeldung wird unter **Admin → Bereitstellung → Zugriff und
+Konten** unabhängig vom Anbieterfilter gesteuert. Siehe
+[Anmeldung nur über den Anbieter](deployment.md#provider-only-sign-in) für die
+Richtlinie, ihre API-Durchsetzung und die Wiederherstellungsoption
+`AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED` des Betreibers.
 
 ### OAuth2 (Google) { #oauth2-google }
 
@@ -230,7 +240,7 @@ Zwei Knöpfe im Frontend, dort konfiguriert:
 
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |
-| `OAUTH_PROVIDERS` | `google` | `oidc` ergänzen, um den SSO-Knopf zu zeigen; allein `oidc` heißt nur SSO. `ldap` ergänzt das Verzeichnisformular und `kerberos` den Knopf für die Windows-Anmeldung, siehe unten |
+| `OAUTH_PROVIDERS` | `google,oidc,ldap,kerberos` | Reihenfolge und Filter der im Backend konfigurierten Anbieter. Leer blendet die Schaltflächen aus. Lokale Passwörter werden separat unter Admin → Bereitstellung → Zugriff und Konten gesteuert. |
 | `OIDC_DISPLAY_NAME` | `SSO` | Wie der Knopf den Anbieter nennt: `Acme SSO`, `Okta` |
 | `OIDC_ICON` | (leer) | `google`, `github` oder `microsoft` — die Marken, die die Anmeldeseite ohnehin mitbringt. Alles andere zeichnet einen schlichten Schlüssel |
 
@@ -772,14 +782,18 @@ worauf jede Compose-Datei hier pinnt.
 
 Nichts hier. Jede Collection benennt selbst den Provider, über den sie embeddet,
 das Model, und entweder den Vault-Schlüssel der Organisation, der dafür zahlt,
-oder — beim schlüssellosen Provider `ollama` — einen **lokalen Dienst**, eine
+oder — beim schlüssellosen Provider `ollama` — eine **Dienstverbindung**, eine
 Zeile unter Knowledge → Integrations, die sagt, wo das Ollama des Deployments
-oder der Organisation antwortet. Siehe [Dateiverarbeitung](file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
+oder der Organisation antwortet. Der eigene Provider `openai_compatible` nimmt ebenfalls eine Verbindung,
+mit einem als Text eingegebenen Model und einem optionalen Vault-Schlüssel der Organisation; nur eine
+Verbindung der Organisation kann einen Schlüssel halten, eine Verbindung, die einen hat, kann ihn nicht
+verlieren, und eine deploymentweite Verbindung ist schlüssellos. Die API ist
+`/api/v1/service-connections`. Siehe [Dateiverarbeitung](file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
 
 Früher standen hier zwei Variablen. `EMBEDDING_MODEL` wählte für neue Collections
 ein Model vor und ist weg: Das Formular bietet die Models an, die der gewählte
 Provider bereitstellt. `EMBEDDING_OLLAMA_BASE_URL` benannte ein Ollama für das
-ganze Deployment und ist jetzt ein lokaler Dienst, pro Organisation oder
+ganze Deployment und ist jetzt eine Dienstverbindung, pro Organisation oder
 deploymentweit.
 
 ### Dokument-Parsing — je Collection konfiguriert, nicht hier { #document-parsing-configured-per-collection-not-here }
@@ -803,7 +817,7 @@ Zwei Dinge, die früher hier blieben, sind jetzt Zeilen im Produkt. Ein
 LlamaParse-Schlüssel ist ein Vault-Eintrag, den die Ingestion-Konfiguration der
 Collection benennt (`llamaparse_secret_id`), und eine Collection auf LlamaParse
 ohne einen wird schon am Formular abgelehnt — `LLAMAPARSE_API_KEY` ist weg. Ein
-OCR-Server, an den LiteParse Seiten schickt, ist ein lokaler Dienst der Art `ocr`
+OCR-Server, an den LiteParse Seiten schickt, ist eine Dienstverbindung der Art `ocr`
 unter Knowledge → Integrations, pro Collection gewählt (`ocr_endpoint_id`),
 registriert vom Betreiber einer Organisation oder — für jede Organisation — vom
 Administrator des Deployments; `LITEPARSE_OCR_SERVER_URL` ist ebenfalls weg.
@@ -969,6 +983,8 @@ Die Testfälle, über die Evals laufen. Siehe [Datasets](datasets.md).
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |
 | `DATASET_MAX_VERSION_ROWS_PER_ORG` | `5000000` | Wie viele Fallrevisionen die Datasets einer Organisation zusammen speichern dürfen. Jeder hinzugefügte Fall und jede Bearbeitung ist eine Revision, gespeichert für die Versionen, die sie enthalten; eine Version speichert nur, was sie geändert hat, ein Dataset mit 10.000 Fällen, 500-mal bearbeitet, speichert also 10.500, nicht 5 Millionen. Ein Hinzufügen oder Bearbeiten über das Limit wird abgelehnt und nennt, wie viele gespeichert sind; einen Fall zu entfernen speichert nichts und ist immer erlaubt, und das Löschen nicht mehr benötigter Datasets gibt ihre Revisionen frei. Der Name ist älter als diese Bedeutung: Er zählte jeden Fall jeder Version, solange Versionen ihre Fälle kopierten. Das Limit ist ungefähr: Jede Änderung wird für sich geprüft, daher können gleichzeitige Änderungen an verschiedenen Datasets es leicht überschreiten. Es schützt den Speicher und dient nicht der Abrechnung |
+| `DATASET_IMPORT_MAX_BYTES` | `10485760` | Die größte Datei, die ein Dataset-Import liest (10 MB). Eine größere Datei wird nur ein Byte über das Limit hinaus gelesen und als zu groß abgelehnt, mit dem Dateifeld benannt; teilen Sie sie auf mehrere Importe auf |
+| `DATASET_IMPORT_MAX_ROWS` | `10000` | Wie viele Zeilen ein Dataset-Import enthalten darf. Die Datei wird Zeile für Zeile gelesen und bei der ersten Zeile über dem Limit abgelehnt, sodass eine Datei mit vielen winzigen Zeilen nicht mehr kostet als eine am Limit. Die eigene Obergrenze eines Datasets von 10.000 Fällen gilt weiterhin für das, was ein Import hinzufügt |
 
 ## Agent-Workspaces { #agent-workspaces }
 
@@ -1432,7 +1448,7 @@ diese.
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Die Config einer Hosted Page, **je Seite** — und ihr Logo, auf einem eigenen Zähler. Das [Formular](workflows.md#from-a-form) eines Workflows wird auf einem Zähler dieser Größe je Formular gelesen. Siehe unten |
 | `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` | `20` | Antworten, die ein [Formular](workflows.md#from-a-form) eines Workflows annimmt, **je Formular**: jede ist ein Lauf, den sein Veröffentlicher bezahlt, und der Server der Konsole leitet sie alle weiter, sodass eine Adresse niemanden zählen würde |
 | `RATE_LIMIT_WORKFLOW_WEBHOOK_PER_MINUTE` | `60` | Zustellungen, die ein [Webhook](workflows.md) eines Workflows oder ein GitHub-Trigger annimmt, **je Webhook**, gezählt, sobald die Signatur stimmt und die Zustellung einen Lauf starten würde, sodass Fremde und übersprungene Zustellungen nichts davon verbrauchen: jede ist ein Lauf |
-| `RATE_LIMIT_WORKFLOW_WEBHOOK_IP_PER_MINUTE` | `600` | Anfragen, die eine Adresse in einer Minute an die Webhook- und GitHub-Trigger-Adressen von Workflows senden darf, egal was sie enthalten, gezählt, bevor irgendetwas gelesen wird. Weit gefasst, weil Absender wie GitHub für viele Hooks von wenigen Adressen aus zustellen |
+| `RATE_LIMIT_WORKFLOW_WEBHOOK_IP_PER_MINUTE` | `600` | Anfragen pro Minute von einer IP-Adresse, gemeinsam gezählt für Workflow-Webhooks, GitHub-Trigger von Workflows und URLs wiederverwendbarer Ereignisquellen. Das Limit greift vor dem Lesen des Anfrageinhalts. Der Standardwert berücksichtigt Anbieter wie GitHub, die viele Webhooks von wenigen Adressen aus zustellen |
 | `WORKFLOW_EMAIL_MAX_PER_PRINCIPAL_PER_HOUR` | `100` | Eindeutige Workflow-Mail-Empfänger je Aussteller, über Schlüssel und Organisationen; [email.send](reference/workflow-nodes.md#email-send) |
 | `WORKFLOW_EMAIL_MAX_PER_ORG_PER_HOUR` | `500` | Eindeutige Workflow-Mail-Empfänger je Organisation; [email.send](reference/workflow-nodes.md#email-send) |
 | `WORKFLOW_EMAIL_MAX_PER_DEPLOYMENT_PER_HOUR` | `1000` | Eindeutige Workflow-Mail-Empfänger im gesamten Deployment; [email.send](reference/workflow-nodes.md#email-send) |
@@ -1802,3 +1818,14 @@ eigenes `SUBSCRIPTION_GATEWAY_TOKEN` in `.env`.
 ## GitHub Copilot OAuth { #github-copilot-oauth }
 
 Setzen Sie `GITHUB_COPILOT_OAUTH_CLIENT_ID` (standardmäßig leer) auf die eigene GitHub OAuth App des Deployments und aktivieren Sie Device Flow. Ohne sie wird persönliche Copilot-Anmeldung abgelehnt. Dies ist getrennt von GitHub Models und GitHub-Konnektoren. GitHub-Autorisierung bestätigt keine Copilot-Berechtigung; zusätzlich muss die kontobezogene Chat-Modellprüfung bestehen. Ablaufende GitHub-App-Freigaben und eigene Enterprise-Gateways werden nicht unterstützt. Siehe [Copilot-Konten](models.md#github-copilot-accounts).
+
+## Umgebungen privater Chats { #conversation-environment-limits }
+
+| Einstellung | Standard | Bedeutung |
+| --- | --- | --- |
+| `CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS` | `900` | Deployment-Grenze der Browser-use-/Computer-use-Leerlaufaufbewahrung: 60–86400 Sekunden. Das Panel zeigt den kleineren Wert aus Grenze und `session_idle_seconds` der Capability. |
+| `CONVERSATION_ENVIRONMENTS_PER_USER` | `4` | Ausstehende Umgebungen pro Organisationsmitglied: 1–100. Bekannte Remote-Ressourcen zählen bis zur erfolgreichen Bereinigung mit. |
+
+Bindungen wählen `session_lifetime` (`run` oder `conversation`). Bestehende Bindungen ohne neue Felder behalten die Run-Laufzeit; neue Konsolenbindungen wählen ausdrücklich Unterhaltung und 900 Sekunden. Eine manuell geöffnete Run-Umgebung endet nach einem Run, der sie tatsächlich nutzt. Berücksichtigen Sie vor einer Erhöhung des Leerlauflimits die Ressourcenkosten des Anbieters. Öffnen und Betrachten benötigen keinen Modellaufruf.
+
+Der Worker muss Provisionierung, Ablaufkontrollen und dauerhafte Bereinigung ausführen können. Der ständig verbundene Browser-Eigentümer in API/Worker erzwingt die Egress-Policy; bei seinem Verlust wird der isolierte Kontext absichtlich verworfen. Ein Neustart kann den Browser daher vor Ablauf beenden, statt eine ungeschützte oder kopierte Sitzung wiederherzustellen. Siehe [Browser- und Desktop-Laufzeiten](sandbox.de.md#conversation-environments).

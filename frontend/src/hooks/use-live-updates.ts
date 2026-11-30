@@ -7,7 +7,8 @@ import { usePublicConfig } from "@/components/public-config/public-config-provid
 import { useWebSocket } from "@/hooks/use-websocket";
 import { invalidateSoon } from "@/lib/coalesced-invalidation";
 import { announceChange, staleQueries } from "@/lib/live-updates";
-import { useAuthStore, useLiveFeedStore, useOrgStore } from "@/stores";
+import { resetCredentialCatalogs } from "@/lib/provider-catalog-cache";
+import { resetTenantState, useAuthStore, useLiveFeedStore, useOrgStore } from "@/stores";
 import type { ChangeEvent } from "@/types/change-events";
 
 /**
@@ -23,7 +24,10 @@ import type { ChangeEvent } from "@/types/change-events";
  * is, and one the server refused at the handshake is retried with the new token.
  * A different person - an impersonation, another account - is a new socket, so
  * the stream never keeps hearing what the previous principal could see.
- * While it is down the console behaves as it always did.
+ * Ordinary disconnects retain the console's cached data. A server close with
+ * 4403 explicitly revokes membership, session or key: tenant state and mounted
+ * query data are reset immediately, then permissions decide whether to recover
+ * a removed organization or handle a refused session.
  */
 export function useLiveUpdates(): void {
   const queryClient = useQueryClient();
@@ -43,6 +47,9 @@ export function useLiveUpdates(): void {
   const onMessage = useCallback(
     (message: MessageEvent) => {
       const event = JSON.parse(String(message.data)) as ChangeEvent;
+      // Invalidating alone keeps the previous account's models visible while
+      // refetching; reset also cancels old reads and clears mounted observers.
+      if (event.resource === "secret") void resetCredentialCatalogs(queryClient, event.id);
       // Gathered with this tab's own refreshes: the feed echoes the change the
       // tab just made, and both used to refetch the same list.
       for (const queryKey of staleQueries(event)) {
@@ -66,7 +73,20 @@ export function useLiveUpdates(): void {
     openedOn.current.add(url);
     setConnected(true);
   }, [queryClient, setConnected, url]);
-  const onClose = useCallback(() => setConnected(false), [setConnected]);
+  const onClose = useCallback(
+    (event: CloseEvent) => {
+      setConnected(false);
+      if (event.code === 4403) {
+        // The server rechecked membership/session/key and refused it. Reset
+        // mounted observers too: removing cache entries alone leaves their
+        // previous payloads visible. Permissions reauthorize before the UI
+        // reveals them; ActiveOrgGuard distinguishes a removed org from a 401.
+        resetTenantState();
+        void queryClient.resetQueries();
+      }
+    },
+    [queryClient, setConnected],
+  );
   const { connect, disconnect } = useWebSocket({
     url,
     protocols,

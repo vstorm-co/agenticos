@@ -219,11 +219,12 @@ services:
   # two lookups takes a page inside the deployment's network.
   browser-egress:
     image: ubuntu/squid:6.6-24.04_edge
-    profiles: [browser]
+    profiles: [browser, sandbox]
     volumes:
       - ./docker/browser-egress/squid.conf:/etc/squid/squid.conf:ro
     networks:
       - browser
+      - browser-sessions
     restart: unless-stopped
 
   sandboxd:
@@ -231,8 +232,11 @@ services:
     # client and this service ship together, and a client newer than the service
     # calls routes it does not have (#2484). Bump both at once;
     # backend/tests/test_sandboxd_compat.py fails when they differ.
-    image: ghcr.io/vstorm-co/sandboxd:0.2.39
+    image: ghcr.io/vstorm-co/sandboxd:0.3.0
     profiles: [sandbox]
+    depends_on:
+      browser-egress:
+        condition: service_started
     # The token comes from the same file every other secret in this stack comes
     # from, rather than through compose interpolation. Interpolation reads the
     # project root, not `backend/.env`, so a token generated where the
@@ -276,7 +280,7 @@ services:
       # `prewarm` rebuilds what it names as the service starts rather than inside
       # somebody's first request - which is minutes on a cold cache, and the
       # reason this deployment ships two runtimes rather than eight.
-      SANDBOXD_RUNTIMES: '{"workbench":{"description":"Python, Node and LibreOffice - documents, data, charts and code","runtime":{"name":"workbench","base_image":"python:3.12-slim","description":"Python, Node and LibreOffice - documents, data, charts and code","setup_commands":["apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates ripgrep fd-find jq less procps xz-utils poppler-utils libreoffice-writer libreoffice-calc libreoffice-impress unzip zip tzdata fonts-dejavu-core && ln -s /usr/bin/fdfind /usr/local/bin/fd && rm -rf /var/lib/apt/lists/*","arch=\"$$(dpkg --print-architecture)\"; case \"$$arch\" in amd64) node_arch=x64 ;; arm64) node_arch=arm64 ;; *) echo \"no Node build for $$arch\" >&2; exit 1 ;; esac; curl -fsSL \"https://nodejs.org/dist/v24.19.0/node-v24.19.0-linux-$${node_arch}.tar.xz\" | tar -xJ -C /usr/local --strip-components=1 --exclude CHANGELOG.md --exclude README.md --exclude LICENSE && npm install -g tsx @anthropic-ai/claude-code@2.1.288 @openai/codex@0.160.0 && npm cache clean --force","curl -fsSL https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin INSTALLER_NO_MODIFY_PATH=1 sh"],"packages":["liteparse","pypdf","python-docx","openpyxl","python-pptx","pillow","pandas","duckdb","matplotlib","httpx","requests","beautifulsoup4","lxml","markdownify","pyyaml","tabulate","reportlab"],"env_vars":{"PYTHONUNBUFFERED":"1","PYTHONDONTWRITEBYTECODE":"1","PYTHONUTF8":"1","MPLBACKEND":"Agg","PIP_DISABLE_PIP_VERSION_CHECK":"1"}},"mem_limit":"2g","network_mode":"bridge"},"desktop":{"description":"Linux desktop with Firefox, document tools, Python, Node, Claude Code and Codex","runtime":{"name":"desktop","base_image":"python:3.12-slim","description":"Linux desktop with Firefox, document tools, Python, Node, Claude Code and Codex","setup_commands":["apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates ripgrep fd-find jq less procps xz-utils poppler-utils libreoffice-writer libreoffice-calc libreoffice-impress unzip zip tzdata fonts-dejavu-core && ln -s /usr/bin/fdfind /usr/local/bin/fd && rm -rf /var/lib/apt/lists/*","arch=\"$$(dpkg --print-architecture)\"; case \"$$arch\" in amd64) node_arch=x64 ;; arm64) node_arch=arm64 ;; *) echo \"no Node build for $$arch\" >&2; exit 1 ;; esac; curl -fsSL \"https://nodejs.org/dist/v24.19.0/node-v24.19.0-linux-$${node_arch}.tar.xz\" | tar -xJ -C /usr/local --strip-components=1 --exclude CHANGELOG.md --exclude README.md --exclude LICENSE && npm install -g tsx @anthropic-ai/claude-code@2.1.288 @openai/codex@0.160.0 && npm cache clean --force","curl -fsSL https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin INSTALLER_NO_MODIFY_PATH=1 sh","apt-get update && apt-get install -y --no-install-recommends xvfb x11-utils xfce4 xfce4-terminal dbus-x11 xdotool scrot firefox-esr fonts-dejavu-core fonts-noto-color-emoji git curl ca-certificates jq procps unzip && rm -rf /var/lib/apt/lists/*"],"packages":["liteparse","pypdf","python-docx","openpyxl","python-pptx","pillow","pandas","duckdb","matplotlib","httpx","requests","beautifulsoup4","lxml","markdownify","pyyaml","tabulate","reportlab"],"env_vars":{"PYTHONUNBUFFERED":"1","PYTHONDONTWRITEBYTECODE":"1","PYTHONUTF8":"1","MPLBACKEND":"Agg","PIP_DISABLE_PIP_VERSION_CHECK":"1"}},"mem_limit":"2g","network_mode":"bridge"}}'
+      SANDBOXD_RUNTIMES: '{"workbench":{"description":"Python, Node and LibreOffice - documents, data, charts and code","runtime":{"name":"workbench","base_image":"python:3.12-slim","description":"Python, Node and LibreOffice - documents, data, charts and code","setup_commands":["apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates ripgrep fd-find jq less procps xz-utils poppler-utils libreoffice-writer libreoffice-calc libreoffice-impress unzip zip tzdata fonts-dejavu-core && ln -s /usr/bin/fdfind /usr/local/bin/fd && rm -rf /var/lib/apt/lists/*","arch=\"$$(dpkg --print-architecture)\"; case \"$$arch\" in amd64) node_arch=x64 ;; arm64) node_arch=arm64 ;; *) echo \"no Node build for $$arch\" >&2; exit 1 ;; esac; curl -fsSL \"https://nodejs.org/dist/v24.19.0/node-v24.19.0-linux-$${node_arch}.tar.xz\" | tar -xJ -C /usr/local --strip-components=1 --exclude CHANGELOG.md --exclude README.md --exclude LICENSE && npm install -g tsx @anthropic-ai/claude-code@2.1.288 @openai/codex@0.160.0 && npm cache clean --force","curl -fsSL https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin INSTALLER_NO_MODIFY_PATH=1 sh"],"packages":["liteparse","pypdf","python-docx","openpyxl","python-pptx","pillow","pandas","duckdb","matplotlib","httpx","requests","beautifulsoup4","lxml","markdownify","pyyaml","tabulate","reportlab"],"env_vars":{"PYTHONUNBUFFERED":"1","PYTHONDONTWRITEBYTECODE":"1","PYTHONUTF8":"1","MPLBACKEND":"Agg","PIP_DISABLE_PIP_VERSION_CHECK":"1"}},"mem_limit":"2g","network_mode":"bridge"},"desktop":{"description":"Linux desktop with Firefox, document tools, Python, Node, Claude Code and Codex","runtime":{"name":"desktop","base_image":"python:3.12-slim","description":"Linux desktop with Firefox, document tools, Python, Node, Claude Code and Codex","setup_commands":["apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates ripgrep fd-find jq less procps xz-utils poppler-utils libreoffice-writer libreoffice-calc libreoffice-impress unzip zip tzdata fonts-dejavu-core && ln -s /usr/bin/fdfind /usr/local/bin/fd && rm -rf /var/lib/apt/lists/*","arch=\"$$(dpkg --print-architecture)\"; case \"$$arch\" in amd64) node_arch=x64 ;; arm64) node_arch=arm64 ;; *) echo \"no Node build for $$arch\" >&2; exit 1 ;; esac; curl -fsSL \"https://nodejs.org/dist/v24.19.0/node-v24.19.0-linux-$${node_arch}.tar.xz\" | tar -xJ -C /usr/local --strip-components=1 --exclude CHANGELOG.md --exclude README.md --exclude LICENSE && npm install -g tsx @anthropic-ai/claude-code@2.1.288 @openai/codex@0.160.0 && npm cache clean --force","curl -fsSL https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin INSTALLER_NO_MODIFY_PATH=1 sh","apt-get update && apt-get install -y --no-install-recommends xvfb x11-utils xfce4 xfce4-terminal dbus-x11 xdotool scrot firefox-esr fonts-dejavu-core fonts-noto-color-emoji git curl ca-certificates jq procps unzip && rm -rf /var/lib/apt/lists/*"],"packages":["liteparse","pypdf","python-docx","openpyxl","python-pptx","pillow","pandas","duckdb","matplotlib","httpx","requests","beautifulsoup4","lxml","markdownify","pyyaml","tabulate","reportlab"],"env_vars":{"PYTHONUNBUFFERED":"1","PYTHONDONTWRITEBYTECODE":"1","PYTHONUTF8":"1","MPLBACKEND":"Agg","PIP_DISABLE_PIP_VERSION_CHECK":"1"}},"home_path":"/home/agent","mem_limit":"2g","network_mode":"bridge"},"browser":{"description":"Private Chromium with sandboxd-managed lifetime and proxy-only network access","runtime":{"name":"browser","base_image":"python:3.12-slim","description":"Private Chromium with sandboxd-managed lifetime and proxy-only network access","setup_commands":["apt-get update && apt-get install -y --no-install-recommends chromium xvfb procps x11-utils fonts-liberation fonts-noto-color-emoji ca-certificates && rm -rf /var/lib/apt/lists/*"],"packages":["websocket-client>=1.8.0"],"env_vars":{"SANDBOXD_BROWSER_PROXY":"http://browser-egress:3128"}},"mem_limit":"1g","network_mode":"${AGENTICOS_BROWSER_NETWORK:-${COMPOSE_PROJECT_NAME}_browser_sessions}"}}'
       # An escape starts from whoever the container runs as, and the default is
       # root. The image is built around this uid - a home directory and a
       # virtualenv it owns, without which an agent's `pip install` fails - so it
@@ -290,6 +294,12 @@ services:
       # session rather than at start-up.
       SANDBOXD_SANDBOX_UID: "10001"
       SANDBOXD_PERSIST_CONTAINERS: "true"
+      SANDBOXD_PERSIST_DESKTOP_HOME: "true"
+      SANDBOXD_PERSIST_BROWSER_PROFILES: "true"
+      # Optional live Project mount: configure both SANDBOXD_FILESYSTEM_GATEWAY_URL
+      # and SANDBOXD_FILESYSTEM_EXPORT_IMAGE in backend/.env (forwarded above).
+      # The gateway must be reachable from sandboxd AND its separate export bridge.
+      # Do not use a Compose-only DNS name or a host-loopback-only API binding.
       # What a session installed inside its container - the build, the wheels,
       # `node_modules` - reclaimed a day after it stopped. Without it a persisted
       # container is kept for ever and the host fills up with the ones nobody
@@ -413,6 +423,10 @@ services:
     restart: unless-stopped
 
 networks:
+  browser-sessions:
+    name: ${AGENTICOS_BROWSER_NETWORK:-${COMPOSE_PROJECT_NAME}_browser_sessions}
+    driver: bridge
+    internal: true
   backend:
     # Named so `docker-compose-dev.frontend.yml`, a project of its own, can join
     # it as an external network. Set AGENTICOS_NETWORK in backend/.env when two

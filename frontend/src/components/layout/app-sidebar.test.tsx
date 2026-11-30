@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ConsolePresentationContext } from "@/components/settings/console-experience-provider";
 import { scrollWithin } from "@/lib/scroll-within";
 import { NAV_GROUPS, SidebarNav, isActive } from "./app-sidebar";
 
@@ -121,11 +122,14 @@ describe("SidebarNav", () => {
   it("hides what the caller's role does not allow", () => {
     // Presentation, not enforcement - but a link that can only refuse them is
     // an invitation to try something that cannot work.
-    can.mockImplementation((permission) => permission !== "skills:view");
+    can.mockImplementation(
+      (permission) => permission !== "skills:view" && permission !== "event_sources:view",
+    );
 
     renderNav();
 
     expect(screen.queryByRole("link", { name: "skills" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "eventSources" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "agents" })).toBeInTheDocument();
   });
 
@@ -405,7 +409,7 @@ describe("daily-work navigation", () => {
     sidebar.openGroups = [];
     renderNav();
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.slice(0, 7)).toEqual([
+    expect(hrefs.slice(0, 8)).toEqual([
       "/dashboard",
       "/chat",
       "/inbox",
@@ -413,6 +417,7 @@ describe("daily-work navigation", () => {
       "/agents",
       "/workflows",
       "/routines",
+      "/event-sources",
     ]);
     expect(screen.queryByRole("link", { name: "backgroundWork" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "monitoring" })).toHaveAttribute(
@@ -462,4 +467,27 @@ it("keeps the active destination in view when collapsing the navigation", () => 
     "instant",
   );
   currentPath.mockReturnValue("/dashboard");
+});
+
+it("reports a failed navigation policy and lets the reader retry", () => {
+  const retry = vi.fn();
+  render(
+    <ConsolePresentationContext.Provider
+      value={{
+        navigation: [],
+        dashboardDefault: null,
+        pending: false,
+        desktopInstallPrompt: false,
+        productNotices: false,
+        problem: true,
+        retry,
+      }}
+    >
+      <SidebarNav />
+    </ConsolePresentationContext.Provider>,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("loadError");
+  expect(screen.queryByRole("link", { name: "chat" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "retry" }));
+  expect(retry).toHaveBeenCalledOnce();
 });

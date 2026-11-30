@@ -1,5 +1,5 @@
 ---
-source_sha: "76ac5bb3504a"
+source_sha: "abd5a4981d1c"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -71,7 +71,8 @@ desde entonces ofrece **Test again** en su lugar. Mientras el run responde, la
 página dice cuántas primeras respuestas hay, y la comparación espera a los dos
 lados. Las respuestas que el juez no logró calificar dicen por qué y no cuentan
 ni como aprobadas ni como fallidas, y **Grade again**, en el encabezado, las
-vuelve a calificar sin preguntar al agent, para quien pueda ejecutar el dataset.
+vuelve a calificar sin preguntar al agent, para quien pueda ejecutar el dataset y
+leer las respuestas del run.
 
 Bajo el veredicto están los lados uno junto al otro, cómo se comparan y los
 casos - cada fila con un punto de aprobado o fallido por lado, filtrados por
@@ -169,10 +170,56 @@ baseline, también cuando se reutiliza. El coste real puede variar. Cada petici�
 al modelo sigue sujeta a los presupuestos mensuales; agotarlos termina el run
 como `budget_exceeded`.
 
+Un inicio puede devolver el `at_most_usd` de la estimación (primeras respuestas,
+calificación y todas las repeticiones) como `quoted_usd`, y con él el
+`dataset_version` de la estimación. El inicio se rechaza entonces con `409` en cuanto
+el run pudiera costar más que esa cotización. El diálogo de inicio de la consola y el
+Architect pasan siempre ambos, y la tarjeta de aprobación del Architect muestra ese
+precio. Esto compara estimaciones; no impone un límite estricto a la factura final del
+proveedor. Las comprobaciones de actualización de skills, los borradores de
+conocimiento y los guardias de una puerta de promoción aceptan `quoted_usd` igual, y
+`GET .../gate/estimate` pone precio a los guardias que iniciaría la puerta.
+
+El run conserva ese precio y fija un precio de respuesta por lado, incluidas las
+posibles repeticiones de un baseline reutilizado, y una estimación de calificación.
+Bajo el bloqueo de la organización, el worker suma gasto registrado, reservas de
+respuestas en curso y la siguiente respuesta con su calificación. Una respuesta en
+curso reserva el precio de su lado o su coste real registrado, si es mayor, más
+la calificación.
+
+El juez se vincula al intento antes de su primera llamada al
+modelo. Su coste registrado eleva la reserva de calificación sobre la estimación
+cuando hace falta y sigue siendo parte del coste del run si la calificación falla
+antes de guardar una puntuación. Si la retención elimina el registro de coste
+del juez, el total restante se marca como parcial.
+
+Los intentos pueden ejecutarse en paralelo mientras sus reservas
+conjuntas quepan en la cotización. Antes de calificar con coste, el mismo bloqueo
+y reservas cubren rúbrica, referencia y criterios de juez del caso. Las repeticiones
+de confirmación deben caber completas. Una suite usa igual su límite y una etapa
+de comprobación de skill lo que dejó la etapa anterior del máximo aceptado.
+
+Los runs antiguos con cotización pero sin precios conocidos por lado fallan antes
+de más trabajo de pago y piden un nuevo eval con una estimación actualizada. Nunca
+se inventan precios exactos por lado a partir del total. Los runs antiguos sin
+cotización mantienen su comportamiento.
+
+Un run detenido por su cotización termina como `budget_exceeded`, conserva respuestas y calificaciones
+y nombra el precio aceptado en el error y la notificación. Las respuestas y
+calificaciones ya admitidas pueden costar más de lo estimado y superar la cotización.
+Esto limita la admisión de intentos, no cada solicitud al proveedor: una respuesta
+puede incluir varias solicitudes al modelo o a herramientas. Aquí no se implementa
+un límite estricto por solicitud al proveedor.
+
+Un borrador de conocimiento en cola conserva su cotización. El worker vuelve a
+comprobarla antes de recuperar datos o ejecutar el modelo y rechaza precios
+mayores o desconocidos. Los clientes y trabajos existentes sin cotización no cambian.
+
 El límite de gasto estimado de una suite también incluye repeticiones y ambos
 lados cuando se comparan. La primera estimación de publicación incluye la versión
 existente como baseline de la siguiente publicación, incluso si solo hay una.
-Este límite solo decide si se inicia; no detiene una evaluación en curso.
+El run conserva el límite como su precio y se mantiene en él mientras se
+ejecuta, como un run con cotización.
 Cualquier aumento positivo de coste por caso aprobado o latencia desde cero
 supera cualquier límite porcentual.
 
@@ -197,13 +244,15 @@ Un entorno desconocido devuelve 404. Crear o renombrar suites simultáneamente c
 
 **Aprende solo de casos de entrenamiento.** Además de chats valorados, el asistente lee respuestas de entrenamiento fallidas, regresiones confirmadas, razones del juez y notas de Review de [datasets](datasets.md) accesibles. Recibe tasas de acierto de entrenamiento por etiqueta y criterio del juez, y cantidades de fallos corregidos y nuevos. Las preguntas de control, respuestas y puntuaciones nunca entran en su prompt. Los runs del juez y del propio asistente siguen excluidos.
 
-Cada caso tiene una asignación fija a entrenamiento o control, conservada entre versiones del dataset. Los ajustes del dataset eligen la proporción de control solo para casos futuros (50% por defecto). Las comprobaciones de sugerencias miden solo casos de control; una sesión de mejora reparte de nuevo las preguntas para cada uno de sus intentos, en la misma proporción, y mide cada intento en su propia parte de control. Ambas requieren al menos cinco preguntas de control evaluables.
+Cada caso tiene una asignación fija a entrenamiento o control, conservada entre versiones del dataset. Los ajustes del dataset eligen la proporción de control solo para casos futuros (50% por defecto); todas las preguntas de prueba propias de un skill son de control, y su proporción no puede bajarse. Las comprobaciones de sugerencias miden solo casos de control; una sesión de mejora reparte de nuevo las preguntas para cada uno de sus intentos, con la proporción que tenía el dataset cuando empezó la sesión, y mide cada intento en su propia parte de control. Ambas requieren al menos cinco preguntas de control evaluables.
 
 Se excluyen copias de preguntas de entrenamiento o evidencia mediante el texto normalizado y la identidad del run de origen, incluso si se introducen a mano o se generan. Bajo el mínimo, la sesión se detiene con `no_data` o rechaza el paso que probaría demasiado pocas, e indica cuántas preguntas añadir. El run identifica ambas partes y las copias excluidas. Las suites normales y las puertas de promoción siguen contando todos los casos.
 
-Una sesión de mejora fija la versión del dataset y las identidades de los chats fuente. Un intento posterior aprende de los resultados de entrenamiento de su propio reparto, así que una pregunta que un intento apartó puede ayudar a escribir el siguiente; nuevos chats y casos no cambian lo que mide la sesión. Los intentos medidos con preguntas distintas se comparan por lo que cambió cada uno frente a su propia base, no por su tasa de aprobados.
+Una sesión de mejora fija la versión del dataset, la proporción de control y las identidades de los chats fuente. Un intento posterior aprende de los resultados de entrenamiento de su propio reparto, así que una pregunta que un intento apartó puede ayudar a escribir el siguiente; ni nuevos chats, ni nuevos casos, ni un cambio de la proporción de control cambian lo que mide la sesión. Los intentos medidos con preguntas distintas se comparan por lo que cambió cada uno frente a su propia base, no por su tasa de aprobados.
 
-Un intento posterior aprende de las respuestas que dio el propio agente - las de su borrador, de la base de la última comprobación -, nunca de la versión propuesta por un intento anterior, que el borrador no contiene. También lee lo que cambió cada intento anterior: su veredicto, los criterios que se movieron en las preguntas de las que aprendió, y solo cuántas preguntas apartadas arregló y rompió. El contexto de intentos anteriores incluye extractos limitados de un máximo de seis intentos medidos recientes, para que los cambios largos de instrucciones o del contenido de una skill no llenen el prompt de la siguiente propuesta.
+Un intento posterior aprende de las respuestas que dio el propio agente - las de su borrador, de la base de la última comprobación -, nunca de la versión propuesta por un intento anterior, que el borrador no contiene. De cada intento anterior lee el veredicto y solo cuántas preguntas apartadas arregló y rompió, nunca lo que cambió el intento: cada intento aparta sus propias preguntas, sorteadas de nuevo, así que un cambio anterior pudo escribirse a partir de preguntas con las que se mide este intento.
+
+Los criterios que movió un intento anterior se cuentan solo en las preguntas de entrenamiento de este intento; cuando su comprobación no calificó ninguna, el asistente lo sabe en vez de ver ceros. Se leen como máximo seis intentos medidos recientes.
 
 Una decisión humana y **Retirar decisión** invalidan comparaciones dependientes y recalculan resultados guardados de suites en la misma transacción. El run, la suite, la puerta del entorno y el diálogo de promoción muestran el veredicto corregido y quién lo revisó. La auditoría registra estados y cantidades anteriores y nuevos; un cambio de veredicto envía otra notificación. Los nombres se resuelven desde la pertenencia actual a la organización, sin copiarlos a resultados retenidos.
 
@@ -220,12 +269,25 @@ lectura individual nombra el eval run y el caso al que respondió (`eval_case`),
 para un lector que pueda ver el dataset. Se ejecuta como la persona que inició
 el eval, con su rol actual, y no lee ni escribe su memoria personal.
 
-Cada caso se ejecuta **aislado**, como describe [Entornos](environments.md):
-una herramienta con una conexión de prueba en el entorno del run se ejecuta
-contra ella, una herramienta de la que se sabe que solo lee se ejecuta en la
-conexión normal, y todo lo que escribe sin conexión de prueba no se ejecuta: la
-llamada y sus argumentos se guardan como una llamada prevista, que la
-puntuación de trayectoria sigue juzgando.
+Ese rol se vuelve a leer antes de cada caso. Si quien inició el eval ha dejado
+la organización, ha perdido el acceso al agent o al dataset, o se ha revocado su
+clave, el run falla antes de responder otro caso.
+
+Cada caso se ejecuta **aislado**, como describe
+[Entornos](environments.md#in-an-eval): una herramienta con una conexión de
+prueba en el entorno del run se ejecuta contra ella, una lectura de datos
+propios de este despliegue se ejecuta en la conexión normal, y todo lo que
+escribe, o lee de fuera del despliegue, no se ejecuta: la llamada y sus
+argumentos se guardan como una llamada prevista, que la puntuación de
+trayectoria sigue juzgando.
+
+Eso incluye la web. **Un eval de un agent que obtiene páginas, busca en la web o
+delega en el agent de otro sistema no hace nada de eso en vivo**: al modelo se le
+dice que la herramienta no está disponible en un run aislado y responde sin
+ella. Un caso respondido desde su grabación, más abajo, sigue recibiendo lo que
+obtuvo el run original. El juez no se ve afectado: solo lee las bases de
+conocimiento, los archivos de contexto y los skills que le entrega la
+plataforma, y todo eso se queda dentro.
 
 Cada intento aislado utiliza un workspace temporal para su propio run, aunque
 el agent normalmente comparta archivos por conversación, usuario o agent. No
@@ -236,7 +298,9 @@ Un caso tomado de una conversación puede responderse **desde la grabación** de
 run del que salió (`from_recordings`): una llamada que coincide con la
 grabación recibe el resultado grabado, y una que no coincide se retiene y se
 marca como divergente. Un caso sin grabación utilizable se ejecuta aislado sin
-ella.
+ella. El script de un agent en modo código se ejecuta de nuevo, y cada llamada
+que hace se responde desde la grabación; el caso enumera esas llamadas bajo el
+script.
 
 ### Un borrador nunca cuenta como versión { #a-draft-is-never-counted-as-a-version }
 
@@ -316,7 +380,8 @@ Cada intento sale de una de cuatro maneras (`state` en el intento):
   reintentos del caso aprueben;
 - **incompleto** cuando el provider falló tras sus reintentos (un error 5xx,
   408 o 429, o ninguna respuesta), un evaluador lanzó una excepción, el run se
-  canceló o se quedó sin budget, o sus intentos empataron;
+  canceló, se quedó sin budget o llegó al precio con el que se inició, o sus
+  intentos empataron;
 - calificación sin un evaluador obligatorio aplicable a algún caso: añade una comprobación, una herramienta esperada o criterios;
 
 Ninguno de los dos últimos es nunca un aprobado; el resumen los cuenta aparte
@@ -334,7 +399,8 @@ calificar**: el run lista esas puntuaciones como `ungraded_score_ids`, y
 volver a calificarlas (`POST /api/v1/datasets/{id}/scores/rescore`) lee la
 respuesta guardada en el intento en lugar de preguntar al agent. El veredicto
 de una persona en la [cola de revisión](datasets.md#review) sustituye el
-resultado de los evaluadores para ese caso, y las cifras del run lo siguen.
+resultado de los evaluadores para ese caso, y las cifras del run lo siguen,
+igual que siguen a una nueva calificación.
 
 Un juez que busca - [Knowledge search](concepts.md#system-agent-spec) en su
 pestaña Toolbox - comprueba los hechos de una respuesta contra las bases de conocimiento
@@ -343,6 +409,11 @@ que encontró allí: el documento y el comienzo del pasaje. Hasta que sus runs l
 den un historial, la estimación cuenta cada calificación por los pasos del
 juez. Un juez empieza con temperatura 0, para que la misma respuesta se
 califique igual dos veces, y su página avisa cuando se sube.
+
+Un pasaje encontrado solo lo ve quien puede ver la respuesta y leer la base de
+conocimiento de la que procede, y las credenciales que contenga se ocultan antes
+de guardarlo. Un pasaje que no nombra su base de conocimiento no lo ve nadie,
+porque puede proceder de la base de conocimiento personal de alguien.
 
 Un run terminado conserva el veredicto, los recuentos y las tasas de aprobados
 de su primer candidato como `outcome`, para que un listado los lea sin volver a
@@ -379,6 +450,8 @@ Los nombres de criterios, sus calificaciones y las atribuciones a skills requier
 Las fuentes de skills guardadas usan ID estables: cambiar el nombre conserva su identidad, mientras que eliminarlo y reutilizar el nombre nunca restablece el acceso a pruebas antiguas. Los detalles de criterios de sesión que nombran un skill sin su ID original también se ocultan. El nombre visible opcional del skill no concede acceso: el ID original se comprueba también cuando falta su etiqueta.
 
 Las lecturas interactivas de comparaciones permiten hasta 30 solicitudes por persona y 60 por organización por minuto, con una comparación en ejecución por organización. La consola y la API comparten estos límites. Las solicitudes excesivas o simultáneas reciben HTTP 429 con `Retry-After`; los clientes deben esperar antes de reintentar. Redis compartido coordina los workers; durante una caída se conserva un límite local por worker. Los cambios manuales de veredicto en respuestas de evaluaciones comparten el mismo presupuesto y bloqueo, después de autorizar el acceso al dataset y antes de modificar la calificación o los resultados guardados.
+
+Leer un run lo compara de nuevo solo cuando una persona decidió una de sus calificaciones después de guardarse su veredicto, y esa comparación usa el mismo bloqueo y presupuesto. Mientras el bloqueo está ocupado, una lista de runs y el aviso del Builder sobre si se puede aceptar un cambio de modelo muestran el veredicto de cada run tal como se guardó, y leer un run por sí solo responde 429. Aceptar el cambio sigue comparando. Una comprobación sobre una suite de evaluación guarda el veredicto de la suite junto con el del run, de modo que volver a leerla no compara nada.
 
 Los lectores necesitan `runs:view` antes de ocupar la exclusión o consumir cuota. Las comparaciones activas renuevan sus bloqueos; la caducidad de 120 segundos recupera los de procesos caídos. Un fallo de renovación en Redis se registra y mantiene el bloqueo local del worker.
 
@@ -757,6 +830,13 @@ el dataset: un run sobre un dataset que el lector no puede abrir no se lista, y
 pedirlo por id responde `404`, igual que un run de otra organización. Los runs
 de un dataset requieren además `datasets:view` sobre él, y solo listan los
 agents que el lector puede ver.
+
+Decidir sobre una de las respuestas de un run, o volver a calificarla, requiere
+`runs:view` y acceso al agent que respondió además del permiso propio del
+dataset: `datasets:edit` para decidir, `datasets:run` para calificar. Cualquiera
+de las dos cambia el veredicto del run y lo construido sobre él: el gate de una
+suite, una sesión de mejora, una comprobación de skill. Un grant sobre el
+dataset por sí solo no las abre.
 
 Crear, cambiar, pausar o ejecutar una suite requiere `agents:edit` y
 `agents:run` en el agent, `datasets:run` en el dataset y `runs:view`, y una

@@ -11,7 +11,7 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Awaitable, Callable, Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from itertools import groupby
 from typing import Any, Literal
@@ -43,7 +43,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LOCK_NOT_AVAILABLE, lock_wait_within
 from app.db.models.agent_run import RunStatus
-from app.db.models.conversation import Conversation, Message, ToolCall
+from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolCall
 from app.db.models.user import User
 from app.db.session import get_db_context
 from app.db.updates import writable
@@ -1381,6 +1381,7 @@ class ConversationService:
         archived_only: bool = False,
         sort_by: str = "updated_at",
         sort_dir: str = "desc",
+        favourites_first: bool = True,
         hide_api: bool = False,
         hide_channels: bool = False,
         project_id: UUID | None = None,
@@ -1441,6 +1442,8 @@ class ConversationService:
             archived_only=archived_only,
             sort_by=sort_by,
             sort_dir=sort_dir,
+            # Flat recency opts out before paging; a client-side reorder would
+            # still leave new chats behind old favourites on later pages.
             # Only where the list is the active one. A star survives archiving -
             # the thread is still one somebody cares about - but the band is the
             # active list's, and a band inside the archive would be a second
@@ -1451,7 +1454,9 @@ class ConversationService:
             # has open, and enough old archived favourites at the top of it would
             # push the selected row off the first page.
             favourites_first_for=(
-                None if archived_only or include_archived or user_id is None else user_id
+                None
+                if not favourites_first or archived_only or include_archived or user_id is None
+                else user_id
             ),
             participant_conversation_ids=participant_ids,
             visible_project_ids=project_ids,
@@ -1736,6 +1741,13 @@ class ConversationService:
                 origin="api",
             )
             return opened.id, None
+        await self.check_api_conversation(ctx, conversation_id)
+        return conversation_id, await self.model_history(
+            conversation_id, limit=API_HISTORY_MESSAGES
+        )
+
+    async def check_api_conversation(self, ctx: AuthContext, conversation_id: UUID) -> None:
+        """Authorize an API turn without reading the conversation's model history."""
         conversation = await self.get_conversation(
             conversation_id,
             organization_id=ctx.organization_id,
@@ -1748,9 +1760,6 @@ class ConversationService:
                 "conversation_id",
                 "Only a conversation opened over the API can be continued over the API",
             )
-        return conversation_id, await self.model_history(
-            conversation_id, limit=API_HISTORY_MESSAGES
-        )
 
     async def create_conversation(
         self,
@@ -2437,6 +2446,8 @@ class ConversationService:
         mcp_connection_id: UUID | None = None,
         tool_id: str | None = None,
         presentation_kind: Literal["draft", "generic", "platform"] | None = None,
+        mcp_app: Mapping[str, Any] | None = None,
+        script_calls: ScriptCalls | None = None,
     ) -> ToolCall:
         """Write one tool call under a message.
 
@@ -2446,6 +2457,9 @@ class ConversationService:
         fact, not a caller's claim - as is `mcp_connection_id`, the organization
         MCP connection that served the call. `awaiting_answer` distinguishes
         parked questions from approvals without relying on an exposed tool name.
+        `mcp_app` is the page record the toolset kept for the call (#3450), the
+        runner's too: it names the connection the page is read through.
+        `script_calls`, what a `run_code` script called, is the runner's record too.
         """
         await self.get_message(message_id)
         return await conversation_repo.create_tool_call(
@@ -2461,6 +2475,8 @@ class ConversationService:
             mcp_connection_id=mcp_connection_id,
             tool_id=tool_id,
             presentation_kind=presentation_kind,
+            mcp_app=mcp_app,
+            script_calls=script_calls,
         )
 
     async def complete_tool_call(

@@ -8,8 +8,7 @@ import { SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { OnboardingReminder } from "@/components/onboarding/onboarding-reminder";
-import { DesktopInstallPrompt } from "@/components/layout/desktop-install-prompt";
+import { SidebarPromotions } from "./sidebar-promotions";
 import { ConsoleVersion } from "@/components/layout/console-version";
 
 import { NotificationBell } from "@/components/layout/notification-bell";
@@ -17,6 +16,7 @@ import { SidebarUser } from "@/components/layout/sidebar-user";
 import { OrganizationSwitcher } from "@/components/layout/organization-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ConsoleNavigationDialog } from "@/components/settings/console-navigation-dialog";
 
 export function SidebarShell({
   children,
@@ -53,8 +53,7 @@ export function SidebarShell({
         {children}
       </div>
 
-      <OnboardingReminder collapsed={collapsed} onNavigate={onNavigate} />
-      {!collapsed && <DesktopInstallPrompt />}
+      <SidebarPromotions collapsed={collapsed} onNavigate={onNavigate} />
       <div
         className={cn(
           "flex shrink-0 flex-col gap-1 py-2",
@@ -67,6 +66,7 @@ export function SidebarShell({
             below now. */}
         <div className={cn("flex items-center gap-0.5", collapsed && "flex-col")}>
           <NotificationBell variant="icon" />
+          <ConsoleNavigationDialog compact sidebar />
           <ConsoleVersion collapsed={collapsed} />
         </div>
         <SidebarUser compact={collapsed} />

@@ -1123,6 +1123,8 @@ can go on with the run. Every run has its own, made from its id under the
 deployment's secret and shown to nobody else: holding it is what lets a caller
 resume the run, so it is sent only where the answer should come from.
 
+Retrying starts a different run. A Resume link step, including one called from Python, generates a link for the new run. This does not redirect an old link or resend a message that already delivered it.
+
 ::: app.workflows.nodes.flow_resume_link._handler.ResumeLinkOutput
 
 ## Error handling { #error-handling }
@@ -1342,7 +1344,55 @@ Sandbox output is also capped while streaming it from the host. A file that grow
 
 ## Python { #python }
 
-Two nodes run Python, for two kinds of work.
+**Python with actions** (`code.python.actions`) runs your script without a model. Available tools can be called directly with keyword arguments.
+
+- `mcp__github__search_issues(query="repo:org/project is:open")` calls a tool on the `github` connection. The workflow uses the latest discovered tool list from enabled connections the publisher can use, filtered by each connection's allowed tools. Test a connection to discover or refresh its tools.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` and `workflow__agent_run(agent={...}, prompt="Summarize this")` call catalog actions. Pass settings such as the table or agent reference alongside the action inputs. Use **Insert function call at cursor** to start from the action's signature.
+- `step__save_customer(values={...})` calls an eligible canvas step named **Save customer** with its fixed settings.
+
+Names use lowercase letters, digits and underscores. The workflow adds a suffix when names would otherwise collide. Publishing freezes the callable names and actions. Draft tests use the current catalog. Each call still checks the current permissions and follows the action's approval, budget and retry rules. For a resource selected in the script, the call checks access for the run's principal and the workflow publisher. Direct MCP calls keep write approval enabled.
+
+For example, look up a table record with no manual binding:
+
+```python
+record = workflow__table_record_get(
+    table={"table_id": args["table_id"], "schema_version": 1},
+    external_id="ticket-42",
+)
+record["found"]
+```
+
+Saved function bindings still work. You can edit their fixed settings or remove them in the editor. Pass the action's input fields and bindable data fields, such as a filename or URL, as keyword arguments. The function returns the same output object as its canvas step.
+
+If you saved **Compare texts** as `compare`, `compare(a=args["expected"], b=args["actual"])["score"]` passes just the similarity score to the next step as `result`.
+
+If you saved an MCP tool binding as `lookup`, call `lookup(arguments={"hostname": "leaf-01"})` and read its `structured` or `text` field. An action failure follows the Python step's workflow error policy, not a Python `except` clause. Use a normal result, such as an approval decision, for branches you expect.
+
+Calls run in order, up to 100 per script. The interpreter saves its place before each call (up to 512 KiB of interpreter state). An approval belongs to that call, not the entire script. A write whose outcome is unknown follows the action's own recovery rules. Retrying a failed run reuses completed calls with matching arguments; it does not silently repeat an unconfirmed write. Triggers, graph routing and both Finish steps stay on the canvas.
+
+Replaying a stored result reserves no budget. If a pure action or an HTTP GET receives different arguments on retry, the same bound action runs again with the new values. A failed write can run in a new retry if every prior attempt recorded that it stopped before sending. A timeout after sending, or an older attempt without that evidence, is not safe to repeat automatically.
+
+The timeout caps total Python execution time across all segments of a script. Time spent waiting for an action, approval or reply does not count. The memory limit caps the interpreter's heap while it runs.
+
+A paused **Python with actions** step can only resume with the Monty version that saved it. Before deploying a release that changes the pinned `pydantic-monty` version, let paused scripts finish on the old version. If a script was still paused at the change, it fails with `PYTHON_CHECKPOINT_INVALID`. Use **Retry from failed step** on the run.
+
+| What happened | Result |
+|---|---|
+| A call names an unbound function or an object method | `PYTHON_ACTION_UNKNOWN` |
+| A call uses positional arguments or values that are not JSON | `PYTHON_ACTION_ARGUMENTS` |
+| Keyword arguments do not match the bound action | `INVALID_BINDING` |
+| Several calls are awaited at once | `PYTHON_ACTION_ASYNC` |
+| The script makes a 101st call | `PYTHON_ACTION_LIMIT` |
+| The call arguments exceed the inline byte limit | `PYTHON_ACTION_INPUT_TOO_LARGE` |
+| The interpreter state at a call exceeds 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
+| The interpreter cannot restore a saved checkpoint | `PYTHON_CHECKPOINT_INVALID`, never bypassed |
+| A bound action or its resources are no longer available to the run | `SCRIPT_ACTION_UNAVAILABLE`, the run ends |
+| A retry cannot prove an earlier write was not sent | `SCRIPT_ACTION_RETRY_UNSAFE`, the run ends |
+| The script exhausts its Python time or memory limit | `PYTHON_ERROR` |
+
+::: app.workflows.python_actions.PythonActionsConfig
+    options:
+      show_bases: false
 
 `code.python.simple` runs a short script in the Monty sandbox, which has no
 filesystem, no network and a small standard library. The script reads the bound

@@ -1,6 +1,7 @@
 """Lifecycle adapters preserve typed payloads, refusal semantics and bounded output."""
 
 from collections.abc import Awaitable, Callable
+from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
 
@@ -12,8 +13,8 @@ from app.schemas.agent_environment import EnvironmentCreate, EnvironmentUpdate
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
 from app.schemas.eval_run import EvalRunRequest
 from app.schemas.eval_suite import EvalSuiteCreate, EvalSuiteEstimateRequest, EvalSuiteUpdate
-from app.schemas.local_service import LocalServiceCreate
 from app.schemas.model_profile import ModelProfileCreate, ModelProfileUpdate
+from app.schemas.service_connection import ServiceConnectionCreate
 from app.schemas.solution import SolutionInstall, SolutionManifest
 from app.schemas.sync_source import SyncSourceCreate
 from app.services.platform_mcp._tools import platform_tools
@@ -62,11 +63,11 @@ def tools(api: MagicMock) -> dict[str, Tool]:
             "PATCH",
             f"/providers/model-profiles/{PATH_ID}",
         ),
-        ("list_embedding_endpoints", {}, "GET", "/local-services"),
+        ("list_embedding_endpoints", {}, "GET", "/service-connections"),
         (
             "create_embedding_endpoint",
             {
-                "service": LocalServiceCreate(
+                "service": ServiceConnectionCreate(
                     name="Embeddings",
                     kind="embedding",
                     provider="ollama",
@@ -74,7 +75,7 @@ def tools(api: MagicMock) -> dict[str, Tool]:
                 )
             },
             "POST",
-            "/local-services",
+            "/service-connections",
         ),
         ("get_knowledge_base", {"kb_id": IDENTITY}, "GET", f"/kb/{PATH_ID}"),
         (
@@ -141,7 +142,11 @@ def tools(api: MagicMock) -> dict[str, Tool]:
         ),
         (
             "start_eval_run",
-            {"agent_id": IDENTITY, "run": EvalRunRequest(dataset_id=IDENTITY, candidate="draft")},
+            {
+                "agent_id": IDENTITY,
+                "run": EvalRunRequest(dataset_id=IDENTITY, dataset_version=3, candidate="draft"),
+                "quoted_usd": Decimal("0.40"),
+            },
             "POST",
             f"/agents/{PATH_ID}/eval-runs",
         ),
@@ -184,8 +189,19 @@ def tools(api: MagicMock) -> dict[str, Tool]:
             f"/agents/{PATH_ID}/environments/{PATH_ID}/gate",
         ),
         (
-            "run_promotion_gate",
+            "estimate_promotion_gate",
             {"agent_id": IDENTITY, "environment_id": IDENTITY, "version_id": IDENTITY},
+            "GET",
+            f"/agents/{PATH_ID}/environments/{PATH_ID}/gate/estimate",
+        ),
+        (
+            "run_promotion_gate",
+            {
+                "agent_id": IDENTITY,
+                "environment_id": IDENTITY,
+                "version_id": IDENTITY,
+                "quoted_usd": Decimal("0.40"),
+            },
             "POST",
             f"/agents/{PATH_ID}/environments/{PATH_ID}/gate/run",
         ),
@@ -224,6 +240,24 @@ async def test_lifecycle_calls_the_scoped_api(
     assert api.request.call_args.args == (method, path)
 
 
+@pytest.mark.security
+async def test_a_paid_eval_carries_its_quote_and_its_priced_dataset_version(api: MagicMock) -> None:
+    start = tools(api)["start_eval_run"]
+    with pytest.raises(ToolError, match="dataset_version"):
+        await start(
+            agent_id=IDENTITY, run=EvalRunRequest(dataset_id=IDENTITY), quoted_usd=Decimal("1")
+        )
+    api.request.assert_not_called()
+
+    await start(
+        agent_id=IDENTITY,
+        run=EvalRunRequest(dataset_id=IDENTITY, dataset_version=3),
+        quoted_usd=Decimal("0.40"),
+    )
+    body = api.request.call_args.kwargs["json"]
+    assert (body["dataset_version"], body["quoted_usd"]) == (3, "0.40")
+
+
 @pytest.mark.parametrize(
     "resource,path",
     [
@@ -260,7 +294,7 @@ async def test_partial_updates_preserve_omitted_fields_and_explicit_nulls(api: M
 async def test_embedding_tool_refuses_other_kinds_and_deployment_authority(
     api: MagicMock, kind: str, wide: bool
 ) -> None:
-    service = LocalServiceCreate.model_validate(
+    service = ServiceConnectionCreate.model_validate(
         {
             "name": "Service",
             "kind": kind,

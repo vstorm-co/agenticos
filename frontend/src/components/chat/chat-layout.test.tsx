@@ -44,6 +44,11 @@ vi.mock("@/stores", () => ({
   useAgentSelectionStore: (select: (value: { selectedAgentId: string }) => unknown) =>
     select({ selectedAgentId: "agent" }),
 }));
+vi.mock("./chat-approval-selector", () => ({
+  ChatApprovalSelector: ({ disabled }: { disabled: boolean }) => (
+    <button disabled={disabled}>Fixture approval settings</button>
+  ),
+}));
 vi.mock("./chat-model-picker", () => ({
   ChatModelPicker: () => (
     <>
@@ -55,6 +60,15 @@ vi.mock("./chat-model-picker", () => ({
   ),
 }));
 vi.mock("@/components/icons/model-icon", () => ({ ModelIcon: () => null }));
+vi.mock("./work-on", () => ({
+  WorkOn: () => <p>Project workspace summary</p>,
+  ConversationNotifications: () => null,
+}));
+vi.mock("./your-connections", () => ({ YourConnections: () => null }));
+vi.mock("./remembered-approvals", () => ({ RememberedApprovals: () => null }));
+vi.mock("@/components/settings/coding-accounts", () => ({
+  PersonalCodingAccount: ({ harness }: { harness: string }) => <p>{harness}</p>,
+}));
 beforeEach(() => {
   state.override = "chosen";
   state.hasDefault = true;
@@ -146,4 +160,49 @@ it("uses a readable subscription description while account details are unavailab
   expect(screen.getByRole("button", { name: "Model" })).toHaveAccessibleDescription(
     "gpt-test Your subscriptions",
   );
+});
+
+it("separates optional coding accounts from the open tools and files section", async () => {
+  render(
+    <ChatComposerControls
+      settingsOnly
+      desktop={false}
+      harnesses={["claude_code", "codex"]}
+      agentCapabilities={["sandbox", "projects"]}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
+  const files = screen.getByText("Project workspace summary").closest("details");
+  const accounts = screen.getByText("claude_code").closest("details");
+  expect(files).toHaveAttribute("open");
+  expect(accounts).not.toHaveAttribute("open");
+  expect(accounts).not.toBe(files);
+  const summary = accounts?.querySelector("summary");
+  expect(summary).toBeTruthy();
+  if (summary) await userEvent.click(summary);
+  expect(accounts).toHaveAttribute("open");
+});
+
+it("keeps model, approval and context controls behind the floating entry point", async () => {
+  render(
+    <ChatComposerControls
+      floating
+      settingsOnly
+      approvalDisabled
+      desktop={false}
+      harnesses={[]}
+      usageSlot={<p>Context used: fixture</p>}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Model" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
+  expect(screen.getByRole("button", { name: "Model" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Fixture approval settings" })).toBeDisabled();
+  expect(screen.getByText("Context used: fixture")).toBeVisible();
+  expect(state.update).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Model" }));
+  expect(screen.getByText("Model catalog")).toBeVisible();
+  const reset = screen.getByRole("button", { name: "Back to the agent's own model" });
+  expect(reset).toHaveAttribute("title", "Back to the agent's own model");
+  expect(reset.querySelector("span")).toHaveClass("hidden", "sm:inline");
 });

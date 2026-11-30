@@ -85,6 +85,7 @@ const DOC: KBDocument = {
   vector_document_id: "vec-1",
   chunk_count: 4,
   has_file: true,
+  has_parsed_content: true,
   created_at: "2026-07-01T00:00:00Z",
   completed_at: "2026-07-01T00:00:10Z",
   parser: "pymupdf",
@@ -466,12 +467,10 @@ describe("write controls follow access to this base", () => {
     await renderPage();
     await screen.findByRole("button", { name: "pages.kb.refresh" });
     if (canEdit) {
-      expect(screen.getByRole("button", { name: "pages.kb.parseOptions" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "pages.kb.settings" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "pages.kb.moreActions" })).toBeInTheDocument();
     } else {
-      expect(
-        screen.queryByRole("button", { name: "pages.kb.parseOptions" }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "pages.kb.settings" })).not.toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "pages.kb.moreActions" }),
       ).not.toBeInTheDocument();
