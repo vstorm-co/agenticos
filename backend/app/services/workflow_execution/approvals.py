@@ -26,6 +26,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import field_details
 from app.core.permissions import AuthContext
+from app.core.redaction import scrubbed
 from app.db.models.workflow_approval import WorkflowApproval, WorkflowApprovalStatus
 from app.db.models.workflow_run import (
     NodeRun,
@@ -191,6 +192,8 @@ class WorkflowApprovalService:
                 its time has run out - a decision after the step stopped
                 waiting would decide nothing.
         """
+        # The note is the step's output, which a later step - an agent's - may read.
+        note = None if note is None else scrubbed(note)
         approval = await approval_repo.get_for_update(
             self.db, approval_id, organization_id=ctx.organization_id
         )

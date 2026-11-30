@@ -139,13 +139,14 @@ async def _decide(
     ctx: AuthContext | None = None,
     final: str | None = None,
     choice: str | None = None,
+    note: str = "checked the order",
 ) -> WorkflowApprovalRead:
     async with seeded.factory() as db:
         decided = await WorkflowApprovalService(db).decide(
             ctx or seeded.ctx,
             approval_id,
             approved=approved,
-            note="checked the order",
+            note=note,
             final=final,
             choice=choice,
         )
@@ -452,12 +453,13 @@ class TestAnEditableStep:
         proposal: str | None,
         approved: bool = True,
         final: str | None = None,
+        note: str = "checked the order",
         **config: Any,
     ) -> tuple[SeededRun, WorkflowApproval, WorkflowApprovalRead]:
         seeded = await seed_run(engine, _editable_graph(proposal, **config).graph)
         await drive(seeded)
         request = await _request(seeded)
-        decided = await _decide(seeded, request.id, approved=approved, final=final)
+        decided = await _decide(seeded, request.id, approved=approved, final=final, note=note)
         await wake_approval_step(request.node_run_id, organization_id=seeded.org.id)
         await drive(seeded)
         return seeded, request, decided
@@ -545,6 +547,23 @@ class TestAnEditableStep:
         output = await _step_output(seeded, request.node_run_id)
         assert (output["final"], output["original"], output["edited"]) == (None, "A", False)
         assert (decided.final, decided.edited) == (None, False)
+
+    @pytest.mark.security
+    async def test_a_key_in_a_rejection_s_note_is_kept_out_of_the_row_audit_and_next_step(
+        self, engine: AsyncEngine, wakes
+    ):
+        """The note is the step's output, which a later step - an agent's - may read."""
+        key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        seeded, request, decided = await self._decided_step(
+            engine, wakes, proposal="A", approved=False, editable=True, note=f"no: use {key}"
+        )
+
+        output = await _step_output(seeded, request.node_run_id)
+        (entry,) = await _audit(seeded)
+        stored = await _request(seeded)
+        assert output["note"].startswith("no: use [redacted")
+        for kept in (output, decided.note, stored.note, entry.details):
+            assert key not in str(kept)
 
     async def test_the_audit_holds_lengths_and_never_the_text(self, engine: AsyncEngine, wakes):
         proposal, final = "PROPOSAL-MARKER-7f3", "FINAL-MARKER-91c plus more"
