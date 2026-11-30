@@ -350,6 +350,125 @@ def _preserved_state() -> dict[str, list[str]]:
         engine.dispose()
 
 
+def _write_other_organization_references(keys: dict[str, uuid.UUID]) -> None:
+    """Incomplete references never authorize changes to another organization's key."""
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with engine.begin() as conn:
+            user = conn.execute(
+                text("SELECT id FROM users WHERE email = 'owner@example.com'")
+            ).scalar_one()
+            owner_org = conn.execute(
+                text("SELECT id FROM organizations WHERE slug = 'acme'")
+            ).scalar_one()
+            other_org, agent = uuid.uuid4(), uuid.uuid4()
+            conn.execute(
+                text(
+                    "INSERT INTO organizations (id, name, slug, is_personal, created_by_user_id) "
+                    "VALUES (:id, 'Other', 'other', false, :user)"
+                ),
+                {"id": other_org, "user": user},
+            )
+            spec = {
+                "name": "Incomplete",
+                "capabilities": [
+                    {
+                        "id": "coding_agent",
+                        "secret_id": str(keys["coding"]),
+                        "config": {"base_url": "https://other.example.test/coding"},
+                    },
+                    {
+                        "id": "computer_use",
+                        "secret_id": str(keys["desktop"]),
+                        "config": {
+                            "desktop": "daemon",
+                            "daemon_url": "https://other.example.test/desktop",
+                        },
+                    },
+                ],
+                "subagents": [
+                    {
+                        "spec": {
+                            "capabilities": [
+                                {
+                                    "id": "browser_use",
+                                    "secret_id": str(keys["browser"]),
+                                    "config": {
+                                        "connection": "proxy",
+                                        "proxy_url": "https://other.example.test/browser",
+                                    },
+                                }
+                            ]
+                        }
+                    }
+                ],
+            }
+            conn.execute(
+                text(
+                    "INSERT INTO agents (id, organization_id, visibility, slug, name, status, draft_spec) "
+                    "VALUES (:id, :org, 'org', 'incomplete', 'Incomplete', 'draft', CAST(:spec AS jsonb))"
+                ),
+                {"id": agent, "org": other_org, "spec": json.dumps(spec)},
+            )
+            # A version must agree with its owning agent, not merely claim the key's organization.
+            for version, organization in enumerate((other_org, owner_org), start=1):
+                conn.execute(
+                    text(
+                        "INSERT INTO agent_versions (id, agent_id, organization_id, version, spec) "
+                        "VALUES (:id, :agent, :org, :version, CAST(:spec AS jsonb))"
+                    ),
+                    {
+                        "id": uuid.uuid4(),
+                        "agent": agent,
+                        "org": organization,
+                        "version": version,
+                        "spec": json.dumps(spec),
+                    },
+                )
+            for statement in (
+                "INSERT INTO model_profiles (id, organization_id, secret_id, label, provider, model, base_url) "
+                "SELECT :id, :org, secret_id, 'Other model', provider, model, :url FROM model_profiles "
+                "WHERE organization_id = :owner AND secret_id IS NOT NULL LIMIT 1",
+                "INSERT INTO sandbox_connections (id, organization_id, secret_id, name, kind, base_url, "
+                "is_default, is_active) SELECT :id, :org, secret_id, 'Other sandbox', kind, :url, false, true "
+                "FROM sandbox_connections WHERE organization_id = :owner AND secret_id IS NOT NULL LIMIT 1",
+                "INSERT INTO external_agents (id, organization_id, secret_id, name, slug, description, "
+                "card_url, endpoint_url, card) SELECT :id, :org, secret_id, 'Other external', 'other-external', "
+                "description, card_url, :url, card FROM external_agents "
+                "WHERE organization_id = :owner AND secret_id IS NOT NULL LIMIT 1",
+                "INSERT INTO service_connections (id, organization_id, secret_id, kind, provider, name, "
+                "base_url, requires_key, is_active) SELECT :id, :org, secret_id, kind, provider, "
+                "'Other connection', :url, true, true FROM service_connections "
+                "WHERE organization_id = :owner AND secret_id IS NOT NULL LIMIT 1",
+            ):
+                conn.execute(
+                    text(statement),
+                    {
+                        "id": uuid.uuid4(),
+                        "org": other_org,
+                        "owner": owner_org,
+                        "url": "https://other.example.test/service",
+                    },
+                )
+            conn.execute(
+                text(
+                    "INSERT INTO knowledge_bases (id, organization_id, name, collection_name, scope, "
+                    "visibility, is_default, embedding_model, embedding_dim, embedding_base_url, embedding_secret_id) "
+                    "SELECT :id, :org, 'Other docs', 'other-docs', scope, visibility, false, "
+                    "embedding_model, embedding_dim, :url, embedding_secret_id FROM knowledge_bases "
+                    "WHERE organization_id = :owner LIMIT 1"
+                ),
+                {
+                    "id": uuid.uuid4(),
+                    "org": other_org,
+                    "owner": owner_org,
+                    "url": "https://other.example.test/embedding",
+                },
+            )
+    finally:
+        engine.dispose()
+
+
 def _assert_stored_approval_semantics() -> None:
     engine = create_engine(_url(MIGRATION_DATABASE))
     try:
@@ -357,7 +476,8 @@ def _assert_stored_approval_semantics() -> None:
             rows = conn.execute(
                 text(
                     "SELECT draft_spec::text FROM agents WHERE slug IN ('stored-15', 'stored-16') "
-                    "UNION ALL SELECT spec::text FROM agent_versions"
+                    "UNION ALL SELECT v.spec::text FROM agent_versions v JOIN agents a ON a.id = v.agent_id "
+                    "WHERE a.slug IN ('stored-15', 'stored-16')"
                 )
             ).scalars()
             specs = [AgentSpec.model_validate_json(str(raw)) for raw in rows]
@@ -403,10 +523,11 @@ def test_every_key_keeps_the_addresses_it_was_already_sent_to() -> None:
     _alembic("upgrade", _BEFORE)
     keys = _write_pairings()
     _write_preserved_state(keys)
+    _write_other_organization_references(keys)
     before = _preserved_state()
     assert {name: len(rows) for name, rows in before.items()} == {
-        "drafts": 3,
-        "versions": 2,
+        "drafts": 4,
+        "versions": 4,
         "grants": 1,
         "mfa": 1,
     }
