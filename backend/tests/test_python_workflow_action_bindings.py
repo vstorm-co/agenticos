@@ -1,5 +1,6 @@
 """A Python action has the same version, resource grants and export boundary as a canvas step."""
 
+from dataclasses import replace
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -17,6 +18,7 @@ from app.services.mcp_connection import McpConnectionService
 from app.services.workflow_execution.script_calls import configured_step
 from app.services.workflow_registry import WorkflowRegistryService, _table_references
 from app.workflows.contracts.io import Binding, LiteralValue, TableIORef
+from app.workflows.contracts.payload import json_byte_size
 from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
 from app.workflows.graph.portable import portable
@@ -25,6 +27,7 @@ from app.workflows.python_actions import (
     PYTHON_ACTIONS,
     ActionBinding,
     PythonActionsConfig,
+    catalog_call_names,
     resolve_workflow_tools,
     without_resolved_tools,
 )
@@ -45,6 +48,128 @@ def _script(actions: object) -> WorkflowGraph:
 
 def _ctx() -> AuthContext:
     return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+
+
+@pytest.mark.security
+def test_direct_action_settings_cannot_be_stored_in_the_generated_binding() -> None:
+    with pytest.raises(ValidationError, match="receives its configuration in each call"):
+        ActionBinding(type="debug.echo", direct=True, config={"message": "fixed"})
+
+
+def test_catalog_names_keep_older_action_versions_explicit() -> None:
+    original = ActionBinding(type="debug.echo").definition()
+    newer = replace(original, version=original.version + 1)
+    assert catalog_call_names([newer, original], original.scopes) == {
+        (original.id, original.version): f"workflow__debug_echo__v{original.version}",
+        (newer.id, newer.version): "workflow__debug_echo",
+    }
+
+
+async def test_a_saved_alias_matching_a_generated_suffix_keeps_its_own_action(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession
+) -> None:
+    monkeypatch.setattr(McpConnectionService, "list_usable", AsyncMock(return_value=[]))
+    wait = {"type": "flow.wait", "config": {"seconds": 5}}
+    graph = _script({"workflow__debug_echo": wait})
+    frozen = await resolve_workflow_tools(mock_db_session, _ctx(), graph)
+    first = PythonActionsConfig.model_validate(frozen.nodes[0].config)
+    generated = next(
+        alias for alias, binding in first.resolved_tools.items() if binding.type == "debug.echo"
+    )
+    frozen = await resolve_workflow_tools(
+        mock_db_session, _ctx(), _script({"workflow__debug_echo": wait, generated: wait})
+    )
+    second = PythonActionsConfig.model_validate(frozen.nodes[0].config)
+    assert second.action(generated) == ActionBinding.model_validate(wait)
+    assert generated not in second.resolved_tools
+    assert sum(binding.type == "debug.echo" for binding in second.resolved_tools.values()) == 1
+    assert set(second.actions).isdisjoint(second.resolved_tools)
+
+
+async def test_runtime_bound_settings_and_unnamed_empty_steps_are_not_frozen(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession
+) -> None:
+    monkeypatch.setattr(McpConnectionService, "list_usable", AsyncMock(return_value=[]))
+    graph = _script({})
+    script = graph.nodes[0]
+    table = script.model_copy(
+        update={
+            "id": uuid4(),
+            "definition_id": "table.record.get",
+            "label": "Runtime table",
+            "config": {},
+        }
+    )
+    link = script.model_copy(
+        update={"id": uuid4(), "definition_id": "flow.resume_link", "config": {}}
+    )
+    table_ref = TableIORef(table_id=uuid4(), schema_version=1)
+    graph = graph.model_copy(
+        update={
+            "nodes": (script, table, link),
+            "bindings": (
+                Binding(
+                    target_node_id=table.id,
+                    target_field="table",
+                    source=LiteralValue(value=table_ref.model_dump(mode="json")),
+                ),
+            ),
+        }
+    )
+    frozen = await resolve_workflow_tools(mock_db_session, _ctx(), graph)
+    config = PythonActionsConfig.model_validate(frozen.node_by_id[script.id].config)
+    assert config.action("step__runtime_table") is None
+    assert config.action("step__flow_resume_link") is None
+    assert config.action("workflow__table_record_get") == ActionBinding(
+        type="table.record.get", direct=True
+    )
+    assert config.action("workflow__flow_resume_link") == ActionBinding(
+        type="flow.resume_link", direct=True
+    )
+
+
+@pytest.mark.security
+async def test_discovered_mcp_names_must_fit_the_native_tool_contract(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession
+) -> None:
+    connection = McpConnection(
+        id=uuid4(),
+        name="tools",
+        is_enabled=True,
+        last_tools=[{"name": ""}, {"name": "x" * 201}, {"name": 123}, {"name": "echo"}],
+    )
+    monkeypatch.setattr(McpConnectionService, "list_usable", AsyncMock(return_value=[connection]))
+    frozen = await resolve_workflow_tools(mock_db_session, _ctx(), _script({}))
+    config = PythonActionsConfig.model_validate(frozen.nodes[0].config)
+    assert {
+        alias: binding.config["tool"]
+        for alias, binding in config.resolved_tools.items()
+        if binding.type == "mcp.call" and not binding.direct
+    } == {"mcp__tools__echo": "echo"}
+
+
+@pytest.mark.security
+async def test_all_script_toolsets_share_the_workflow_storage_budget(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession
+) -> None:
+    monkeypatch.setattr(McpConnectionService, "list_usable", AsyncMock(return_value=[]))
+    graph = _script({})
+    frozen = await resolve_workflow_tools(mock_db_session, _ctx(), graph)
+    one_toolset_bytes = json_byte_size([frozen.nodes[0].config["resolved_tools"]], limit=2**63 - 1)
+    monkeypatch.setattr(settings, "WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES", one_toolset_bytes)
+    assert await resolve_workflow_tools(mock_db_session, _ctx(), graph) == frozen
+    second = graph.nodes[0].model_copy(update={"id": uuid4()})
+    with pytest.raises(GraphValidationError) as refused:
+        await resolve_workflow_tools(
+            mock_db_session, _ctx(), graph.model_copy(update={"nodes": (*graph.nodes, second)})
+        )
+    assert refused.value.details["fields"] == [
+        {
+            "field": "nodes",
+            "message": "The available Python toolsets exceed the workflow run storage limit",
+        }
+    ]
+    assert all("resolved_tools" not in node.config for node in graph.nodes)
 
 
 async def test_automatic_tools_freeze_catalog_connections_and_configured_steps(
