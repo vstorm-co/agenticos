@@ -33,6 +33,7 @@ def _redacted(text: str) -> str:
         ),
         ("callback?access_token=ya29.a0AfH6SM&state=1", "ya29.a0AfH6SM", "&state=1"),
         ("user=ann&password=hunter2&remember=1", "hunter2", "user=ann&"),
+        ("Server=db;User Id=ann;pwd=Hunter2xyz;", "Hunter2xyz", "User Id=ann;"),
         ("POST client_secret=Zq8rT0pX2vW", "Zq8rT0pX2vW", "POST "),
         ("Authorization: Basic dXNlcjpwYXNzd29yZA==", "dXNlcjpwYXNzd29yZA", "[redacted:"),
         ("-H 'Authorization: Bearer 0a1b2c3d4e5f6a7b8c9d'", "0a1b2c3d4e5f6a7b8c9d", "-H '"),

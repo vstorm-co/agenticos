@@ -14,7 +14,7 @@ PLATFORM_SECRET_PATTERNS: dict[str, str] = {
     "url_credentials": r"(?<=://)[^\s:/?#@\[\]]*:[^\s/?#@\[\]]+(?=@)",
     "query_secret": (
         r"(?i)(?<![A-Za-z0-9_-])(?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?token"
-        r"|id[_-]?token|auth[_-]?token|token|client[_-]?secret|secret|password|passwd)"
+        r"|id[_-]?token|auth[_-]?token|token|client[_-]?secret|secret|password|passwd|pwd)"
         r"=(?!\[redacted:)[^&\s#\"'<>]+"
     ),
     "basic_authorization": (
