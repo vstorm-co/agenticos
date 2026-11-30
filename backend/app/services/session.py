@@ -289,7 +289,7 @@ class SessionService:
                 how to give it.
 
         Sensitive session actions for the same person serialize until commit.
-        Ordinary requests and the general credential-issuance lock are unchanged.
+        Ordinary requests are unchanged.
         """
         if payload is not None and read_uuid_claim(payload, "act") is not None:
             raise AuthorizationError(
