@@ -39,6 +39,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # A writer finishing while DROP waits must be visible to the refusal check.
+    op.get_bind().execute(sa.text("LOCK TABLE user_mfa_attempts IN ACCESS EXCLUSIVE MODE"))
     if (
         op.get_bind()
         .execute(
