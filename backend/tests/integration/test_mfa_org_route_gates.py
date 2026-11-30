@@ -10,7 +10,7 @@ from uuid import UUID
 import pytest
 from httpx import AsyncClient
 from httpx import Response as HttpResponse
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from starlette.responses import Response
 
@@ -28,6 +28,7 @@ from app.db.models.memory import AgentMemoryFile
 from app.db.models.message_rating import MessageRating
 from app.db.models.organization import Invitation, Organization, OrganizationMember, OrgRole
 from app.db.models.personal_context import PersonalContextCache
+from app.db.models.session import Session
 from app.db.models.user import User
 from app.db.models.virtual_table import VirtualTableRecordHistory
 from app.main import app
@@ -62,7 +63,10 @@ class PolicyWorld:
 
 async def _token(db: AsyncSession, user: User, method: MfaMethod | None = None) -> str:
     session = await SessionService(db).create_session(
-        user_id=user.id, refresh_token=create_refresh_token(str(user.id)), mfa_method=method
+        user_id=user.id,
+        refresh_token=create_refresh_token(str(user.id)),
+        mfa_method=method,
+        signed_in=True,
     )
     return create_access_token(str(user.id), sid=str(session.id))
 
@@ -212,6 +216,22 @@ async def _authority(world: PolicyWorld) -> tuple[dict[UUID, str], set[UUID]]:
             ).scalars()
         )
         return members, mappings
+
+
+async def test_verified_factor_still_requires_recent_proof_for_ownership_transfer(
+    world: PolicyWorld,
+) -> None:
+    before = await _authority(world)
+    async with world.sessions.begin() as db:
+        await db.execute(
+            update(Session)
+            .where(Session.user_id == world.owner)
+            .values(authenticated_at=datetime.now(UTC) - timedelta(minutes=11))
+        )
+    refused = await _request(world, "transfer", world.owner_proof)
+    assert refused.status_code == 403, refused.text
+    assert refused.json()["error"]["code"] == "STEP_UP_REQUIRED"
+    assert await _authority(world) == before
 
 
 @pytest.mark.parametrize(
