@@ -323,9 +323,30 @@
   }
 }
 
-/* Settings belong above a narrow conversation, leaving one stable composer row. */
+/* Files remain reachable above the transcript at every main-chat width. */
 .chat-floating-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  z-index: 30;
+}
+.chat-floating-settings {
   display: none;
+}
+.chat-layout .chat-floating-controls ~ [data-chat-scroller] [data-transcript] {
+  padding-block-start: 3rem;
+}
+@media (pointer: coarse) {
+  .chat-floating-controls button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+  .chat-layout .chat-floating-controls ~ [data-chat-scroller] [data-transcript] {
+    padding-block-start: 4rem;
+  }
 }
 @container chat (max-width: 820px) {
   .chat-layout .chat-input-actions {
@@ -340,9 +361,6 @@
     min-inline-size: 44px;
     flex: 0 1 auto;
     max-inline-size: 15rem;
-  }
-  .chat-layout .chat-input-selection [data-chat-files] {
-    flex-shrink: 0;
   }
   .chat-layout [data-chat-scroller] {
     scroll-padding-block-start: 4rem;
@@ -360,18 +378,23 @@
   }
 }
 @container chat (max-width: 820px) {
-  .chat-layout [data-transcript] {
+  .chat-layout [data-transcript],
+  .chat-layout .chat-floating-controls ~ [data-chat-scroller] [data-transcript] {
     padding-block-start: 4rem;
   }
 }
 /* Sidebars and workspaces can leave a phone-sized composer on a desktop viewport. */
 @container chat (max-width: 480px) {
   .chat-floating-controls {
-    display: block;
-    position: absolute;
-    inset-block-start: 0.5rem;
     inset-inline-start: 0.5rem;
-    z-index: 30;
+    inset-inline-end: auto;
+  }
+  .chat-floating-settings {
+    display: contents;
+  }
+  .chat-floating-controls button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
   }
   .chat-layout [data-chat-actions],
   .chat-layout .chat-input-send > span.contents {

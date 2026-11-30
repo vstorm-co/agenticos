@@ -46,6 +46,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Separate an agent's public chat profile from its configuration. Chat-only users can discover and use published agents without reading instructions, tool bindings, exports or version history; archived agents are hidden unless configuration access is allowed. (#3514)
 
+- Keep the main chat Files/Workspace button floating above the conversation at every width, with touch-sized controls on narrow screens. Embedded chats retain their composer controls.
+
 ### Upgrading
 
 - Migration `0393_agent_use_only_grants.py` adds an agent-only `use_only` grant. Existing grants keep their meaning; change `use` to `use_only` when a recipient should only chat. Owners, admins and builders retain organization-wide configuration access; other roles read their own agents or explicit configuration shares. API keys need `agents:configuration` for configuration reads; discovery clients use `GET /agents/{id}/card`. Downgrade refuses while `use_only` grants exist rather than silently widening or deleting their authority.
