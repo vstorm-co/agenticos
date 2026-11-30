@@ -1,5 +1,5 @@
 ---
-source_sha: "52b849dd6ee7"
+source_sha: "fe569970c32f"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1390,9 +1390,20 @@ Wyniki sandboxa są ograniczane także podczas strumieniowego pobierania z hosta
 **Python z akcjami** (`code.python.actions`) uruchamia skrypt bez modelu. Włącz opcję **Użyj wszystkich narzędzi przepływu**, aby wywoływać narzędzia bezpośrednio z argumentami nazwanymi. Edytor domyślnie włącza tę opcję dla nowych kroków Python z akcjami.
 
 - `mcp__github__search_issues(query="repo:org/project is:open")` wywołuje narzędzie z połączenia `github`. Przepływ korzysta z ostatniej wykrytej listy narzędzi z włączonych połączeń dostępnych dla osoby publikującej. Obowiązuje lista narzędzi dozwolonych dla każdego połączenia. Przetestuj połączenie, aby wykryć narzędzia lub odświeżyć listę.
-- `workflow__debug_echo(message="hello")` wywołuje akcję przepływu, której stałe ustawienia mają wartości domyślne. `step__save_customer(values={...})` wywołuje dostępny krok o nazwie **Save customer** z jego stałymi ustawieniami. Przekaż dane ze skryptu jako argumenty nazwane.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` i `workflow__agent_run(agent={...}, prompt="Summarize this")` wywołują akcje z katalogu. Przekaż ustawienia, takie jak odwołanie do tabeli lub agenta, razem z danymi wejściowymi. Opcja **Wstaw wywołanie funkcji** pozwala zacząć od sygnatury akcji.
+- `step__save_customer(values={...})` wywołuje dostępny krok o nazwie **Save customer** z jego stałymi ustawieniami.
 
-Nazwy zawierają małe litery, cyfry i podkreślenia. Jeśli nazwy się pokrywają, przepływ dodaje przyrostek. Publikacja utrwala nazwy i akcje dostępne do wywołania. Testy wersji roboczej korzystają z bieżącego katalogu. Każde wywołanie sprawdza bieżące uprawnienia oraz podlega zasadom zatwierdzania, budżetu i ponawiania danej akcji.
+Nazwy zawierają małe litery, cyfry i podkreślenia. Jeśli nazwy się pokrywają, przepływ dodaje przyrostek. Publikacja utrwala nazwy i akcje dostępne do wywołania. Testy wersji roboczej korzystają z bieżącego katalogu. Każde wywołanie sprawdza bieżące uprawnienia oraz podlega zasadom zatwierdzania, budżetu i ponawiania danej akcji. Jeśli zasób wybiera skrypt, wywołanie sprawdza dostęp osoby uruchamiającej i osoby publikującej przepływ. Bezpośrednie wywołania MCP nadal wymagają zatwierdzenia zapisu.
+
+Przykład odczytu rekordu tabeli bez ręcznego powiązania:
+
+```python
+record = workflow__table_record_get(
+    table={"table_id": args["table_id"], "schema_version": 1},
+    external_id="ticket-42",
+)
+record["found"]
+```
 
 Możesz też ręcznie powiązać akcję, aby wybrać nazwę funkcji i jej stałe ustawienia. Przekaż pola wejściowe i pola danych, które można wiązać, np. nazwę pliku lub adres URL, jako argumenty nazwane. Funkcja zwraca taki sam obiekt wyjściowy jak krok na kanwie.
 

@@ -1347,9 +1347,20 @@ Sandbox output is also capped while streaming it from the host. A file that grow
 **Python with actions** (`code.python.actions`) runs your script without a model. With **Use all workflow tools** enabled, you can call tools directly with keyword arguments. The workflow editor enables this for new Python with actions steps.
 
 - `mcp__github__search_issues(query="repo:org/project is:open")` calls a tool on the `github` connection. The workflow uses the latest discovered tool list from enabled connections the publisher can use, filtered by each connection's allowed tools. Test a connection to discover or refresh its tools.
-- `workflow__debug_echo(message="hello")` calls a workflow action that has defaults for its fixed settings. `step__save_customer(values={...})` calls an eligible canvas step named **Save customer** with its fixed settings. Pass data from the script as keyword arguments.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` and `workflow__agent_run(agent={...}, prompt="Summarize this")` call catalog actions. Pass settings such as the table or agent reference alongside the action inputs. Use **Insert function call** to start from the action's signature.
+- `step__save_customer(values={...})` calls an eligible canvas step named **Save customer** with its fixed settings.
 
-Names use lowercase letters, digits and underscores. The workflow adds a suffix when names would otherwise collide. Publishing freezes the callable names and actions. Draft tests use the current catalog. Each call still checks the current permissions and follows the action's approval, budget and retry rules.
+Names use lowercase letters, digits and underscores. The workflow adds a suffix when names would otherwise collide. Publishing freezes the callable names and actions. Draft tests use the current catalog. Each call still checks the current permissions and follows the action's approval, budget and retry rules. For a resource selected in the script, the call checks access for the run's principal and the workflow publisher. Direct MCP calls keep write approval enabled.
+
+For example, look up a table record with no manual binding:
+
+```python
+record = workflow__table_record_get(
+    table={"table_id": args["table_id"], "schema_version": 1},
+    external_id="ticket-42",
+)
+record["found"]
+```
 
 You can also bind an action manually to choose its function name and fixed settings. Pass the action's input fields and bindable data fields, such as a filename or URL, as keyword arguments. The function returns the same output object as its canvas step.
 

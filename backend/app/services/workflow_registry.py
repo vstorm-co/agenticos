@@ -101,7 +101,12 @@ from app.workflows.graph.model import (
 from app.workflows.graph.validate import derive_scopes, graph_size_problems, validate_graph
 from app.workflows.nodes._triggers import WebhookTriggerConfig
 from app.workflows.nodes.core_input._handler import TriggerInputConfig, effective_input_schema
-from app.workflows.python_actions import PYTHON_ACTIONS, python_callable, without_resolved_tools
+from app.workflows.python_actions import (
+    PYTHON_ACTIONS,
+    catalog_call_names,
+    python_callable,
+    without_resolved_tools,
+)
 from app.workflows.triggers import (
     DECLARES_FIELDS,
     UNATTENDED,
@@ -414,6 +419,10 @@ class WorkflowRegistryService:
         Deployment-wide and gated by `Perm.WORKFLOWS_VIEW` alone - like
         `CapabilityCatalog`, there is no resource here for a grant to widen.
         """
+        from app.services.agent_registry import DEFAULT_GRANTED_SCOPES
+
+        definitions = all_node_definitions()
+        call_names = catalog_call_names(definitions, DEFAULT_GRANTED_SCOPES)
         items = [
             NodeCatalogEntry(
                 id=definition.id,
@@ -444,10 +453,11 @@ class WorkflowRegistryService:
                 retry_guarantee=definition.retry_guarantee,
                 scopes=sorted(definition.scopes),
                 python_callable=python_callable(definition),
+                python_name=call_names.get((definition.id, definition.version)),
                 loop_body_only=definition.loop_body_only,
                 exclusive_branches=definition.exclusive_branches,
             )
-            for definition in all_node_definitions()
+            for definition in definitions
         ]
         return NodeCatalog(items=items, total=len(items))
 

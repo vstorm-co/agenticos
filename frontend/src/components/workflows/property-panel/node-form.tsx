@@ -758,7 +758,11 @@ function ConfigCode({
         compact={pythonActions}
         actionCalls={
           ctx.node.definition_id === "code.python.actions"
-            ? pythonCallOptions(ctx.catalog, record(ctx.node.config.actions))
+            ? pythonCallOptions(
+                ctx.catalog,
+                record(ctx.node.config.actions),
+                ctx.node.config.use_workflow_tools === true,
+              )
             : undefined
         }
         argKeys={argKeys}

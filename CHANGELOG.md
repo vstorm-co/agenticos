@@ -22,6 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - Call available workflow actions and MCP tools directly by namespace in Python with actions. Publishing freezes the callable toolset. Calls retain the workflow's permission, approval, budget, and retry checks.
+- Pass resource references and other action settings as keyword arguments to direct Python calls, including tables and published agents. The code editor offers these calls with their argument names.
 
 ## [1.99.0] - 2026-11-29
 

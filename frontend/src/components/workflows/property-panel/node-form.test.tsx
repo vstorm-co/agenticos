@@ -1296,6 +1296,31 @@ describe("a code field", () => {
     expect(screen.queryByText("Resolved tools")).toBeNull();
   });
 
+  it("offers a direct table call with its config and input fields", () => {
+    renderForm({
+      definition: { ...code, id: "code.python.actions" },
+      config: { use_workflow_tools: true },
+      catalogEntries: [
+        makeDefinition({
+          id: "table.record.get",
+          python_callable: true,
+          python_name: "workflow__table_record_get",
+          config_schema: {
+            type: "object",
+            properties: { table: { type: "object", "x-resource": "table" } },
+            required: ["table"],
+          },
+          input_schema: { type: "object", properties: { external_id: { type: "string" } } },
+        }),
+      ],
+    });
+    expect(
+      screen.getByRole("option", {
+        name: "workflow__table_record_get(table=..., external_id=...)",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("is edited in the code editor, with its help and its error", async () => {
     const { updateNodeConfig } = renderForm({
       definition: code,

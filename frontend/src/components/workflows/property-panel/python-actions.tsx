@@ -88,8 +88,8 @@ function McpArguments({ bound, option = false }: { bound: BoundFunction; option?
   );
 }
 
-export function pythonCallOptions(catalog: NodeCatalog, value: Config) {
-  return boundPythonActions(catalog, value)
+export function pythonCallOptions(catalog: NodeCatalog, value: Config, useWorkflowTools = false) {
+  const manual = boundPythonActions(catalog, value)
     .filter((bound) => bound.action)
     .map((bound) =>
       bound.action?.id === "mcp.call" ? (
@@ -100,6 +100,32 @@ export function pythonCallOptions(catalog: NodeCatalog, value: Config) {
         </option>
       ),
     );
+  if (!useWorkflowTools) return manual;
+  const direct = catalog.items.flatMap((action) => {
+    const name = action.python_name;
+    if (!name || Object.hasOwn(value, name) || HIDDEN_CATEGORIES.has(action.category)) return [];
+    const input = properties(action.input_schema);
+    const config = action.config_schema;
+    const fields = isRecord(config?.properties) ? config.properties : {};
+    const settings = Object.entries(fields)
+      .filter(
+        ([key, field]) =>
+          isRecord(field) &&
+          field["x-internal"] !== true &&
+          ((Array.isArray(config?.required) && config.required.includes(key)) ||
+            field["x-resource"] !== undefined ||
+            isPythonConfigInput(field, key, action.input_schema)),
+      )
+      .map(([key]) => key);
+    const args = [...new Set([...settings, ...input])].map((key) => `${key}=...`);
+    const call = `${name}(${args.join(", ")})`;
+    return [
+      <option key={name} value={call}>
+        {call}
+      </option>,
+    ];
+  });
+  return [...manual, ...direct];
 }
 
 export type ActionEditorSelection = readonly [string | null, (alias: string | null) => void];

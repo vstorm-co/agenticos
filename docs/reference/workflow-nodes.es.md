@@ -1,5 +1,5 @@
 ---
-source_sha: "52b849dd6ee7"
+source_sha: "fe569970c32f"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1413,9 +1413,20 @@ Las salidas del sandbox también se limitan durante su descarga en streaming. Un
 **Python con acciones** (`code.python.actions`) ejecuta tu script sin un modelo. Activa **Usar todas las herramientas del flujo** para llamar a las herramientas con argumentos con nombre. El editor activa esta opción en los pasos nuevos de Python con acciones.
 
 - `mcp__github__search_issues(query="repo:org/project is:open")` llama a una herramienta de la conexión `github`. El flujo usa la última lista de herramientas detectadas en las conexiones activas a las que tiene acceso quien publica y aplica la lista de herramientas permitidas de cada conexión. Prueba una conexión para detectar sus herramientas o actualizar la lista.
-- `workflow__debug_echo(message="hello")` llama a una acción del flujo cuyos ajustes fijos tienen valores predeterminados. `step__save_customer(values={...})` llama a un paso compatible llamado **Save customer** con sus ajustes fijos. Pasa los datos del script como argumentos con nombre.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` y `workflow__agent_run(agent={...}, prompt="Summarize this")` llaman a acciones del catálogo. Pasa los ajustes, como la referencia a la tabla o al agente, junto con los datos de entrada. **Insertar llamada a función** te permite partir de la firma de la acción.
+- `step__save_customer(values={...})` llama a un paso compatible llamado **Save customer** con sus ajustes fijos.
 
-Los nombres usan letras minúsculas, dígitos y guiones bajos. El flujo añade un sufijo si coinciden dos nombres. La publicación fija los nombres y las acciones disponibles. Las pruebas del borrador usan el catálogo actual. Cada llamada comprueba los permisos vigentes y aplica las reglas de aprobación, presupuesto y reintento de la acción.
+Los nombres usan letras minúsculas, dígitos y guiones bajos. El flujo añade un sufijo si coinciden dos nombres. La publicación fija los nombres y las acciones disponibles. Las pruebas del borrador usan el catálogo actual. Cada llamada comprueba los permisos vigentes y aplica las reglas de aprobación, presupuesto y reintento de la acción. Si el script selecciona un recurso, la llamada comprueba el acceso de la identidad que ejecuta el flujo y de quien lo publicó. Las llamadas directas a MCP mantienen la aprobación para las escrituras.
+
+Ejemplo de consulta de un registro sin vinculación manual:
+
+```python
+record = workflow__table_record_get(
+    table={"table_id": args["table_id"], "schema_version": 1},
+    external_id="ticket-42",
+)
+record["found"]
+```
 
 También puedes vincular una acción manualmente para elegir el nombre de su función y sus ajustes fijos. Pasa como argumentos con nombre los campos de entrada y los campos que se pueden vincular, como un nombre de archivo o una URL. La función devuelve el mismo objeto de salida que el paso del lienzo.
 

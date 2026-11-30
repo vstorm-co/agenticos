@@ -1,5 +1,5 @@
 ---
-source_sha: "52b849dd6ee7"
+source_sha: "fe569970c32f"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1458,9 +1458,20 @@ Sandbox-Ausgaben werden auch beim Streaming vom Host begrenzt. Eine nach der Mes
 **Python mit Aktionen** (`code.python.actions`) führt dein Skript ohne Modell aus. Mit **Alle Workflow-Tools verwenden** kannst du Tools direkt mit Schlüsselwortargumenten aufrufen. Der Workflow-Editor aktiviert die Option für neue Schritte vom Typ Python mit Aktionen.
 
 - `mcp__github__search_issues(query="repo:org/project is:open")` ruft ein Tool der Verbindung `github` auf. Der Workflow verwendet die zuletzt ermittelte Tool-Liste der aktivierten Verbindungen, auf die die veröffentlichende Person zugreifen kann. Die Liste erlaubter Tools je Verbindung gilt weiterhin. Teste die Verbindung, um ihre Tools zu ermitteln oder die Liste zu aktualisieren.
-- `workflow__debug_echo(message="hello")` ruft eine Workflow-Aktion auf, deren feste Einstellungen Standardwerte haben. `step__save_customer(values={...})` ruft einen geeigneten Schritt namens **Save customer** mit seinen festen Einstellungen auf. Übergib Daten aus dem Skript als Schlüsselwortargumente.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` und `workflow__agent_run(agent={...}, prompt="Summarize this")` rufen Katalogaktionen auf. Übergib Einstellungen wie die Tabellen- oder Agent-Referenz zusammen mit den Eingaben. Unter **Funktionsaufruf einfügen** findest du die Signatur der Aktion.
+- `step__save_customer(values={...})` ruft einen geeigneten Schritt namens **Save customer** mit seinen festen Einstellungen auf.
 
-Die Namen verwenden Kleinbuchstaben, Ziffern und Unterstriche. Bei Namenskonflikten ergänzt der Workflow einen Suffix. Beim Veröffentlichen werden die aufrufbaren Namen und Aktionen festgeschrieben. Entwurfstests verwenden den aktuellen Katalog. Jeder Aufruf prüft die aktuellen Berechtigungen und folgt den Freigabe-, Budget- und Wiederholungsregeln der Aktion.
+Die Namen verwenden Kleinbuchstaben, Ziffern und Unterstriche. Bei Namenskonflikten ergänzt der Workflow einen Suffix. Beim Veröffentlichen werden die aufrufbaren Namen und Aktionen festgeschrieben. Entwurfstests verwenden den aktuellen Katalog. Jeder Aufruf prüft die aktuellen Berechtigungen und folgt den Freigabe-, Budget- und Wiederholungsregeln der Aktion. Wählt das Skript eine Ressource aus, prüft der Aufruf den Zugriff für die ausführende und die veröffentlichende Person. Direkte MCP-Aufrufe behalten die Freigabepflicht für Schreibvorgänge bei.
+
+So fragst du einen Tabelleneintrag ohne manuelle Bindung ab:
+
+```python
+record = workflow__table_record_get(
+    table={"table_id": args["table_id"], "schema_version": 1},
+    external_id="ticket-42",
+)
+record["found"]
+```
 
 Du kannst eine Aktion auch manuell binden, um ihren Funktionsnamen und ihre festen Einstellungen zu wählen. Übergib Eingabefelder und bindbare Datenfelder wie Dateiname oder URL als Schlüsselwortargumente. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche.
 

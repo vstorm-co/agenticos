@@ -167,6 +167,44 @@ class TestTheMontyScript:
 
 
 class TestPythonWithActions:
+    async def test_catalog_calls_configure_a_table_and_park_for_a_callback(
+        self, engine: AsyncEngine
+    ):
+        step = _node(
+            "code.python.actions",
+            {
+                "use_workflow_tools": True,
+                "code": (
+                    "table = workflow__table_create(name='Requests', columns=[{'label': 'Title', 'type': 'text'}])\n"
+                    "record = workflow__table_record_get("
+                    "table=table['table'], external_id='missing')\n"
+                    "waited = workflow__flow_wait(until_called=True, seconds=300)\n"
+                    "[record['found'], waited['body']]"
+                ),
+            },
+        )
+        graph = _chain(step)
+        seeded = await seed_run(engine, graph)
+        async with seeded.factory() as db:
+            validated = await validate_graph(db, seeded.ctx, graph)
+            row = await db.get(WorkflowRun, seeded.run.id)
+            assert row is not None
+            row.draft_graph_snapshot = validated.model_dump(mode="json")
+            await db.commit()
+        waiting = await drive(seeded)
+        assert waiting.status == WorkflowRunStatus.RUNNING.value, waiting.error
+        async with seeded.factory() as db:
+            drawn = await WorkflowExecutionService(db).graph(seeded.ctx, seeded.run.id)
+            assert all("resolved_tools" not in item["config"] for item in drawn.graph["nodes"])
+            resumed = await WorkflowResumeService(db).resume(
+                seeded.run.id, resume_token(seeded.run.id), body=b'{"received":true}'
+            )
+            assert resumed.resumed == 1
+            await db.commit()
+        finished = await drive(seeded)
+        assert finished.status == WorkflowRunStatus.SUCCEEDED.value, finished.error
+        assert finished.output["structured"]["result"] == [False, {"received": True}]
+
     async def test_numeric_action_identity_survives_the_jsonb_round_trip(self, engine: AsyncEngine):
         step = _node(
             "code.python.actions",
