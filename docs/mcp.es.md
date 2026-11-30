@@ -1,5 +1,5 @@
 ---
-source_sha: "7c1265fd373d"
+source_sha: "bc7dfdd0076e"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -251,6 +251,9 @@ almacenado se ejecuta como antes. En el Builder, la tarjeta de un servidor muest
 cambia algo sin preguntar. Revisa esas vinculaciones y elige **Ask first** donde un
 cambio deba esperar a una persona, o muévelas todas con
 [`agenticos cmd mcp-approvals`](commands.md#moving-mcp-bindings-to-ask-before-writes).
+
+Las versiones que publica quedan registradas como publicadas por el primer Owner de
+la organización, con una nota que indica que las creó el comando del operador.
 
 La vinculación de la plataforma impone al menos `writes`. Sus valores de confianza
 permiten lecturas autorizadas, preparación de borradores, cambios normales de tareas

@@ -38,19 +38,13 @@ def mcp_approvals(
     skip_agents: tuple[UUID, ...],
     yes: bool,
 ) -> None:
-    if not dry_run and not yes:
-        where = "this organization" if org_id is not None else "every organization"
-        click.confirm(
-            f"Publish new versions of the agents in {where} whose MCP bindings run changes"
-            " unasked? Run with --dry-run first to see them.",
-            abort=True,
-        )
     asyncio.run(
         _run(
             org_id,
             dry_run=dry_run,
             published_before=published_before.replace(tzinfo=UTC) if published_before else None,
             skip_agents=frozenset(skip_agents),
+            yes=yes,
         )
     )
 
@@ -61,7 +55,14 @@ async def _run(
     dry_run: bool,
     published_before: datetime | None,
     skip_agents: frozenset[UUID],
+    yes: bool = False,
 ) -> None:
+    """Report, or ask with what a run would change and then change it.
+
+    A run that writes and was not given `--yes` first works out what it would do,
+    shows it, and asks: the counts and the routines are the decision, and the
+    versions it publishes are not undone automatically.
+    """
     async with get_db_context() as db:
         organizations = (
             [await organization_repo.get_by_id(db, org_id)]
@@ -73,18 +74,70 @@ async def _run(
         raise NotFoundError(
             message="Organization not found", details={"organization_id": str(org_id)}
         )
-    for target_id, name in targets:
-        async with get_db_context() as db:
-            report = await McpApprovalUpgradeService(db).run(
-                target_id,
-                dry_run=dry_run,
-                published_before=published_before,
-                skip_agents=skip_agents,
+    if not dry_run and not yes:
+        previews = [
+            (
+                name,
+                await _report(
+                    target_id,
+                    dry_run=True,
+                    published_before=published_before,
+                    skip_agents=skip_agents,
+                ),
             )
+            for target_id, name in targets
+        ]
+        for name, report in previews:
+            for line in report_lines(name, report):
+                click.echo(line)
+        question = confirmation([report for _, report in previews])
+        if question is None:
+            click.echo("Nothing to change.")
+            return
+        click.confirm(question, abort=True)
+    for target_id, name in targets:
+        report = await _report(
+            target_id, dry_run=dry_run, published_before=published_before, skip_agents=skip_agents
+        )
         for line in report_lines(name, report):
             click.echo(line)
     if dry_run:
         click.echo("Dry run: nothing written.")
+
+
+async def _report(
+    organization_id: UUID,
+    *,
+    dry_run: bool,
+    published_before: datetime | None,
+    skip_agents: frozenset[UUID],
+) -> UpgradeReport:
+    async with get_db_context() as db:
+        return await McpApprovalUpgradeService(db).run(
+            organization_id,
+            dry_run=dry_run,
+            published_before=published_before,
+            skip_agents=skip_agents,
+        )
+
+
+def confirmation(reports: list[UpgradeReport]) -> str | None:
+    """The question a writing run asks, or `None` when it would change nothing."""
+    changes = [change for report in reports for change in report.changes if change.skipped is None]
+    if not changes:
+        return None
+    versions = sum(change.published for change in changes)
+    routines = [name for change in changes for name in change.routines]
+    waiting = (
+        f" {len(routines)} routine(s) will start waiting for approval: {', '.join(routines)}."
+        if routines
+        else " No routine starts waiting for approval."
+    )
+    return (
+        f"Change {len(changes)} agent(s): {versions} new published version(s) and "
+        f"{len(changes) - versions} draft(s).{waiting} This is not undone automatically. "
+        "Continue?"
+    )
 
 
 def report_lines(name: str, report: UpgradeReport) -> list[str]:

@@ -1,5 +1,5 @@
 ---
-source_sha: "7c1265fd373d"
+source_sha: "bc7dfdd0076e"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -253,6 +253,9 @@ ein gespeicherter Agent weiterläuft wie bisher. Im Builder zeigt eine Server-Ka
 Tool ohne Rückfrage etwas ändert. Prüfen Sie diese Bindings und wählen Sie
 **Erst fragen**, wo eine Änderung auf eine Person warten soll, oder stellen Sie alle
 mit [`agenticos cmd mcp-approvals`](commands.md#moving-mcp-bindings-to-ask-before-writes) um.
+
+Die Versionen, die er veröffentlicht, gelten als vom ersten Owner der Organisation
+veröffentlicht, mit einer Notiz, dass der Befehl des Betreibers sie erstellt hat.
 
 Das Plattform-Binding erzwingt mindestens `writes`. Vertrauenswürdige Vorgaben
 lassen autorisierte Lesezugriffe, Entwurfsvorbereitung, gewöhnliche Aufgaben- und

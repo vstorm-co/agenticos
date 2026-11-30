@@ -1,5 +1,5 @@
 ---
-source_sha: "3a6d66d8f2fa"
+source_sha: "fcee55448ca9"
 ---
 
 # Befehle { #commands }
@@ -752,8 +752,10 @@ uv run agenticos cmd mcp-approvals --published-before 2026-12-01 --skip-agent <a
 ```
 
 Nichts ändert sich, bevor er läuft, und `--dry-run` schreibt nichts. Ohne `--dry-run`
-fragt er vor dem Schreiben nach; `--yes` antwortet für ein Skript. Ohne `--org`
-werden alle Organisationen verarbeitet.
+zeigt er zuerst, was er ändern würde, und fragt dann nach. Die Frage nennt, wie viele
+Agenten und Versionen sich ändern, welche Routinen anfangen, auf eine Freigabe zu
+warten, und dass dies nicht automatisch rückgängig gemacht wird. `--yes` überspringt
+die Frage, für ein Skript. Ohne `--org` werden alle Organisationen verarbeitet.
 
 Ein Binding wird umgestellt, wenn es auf `none` steht und eines seiner erlaubten Tools
 danach fragen würde: ein Tool, das der Server nicht als nur lesend kennzeichnet und
@@ -767,10 +769,13 @@ wird. Sein Entwurf erhält dieselbe Änderung und behält seine übrigen unferti
 Bearbeitungen. Bei einem Agenten, der nie veröffentlicht wurde, wird der Entwurf
 geändert. Umgebungen, die Veröffentlichungen folgen, wechseln auf die neue Version;
 eine festgelegte Umgebung bleibt auf ihrer Version, bis jemand sie promotet. Private
-Agenten anderer Mitglieder werden ebenfalls geändert. Jede neue Version gilt als vom
-ersten Owner der Organisation veröffentlicht, in der Version und in ihrem
-Audit-Eintrag `agent.published`; ihre Notiz sagt, dass der Befehl des Betreibers sie
-erstellt hat.
+Agenten anderer Mitglieder werden ebenfalls geändert.
+
+Jede neue Version und jede
+Entwurfsänderung erfolgt als erster Owner der Organisation, der jeden Agenten
+erreicht; die Version und ihr Audit-Eintrag `agent.published` nennen ihn daher als
+Veröffentlichenden. In einer Organisation ohne Owner erfolgt sie als Eigentümer des
+Agenten. Die Notiz der Version sagt, dass der Befehl des Betreibers sie erstellt hat.
 
 Der Bericht listet jeden Agenten mit den umgestellten Bindings, die aktiven Routinen,
 die nun auf eine Freigabe warten, die festgelegten Umgebungen und wie viele private

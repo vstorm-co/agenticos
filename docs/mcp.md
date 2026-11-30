@@ -230,6 +230,9 @@ changes something without asking. Review those bindings and choose **Ask first**
 where a change should wait for a person, or move them all with
 [`agenticos cmd mcp-approvals`](commands.md#moving-mcp-bindings-to-ask-before-writes).
 
+The versions it publishes are recorded as published by the organization's first owner,
+with a note that the operator's command made them.
+
 The platform binding enforces at least `writes`. Its trusted defaults let authorized
 reads, draft preparation, ordinary task and table-record changes, empty knowledge
 bases, projects, conversations, Skills, Context files and dataset cases run without

@@ -1,5 +1,5 @@
 ---
-source_sha: "3a6d66d8f2fa"
+source_sha: "fcee55448ca9"
 ---
 
 # Comandos { #commands }
@@ -750,7 +750,9 @@ uv run agenticos cmd mcp-approvals --published-before 2026-12-01 --skip-agent <a
 ```
 
 Nada cambia hasta que se ejecuta, y `--dry-run` no escribe nada. Sin `--dry-run`
-pregunta antes de escribir; `--yes` responde por un script. Sin `--org`, se
+primero muestra lo que cambiaría y luego pregunta, indicando cuántos agents y
+versiones cambian, qué rutinas empezarán a esperar una aprobación y que esto no se
+deshace automáticamente. `--yes` omite la pregunta, para un script. Sin `--org`, se
 procesan todas las organizaciones.
 
 Una vinculación cambia cuando está en `none` y una de sus herramientas permitidas
@@ -765,10 +767,13 @@ writes (operator command)", igual que se publica una edición en el Builder. Su 
 recibe el mismo cambio y conserva sus otras ediciones sin terminar. En un agent que
 nunca se publicó cambia su borrador. Los entornos que siguen las publicaciones pasan a
 la versión nueva; un entorno fijado se queda en su versión hasta que alguien lo
-promueve. También cambian los agents privados de otros miembros. Cada versión nueva
-queda registrada como publicada por el primer Owner de la organización, en la versión
-y en su entrada de auditoría `agent.published`; su nota indica que la creó el comando
-del operador.
+promueve. También cambian los agents privados de otros miembros.
+
+Cada versión nueva
+y cada cambio de borrador se hacen como el primer Owner de la organización, que llega
+a todos los agents, así que la versión y su entrada de auditoría `agent.published` lo
+nombran como quien publicó; en una organización sin Owner se hacen como el propietario
+del agent. La nota de la versión indica que la creó el comando del operador.
 
 El informe lista cada agent con las vinculaciones que cambiaron, las rutinas activas
 que empiezan a esperar aprobación, los entornos fijados y cuántos agents privados

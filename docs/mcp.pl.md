@@ -1,5 +1,5 @@
 ---
-source_sha: "7c1265fd373d"
+source_sha: "bc7dfdd0076e"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -247,6 +247,9 @@ W Builderze karta serwera pokazuje **Zmiany bez pytania**, gdy jego powiązanie 
 i wybierz **Najpierw zapytaj** tam, gdzie zmiana powinna czekać na człowieka, albo
 przełącz je wszystkie poleceniem
 [`agenticos cmd mcp-approvals`](commands.md#moving-mcp-bindings-to-ask-before-writes).
+
+Wersje, które publikuje, są zapisane jako opublikowane przez pierwszego Ownera
+organizacji, z notatką, że utworzyła je komenda operatora.
 
 Powiązanie platformy wymusza co najmniej `writes`. Zaufane wartości domyślne pozwalają
 bez potwierdzenia wykonywać autoryzowane odczyty, przygotowywać wersje robocze,

@@ -9,7 +9,7 @@ from uuid import uuid4
 import pytest
 from click.testing import CliRunner
 
-from app.commands.mcp_approvals import _run, mcp_approvals, report_lines
+from app.commands.mcp_approvals import _run, confirmation, mcp_approvals, report_lines
 from app.core.exceptions import NotFoundError
 from app.services.mcp_approval_upgrade import AgentChange, UpgradeReport
 
@@ -61,7 +61,11 @@ async def test_it_reports_each_organization_and_passes_the_options(one, dry_run,
         ) as run,
     ):
         await _run(
-            org.id if one else None, dry_run=dry_run, published_before=since, skip_agents=skip
+            org.id if one else None,
+            dry_run=dry_run,
+            published_before=since,
+            skip_agents=skip,
+            yes=True,
         )
 
     assert run.call_args.args == (org.id,)
@@ -113,6 +117,7 @@ def test_the_command_reads_its_options():
         "dry_run": True,
         "published_before": datetime(2026, 12, 1, tzinfo=UTC),
         "skip_agents": frozenset({agent}),
+        "yes": False,
     }
 
 
@@ -122,24 +127,70 @@ def test_the_command_runs_without_a_date():
 
     assert result.exit_code == 0, result.output
     assert run.call_args.kwargs["published_before"] is None
+    assert run.call_args.kwargs["yes"] is True
 
 
-@pytest.mark.parametrize(
-    ("options", "where"),
-    [([], "every organization"), (["--org", str(uuid4())], "this organization")],
-)
-def test_writing_asks_first_and_a_no_changes_nothing(options, where):
-    with patch(f"{PATH}._run", AsyncMock()) as run:
-        result = CliRunner().invoke(mcp_approvals, options, input="n\n")
+def _patched(report: UpgradeReport):
+    org = SimpleNamespace(id=report.organization_id, name="Acme")
+    run = AsyncMock(return_value=report)
+    return (
+        org,
+        run,
+        (
+            patch(f"{PATH}.get_db_context", session),
+            patch(f"{PATH}.organization_repo.list_all", AsyncMock(return_value=[org])),
+            patch(f"{PATH}.McpApprovalUpgradeService.run", run),
+        ),
+    )
+
+
+def test_declining_at_the_prompt_writes_nothing():
+    _, run, patches = _patched(_report(dry_run=True))
+    with patches[0], patches[1], patches[2]:
+        result = CliRunner().invoke(mcp_approvals, [], input="n\n")
 
     assert result.exit_code == 1 and "Aborted" in result.output
-    assert f"agents in {where}" in result.output
-    run.assert_not_called()
+    assert "Change 2 agent(s): 1 new published version(s) and 1 draft(s)." in result.output
+    assert "Morning digest" in result.output and "not undone automatically" in result.output
+    assert [call.kwargs["dry_run"] for call in run.await_args_list] == [True]
 
 
-def test_a_yes_at_the_prompt_runs_it():
-    with patch(f"{PATH}._run", AsyncMock()) as run:
+def test_agreeing_at_the_prompt_writes():
+    _, run, patches = _patched(_report(dry_run=True))
+    with patches[0], patches[1], patches[2]:
         result = CliRunner().invoke(mcp_approvals, [], input="y\n")
 
     assert result.exit_code == 0, result.output
-    run.assert_called_once()
+    assert [call.kwargs["dry_run"] for call in run.await_args_list] == [True, False]
+
+
+def test_yes_writes_without_a_preview():
+    _, run, patches = _patched(_report(dry_run=False))
+    with patches[0], patches[1], patches[2]:
+        result = CliRunner().invoke(mcp_approvals, ["--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert "Continue?" not in result.output
+    assert [call.kwargs["dry_run"] for call in run.await_args_list] == [False]
+
+
+def test_nothing_to_change_asks_nothing_and_writes_nothing():
+    _, run, patches = _patched(UpgradeReport(organization_id=uuid4(), dry_run=True))
+    with patches[0], patches[1], patches[2]:
+        result = CliRunner().invoke(mcp_approvals, [])
+
+    assert result.exit_code == 0, result.output
+    assert "Nothing to change." in result.output and "Continue?" not in result.output
+    assert [call.kwargs["dry_run"] for call in run.await_args_list] == [True]
+
+
+def test_the_question_says_when_no_routine_starts_waiting():
+    report = UpgradeReport(
+        organization_id=uuid4(),
+        changes=[AgentChange(agent_id=uuid4(), name="A", bindings=["x"], published=True)],
+    )
+
+    question = confirmation([report])
+
+    assert question is not None
+    assert "1 new published version(s) and 0 draft(s). No routine starts waiting" in question

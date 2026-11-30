@@ -724,7 +724,9 @@ uv run agenticos cmd mcp-approvals --published-before 2026-12-01 --skip-agent <a
 ```
 
 Nothing changes until it runs, and `--dry-run` writes nothing. Without `--dry-run` it
-asks before it writes; `--yes` answers for a script. Omit `--org` to process every
+first shows what it would change, then asks, naming how many agents and versions
+change, which routines start waiting for approval, and that this is not undone
+automatically. `--yes` skips the question, for a script. Omit `--org` to process every
 organization.
 
 A binding moves when it is set to `none` and one of its allowed tools would then ask:
@@ -738,9 +740,13 @@ command)", the way an edit in the Builder is published. Its draft takes the same
 change and keeps its other unfinished edits. An agent that was never published has
 its draft changed. Environments that follow publishes move to the new version; a
 pinned environment stays on its version until somebody promotes it. Other members'
-private agents are changed too. Each new version is recorded as published by the
-organization's first owner, in the version and in its `agent.published` audit entry;
-its note says the operator's command made it.
+private agents are changed too.
+
+Each new version and draft change is made as the
+organization's first owner, who can reach every agent, so the version and its
+`agent.published` audit entry name them as the publisher; in an organization with no
+owner it is made as the agent's own owner. The version's note says the operator's
+command made it.
 
 The report lists each agent with the bindings that moved, the active routines that
 start waiting for approval, the pinned environments and how many private agents were
