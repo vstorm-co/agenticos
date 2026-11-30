@@ -116,6 +116,85 @@ def test_retrieval_embeddings_and_repeats_are_visible_and_can_exhaust_the_budget
     assert EvalRunService._knowledge_cost(unlimited, record).affordable
 
 
+def _priced_arm(role: ArmRole, price: str, *, cached: bool = False):
+    from app.schemas.eval_run import ArmEstimate
+
+    return ArmEstimate(
+        role=role,
+        source=ArmSource.EXPLICIT,
+        version_number=None,
+        model_profile_id=uuid4(),
+        model_label=price,
+        cost_per_case_usd=Decimal(0) if cached else Decimal(price),
+        cost_usd=Decimal(0) if cached else Decimal(price) * 3,
+        basis="cached" if cached else "history",
+    )
+
+
+def _searching(estimate_usd: str):
+    from app.schemas.eval_run import KnowledgeCheckRecord, ProposalCheckRecord
+
+    return ProposalCheckRecord(
+        kind="context",
+        base_version=None,
+        suggestions=1,
+        knowledge=KnowledgeCheckRecord(
+            topic_id=uuid4(),
+            draft_hash="x",
+            mode="retrieval",
+            supported=True,
+            embedding_estimate_usd=Decimal(estimate_usd),
+        ),
+    )
+
+
+@pytest.mark.security
+def test_a_candidates_replacement_price_carries_its_share_of_the_searches():
+    """The searches of a retrieval check are made by the candidate's answers alone."""
+    from app.schemas.eval_run import EvalRunEstimate
+
+    estimate = EvalRunEstimate(
+        dataset_version=1,
+        cases=3,
+        arms=[
+            _priced_arm(ArmRole.CANDIDATE, "0.1"),
+            _priced_arm(ArmRole.CANDIDATE, "0.2"),
+            _priced_arm(ArmRole.BASELINE, "0.4"),
+            _priced_arm(ArmRole.BASELINE, "0.4", cached=True),
+        ],
+        judge_usd=Decimal(0),
+        total_usd=Decimal("2.1"),
+        rerun_ceiling_usd=Decimal(0),
+        expected_usd=Decimal("2.1"),
+        agent_remaining_usd=None,
+        org_remaining_usd=None,
+        agent_after_usd=None,
+        org_after_usd=None,
+        affordable=True,
+    )
+
+    priced = EvalRunService._priced_check(_searching("0.06"), estimate)
+
+    assert priced is not None
+    # 0.06 over three cases and two candidate models: a cent each.
+    assert priced.answer_estimates_usd == [
+        Decimal("0.11"),
+        Decimal("0.21"),
+        Decimal("0.4"),
+        Decimal(0),
+    ]
+
+
+def test_a_share_of_the_searches_is_rounded_up_and_nothing_without_them():
+    from app.services.eval_run import _embedding_share
+
+    assert _embedding_share(_searching("0.01"), cases=3, candidates=1) == Decimal("0.003334")
+    assert _embedding_share(_searching("0"), cases=3, candidates=1) == 0
+    assert _embedding_share(_searching("0.01"), cases=0, candidates=1) == 0
+    assert _embedding_share(_searching("0.01"), cases=3, candidates=0) == 0
+    assert _embedding_share(None, cases=3, candidates=1) == 0
+
+
 @pytest.mark.parametrize("cached", [False, True])
 def test_replacement_prices_freeze_each_model_and_its_judge_share(cached):
     from app.schemas.eval_run import ArmEstimate, EvalRunEstimate, ProposalCheckRecord
