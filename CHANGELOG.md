@@ -39,6 +39,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Recover the desktop console's live connection without a restart. The chat and events sockets keep retrying at the capped backoff instead of giving up after a fixed number of attempts, and reconnect immediately when the browser comes back online or the window is refocused. A handshake refused for any reason reaches the browser as a generic 1006, so a server that briefly restarted or a laptop waking from sleep no longer strands the app on "reconnecting" until a full reload.
 
+- The Stav.ai model list in the Add model form follows the profile's region: EU only and EEA only list only the models a run there may use, and changing the region lists again. The chat's model picker lists, creates and reuses Stav.ai profiles in the current model's region, else the default one. Before, an EU only profile could be saved on a model with no EU endpoint and its first run was refused with HTTP 403. (#3526)
+
 ### Upgrading
 
 - Finish paused Python workflow nodes and agent Code Mode approval executions before upgrading. Saved continuations include exact interpreter and harness versions; checkpoints from the old runtime are deliberately rejected without executing pending calls. Inspect already completed effects before starting replacement work manually.

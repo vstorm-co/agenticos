@@ -51,3 +51,21 @@ it("resets only implicit listings when an event cannot name the new credential",
   expect(client.getQueryData(implicit)).toBeUndefined();
   client.clear();
 });
+
+it.each(["eu", "eea", "global"])(
+  "resets regional implicit catalogs when their credential changes (%s)",
+  async (region) => {
+    const client = new QueryClient();
+    const implicit = [...qk.providers.models("stav"), "region", region];
+    const selected = [...qk.providers.models("stav", undefined, "key-1"), "region", region];
+    const other = [...qk.providers.models("stav", undefined, "key-2"), "region", region];
+    const unrelated = [...qk.providers.models("other"), "region", region];
+    for (const key of [implicit, selected, other, unrelated]) client.setQueryData(key, "retained");
+    await resetCredentialCatalogs(client, "key-1", "stav");
+    expect(client.getQueryData(implicit)).toBeUndefined();
+    expect(client.getQueryData(selected)).toBeUndefined();
+    expect(client.getQueryData(other)).toBe("retained");
+    expect(client.getQueryData(unrelated)).toBe("retained");
+    client.clear();
+  },
+);
