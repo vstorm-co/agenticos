@@ -12,7 +12,7 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -45,6 +45,7 @@ from app.schemas.event_source import (
     SourceCredentials,
 )
 from app.schemas.user import UserUpdate
+from app.services import user as user_module
 from app.services.device_pairing import DevicePairingService
 from app.services.event_sources import EventSourceService
 from app.services.session import SessionService, hash_token
@@ -287,6 +288,25 @@ class TestASignInLink:
 
     async def test_an_unknown_address_gets_no_link(self, db: AsyncSession) -> None:
         assert await UserService(db).issue_magic_link_token("nobody@example.com") is None
+
+    async def test_the_link_is_mailed_only_once_its_nonce_has_committed(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        user = await _person(db)
+        deferred = MagicMock()
+        monkeypatch.setattr(user_module, "spawn_after_commit", deferred)
+
+        await UserService(db).mail_magic_link(user.email, return_to=None, app_name="AgenticOS")
+        await UserService(db).mail_magic_link("nobody@example.com", return_to=None, app_name="x")
+
+        [call] = deferred.call_args_list
+        assert call.args[0] is db and call.kwargs["name"] == "sign-in-link-email"
+        mail = AsyncMock(side_effect=RuntimeError("smtp down"))
+        monkeypatch.setattr(
+            user_module, "get_email_service", MagicMock(return_value=MagicMock(send_welcome=mail))
+        )
+        await call.args[1]
+        assert "token=" in mail.await_args.kwargs["login_url"]
 
 
 class _Redis:

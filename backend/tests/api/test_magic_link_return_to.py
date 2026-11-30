@@ -50,7 +50,7 @@ async def client(
 ) -> AsyncGenerator[AsyncClient]:
     monkeypatch.setattr(deployment_settings_repo, "get", AsyncMock(return_value=None))
     service = MagicMock()
-    service.issue_magic_link_token = AsyncMock(return_value=None)
+    service.mail_magic_link = AsyncMock()
     service.consume_magic_link_token = AsyncMock(return_value=SignInLinkUse(_User(), None))
     sessions = MagicMock()
     sessions.create_session = AsyncMock()
@@ -73,14 +73,14 @@ class TestWhatMayBeSignedIntoALink:
 
         assert response.status_code == 200
         service = client.service  # ty: ignore[unresolved-attribute]
-        assert service.issue_magic_link_token.await_args.kwargs["return_to"] == "/agents/a-1"
+        assert service.mail_magic_link.await_args.kwargs["return_to"] == "/agents/a-1"
 
     async def test_a_request_with_no_path_asks_for_none(self, client: AsyncClient) -> None:
         response = await client.post(REQUEST, json={"email": "kacper@example.com"})
 
         assert response.status_code == 200
         service = client.service  # ty: ignore[unresolved-attribute]
-        assert service.issue_magic_link_token.await_args.kwargs["return_to"] is None
+        assert service.mail_magic_link.await_args.kwargs["return_to"] is None
 
     @pytest.mark.parametrize(
         "path",
@@ -107,7 +107,7 @@ class TestWhatMayBeSignedIntoALink:
             "return_to"
         ]
         service = client.service  # ty: ignore[unresolved-attribute]
-        service.issue_magic_link_token.assert_not_awaited()
+        service.mail_magic_link.assert_not_awaited()
 
 
 class TestTheLandingIsToldWhereItWasHeaded:
