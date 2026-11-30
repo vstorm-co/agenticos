@@ -1,5 +1,5 @@
 ---
-source_sha: "5701557743aa"
+source_sha: "611ac2496718"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -210,7 +210,8 @@ außerdem eine abgeschnittene Einfügung ab, solange das Formular noch offen ist
 Die eigene API eines Providers ist eine feste Adresse, und ein für diesen Provider
 gespeicherter Key darf dorthin. Mehrere Formulare nehmen stattdessen eine Adresse
 neben einem Key entgegen, eingegeben von dem, der sie bearbeitet: den Endpunkt
-eines Model-Profils, den Embedding-Endpunkt einer Collection, einen Sandbox-Dienst,
+eines Model-Profils, den Embedding-Endpunkt einer Collection, eine
+Dienstverbindung, einen Sandbox-Dienst,
 einen Remote-Agent, das Gateway des Coding-Agents und den gehosteten Dienst oder
 Proxy eines Browsers. Einen Key zu sehen heißt nicht, ihn zu lesen, also muss eine
 Adresse neben einem Key eine sein, die mit dem Wert des Keys gespeichert wurde.

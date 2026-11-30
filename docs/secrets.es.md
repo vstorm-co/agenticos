@@ -1,5 +1,5 @@
 ---
-source_sha: "5701557743aa"
+source_sha: "611ac2496718"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -202,7 +202,8 @@ truncado mientras el formulario sigue abierto.
 La API propia de un provider es una dirección fija, y una clave guardada para ese
 provider puede ir allí. Varios formularios toman en cambio una dirección junto a
 una clave, escrita por quien los edita: el endpoint de un perfil de modelo, el
-endpoint de embeddings de una colección, un servicio de sandbox, un agente remoto,
+endpoint de embeddings de una colección, una conexión de servicio, un servicio de
+sandbox, un agente remoto,
 el gateway del agente de código y el servicio alojado o el proxy de un navegador.
 Ver una clave no es leerla, así que una dirección escrita junto a una clave debe
 ser una guardada con el valor de la clave.
