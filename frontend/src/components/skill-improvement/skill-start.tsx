@@ -142,30 +142,30 @@ export function SkillStart({
       !fresh ||
       !searchAgents.some((agent) => agent.agent_id === answering && agent.available));
 
+  // Start, the only caller of `begin`, is disabled while this holds.
+  const blocked =
+    start.isPending ||
+    !quote.affordable ||
+    quote.reason !== null ||
+    !(typed > 0) ||
+    belowEstimate ||
+    searchBlocked;
+
   async function begin() {
-    if (
-      !start.isPending &&
-      quote?.affordable &&
-      quote.reason === null &&
-      typed > 0 &&
-      !belowEstimate &&
-      !searchBlocked
-    ) {
-      setRefusal(null);
-      try {
-        const { budget_usd, monetary_inputs } = monetary.payload(
-          { budget_usd: limitValue(limit) },
-          search === null ? ["budget_usd"] : ["budget_usd", "search.budget_usd"],
-        );
-        const session = await start.mutateAsync({
-          budgetUsd: budget_usd,
-          search,
-          monetaryInputs: monetary_inputs,
-        });
-        router.push(`${ROUTES.SKILL_DETAIL(skillId)}/improve/${session.id}`);
-      } catch (failure) {
-        setRefusal(getErrorMessage(failure, tErrors));
-      }
+    setRefusal(null);
+    try {
+      const { budget_usd, monetary_inputs } = monetary.payload(
+        { budget_usd: limitValue(limit) },
+        search === null ? ["budget_usd"] : ["budget_usd", "search.budget_usd"],
+      );
+      const session = await start.mutateAsync({
+        budgetUsd: budget_usd,
+        search,
+        monetaryInputs: monetary_inputs,
+      });
+      router.push(`${ROUTES.SKILL_DETAIL(skillId)}/improve/${session.id}`);
+    } catch (failure) {
+      setRefusal(getErrorMessage(failure, tErrors));
     }
   }
   if (quote.reason === "no_evidence")
@@ -267,14 +267,7 @@ export function SkillStart({
         )}
         <Button
           className="w-full sm:w-auto"
-          disabled={
-            start.isPending ||
-            !quote.affordable ||
-            quote.reason !== null ||
-            !(typed > 0) ||
-            belowEstimate ||
-            searchBlocked
-          }
+          disabled={blocked}
           loading={start.isPending}
           onClick={() => void begin()}
         >

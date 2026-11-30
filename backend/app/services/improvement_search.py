@@ -356,7 +356,7 @@ class _Propose:
     prompt: str
     improver_agent_id: UUID | None
     helper: DatasetHelper
-    session_ref: UUID | None
+    session_ref: UUID | None = None
 
 
 @dataclass

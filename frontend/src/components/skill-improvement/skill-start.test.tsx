@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import { skillSession } from "@/test-utils/skill-improvement";
+import { CurrencyProvider } from "@/components/providers/currency-provider";
 import { SkillStart } from "./skill-start";
 
 const push = vi.fn();
@@ -14,6 +15,7 @@ vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push }),
 }));
+vi.mock("@/hooks/use-currencies", () => ({ useCurrencies: () => ({ data: undefined }) }));
 vi.mock("@/hooks/use-model-providers", () => ({
   useModelProviders: () => ({ profiles: [], profilesStatus: "success" }),
 }));
@@ -40,11 +42,13 @@ const ESTIMATE = {
   reason: null,
 };
 
-function mount(forkId: string | null = null, fromRun: string | null = null) {
+function mount(forkId: string | null = null, fromRun: string | null = null, withCurrency = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<SkillStart skillId="k1" forkId={forkId} fromRun={fromRun} />, {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <QueryClientProvider client={client}>
+        {withCurrency ? <CurrencyProvider>{children}</CurrencyProvider> : children}
+      </QueryClientProvider>
     ),
   });
 }
@@ -58,6 +62,14 @@ beforeEach(() => {
 });
 
 describe("SkillStart", () => {
+  it("names no currency for the limit until the organization's is known", async () => {
+    mount(null, null, true);
+
+    expect(
+      await screen.findByLabelText(/Spending limit for the whole session \(—\)/),
+    ).toBeVisible();
+  });
+
   it("says what it reads and how many agents the line serves, before anything is spent", async () => {
     mount();
 
@@ -410,6 +422,29 @@ describe("SkillStart searching variants", () => {
     ).toBeVisible();
     expect(screen.queryByText(/Includes the search budget \(\$0\.35\)/)).toBeNull();
     expect(screen.getByLabelText("Agent that answers")).toHaveValue("a1");
+  });
+
+  it("ignores a refusal for an older search budget that arrives after the newer price", async () => {
+    const answers = new Map<string, { ok: (v: unknown) => void; no: (e: unknown) => void }>();
+    vi.mocked(apiClient.post).mockImplementation((path: string, body?: unknown) => {
+      const asked = body as { mode?: string; search?: { budget_usd: string } };
+      if (!path.endsWith("/estimate")) return Promise.resolve(skillSession({ id: "s9" }));
+      if (asked.mode !== "search") return Promise.resolve(ESTIMATE);
+      return new Promise((ok, no) => answers.set(asked.search!.budget_usd, { ok, no }));
+    });
+    mount();
+    await userEvent.click(await screen.findByLabelText(/Search variants/));
+    await waitFor(() => expect(answers.has("0.35")).toBe(true));
+    const budget = screen.getByLabelText("Search budget (USD)");
+    await userEvent.clear(budget);
+    await userEvent.type(budget, "2");
+    await waitFor(() => expect(answers.has("2")).toBe(true));
+
+    answers.get("2")!.ok({ ...SEARCHED, search_usd: "2.00" });
+    answers.get("0.35")!.no(new ApiError(400, "Choose a model from this organization"));
+
+    expect(await screen.findByLabelText("Agent that answers")).toHaveValue("a1");
+    expect(screen.queryByText("Choose a model from this organization")).toBeNull();
   });
 
   it("keeps a limit the person typed when the search is priced again", async () => {
