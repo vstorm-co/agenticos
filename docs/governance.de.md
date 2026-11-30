@@ -1,5 +1,5 @@
 ---
-source_sha: "e027da438382"
+source_sha: "11d02c3bc3dc"
 ---
 
 # Governance { #governance }
@@ -2454,6 +2454,24 @@ landen zu lassen.
 
 `audit:read` gatet das Lesen. Die Umgehung eines App-Admins ist genau das, wozu
 die Spur existiert, um sie zur Verantwortung zu ziehen.
+
+**Was mit einem Konto geschieht, wird beim Konto festgehalten.** Diese Einträge
+tragen keine Organisation und landen in der Kette des ganzen Deployments:
+- eine Anmeldung, mit der Art und der Adresse, von der sie kam;
+- das Abmelden einer oder aller Sitzungen und ein erneut verwendetes Refresh-Token;
+- das Ändern oder Zurücksetzen des Passworts und das Bestätigen der E-Mail-Adresse;
+- eine Adressänderung, angefordert, abgebrochen und durchgeführt;
+- ein angezeigter Kopplungscode und ein gekoppeltes Gerät;
+- das Widerrufen von allem, was im Namen der Person handelt;
+- ein verknüpftes oder getrenntes Chat-Konto und eine geänderte persönliche MCP-Verbindung.
+
+Die Person liest ihre eigenen unter Einstellungen → Konto
+(`GET /users/me/security-activity`), mit der Adresse jeder Anmeldung. Die Owner
+einer Organisation lesen die ihrer aktuellen Mitglieder auf der Mitgliederseite
+(`GET /audit/member-accounts`). `org:delete` gatet das, weil keine andere Rolle es
+hält. Ein Owner sieht die Aktion, wann und wie, nie die Details eines Eintrags oder
+die Adresse einer Anmeldung. Eine fehlgeschlagene Anmeldung wird nicht festgehalten:
+Darauf antwortet das Ratenlimit.
 
 Die Spur hält auch sich selbst ehrlich. Jeder Eintrag reiht sich in eine
 Hash-Kette je Organisation ein — er trägt einen Hash über seinen eigenen Inhalt,

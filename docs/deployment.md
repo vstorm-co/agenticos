@@ -329,6 +329,13 @@ invitation or directory mapping does not: that organization's managers vouched f
 the person to their own organization, and joining the default one would let them
 add people to an organization they cannot manage.
 
+**And only once the address is confirmed.** An account made with a password
+joins when it opens the sign-in link mailed to it at registration, or confirms its
+address another way: a later sign-in link, a password reset or an address change.
+The deployment's rule is read again then, so an account the rule no longer admits
+does not join. An account created by a sign-in provider or the directory joins at
+once, because the provider has already confirmed the address.
+
 **The default organization is also where a session lands.** A request with a
 session token and no `X-Organization-Id` acts in the default organization when the
 person belongs to it, then in their personal one, then in their only one. A person

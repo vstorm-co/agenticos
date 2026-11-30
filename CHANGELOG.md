@@ -30,6 +30,9 @@ Two things are versioned separately from this file and worth knowing about:
 - A sign-in link works once, the newest replaces any earlier one, and a password change revokes one already sent.
 - Showing a pairing code asks for a recent sign-in, the code works only while the session that showed it is still signed in, and showing and redeeming it are recorded in the audit trail.
 - An event source stopped because its owner's credentials were revoked resumes only with new credentials.
+- Act on an account's email address only once whoever holds it has confirmed it. A sign-in link, a completed password reset, a completed address change, an account a provider or the directory created, or the operator vouching for the owner the bootstrap command made confirms it. Until then a provider or the directory signing in with the same address is refused and a sign-in link is mailed to it, the account does not join the default organization, and an invitation link limited to a domain does not admit it.
+- Record sign-ins with how and from where, signing out, password changes and resets, chat accounts linked and unlinked and personal MCP connection changes on the account's own trail. Account settings show **Recent security activity**, and an organization's Owners see their current members' account activity on the members page, without details or sign-in addresses.
+- Mail the account's address when its password is changed or reset, an API key is issued, an application is connected, a device is paired or everything acting as the person is revoked.
 
 ### Upgrading
 
@@ -39,6 +42,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Migration `0395_account_sessions` adds `session_refresh_history`, `users.magic_link_nonce` and `event_sources.stopped_at`. Sign-in links sent before the upgrade stop working.
 - Sessions end `SESSION_MAX_LIFETIME_DAYS` (default `30`) after their sign-in: the console, the desktop app and the phone sign in again that often, and a session already older than that ends at its next refresh.
 - **BREAKING:** `POST /auth/pairing-codes` answers `403` with `STEP_UP_REQUIRED` for a session that signed in more than ten minutes ago, and `PATCH /event-sources/{source_id}` refuses `is_active: true` for a source stopped by a credential revocation unless the request also sends new credentials.
+- Migration `0396_account_mail_proof` adds `users.email_verified_at` and marks it only for accounts whose address the database already holds evidence for: provider or directory accounts, a sign-in that proved the address, an accepted invitation addressed to it, or a completed change to it. A password account without such evidence confirms its address with its next sign-in link or password reset.
+- **BREAKING:** Signing in with a provider or the directory no longer links an existing account whose address was never confirmed. The sign-in is refused with a message, and a sign-in link is mailed to the address; once it is opened, the provider sign-in links. An account registered with a password joins the default organization once it confirms its address, and an invitation link limited to a domain needs a confirmed address.
 
 ## [1.100.0] - 2026-11-30
 

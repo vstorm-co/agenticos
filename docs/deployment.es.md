@@ -1,5 +1,5 @@
 ---
-source_sha: "02fa31bb1dcc"
+source_sha: "52eac22881cd"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -356,6 +356,14 @@ dominio permitido — se une a la organización por defecto. Una admitida solo p
 invitación o el mapeo de directorio de otra organización, no: los responsables de
 esa organización avalaron a la persona ante su propia organización, y unirla a la
 por defecto les permitiría añadir personas a una organización que no gestionan.
+
+**Y solo cuando la dirección está confirmada.** Una cuenta creada con contraseña
+se une al abrir el enlace de inicio de sesión que se le envía al registrarse, o al
+confirmar su dirección de otro modo: un enlace de inicio de sesión posterior, un
+restablecimiento de contraseña o un cambio de dirección. La regla del despliegue se
+vuelve a leer entonces, así que una cuenta que la regla ya no admite no se une. Una
+cuenta creada por un proveedor de inicio de sesión o el directorio se une enseguida,
+porque el proveedor ya confirmó la dirección.
 
 **La organización por defecto es también donde aterriza una sesión.** Una petición
 con token de sesión y sin `X-Organization-Id` actúa en la organización por defecto

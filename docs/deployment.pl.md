@@ -1,5 +1,5 @@
 ---
-source_sha: "02fa31bb1dcc"
+source_sha: "52eac22881cd"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -346,6 +346,13 @@ domyślnej organizacji. Konto wpuszczone wyłącznie przez zaproszenie albo
 mapowanie katalogu innej organizacji nie dołącza: menedżerowie tamtej organizacji
 poręczyli za tę osobę wobec własnej organizacji, a dołączenie do domyślnej
 pozwoliłoby im dodawać ludzi do organizacji, którą nie zarządzają.
+
+**I tylko wtedy, gdy adres jest potwierdzony.** Konto założone z hasłem dołącza,
+gdy otworzy link logowania wysłany mu przy rejestracji albo potwierdzi adres w inny
+sposób: późniejszym linkiem logowania, resetem hasła albo zmianą adresu. Reguła
+wdrożenia jest wtedy czytana ponownie, więc konto, którego reguła już nie przyjmuje,
+nie dołącza. Konto utworzone przez dostawcę logowania albo katalog dołącza od razu,
+bo dostawca już potwierdził adres.
 
 **Domyślna organizacja to także miejsce, w którym ląduje sesja.** Żądanie z tokenem
 sesji i bez `X-Organization-Id` działa w domyślnej organizacji, gdy osoba do niej

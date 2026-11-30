@@ -161,7 +161,9 @@ The account is keyed on the directory's own stable identifier: `LDAP_ID_ATTRIBUT
 keyed on the address, so a renamed person keeps their history. On their first
 sign-in the account is created under the [sign-up
 policy](deployment.md#who-may-register), and an existing account with the same
-address is linked to it.
+address is linked to it once that address has been confirmed. An account whose
+address nobody confirmed is refused, and a sign-in link is mailed to the address:
+opening it confirms the address, and the next directory sign-in links.
 
 ```bash
 # backend/.env - Active Directory over LDAPS

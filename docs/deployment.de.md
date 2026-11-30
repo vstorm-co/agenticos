@@ -1,5 +1,5 @@
 ---
-source_sha: "02fa31bb1dcc"
+source_sha: "52eac22881cd"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -372,6 +372,14 @@ die Einladung oder Verzeichniszuordnung einer anderen Organisation zugelassen
 wurde, nicht: Deren Manager haben für die Person bei ihrer eigenen Organisation
 gebürgt, und ein Beitritt zur Standardorganisation ließe sie Personen zu einer
 Organisation hinzufügen, die sie nicht verwalten.
+
+**Und erst, wenn die Adresse bestätigt ist.** Ein mit Passwort angelegtes Konto
+tritt bei, wenn es den Anmeldelink öffnet, der ihm bei der Registrierung geschickt
+wurde, oder seine Adresse anders bestätigt: mit einem späteren Anmeldelink, einem
+zurückgesetzten Passwort oder einer Adressänderung. Die Regel des Deployments wird
+dann erneut gelesen, sodass ein Konto, das sie nicht mehr zulässt, nicht beitritt.
+Ein Konto, das ein Anmeldeanbieter oder das Verzeichnis anlegt, tritt sofort bei,
+weil der Anbieter die Adresse schon bestätigt hat.
 
 **Die Standardorganisation ist auch, wo eine Sitzung landet.** Eine Anfrage mit
 Sitzungs-Token und ohne `X-Organization-Id` handelt in der Standardorganisation,
