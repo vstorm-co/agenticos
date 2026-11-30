@@ -7,6 +7,8 @@ import pytest
 from app.agents.spec import OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
 from app.services.mcp_approval_upgrade import AgentChange, UpgradeReport, runs_changes_unasked
 
+pytestmark = pytest.mark.security
+
 WRITE = {"name": "create_issue", "description": ""}
 READ = {"name": "search", "description": "", "read_only": True}
 
@@ -15,7 +17,6 @@ def _org(**fields) -> OrgMcpServerRef:
     return OrgMcpServerRef(connection_id=uuid4(), **{"approval": "none", **fields})
 
 
-@pytest.mark.security
 def test_a_binding_that_runs_a_write_unasked_moves():
     assert runs_changes_unasked(_org(), [READ, WRITE])
     assert runs_changes_unasked(

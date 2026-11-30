@@ -13,7 +13,7 @@ from app.commands.mcp_approvals import _run, confirmation, mcp_approvals, report
 from app.core.exceptions import NotFoundError
 from app.services.mcp_approval_upgrade import AgentChange, UpgradeReport
 
-pytestmark = pytest.mark.anyio
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 PATH = "app.commands.mcp_approvals"
 
 

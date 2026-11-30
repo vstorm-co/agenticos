@@ -29,7 +29,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.mcp_approval_upgrade import NOTE, McpApprovalUpgradeService
 from tests.integration._keys import provider_key
 
-pytestmark = [pytest.mark.anyio]
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 WRITE = {"name": "create_issue", "description": ""}
 READ = {"name": "search", "description": "", "read_only": True}
@@ -157,7 +157,6 @@ async def _run(db: AsyncSession, world: World, **options):
     )
 
 
-@pytest.mark.security
 async def test_a_published_agent_gets_a_version_that_asks_and_its_draft_keeps_its_edits(
     db: AsyncSession, world: World
 ) -> None:
@@ -247,7 +246,6 @@ async def test_a_skipped_agent_and_one_published_since_are_left_alone(
     assert (await _published(db, recent)).spec["mcp_servers"][0]["approval"] == "none"
 
 
-@pytest.mark.security
 async def test_another_members_private_agent_is_changed(db: AsyncSession, world: World) -> None:
     member = await _member(db, world, OrgRoleName.MEMBER)
     agent = await _agent(db, world, [_freely(world)], publish=False, ctx=member)
@@ -358,7 +356,6 @@ async def test_a_spec_publish_refuses_is_skipped_and_the_rest_still_move(
     assert (await _published(db, moved)).spec["mcp_servers"][0]["approval"] == "writes"
 
 
-@pytest.mark.security
 async def test_the_audit_entry_counts_and_names_nothing(db: AsyncSession, world: World) -> None:
     await _agent(db, world, [_freely(world)])
     await _agent(db, world, [_freely(world)])
