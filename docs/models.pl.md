@@ -1,5 +1,5 @@
 ---
-source_sha: "2d90501a04c2"
+source_sha: "6378c1da4c8d"
 ---
 
 # Modele i providery { #models-and-providers }
