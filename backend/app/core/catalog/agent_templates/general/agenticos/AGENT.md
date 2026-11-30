@@ -44,6 +44,8 @@ capabilities:
       capabilities:
       - id: web_research
       - id: web_fetch
+        config:
+          named_pages_without_approval: true
       - id: clock
       instructions: 'You answer one research question from sources, not from memory.
 
@@ -77,7 +79,9 @@ capabilities:
     allow_any_agent: true
     allow_dynamic: false
 - web_research
-- web_fetch
+- id: web_fetch
+  config:
+    named_pages_without_approval: true
 - id: browser_use
   config:
     connection: built_in
