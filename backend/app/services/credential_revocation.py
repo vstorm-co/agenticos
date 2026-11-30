@@ -23,7 +23,13 @@ from app.core.audit import record_audit
 from app.core.exceptions import AppException
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.workflow_exposure import WorkflowExposure
-from app.repositories import agent_trigger_repo, api_key_repo, channel_identity_repo, oauth_repo
+from app.repositories import (
+    agent_trigger_repo,
+    api_key_repo,
+    channel_identity_repo,
+    oauth_repo,
+    user_repo,
+)
 from app.repositories import event_source as event_source_repo
 from app.repositories import workflow_exposure as workflow_exposure_repo
 from app.schemas.credential_revocation import (
@@ -183,6 +189,9 @@ class CredentialRevocationService:
         Each organization whose keys, applications or routines were touched is
         told so in its audit trail, and the whole is recorded against the person.
         """
+        # A credential minted under a recent sign-in holds a share of this row until
+        # it commits (`require_recent_sign_in`), so it is revoked here or refused there.
+        await user_repo.get_by_id_for_update(self.db, user_id)
         at = datetime.now(UTC)
         grant_orgs = await oauth_repo.revoke_grants_of(self.db, user_id=user_id, at=at)
         keys = await api_key_repo.revoke_issued_by(self.db, user_id=user_id, at=at)
@@ -193,18 +202,6 @@ class CredentialRevocationService:
         for identity in await chat.linked(user_id):
             unlinked += await chat.unlink(user_id, identity.id)
 
-        routine_orgs: list[UUID] = []
-        for trigger, _agent, _organization in await agent_trigger_repo.list_signed_acting_as(
-            self.db, user_id=user_id
-        ):
-            await self._replace_secret(trigger, user_id)
-            routine_orgs.append(trigger.organization_id)
-        workflow_orgs: list[UUID] = []
-        for exposure, _workflow, _organization in await workflow_exposure_repo.list_signed_run_as(
-            self.db, user_id=user_id
-        ):
-            await self._replace_workflow_secret(exposure, user_id)
-            workflow_orgs.append(exposure.organization_id)
         subscription_orgs: list[UUID] = []
         for trigger, *_names in await event_source_repo.routines_fed_by_others(
             self.db, user_id=user_id
@@ -221,6 +218,21 @@ class CredentialRevocationService:
             )
             subscription_orgs.append(exposure.organization_id)
         source_orgs = await event_source_repo.deactivate_owned_by(self.db, user_id=user_id)
+        # Replacing a secret is audited, and an audit entry holds its organization's
+        # chain until the transaction ends; every plain row this revocation writes
+        # is written first, so none is reached for while a chain is held.
+        routine_orgs: list[UUID] = []
+        for trigger, _agent, _organization in await agent_trigger_repo.list_signed_acting_as(
+            self.db, user_id=user_id
+        ):
+            await self._replace_secret(trigger, user_id)
+            routine_orgs.append(trigger.organization_id)
+        workflow_orgs: list[UUID] = []
+        for exposure, _workflow, _organization in await workflow_exposure_repo.list_signed_run_as(
+            self.db, user_id=user_id
+        ):
+            await self._replace_workflow_secret(exposure, user_id)
+            workflow_orgs.append(exposure.organization_id)
 
         revoked = CredentialsRevoked(
             api_keys=len(key_orgs),
