@@ -25,6 +25,7 @@ import httpx
 APP_KEY = "abcdefghij12345"
 APP_SECRET = "app-secret-value-123"
 REFRESH_TOKEN = "refresh-token-value-0123456789-0123456789-0123456789-0123456789-abcd"
+ACCOUNT_ID = "dbid:AAH4f99T0taONIb-OurWxbNQ6ywGRopQngc12345"
 
 
 def access_token(number: int) -> str:
@@ -150,6 +151,10 @@ class DropboxAccount:
     sequence: int = 0
     lineage_revoked: bool = False
     other_refresh_tokens: set[str] = field(default_factory=set)
+    # An authorization code Dropbox issued, and the PKCE challenge it was bound to.
+    authorization_codes: dict[str, str] = field(default_factory=dict)
+    account_id: str = ACCOUNT_ID
+    refresh_tokens_issued: int = 0
 
     # -- the tree ---------------------------------------------------------------
 
@@ -361,8 +366,40 @@ class DropboxAccount:
             return self._latest_cursor(body)
         raise AssertionError(f"the fake has no {endpoint}")
 
+    def issue_code(self, code: str, challenge: str) -> None:
+        """Dropbox redirected a browser with `code`, bound to this PKCE challenge."""
+        self.authorization_codes[code] = challenge
+
+    def _exchange(self, form: dict[str, list[str]]) -> httpx.Response:
+        if form["client_id"] != [self.app_key] or form["client_secret"] != [self.app_secret]:
+            return invalid_client()
+        challenge = self.authorization_codes.pop(form["code"][0], None)
+        digest = hashlib.sha256(form["code_verifier"][0].encode()).digest()
+        if challenge != base64.urlsafe_b64encode(digest).rstrip(b"=").decode():
+            return invalid_grant()
+        self.refresh_tokens_issued += 1
+        refresh = f"issued-refresh-{self.refresh_tokens_issued}-" + "x" * 40
+        self.other_refresh_tokens.add(refresh)
+        self.tokens_issued += 1
+        token = access_token(self.tokens_issued)
+        self.valid_tokens.add(token)
+        return httpx.Response(
+            200,
+            json={
+                "access_token": token,
+                "token_type": "bearer",
+                "expires_in": self.token_expires_in,
+                "refresh_token": refresh,
+                "scope": "files.content.read files.metadata.read",
+                "uid": "1234567890",
+                "account_id": self.account_id,
+            },
+        )
+
     def _token(self, request: httpx.Request) -> httpx.Response:
         form = parse_qs(request.content.decode())
+        if form["grant_type"] == ["authorization_code"]:
+            return self._exchange(form)
         if form["grant_type"] != ["refresh_token"] or form["client_id"] != [self.app_key]:
             return invalid_client()
         if form["client_secret"] != [self.app_secret]:

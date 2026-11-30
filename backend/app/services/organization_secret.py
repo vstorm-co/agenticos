@@ -11,10 +11,13 @@ transcription request names; :meth:`OrganizationSecretService.voice_call_key`,
 which opens the key a voice call was held with only to hang that call up (#54);
 :meth:`OrganizationSecretService.connector_credential`, which opens a
 sync source's credential for one connection test and hands it to the connector;
-and :meth:`OrganizationSecretService.oauth_app`, which hands
+:meth:`OrganizationSecretService.oauth_app`, which hands
 an OAuth client's secret to the provider's own token endpoint inside the connect
-flow and to nowhere else. `smtp_email_service` opens one permitted SMTP account
-straight into its transport, never returning credentials to an API caller.
+flow and to nowhere else; and
+:meth:`OrganizationSecretService.dropbox_app_for_authorization`, which hands a
+Dropbox app's key and secret to the flow that authorizes it again.
+`smtp_email_service` opens one permitted SMTP account straight into its transport,
+never returning credentials to an API caller.
 `native_runtime_key` exports a selected key only to a native template whose initiating
 member independently has vault visibility; it is never an HTTP secret reader.
 `event_source_credentials` opens only an organization-wide ingress credential
@@ -970,6 +973,44 @@ class OrganizationSecretService:
             key_version=row.key_version,
         )
 
+    async def dropbox_app_for_authorization(
+        self, ctx: AuthContext, secret_id: UUID
+    ) -> DropboxAppSecret:
+        """Open a Dropbox credential the caller may edit, to authorize it again.
+
+        The fourth plaintext reader, and as narrow as the others: it hands the
+        app key and secret to the authorization flow, which spends them at
+        Dropbox's token endpoint and nowhere else. Per-secret `secrets:edit`, the
+        check a rotation makes, so a grant is honoured.
+
+        Raises:
+            NotFoundError: If the caller may not edit it, or it does not exist.
+            BadRequestError: If it is another kind of secret.
+        """
+        secret = await self._get(ctx, secret_id, perm=Perm.SECRETS_EDIT)
+        if secret.kind != SecretKind.DROPBOX_APP.value:
+            raise BadRequestError(
+                message=f"{secret.name} is not a Dropbox app credential.",
+                details={"secret_id": str(secret_id), "kind": secret.kind},
+            )
+        return unseal_kind(
+            secret.sealed_secret,
+            model=DropboxAppSecret,
+            scope=VaultScope.organization(ctx.organization_id),
+            key_version=secret.key_version,
+        )
+
+    async def refuse_taken_name(self, ctx: AuthContext, name: str) -> None:
+        """Refuse a name that is in use, as :meth:`create` would.
+
+        For a flow that stores a secret only after a redirect, so a taken name is
+        known before the person has consented to anything.
+
+        Raises:
+            AlreadyExistsError: If the name is taken.
+        """
+        await self._refuse_duplicate_name(ctx, name)
+
     async def _get(
         self, ctx: AuthContext, secret_id: UUID, *, perm: Perm = Perm.SECRETS_VIEW
     ) -> OrganizationSecret:
@@ -1044,7 +1085,7 @@ class OrganizationSecretService:
         )
         oauth = self._dropbox_oauth()
         try:
-            outcome = await retire_authorization(oauth, previous, replacement, shared=shared)
+            outcome = await retire_authorization(oauth, previous, shared=shared)
         finally:
             await oauth.aclose()
         logger.info("Earlier Dropbox authorization of secret %s: %s", secret.id, outcome.value)

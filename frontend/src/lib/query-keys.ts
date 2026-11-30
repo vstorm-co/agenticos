@@ -430,6 +430,7 @@ export const qk = {
     // The shapes a secret can take, with the schema each form is generated
     // from. Deployment-wide and immutable at runtime, so no mutation touches it.
     kinds: () => ["secrets", "kinds"] as const,
+    dropboxRedirectUri: () => ["secrets", "dropbox", "redirect-uri"] as const,
     // What a secret can be for. Generated from the provider table server-side,
     // so it changes on redeploy and never on a mutation.
     purposes: () => ["secrets", "purposes"] as const,

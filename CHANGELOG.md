@@ -30,6 +30,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Test a sync source's connection from the wizard before saving it (SharePoint and Dropbox).
 - Sync a knowledge base from Dropbox folders: choose folders, include and exclude patterns, and a schedule; unchanged runs stop after one request per folder, unchanged files are not downloaded again, and Dropbox Paper documents are read as Markdown.
 - Replacing or deleting a Dropbox credential in the Vault revokes its earlier authorization at Dropbox.
+- Authorize a Dropbox app from the Vault instead of pasting a refresh token: name the credential and save it after Dropbox approves, and authorize it again in place when Dropbox stops accepting it.
 
 ### Changed
 

@@ -146,6 +146,10 @@ _SERVICE_DEPS = (
     deps.get_mcp_connection_service,
     deps.get_secret_service,
     deps.get_openai_codex_service,
+    # Authorizing a Dropbox app is a secret written another way: renewing one in
+    # place is the secret service's rotation, per-secret `secrets:edit` and grants
+    # included, and the callback is bound to whoever started it by its state.
+    deps.get_dropbox_authorization_service,
     deps.get_chatgpt_plan_service,
     deps.get_knowledge_base_service,
     deps.get_collection_access_service,
@@ -709,6 +713,24 @@ CALLS: tuple[Call, ...] = (
         body={
             "name": "Weather API",
             "value": {"kind": "api_key", "api_key": "not-a-real-key"},
+        },
+    ),
+    Call("GET", "/secrets/dropbox/redirect-uri", Perm.SECRETS_EDIT),
+    Call(
+        "POST",
+        "/secrets/dropbox/held",
+        Perm.SECRETS_EDIT,
+        body={"hold": "h" * 43, "hold_id": "i" * 22, "name": "Dropbox"},
+    ),
+    Call(
+        "POST",
+        "/secrets/dropbox/authorize",
+        Perm.SECRETS_EDIT,
+        body={
+            "browser_nonce": "n" * 43,
+            "app_key": "abcdefghij12345",
+            "app_secret": "app-secret-value",
+            "name": "Dropbox",
         },
     ),
     Call(

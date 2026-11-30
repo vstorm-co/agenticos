@@ -24,7 +24,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.deps import Auth, ChatGPTPlanSvc, OpenAICodexSvc, SecretSvc, require
+from app.api.deps import (
+    Auth,
+    ChatGPTPlanSvc,
+    DropboxAuthorizationSvc,
+    OpenAICodexSvc,
+    SecretSvc,
+    require,
+)
 from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
 from app.core.secret_kinds import describe_kinds
@@ -35,6 +42,15 @@ from app.schemas.secret import (
     ChatGPTPlanCreate,
     ChatGPTPlanReconnect,
     ChatGPTPlanSignIn,
+    DropboxAuthorizationCallback,
+    DropboxAuthorizationResult,
+    DropboxAuthorizationStart,
+    DropboxAuthorizeCreate,
+    DropboxAuthorizeReconnect,
+    DropboxHeldDiscard,
+    DropboxHeldRead,
+    DropboxHeldSave,
+    DropboxRedirectUri,
     OpenAICodexDevicePoll,
     OpenAICodexDeviceSignIn,
     OpenAICodexSecretCreate,
@@ -171,6 +187,122 @@ async def start_openai_codex_device_sign_in(service: OpenAICodexSvc, ctx: Auth) 
 async def poll_openai_codex_device_sign_in(state: str, service: OpenAICodexSvc, ctx: Auth) -> Any:
     """Whether ChatGPT approved your device code; then send its state to finish."""
     return OpenAICodexDevicePoll(authorized=await service.poll_device_sign_in(ctx, state))
+
+
+@router.get(
+    "/dropbox/redirect-uri",
+    response_model=DropboxRedirectUri,
+    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+)
+async def dropbox_redirect_uri(service: DropboxAuthorizationSvc) -> Any:
+    """The address to register on the Dropbox app before authorizing it from here."""
+    redirect = service.redirect_uri()
+    return DropboxRedirectUri(
+        redirect_uri=redirect.uri, accepted_by_dropbox=redirect.accepted_by_dropbox
+    )
+
+
+@router.post(
+    "/dropbox/authorize",
+    response_model=DropboxAuthorizationStart,
+    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+)
+async def start_dropbox_authorization(
+    data: DropboxAuthorizeCreate, service: DropboxAuthorizationSvc, ctx: Auth
+) -> Any:
+    """Start authorizing a new Dropbox app. It takes the app secret, so adding a secret gates it."""
+    url = await service.start_create(
+        ctx,
+        browser_nonce=data.browser_nonce,
+        app_key=data.app_key,
+        app_secret=data.app_secret,
+        name=data.name,
+        description=data.description,
+        visibility=Visibility(data.visibility),
+    )
+    return DropboxAuthorizationStart(authorization_url=url)
+
+
+@router.post("/dropbox/callback", response_model=DropboxAuthorizationResult)
+async def finish_dropbox_authorization(
+    data: DropboxAuthorizationCallback, service: DropboxAuthorizationSvc, ctx: Auth
+) -> Any:
+    """Finish an authorization. Bound to its starter by the state and the browser's nonce."""
+    result = await service.complete(
+        ctx, state=data.state, code=data.code, browser_nonce=data.browser_nonce
+    )
+    reported = result.previous_authorization
+    return DropboxAuthorizationResult(
+        credential=SecretRead.model_validate(result.secret) if result.secret else None,
+        hold=result.hold,
+        previous_authorization=reported.value if reported else None,
+    )
+
+
+@router.post("/dropbox/held/read", response_model=DropboxHeldRead)
+async def read_held_dropbox_authorization(
+    data: DropboxHeldDiscard, service: DropboxAuthorizationSvc, ctx: Auth
+) -> Any:
+    """What the caller typed before authorizing at Dropbox, while the grant waits to be saved.
+
+    Only the caller's own hold, presented with its reference; nothing secret in it.
+    404 when nothing is held for that reference. A POST so the reference stays out of
+    URLs and access logs.
+    """
+    held = await service.held(ctx, handle=data.hold)
+    return DropboxHeldRead(
+        name=held.name,
+        description=held.description,
+        visibility=held.visibility,
+        app_key=held.app_key,
+        hold_id=held.hold_id,
+        expires_at=held.expires_at,
+    )
+
+
+@router.post(
+    "/dropbox/held",
+    response_model=SecretRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+)
+async def save_held_dropbox_authorization(
+    data: DropboxHeldSave, service: DropboxAuthorizationSvc, ctx: Auth
+) -> Any:
+    """Store the grant on hold as a new credential. Gated like adding any secret.
+
+    A taken name is a 409 and the grant stays on hold; a hold that expired, was used
+    or replaced is a 400 with `details.code` `expired`.
+    """
+    return await service.create_from_hold(
+        ctx,
+        handle=data.hold,
+        hold_id=data.hold_id,
+        name=data.name,
+        description=data.description,
+        visibility=Visibility(data.visibility),
+    )
+
+
+@router.post("/dropbox/held/discard", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+async def discard_held_dropbox_authorization(
+    data: DropboxHeldDiscard, service: DropboxAuthorizationSvc, ctx: Auth
+) -> None:
+    """Drop the grant on hold and ask Dropbox to revoke it.
+
+    Not gated: it only touches the caller's own hold, and must work for someone who
+    lost `secrets:edit` so the grant can still be revoked. Silent for a wrong handle.
+    """
+    await service.discard_hold(ctx, handle=data.hold)
+
+
+@router.post("/{secret_id}/dropbox/authorize", response_model=DropboxAuthorizationStart)
+async def start_dropbox_reauthorization(
+    secret_id: UUID, data: DropboxAuthorizeReconnect, service: DropboxAuthorizationSvc, ctx: Auth
+) -> Any:
+    """Authorize a Dropbox credential again, in place, when Dropbox stops accepting it."""
+    url = await service.start_reconnect(ctx, secret_id, data.browser_nonce)
+    return DropboxAuthorizationStart(authorization_url=url)
 
 
 @router.post(

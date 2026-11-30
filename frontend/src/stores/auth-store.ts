@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { User } from "@/types";
+import { clearDropboxDraft } from "@/lib/dropbox-draft";
 import { clearNativeAccount } from "@/lib/desktop/account-cleanup";
 import { reportShellFailure } from "@/lib/desktop/shell";
 
@@ -109,6 +110,8 @@ export const useAuthStore = create<AuthState>()(
           impersonationRevoked: false,
         });
         clearNativeIdentity();
+        // What was typed before leaving for Dropbox belongs to this session too.
+        clearDropboxDraft();
       },
     }),
     {

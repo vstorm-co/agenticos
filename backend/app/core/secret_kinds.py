@@ -572,7 +572,7 @@ class DropboxAppSecret(_SecretBase):
     )
     refresh_token: CredentialStr = Field(
         title="Refresh token",
-        description="The refresh token an offline authorization returned - not an access token",
+        description="A long-lived Dropbox refresh token for this app (not a short-lived access token)",
     )
     account_id: str | None = Field(
         default=None,

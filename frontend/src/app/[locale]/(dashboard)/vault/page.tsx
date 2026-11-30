@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Lock, Plug, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { VaultTable } from "@/components/vault/vault-table";
 import {
@@ -24,6 +25,12 @@ import { ErrorState } from "@/components/states";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { AddSecretDialog, RotateSecretDialog } from "@/components/vault/secret-dialog";
 import { useMcpOAuthOutcome, usePermissions, useSecretPurposes, useSecrets } from "@/hooks";
+import { useDropboxAuthorize } from "@/hooks/use-dropbox-authorize";
+import { useAuthStore, useOrgStore } from "@/stores";
+import { clearDropboxDraft, readDropboxDraft, type DropboxDraft } from "@/lib/dropbox-draft";
+import type { DropboxOutcome } from "@/lib/dropbox-outcome";
+import { useDropboxHold } from "@/hooks/use-dropbox-hold";
+import { useDropboxOutcome } from "@/hooks/use-dropbox-outcome";
 import { useConnectedAccounts } from "@/hooks/use-connected-accounts";
 import { getErrorMessage } from "@/lib/api-error";
 import { Perm } from "@/types/permissions";
@@ -72,6 +79,40 @@ export default function VaultPage() {
   const connect = (account: ConnectedAccount) =>
     (account.owner === "personal" ? personal : organization).connect(returnTo);
   useMcpOAuthOutcome();
+  const hold = useDropboxHold();
+  // Whether the Add dialog was opened by a grant coming back from Dropbox, which is what
+  // keeps it on Dropbox while the grant is dropped and authorized again.
+  const [fromDropbox, setFromDropbox] = useState(false);
+  // A failed authorization of a new credential comes back to the dialog it left, with what
+  // was typed (not the app secret) and why it failed.
+  const [failureCount, setFailureCount] = useState(0);
+  const [failure, setFailure] = useState<{
+    outcome: DropboxOutcome;
+    draft: DropboxDraft | null;
+  } | null>(null);
+  useDropboxOutcome({
+    onCreateFailed: (outcome) => {
+      const draft = readDropboxDraft({
+        userId: useAuthStore.getState().user?.id ?? null,
+        orgId: useOrgStore.getState().activeOrgId,
+      });
+      clearDropboxDraft();
+      setFailure({ outcome, draft });
+      setFailureCount((count) => count + 1);
+      setFromDropbox(true);
+      setSecretOpen(true);
+    },
+    onHeld: async () => {
+      // The dialog opens on arrival and then belongs to the person: clearing the hold
+      // (an expired Save, a different kind) must not close it under them.
+      if (await hold.load()) {
+        setFailure(null);
+        setFromDropbox(true);
+        setSecretOpen(true);
+      }
+    },
+  });
+  const dropbox = useDropboxAuthorize();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -151,6 +192,11 @@ export default function VaultPage() {
             onShare={setSharing}
             onRotate={setRotating}
             onDelete={(secret) => removeSecret.mutate(secret.id)}
+            onAuthorizeAgain={(secret) =>
+              dropbox.reauthorize.mutate(secret.id, {
+                onError: (error) => toast.error(getErrorMessage(error, tErrors)),
+              })
+            }
             onReconnectAccount={connect}
             onDisconnectAccount={setDisconnecting}
           />
@@ -174,12 +220,41 @@ export default function VaultPage() {
           }}
         />
       )}
+      {/* Made again when a grant comes back from Dropbox, so the dialog starts from what
+          was typed before leaving; opened on arrival and kept open while the person works in it. */}
       <AddSecretDialog
+        key={`${hold.generation}:${failureCount}`}
         open={secretOpen}
-        onOpenChange={setSecretOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSecretOpen(false);
+            setFromDropbox(false);
+            // The failure answered the reopened dialog; the next Add starts plain.
+            setFailure(null);
+          }
+        }}
         kinds={kinds}
         onSubmit={createSecret.mutateAsync}
         isPending={createSecret.isPending}
+        dropboxHold={hold}
+        purposeId={fromDropbox ? "dropbox" : undefined}
+        dropboxFailure={failure?.outcome}
+        initial={
+          hold.held
+            ? {
+                name: hold.held.name,
+                description: hold.held.description,
+                visibility: hold.held.visibility,
+              }
+            : failure?.draft
+              ? {
+                  name: failure.draft.name,
+                  description: failure.draft.description,
+                  visibility: failure.draft.visibility,
+                  value: { app_key: failure.draft.app_key },
+                }
+              : undefined
+        }
       />
 
       {/* Sharing lives behind a per-row dialog rather than a detail page: a

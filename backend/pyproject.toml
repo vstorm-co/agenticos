@@ -940,6 +940,7 @@ include = [
     "app/services/openai_codex.py",
     "app/services/chatgpt_plan.py",
     "app/services/dropbox_oauth.py",
+    "app/services/dropbox_authorization.py",
     "app/services/runtime_tool_approvals.py",
     "app/repositories/chatgpt_registration.py",
     # Same shape and the same reason as `image_models`: what a picker offers is
@@ -1991,6 +1992,7 @@ include = [
     "app/services/openai_codex.py",
     "app/services/chatgpt_plan.py",
     "app/services/dropbox_oauth.py",
+    "app/services/dropbox_authorization.py",
     "app/services/runtime_tool_approvals.py",
     "app/repositories/chatgpt_registration.py",
     # Same shape and the same reason as `image_models`: what a picker offers is
