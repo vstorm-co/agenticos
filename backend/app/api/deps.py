@@ -87,6 +87,7 @@ from app.services.mentions import MentionService
 from app.services.personal_data import PersonalDataService
 from app.services.browser_sign_in import BrowserSignInService
 from app.services.user import UserService
+from app.services.mfa import MfaService
 from app.services.session import SessionService
 from app.services.web_push import WebPushService
 from app.services.apns import ApnsService
@@ -145,6 +146,13 @@ SessionSvc = Annotated[SessionService, Depends(get_session_service)]
 ImpersonationSvc = Annotated[ImpersonationService, Depends(get_impersonation_service)]
 OAuthExchangeSvc = Annotated[OAuthExchangeService, Depends(get_oauth_exchange_service)]
 DevicePairingSvc = Annotated[DevicePairingService, Depends(get_device_pairing_service)]
+
+
+def get_mfa_service(db: DBSession, redis: Redis, sessions: SessionSvc) -> MfaService:
+    return MfaService(db, redis, sessions)
+
+
+MfaSvc = Annotated[MfaService, Depends(get_mfa_service)]
 
 
 def get_web_push_service(db: DBSession) -> WebPushService:

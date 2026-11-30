@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Add two-step verification for local accounts with authenticator apps and one-time recovery codes. Deployments using OIDC can require an accepted MFA authentication context in the provider's ID token.
+
 ## [1.100.0] - 2026-11-30
 
 ### Added

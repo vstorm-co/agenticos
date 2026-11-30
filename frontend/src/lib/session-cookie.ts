@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import type { NextRequest, NextResponse } from "next/server";
 
 // App-specific names avoid overwriting another app's cookies on the same host.
 /** Local Compose instances share localhost, so each gets its own session-cookie names. */
@@ -41,4 +41,24 @@ export function secureCookies(request: NextRequest): boolean {
       ? request.nextUrl.protocol.slice(0, -1)
       : forwarded.replace(/,.*$/, "").trim();
   return scheme === "https";
+}
+
+/** Install the session only after the backend has issued both tokens. */
+export function setSessionCookies(
+  request: NextRequest,
+  response: NextResponse,
+  accessToken: string,
+  refreshToken: string,
+): void {
+  const options = {
+    httpOnly: true,
+    secure: secureCookies(request),
+    sameSite: "lax",
+    path: "/",
+  } as const;
+  response.cookies.set(ACCESS_TOKEN_COOKIE, accessToken, { ...options, maxAge: 60 * 15 });
+  response.cookies.set(REFRESH_TOKEN_COOKIE, refreshToken, {
+    ...options,
+    maxAge: 60 * 60 * 24 * 7,
+  });
 }

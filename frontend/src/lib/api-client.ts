@@ -116,6 +116,10 @@ const NO_REFRESH_RETRY: ReadonlySet<string> = new Set([
   "/auth/register",
   "/auth/password-reset/confirm",
   "/auth/magic-link/verify",
+  "/auth/mfa/verify",
+  "/auth/mfa/totp/enroll",
+  "/auth/mfa/totp/confirm",
+  "/auth/mfa/totp/disable",
   "/auth/email-change/confirm",
   "/auth/oauth-callback",
 ]);

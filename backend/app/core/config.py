@@ -562,6 +562,21 @@ class Settings(BaseSettings):
     # scope to get the claims back - Entra ID's `User.Read`, a Keycloak client
     # scope. Space-separated, as the OAuth parameter itself is.
     OIDC_SCOPES: str = "openid email profile"
+    # Space-separated, provider-specific contexts that mean MFA was completed.
+    OIDC_REQUIRED_ACR_VALUES: str = ""
+
+    @model_validator(mode="after")
+    def validate_oidc_authentication_context(self) -> Settings:
+        if self.OIDC_REQUIRED_ACR_VALUES.split() and (
+            not self.OIDC_ISSUER
+            or not self.OIDC_CLIENT_ID
+            or "openid" not in self.OIDC_SCOPES.split()
+        ):
+            raise ValueError(
+                "OIDC_REQUIRED_ACR_VALUES requires an OIDC client and the openid scope"
+            )
+        return self
+
     # A provider's own name for "this address is confirmed", beyond the two
     # recognised already (`email_verified`, and Entra ID's `xms_edov`). Empty
     # unless a deployment's provider names it something else again.

@@ -1,5 +1,5 @@
 ---
-source_sha: "60cf31452744"
+source_sha: "a2c3d1e097ec"
 ---
 
 # Bezpieczeństwo { #security }
@@ -422,7 +422,7 @@ Profil sugerujący inaczej byłby twierdzeniem, którego nikt nie obroni.
 | `local-model` | §164.312(e)(1) | Każdy profil modelu serwowany z twojej sieci. Parsowana jest **nazwa hosta** — adres prywatny, `localhost`, gołe `ollama`/`litellm`/`vllm` albo nazwa `.internal`/`.local`/`.svc` — więc `https://ollama.vendor.example` nie jest lokalny, a ten bez `base_url` to z definicji publiczne API dostawcy |
 | `traces-local` | §164.312(e)(1) | Nieustawiony `LOGFIRE_TOKEN` **i** żaden opublikowany agent ani nazwane środowisko nie niesie własnego tokenu tracingu — każdy podpina własny eksporter, a `observability.content` domyślnie to `full` |
 | `private-network` | §164.312(e)(1) | `OUTBOUND_PRIVATE_ALLOWLIST` i `MCP_ALLOWED_HOSTS` puste. Spełniona, gdy są puste: żaden krok HTTP workflow, źródło git, web ani S3, wywołanie A2A ani połączenie MCP nie sięgnie do adresu prywatnego. Przy wpisach na którejkolwiek z list jest poświadczana, a arkusz wymienia każdą listę z jej wpisami i zasięgiem: każdy członek każdej organizacji może sięgnąć do tych hostów, a to, że każdy z nich sprawdza własne poświadczenie, operator musi udokumentować sam |
-| `sso` | §164.312(d) | `OIDC_ISSUER`, konfigurowany samym discovery — issuer to jedyny URL, a endpointy autoryzacji, tokenu i JWKS biorą się z jego `.well-known/openid-configuration` — albo `KERBEROS_ENABLED`, logowanie własnym biletem domeny. Gdy żadne nie jest ustawione, kontrola jest niespełniona i arkusz to mówi: przy samym `LDAP_URL` mówi, że hasła należą do katalogu, ale są wpisywane tutaj, bez logowania jednokrotnego, a w przeciwnym razie, że ludzie logują się hasłami, które to wdrożenie przechowuje. Uwierzytelnianie wieloskładnikowe należy do dostawcy tożsamości, a arkusz nie przypisuje go sobie w żadną stronę |
+| `sso` | §164.312(d) | `OIDC_ISSUER`, konfigurowany samym discovery — issuer to jedyny URL, a endpointy autoryzacji, tokenu i JWKS biorą się z jego `.well-known/openid-configuration` — albo `KERBEROS_ENABLED`, logowanie własnym biletem domeny. Gdy żadne nie jest ustawione, kontrola jest niespełniona i arkusz to mówi: przy samym `LDAP_URL` mówi, że hasła należą do katalogu, ale są wpisywane tutaj, bez logowania jednokrotnego, a w przeciwnym razie, że ludzie logują się hasłami, które to wdrożenie przechowuje. Ta kontrola dotyczy logowania jednokrotnego. Zobacz [konfigurację OIDC](configuration.md#single-sign-on-generic-oidc) dla MFA u dostawcy oraz [weryfikację dwuetapową](deployment.md#local-two-step-verification) dla kont lokalnych |
 | `signup` | §164.312(a)(1) | `invite_only` albo `closed` |
 | `audit-retention` | §164.312(b) | Podłoga audytu co najmniej 2190 dni — sześć lat z §164.316(b)(2) |
 | `audit-chain` | §164.312(c)(1) | Łańcuch haszy i jego checkpoint. Wykrywanie, nie zapobieganie — zobacz [Kontrole audytu](#audit-controls-hipaa-164312b-soc-2-cc7) |

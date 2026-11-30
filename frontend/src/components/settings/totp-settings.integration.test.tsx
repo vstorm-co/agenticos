@@ -1,0 +1,56 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, it, vi } from "vitest";
+
+import { apiClient } from "@/lib/api-client";
+import { useAuthStore } from "@/stores";
+import { TotpSettings } from "./totp-settings";
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn() } };
+});
+
+it("enrolls an authenticator, reveals recovery codes once, and replaces the session", async () => {
+  vi.mocked(apiClient.get).mockResolvedValueOnce({ available: true, enabled: false });
+  vi.mocked(apiClient.post)
+    .mockResolvedValueOnce({
+      enrollment: "pending-setup",
+      provisioning_uri: "otpauth://totp/Example?secret=EXAMPLE",
+      manual_key: "EXAMPLE",
+    })
+    .mockResolvedValueOnce({
+      recovery_codes: ["one-use-recovery-code"],
+      access_token: "new-token",
+    });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <TotpSettings userId="u-1" />
+    </QueryClientProvider>,
+  );
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Enable two-step verification" }),
+  );
+  await userEvent.type(screen.getByLabelText("Current password"), "my-password");
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(
+    await screen.findByRole("img", { name: "Authenticator setup QR code" }),
+  ).toBeInTheDocument();
+  expect(apiClient.post).toHaveBeenCalledWith("/auth/mfa/totp/enroll", { password: "my-password" });
+
+  await userEvent.type(screen.getByLabelText("Six-digit code"), "012345");
+  await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+  expect(await screen.findByText("one-use-recovery-code")).toBeInTheDocument();
+  expect(apiClient.post).toHaveBeenCalledWith("/auth/mfa/totp/confirm", {
+    enrollment: "pending-setup",
+    code: "012345",
+  });
+  expect(useAuthStore.getState().accessToken).toBe("new-token");
+
+  await userEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(screen.queryByText("one-use-recovery-code")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Disable two-step verification" })).toBeInTheDocument();
+});

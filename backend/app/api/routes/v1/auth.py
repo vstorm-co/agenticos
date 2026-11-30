@@ -3,7 +3,7 @@
 import logging
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, Request, status
+from fastapi import APIRouter, Depends, Header, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.deps import (
@@ -13,6 +13,7 @@ from app.api.deps import (
     DevicePairingSvc,
     ImpersonationSvc,
     InvitationStagingSvc,
+    MfaSvc,
     SessionSvc,
     UserSvc,
     enforce_auth_limit,
@@ -25,6 +26,7 @@ from app.core.security import (
     verify_special_token,
     verify_token,
 )
+from app.schemas.mfa import MfaRequired
 from app.schemas.password_reset import (
     EmailChangeConfirm,
     EmailChangeConfirmResponse,
@@ -53,38 +55,38 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.post("/login", response_model=Token)
+@router.post("/login", response_model=Token | MfaRequired)
 async def login(
     request: Request,
+    response: Response,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
     user_service: UserSvc,
-    session_service: SessionSvc,
     branding: DeploymentSettingsSvc,
+    mfa: MfaSvc,
 ) -> Any:
-    """OAuth2 password login, returns access and refresh tokens."""
+    """Verify a local password, then issue tokens or a short-lived MFA challenge."""
     await enforce_auth_limit(request, surface="auth_login", identifier=form_data.username)
     await branding.require_password_sign_in()
-    user = await user_service.authenticate(form_data.username, form_data.password)
-    refresh_token = create_refresh_token(
-        subject=str(user.id), credential_version=user.credential_version
+    user = await mfa.lock_sign_in(
+        await user_service.authenticate(form_data.username, form_data.password)
     )
-
-    # The session row is created before the access token is minted, so the token
-    # can name it in `sid` - which is what lets signing out everywhere revoke the
-    # access token, not only stop the next refresh (#1501).
-    session = await session_service.create_session(
-        user_id=user.id,
-        refresh_token=refresh_token,
+    if pending := await mfa.start_sign_in(user):
+        response.headers["Cache-Control"] = "no-store"
+        return pending
+    return await mfa.tokens(
+        user,
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
     )
-    access_token = create_access_token(subject=str(user.id), sid=str(session.id))
-    return Token(access_token=access_token, refresh_token=refresh_token)
 
 
 @router.post("/pairing-codes", response_model=PairingCodeRead, status_code=status.HTTP_201_CREATED)
 async def create_pairing_code(
-    request: Request, current_user: CurrentUser, pairing: DevicePairingSvc
+    request: Request,
+    current_user: CurrentUser,
+    pairing: DevicePairingSvc,
+    mfa: MfaSvc,
+    session_id: CurrentSessionId,
 ) -> Any:
     """A single-use code that signs a phone in as the caller, drawn as a QR (#2097).
 
@@ -92,6 +94,11 @@ async def create_pairing_code(
     under the phone's address and user agent.
     """
     await enforce_auth_limit(request, surface="auth_pairing", identifier=str(current_user.id))
+    # Enrollment retires every preceding session. Recheck that the source
+    # session is still live after taking the same account lock as enrollment.
+    if current_user.totp_secret is not None:
+        current_user = await mfa.lock_sign_in(current_user)
+        await mfa.require_personal_session(current_user, session_id)
     issued = await pairing.issue(current_user)
     return PairingCodeRead(code=issued.code, expires_in=issued.expires_in)
 
@@ -405,36 +412,30 @@ async def request_magic_link(
     return PasswordResetResponse(message="Check your email for a sign-in link.")
 
 
-@router.post("/magic-link/verify", response_model=MagicLinkToken)
+@router.post("/magic-link/verify", response_model=MagicLinkToken | MfaRequired)
 async def verify_magic_link(
     request: Request,
+    response: Response,
     body: MagicLinkVerifyRequest,
     user_service: UserSvc,
-    session_service: SessionSvc,
     branding: DeploymentSettingsSvc,
+    mfa: MfaSvc,
 ) -> Any:
-    """Exchange a magic-link token for an access + refresh token pair.
-
-    Answers with the return path the link was minted for, unapplied: the client
-    navigates, and `postSignInDestination` there is the one place that decides
-    whether a path is safe to honour - the same judgement for every door in.
-    """
+    """Verify the email link and preserve its destination through any MFA challenge."""
     await enforce_auth_limit(request, surface="auth_magic_link_verify")
     await branding.require_password_sign_in()
     user, return_to = await user_service.consume_magic_link_token(body.token)
+    user = await mfa.lock_sign_in(user)
     proof = verify_special_token(body.token, expected_type="magic_link")
-    proved_email = user.email if proof is not None and proof.get("email") == user.email else None
-    refresh_token = create_refresh_token(
-        subject=str(user.id), credential_version=user.credential_version
-    )
-    session = await session_service.create_session(
-        user_id=user.id,
-        refresh_token=refresh_token,
+    email = proof.get("email") if proof is not None else None
+    proved_email = user.email if email == user.email else None
+    if pending := await mfa.start_sign_in(user, proved_email=proved_email, return_to=return_to):
+        response.headers["Cache-Control"] = "no-store"
+        return pending
+    tokens = await mfa.tokens(
+        user,
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
         proved_email=proved_email,
     )
-    access_token = create_access_token(subject=str(user.id), sid=str(session.id))
-    return MagicLinkToken(
-        access_token=access_token, refresh_token=refresh_token, return_to=return_to
-    )
+    return MagicLinkToken(**tokens.model_dump(), return_to=return_to)

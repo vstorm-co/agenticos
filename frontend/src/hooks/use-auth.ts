@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { resetSessionState, useAuthStore } from "@/stores";
 import { apiClient, ApiError } from "@/lib/api-client";
+import type { MfaChallenge } from "@/lib/mfa-api";
 import type { DirectoryLoginRequest, User, LoginRequest, RegisterRequest } from "@/types";
 import {
   goToDestination,
@@ -304,10 +305,14 @@ export function useAuth() {
   // Both sign-in forms end the same way - a user and a token in the answer - so
   // they differ only in the request that gets them there.
   const signIn = useCallback(
-    async (request: () => Promise<SignInResponse>, returnTo?: string | null) => {
+    async <Result extends SignInResponse | MfaChallenge>(
+      request: () => Promise<Result>,
+      returnTo?: string | null,
+    ) => {
       setLoading(true);
       try {
         const response = await request();
+        if ("mfa_required" in response) return response;
         // A check that set out before this sign-in - the page's own /auth/me,
         // answering late over a slow network - must not land afterwards and
         // sign out the account that just arrived.
@@ -335,9 +340,25 @@ export function useAuth() {
     (credentials: LoginRequest, returnTo?: string | null) =>
       signIn(
         () =>
-          apiClient.post<SignInResponse>("/auth/login", credentials, {
+          apiClient.post<SignInResponse | MfaChallenge>("/auth/login", credentials, {
             signal: AbortSignal.timeout(SIGN_IN_TIMEOUT_MS),
           }),
+        returnTo,
+      ),
+    [signIn],
+  );
+
+  const completeMfa = useCallback(
+    (challenge: string, code: string, returnTo?: string | null) =>
+      signIn(
+        () =>
+          apiClient.post<SignInResponse & { return_to?: string }>(
+            "/auth/mfa/verify",
+            { challenge, code },
+            {
+              signal: AbortSignal.timeout(SIGN_IN_TIMEOUT_MS),
+            },
+          ),
         returnTo,
       ),
     [signIn],
@@ -428,6 +449,7 @@ export function useAuth() {
     isAuthenticated,
     isLoading,
     login,
+    completeMfa,
     loginWithDirectory,
     register,
     logout: handleLogout,

@@ -1,5 +1,5 @@
 ---
-source_sha: "02fa31bb1dcc"
+source_sha: "83ad303a0d8f"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -172,6 +172,14 @@ Sie vorhandene lokale Administrator-Anmeldedaten oder nach dem Aktivieren der
 Ausnahme das normale Formular zum Zurücksetzen des Passworts. Reparieren Sie den Anbieter, entfernen Sie die Ausnahme und starten
 Sie die Replikate erneut. Die Variable allein gewährt kein Konto, keine Rolle
 und keine Sitzung.
+
+## Zwei-Schritt-Verifizierung für lokale Konten { #local-two-step-verification }
+
+Öffnen Sie **Einstellungen → Profil → Zwei-Schritt-Verifizierung** und geben Sie Ihr aktuelles Passwort ein. Scannen Sie den QR-Code mit einer Authenticator-App oder geben Sie den Schlüssel von Hand ein. Geben Sie den ersten sechsstelligen Code ein und bewahren Sie die zehn Wiederherstellungscodes sicher auf. Jeder Code ist einmal gültig.
+
+Nach der Einrichtung ist der zweite Schritt sowohl beim Passwort als auch beim E-Mail-Anmeldelink erforderlich. Zum Deaktivieren benötigen Sie Ihr aktuelles Passwort und einen Authenticator- oder Wiederherstellungscode. Eine Passwortänderung oder -rücksetzung erhält die Verifizierung. Beim Aktivieren oder Deaktivieren werden andere Geräte abgemeldet und bereits ausgestellte Kopplungscodes ungültig.
+
+Ein Konto mit lokalem Authenticator kann sich über OIDC anmelden, wenn die Installation einen akzeptierten MFA-Kontext prüft. Andere Anbieter verweisen dieses Konto auf die lokale Anmeldung. Bewahren Sie einen Wiederherstellungscode für den Fall auf, dass Sie den Authenticator verlieren.
 
 ## Wer sich registrieren darf { #who-may-register }
 

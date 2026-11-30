@@ -27,6 +27,7 @@ from app.core.config import settings
 from app.core.security import create_magic_link_token
 from app.main import app
 from app.repositories import deployment_settings_repo
+from app.repositories import user as user_repo
 from app.services.user import UserService
 
 pytestmark = pytest.mark.anyio
@@ -42,6 +43,7 @@ class _User:
         self.full_name = "Kacper"
         self.is_active = True
         self.credential_version = 0
+        self.totp_secret = None
 
 
 @pytest.fixture
@@ -51,7 +53,9 @@ async def client(
     monkeypatch.setattr(deployment_settings_repo, "get", AsyncMock(return_value=None))
     service = MagicMock()
     service.issue_magic_link_token = AsyncMock(return_value=None)
-    service.consume_magic_link_token = AsyncMock(return_value=(_User(), None))
+    user = _User()
+    service.consume_magic_link_token = AsyncMock(return_value=(user, None))
+    monkeypatch.setattr(user_repo, "lock_for_authentication", AsyncMock(return_value=user))
     sessions = MagicMock()
     sessions.create_session = AsyncMock()
     app.dependency_overrides[get_user_service] = lambda: service

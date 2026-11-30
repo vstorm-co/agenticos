@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal
 
-from sqlalchemy import Boolean, DateTime, Integer, SmallInteger, String, text
+from sqlalchemy import BigInteger, Boolean, DateTime, Integer, SmallInteger, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -51,6 +51,10 @@ class User(Base, TimestampMixin):
     credential_version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+    totp_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    totp_secret_key_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    totp_recovery_hashes: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     full_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     # The one global privilege. Authorization inside an organization is a

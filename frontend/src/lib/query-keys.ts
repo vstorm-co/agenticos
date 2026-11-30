@@ -1038,6 +1038,7 @@ export const qk = {
     entries: () => ["mcp-servers", "entry"] as const,
     entry: (key: string) => ["mcp-servers", "entry", key] as const,
   },
+  mfa: (userId: string) => ["mfa", userId] as const,
   sessions: {
     // The namespace, for invalidating every page at once: a revocation shifts
     // rows across all of them, so refreshing only the page on screen leaves

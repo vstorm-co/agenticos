@@ -1,5 +1,5 @@
 ---
-source_sha: "02fa31bb1dcc"
+source_sha: "83ad303a0d8f"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -160,6 +160,14 @@ repliki API. Logowanie lokalne znów działa, zapisana zasada pozostaje bez zmia
 a panel administracji pokazuje wymuszenie. Użyj istniejącego lokalnego hasła
 administratora lub formularza resetu hasła po włączeniu wymuszenia. Napraw dostawcę, usuń
 wymuszenie i ponownie uruchom repliki. Sama flaga nie nadaje konta, roli ani sesji.
+
+## Weryfikacja dwuetapowa dla kont lokalnych { #local-two-step-verification }
+
+Wybierz **Ustawienia → Profil → Weryfikacja dwuetapowa** i podaj obecne hasło. Zeskanuj kod QR w aplikacji uwierzytelniającej lub wpisz klucz ręcznie. Podaj pierwszy sześciocyfrowy kod i zapisz dziesięć kodów odzyskiwania w bezpiecznym miejscu. Każdy kod odzyskiwania działa raz.
+
+Po włączeniu funkcji zarówno hasło, jak i link z e-maila wymagają drugiego kroku. Aby wyłączyć funkcję, podaj obecne hasło i kod z aplikacji lub kod odzyskiwania. Zmiana i reset hasła zachowują ustawienie. Włączenie lub wyłączenie funkcji wylogowuje pozostałe urządzenia i unieważnia wydane kody parowania.
+
+Konto z lokalną weryfikacją może też zalogować się przez OIDC, jeśli wdrożenie sprawdza zaakceptowany kontekst MFA. Pozostali dostawcy kierują takie konto do lokalnego logowania. Zachowaj kod odzyskiwania na wypadek utraty dostępu do aplikacji.
 
 ## Kto może się zarejestrować { #who-may-register }
 

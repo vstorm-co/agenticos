@@ -1,5 +1,5 @@
 ---
-source_sha: "02fa31bb1dcc"
+source_sha: "83ad303a0d8f"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -165,6 +165,14 @@ administrador existente o el formulario habitual para restablecerla tras activar
 la anulación. Repare el
 proveedor, retire la anulación y reinicie las réplicas. La variable por sí sola
 no concede ninguna cuenta, rol ni sesión.
+
+## Verificación en dos pasos para cuentas locales { #local-two-step-verification }
+
+Ve a **Ajustes → Perfil → Verificación en dos pasos** e introduce tu contraseña actual. Escanea el código QR con la aplicación de autenticación o introduce la clave manualmente. Introduce el primer código de seis dígitos y guarda los diez códigos de recuperación en un lugar seguro. Cada código funciona una sola vez.
+
+Después de activarla, tanto la contraseña como el enlace de correo requieren el segundo paso. Para desactivarla, introduce tu contraseña actual y un código de autenticación o de recuperación. Cambiar o restablecer la contraseña conserva la verificación. Activarla o desactivarla cierra la sesión de los demás dispositivos e invalida los códigos de emparejamiento emitidos.
+
+Una cuenta con autenticador local también puede iniciar sesión por OIDC si el despliegue comprueba un contexto de MFA aceptado. Los demás proveedores remiten esa cuenta al acceso local. Guarda un código de recuperación por si pierdes el autenticador.
 
 ## Quién puede registrarse { #who-may-register }
 

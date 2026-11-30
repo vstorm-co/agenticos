@@ -66,10 +66,19 @@ class DevicePairingService:
             raise AuthenticationError(message="This pairing code has expired. Show a new one.")
         return await self._user(raw)
 
-    async def _user(self, raw: str) -> User:
+    async def _user(self, raw: str, *, redeem: bool = False) -> User:
         grant = json.loads(raw)
-        user = await self.users.get_by_id(UUID(grant["user_id"]))
-        if not user.is_active or user.credential_version != grant["credential_version"]:
+        user_id = UUID(grant["user_id"])
+        user = (
+            await self.users.lock_for_sign_in(user_id)
+            if redeem
+            else await self.users.get_by_id(user_id)
+        )
+        if (
+            user is None
+            or not user.is_active
+            or user.credential_version != grant["credential_version"]
+        ):
             raise AuthenticationError(message="This pairing code has expired. Show a new one.")
         return user
 
@@ -87,7 +96,7 @@ class DevicePairingService:
         raw = await self.redis.getdel(_KEY.format(code=code))
         if raw is None:
             raise AuthenticationError(message="This pairing code has expired. Show a new one.")
-        user = await self._user(raw)
+        user = await self._user(raw, redeem=True)
         refresh_token = create_refresh_token(
             subject=str(user.id), credential_version=user.credential_version
         )

@@ -76,6 +76,17 @@ async def get_by_id_for_no_key_update(
     return result.scalar_one_or_none()
 
 
+async def lock_for_authentication(db: AsyncSession, user_id: UUID) -> User | None:
+    """Serialize session admission with credential changes and reload stale identity-map values."""
+    result = await db.execute(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
 async def hold_key_share(db: AsyncSession, user_ids: Sequence[UUID]) -> None:
     """Take the weakest row lock on each of `user_ids`, in id order.
 

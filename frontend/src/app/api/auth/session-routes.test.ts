@@ -9,6 +9,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { POST as verifyMfa } from "./mfa/[[...action]]/route";
 import { POST as login } from "./login/route";
 import { POST as magicLinkRequest } from "./magic-link/request/route";
 import { POST as magicLinkVerify } from "./magic-link/verify/route";
@@ -1137,5 +1138,53 @@ describe("rate limiting through the BFF", () => {
       expect(response.status).toBe(200);
       expect(cookie(response, "agenticos_refresh_token")?.value).toBe("");
     });
+  });
+});
+
+describe("two-step sign-in", () => {
+  it.each([login, magicLinkVerify])(
+    "sets no cookie after a successful first factor",
+    async (step) => {
+      const pending = { mfa_required: true, challenge: "short-lived" };
+      vi.mocked(backendFetch).mockResolvedValueOnce(pending);
+      const response = await step(
+        request({}, { email: "member@example.com", password: "password", token: "link" }),
+      );
+      await expect(response.json()).resolves.toEqual(pending);
+      expect(response.headers.getSetCookie()).toEqual([]);
+      expect(response.headers.get("cache-control")).toEqual("no-store");
+      expect(backendFetch).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("rejects cross-origin verification before calling the backend", async () => {
+    const response = await verifyMfa(
+      request(
+        {},
+        { challenge: "proof", code: "123456" },
+        { "Content-Type": "application/json", "Sec-Fetch-Site": "same-site" },
+      ),
+      { params: Promise.resolve({ action: ["verify"] }) },
+    );
+    expect(response.status).toBe(403);
+    expect(backendFetch).not.toHaveBeenCalled();
+  });
+
+  it("sets HttpOnly cookies after verification and preserves the magic-link destination", async () => {
+    vi.mocked(backendFetch)
+      .mockResolvedValueOnce({ access_token: "at", refresh_token: "rt", return_to: "/chat" })
+      .mockResolvedValueOnce({ id: "u-1" });
+    const response = await verifyMfa(
+      request({}, { challenge: "proof", code: "123456" }, { "Content-Type": "application/json" }),
+      {
+        params: Promise.resolve({ action: ["verify"] }),
+      },
+    );
+    await expect(response.json()).resolves.toEqual({
+      access_token: "at",
+      return_to: "/chat",
+      user: { id: "u-1" },
+    });
+    expect(cookie(response, "agenticos_refresh_token")?.attributes).toContain("HttpOnly");
   });
 });

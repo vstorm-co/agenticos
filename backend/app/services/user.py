@@ -419,6 +419,10 @@ class UserService:
         await self._queue_welcome(user)
         return OAuthAccount(user, True)
 
+    async def lock_for_sign_in(self, user_id: UUID) -> User | None:
+        """Read the credential version while holding the account through session creation."""
+        return await user_repo.lock_for_authentication(self.db, user_id)
+
     async def authenticate(self, email: str, password: str) -> User:
         user = await user_repo.get_by_email(self.db, email)
         # bcrypt is ~170ms with no suspension point, so it runs in a thread rather

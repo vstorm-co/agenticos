@@ -116,6 +116,17 @@ class SessionService:
             proved_email=proved_email,
         )
 
+    async def is_personal_session(self, user_id: UUID, session_id: UUID) -> bool:
+        """Require a live, non-impersonated sign-in before modifying account factors."""
+        session = await session_repo.get_by_id(self.db, session_id)
+        return bool(
+            session is not None
+            and session.user_id == user_id
+            and session.is_active
+            and session.expires_at > datetime.now(UTC)
+            and session.impersonator_user_id is None
+        )
+
     async def has_mailbox_proof(self, user_id: UUID, email: str, session_id: UUID | None) -> bool:
         """Proof belongs to a live sign-in and its exact address, never just an account."""
         if session_id is None:

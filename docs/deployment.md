@@ -153,6 +153,14 @@ Use an existing local administrator credential, or the console's normal password
 reset flow after enabling the override. Repair the provider, remove the override and restart the
 replicas. The flag grants no account, role or session on its own.
 
+## Two-step verification for local accounts { #local-two-step-verification }
+
+Go to **Settings → Profile → Two-step verification** and enter your current password. Scan the QR code with an authenticator or enter the setup key manually. Enter the first six-digit code and save the ten recovery codes somewhere safe. Each recovery code works once.
+
+Password and email-link sign-ins both require the second step after enrollment. To disable it, provide your current password and an authenticator or recovery code. Changing or resetting your password preserves the authenticator. Enabling or disabling it signs out your other devices and invalidates pairing codes already issued.
+
+An account with a local authenticator can also sign in through generic OIDC when the deployment checks an accepted MFA authentication context. Other provider sign-ins direct that account to local sign-in. Keep a recovery code so you can sign in if you lose the authenticator.
+
 ## Who may register
 
 `signup_mode`, applied in `app/services/signup_policy.py` — the one place, and it

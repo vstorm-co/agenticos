@@ -270,3 +270,46 @@ it("describes a malformed email with its field error", async () => {
   expect(email).toHaveAttribute("aria-invalid", "true");
   expect(email).toHaveAccessibleDescription("Please enter a valid email address");
 });
+
+it("keeps the user signed out until the authenticator or recovery code is accepted", async () => {
+  vi.mocked(apiClient.post)
+    .mockResolvedValueOnce({ mfa_required: true, challenge: "pending-proof" })
+    .mockRejectedValueOnce(
+      new ApiError(401, "Incorrect code", {
+        error: {
+          code: "AUTHENTICATION_ERROR",
+          message: "Incorrect code",
+          details: { reason: "mfa_invalid_code" },
+        },
+      }),
+    )
+    .mockResolvedValueOnce({
+      user: { id: "u-1", email: "member@example.com", is_active: true, created_at: "" },
+      access_token: "verified-token",
+    });
+  mount();
+  await userEvent.type(screen.getByLabelText("Email"), "member@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "local-password");
+  await userEvent.click(screen.getByRole("button", { name: "Login" }));
+
+  const code = await screen.findByRole("textbox", { name: "Authenticator code or recovery code" });
+  expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+  expect(code).toHaveFocus();
+  await userEvent.type(code, "123456");
+  await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This code is invalid or has already been used.",
+  );
+
+  await userEvent.clear(code);
+  await userEvent.type(code, "a".repeat(32));
+  await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+  expect(apiClient.post).toHaveBeenLastCalledWith(
+    "/auth/mfa/verify",
+    {
+      challenge: "pending-proof",
+      code: "a".repeat(32),
+    },
+    { signal: expect.any(AbortSignal) },
+  );
+});

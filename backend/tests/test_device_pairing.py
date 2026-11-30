@@ -45,13 +45,17 @@ class _FakeRedis:
 
 
 def _user(*, active: bool = True, version: int = 3) -> SimpleNamespace:
-    return SimpleNamespace(id=uuid4(), is_active=active, credential_version=version)
+    return SimpleNamespace(
+        id=uuid4(), is_active=active, credential_version=version, totp_secret=None
+    )
 
 
 def _service(
     user: SimpleNamespace, redis: _FakeRedis | None = None
 ) -> tuple[DevicePairingService, MagicMock]:
-    users = MagicMock(get_by_id=AsyncMock(return_value=user))
+    users = MagicMock(
+        get_by_id=AsyncMock(return_value=user), lock_for_sign_in=AsyncMock(return_value=user)
+    )
     sessions = MagicMock(create_session=AsyncMock(return_value=SimpleNamespace(id=uuid4())))
     return DevicePairingService(redis or _FakeRedis(), users, sessions), sessions
 
