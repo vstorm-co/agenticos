@@ -31,6 +31,18 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Keep `MEMORY.md` the person's own note. The model may read it and its tools refuse to write it, and its text no longer joins a run's instructions. A private conversation is shown at most 12 notes by name and description, and the facts, preferences and decisions on record about the person, each fenced as data.
 
+### Upgrading
+
+- `SPEC_VERSION` moves to 16. Stored agents and exported YAML at version 15 or earlier load unchanged: an MCP binding that stated no `approval` keeps `none`. Review the bindings the Builder marks **Changes run unasked**, and choose **Ask first** where a change should wait for a person. A new binding, and a version 16 document that leaves `approval` out, ask before writes.
+
+- Unedited copies of the Architect and the starter agent refresh to ask before fetching, running commands and, for the starter agent, browsing, driving the screen and starting coding agents. An edited copy takes this through **Review built-in update**. A routine on one of them that does any of these may now wait for approval.
+
+- Web chat and channel conversations ask before `send_chat_message`. Routines keep their reviewed grants.
+
+- An agent no longer writes `MEMORY.md`, and the file no longer reaches its instructions. Remove any instruction that tells an agent to maintain it: the tool refuses, and the overview lists notes without it. People correct their own `MEMORY.md` at **Settings → Memory → Notes**.
+
+## [1.100.0] - 2026-11-30
+
 ### Added
 
 - Call available workflow actions and MCP tools directly by namespace in Python with actions. Publishing freezes the callable toolset. Calls retain the workflow's permission, approval, budget, and retry checks.
@@ -59,14 +71,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Finish paused Python workflow nodes and agent Code Mode approval executions before upgrading. Saved continuations include exact interpreter and harness versions; checkpoints from the old runtime are deliberately rejected without executing pending calls. Inspect already completed effects before starting replacement work manually.
 - The installed updater is a copy. To get this change, run `deploy/updater/install.py` again as root with the same arguments from a checkout that has it, then `systemctl restart agenticos-updater` while no update is in progress.
-
-- `SPEC_VERSION` moves to 16. Stored agents and exported YAML at version 15 or earlier load unchanged: an MCP binding that stated no `approval` keeps `none`. Review the bindings the Builder marks **Changes run unasked**, and choose **Ask first** where a change should wait for a person. A new binding, and a version 16 document that leaves `approval` out, ask before writes.
-
-- Unedited copies of the Architect and the starter agent refresh to ask before fetching, running commands and, for the starter agent, browsing, driving the screen and starting coding agents. An edited copy takes this through **Review built-in update**. A routine on one of them that does any of these may now wait for approval.
-
-- Web chat and channel conversations ask before `send_chat_message`. Routines keep their reviewed grants.
-
-- An agent no longer writes `MEMORY.md`, and the file no longer reaches its instructions. Remove any instruction that tells an agent to maintain it: the tool refuses, and the overview lists notes without it. People correct their own `MEMORY.md` at **Settings → Memory → Notes**.
 
 ## [1.99.0] - 2026-11-29
 
@@ -23487,7 +23491,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.100.0...HEAD
+[1.100.0]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...v1.100.0
 [1.99.0]: https://github.com/vstorm-co/agenticos/compare/v1.98.0...v1.99.0
 [1.98.0]: https://github.com/vstorm-co/agenticos/compare/v1.97.0...v1.98.0
 [1.97.0]: https://github.com/vstorm-co/agenticos/compare/v1.96.0...v1.97.0
