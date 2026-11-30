@@ -185,6 +185,39 @@ def test_a_candidates_replacement_price_carries_its_share_of_the_searches():
     ]
 
 
+@pytest.mark.security
+def test_the_accepted_estimate_covers_what_the_rounded_shares_reserve():
+    """A price quoted at the estimate is never short of the answers' own reservations."""
+    from app.schemas.eval_run import EvalRunEstimate
+    from app.services.eval_run import _embedding_share
+
+    estimate = EvalRunEstimate(
+        dataset_version=1,
+        cases=3,
+        arms=[_priced_arm(ArmRole.CANDIDATE, "0.1"), _priced_arm(ArmRole.BASELINE, "0.1")],
+        judge_usd=Decimal(0),
+        total_usd=Decimal("0.6"),
+        rerun_ceiling_usd=Decimal(0),
+        expected_usd=Decimal("0.6"),
+        agent_remaining_usd=None,
+        org_remaining_usd=None,
+        agent_after_usd=None,
+        org_after_usd=None,
+        affordable=True,
+    )
+    record = _searching("0.01")
+    assert record.knowledge is not None
+    record.knowledge.embedding_rerun_ceiling_usd = Decimal("0.02")
+
+    priced = EvalRunService._knowledge_cost(estimate, record)
+
+    reserved = _embedding_share(record, cases=3, candidates=1) * 3
+    assert reserved == Decimal("0.010002")
+    assert priced.total_usd == Decimal("0.6") + reserved
+    # Two reruns of every candidate answer, each at the same rounded share.
+    assert priced.rerun_ceiling_usd == reserved * 2
+
+
 def test_a_share_of_the_searches_is_rounded_up_and_nothing_without_them():
     from app.services.eval_run import _embedding_share
 

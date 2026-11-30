@@ -246,6 +246,10 @@ def _held_out_count(record: ProposalCheckRecord | None) -> int | None:
     return None if measured is None else len(measured.holdout_case_ids)
 
 
+def _fresh_candidates(arms: Sequence[ArmEstimate]) -> int:
+    return sum(arm.role == ArmRole.CANDIDATE and arm.basis != "cached" for arm in arms)
+
+
 def _embedding_share(record: ProposalCheckRecord | None, *, cases: int, candidates: int) -> Decimal:
     """One candidate answer's part of a knowledge check's embedding searches.
 
@@ -1505,11 +1509,7 @@ class EvalRunService:
             else Decimal(0)
         )
         searches = _embedding_share(
-            record,
-            cases=estimate.cases,
-            candidates=sum(
-                arm.role == ArmRole.CANDIDATE and arm.basis != "cached" for arm in estimate.arms
-            ),
+            record, cases=estimate.cases, candidates=_fresh_candidates(estimate.arms)
         )
         return record.model_copy(
             update={
@@ -1532,6 +1532,14 @@ class EvalRunService:
             return estimate
         extra = record.knowledge.embedding_estimate_usd
         repeats = record.knowledge.embedding_rerun_ceiling_usd
+        candidates = _fresh_candidates(estimate.arms)
+        share = _embedding_share(record, cases=estimate.cases, candidates=candidates)
+        if share:
+            # Each candidate answer is priced at its share rounded up, so the run
+            # accepts what those prices add up to, not the unrounded estimate.
+            rounded = share * estimate.cases * candidates
+            repeats = (repeats * rounded / extra).quantize(_CENT, rounding=ROUND_CEILING)
+            extra = rounded
         agent_after = (
             None if estimate.agent_after_usd is None else estimate.agent_after_usd - extra - repeats
         )
