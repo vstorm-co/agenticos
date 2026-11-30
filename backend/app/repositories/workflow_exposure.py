@@ -253,13 +253,13 @@ async def create_delivery(
 
 
 async def list_signed_run_as(
-    db: AsyncSession, *, user_id: UUID
+    db: AsyncSession, *, user_id: UUID, for_update: bool = False
 ) -> list[tuple[WorkflowExposure, str, str]]:
     """The webhook and GitHub exposures that run as one person and are fired by
     whoever holds their own signing secret, in every organization, with the
     workflow's and the organization's names. One fed by an event source holds no
     secret of its own."""
-    result = await db.execute(
+    query = (
         select(WorkflowExposure, Workflow.name, Organization.name)
         .join(Workflow, Workflow.id == WorkflowExposure.workflow_id)
         .join(Organization, Organization.id == WorkflowExposure.organization_id)
@@ -273,4 +273,7 @@ async def list_signed_run_as(
         )
         .order_by(WorkflowExposure.created_at.desc())
     )
+    if for_update:
+        query = query.with_for_update(of=WorkflowExposure).execution_options(populate_existing=True)
+    result = await db.execute(query)
     return [(exposure, workflow, organization) for exposure, workflow, organization in result.all()]

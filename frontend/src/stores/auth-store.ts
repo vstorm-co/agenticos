@@ -5,6 +5,7 @@ import { persist } from "zustand/middleware";
 import type { User } from "@/types";
 import { clearNativeAccount } from "@/lib/desktop/account-cleanup";
 import { reportShellFailure } from "@/lib/desktop/shell";
+import { useStepUpStore } from "./step-up-store";
 
 function clearNativeIdentity(): void {
   void clearNativeAccount().catch((error: unknown) => reportShellFailure("session loss", error));
@@ -57,6 +58,7 @@ export const useAuthStore = create<AuthState>()(
 
       setUser: (user) => {
         const previous = get().user;
+        if (user === null || previous?.id !== user.id) useStepUpStore.getState().settle(false);
         // Profile writes return account fields, not session proof. Keep proof
         // only for the same identity and address; /auth/me supplies it explicitly.
         const next =
@@ -100,6 +102,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
+        useStepUpStore.getState().settle(false);
         set({
           user: null,
           isAuthenticated: false,

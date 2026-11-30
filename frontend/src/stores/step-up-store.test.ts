@@ -35,4 +35,25 @@ describe("asking the person to confirm it is them", () => {
 
     expect(second).not.toBe(first);
   });
+  it("ignores a confirmation belonging to a prompt that was already cancelled", async () => {
+    const first = useStepUpStore.getState().ask("password");
+    const oldId = useStepUpStore.getState().requestId;
+    useStepUpStore.getState().settle(false);
+    await expect(first).resolves.toBe(false);
+    const next = useStepUpStore.getState().ask("password");
+    const generation = useStepUpStore.getState().cancellationGeneration;
+    let settled = false;
+    void next.then(() => {
+      settled = true;
+    });
+
+    useStepUpStore.getState().settle(true, oldId ?? undefined);
+    await Promise.resolve();
+
+    expect(settled).toBe(false);
+    expect(useStepUpStore.getState().cancellationGeneration).toBe(generation);
+    expect(useStepUpStore.getState().method).toBe("password");
+    useStepUpStore.getState().settle(true, useStepUpStore.getState().requestId ?? undefined);
+    await expect(next).resolves.toBe(true);
+  });
 });

@@ -186,7 +186,7 @@ class UserService:
 
     async def get_by_id(self, user_id: UUID, *, for_update: bool = False) -> User:
         user = (
-            await user_repo.get_by_id_for_update(self.db, user_id)
+            await user_repo.get_by_id_for_no_key_update(self.db, user_id)
             if for_update
             else await user_repo.get_by_id(self.db, user_id)
         )
@@ -195,8 +195,6 @@ class UserService:
                 message="User not found",
                 details={"user_id": user_id},
             )
-        if for_update:
-            await self.db.refresh(user)
         return user
 
     async def get_by_email(self, email: str) -> User | None:
@@ -527,9 +525,10 @@ class UserService:
 
         Until this moment anybody could have registered the address and set the
         password, so unless `keeps_access` says the proof came from the person
-        holding that password, everything from before ends: the password (a reset
-        has just replaced it), every session, and what acts as the account. The
-        address is told.
+        holding that password, the earlier password (unless just reset), sessions
+        and listed acting credentials end. Stored configuration and scheduled
+        routines remain; this is not a complete cleanup of a pre-registered account.
+        The address is told.
 
         Returns:
             Whether what came before the proof was ended.
@@ -537,6 +536,10 @@ class UserService:
         if not await user_repo.mark_address_proved(self.db, user_id=user.id, email=email):
             return False
         ended = not keeps_access and user.hashed_password is not None
+        # Finish registration writes before revocation takes any audit-chain lock.
+        await self._join_default_if_waiting(user, email)
+        if ended:
+            await self._end_earlier_access(user, clear_password=method == "sign_in_link")
         await record_audit(
             self.db,
             actor_user_id=user.id,
@@ -545,9 +548,6 @@ class UserService:
             target_id=str(user.id),
             details={"method": method, "ended_earlier_access": ended},
         )
-        if ended:
-            await self._end_earlier_access(user, clear_password=method == "sign_in_link")
-        await self._join_default_if_waiting(user, email)
         return ended
 
     async def _join_default_if_waiting(self, user: User, email: str) -> None:
@@ -846,9 +846,9 @@ class UserService:
         except (TypeError, ValueError) as exc:
             raise AuthenticationError(message="This link is invalid or has expired") from exc
 
-        # Locked for the whole move: two confirmations of the same staging must
-        # not both read a pending address and both write it.
-        user = await user_repo.get_by_id_for_update(self.db, user_id)
+        # Serialize confirmations without blocking a session writer's user FK.
+        # Sessions are closed before the unique email write upgrades this lock.
+        user = await user_repo.get_by_id_for_no_key_update(self.db, user_id)
         if user is None:
             raise AuthenticationError(message="This link is invalid or has expired")
         if user.pending_email is None or user.pending_email != payload["new"]:
@@ -873,6 +873,9 @@ class UserService:
         # 500 - and so the outer transaction survives to report it.
         try:
             async with self.db.begin_nested():
+                await session_repo.deactivate_all_user_sessions(
+                    self.db, user.id, except_session_id=read_uuid_claim(payload, "sid")
+                )
                 updated = await user_repo.update(
                     self.db,
                     db_user=user,
@@ -887,6 +890,8 @@ class UserService:
             raise AlreadyExistsError(
                 message="Email already registered", details={"email": claimed}
             ) from exc
+        if waited_for_proof:
+            await self._join_default_if_waiting(updated, updated.email)
         await record_audit(
             self.db,
             actor_user_id=user.id,
@@ -895,17 +900,15 @@ class UserService:
             target_id=str(user.id),
             details={"previous_email": previous, "email": updated.email},
         )
-        # Every other sign-in ends with the move: one that was not the person's own
-        # would otherwise keep acting on an account that now answers elsewhere.
-        await session_repo.deactivate_all_user_sessions(
-            self.db, user.id, except_session_id=read_uuid_claim(payload, "sid")
-        )
-        if waited_for_proof:
-            await self._join_default_if_waiting(updated, updated.email)
         return updated, previous
 
     async def change_password(
-        self, user: User, *, current_password: str, new_password: str
+        self,
+        user: User,
+        *,
+        current_password: str,
+        new_password: str,
+        revoke_credentials: bool = False,
     ) -> User:
         """Change a signed-in user's own password, proving they know the current one.
 
@@ -931,7 +934,7 @@ class UserService:
                 signs in through OAuth alone and has no password to change.
             NotFoundError: the account no longer exists.
         """
-        locked = await user_repo.get_by_id_for_update(self.db, user.id)
+        locked = await user_repo.get_by_id_for_no_key_update(self.db, user.id)
         if locked is None:
             raise NotFoundError(message="User not found", details={"user_id": user.id})
         stored = locked.hashed_password
@@ -941,6 +944,8 @@ class UserService:
         if not ok:
             raise AuthenticationError(message="Current password is incorrect")
         updated = await self.update(locked.id, UserUpdate(password=new_password))
+        if revoke_credentials:
+            await self._revoke_credentials(updated, reason="password_changed")
         await record_audit(
             self.db,
             actor_user_id=updated.id,
@@ -1524,7 +1529,7 @@ class UserService:
         except (TypeError, ValueError) as exc:
             raise AuthenticationError(message="Reset link is invalid or has expired") from exc
 
-        user = await user_repo.get_by_id_for_update(self.db, user_id)
+        user = await user_repo.get_by_id_for_no_key_update(self.db, user_id)
         if user is None or payload.get("cv") != user.credential_version:
             raise AuthenticationError(message="Reset link is invalid or has expired")
         if not user.is_active:

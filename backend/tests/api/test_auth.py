@@ -12,7 +12,6 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api.deps import (
-    get_credential_revocation_service,
     get_current_session_id,
     get_current_user,
     get_deployment_settings_service,
@@ -328,11 +327,8 @@ async def test_a_password_change_returns_a_fresh_session_at_the_new_version(
     mock_user_service.change_password = AsyncMock(return_value=mock_user)
     session_service = MagicMock()
     session_service.create_session = AsyncMock(return_value=SimpleNamespace(id=uuid4()))
-    credentials = MagicMock()
-    credentials.revoke_all = AsyncMock()
     app.dependency_overrides[get_user_service] = lambda: mock_user_service
     app.dependency_overrides[get_session_service] = lambda: session_service
-    app.dependency_overrides[get_credential_revocation_service] = lambda: credentials
     app.dependency_overrides[get_redis] = lambda: mock_redis
     app.dependency_overrides[get_db_session] = lambda: mock_db_session
     app.dependency_overrides[get_current_user] = lambda: mock_user
@@ -352,12 +348,10 @@ async def test_a_password_change_returns_a_fresh_session_at_the_new_version(
     assert minted["cv"] == 3
     session_service.create_session.assert_awaited_once()
     assert session_service.create_session.await_args.kwargs["signed_in"] is True
-    credentials.revoke_all.assert_awaited_once_with(
-        mock_user.id, reason="password_changed", actor_user_id=mock_user.id
-    )
     kwargs = mock_user_service.change_password.await_args.kwargs
     assert kwargs["current_password"] == "old-password"
     assert kwargs["new_password"] == "newpassword123"
+    assert kwargs["revoke_credentials"] is True
     assert "current_session_id" not in kwargs
 
 

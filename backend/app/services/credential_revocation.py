@@ -27,6 +27,7 @@ from app.repositories import (
     agent_trigger_repo,
     api_key_repo,
     channel_identity_repo,
+    discord_role_mapping_repo,
     oauth_repo,
     user_repo,
 )
@@ -189,19 +190,45 @@ class CredentialRevocationService:
 
         Each organization whose keys, applications or routines were touched is
         told so in its audit trail, and the whole is recorded against the person.
+        These are aggregate `user.credentials_revoked` entries after all changes;
+        nested rotations, unlinks and Discord reconciliation emit no individual
+        audit entries in this batch. Manual operations keep their normal audit.
         """
         # A credential minted under a recent sign-in holds a share of this row until
         # it commits (`require_recent_sign_in`), so it is revoked here or refused there.
-        await user_repo.get_by_id_for_update(self.db, user_id)
+        await user_repo.get_by_id_for_no_key_update(self.db, user_id)
+        routines = await agent_trigger_repo.list_signed_acting_as(
+            self.db, user_id=user_id, for_update=True
+        )
+        exposures = await workflow_exposure_repo.list_signed_run_as(
+            self.db, user_id=user_id, for_update=True
+        )
         at = datetime.now(UTC)
         grant_orgs = await oauth_repo.revoke_grants_of(self.db, user_id=user_id, at=at)
         keys = await api_key_repo.revoke_issued_by(self.db, user_id=user_id, at=at)
         key_orgs = [organization_id for organization_id, grant in keys if grant is None]
 
         chat = ChannelLinkService(self.db)
+        identities = await chat.linked(user_id)
+        discord_orgs = (
+            sorted(
+                {
+                    organization_id
+                    for organization_id, _ in await discord_role_mapping_repo.synced_people(
+                        self.db, user_id=user_id
+                    )
+                }
+            )
+            if any(identity.platform == "discord" for identity in identities)
+            else []
+        )
         unlinked = 0
-        for identity in await chat.linked(user_id):
-            unlinked += await chat.unlink(user_id, identity.id)
+        discord_unlinked = 0
+        for identity in identities:
+            removed = await chat.unlink(user_id, identity.id, audit_changes=False)
+            unlinked += removed
+            if removed and identity.platform == "discord":
+                discord_unlinked += 1
 
         subscription_orgs: list[UUID] = []
         for trigger, *_names in await event_source_repo.routines_fed_by_others(
@@ -219,19 +246,14 @@ class CredentialRevocationService:
             )
             subscription_orgs.append(exposure.organization_id)
         source_orgs = await event_source_repo.deactivate_owned_by(self.db, user_id=user_id)
-        # Replacing a secret is audited, and an audit entry holds its organization's
-        # chain until the transaction ends; every plain row this revocation writes
-        # is written first, so none is reached for while a chain is held.
+        # Nested operations leave the batch's audit to the aggregate below, so
+        # no chain lock is held while another credential still needs changing.
         routine_orgs: list[UUID] = []
-        for trigger, _agent, _organization in await agent_trigger_repo.list_signed_acting_as(
-            self.db, user_id=user_id
-        ):
+        for trigger, _agent, _organization in routines:
             await self._replace_secret(trigger, user_id)
             routine_orgs.append(trigger.organization_id)
         workflow_orgs: list[UUID] = []
-        for exposure, _workflow, _organization in await workflow_exposure_repo.list_signed_run_as(
-            self.db, user_id=user_id
-        ):
+        for exposure, _workflow, _organization in exposures:
             await self._replace_workflow_secret(exposure, user_id)
             workflow_orgs.append(exposure.organization_id)
 
@@ -255,7 +277,12 @@ class CredentialRevocationService:
         ):
             for organization_id in organizations:
                 by_org.setdefault(organization_id, Counter())[kind] += 1
-        for organization_id, counts in by_org.items():
+        for organization_id in discord_orgs if discord_unlinked else []:
+            by_org.setdefault(organization_id, Counter())["chat_accounts"] += discord_unlinked
+        # All mutations precede any audit lock. Overlapping account recoveries
+        # then take organization chains in the same order, deployment last.
+        for organization_id in sorted(by_org):
+            counts = by_org[organization_id]
             await record_audit(
                 self.db,
                 actor_user_id=actor_user_id,
@@ -284,7 +311,9 @@ class CredentialRevocationService:
         )
         if ctx is not None:
             try:
-                await AgentTriggerService(self.db).rotate_secret(ctx, trigger.agent_id, trigger.id)
+                await AgentTriggerService(self.db).rotate_secret(
+                    ctx, trigger.agent_id, trigger.id, audit_changes=False
+                )
             except AppException:
                 logger.warning("routine_secret_not_replaced", extra={"trigger_id": str(trigger.id)})
             else:
@@ -300,7 +329,7 @@ class CredentialRevocationService:
         if ctx is not None:
             try:
                 await WorkflowExposureService(self.db).rotate_secret(
-                    ctx, exposure.workflow_id, exposure.id
+                    ctx, exposure.workflow_id, exposure.id, audit_changes=False
                 )
             except AppException:
                 logger.warning(

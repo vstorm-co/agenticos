@@ -18,7 +18,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiClient } from "@/lib/api-client";
 import { fieldProblems } from "@/lib/api-error";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
-import { useStepUpStore } from "@/stores";
+import { useStepUpStore, type StepUpMethod } from "@/stores";
 
 /**
  * Signs this session out for the person to sign in again, and brings them back to
@@ -49,8 +49,20 @@ function SignInAgain({ onLeave }: { onLeave: () => void }) {
  * one without signs in again.
  */
 export function StepUpDialog() {
-  const t = useTranslations("stepUp");
   const method = useStepUpStore((state) => state.method);
+  const requestId = useStepUpStore((state) => state.requestId);
+  return <StepUpPrompt key={requestId ?? "closed"} method={method} requestId={requestId} />;
+}
+
+/** Local password and pending HTTP state live for one confirmation prompt only. */
+function StepUpPrompt({
+  method,
+  requestId,
+}: {
+  method: StepUpMethod | null;
+  requestId: number | null;
+}) {
+  const t = useTranslations("stepUp");
   const settle = useStepUpStore((state) => state.settle);
   const [password, setPassword] = useState("");
   const [problem, setProblem] = useState<"wrong" | "failed" | null>(null);
@@ -59,7 +71,7 @@ export function StepUpDialog() {
   function close(confirmed: boolean) {
     setPassword("");
     setProblem(null);
-    settle(confirmed);
+    if (requestId !== null) settle(confirmed, requestId);
   }
 
   async function confirm() {

@@ -34,6 +34,7 @@ from app.repositories import (
     user_repo,
 )
 from app.schemas.api_key import ApiKeyCreate
+from app.schemas.credential_revocation import RevocationReason
 from app.schemas.user import UserCreate
 from app.services import rate_limit
 from app.services import user as user_module
@@ -236,7 +237,12 @@ class TestTheDefaultOrganization:
     @pytest.mark.parametrize("proof", ["mail", "reset", "manual_link"])
     @pytest.mark.parametrize("role", ["admin", "viewer"])
     async def test_address_proof_preserves_the_invitation_instead_of_joining_as_a_member(
-        self, db: AsyncSession, domain: str | None, proof: str, role: str
+        self,
+        db: AsyncSession,
+        domain: str | None,
+        proof: str,
+        role: str,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         company = await _company(db)
         invite = await invitation_repo.create(
@@ -258,6 +264,20 @@ class TestTheDefaultOrganization:
         )
         invite.role = role
         await db.flush()
+        revoke = service._revoke_credentials
+        revocations = 0
+
+        async def revoke_after_placement(person: User, *, reason: RevocationReason) -> None:
+            nonlocal revocations
+            assert person.pending_registration_invitation_id is None
+            assert person.joins_default_on_confirmation is False
+            assert await member_repo.get(db, organization_id=company.id, user_id=person.id) is None
+            await db.refresh(invite)
+            assert invite.used_count == 0
+            revocations += 1
+            await revoke(person, reason=reason)
+
+        monkeypatch.setattr(service, "_revoke_credentials", revoke_after_placement)
         if proof == "mail":
             await service.consume_magic_link_token(await _mailed_link(db, user))
         elif proof == "reset":
@@ -276,6 +296,7 @@ class TestTheDefaultOrganization:
         await service.prove_address(user, email=user.email, method="operator")
         await db.refresh(invite)
         assert invite.used_count == 0
+        assert revocations == 1
         await InvitationService(db).accept(invite.token, user.id)
         membership = await member_repo.get(db, organization_id=company.id, user_id=user.id)
         assert membership is not None and membership.role == role

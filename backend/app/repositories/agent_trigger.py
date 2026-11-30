@@ -743,7 +743,7 @@ async def list_attempts(
 
 
 async def list_signed_acting_as(
-    db: AsyncSession, *, user_id: UUID
+    db: AsyncSession, *, user_id: UUID, for_update: bool = False
 ) -> list[tuple[AgentTrigger, str, str]]:
     """One person's event triggers that act as them and are fired by whoever holds
     their signing secret, in every organization, with the agent's and the
@@ -752,7 +752,7 @@ async def list_signed_acting_as(
     A trigger fed by a shared event source, one that polls an account, and a Linear
     hook signed with Linear's own secret hold no secret of the trigger's own.
     """
-    result = await db.execute(
+    query = (
         select(AgentTrigger, Agent.name, Organization.name)
         .join(Agent, Agent.id == AgentTrigger.agent_id)
         .join(Organization, Organization.id == AgentTrigger.organization_id)
@@ -767,4 +767,7 @@ async def list_signed_acting_as(
         )
         .order_by(AgentTrigger.created_at.desc())
     )
+    if for_update:
+        query = query.with_for_update(of=AgentTrigger).execution_options(populate_existing=True)
+    result = await db.execute(query)
     return [(trigger, agent, organization) for trigger, agent, organization in result.all()]

@@ -127,8 +127,9 @@ async def _lookup_allowed(bot: ChannelBot, user_id: UUID) -> bool:
 class DiscordRoleSync:
     """Applies an organization's Discord role mappings to one person."""
 
-    def __init__(self, db: AsyncSession) -> None:
+    def __init__(self, db: AsyncSession, *, audit_changes: bool = True) -> None:
         self.db = db
+        self.audit_changes = audit_changes
 
     async def sync(self, organization_id: UUID, user_id: UUID, *, seen: Seen | None = None) -> bool:
         """Make the person's Discord-managed memberships in one organization match their roles.
@@ -448,6 +449,8 @@ class DiscordRoleSync:
         self, action: str, user_id: UUID, organization_id: UUID, details: dict[str, str]
     ) -> None:
         """Record a change the sync made, attributed to the person it was made for."""
+        if not self.audit_changes:
+            return
         await record_audit(
             self.db,
             actor_user_id=user_id,

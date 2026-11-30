@@ -1,5 +1,5 @@
 ---
-source_sha: "a8679ad9fad0"
+source_sha: "3009639aa778"
 ---
 
 # API HTTP { #the-http-api }
@@ -193,6 +193,12 @@ sekret do wklejenia u nadawcy. Webhooki workflow działające jako ta osoba dost
 nowy sekret w ten sam sposób, źródła zdarzeń, których jest właścicielem, przestają
 przyjmować dostawy, a jej rutyny i workflow zasilane ze źródła należącego do kogoś
 innego zostają wstrzymane.
+
+Zbiorcze odzyskanie zapisuje podsumowania `user.credentials_revoked` dla zmienionych
+poświadczeń organizacji i dla konta, dopiero po zakończeniu wszystkich zmian. Nie
+emituje osobnych wpisów rotacji, odłączenia kont ani synchronizacji Discorda z tej
+operacji. Ręczne operacje zachowują swój zwykły audyt; podsumowania zawierają
+liczniki, nigdy wartości poświadczeń.
 
 ### Potwierdzanie, że to Ty { #confirming-its-you }
 

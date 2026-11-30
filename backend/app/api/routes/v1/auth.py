@@ -8,7 +8,6 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.deps import (
     AccessPayload,
-    CredentialRevocationSvc,
     CurrentSessionId,
     CurrentUser,
     DeploymentSettingsSvc,
@@ -262,7 +261,6 @@ async def change_password(
     current_user: CurrentUser,
     user_service: UserSvc,
     session_service: SessionSvc,
-    credentials: CredentialRevocationSvc,
 ) -> Any:
     """Change the signed-in user's password and open this device a fresh session.
 
@@ -287,11 +285,8 @@ async def change_password(
         current_user,
         current_password=body.current_password,
         new_password=body.new_password,
+        revoke_credentials=body.revoke_credentials,
     )
-    if body.revoke_credentials:
-        await credentials.revoke_all(
-            updated.id, reason="password_changed", actor_user_id=updated.id
-        )
     refresh_token = create_refresh_token(
         subject=str(updated.id), credential_version=updated.credential_version
     )
