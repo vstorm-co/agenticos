@@ -1,0 +1,328 @@
+"""Moving stored MCP bindings that run changes unasked to ask before writes.
+
+A binding saved before `SPEC_VERSION` 16 keeps the approval it was stored with, and
+most of those say `none`: every tool of the server runs without a person approving
+it. The Builder warns on each one. This is the operator's one deliberate step that
+changes them all, through the same draft and publish paths an edit in the Builder
+takes, so a published agent gets a new version and its draft the same change.
+
+A binding qualifies when switching it to `writes` would make a tool ask: one of its
+allowed tools does not say it only reads and has no approval of its own, or the
+server's tools are not known. The console's warning uses the same rule.
+
+It acts for the deployment, not for one member: another member's private agent is
+changed too, because those are exactly the bindings that would otherwise keep running
+unasked. It acts as the organization's first owner, who reaches every agent, or as an
+agent's own owner where the organization has none. The audit entry carries counts
+only.
+"""
+
+import logging
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import TYPE_CHECKING
+from uuid import UUID
+
+from app.agents.mcp import approval_needed
+from app.agents.spec import AgentSpec, McpServerRef, OrgMcpServerRef, PersonalMcpServerRef
+from app.core.audit import record_audit
+from app.core.exceptions import AppException
+from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.db.models.resource_grant import Visibility
+from app.repositories import (
+    agent_environment_repo,
+    agent_repo,
+    agent_trigger_repo,
+    mcp_connection_repo,
+    member_repo,
+)
+from app.services.access import AGENT, resolve_access
+from app.services.agent_registry import AgentRegistryService
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.db.models.agent import Agent, AgentVersion
+
+logger = logging.getLogger(__name__)
+
+NOTE = "MCP bindings ask before writes (operator command)"
+"""The version note on every version this step publishes."""
+
+
+@dataclass
+class AgentChange:
+    """What the step did, or would do, to one agent.
+
+    Attributes:
+        agent_id: The agent.
+        name: Its name, for the operator's report.
+        bindings: Which bindings move, by connection id or catalog key.
+        draft_bindings: Which of the draft's bindings move with them.
+        published: Whether the published spec changes, so a new version is made.
+        private: Whether it is another member's private agent.
+        version: The version number published, once it is.
+        routines: Active routines that run this agent and start waiting for approval.
+        pinned: Environments that stay on an older version until somebody promotes.
+        skipped: Why nothing was changed, when it was not.
+    """
+
+    agent_id: UUID
+    name: str
+    bindings: list[str] = field(default_factory=list)
+    draft_bindings: list[str] = field(default_factory=list)
+    published: bool = False
+    private: bool = False
+    version: int | None = None
+    routines: list[str] = field(default_factory=list)
+    pinned: list[str] = field(default_factory=list)
+    skipped: str | None = None
+
+
+@dataclass
+class UpgradeReport:
+    """One organization's result.
+
+    Attributes:
+        organization_id: The organization.
+        changes: Every agent that has a qualifying binding, changed or skipped.
+        dry_run: Whether anything was written.
+    """
+
+    organization_id: UUID
+    changes: list[AgentChange] = field(default_factory=list)
+    dry_run: bool = True
+
+    def counts(self) -> dict[str, int]:
+        """The audit entry's details: how many of each, never what."""
+        done = [change for change in self.changes if change.skipped is None]
+        return {
+            "agents": len(done),
+            "versions": sum(change.published for change in done),
+            "drafts": sum(not change.published for change in done),
+            "bindings": sum(len(change.bindings) for change in done),
+            "private_agents": sum(change.private for change in done),
+            "routines": sum(len(change.routines) for change in done),
+            "skipped": len(self.changes) - len(done),
+        }
+
+
+def runs_changes_unasked(binding: McpServerRef, tools: list[dict[str, object]] | None) -> bool:
+    """Whether moving `binding` to `writes` would make one of its tools ask.
+
+    `tools` is what the server last reported, or `None` when that is not known - a
+    personal binding, or a connection never probed - which qualifies.
+    """
+    if not isinstance(binding, OrgMcpServerRef | PersonalMcpServerRef):
+        return False
+    if binding.approval != "none" or binding.allowed_tools == []:
+        return False
+    if tools is None:
+        return True
+    allowed = binding.allowed_tools
+    for tool in tools:
+        name = tool.get("name")
+        if not isinstance(name, str) or (allowed is not None and name not in allowed):
+            continue
+        read_only = tool.get("read_only") is True
+        own = binding.tool_approval.get(name, "default")
+        if not approval_needed("none", read_only=read_only, own=own) and approval_needed(
+            "writes", read_only=read_only, own=own
+        ):
+            return True
+    return False
+
+
+class McpApprovalUpgradeService:
+    """Find and move one organization's bindings that run changes unasked."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+        self._tools: dict[UUID, list[dict[str, object]] | None] = {}
+
+    async def run(
+        self,
+        organization_id: UUID,
+        *,
+        dry_run: bool,
+        published_before: datetime | None = None,
+        skip_agents: frozenset[UUID] = frozenset(),
+    ) -> UpgradeReport:
+        """Move every qualifying binding of one organization, or say what would move.
+
+        Each agent is changed inside its own savepoint, so a spec that publish refuses
+        is reported as skipped and the others still move. `published_before` leaves a
+        version published at or after it, and a draft saved at or after it, as they
+        are; `skip_agents` leaves those agents alone.
+        """
+        report = UpgradeReport(organization_id=organization_id, dry_run=dry_run)
+        owner_id = await member_repo.first_owner_id(self.db, organization_id=organization_id)
+        for agent in await agent_repo.list_live(self.db, organization_id=organization_id):
+            if agent.id in skip_agents:
+                continue
+            change = await self._plan(agent, published_before=published_before)
+            if change is None:
+                continue
+            report.changes.append(change)
+            perm = Perm.AGENTS_PUBLISH if change.published else Perm.AGENTS_EDIT
+            ctx = await self._acting(agent, owner_id=owner_id, perm=perm)
+            if ctx is None:
+                change.skipped = "no member of the organization may change it"
+                continue
+            change.private = (
+                agent.visibility == Visibility.PRIVATE and agent.owner_user_id != owner_id
+            )
+            if not dry_run:
+                await self._apply(agent, change, ctx=ctx)
+        if not dry_run:
+            await record_audit(
+                self.db,
+                actor_user_id=None,
+                organization_id=organization_id,
+                action="mcp.bindings_ask_before_writes",
+                target_type="organization",
+                target_id=str(organization_id),
+                details={**report.counts(), "reason": "operator command"},
+            )
+        return report
+
+    async def _plan(self, agent: Agent, *, published_before: datetime | None) -> AgentChange | None:
+        version = await self._published(agent)
+        org = agent.organization_id
+        moving = (
+            await self._qualifying(AgentSpec.model_validate(version.spec), org)
+            if version is not None and _before(version.created_at, published_before)
+            else []
+        )
+        in_draft = (
+            await self._qualifying(AgentSpec.model_validate(agent.draft_spec), org)
+            if _before(agent.updated_at, published_before)
+            else []
+        )
+        if not moving and not in_draft:
+            return None
+        change = AgentChange(
+            agent_id=agent.id,
+            name=agent.name,
+            bindings=_labels(moving or in_draft),
+            draft_bindings=_labels(in_draft),
+            published=bool(moving),
+        )
+        if moving:
+            change.routines = [
+                trigger.name or str(trigger.id)
+                for trigger in await agent_trigger_repo.list_for_agent(
+                    self.db, agent_id=agent.id, organization_id=agent.organization_id
+                )
+                if trigger.is_active
+            ]
+            change.pinned = [
+                environment.name
+                for environment in await agent_environment_repo.list_for_agent(
+                    self.db, agent_id=agent.id, organization_id=agent.organization_id
+                )
+                if not environment.tracks_latest
+            ]
+        return change
+
+    async def _apply(self, agent: Agent, change: AgentChange, *, ctx: AuthContext) -> None:
+        registry = AgentRegistryService(self.db)
+        draft = _moved(AgentSpec.model_validate(agent.draft_spec), set(change.draft_bindings))
+        try:
+            async with self.db.begin_nested():
+                if change.published:
+                    version = await self._published(agent)
+                    assert version is not None, "a published change has a version"
+                    spec = _moved(AgentSpec.model_validate(version.spec), set(change.bindings))
+                    frozen = await registry.publish_spec(
+                        ctx, agent.id, spec, draft=draft, note=NOTE
+                    )
+                    change.version = frozen.version
+                else:
+                    await registry.save_draft(ctx, agent.id, draft)
+        except AppException as exc:
+            logger.info("MCP approval upgrade skipped agent %s: %s", agent.id, exc.message)
+            change.skipped = exc.message
+
+    async def _acting(
+        self, agent: Agent, *, owner_id: UUID | None, perm: Perm
+    ) -> AuthContext | None:
+        """The first owner, whose role reaches every agent; else the agent's own owner."""
+        if owner_id is not None:
+            return AuthContext(
+                user_id=owner_id, organization_id=agent.organization_id, role=OrgRoleName.OWNER
+            )
+        if agent.owner_user_id is None:
+            return None
+        membership = await member_repo.get_active(
+            self.db, organization_id=agent.organization_id, user_id=agent.owner_user_id
+        )
+        if membership is None:
+            return None
+        ctx = AuthContext(
+            user_id=agent.owner_user_id,
+            organization_id=agent.organization_id,
+            role=membership.role,
+        )
+        return ctx if await resolve_access(self.db, ctx, agent, perm, resource_type=AGENT) else None
+
+    async def _published(self, agent: Agent) -> AgentVersion | None:
+        if agent.current_version_id is None:
+            return None
+        return await agent_repo.get_version(
+            self.db, agent.current_version_id, organization_id=agent.organization_id
+        )
+
+    async def _qualifying(
+        self, spec: AgentSpec, organization_id: UUID
+    ) -> list[OrgMcpServerRef | PersonalMcpServerRef]:
+        return [
+            binding
+            for binding in spec.mcp_servers
+            if isinstance(binding, OrgMcpServerRef | PersonalMcpServerRef)
+            and runs_changes_unasked(binding, await self._known_tools(binding, organization_id))
+        ]
+
+    async def _known_tools(
+        self, binding: McpServerRef, organization_id: UUID
+    ) -> list[dict[str, object]] | None:
+        if not isinstance(binding, OrgMcpServerRef):
+            return None
+        if binding.connection_id not in self._tools:
+            connection = await mcp_connection_repo.get_org_scoped_by_id(
+                self.db, connection_id=binding.connection_id, organization_id=organization_id
+            )
+            self._tools[binding.connection_id] = (
+                None if connection is None else connection.last_tools
+            )
+        return self._tools[binding.connection_id]
+
+
+def _before(moment: datetime | None, limit: datetime | None) -> bool:
+    return limit is None or moment is None or moment < limit
+
+
+def _label(binding: OrgMcpServerRef | PersonalMcpServerRef) -> str:
+    if isinstance(binding, OrgMcpServerRef):
+        return str(binding.connection_id)
+    return binding.catalog_key
+
+
+def _labels(bindings: list[OrgMcpServerRef | PersonalMcpServerRef]) -> list[str]:
+    return [_label(binding) for binding in bindings]
+
+
+def _moved(spec: AgentSpec, labels: set[str]) -> AgentSpec:
+    """`spec` with the named bindings that still run freely asking before writes."""
+    return spec.model_copy(
+        update={
+            "mcp_servers": [
+                binding.model_copy(update={"approval": "writes"})
+                if isinstance(binding, OrgMcpServerRef | PersonalMcpServerRef)
+                and binding.approval == "none"
+                and _label(binding) in labels
+                else binding
+                for binding in spec.mcp_servers
+            ]
+        }
+    )
