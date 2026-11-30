@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "9d6a302ccdf2"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1069,6 +1069,11 @@ La salida aprobada lleva tres campos además de la decisión:
 Una versión editada se guarda sin espacios en blanco al principio ni al final, así
 que una edición que empieza con un bloque de código con sangría pierde esa primera
 sangría.
+
+No ponga secretos en la versión que aprueba: en cuanto la edita, cada clave que
+contiene, también la que ya estaba en la propuesta del modelo, llega al paso
+siguiente como `[redacted:…]`. Un paso que necesita una clave la lee del vault o de
+una conexión.
 
 Una solicitud aprobada de un paso `editable` también registra su razón de edición
 (`edit_ratio`), cuánto cambió quien aprobó la propuesta, de `0` a `1`. Las

@@ -1020,6 +1020,10 @@ The approved output carries three fields besides the decision:
 An edited version is stored with leading and trailing whitespace removed, so an
 edit that begins with an indented code block loses that first indentation.
 
+Do not put secrets in the version you approve: once you edit it, every key in it,
+including one that was already in the model's proposal, reaches the next step as
+`[redacted:…]`. A step that needs a key reads it from the vault or a connection.
+
 An approved request on an `editable` step also records its edit ratio, how much of
 the proposal the approver changed, from `0` to `1`. The workflow's
 [stats](../workflows.md#running-a-workflow) report it with the other approval
