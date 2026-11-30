@@ -324,6 +324,8 @@ A credential somebody types into a chat is not a vault secret, and it is not kep
 one: it reaches the model and the stored conversation as a placeholder
 ([guardrails](reference/capabilities.md#guardrails)).
 
+Original attachment bytes and extracted-text files in a workspace are not rewritten. An agent can read their credentials through sandbox tools unless tool-result secret redaction is enabled. The mandatory input screen covers prompt text and attachment briefings, not every later file or tool read.
+
 ## Access
 
 | Permission | Grants |

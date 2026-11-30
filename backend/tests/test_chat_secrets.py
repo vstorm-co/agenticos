@@ -74,6 +74,7 @@ def test_a_raw_turn_from_before_is_redacted_on_replay(spec: AgentSpec) -> None:
     assert "Noted." in str(replayed)
 
 
+@pytest.mark.security
 def test_a_prompt_s_words_are_cleared_and_its_pictures_kept() -> None:
     picture = object()
 

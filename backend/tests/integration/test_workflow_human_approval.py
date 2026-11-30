@@ -565,6 +565,24 @@ class TestAnEditableStep:
         for kept in (output, decided.note, stored.note, entry.details):
             assert key not in str(kept)
 
+    @pytest.mark.security
+    async def test_an_edited_approval_keeps_a_pasted_key_out_of_the_row_and_next_step(
+        self, engine: AsyncEngine, wakes
+    ):
+        key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        seeded, request, decided = await self._decided_step(
+            engine, wakes, proposal="Deploy", final=f"Deploy with {key}", editable=True
+        )
+        output = await _step_output(seeded, request.node_run_id)
+        stored = await _request(seeded)
+        (audit,) = await _audit(seeded)
+
+        assert output["final"] == "Deploy with [redacted:anthropic_key]"
+        assert decided.final == stored.final == output["final"]
+        assert output["edited"] is True
+        assert output["original"] == "Deploy"
+        assert key not in str(audit.details)
+
     async def test_the_audit_holds_lengths_and_never_the_text(self, engine: AsyncEngine, wakes):
         proposal, final = "PROPOSAL-MARKER-7f3", "FINAL-MARKER-91c plus more"
         seeded, _request_row, _decided = await self._decided_step(

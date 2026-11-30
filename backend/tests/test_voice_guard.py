@@ -1,5 +1,7 @@
 """Guardrails over a call's transcripts: detect, interrupt, log (#54)."""
 
+import pytest
+
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.services.voice.guard import WITHHELD, TranscriptGuard
 
@@ -42,3 +44,26 @@ def test_a_clean_turn_is_kept_as_said():
     guard = _guard(blocked_keywords_out="internal codename")
     screened = guard.screen("It is sunny.", speaker="assistant")
     assert (screened.text, screened.blocked, guard.hits) == ("It is sunny.", False, 0)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("enabled", [None, False, True])
+def test_a_callers_credential_is_redacted_even_without_enabled_guardrails(enabled):
+    capabilities = (
+        []
+        if enabled is None
+        else [
+            CapabilityBindingSpec(
+                id="guardrails", enabled=enabled, config={"redact_secrets_in": False}
+            )
+        ]
+    )
+    guard = TranscriptGuard.for_spec(AgentSpec(name="call", capabilities=capabilities))
+    key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+
+    screened = guard.screen(f"Use {key} to deploy", speaker="user")
+
+    assert screened.text == "Use [redacted:anthropic_key] to deploy"
+    assert not screened.blocked and guard.hits == 0
+    assert not guard.screens_agent
+    assert guard.screen("ann@example.com", speaker="user").text == "ann@example.com"

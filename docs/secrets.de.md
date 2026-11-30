@@ -1,5 +1,5 @@
 ---
-source_sha: "4d284beeb677"
+source_sha: "332131bdd697"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -361,6 +361,8 @@ Zugangsdaten, die jemand in einen Chat eingibt, sind kein Geheimnis im Vault, un
 werden auch nicht als solches aufbewahrt: Sie erreichen das Modell und die
 gespeicherte Unterhaltung als Platzhalter
 ([Guardrails](reference/capabilities.md#guardrails)).
+
+Die ursprünglichen Bytes eines Anhangs und Dateien mit extrahiertem Text im Workspace werden nicht umgeschrieben. Ein Agent kann ihre Zugangsdaten über Sandbox-Tools lesen, sofern die Schwärzung von Geheimnissen in Tool-Ergebnissen nicht aktiviert ist. Die obligatorische Eingabeprüfung umfasst Prompt-Text und Anhangsbeschreibungen, nicht jeden späteren Datei- oder Tool-Zugriff.
 
 ## Zugriff { #access }
 

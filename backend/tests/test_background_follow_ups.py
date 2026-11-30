@@ -452,7 +452,8 @@ async def test_input_privacy_rules_screen_both_stored_messages_before_model(monk
     ]
     assert len(observed) == 1
     assert ("alice@example.com" in observed[0]) is disabled
-    assert ("a" * 48 in observed[0]) is disabled
+    assert "a" * 48 not in observed[0]
+    assert observed[0].count("[redacted:openai_key]") == 2
 
 
 @pytest.mark.security

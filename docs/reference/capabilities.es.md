@@ -1,5 +1,5 @@
 ---
-source_sha: "e72e7efd0e69"
+source_sha: "db1df2828727"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3133,11 +3133,13 @@ los selecciona y los parametriza en lugar de llevar una guarda en Python.
 
 Todos los demás campos de borde vienen apagados por defecto. **Los secretos se quitan
 de cada pregunta**, para cada agent, con esta capability o sin ella: una clave escrita
-en un chat, pegada con un archivo o incluida en una dirección llega al modelo, a la
+en un chat, incluida en la descripción de un adjunto o incluida en una dirección llega al modelo, a la
 conversación guardada y a la traza del run como un marcador del tipo
 `[redacted:anthropic_key]`. Un turno guardado antes de que fuera así se limpia cuando
 se vuelve a enviar al modelo; la fila guardada se queda como está. Las credenciales
 que necesita un agent van en el [vault](../secrets.md) o en una conexión.
+
+No se reescriben los bytes originales de los adjuntos ni los archivos de texto extraído del workspace. Un agent puede leer sus credenciales mediante herramientas del sandbox, salvo que esté activada la censura de secretos en los resultados de herramientas. El filtro obligatorio de entrada cubre el texto del prompt y las descripciones de adjuntos, no cada lectura posterior de archivos o herramientas.
 
 **Un número de teléfono solo se censura cuando es un número real.** El detector es
 el de libphonenumber, con su nivel `STRICT_GROUPING`: un candidato se acepta solo

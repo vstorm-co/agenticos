@@ -1,5 +1,5 @@
 ---
-source_sha: "4d284beeb677"
+source_sha: "332131bdd697"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -346,6 +346,8 @@ Esas cuatro están fijadas por tests, no por convención.
 Una credencial que alguien escribe en un chat no es un secreto del vault, y tampoco
 se guarda como tal: llega al modelo y a la conversación guardada como un marcador
 ([guardrails](reference/capabilities.md#guardrails)).
+
+No se reescriben los bytes originales de los adjuntos ni los archivos de texto extraído del workspace. Un agent puede leer sus credenciales mediante herramientas del sandbox, salvo que esté activada la censura de secretos en los resultados de herramientas. El filtro obligatorio de entrada cubre el texto del prompt y las descripciones de adjuntos, no cada lectura posterior de archivos o herramientas.
 
 ## Acceso { #access }
 

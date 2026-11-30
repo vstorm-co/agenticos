@@ -1595,7 +1595,7 @@ async def fork_conversation(
             content=_kept(original.role, original.content),
             thinking=original.thinking,
             model_name=original.model_name,
-            parts=_without_source_workspace(original.parts, source.id),
+            parts=_forked_parts(original.parts, source.id),
             attachment_context=_kept(original.role, original.attachment_context),
             context_used_tokens=original.context_used_tokens,
             agent_id=agent_id,
@@ -1616,7 +1616,11 @@ async def fork_conversation(
                     tool_id=call.tool_id,
                     presentation_kind=call.presentation_kind,
                     args=call.args,
-                    result=call.result,
+                    result=scrubbed(call.result)
+                    if call.result is not None
+                    and call.mcp_connection_id is None
+                    and (call.tool_id or call.tool_name) == "ask_user_question"
+                    else call.result,
                     status=call.status,
                     started_at=call.started_at,
                     completed_at=call.completed_at,
@@ -1654,6 +1658,29 @@ async def fork_conversation(
         await db.flush()
     await db.refresh(fork)
     return fork
+
+
+def _forked_parts(
+    parts: list[dict[str, object]] | None, source_id: UUID
+) -> list[dict[str, object]] | None:
+    """A fork is a new write: clear legacy human answers while retaining model/tool evidence."""
+    kept = _without_source_workspace(parts, source_id)
+    if kept is None:
+        return None
+    copied: list[dict[str, object]] = []
+    for part in kept:
+        field = (
+            "answer"
+            if part.get("type") == "ask_user"
+            else "text"
+            if part.get("type") == "steer"
+            else None
+        )
+        value = part.get(field) if field else None
+        copied.append(
+            {**part, field: scrubbed(value)} if field and isinstance(value, str) else part
+        )
+    return copied
 
 
 def _without_source_workspace(

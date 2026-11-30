@@ -30,6 +30,7 @@ from pydantic_ai.toolsets import FunctionToolset
 from app.agents.capabilities import get as capability_def
 from app.agents.capabilities import load_builtins
 from app.agents.capabilities.clock import Clock
+from app.agents.capabilities.guardrails._capability import ScreenedPrompt
 from app.agents.capabilities.skills import Skills
 from app.agents.capabilities.skills._loader import SkillLoader
 from app.agents.factory import BuiltAgent, build_agent
@@ -256,7 +257,8 @@ def test_a_text_agent_working_for_a_call_settles_approvals_with_the_caller(anony
     assert any(isinstance(c, HandleDeferredToolCalls) for c in found)
     assert any(isinstance(c, WithoutApprovalTools) for c in found) is anonymous
     # A text run in every other respect: its sandbox and structured tool failures.
-    assert len(built.capabilities) == 1
+    assert len(built.capabilities) == 2
+    assert isinstance(built.capabilities[-1], ScreenedPrompt)
     assert any(isinstance(c, AnswerUnknownTools) and c.structured for c in found)
     assert built.agent._instructions
 
@@ -264,7 +266,8 @@ def test_a_text_agent_working_for_a_call_settles_approvals_with_the_caller(anony
 def test_a_sandbox_binding_never_reaches_a_call():
     spec = AgentSpec(name="a", capabilities=[CapabilityBindingSpec(id="sandbox")])
     built = _voice_agent(spec)
-    assert built.capabilities == []
+    assert len(built.capabilities) == 1
+    assert isinstance(built.capabilities[0], ScreenedPrompt)
 
 
 @pytest.mark.parametrize(

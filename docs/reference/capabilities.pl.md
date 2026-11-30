@@ -1,5 +1,5 @@
 ---
-source_sha: "e72e7efd0e69"
+source_sha: "db1df2828727"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3047,11 +3047,13 @@ pythonowego strażnika.
 
 Każde inne pole krawędzi jest domyślnie wyłączone. **Sekrety są usuwane z każdego
 pytania**, dla każdego agenta, z tą capability i bez niej: klucz wpisany w czacie,
-wklejony z plikiem albo zawarty w adresie trafia do modelu, do zapisanej rozmowy i do
+zawarty w opisie załącznika albo zawarty w adresie trafia do modelu, do zapisanej rozmowy i do
 trace'u runu jako znacznik w rodzaju `[redacted:anthropic_key]`. Tura zapisana, zanim
 tak było, jest czyszczona przy odtwarzaniu dla modelu; sam zapisany wiersz zostaje bez
 zmian. Dane uwierzytelniające potrzebne agentowi należą do [vaulta](../secrets.md)
 albo połączenia.
+
+Oryginalne bajty załącznika i pliki z wyodrębnionym tekstem w workspace nie są przepisywane. Agent może odczytać zawarte w nich poświadczenia narzędziami sandboxa, chyba że włączono redakcję sekretów w wynikach narzędzi. Obowiązkowy filtr wejściowy obejmuje tekst promptu i opisy załączników, a nie każdy późniejszy odczyt pliku lub narzędzia.
 
 **Numer telefonu jest redagowany tylko wtedy, gdy jest prawdziwym numerem.**
 Detektor pochodzi z libphonenumber i działa z poziomem `STRICT_GROUPING`: kandydat

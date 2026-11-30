@@ -1,5 +1,5 @@
 ---
-source_sha: "e72e7efd0e69"
+source_sha: "db1df2828727"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3275,12 +3275,14 @@ parametrisiert die Konfiguration sie, statt eine Python-Prüfung mitzuführen.
 
 Jedes andere Kantenfeld ist standardmäßig aus. **Geheimnisse werden aus jeder Frage
 entfernt**, für jeden Agent, mit dieser Capability oder ohne sie: Ein Schlüssel, der
-in einem Chat eingegeben, mit einer Datei eingefügt oder in einer Adresse mitgegeben
+in einem Chat eingegeben, in einer Anhangsbeschreibung enthalten oder in einer Adresse mitgegeben
 wird, erreicht das Modell, die gespeicherte Unterhaltung und den Trace des Runs als
 Platzhalter wie `[redacted:anthropic_key]`. Ein Zug, der gespeichert wurde, bevor das
 so war, wird bereinigt, wenn er dem Modell erneut vorgelegt wird; die gespeicherte
 Zeile selbst bleibt, wie sie ist. Zugangsdaten, die ein Agent braucht, gehören in den
 [Vault](../secrets.md) oder eine Verbindung.
+
+Die ursprünglichen Bytes eines Anhangs und Dateien mit extrahiertem Text im Workspace werden nicht umgeschrieben. Ein Agent kann ihre Zugangsdaten über Sandbox-Tools lesen, sofern die Schwärzung von Geheimnissen in Tool-Ergebnissen nicht aktiviert ist. Die obligatorische Eingabeprüfung umfasst Prompt-Text und Anhangsbeschreibungen, nicht jeden späteren Datei- oder Tool-Zugriff.
 
 **Eine Telefonnummer wird nur geschwärzt, wenn sie eine echte Nummer ist.** Der
 Detektor stammt aus libphonenumber und läuft mit der Stufe `STRICT_GROUPING`: Ein

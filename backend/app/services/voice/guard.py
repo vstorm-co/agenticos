@@ -35,11 +35,10 @@ class TranscriptGuard:
 
     @classmethod
     def for_spec(cls, spec: AgentSpec) -> TranscriptGuard:
-        """The screens the agent's `guardrails` binding configures, or none without one."""
+        """Always screen caller credentials, with any additional configured guardrails."""
         binding = enabled_binding(spec, "guardrails")
-        if binding is None:
-            return cls(None)
-        return cls(transcript_screens(GuardrailsConfig.model_validate(binding.config)))
+        config = GuardrailsConfig.model_validate(binding.config) if binding else GuardrailsConfig()
+        return cls(transcript_screens(config))
 
     @property
     def screens_agent(self) -> bool:

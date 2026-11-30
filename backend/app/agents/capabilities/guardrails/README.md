@@ -18,6 +18,9 @@ Four edges, each configured independently:
   words on, the human transcript keeps the rest as typed; a separate screened replay
   copy includes attachment briefings and survives later guardrail changes. Legacy
   user turns and compaction summaries are screened before context management.
+  Original attachment bytes and workspace extracted-text files remain unchanged.
+  Their later sandbox reads need the opt-in tool-result secret screen; the
+  mandatory input screen covers prompt text and attachment briefings only.
 - **output** — the agent's final answer, and everything a streaming surface shows
   on the way to it. `ScreenedStream` holds each text and reasoning part back until
   it is complete and runs the same detector over it, so a redacted key never reaches the screen or the transcript's parts (#1900).

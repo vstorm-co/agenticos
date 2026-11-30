@@ -351,9 +351,16 @@ def framed_result(result: Any) -> Any:
         return replace(
             result,
             return_value=framed_result(result.return_value),
-            content=as_data(_SERVER_RESPONSE, result.content)
-            if isinstance(result.content, str)
-            else result.content,
+            content=(
+                as_data(_SERVER_RESPONSE, result.content)
+                if isinstance(result.content, str)
+                else [
+                    as_data(_SERVER_RESPONSE, item) if isinstance(item, str) else item
+                    for item in result.content
+                ]
+                if result.content is not None
+                else None
+            ),
         )
     if isinstance(result, str):
         return as_data(_SERVER_RESPONSE, result)

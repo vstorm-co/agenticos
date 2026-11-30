@@ -1,5 +1,5 @@
 ---
-source_sha: "4d284beeb677"
+source_sha: "332131bdd697"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -344,6 +344,8 @@ Te cztery są przypięte testami, a nie konwencją.
 Dane uwierzytelniające wpisane w czacie nie są sekretem vaulta i nie są też tak
 przechowywane: trafiają do modelu i do zapisanej rozmowy jako znacznik
 ([guardrails](reference/capabilities.md#guardrails)).
+
+Oryginalne bajty załącznika i pliki z wyodrębnionym tekstem w workspace nie są przepisywane. Agent może odczytać zawarte w nich poświadczenia narzędziami sandboxa, chyba że włączono redakcję sekretów w wynikach narzędzi. Obowiązkowy filtr wejściowy obejmuje tekst promptu i opisy załączników, a nie każdy późniejszy odczyt pliku lub narzędzia.
 
 ## Dostęp { #access }
 

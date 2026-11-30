@@ -2942,11 +2942,13 @@ Python guard.
 | `phone_regions` | `"US, GB, DE, PL"` | ISO 3166 codes, comma- or newline-separated, whose national phone formats PII redaction reads, at most 16 |
 
 Every other edge field defaults off. **Secrets are cleared from every question**, for
-every agent, with this capability or without it: a key typed into a chat, pasted with a
-file or carried in an address reaches the model, the stored conversation and the run's
+every agent, with this capability or without it: a key typed into a chat, included in an
+attachment briefing or carried in an address reaches the model, the stored conversation and the run's
 trace as a placeholder such as `[redacted:anthropic_key]`. A turn stored before that was
 so is cleared when it is replayed to the model; the stored row itself is left as it is.
 A credential an agent needs belongs in the [vault](../secrets.md) or a connection.
+
+Original attachment bytes and extracted-text files in a workspace are not rewritten. An agent can read their credentials through sandbox tools unless tool-result secret redaction is enabled. The mandatory input screen covers prompt text and attachment briefings, not every later file or tool read.
 
 **A phone number is redacted only when it is a real number.** The detector is
 libphonenumber's, at its `STRICT_GROUPING` leniency: a candidate is accepted only

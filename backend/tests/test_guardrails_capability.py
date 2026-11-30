@@ -237,6 +237,7 @@ def test_a_question_is_cleared_of_secrets_whatever_the_guardrail_says(
     assert input_screen()(f"use {SECRET}").action == "replace"
 
 
+@pytest.mark.security
 def test_the_switch_that_no_longer_turns_secrets_off_is_not_offered():
     assert "redact_secrets_in" not in GuardrailsConfig.model_json_schema()["properties"]
     assert GuardrailsConfig.model_validate({"redact_secrets_in": False}).redact_secrets_in is False
@@ -1282,6 +1283,7 @@ def test_transcripts_are_screened_by_the_input_and_output_edges():
         screens.caller("my password is hunter2")
 
 
+@pytest.mark.security
 def test_an_agent_with_no_edges_still_clears_secrets_from_what_a_caller_says():
     screens = transcript_screens(GuardrailsConfig())
 

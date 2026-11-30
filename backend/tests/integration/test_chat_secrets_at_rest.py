@@ -1,12 +1,13 @@
 """A person's turn is stored without the credentials typed into it, on every way it is written."""
 
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import conversation as repo
@@ -87,3 +88,45 @@ async def test_a_key_is_kept_out_of_a_typed_turn_a_thread_post_and_a_fork(db: As
     assert all(KEY not in _texts(row) for row in kept)
     assert all("[redacted" in row.content for row in kept)
     assert KEY in earlier.content
+
+
+async def test_a_fork_scrubs_legacy_human_answers_without_rewriting_the_original(db: AsyncSession):
+    conversation = await _conversation(db)
+    earlier = Message(
+        conversation_id=conversation.id,
+        role="assistant",
+        content="Received.",
+        parts=[
+            {"type": "ask_user", "question": "Credential?", "answer": f"Use {KEY}"},
+            {"type": "steer", "text": f"Deploy with {KEY}"},
+            {"type": "text", "text": "Received."},
+        ],
+        tool_calls=[
+            ToolCall(
+                tool_call_id="ask",
+                tool_name="renamed_question",
+                tool_id="ask_user_question",
+                args={"questions": []},
+                result=f'{{"Credential": "{KEY}"}}',
+                status="completed",
+                started_at=datetime.now(UTC),
+            )
+        ],
+    )
+    db.add(earlier)
+    await db.flush()
+
+    fork = await repo.fork_conversation(db, source=conversation, through=earlier, copy_bytes=0)
+    copied = (
+        await db.execute(select(Message).where(Message.conversation_id == fork.id))
+    ).scalar_one()
+    calls = (
+        (await db.execute(select(ToolCall).where(ToolCall.message_id == copied.id))).scalars().all()
+    )
+
+    assert KEY not in str(copied.parts)
+    assert copied.parts[0]["answer"] == "Use [redacted:anthropic_key]"
+    assert copied.parts[1]["text"] == "Deploy with [redacted:anthropic_key]"
+    assert copied.content == "Received."
+    assert calls[0].result == '{"Credential": "[redacted:anthropic_key]"}'
+    assert KEY in str(earlier.parts) and KEY in earlier.tool_calls[0].result

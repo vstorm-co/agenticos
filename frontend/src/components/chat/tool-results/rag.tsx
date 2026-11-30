@@ -26,7 +26,8 @@ export function parseRAGResults(result: string): RAGResultItem[] {
   const pattern =
     /\[(\d+)\]\s*Source:\s*([^,\n]+?)(?:,\s*page\s*(\d+))?(?:,\s*section\s*"([^"\n]*)")?(?:,\s*chunk\s*(\d+))?(?:\s*\[([^\]]+)\])?(?:,\s*with surrounding text)?\s*\(score:\s*([\d.]+)\)\n([\s\S]*?)(?=\n\[\d+\]|$)/g;
   let match;
-  while ((match = pattern.exec(result)) !== null) {
+  const payload = unframed(result);
+  while ((match = pattern.exec(payload)) !== null) {
     items.push({
       index: parseInt(match[1] ?? "0"),
       source: (match[2] ?? "").trim(),

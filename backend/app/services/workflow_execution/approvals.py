@@ -194,6 +194,7 @@ class WorkflowApprovalService:
         """
         # The note is the step's output, which a later step - an agent's - may read.
         note = None if note is None else scrubbed(note)
+        final = None if final is None else scrubbed(final)
         approval = await approval_repo.get_for_update(
             self.db, approval_id, organization_id=ctx.organization_id
         )

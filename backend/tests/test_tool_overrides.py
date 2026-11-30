@@ -516,7 +516,10 @@ class TestSkillsAreDeferredCapabilities:
         for capability in built.capabilities:
             capability.apply(registered.append)
 
-        assert [capability.id for capability in registered] == ["skills", "refunds", None]
+        assert [capability.id for capability in registered] == ["skills", "refunds", None, None]
+        from app.agents.capabilities.guardrails._capability import ScreenedPrompt
+
+        assert isinstance(registered[-2], ScreenedPrompt)
 
 
 class TestSpecVersion12WithdrewTwoSkillsTools:
