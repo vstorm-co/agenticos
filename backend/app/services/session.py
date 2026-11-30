@@ -5,7 +5,7 @@ import hmac
 import logging
 import secrets
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -105,6 +105,10 @@ def step_up_required(user: User) -> StepUpRequiredError:
     )
 
 
+SignInMethod = Literal["password", "sign_in_link", "provider", "directory"]
+"""How a person proved who they are to open a session."""
+
+
 class SessionService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -119,6 +123,7 @@ class SessionService:
         session_id: UUID | None = None,
         proved_email: str | None = None,
         signed_in: bool = False,
+        method: SignInMethod | None = None,
     ) -> Session:
         """The row a sign-in is tracked by, whose id the access token names in `sid`.
 
@@ -133,12 +138,15 @@ class SessionService:
         the window for sensitive actions (:meth:`require_recent_sign_in`). A
         session opened on another one's word - a paired device - leaves it unset
         and confirms the password itself before such an action.
+
+        `method` names how the person signed in, and puts the sign-in on their
+        trail with the address it came from.
         """
         device_name, device_type = _parse_user_agent(user_agent)
         now = datetime.now(UTC)
         expires_at = refresh_expiry()
 
-        return await session_repo.create(
+        session = await session_repo.create(
             self.db,
             user_id=user_id,
             refresh_token_hash=hash_token(refresh_token),
@@ -151,6 +159,17 @@ class SessionService:
             proved_email=proved_email,
             authenticated_at=now if signed_in else None,
         )
+        if method is not None:
+            await record_audit(
+                self.db,
+                actor_user_id=user_id,
+                action="session.signed_in",
+                target_type="session",
+                target_id=str(session.id),
+                details={"method": method},
+                ip_address=ip_address,
+            )
+        return session
 
     async def has_mailbox_proof(self, user_id: UUID, email: str, session_id: UUID | None) -> bool:
         """Proof belongs to a live sign-in and its exact address, never just an account."""
@@ -564,10 +583,26 @@ class SessionService:
             raise NotFoundError(message="Session not found")
 
         await session_repo.deactivate(self.db, session_id)
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="session.revoked",
+            target_type="session",
+            target_id=str(session_id),
+        )
         return session
 
     async def logout_all_sessions(self, user_id: UUID) -> int:
-        return await session_repo.deactivate_all_user_sessions(self.db, user_id)
+        count = await session_repo.deactivate_all_user_sessions(self.db, user_id)
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="session.revoked_all",
+            target_type="user",
+            target_id=str(user_id),
+            details={"sessions": count},
+        )
+        return count
 
     async def logout_by_refresh_token(self, refresh_token: str) -> Session | None:
         """End the session this refresh token belongs to, the token it holds now or any

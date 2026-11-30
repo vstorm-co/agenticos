@@ -25,6 +25,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, Perm
@@ -215,6 +216,14 @@ class ChannelLinkService:
         await message_rating_repo.adopt_channel_ratings(
             self.db, identity_id=identity.id, user_id=user_id
         )
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="channel.account_linked",
+            target_type="channel_identity",
+            target_id=str(identity.id),
+            details={"platform": identity.platform},
+        )
         return request
 
     async def link_vouched(self, identity: ChannelIdentity, email: str) -> bool:
@@ -343,5 +352,13 @@ class ChannelLinkService:
                     # The account no longer says who this is, so a role it holds
                     # no longer places them anywhere (#2569).
                     await DiscordRoleSync(self.db).release(user_id)
+                await record_audit(
+                    self.db,
+                    actor_user_id=user_id,
+                    action="channel.account_unlinked",
+                    target_type="channel_identity",
+                    target_id=str(identity.id),
+                    details={"platform": identity.platform},
+                )
                 return True
         return False

@@ -84,6 +84,7 @@ async def login(
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
         signed_in=True,
+        method="password",
     )
     access_token = create_access_token(subject=str(user.id), sid=str(session.id))
     return Token(access_token=access_token, refresh_token=refresh_token)
@@ -519,6 +520,7 @@ async def verify_magic_link(
         user_agent=request.headers.get("User-Agent"),
         proved_email=proved_email,
         signed_in=True,
+        method="sign_in_link",
     )
     access_token = create_access_token(subject=str(user.id), sid=str(session.id))
     return MagicLinkToken(

@@ -277,6 +277,7 @@ async def provider_callback(
             session_id=session_id,
             proved_email=email,
             signed_in=True,
+            method="provider",
         )
         return RedirectResponse(url=_return_url(request, code))
 

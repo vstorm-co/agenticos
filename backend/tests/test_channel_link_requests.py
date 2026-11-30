@@ -46,6 +46,12 @@ def _incoming(chat_type: str = "private") -> IncomingMessage:
     )
 
 
+@pytest.fixture(autouse=True)
+def _no_trail(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A link and an unlink are audited in the session's transaction, which `_db` has not."""
+    monkeypatch.setattr("app.services.channel_link.record_audit", AsyncMock())
+
+
 def _db() -> MagicMock:
     """A session stand-in whose savepoint is a no-op async context manager."""
     db = MagicMock()

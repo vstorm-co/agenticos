@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, File, Header, Query, Request, UploadFile
 
 from app.api.deps import (
     AccessPayload,
+    AuditSvc,
     Auth,
     ConsoleExperienceSvc,
     CredentialRevocationSvc,
@@ -29,6 +30,7 @@ from app.api.routes.v1.admin_users import update_user as admin_update_user
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import Perm
+from app.schemas.audit import AccountActivityList
 from app.schemas.console_experience import (
     ConsoleExperienceRead,
     ConsoleExperienceUpdate,
@@ -132,6 +134,18 @@ async def list_acting_credentials(
     or changing my password, would end.
     """
     return await credentials.list_for(current_user.id)
+
+
+@router.get("/me/security-activity", response_model=AccountActivityList)
+async def list_security_activity(
+    current_user: CurrentUser,
+    audit: AuditSvc,
+    skip: int = Query(0, ge=0, description="Items to skip"),
+    limit: int = Query(50, ge=1, le=100, description="Max items to return"),
+) -> Any:
+    """What happened to my account, newest first: sign-ins and where they came from,
+    password changes, revoked sessions and credentials, linked chat accounts."""
+    return await audit.account_activity(current_user.id, skip=skip, limit=limit)
 
 
 @router.post("/me/credentials/revoke", response_model=CredentialsRevoked)

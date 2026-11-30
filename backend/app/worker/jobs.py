@@ -152,6 +152,22 @@ class AddressProof(Payload):
     user_id: UUID
 
 
+SecurityEvent = Literal[
+    "password_changed",
+    "password_reset",
+    "api_key_issued",
+    "application_approved",
+    "device_paired",
+    "credentials_revoked",
+]
+"""Something lasting that changed on an account, which its address is told about."""
+
+
+class SecurityNotice(Payload):
+    user_id: UUID
+    event: SecurityEvent
+
+
 class ChannelHandbackCall(Payload):
     tool_id: str | None = None
     presentation_kind: Literal["draft", "generic", "platform"] | None = None
@@ -622,6 +638,14 @@ SYNC_SOURCE = Task(
 SEND_ADDRESS_PROOF = Task(
     kind="send-address-proof",
     payload_type=AddressProof,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
+SEND_SECURITY_NOTICE = Task(
+    kind="send-security-notice",
+    payload_type=SecurityNotice,
     pool=Pool.SYSTEM,
     max_attempts=3,
     timeout=timedelta(minutes=2),
@@ -1139,6 +1163,7 @@ TASKS: dict[str, TaskKind] = {
     task.kind: task
     for task in (
         SEND_ADDRESS_PROOF,
+        SEND_SECURITY_NOTICE,
         PROCESS_CHANNEL_CONTROL,
         PROCESS_CHANNEL_MESSAGE,
         PROCESS_CHANNEL_DELIVERY,

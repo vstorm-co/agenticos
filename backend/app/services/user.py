@@ -72,6 +72,7 @@ from app.services.file_storage import avatar_filename, delete_files_best_effort,
 from app.services.generated_media import GeneratedMediaService
 from app.services.organization import OrganizationService
 from app.services.personal_data import PersonalDataService
+from app.services.security_notice import queue_security_notice
 from app.services.signup_policy import check_may_register
 from app.worker import jobs
 
@@ -863,7 +864,16 @@ class UserService:
         )
         if not ok:
             raise AuthenticationError(message="Current password is incorrect")
-        return await self.update(locked.id, UserUpdate(password=new_password))
+        updated = await self.update(locked.id, UserUpdate(password=new_password))
+        await record_audit(
+            self.db,
+            actor_user_id=updated.id,
+            action="user.password_changed",
+            target_type="user",
+            target_id=str(updated.id),
+        )
+        await queue_security_notice(self.db, user_id=updated.id, event="password_changed")
+        return updated
 
     async def prove_password(self, user: User, password: str) -> None:
         """Check `user`'s own password, to confirm it is them before a sensitive action.
@@ -1458,6 +1468,14 @@ class UserService:
         # user must log in again.
         await session_repo.deactivate_all_user_sessions(self.db, user.id)
         await self.prove_address(user, email=user.email, method="password_reset")
+        await record_audit(
+            self.db,
+            actor_user_id=user.id,
+            action="user.password_reset",
+            target_type="user",
+            target_id=str(user.id),
+        )
+        await queue_security_notice(self.db, user_id=user.id, event="password_reset")
         return user
 
     async def issue_magic_link_token(

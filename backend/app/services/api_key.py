@@ -46,6 +46,7 @@ from app.schemas.api_key import (
     ApiKeyStatus,
 )
 from app.schemas.change_event import ChangeSurface
+from app.services.security_notice import queue_security_notice
 
 KEY_PREFIX = "aos_"
 """What every organization key starts with - so a secret scanner, a log scrubber
@@ -202,6 +203,7 @@ class ApiKeyService:
             target_id=str(row.id),
             details={"name": row.name, "prefix": row.prefix, "scopes": row.scopes},
         )
+        await queue_security_notice(self.db, user_id=ctx.subject_id, event="api_key_issued")
         issuer = await user_repo.get_by_id(self.db, ctx.subject_id)
         email = issuer.email if issuer is not None else ""
         return ApiKeyCreated(**_read(row, email, now).model_dump(), key=key)

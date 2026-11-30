@@ -3,12 +3,27 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, Text, and_, case, cast, func, literal, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    DateTime,
+    String,
+    Text,
+    Uuid,
+    and_,
+    case,
+    cast,
+    func,
+    literal,
+    or_,
+    select,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.types import UserDefinedType
 
 from app.db.models.audit_checkpoint import AppAdminAuditCheckpoint
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.organization import OrganizationMember
+from app.db.models.user import User
 
 
 async def installed_skill_keys(db: AsyncSession, *, organization_id: UUID) -> set[str]:
@@ -329,3 +344,59 @@ async def latest_member_actions(
         .group_by(AppAdminAuditLog.actor_user_id)
     )
     return dict(rows.all())
+
+
+def _about_accounts(
+    *, user_id: UUID | None, organization_id: UUID | None, actions: tuple[str, ...]
+) -> list[ColumnElement[bool]]:
+    """Entries without an organization about one person, or about an organization's members."""
+    if user_id is not None:
+        actor_in = AppAdminAuditLog.actor_user_id == user_id
+        target_in = AppAdminAuditLog.target_id == str(user_id)
+    else:
+        members = select(OrganizationMember.user_id).where(
+            OrganizationMember.organization_id == organization_id
+        )
+        actor_in = AppAdminAuditLog.actor_user_id.in_(members)
+        target_in = AppAdminAuditLog.target_id.in_(
+            select(cast(OrganizationMember.user_id, String)).where(
+                OrganizationMember.organization_id == organization_id
+            )
+        )
+    return [
+        AppAdminAuditLog.organization_id.is_(None),
+        AppAdminAuditLog.action.in_(actions),
+        or_(actor_in, and_(AppAdminAuditLog.target_type == "user", target_in)),
+    ]
+
+
+async def list_account_activity(
+    db: AsyncSession,
+    *,
+    actions: tuple[str, ...],
+    user_id: UUID | None = None,
+    organization_id: UUID | None = None,
+    skip: int = 0,
+    limit: int = 50,
+) -> tuple[list[tuple[AppAdminAuditLog, UUID, str | None]], int]:
+    """Account entries for one person, or for an organization's current members, newest first.
+
+    Exactly one of `user_id` and `organization_id` is given. Each entry comes with
+    the account it is about - the user it names, else who acted - and that
+    account's address.
+    """
+    where = _about_accounts(user_id=user_id, organization_id=organization_id, actions=actions)
+    subject = case(
+        (AppAdminAuditLog.target_type == "user", cast(AppAdminAuditLog.target_id, Uuid)),
+        else_=AppAdminAuditLog.actor_user_id,
+    )
+    rows = await db.execute(
+        select(AppAdminAuditLog, subject, User.email)
+        .outerjoin(User, User.id == subject)
+        .where(*where)
+        .order_by(AppAdminAuditLog.created_at.desc(), AppAdminAuditLog.seq.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    total = await db.scalar(select(func.count()).select_from(AppAdminAuditLog).where(*where))
+    return [(entry, about, email) for entry, about, email in rows], total or 0

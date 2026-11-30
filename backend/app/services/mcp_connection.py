@@ -975,6 +975,7 @@ class McpConnectionService:
         update_data: dict[str, Any] = writable(
             data, over=McpConnection, exclude={"clear_allowed_tools"}
         )
+        edited_fields = sorted(update_data)
 
         if "url" in update_data:
             update_data["url"] = await _checked_url(update_data["url"])
@@ -1066,9 +1067,20 @@ class McpConnectionService:
 
         if not update_data:
             return db_connection
-        return await mcp_connection_repo.update(
+        updated = await mcp_connection_repo.update(
             self.db, db_connection=db_connection, update_data=update_data
         )
+        # The fields that changed, never their values: a token is sealed and must
+        # not reach the trail.
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="mcp_connection.updated",
+            target_type="mcp_connection",
+            target_id=str(updated.id),
+            details={"fields": edited_fields},
+        )
+        return updated
 
     async def delete(self, *, user_id: UUID, connection_id: UUID) -> None:
         db_connection = await self._get_owned(user_id=user_id, connection_id=connection_id)
