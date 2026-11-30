@@ -172,6 +172,19 @@ describe("apiClient", () => {
 });
 
 describe("recovering from an expired token", () => {
+  it.each([
+    "<html>Authentication required</html>",
+    JSON.stringify({ error: { code: "AUTHENTICATION_ERROR", message: "Session ended" } }),
+  ])("recovers an MFA management session whose refusal has no factor reason: %s", async (body) => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(body, { status: 401 }))
+      .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+      .mockResolvedValueOnce(ok({ enabled: true }));
+
+    await expect(apiClient.post("/auth/mfa/totp/enroll", {})).resolves.toEqual({ enabled: true });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it.each(["enroll", "confirm", "disable"])(
     "refreshes an expired session before retrying MFA %s",
     async (action) => {
