@@ -92,9 +92,8 @@ class AgentDeps:
     # action needs a person refuses when this is `None`, so the default fails
     # closed - a deps built without it reaches nothing that needs one.
     run_person: UUID | None = None
-    # The page addresses that person wrote in this conversation, spelled by
-    # `app.agents.named_urls.page_address`. `None` where nobody typed what the run
-    # reads - a routine, the API, a workflow - so no call is released for it.
+    # Page addresses that person wrote here, as `named_urls.page_address` spells them;
+    # `None` where nobody typed what the run reads, so no call is released for it.
     person_pages: frozenset[str] | None = None
     phone_call_id: UUID | None = None
     tool_definitions: dict[str, ToolIdentity] = field(default_factory=dict)

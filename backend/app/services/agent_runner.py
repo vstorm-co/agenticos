@@ -626,9 +626,8 @@ def _output_screen(spec: AgentSpec) -> ScreenedStream | None:
     return None
 
 
-# Where what a run reads is what its person typed in front of it. Not email, whose
-# body quotes other people, nor the API, a schedule or a workflow, which a program
-# or a stored instruction wrote.
+# Where a person typed what the run reads: not email, whose body quotes others, nor
+# the API, a schedule or a workflow, which a program or a stored instruction wrote.
 _TYPED_SURFACES = frozenset({RunSurface.WEB, *CHANNEL_SURFACES} - {RunSurface.EMAIL})
 _PERSON_MESSAGES_READ = 200
 

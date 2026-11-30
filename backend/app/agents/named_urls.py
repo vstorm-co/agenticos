@@ -28,9 +28,8 @@ _PATH_SAFE = "!$&'()*+,;=:@-._~"
 
 _WITH_SCHEME = re.compile(r"\bhttps?://[^\s<>\"'`]+", re.IGNORECASE)
 _LABEL = r"[^\W_](?:[\w-]*[^\W_])?"
-# A bare domain: dotted labels ending in one of two characters or more with a
-# letter in it, not part of an email address, a path or a longer name. `v1.2` and
-# `e.g` are not domains.
+# Dotted labels ending in one of two or more characters with a letter in it, outside
+# an email address, a path or a longer name: `v1.2` and `e.g` are not domains.
 _BARE = re.compile(
     rf"(?<![\w@./:-])((?:{_LABEL}\.)+(?=[\w-]*[^\W\d_])[^\W_][\w-]*[^\W_])"
     r"(:\d{1,5})?(/[^\s<>\"'`]*)?(?![\w@-])"
