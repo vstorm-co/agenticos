@@ -191,6 +191,20 @@ class TestTheAskUserCard:
             AskUserAnswer(header="Size", custom_answer="(skipped)"),
         )
 
+    @pytest.mark.security
+    def test_a_key_typed_into_an_answer_is_cleared_before_the_model_or_transcript(
+        self,
+    ) -> None:
+        """The answer is the call's result: what the model reads and the run keeps."""
+        key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        request = _request()
+
+        response = answers_to_response(request, [{"selected": ["eu"]}, {"answer": f"use {key}"}])
+
+        check_response(request, response)
+        assert key not in str(response)
+        assert response.answers[1].custom_answer.startswith("use [redacted")
+
     def test_skipping_everything_is_declining(self) -> None:
         request = _request()
 

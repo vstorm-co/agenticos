@@ -28,6 +28,7 @@ from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm, Scope
+from app.core.redaction import scrubbed
 from app.db.models.agent_run import (
     CHANNEL_SURFACES,
     AgentRun,
@@ -484,6 +485,8 @@ class ApprovalService:
                 Also when it belongs to a live voice call and this is not that
                 call deciding it.
         """
+        # A rejection's note reaches the model as the call's result.
+        note = None if note is None else scrubbed(note)
         approval = await agent_run_repo.get_approval(
             self.db, approval_id, organization_id=ctx.organization_id, for_update=True
         )

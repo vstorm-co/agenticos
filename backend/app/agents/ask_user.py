@@ -21,6 +21,8 @@ from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
 from pydantic_ai_harness.ask_user import AskUserAnswer, AskUserRequest, AskUserResponse
 from subagents_pydantic_ai import current_subagent_state
 
+from app.core.redaction import scrubbed
+
 MAX_QUESTIONS = 10
 QUESTION_DEFERRED_KIND = "ask_user"
 
@@ -74,8 +76,11 @@ def wire_questions(request: AskUserRequest) -> list[dict[str, Any]]:
 
 
 def _custom(text: Any) -> str:
-    """Typed text, kept to what the harness accepts: printable, newlines allowed."""
-    return "".join(char for char in str(text) if char.isprintable() or char == "\n").strip()
+    """Typed text, kept to what the harness accepts - printable, newlines allowed - and
+    cleared of credentials before the model or the transcript holds it."""
+    return scrubbed(
+        "".join(char for char in str(text) if char.isprintable() or char == "\n").strip()
+    )
 
 
 def answers_to_response(request: AskUserRequest, answers: list[Any]) -> AskUserResponse:

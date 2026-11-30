@@ -826,6 +826,34 @@ class TestALiveCallsApproval:
         settled.assert_awaited_once()
         assert decided.await_args.kwargs["status"] == ApprovalStatus.APPROVED.value
 
+    async def test_a_key_in_a_rejection_s_note_is_cleared_before_it_is_kept(self):
+        """A rejection's note is what the model reads as the call's result."""
+        key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        approval = _approval()
+        ctx = AuthContext(
+            user_id=uuid.uuid4(), organization_id=approval.organization_id, role=OrgRoleName.OWNER
+        )
+        with (
+            patch(
+                "app.services.approvals.agent_run_repo.get_approval",
+                new=AsyncMock(return_value=approval),
+            ),
+            patch(
+                "app.services.approvals.agent_run_repo.get_run", new=AsyncMock(return_value=None)
+            ),
+            patch(
+                "app.services.approvals.agent_run_repo.decide_approval", new=AsyncMock()
+            ) as decided,
+            patch.object(ApprovalService, "_record_decision", new=AsyncMock()) as audited,
+            patch.object(ApprovalService, "_settle_outcomes", new=AsyncMock()),
+        ):
+            await ApprovalService(_db()).decide(
+                ctx, approval.id, approved=False, note=f"no, use {key}", via_call=True
+            )
+
+        assert decided.await_args.kwargs["note"].startswith("no, use [redacted")
+        assert key not in str(audited.await_args)
+
     async def test_an_approval_nobody_decided_in_the_call_expires_with_nobody_named(self):
         approval = _approval()
         with (
