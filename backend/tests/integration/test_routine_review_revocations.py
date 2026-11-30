@@ -111,6 +111,55 @@ async def test_inline_factory_uses_delegate_policy_even_when_it_shares_the_root_
     assert decision.consented_by == (world.ctx.user_id if delegates == "allow" else None)
 
 
+@pytest.mark.parametrize("enabled", [False, True])
+async def test_inline_only_delegates_are_offered_and_keep_their_reviewed_policy(
+    db: AsyncSession, world: World, enabled: bool
+) -> None:
+    from app.agents.spec import CapabilityBindingSpec, SpecialistSpec
+    from app.services.routine_access import RoutineAccessService
+    from tests.integration.test_routine_access import access, publish
+
+    inline = SpecialistSpec(
+        name="Helper",
+        description="Run reviewed sandbox work",
+        instructions="Use only the reviewed sandbox tool",
+        capabilities=[CapabilityBindingSpec(id="sandbox")],
+    )
+    await publish(
+        db,
+        world,
+        world.spec.model_copy(
+            update={
+                "capabilities": [
+                    *world.spec.capabilities,
+                    CapabilityBindingSpec(
+                        id="subagents",
+                        enabled=enabled,
+                        config={"inline": [inline.model_dump(mode="json")]},
+                    ),
+                ]
+            }
+        ),
+    )
+    assert not world.spec.served_subagents
+    world.trigger.approved_sources = (
+        await RoutineAccessService(db).initial(world.ctx, world.trigger)
+    ).model_dump(mode="json")
+    await db.flush()
+
+    assert (await access(db, world)).has_delegates is enabled
+    saved = await save(db, world, delegates="allow")
+    assert saved.delegates == ("allow" if enabled else "ask")
+    if enabled:
+        authority = await capture(db, world)
+        specialist = inline.to_agent_spec(fallback_model_profile_id=world.spec.model_profile_id)
+        decision = await authority.action_policy(
+            world.agent.id, specialist, call("execute"), namespace="root:inline:Helper"
+        )
+        assert decision.required
+        assert decision.consented_by == world.ctx.user_id
+
+
 async def test_an_admission_refresh_cannot_overwrite_a_review_committed_after_its_read(
     db: AsyncSession, world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:

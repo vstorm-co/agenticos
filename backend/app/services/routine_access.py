@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities import CapabilityDef, CapabilityToolInfo
 from app.agents.capabilities import get as capability
 from app.agents.capabilities.approval import tool_needs_approval
+from app.agents.capabilities.subagents import SubagentsConfig
 from app.agents.mcp import approval_needed
 from app.agents.spec import AgentSpec, OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
 from app.core.audit import current_impersonator, record_audit
@@ -371,7 +372,12 @@ class RoutineAccessService:
             *mcp,
             *platform_tool_options(spec, as_creator=trigger.runs_as_creator),
         ]
-        return options, unlisted, bool(spec.served_subagents)
+        has_delegates = bool(spec.served_subagents) or any(
+            SubagentsConfig.model_validate(binding.config).inline
+            for binding in spec.capabilities
+            if binding.id == "subagents" and binding.enabled
+        )
+        return options, unlisted, has_delegates
 
     @staticmethod
     def _token(
