@@ -11,7 +11,7 @@ vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({
     isLoaded: true,
     can: (permission: string) =>
-      env.manage && (permission === Perm.connectionsManage || permission === Perm.agentsEdit),
+      env.manage && (permission === Perm.modelsManage || permission === Perm.agentsEdit),
   }),
 }));
 vi.mock("@/hooks/use-start", () => ({ useStart: () => ({ data: { support_email: env.email } }) }));

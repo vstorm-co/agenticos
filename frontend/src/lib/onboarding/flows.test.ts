@@ -439,9 +439,9 @@ describe("stepsForFlow", () => {
   });
 
   it("does not walk a caller who cannot manage connections to add a model", () => {
-    // Adding a model is connections:manage; a builder without it would be led to
+    // Adding a model is models:manage; a builder without it would be led to
     // a control the server hides. The step drops rather than dead-ending them.
-    const canButNotConnections = (permission: Permission) => permission !== Perm.connectionsManage;
+    const canButNotConnections = (permission: Permission) => permission !== Perm.modelsManage;
     const ids = stepsForFlow(FLOWS["create-agent"], EMPTY, canButNotConnections, NO_CHOICES).map(
       (step) => step.id,
     );
@@ -449,11 +449,11 @@ describe("stepsForFlow", () => {
   });
 
   it("shows the model dead-end step only when the org has none and the caller cannot add one", () => {
-    // No model and no connections:manage: neither add (permission) nor pick (state)
+    // No model and no models:manage: neither add (permission) nor pick (state)
     // would show, so a bare walk would reach Publish with no model. The
     // informational step stands in, rather than the reader being led there in
     // silence.
-    const canButNotConnections = (permission: Permission) => permission !== Perm.connectionsManage;
+    const canButNotConnections = (permission: Permission) => permission !== Perm.modelsManage;
     const stranded = stepsForFlow(
       FLOWS["create-agent"],
       EMPTY,

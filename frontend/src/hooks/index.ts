@@ -45,7 +45,13 @@ export { useUsableMcpConnections } from "./use-usable-mcp-connections";
 export { useMcpToolServers } from "./use-mcp-tool-servers";
 export { useMyMemory } from "./use-my-memory";
 export { useMyClaims } from "./use-my-claims";
-export { usePermissions, useRoleCatalog, useAssignableRoles } from "./use-permissions";
+export {
+  usePermissions,
+  useRoleCatalog,
+  useAssignableRoles,
+  useRoleLabel,
+} from "./use-permissions";
+export { useCustomRoleMutations } from "./use-custom-roles";
 export { useRetention } from "./use-retention";
 export {
   useAddDepartments,

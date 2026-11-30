@@ -2758,7 +2758,8 @@
       "passwordSignInTitle": "Metody logowania",
       "passwordSignInHint": "Logowanie lokalne obejmuje hasła, rejestrację kont, odzyskiwanie hasła i linki logowania przez e-mail. Przed wyłączeniem skonfiguruj dostawcę tożsamości.",
       "passwordSignInEnabled": "Zezwalaj na logowanie lokalne",
-      "passwordSignInForced": "Awaryjne ustawienie operatora obecnie włącza logowanie lokalne."
+      "passwordSignInForced": "Awaryjne ustawienie operatora obecnie włącza logowanie lokalne.",
+      "defaultOrganizationCustomRole": "Rola własna"
     },
     "agentDetail": {
       "perMonth": "${amount} miesięcznie"
@@ -3369,7 +3370,41 @@
       "assistantServicesHint": "Ustaw pomoc dla użytkowników, aktualizacje i rozmowy głosowe.",
       "backgroundServices": "Usługi w tle",
       "backgroundServicesHint": "Modele i budgety do wewnętrznych zadań platformy.",
-      "deploymentAdminHint": "Ma wszystkie uprawnienia w tej organizacji, niezależnie od przypisanej roli."
+      "deploymentAdminHint": "Ma wszystkie uprawnienia w tej organizacji, niezależnie od przypisanej roli.",
+      "customRoles": "Role własne",
+      "customRolesBody": "Role Twojej organizacji złożone z powyższych uprawnień. Definiują je tylko Owner i Admin, nigdy szerzej niż ich własna rola.",
+      "newCustomRole": "Nowa rola",
+      "editCustomRole": "Edytuj rolę",
+      "customRoleEditorBody": "Wybierz, co ta rola może robić. Uprawnienie możesz dać tylko w takim zakresie, w jakim sam je masz, a zarządzanie rolami i członkami zostaje przy Ownerze i Adminie.",
+      "customRoleName": "Nazwa",
+      "customRoleDescription": "Opis",
+      "customRolePermissions": "Uprawnienia",
+      "scopeFor": "Zakres dla {permission}",
+      "scopeNone": "Brak",
+      "scope": {
+        "own": "Własne",
+        "shared": "Udostępnione",
+        "team": "Zespół",
+        "all": "Wszystkie"
+      },
+      "scopeOn": "Dozwolone",
+      "customRoleReaches": "{count, plural, =0 {Nikt jeszcze nie ma tej roli.} one {1 osoba ma tę rolę i zmiana obejmie ją od razu.} few {# osoby mają tę rolę i zmiana obejmie je od razu.} many {# osób ma tę rolę i zmiana obejmie je od razu.} other {# osoby mają tę rolę i zmiana obejmie je od razu.}}",
+      "customRoleGains": "Zyskają: {permissions}",
+      "customRoleLoses": "Stracą: {permissions}",
+      "customRoleKeysToo": "Zmienią się też ich klucze API, w granicach uprawnień, które wymienia każdy klucz.",
+      "cancelCustomRole": "Anuluj",
+      "saveCustomRole": "Zapisz rolę",
+      "createCustomRole": "Utwórz rolę",
+      "noCustomRoles": "Nie ma jeszcze ról własnych.",
+      "customRoleHolders": "{count, plural, =0 {Nikt jej nie ma} one {Ma ją 1 osoba} few {Mają ją # osoby} many {Ma ją # osób} other {Mają ją # osoby}}",
+      "editCustomRoleNamed": "Edytuj {name}",
+      "deleteCustomRoleNamed": "Usuń {name}",
+      "deleteCustomRoleBody": "Nie można usunąć roli, którą ktoś ma, którą oferuje oczekujące zaproszenie albo którą wydaje mapowanie katalogu lub Discorda. Najpierw przenieś je na inną rolę.",
+      "deleteCustomRole": "Usuń rolę",
+      "customRoleCreated": "Rola utworzona",
+      "customRoleSaved": "Rola zapisana",
+      "customRoleDeleted": "Rola usunięta",
+      "rolesParallel": "Builder i Operator to role równoległe, a nie jedna nad drugą: Builder buduje, Operator zatwierdza i pilnuje."
     },
     "rag": {
       "active": "Aktywne",
@@ -8429,6 +8464,14 @@
       "chat-environments": {
         "title": "Otwórz środowisko",
         "body": "W menu workspace wybierz Przeglądarkę lub Pulpit, a następnie otwórz środowisko. Możesz go używać przed wysłaniem wiadomości do agenta. Zamknięcie panelu zachowuje sesję; zakończenie środowiska ją zwalnia."
+      },
+      "org-custom-roles": {
+        "title": "Role własne",
+        "body": "Role, które Twoja organizacja definiuje z powyższych uprawnień. Tworzą je tu Owner i Admin; zmiana od razu obejmuje wszystkich, którzy mają rolę."
+      },
+      "org-custom-roles-new": {
+        "title": "Zdefiniuj rolę",
+        "body": "Nadaj nazwę i wybierz uprawnienia, nigdy szersze niż własne. Przed zapisem edytor pokazuje, ile osób ma rolę i co zyskają albo stracą."
       }
     },
     "chooseLanguage": "Język",
@@ -14200,7 +14243,9 @@
     "cancel": "Anuluj",
     "add": "Dodaj",
     "mappingAdded": "Mapowanie dodane",
-    "mappingDeleted": "Mapowanie usunięte"
+    "mappingDeleted": "Mapowanie usunięte",
+    "priority": "Priorytet",
+    "priorityHint": "Gdy osoba pasuje do kilku mapowań, wygrywa najwyższy priorytet. Nadaj mapowaniu na rolę własną wyższy, jeśli ma wygrywać."
   },
   "apiKeys": {
     "personalMcpWhy": "Delegowanie osobistych połączeń MCP jest wyłączone ze wszystkich zestawów uprawnień. Wybierz mcp:personal:use i agents:run w Custom, aby ten klucz lub aplikacja mogły korzystać z Twoich połączeń MCP w zewnętrznych runach agentów. Każdy posiadacz danych dostępowych może korzystać z tych połączeń jako Ty. Nie otwiera to osobistej pamięci, historii czatów ani zalogowanych sesji przeglądarki.",

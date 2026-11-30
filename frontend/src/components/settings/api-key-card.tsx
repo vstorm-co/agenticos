@@ -16,10 +16,13 @@ export const STATUS_VARIANT: Record<ApiKeyStatus, "success" | "warning" | "destr
 export function ApiKeyCard({
   apiKey: key,
   manages,
+  canRevoke,
   onRevoke,
 }: {
   apiKey: ApiKey;
   manages: boolean;
+  /** The caller's own key, or `api_keys:revoke`. */
+  canRevoke: boolean;
   onRevoke: (key: ApiKey) => void;
 }) {
   const t = useTranslations("apiKeys");
@@ -57,7 +60,7 @@ export function ApiKeyCard({
           <dd>{key.last_used_at ? formatDate(key.last_used_at, locale) : t("never")}</dd>
         </div>
       </dl>
-      {key.status === "active" && (
+      {key.status === "active" && canRevoke && (
         <Button className="mt-4 w-full" size="sm" variant="outline" onClick={() => onRevoke(key)}>
           {t("revoke")}
         </Button>

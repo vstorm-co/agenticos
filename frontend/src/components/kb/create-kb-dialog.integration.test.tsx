@@ -251,7 +251,12 @@ function show() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.permissions = [Perm.connectionsManage, Perm.secretsEdit];
+  state.permissions = [
+    Perm.connectionsManage,
+    Perm.modelsManage,
+    Perm.secretsEdit,
+    Perm.secretsCreate,
+  ];
   state.services = LOCAL_SERVICES;
   state.appAdmin = false;
   state.secrets = SECRETS;
@@ -692,7 +697,12 @@ describe("when the embedding model list cannot be read", () => {
     // the same refused mount.
     cleanup();
     vi.clearAllMocks();
-    state.permissions = [Perm.connectionsManage, Perm.secretsEdit];
+    state.permissions = [
+      Perm.connectionsManage,
+      Perm.modelsManage,
+      Perm.secretsEdit,
+      Perm.secretsCreate,
+    ];
     serve("refused");
     show();
   });
@@ -748,7 +758,7 @@ describe("the two keys this dialog can store", () => {
     // `collections:edit` is what opens this dialog; storing the embedding key is
     // `secrets:edit`, and a member holding the first and not the second was shown
     // both forms and refused by `POST /secrets` after pasting a key in (#361).
-    state.permissions = [Perm.connectionsManage];
+    state.permissions = [Perm.connectionsManage, Perm.modelsManage];
     show();
     await embeddingsShown();
     await openParsing();

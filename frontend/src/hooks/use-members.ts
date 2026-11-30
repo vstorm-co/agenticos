@@ -4,9 +4,10 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { roleChoice } from "@/lib/assignable-roles";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
-import type { OrganizationMember, OrganizationMemberList, OrgRole } from "@/types";
+import type { OrganizationMember, OrganizationMemberList } from "@/types";
 
 /** The largest page the route serves - `limit` is capped at 100. */
 const PAGE = 100;
@@ -74,11 +75,11 @@ export function useMembers(orgId: string) {
   }, [queryClient, orgId]);
 
   const changeRole = useCallback(
-    async (userId: string, role: OrgRole) => {
+    async (userId: string, roleKey: string) => {
       try {
         const updated = await apiClient.patch<OrganizationMember>(
           `/orgs/${orgId}/members/${userId}`,
-          { role },
+          roleChoice(roleKey),
         );
         writeCache((prev) => ({
           ...prev,

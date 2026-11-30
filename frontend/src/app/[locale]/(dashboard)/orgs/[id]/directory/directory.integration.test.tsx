@@ -211,6 +211,29 @@ describe("the directory mappings page", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("sends a priority only when one was set, so it orders a custom role's mapping", async () => {
+    serve("owner");
+    vi.mocked(apiClient.post).mockResolvedValue(MAPPINGS[0]);
+    await mount();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Add mapping" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Directory group"), "auditors");
+    const priority = within(dialog).getByLabelText("Priority");
+    await userEvent.clear(priority);
+    await userEvent.type(priority, "5");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add" }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/orgs/org-1/directory-mappings", {
+        external_group: "auditors",
+        role: "member",
+        priority: 5,
+        group_id: null,
+      }),
+    );
+  });
+
   it("starts on Member and no group, the least a mapping can grant", async () => {
     serve("owner");
     vi.mocked(apiClient.post).mockResolvedValue(MAPPINGS[0]);

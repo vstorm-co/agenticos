@@ -305,7 +305,7 @@ export function AddModel({
   const { secrets } = useSecrets();
   const { can } = usePermissions();
   // Storing a key is `secrets:edit`, which is a different permission from the
-  // `connections:manage` that lets this form exist at all: somebody may define a
+  // `models:manage` that lets this form exist at all: somebody may define a
   // model profile for the organization and still not be allowed to write the
   // credential it runs on. Offering the form to them is a 403 dressed as a
   // control.

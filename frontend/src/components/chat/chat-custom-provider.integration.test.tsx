@@ -77,7 +77,7 @@ function serve(profiles: ModelProfile[] = []) {
         is_app_admin: false,
         permissions: [
           Perm.agentsView,
-          Perm.connectionsManage,
+          Perm.modelsManage,
           Perm.secretsView,
           Perm.secretsEdit,
           Perm.secretsCreate,

@@ -49,7 +49,7 @@ export function DirectoryMappingList({
       header: t("role"),
       cell: (mapping) => (
         <Badge variant="secondary" className="capitalize">
-          {mapping.role}
+          {mapping.custom_role_name ?? mapping.role}
         </Badge>
       ),
     },

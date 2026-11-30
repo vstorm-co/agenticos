@@ -329,7 +329,7 @@ function ModelProfilePin({
       purpose={purpose}
       profiles={profiles}
       profilesStatus={profilesStatus}
-      allowAdd={can(Perm.connectionsManage)}
+      allowAdd={can(Perm.modelsManage)}
       value={strOrNull(value)}
       onChange={(id) => onChange(id ?? undefined)}
       disabled={disabled}

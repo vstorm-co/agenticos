@@ -881,11 +881,11 @@ function ImageModelField({
             which is why `allowRemove` is not passed with it.
 
             And only for somebody who may create one: a model profile is
-            `connections:manage`, which a collection editor need not hold. The
+            `models:manage`, which a collection editor need not hold. The
             form would otherwise be a 403 dressed as a control - the list of
             what already exists is what is left, and it is the honest answer. */}
         <ModelProfilePicker
-          allowAdd={can(Perm.connectionsManage)}
+          allowAdd={can(Perm.modelsManage)}
           profiles={profiles}
           profilesStatus={profilesStatus}
           value={value}

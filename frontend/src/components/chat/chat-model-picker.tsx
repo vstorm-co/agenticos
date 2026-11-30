@@ -75,9 +75,9 @@ interface ChatModelPickerProps {
  * one on the provider's vault key. A provider with no key in the vault cannot
  * answer, and the refusal says so here rather than after the first message.
  *
- * **It checks `connections:manage` over the fields, not over the whole panel.**
+ * **It checks `models:manage` over the fields, not over the whole panel.**
  * Creating a profile is `POST /providers/model-profiles`, gated on
- * `Perm.CONNECTIONS_MANAGE` and nothing else, while opening a conversation is
+ * `Perm.MODELS_MANAGE` and nothing else, while opening a conversation is
  * `agents:run` - so anybody who could type a message was offered these fields and
  * refused by the API after filling them in (#419). The gate covers the fields and
  * not only the submit, which is what #329 decided for the Builder's copy: three
@@ -510,7 +510,7 @@ export function ChatModelPicker({
   );
 
   const Library = providerView?.component ?? ChatModelLibrary;
-  if (presentation === "library" && can(Perm.connectionsManage))
+  if (presentation === "library" && can(Perm.modelsManage))
     return (
       <Library
         pane={
@@ -625,7 +625,7 @@ export function ChatModelPicker({
 
   return (
     <div className="space-y-4">
-      {current && !can(Perm.connectionsManage) && (
+      {current && !can(Perm.modelsManage) && (
         <p
           data-tour="chat-model-picker"
           className="bg-background/60 flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-xs"
@@ -637,7 +637,7 @@ export function ChatModelPicker({
         </p>
       )}
 
-      {!can(Perm.connectionsManage) ? (
+      {!can(Perm.modelsManage) ? (
         <p className="text-muted-foreground text-xs">{t("needsConnectionsManage")}</p>
       ) : (
         <div>

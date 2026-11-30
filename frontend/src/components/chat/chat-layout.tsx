@@ -84,7 +84,7 @@ function ComposerModelControl({ onChange }: { onChange?: (id: string | null) => 
         models.find((entry) => entry.id === model.model)?.name ?? model.model.split("/").at(-1),
       )
     : t("modelSection");
-  const library = !agent?.personal_model_key && (permissionsLoading || can(Perm.connectionsManage));
+  const library = !agent?.personal_model_key && (permissionsLoading || can(Perm.modelsManage));
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>

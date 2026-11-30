@@ -123,6 +123,7 @@ describe("write controls are gated on collections:edit (#31)", () => {
 
   it("an editor sees it, so the viewer assertion is not passing vacuously", async () => {
     perms.add("collections:edit");
+    perms.add("collections:create");
     mockApi([kb("kb-1", "Handbook", "handbook")]);
 
     render(<RAGPage />, { wrapper });
@@ -174,6 +175,7 @@ describe("search", () => {
   it("offers creation from an empty search only to an editor", async () => {
     mockApi([]);
     perms.add("collections:edit");
+    perms.add("collections:create");
     render(<RAGPage />, { wrapper });
     await openSearchTab();
 

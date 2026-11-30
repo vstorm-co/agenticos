@@ -181,7 +181,7 @@ function ObservationForm({
             profilesStatus={profilesStatus}
             purpose={config.decision_mode === "native" ? "decision" : "chat"}
             value={config.model_profile_id}
-            allowAdd={can(Perm.connectionsManage)}
+            allowAdd={can(Perm.modelsManage)}
             disabled={disabled || saving}
             onCreationPendingChange={setCreatingModel}
             onChange={(model_profile_id) => setConfig({ ...config, model_profile_id })}

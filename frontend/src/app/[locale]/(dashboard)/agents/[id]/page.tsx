@@ -592,7 +592,7 @@ function AgentBuilderPage({ params }: PageProps) {
     profilesStatus === "loaded" &&
     !profiles.some(spec?.model_credential_mode === "personal" ? runsAgents : usableForAgents) &&
     permissionsLoaded &&
-    !can(Perm.connectionsManage);
+    !can(Perm.modelsManage);
 
   // A draft differs from what is live the moment anything is edited. Showing
   // that difference is what stops someone testing a change that never shipped.
@@ -1982,16 +1982,16 @@ function AgentBuilderPage({ params }: PageProps) {
                 <div className="space-y-4">
                   <div className="space-y-2" data-tour="agent-model-picker">
                     <ModelProfilePicker
-                      // A model profile is `connections:manage`, which somebody who
+                      // A model profile is `models:manage`, which somebody who
                       // may edit this agent need not hold - and both halves of this
                       // panel write one: the form posts `/providers/model-profiles`
                       // and the bin deletes one from under every agent pointed at
                       // it. Ungated, they were a 403 dressed as a control, the same
                       // way Connect server below would be without its own gate.
-                      allowAdd={can(Perm.connectionsManage)}
+                      allowAdd={can(Perm.modelsManage)}
                       // The Builder is where an organization's models are managed,
                       // so it is the one panel that also takes one away.
-                      allowRemove={can(Perm.connectionsManage)}
+                      allowRemove={can(Perm.modelsManage)}
                       requireOrganizationKey={spec.model_credential_mode !== "personal"}
                       profiles={profiles}
                       profilesStatus={profilesStatus}

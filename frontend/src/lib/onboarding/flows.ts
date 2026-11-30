@@ -524,10 +524,10 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         target: "agent-model-picker",
         activate: "agent-tab-build",
         // Adding a model writes a `/providers/model-profiles`, which is
-        // `connections:manage`, not `agents:view` — the same gate the picker's
+        // `models:manage`, not `agents:view` — the same gate the picker's
         // "add" control carries. A caller with `agents:edit` but not that would
         // otherwise be walked to a control the server hides from them.
-        permission: Perm.connectionsManage,
+        permission: Perm.modelsManage,
         // The *stored draft* gaining a model, not the profile list growing. Adding
         // a profile selects it on the builder's local spec, which is written back
         // behind a 1.2s debounce - and the step after this one crosses to Knowledge,
@@ -544,7 +544,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         activate: "agent-tab-build",
         // Selecting an existing model is part of editing the agent, which the
         // flow's own `agents:edit` gate already implies; it needs no
-        // `connections:manage`.
+        // `models:manage`.
         permission: Perm.agentsView,
         include: (state) => state.hasRunnableModel,
         // The step will not pass until a model is on the draft: an agent with none
@@ -565,7 +565,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         target: "agent-model-picker",
         activate: "agent-tab-build",
         permission: Perm.agentsView,
-        include: (state, can) => !state.hasRunnableModel && !can(Perm.connectionsManage),
+        include: (state, can) => !state.hasRunnableModel && !can(Perm.modelsManage),
       },
       // Knowledge, with a knowledge base already: just show where it attaches.
       {

@@ -22,19 +22,51 @@ export interface MyPermissions {
   organization_id: string;
   user_id: string;
   role: OrgRole | "";
+  /** The custom role held when `role` is `custom`. */
+  custom_role_id?: string | null;
+  custom_role_name?: string | null;
   is_app_admin: boolean;
   permissions: PermissionEntry[];
 }
 
 export interface RoleDefinition {
-  name: OrgRole;
+  /** A built-in role's name, or a custom role's own label. */
+  name: string;
   permissions: PermissionEntry[];
+  /** Set for one of the organization's custom roles. */
+  custom_role_id?: string | null;
+  description?: string | null;
+  /** How many members hold a custom role; null for a built-in one. */
+  holder_count?: number | null;
 }
 
 export interface RoleCatalog {
   all_permissions: Permission[];
   resource_permissions: Permission[];
   roles: RoleDefinition[];
+  /** Permissions a custom role may never hold. */
+  not_in_custom_roles?: Permission[];
+  /** Whether the caller may create, change and delete custom roles. */
+  can_manage_roles?: boolean;
+}
+
+/** A custom role as `/roles/custom` returns it. */
+export interface CustomRole {
+  id: string;
+  organization_id: string;
+  name: string;
+  description: string | null;
+  permissions: PermissionEntry[];
+  holder_count: number;
+  created_at: string;
+  updated_at: string | null;
+}
+
+/** What a custom role is saved as: `{permission: scope}`. */
+export interface CustomRoleWrite {
+  name?: string;
+  description?: string | null;
+  permissions?: Record<string, Exclude<PermissionScope, "none">>;
 }
 
 /** The permissions the UI actually branches on, named so typos fail at build time. */
@@ -77,6 +109,7 @@ export const Perm = {
   promotionsOverride: "promotions:override",
   connectionsView: "connections:view",
   connectionsManage: "connections:manage",
+  modelsManage: "models:manage",
   secretsView: "secrets:view",
   secretsEdit: "secrets:edit",
   secretsCreate: "secrets:create",
@@ -93,7 +126,8 @@ export const Perm = {
   tablesEdit: "tables:edit",
   tablesCreate: "tables:create",
   apiKeysCreate: "api_keys:create",
-  apiKeysManage: "api_keys:manage",
+  apiKeysView: "api_keys:view",
+  apiKeysRevoke: "api_keys:revoke",
   personalConsent: "personal:consent",
   mcpPersonalUse: "mcp:personal:use",
 } as const satisfies Record<string, Permission>;

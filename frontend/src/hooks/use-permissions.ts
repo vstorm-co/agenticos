@@ -3,11 +3,10 @@
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { assignableRoles } from "@/lib/assignable-roles";
+import { assignableRoles, customRoleName } from "@/lib/assignable-roles";
 import { readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
-import type { OrgRole } from "@/types";
 import type { MyPermissions, Permission, PermissionScope, RoleCatalog } from "@/types/permissions";
 
 /**
@@ -65,6 +64,7 @@ export function usePermissions() {
     canAll,
     scopeOf,
     role: data?.role ?? "",
+    customRoleName: data?.custom_role_name ?? null,
     isAppAdmin: data?.is_app_admin ?? false,
     /**
      * Whether the set is in. A `false` from `can()` means "not granted" only
@@ -88,8 +88,10 @@ export function usePermissions() {
  * changes when the backend is redeployed.
  */
 export function useRoleCatalog() {
+  // Per organization: the catalog carries the organization's own custom roles.
+  const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const { data, isLoading, error } = useQuery({
-    queryKey: qk.organizations.roleCatalog(),
+    queryKey: qk.organizations.roleCatalog(activeOrgId ?? "current"),
     queryFn: () => apiClient.get<RoleCatalog>("/roles/catalog"),
     staleTime: Infinity,
   });
@@ -116,10 +118,19 @@ export function useRoleCatalog() {
  * offers too much is a refusal they walk into. `assignableRoles` explains the
  * arithmetic.
  */
-export function useAssignableRoles(): OrgRole[] {
+export function useAssignableRoles(): string[] {
   const { catalog } = useRoleCatalog();
   const { role } = usePermissions();
   // Stable per catalog and role, so a memo keyed on the result does not rebuild
   // every render.
   return useMemo(() => assignableRoles(catalog, role), [catalog, role]);
+}
+
+/**
+ * How a role picker names a role key: a custom role by the organization's own
+ * name for it, a built-in role by its name (rendered capitalised, as before).
+ */
+export function useRoleLabel(): (key: string) => string {
+  const { catalog } = useRoleCatalog();
+  return useCallback((key: string) => customRoleName(catalog, key) ?? key, [catalog]);
 }

@@ -4,6 +4,7 @@ import { use, useId, useState } from "react";
 import { Search } from "lucide-react";
 
 import { PageHeader } from "@/components/dashboard/page-header";
+import { CustomRolesCard } from "@/components/orgs/custom-roles-card";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
   Badge,
@@ -18,7 +19,8 @@ import {
 } from "@/components/ui";
 import { usePermissions, useRoleCatalog } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
-import type { PermissionScope } from "@/types/permissions";
+import { cn } from "@/lib/utils";
+import type { PermissionScope, RoleDefinition } from "@/types/permissions";
 import { useTranslations } from "next-intl";
 
 interface PageProps {
@@ -51,7 +53,7 @@ export default function RolesPage({ params }: PageProps) {
   const [query, setQuery] = useState("");
   const { id: orgId } = use(params);
   const { catalog, isLoading } = useRoleCatalog();
-  const { role: myRole, isAppAdmin } = usePermissions();
+  const { role: myRole, customRoleName, isAppAdmin } = usePermissions();
 
   // Nothing here waits on the catalog, so it renders while the matrix loads.
   const breadcrumbHeader = (
@@ -113,10 +115,8 @@ export default function RolesPage({ params }: PageProps) {
   }
 
   const resourcePerms = new Set(catalog.resource_permissions);
-  const scopeFor = (roleName: string, permission: string): PermissionScope =>
-    catalog.roles
-      .find((role) => role.name === roleName)
-      ?.permissions.find((entry) => entry.permission === permission)?.scope ?? "none";
+  const scopeFor = (role: RoleDefinition, permission: string): PermissionScope =>
+    role.permissions.find((entry) => entry.permission === permission)?.scope ?? "none";
 
   const shown = catalog.all_permissions.filter((permission) =>
     permission.toLowerCase().includes(query.trim().toLowerCase()),
@@ -134,12 +134,13 @@ export default function RolesPage({ params }: PageProps) {
           <CardDescription className="text-xs">
             {t.rich("scopeDescription", {
               strong: (chunks) => <strong>{chunks}</strong>,
-            })}
+            })}{" "}
+            {t("rolesParallel")}
             {myRole ? (
               <>
                 {" "}
                 {t.rich("yourRoleHere", {
-                  role: myRole,
+                  role: customRoleName ?? myRole,
                   badge: (chunks) => (
                     <Badge variant="secondary" className="capitalize">
                       {chunks}
@@ -172,9 +173,12 @@ export default function RolesPage({ params }: PageProps) {
                   </th>
                   {catalog.roles.map((role) => (
                     <th
-                      key={role.name}
+                      key={role.custom_role_id ?? role.name}
                       scope="col"
-                      className="bg-card text-muted-foreground border-b px-3 py-3 text-left text-xs font-medium capitalize"
+                      className={cn(
+                        "bg-card text-muted-foreground border-b px-3 py-3 text-left text-xs font-medium",
+                        !role.custom_role_id && "capitalize",
+                      )}
                     >
                       {role.name}
                     </th>
@@ -194,10 +198,10 @@ export default function RolesPage({ params }: PageProps) {
                       ) : null}
                     </th>
                     {catalog.roles.map((role) => {
-                      const scope = scopeFor(role.name, permission);
+                      const scope = scopeFor(role, permission);
                       const isResource = resourcePerms.has(permission);
                       return (
-                        <td key={role.name} className="border-b px-3 py-3">
+                        <td key={role.custom_role_id ?? role.name} className="border-b px-3 py-3">
                           {scope === "none" ? (
                             <span className="text-muted-foreground">-</span>
                           ) : (
@@ -226,6 +230,7 @@ export default function RolesPage({ params }: PageProps) {
           </div>
         </CardContent>
       </Card>
+      <CustomRolesCard catalog={catalog} />
     </div>
   );
 }

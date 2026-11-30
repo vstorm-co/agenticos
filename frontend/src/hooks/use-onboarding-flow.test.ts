@@ -597,7 +597,7 @@ describe("useOnboardingFlow", () => {
 
   it("tells a builder who cannot add a model that the org has none", () => {
     rig.profiles = []; // no runnable model
-    rig.can = (permission) => permission !== "connections:manage";
+    rig.can = (permission) => permission !== "models:manage";
     const { result } = renderHook(() => useOnboardingFlow());
     act(() => useOnboardingStore.getState().openFlow("create-agent"));
     const ids = result.current.steps.map((step) => step.id);
