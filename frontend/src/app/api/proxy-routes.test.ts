@@ -113,6 +113,7 @@ import * as workflowRuns from "./workflow-runs/[[...path]]/route";
 import * as workflows from "./workflows/[[...path]]/route";
 import * as userLocale from "./users/me/locale/route";
 import * as userPreferences from "./users/me/preferences/route";
+import * as userSecurityActivity from "./users/me/security-activity/route";
 import * as consoleExperience from "./users/me/console-experience/route";
 import * as sidebarPromotions from "./users/me/sidebar-promotions/route";
 import * as desktopDismissal from "./users/me/sidebar-promotions/desktop-dismissal/route";
@@ -492,6 +493,33 @@ it("forwards authenticated promotion decisions and fixed snoozes with the client
         expect(await new Response(fetch.mock.calls[0]?.[1]?.body).json()).toEqual({});
       fetch.mockClear();
     }
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+it("exposes own security activity only as an authenticated read and preserves its query", async () => {
+  const { NextRequest } = await import("next/server");
+  const { ACCESS_TOKEN_COOKIE } = await import("@/lib/session-cookie");
+  expect(Object.keys(userSecurityActivity)).toEqual(["GET"]);
+  const history = { items: [], total: 0 };
+  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(history));
+  try {
+    const request = new NextRequest("http://localhost/api/users/me/security-activity?limit=20");
+    expect((await userSecurityActivity.GET(request)).status).toBe(401);
+    expect(fetch).not.toHaveBeenCalled();
+
+    request.cookies.set(ACCESS_TOKEN_COOKIE, "own-session");
+    const response = await userSecurityActivity.GET(request);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(history);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/api\/v1\/users\/me\/security-activity\?limit=20$/),
+      expect.objectContaining({
+        method: "GET",
+        headers: expect.objectContaining({ Authorization: "Bearer own-session" }),
+      }),
+    );
   } finally {
     fetch.mockRestore();
   }
