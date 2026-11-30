@@ -74,6 +74,7 @@ from enum import StrEnum
 from typing import Annotated, Any, Literal
 from urllib.parse import quote, unquote, urlsplit
 
+import httpx
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -429,10 +430,7 @@ def _endpoint_parts(url: str) -> tuple[str, str, int | None, tuple[str, ...]]:
         raise ValueError("Leave credentials out of the URL")
     host = parts.hostname.rstrip(".")
     if ":" not in host:
-        try:
-            host = host.encode("idna").decode("ascii").lower()
-        except UnicodeError:
-            raise ValueError("Use a valid host name") from None
+        host = _ascii_host(host)
     if port == _DEFAULT_PORTS[scheme]:
         port = None
     segments: list[str] = []
@@ -444,6 +442,21 @@ def _endpoint_parts(url: str) -> tuple[str, str, int | None, tuple[str, ...]]:
             raise ValueError("Use a URL path without '.', '..' or encoded slashes")
         segments.append(quote(decoded, safe=_PATH_SAFE))
     return scheme, host, port, tuple(segments)
+
+
+def _ascii_host(host: str) -> str:
+    try:
+        legacy = host.encode("idna").decode("ascii").lower()
+        if host.isascii():
+            return legacy
+        wire = httpx.URL(f"http://{host}/").raw_host.decode("ascii")
+    except UnicodeError, httpx.InvalidURL:
+        raise ValueError("Use a valid host name") from None
+    # Python's codec is IDNA 2003 and the HTTP clients encode with IDNA 2008, which
+    # spell some names differently: such a host would be checked as one and reached as another.
+    if wire != legacy:
+        raise ValueError("Write this host name in its ASCII (xn--) form")
+    return wire
 
 
 def _spelled(scheme: str, host: str, port: int | None, segments: tuple[str, ...]) -> str:

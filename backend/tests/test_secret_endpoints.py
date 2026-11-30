@@ -137,6 +137,19 @@ class TestTheRule:
         assert stored_endpoint("http://[::1]:11434/v1/") == "http://[::1]:11434/v1"
         assert stored_endpoint("http://LOCALHOST:80") == "http://localhost"
 
+    def test_a_host_the_http_client_spells_differently_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="ASCII"):
+            stored_endpoint("https://straße.example/v1")
+        assert not may_send(["https://strasse.example/v1"], "https://straße.example/v1/chat")
+        assert stored_endpoint("https://xn--strae-oqa.example/v1") == (
+            "https://xn--strae-oqa.example/v1"
+        )
+
+    def test_a_host_the_http_client_cannot_encode_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="valid host"):
+            stored_endpoint("https://\ufb00.example/v1")
+        assert not may_send(["https://ff.example/v1"], "https://\ufb00.example/v1")
+
     @pytest.mark.parametrize(
         "url", ["ftp://gateway.example.com", "https://", "gateway.example.com/v1"]
     )
