@@ -584,10 +584,15 @@ def _keyed_runtime(config: SandboxConfig, resolved: ResolvedConnection) -> str |
     allowlist this repository generates the two are one image, and every
     workspace opened before the runtime was keyed was keyed as this. And for
     Daytona, which is given no runtime and so cannot be on a different one.
+
+    A boxd runtime names a snapshot, not an alias from that catalog, so it is
+    keyed exactly: a snapshot called `workbench` is not boxd's default image.
     """
     if resolved.kind == "daytona":
         return None
     runtime = config.runtime or resolved.row.default_runtime
+    if resolved.kind == "boxd":
+        return runtime
     return None if runtime == CATALOG[0].alias else runtime
 
 

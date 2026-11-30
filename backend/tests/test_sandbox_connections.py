@@ -308,6 +308,65 @@ class TestEditing:
 
         cleared.assert_awaited_once()
 
+    @pytest.mark.parametrize(("before", "after"), [("e2b", "boxd"), ("boxd", "docker")])
+    @pytest.mark.parametrize(("workspaces", "pending"), [(1, 0), (0, 2)])
+    async def test_a_connection_with_sandboxes_does_not_switch_to_or_from_boxd(
+        self, monkeypatch, before, after, workspaces, pending
+    ):
+        """A workspace keeps the provider's id for its sandbox, not the provider.
+        On another kind that id never opens, and a purge would send it to the
+        wrong provider and leave the sandbox standing."""
+        service = _service(monkeypatch)
+        row = _row(kind=before)
+        monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=row))
+        updated = AsyncMock(return_value=row)
+        monkeypatch.setattr(sandbox_connection_repo, "update_connection", updated)
+        monkeypatch.setattr(
+            agent_workspace_repo, "count_on_connection", AsyncMock(return_value=workspaces)
+        )
+        monkeypatch.setattr(
+            pending_destroy_repo, "count_on_connection", AsyncMock(return_value=pending)
+        )
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(_ctx(), row.id, SandboxConnectionUpdate(kind=after))
+
+        assert refused.value.details["workspaces"] == workspaces
+        assert refused.value.details["pending_destroys"] == pending
+        assert refused.value.details["fields"][0]["field"] == "kind"
+        updated.assert_not_awaited()
+
+    async def test_a_connection_with_no_sandboxes_yet_can_switch_to_boxd(self, monkeypatch):
+        service = _service(monkeypatch)
+        row = _row(kind="e2b", base_url=None)
+        monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=row))
+        updated = AsyncMock(return_value=row)
+        monkeypatch.setattr(sandbox_connection_repo, "update_connection", updated)
+        monkeypatch.setattr(agent_workspace_repo, "count_on_connection", AsyncMock(return_value=0))
+        monkeypatch.setattr(pending_destroy_repo, "count_on_connection", AsyncMock(return_value=0))
+        monkeypatch.setattr(service, "_validate_credential_host", AsyncMock())
+
+        await service.update(_ctx(), row.id, SandboxConnectionUpdate(kind="boxd"))
+
+        updated.assert_awaited_once()
+
+    async def test_editing_a_boxd_connection_in_use_without_switching_is_allowed(self, monkeypatch):
+        service = _service(monkeypatch)
+        row = _row(kind="boxd", base_url=None)
+        monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=row))
+        updated = AsyncMock(return_value=row)
+        monkeypatch.setattr(sandbox_connection_repo, "update_connection", updated)
+        counted = AsyncMock(return_value=3)
+        monkeypatch.setattr(agent_workspace_repo, "count_on_connection", counted)
+        monkeypatch.setattr(service, "_validate_credential_host", AsyncMock())
+
+        await service.update(
+            _ctx(), row.id, SandboxConnectionUpdate(kind="boxd", default_runtime="snap")
+        )
+
+        counted.assert_not_awaited()
+        updated.assert_awaited_once()
+
     async def test_deleting_leaves_the_workspaces_alone(self, monkeypatch):
         """Their rows record what an agent did and where; forgetting a host is
         not a statement about that history."""
