@@ -196,6 +196,7 @@ async def refresh_token(
     user = await user_service.get_by_id(session.user_id)
     if not user.is_active:
         raise AuthenticationError(message="User account is disabled")
+    await user_service.require_confirmed_address(user)
 
     # The presented token must be at the account's current credential version. A
     # password change bumps it, so a token minted before the change - even one

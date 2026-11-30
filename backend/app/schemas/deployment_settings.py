@@ -112,6 +112,9 @@ class BrandingRead(BaseSchema):
     password_sign_in_enabled: bool = True
     sign_in_providers: list[SignInProvider] = Field(default_factory=list)
     signup_mode: SignupMode = "open"
+    email_confirmation_required: bool = False
+    """Published so the sign-up and sign-in forms can say a link will be mailed
+    before the account can be used."""
     allowed_email_domains: list[str] = Field(default_factory=list)
     """Published on purpose. A sign-up form that refuses an address *after* it is
     typed, without ever saying which addresses it wants, is a form that lies; the
@@ -246,6 +249,7 @@ class DeploymentSettingsUpdate(BaseSchema):
 
     password_sign_in_enabled: bool | None = None
     signup_mode: SignupMode | None = None
+    email_confirmation_required: bool | None = None
     allowed_email_domains: list[str] | None = Field(default=None, max_length=MAX_ALLOWED_DOMAINS)
 
     announcement: str | None = Field(default=None, max_length=500)

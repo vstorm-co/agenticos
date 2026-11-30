@@ -74,6 +74,7 @@ def mock_user_service(mock_user: MockUser) -> MagicMock:
     service.register = ServiceMock(return_value=mock_user)
     service.get_by_id = ServiceMock(return_value=mock_user)
     service.get_by_email = ServiceMock(return_value=mock_user)
+    service.require_confirmed_address = ServiceMock(return_value=None)
     return service
 
 
@@ -239,6 +240,7 @@ async def test_refresh_refuses_a_token_behind_the_credential_version(
     user.credential_version = 5
     user_service = MagicMock()
     user_service.get_by_id = AsyncMock(return_value=user)
+    user_service.require_confirmed_address = AsyncMock()
     session_service = MagicMock()
     session_service.validate_refresh_token = AsyncMock(
         return_value=SimpleNamespace(id=uuid4(), user_id=user.id, created_at=datetime.now(UTC))
@@ -272,6 +274,7 @@ async def test_refresh_at_the_current_version_mints_a_token_carrying_it(
     user.credential_version = 5
     user_service = MagicMock()
     user_service.get_by_id = AsyncMock(return_value=user)
+    user_service.require_confirmed_address = AsyncMock()
     session_service = MagicMock()
     session_service.validate_refresh_token = AsyncMock(
         return_value=SimpleNamespace(id=uuid4(), user_id=user.id, created_at=datetime.now(UTC))

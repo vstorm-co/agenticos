@@ -136,6 +136,16 @@ class StepUpRequiredError(AuthorizationError):
     code = "STEP_UP_REQUIRED"
 
 
+class EmailConfirmationRequiredError(AuthorizationError):
+    """This deployment admits only accounts whose address was confirmed (403).
+
+    A sign-in link confirms it; a refused password sign-in mails one.
+    """
+
+    message = "Confirm your email address to continue. Open the sign-in link sent to it."
+    code = "EMAIL_CONFIRMATION_REQUIRED"
+
+
 class RateLimitError(AppException):
     """Rate limit exceeded (429)."""
 

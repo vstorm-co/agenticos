@@ -675,6 +675,9 @@ async def get_current_user(
     user = await user_service.get_by_id(UUID(user_id))
     if not user.is_active:
         raise AuthenticationError(message="User account is disabled")
+    # An administrator acting as the person may help them with an unconfirmed address.
+    if payload.get("act") is None:
+        await user_service.require_confirmed_address(user)
 
     return user
 

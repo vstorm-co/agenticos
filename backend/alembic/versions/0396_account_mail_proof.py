@@ -2,7 +2,7 @@
 
 `users.email_verified_at`: until it is set, signing in through a provider or the
 directory with the same address does not reach the account, and the address
-does not join the default organization or an invitation limited to its domain.
+does not pass an invitation limited to its domain.
 
 Backfilled only from evidence the database already holds that whoever holds the
 address showed it:
@@ -25,8 +25,9 @@ until the first address proof settles default placement. It grants no membership
 or role and stores no invitation token. Existing accounts have no pending ID.
 
 `users.joins_default_on_confirmation`: an account registered with a password
-under the deployment's own rule joins the default organization once its address
-is confirmed; existing accounts joined at registration and start false.
+while the deployment requires confirmed addresses joins the default organization
+once its address is confirmed; existing accounts joined at registration and
+start false.
 
 Downgrade drops the added columns.
 """

@@ -22,6 +22,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     ConfigurationError,
     ConflictError,
+    EmailConfirmationRequiredError,
     ExternalServiceError,
     NotFoundError,
     RateLimitError,
@@ -70,6 +71,11 @@ from app.schemas.user import (
 from app.services import background_jobs, rate_limit
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
+from app.services.email_confirmation import (
+    confirmation_required,
+    is_held_back,
+    require_confirmed_address,
+)
 from app.services.file_storage import avatar_filename, delete_files_best_effort, get_file_storage
 from app.services.generated_media import GeneratedMediaService
 from app.services.invitation_admission import admits
@@ -378,9 +384,12 @@ class UserService:
             if user_in.invitation_token is not None
             else None
         )
+        held_back = not is_first_user and await confirmation_required(self.db)
         pending_id = (
             pending_invite.id
-            if pending_invite is not None and admits(pending_invite, email=user_in.email)
+            if held_back
+            and pending_invite is not None
+            and admits(pending_invite, email=user_in.email)
             else None
         )
         user = await user_repo.create(
@@ -396,11 +405,11 @@ class UserService:
             user_in.email,
             invitation_token=user_in.invitation_token,
             admitted_by_policy=admission == "policy",
-            address_proved=False,
+            address_proved=not held_back,
         )
         await self._queue_welcome(user)
-        if waits_for_proof:
-            user.joins_default_on_confirmation = True
+        if held_back:
+            user.joins_default_on_confirmation = waits_for_proof
             await background_jobs.enqueue(
                 self.db,
                 jobs.SEND_ADDRESS_PROOF,
@@ -606,7 +615,18 @@ class UserService:
             )
         if not user.is_active:
             raise AuthenticationError(message="User account is disabled")
+        if await is_held_back(self.db, user):
+            await self.offer_address_proof(user)
+            raise EmailConfirmationRequiredError(details={"reason": "email_unconfirmed"})
+        # An account registered while the deployment required confirmation waits
+        # for it to join the default organization; once the requirement is off,
+        # signing in is enough.
+        await self._join_default_if_waiting(user, user.email)
         return user
+
+    async def require_confirmed_address(self, user: User) -> None:
+        """Refuse an account this deployment holds back until its address is confirmed."""
+        await require_confirmed_address(self.db, user)
 
     async def update(
         self, user_id: UUID, user_in: UserUpdate, *, current_session_id: UUID | None = None

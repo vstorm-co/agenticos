@@ -46,6 +46,7 @@ from app.schemas.api_key import (
     ApiKeyStatus,
 )
 from app.schemas.change_event import ChangeSurface
+from app.services.email_confirmation import require_confirmed_address
 from app.services.security_notice import queue_security_notice
 
 KEY_PREFIX = "aos_"
@@ -462,6 +463,7 @@ class ApiKeyService:
         organization = await organization_repo.get_by_id(self.db, key.organization_id)
         if membership is None or issuer is None or not issuer.is_active or organization is None:
             raise AuthenticationError(message=_REFUSED, details={"prefix": key.prefix})
+        await require_confirmed_address(self.db, issuer)
         deployment_admin_granted = bool(
             key.oauth_grant_id is not None
             and not key.internal

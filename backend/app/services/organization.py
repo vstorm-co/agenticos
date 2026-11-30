@@ -357,8 +357,8 @@ class OrganizationService:
         joining it to the default one would let them add people to an
         organization they cannot manage.
 
-        And only once whoever holds the address has shown it: an address anybody
-        can type joins nothing by default. `settle_proved_account` joins it then.
+        An account the deployment holds back until its address is confirmed
+        (`address_proved=False`) joins later, through `settle_proved_account`.
 
         Returns:
             Whether a default organization waits for the address to be shown.

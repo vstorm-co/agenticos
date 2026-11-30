@@ -2,8 +2,9 @@
 
 A password account's address is only typed. Until whoever holds it shows it, a
 provider or the directory signing in with the same address does not reach the
-account, the address joins no default organization, and an invitation link
-limited to its domain does not admit it. A sign-in link, a completed reset, a
+account and an invitation link limited to its domain does not admit it; where
+the deployment requires confirmed addresses, it joins no default organization
+either. A sign-in link, a completed reset, a
 completed address change or the deployment's operator confirm it. Against a
 real database.
 """
@@ -231,8 +232,17 @@ class TestWhatConfirmsAnAddress:
         assert user.email_verified_at is None
 
 
-@pytest.mark.usefixtures("one_transaction")
+@pytest.fixture
+async def requires_confirmation(db: AsyncSession) -> None:
+    await deployment_settings_repo.upsert(db, update_data={"email_confirmation_required": True})
+
+
+@pytest.mark.usefixtures("one_transaction", "requires_confirmation")
 class TestTheDefaultOrganization:
+    """While the deployment requires confirmed addresses, a password account waits for
+    its address before it joins. Without the requirement it joins at once
+    (`test_email_confirmation_policy.py`)."""
+
     @pytest.mark.parametrize("domain", [None, "acme.com"])
     @pytest.mark.parametrize("proof", ["mail", "reset", "manual_link"])
     @pytest.mark.parametrize("role", ["admin", "viewer"])

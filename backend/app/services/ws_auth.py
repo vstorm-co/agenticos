@@ -19,6 +19,7 @@ from uuid import UUID
 from app.core.exceptions import AuthenticationError, NotFoundError
 from app.core.security import verify_token
 from app.services.api_key import ApiKeyService, KeyCaller, is_api_key
+from app.services.email_confirmation import require_confirmed_address
 from app.services.impersonation import ImpersonationService
 from app.services.session import SessionService
 from app.services.user import UserService
@@ -88,6 +89,8 @@ async def authenticate_socket_token(
 
     if not user.is_active:
         raise AuthenticationError(message="User account is disabled")
+    if payload.get("act") is None:
+        await require_confirmed_address(db, user)
 
     return user
 
