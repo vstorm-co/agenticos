@@ -210,6 +210,7 @@ class TestWhatConfirmsAnAddress:
 
         await db.refresh(person)
         assert person.email_verified_at is not None
+        assert (await UserService(db).authenticate(person.email, _PASSWORD)).id == person.id
 
     async def test_not_proof_of_an_address_the_account_no_longer_has(self, db: AsyncSession):
         person = await _person(db)
