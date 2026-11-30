@@ -1132,7 +1132,8 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
     """Clear what an agent's Improve search adopted over the datasets these revisions are in.
 
     The winner of a search is copied twice before anybody decides on it: into the
-    attempt's edits for Changes and into the candidate spec its check ran. Both are
+    attempt's edits for Changes and into the candidate specs its check ran, the runs
+    attributing each edit included. Both are
     written from the dataset's training questions as the variant was, so both lose
     their text; an edit keeps the passage it replaces and its place, and the check
     its scores and verdict. What a person already took into the agent's draft or a
@@ -1155,6 +1156,7 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
                 ImprovementIteration.batch_id,
                 ImprovementIteration.eval_run_ids,
                 ImprovementIteration.previous_eval_run_ids,
+                ImprovementIteration.attribution_eval_run_ids,
             ).where(
                 ImprovementIteration.run_id.in_(sessions),
                 ImprovementIteration.search.is_not(None),
@@ -1163,7 +1165,13 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
     ).all()
     batches = {row.batch_id for row in searched if row.batch_id is not None}
     checks = {
-        run_id for row in searched for run_id in (*row.eval_run_ids, *row.previous_eval_run_ids)
+        run_id
+        for row in searched
+        for run_id in (
+            *row.eval_run_ids,
+            *row.previous_eval_run_ids,
+            *(UUID(value) for value in row.attribution_eval_run_ids.values()),
+        )
     }
     cleared = 0
     if batches:

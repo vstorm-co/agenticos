@@ -1259,9 +1259,15 @@ async def _adopted(
 
 
 async def _checked_with(
-    db: AsyncSession, world: _World, attempt: ImprovementIteration, instructions: str
+    db: AsyncSession,
+    world: _World,
+    attempt: ImprovementIteration,
+    instructions: str,
+    *,
+    attributing: SpecProposalHunk | None = None,
 ) -> tuple[EvalRunArm, EvalRunArm]:
-    """The attempt's check: its candidate arm runs `instructions`, its baseline the draft."""
+    """The attempt's check: its candidate arm runs `instructions`, its baseline the draft;
+    with `attributing`, the run that measures that edit alone instead."""
     version = (
         (
             await db.execute(
@@ -1304,7 +1310,10 @@ async def _checked_with(
         ),
         arms=[candidate, baseline],
     )
-    attempt.eval_run_ids = [run.id]
+    if attributing is None:
+        attempt.eval_run_ids = [run.id]
+    else:
+        attempt.attribution_eval_run_ids = {str(attributing.id): str(run.id)}
     await db.flush()
     return candidate, baseline
 
@@ -1357,6 +1366,28 @@ class TestTheWinnerAnImproveSearchAdopted:
         assert stepped_candidate.spec is not None
         assert stepped_candidate.spec["instructions"] == winner
         assert purged.search_winners == 2
+
+    @pytest.mark.security
+    async def test_the_run_attributing_one_of_its_edits_loses_the_winner_too(
+        self, db, world
+    ) -> None:
+        _, searched, _ = await _search(
+            db,
+            organization_id=world.ctx.organization_id,
+            agent_id=world.agent.id,
+            dataset_id=world.dataset_id,
+        )
+        adopted = await _adopted(db, searched, world.agent.id, searched=True)
+        candidate, baseline = await _checked_with(
+            db, world, searched, adopted.new_text, attributing=adopted
+        )
+
+        await PersonalDataService(db).purge(world.person.id)
+        await db.refresh(candidate)
+        await db.refresh(baseline)
+
+        assert candidate.spec == {"name": "Clerk", "instructions": ""}
+        assert baseline.spec == {"name": "Clerk", "instructions": "Refund within 14 days."}
 
 
 class TestTheirScoredAnswers:
