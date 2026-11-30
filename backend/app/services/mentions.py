@@ -97,6 +97,12 @@ class MentionService:
         items = await self.available(ctx, agent_id)
         if await registry.may_view_configuration(ctx, agent):
             return items
+        return await self._public_chat_items(ctx, items)
+
+    async def _public_chat_items(
+        self, ctx: AuthContext, items: list[Mentionable]
+    ) -> list[Mentionable]:
+        registry = AgentRegistryService(self.db)
         public: list[Mentionable] = []
         for item in items:
             if item.kind == "conversation":
@@ -130,7 +136,13 @@ class MentionService:
         if not refs:
             return ResolvedMentions(mentions=[], note=None)
         spec = await self._spec(ctx, agent_id, draft=draft)
-        offered = {(item.kind, item.id): item for item in await self._offered(ctx, spec)}
+        items = await self._offered(ctx, spec)
+        if not draft:
+            registry = AgentRegistryService(self.db)
+            agent = await registry.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
+            if not await registry.may_view_configuration(ctx, agent):
+                items = await self._public_chat_items(ctx, items)
+        offered = {(item.kind, item.id): item for item in items}
         picked: list[Mentionable] = []
         for ref in refs:
             item = offered.get((ref.kind, ref.id))
