@@ -17,7 +17,7 @@ Example:
 """
 
 import re
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote_to_bytes, urlsplit
 
 import httpx
 
@@ -63,7 +63,11 @@ def page_address(url: str) -> str | None:
     authority = f"[{host}]" if ":" in host else host
     if port is not None and port != _DEFAULT_PORTS[scheme]:
         authority = f"{authority}:{port}"
-    segments = [quote(unquote(segment), safe=_PATH_SAFE) for segment in parts.path.split("/")]
+    # Decoded to bytes, not text: a malformed escape would otherwise become U+FFFD,
+    # and two different paths the same key.
+    segments = [
+        quote(unquote_to_bytes(segment), safe=_PATH_SAFE) for segment in parts.path.split("/")
+    ]
     path = "/".join(segments).rstrip("/")
     query = f"?{parts.query}" if parts.query else ""
     return f"{scheme}://{authority}{path or '/'}{query}"

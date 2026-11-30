@@ -22,6 +22,11 @@ class TestOneSpelling:
 
     def test_a_path_is_percent_encoded_one_way(self) -> None:
         assert page_address("https://example.com/a b") == page_address("https://example.com/a%20b")
+        assert page_address("https://example.com/é") == page_address("https://example.com/%C3%A9")
+
+    def test_malformed_escapes_stay_the_bytes_they_name(self) -> None:
+        assert page_address("https://example.com/%FF") == "https://example.com/%FF"
+        assert page_address("https://example.com/%FF") != page_address("https://example.com/%FE")
 
     def test_an_internationalized_host_is_compared_as_it_goes_out(self) -> None:
         assert page_address("https://bücher.example/") == "https://xn--bcher-kva.example/"
