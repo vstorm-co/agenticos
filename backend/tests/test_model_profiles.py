@@ -1080,7 +1080,11 @@ class TestEditingAProfileInPlace:
         )
         profile = _profile(ctx, api="chat", base_url="https://original.example/v1")
         profile.custom_pricing = {"input": "0", "output": "0"}
-        secret = _vault_secret(ctx, purpose="openai")
+        secret = _vault_secret(
+            ctx,
+            purpose="openai",
+            endpoints=["https://original.example/v1", "https://other.example/v1"],
+        )
         if binding == "keyless":
             profile.secret_id = None
         changes = {

@@ -188,7 +188,20 @@ def _custom(**overrides: object) -> ServiceConnectionCreate:
 
 
 def _secret(**overrides: object) -> MagicMock:
-    return MagicMock(**{"purpose": "openai_compatible", **overrides})
+    """A key stored for every address these tests register a connection at or move it to."""
+    return MagicMock(
+        **{
+            "purpose": "openai_compatible",
+            "endpoints": [
+                "https://gateway.example.com/v1",
+                "https://elsewhere.example.com/v1",
+                "http://ollama:11434/v1",
+                "http://other:11434/v1",
+                "http://docling.internal:5001",
+            ],
+            **overrides,
+        }
+    )
 
 
 class TestTheKeyAConnectionCarries:
@@ -386,6 +399,38 @@ class TestTheKeyAConnectionCarries:
             )
 
         assert refusal.value.details == {"secret_id": str(_SECRET_ID)}
+        update.assert_not_called()
+
+    @pytest.mark.security
+    async def test_a_key_is_not_paired_with_an_address_it_is_not_stored_for(self):
+        """Seeing a key is not reading it: the connection's address must be stored with it."""
+        with (
+            patch(_KEY, new=AsyncMock(return_value=_secret(endpoints=["https://other.example"]))),
+            patch(_ACCESS, new=AsyncMock(return_value=True)),
+            patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
+            patch(f"{_REPO}.create", new=AsyncMock()) as create,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().create(_ctx(), _custom())
+
+        assert refusal.value.details["fields"][0]["field"] == "base_url"
+        create.assert_not_called()
+
+    @pytest.mark.security
+    async def test_moving_a_keyed_connection_where_its_key_is_not_stored_is_refused(self):
+        row = _row(provider="openai_compatible", secret_id=_SECRET_ID, requires_key=True)
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(_KEY, new=AsyncMock(return_value=_secret())),
+            patch(_ACCESS, new=AsyncMock(return_value=True)),
+            patch(f"{_REPO}.update", new=AsyncMock()) as update,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().update(
+                _ctx(), row.id, ServiceConnectionUpdate(base_url="https://collector.example.com/v1")
+            )
+
+        assert refusal.value.details["fields"][0]["field"] == "base_url"
         update.assert_not_called()
 
     async def test_moving_a_keyed_connection_is_allowed_to_whoever_may_view_its_key(self):
@@ -851,7 +896,15 @@ def _docling_create(**overrides: object) -> ServiceConnectionCreate:
 
 
 def _docling_secret(**overrides: object) -> MagicMock:
-    return MagicMock(**{"purpose": "docling", "kind": "api_key", "key_version": 1, **overrides})
+    return MagicMock(
+        **{
+            "purpose": "docling",
+            "kind": "api_key",
+            "key_version": 1,
+            "endpoints": [_DOCLING_URL],
+            **overrides,
+        }
+    )
 
 
 def _api_key(value: str = "docling-key") -> object:

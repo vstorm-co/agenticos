@@ -8,9 +8,10 @@ key's value.
 
 The backfill stores every pairing that exists today, the full base URL without
 query or fragment, so nothing that runs now stops - including the addresses an
-agent's draft or any of its versions gives the coding agent and the browser. It takes those pairings as
-they are: a key somebody has already pointed at a host it should not reach keeps
-that host until an administrator removes it by replacing the value.
+agent's draft or any of its versions gives the coding agent and the browser. It
+takes those pairings as they are: a key somebody has already pointed at a host it
+should not reach keeps that host until an administrator removes it by replacing
+the value.
 
 Downgrade drops the column; the code before this revision sends a key to any
 address it is paired with.
@@ -25,8 +26,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from alembic import op
 
-revision: str = "0379_secret_endpoints"
-down_revision: str | None = "0374_case_from_conversation"
+revision: str = "0393_secret_endpoints"
+down_revision: str | None = "0392_mcp_app_approvals"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -41,6 +42,9 @@ _PAIRS = """
      WHERE secret_id IS NOT NULL AND base_url IS NOT NULL
     UNION
     SELECT secret_id, endpoint_url FROM external_agents
+     WHERE secret_id IS NOT NULL
+    UNION
+    SELECT secret_id, base_url FROM service_connections
      WHERE secret_id IS NOT NULL
 """
 

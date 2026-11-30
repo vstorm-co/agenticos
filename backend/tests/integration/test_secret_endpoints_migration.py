@@ -1,4 +1,4 @@
-"""The 0379 revision, run on keys that are already paired with addresses.
+"""The 0393 revision, run on keys that are already paired with addresses.
 
 `tests/test_migrations.py` runs the chain on an empty database, where no key is
 paired with anything. This writes the pairings the code before the revision
@@ -27,8 +27,8 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 MIGRATION_DATABASE = f"agenticos_secret_endpoints_mig_test_p{os.getpid()}"
 _MAINTENANCE_DATABASE = "postgres"
-_BEFORE = "0374_case_from_conversation"
-_REVISION = "0379_secret_endpoints"
+_BEFORE = "0392_mcp_app_approvals"
+_REVISION = "0393_secret_endpoints"
 
 
 def _url(database: str) -> str:
@@ -100,7 +100,7 @@ def _key(conn, org: uuid.UUID, name: str) -> uuid.UUID:
 
 
 def _write_pairings() -> dict[str, uuid.UUID]:
-    """Keys paired with addresses, and one paired with none, as rows held before 0379."""
+    """Keys paired with addresses, and one paired with none, as rows held before 0393."""
     user, org = uuid.uuid4(), uuid.uuid4()
     engine = create_engine(_url(MIGRATION_DATABASE), isolation_level="AUTOCOMMIT")
     try:
@@ -128,6 +128,7 @@ def _write_pairings() -> dict[str, uuid.UUID]:
                     "agent",
                     "coding",
                     "browser",
+                    "connection",
                     "unpaired",
                 )
             }
@@ -178,6 +179,15 @@ def _write_pairings() -> dict[str, uuid.UUID]:
                     "'https://partner.example.com/a2a', '{}', :key)"
                 ),
                 {"id": uuid.uuid4(), "org": org, "key": keys["agent"]},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO service_connections (id, organization_id, kind, provider, name, "
+                    "base_url, secret_id, requires_key, is_active) VALUES (:id, :org, "
+                    "'embedding', 'openai_compatible', 'Gateway', "
+                    "'https://embed.example.com/v1', :key, true, true)"
+                ),
+                {"id": uuid.uuid4(), "org": org, "key": keys["connection"]},
             )
             # A draft binding the coding agent to a gateway, and an inline delegate
             # whose browser reaches a hosted service: both send a key to an address.
@@ -264,6 +274,7 @@ def test_every_key_keeps_the_addresses_it_was_already_sent_to() -> None:
         "agent": ["https://partner.example.com/a2a"],
         "coding": ["https://gw.example.com/api"],
         "browser": ["wss://browser.example.com"],
+        "connection": ["https://embed.example.com/v1"],
         "unpaired": [],
     }
 

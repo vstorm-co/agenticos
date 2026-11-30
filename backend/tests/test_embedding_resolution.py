@@ -89,7 +89,19 @@ def _openai_key_row(plaintext: str, *, organization_id: uuid.UUID = _ORG):
     return row
 
 
-def _sealed_key_row(plaintext: str, *, organization_id: uuid.UUID = _ORG, endpoints=()):
+_CONNECTION_ADDRESSES = (
+    "http://ollama:11434/v1",
+    "http://gpu-box:11434/v1",
+    "https://gateway.example.com/v1",
+    "https://new.example/v1",
+    "https://x.example/v1",
+)
+"""The service connection addresses these tests use, which a key here is stored for."""
+
+
+def _sealed_key_row(
+    plaintext: str, *, organization_id: uuid.UUID = _ORG, endpoints=_CONNECTION_ADDRESSES
+):
     sealed = seal_secret(
         ApiKeySecret(api_key=SecretStr(plaintext)),
         scope=VaultScope.organization(organization_id),
@@ -434,7 +446,10 @@ class TestACustomConnection:
     @pytest.mark.security
     async def test_a_connection_key_that_cannot_be_unsealed_is_unusable(self):
         broken = MagicMock(
-            sealed_secret="not-a-ciphertext", kind=SecretKind.API_KEY.value, key_version=1
+            sealed_secret="not-a-ciphertext",
+            kind=SecretKind.API_KEY.value,
+            key_version=1,
+            endpoints=list(_CONNECTION_ADDRESSES),
         )
         resolved, _ = await _resolve(
             _custom_kb(),
@@ -695,6 +710,7 @@ class TestSayingWhichKeyPaid:
             EmbeddingKeySource.ENDPOINT_PAUSED,
             EmbeddingKeySource.CONNECTION_KEY_MISSING,
             EmbeddingKeySource.CONNECTION_KEY_UNUSABLE,
+            EmbeddingKeySource.CONNECTION_KEY_NOT_STORED_FOR_ENDPOINT,
         }
 
     def test_every_source_has_a_sentence_of_its_own(self):

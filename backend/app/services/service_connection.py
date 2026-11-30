@@ -36,7 +36,13 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
-from app.core.secret_kinds import ApiKeySecret, SecretKind, unseal_secret
+from app.core.secret_kinds import (
+    NOT_STORED_FOR_ADDRESS,
+    ApiKeySecret,
+    SecretKind,
+    may_send,
+    unseal_secret,
+)
 from app.core.vault import VaultScope
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization_secret import OrganizationSecret
@@ -108,7 +114,9 @@ class ServiceConnectionService:
         owner = self._owner_for(ctx, deployment_wide=data.deployment_wide)
         _check_provider_fits(kind=data.kind, provider=data.provider)
         if data.secret_id is not None:
-            await self._check_key(ctx, data.secret_id, owner=owner, provider=data.provider)
+            await self._check_key(
+                ctx, data.secret_id, owner=owner, provider=data.provider, base_url=data.base_url
+            )
         await self._refuse_duplicate_name(owner, kind=data.kind, name=data.name)
         row = await service_connection_repo.create(
             self.db,
@@ -164,7 +172,11 @@ class ServiceConnectionService:
                 del changes["secret_id"]
             else:
                 await self._check_key(
-                    ctx, new_key, owner=row.organization_id, provider=row.provider
+                    ctx,
+                    new_key,
+                    owner=row.organization_id,
+                    provider=row.provider,
+                    base_url=changes.get("base_url", row.base_url),
                 )
         if (
             row.secret_id is not None
@@ -173,8 +185,10 @@ class ServiceConnectionService:
             and changes.get("base_url", row.base_url) != row.base_url
         ):
             # The retained key would be sent to the new host: lending it, as
-            # choosing it is, takes the right to view it.
-            await self._viewable_key(ctx, row.secret_id, owner=row.organization_id)
+            # choosing it is, takes the right to view it, and the host must be stored with it.
+            await self._lendable_key(
+                ctx, row.secret_id, owner=row.organization_id, base_url=changes["base_url"]
+            )
         if "name" in changes and changes["name"] != row.name:
             await self._refuse_duplicate_name(
                 row.organization_id, kind=row.kind, name=changes["name"]
@@ -249,6 +263,19 @@ class ServiceConnectionService:
             )
         return row
 
+    async def _lendable_key(
+        self, ctx: AuthContext, secret_id: UUID, *, owner: UUID, base_url: str
+    ) -> OrganizationSecret:
+        """A kept key the caller may view, stored for the address it would now reach.
+
+        Raises:
+            BadRequestError: As `_viewable_key`, or on `base_url` for an address the
+                key is not stored for.
+        """
+        key = await self._viewable_key(ctx, secret_id, owner=owner)
+        _refuse_unstored(key, base_url)
+        return key
+
     async def _require_tested(
         self,
         ctx: AuthContext,
@@ -289,7 +316,13 @@ class ServiceConnectionService:
         )
 
     async def _check_key(
-        self, ctx: AuthContext, secret_id: UUID, *, owner: UUID | None, provider: str
+        self,
+        ctx: AuthContext,
+        secret_id: UUID,
+        *,
+        owner: UUID | None,
+        provider: str,
+        base_url: str,
     ) -> None:
         """Refuse a key this connection may not carry.
 
@@ -300,10 +333,14 @@ class ServiceConnectionService:
         is guessable. A key they cannot view is phrased as one the vault does not
         hold, so a refusal cannot enumerate another member's private secrets.
 
+        Seeing a key is not reading it, so the connection's address must be one
+        stored with the key's value.
+
         Raises:
             BadRequestError: On `secret_id`, for a deployment-owned connection, an
                 API style that takes no key, a key outside the caller's reach, or a
-                key of another purpose.
+                key of another purpose; on `base_url`, for an address the key is not
+                stored for.
         """
         if owner is None:
             raise refused_field(
@@ -322,6 +359,7 @@ class ServiceConnectionService:
                 f"{_PURPOSE_LABELS[provider]}. Create a key with the {purpose} purpose.",
                 purpose=row.purpose,
             )
+        _refuse_unstored(row, base_url)
 
     async def test(
         self, ctx: AuthContext, data: ServiceConnectionTest
@@ -351,7 +389,9 @@ class ServiceConnectionService:
         api_key: str | None = None
         if data.secret_id is not None:
             owner = ctx.organization_id
-            await self._check_key(ctx, data.secret_id, owner=owner, provider=data.provider)
+            await self._check_key(
+                ctx, data.secret_id, owner=owner, provider=data.provider, base_url=base_url
+            )
             api_key = await self._unseal_key(ctx, data.secret_id, owner=owner)
         elif data.service_id is not None:
             row = await self._editable(ctx, data.service_id)
@@ -367,7 +407,9 @@ class ServiceConnectionService:
                 )
             if row.secret_id is not None and row.organization_id is not None:
                 if base_url != row.base_url.rstrip("/"):
-                    await self._viewable_key(ctx, row.secret_id, owner=row.organization_id)
+                    await self._lendable_key(
+                        ctx, row.secret_id, owner=row.organization_id, base_url=base_url
+                    )
                 api_key = await self._unseal_key(
                     ctx, row.secret_id, owner=row.organization_id, field="service_id"
                 )
@@ -488,3 +530,9 @@ def _check_provider_fits(*, kind: str, provider: str) -> None:
             "provider",
             f"A document parser is reached by {DOCLING_PROVIDER}; that is the only provider.",
         )
+
+
+def _refuse_unstored(key: OrganizationSecret, base_url: str) -> None:
+    """Refuse an address the key is not stored for, on the form's `base_url`."""
+    if not may_send(key.endpoints, base_url):
+        raise refused_field("base_url", NOT_STORED_FOR_ADDRESS)

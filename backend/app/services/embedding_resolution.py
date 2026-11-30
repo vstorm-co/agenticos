@@ -592,7 +592,11 @@ _WRONG_KIND = {
 
 
 _CONNECTION_FAILURES = frozenset(
-    {EmbeddingKeySource.CONNECTION_KEY_MISSING, EmbeddingKeySource.CONNECTION_KEY_UNUSABLE}
+    {
+        EmbeddingKeySource.CONNECTION_KEY_MISSING,
+        EmbeddingKeySource.CONNECTION_KEY_UNUSABLE,
+        EmbeddingKeySource.CONNECTION_KEY_NOT_STORED_FOR_ENDPOINT,
+    }
 )
 
 

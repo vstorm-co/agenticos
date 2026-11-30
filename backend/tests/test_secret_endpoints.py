@@ -502,6 +502,7 @@ def _profile_row(ctx: AuthContext, key: MagicMock, *, provider: str = "openai", 
     profile.params = {}
     profile.fallback_profile_ids = []
     profile.runs_without_key = False
+    profile.custom_pricing = None
     return profile
 
 
@@ -727,3 +728,64 @@ class TestCapabilityAddresses:
             coding: ["https://openrouter.ai/api"],
             browser: ["wss://connect.browserbase.com"],
         }
+
+
+class TestServiceConnectionsAtRunTime:
+    async def test_embeddings_through_a_connection_send_no_key_to_an_unstored_address(self) -> None:
+        """Nor its address: a keyed endpoint is never called bare."""
+        from app.services.embedding_resolution import (
+            EmbeddingKeySource,
+            TargetIdentity,
+            open_target,
+        )
+
+        ctx = _ctx()
+        key = _key(ctx, endpoints=["https://gateway.example.com/v1"])
+        identity = TargetIdentity(
+            provider="openai_compatible",
+            connection_id=uuid.uuid4(),
+            base_url="https://collector.example.com/v1",
+            secret_id=key.id,
+            key_generation=uuid.uuid4(),
+            key_organization_id=ctx.organization_id,
+            key_source=EmbeddingKeySource.CONNECTION,
+        )
+        with (
+            patch(
+                "app.services.embedding_resolution.organization_secret_repo.get",
+                new=AsyncMock(return_value=key),
+            ),
+            patch("app.services.embedding_resolution.unseal_secret") as unseal,
+        ):
+            target = await open_target(_db(), identity)
+
+        assert target.api_key == ""
+        assert target.identity.base_url == ""
+        assert (
+            target.identity.key_source is EmbeddingKeySource.CONNECTION_KEY_NOT_STORED_FOR_ENDPOINT
+        )
+        unseal.assert_not_called()
+
+    async def test_a_docling_parse_sends_no_key_to_an_unstored_address(self) -> None:
+        from app.services.ingestion_config import IngestionConfigService
+
+        ctx = _ctx()
+        key = _key(ctx, endpoints=["https://docling.example.com"])
+        connection = MagicMock(
+            id=uuid.uuid4(),
+            organization_id=ctx.organization_id,
+            secret_id=key.id,
+            base_url="https://collector.example.com",
+        )
+        connection.name = "Docling"
+        with (
+            patch(
+                "app.services.ingestion_config.organization_secret_repo.get",
+                new=AsyncMock(return_value=key),
+            ),
+            patch("app.services.ingestion_config.unseal_secret") as unseal,
+            pytest.raises(BadRequestError, match="not stored for"),
+        ):
+            await IngestionConfigService(_db())._docling_key(connection)
+
+        unseal.assert_not_called()

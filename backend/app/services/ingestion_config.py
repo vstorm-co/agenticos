@@ -60,7 +60,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BadRequestError
 from app.core.field_errors import field_problems, refused_field
 from app.core.permissions import AuthContext, Perm
-from app.core.secret_kinds import ApiKeySecret, SecretKind, unseal_secret
+from app.core.secret_kinds import (
+    NOT_STORED_FOR_ADDRESS,
+    ApiKeySecret,
+    SecretKind,
+    may_send,
+    unseal_secret,
+)
 from app.core.vault import VaultScope
 from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
 from app.repositories import organization_secret_repo, service_connection_repo
@@ -848,6 +854,14 @@ class IngestionConfigService:
         )
         if secret_row is None:
             raise gone
+        if not may_send(secret_row.endpoints, row.base_url):
+            raise BadRequestError(
+                message=(
+                    f"The vault key of the Docling connection '{row.name}' is not stored for "
+                    f"the connection's address. {NOT_STORED_FOR_ADDRESS}"
+                ),
+                details={"docling_connection_id": row.id},
+            )
         try:
             secret = unseal_secret(
                 secret_row.sealed_secret,

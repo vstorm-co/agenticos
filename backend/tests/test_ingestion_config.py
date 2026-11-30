@@ -994,6 +994,7 @@ class TestResolvingTheDoclingTarget:
             kind=SecretKind.API_KEY.value,
             key_version=sealed.key_version,
             purpose="docling",
+            endpoints=[_DOCLING_URL],
         )
 
     async def _build(self, service: MagicMock):
@@ -1061,7 +1062,10 @@ class TestResolvingTheDoclingTarget:
     async def test_build_processor_unseal_failure_refused(self) -> None:
         service = _docling_service(secret_id=uuid.uuid4(), requires_key=True)
         broken = MagicMock(
-            sealed_secret="not-a-ciphertext", kind=SecretKind.API_KEY.value, key_version=1
+            sealed_secret="not-a-ciphertext",
+            kind=SecretKind.API_KEY.value,
+            key_version=1,
+            endpoints=[_DOCLING_URL],
         )
         with (
             patch(_VAULT, new=AsyncMock(return_value=broken)),
@@ -1110,7 +1114,9 @@ async def test_a_collection_is_checked_as_its_own_scope(
     seen: dict[str, uuid.UUID | None] = {}
 
     def record(name: str) -> AsyncMock:
-        async def check(organization_id: uuid.UUID | None, config: IngestionConfig) -> None:
+        async def check(
+            organization_id: uuid.UUID | None, config: IngestionConfig, **_: object
+        ) -> None:
             seen[name] = organization_id
 
         return AsyncMock(side_effect=check)
