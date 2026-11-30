@@ -135,7 +135,7 @@ describe("Markdown table cells", () => {
     expect(screen.getByRole("button", { name: "Expand editor" })).toHaveFocus();
   });
 
-  it("starts read-only cells in preview and renders images while refusing executable HTML", async () => {
+  it("starts read-only cells in preview, draws images as links and refuses executable HTML", async () => {
     render(
       <RecordCellEditor
         column={column}
@@ -148,8 +148,9 @@ describe("Markdown table cells", () => {
     );
     expect(await screen.findByRole("heading", { name: "Read only" })).toBeVisible();
     expect(document.querySelector("script")).toBeNull();
-    expect(screen.getByRole("img", { name: "Remote" })).toHaveAttribute(
-      "src",
+    expect(document.querySelector("img")).toBeNull();
+    expect(screen.getByRole("link", { name: /Remote/ })).toHaveAttribute(
+      "href",
       "https://example.test/pixel.png",
     );
     await userEvent.click(screen.getByRole("button", { name: "Write" }));
