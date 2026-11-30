@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
+import { SessionChangedError } from "@/lib/api-error";
 import { useAuthStore } from "@/stores";
 import { readSession, sessionUnavailable, stayOffline, useAdoptSession } from "@/hooks/use-auth";
 import { ROUTES } from "@/lib/constants";
@@ -28,6 +29,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [checking, setChecking] = useState(!isAuthenticated);
   const [unavailable, setUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [offlineAccepted, setOfflineAccepted] = useState(false);
+  const [cancelledAccount, setCancelledAccount] = useState<{ id: string | null } | null>(null);
   // The invitation token whose staging failed, kept so the retry has it. The URL
   // still carries it too: the guard does not leave the link until the exchange has
   // succeeded, because the token is the only credential the invitee holds.
@@ -70,18 +73,28 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [router, stageAndGo]);
 
   useEffect(() => {
-    if (isAuthenticated) return;
+    if (isAuthenticated && attempt === 0) return;
 
     const verify = async () => {
       try {
         const { access_token, ...user } = await readSession();
         adoptSession(user as User, access_token ?? null);
+        setCancelledAccount(null);
+        setAttempt(0);
       } catch (error) {
+        if (error instanceof SessionChangedError) {
+          setCancelledAccount({ id: useAuthStore.getState().user?.id ?? null });
+          setUnavailable(true);
+          return;
+        }
         // The apps opened without a network: the account they kept stays
         // signed in, and reads its copy on the device (#2097). This check runs
         // even then, because the first render is the hydration's, before the
         // persisted account is read.
-        if (stayOffline(error)) return;
+        if (stayOffline(error)) {
+          setOfflineAccepted(true);
+          return;
+        }
         if (sessionUnavailable(error)) {
           setUnavailable(true);
           return;
@@ -104,7 +117,14 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
   };
 
-  if (checking && !isAuthenticated) {
+  const cancellationStillCurrent =
+    cancelledAccount !== null && (!isAuthenticated || user?.id === cancelledAccount.id);
+
+  const hasOfflineView = offlineAccepted && user !== null;
+  if (
+    (!isAuthenticated && !hasOfflineView && !unavailable && !unstagedToken) ||
+    (checking && cancellationStillCurrent)
+  ) {
     return (
       <div className="flex h-dvh items-center justify-center" role="status" aria-live="polite">
         <Spinner className="text-muted-foreground h-6 w-6" />
@@ -113,7 +133,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (unavailable && !isAuthenticated) {
+  if ((unavailable && !isAuthenticated) || cancellationStillCurrent) {
     return (
       <div className="flex min-h-dvh items-center justify-center p-4">
         <ErrorState

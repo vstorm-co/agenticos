@@ -51,6 +51,7 @@ Two things are versioned separately from this file and worth knowing about:
   scripts instead of asking for a transfer or second upload.
 
 - Repair Ukrainian console copy, including broken quotation marks, literal ICU braces and mixed English sentences. Use naturally inflected Ukrainian terms for agents, runs, skills, providers, datasets, budgets, the secrets vault, Routines and Evals while preserving code and identifiers. (#3521)
+- Prevent an older request from refreshing, replaying a write, or changing the current account after an observed session change.
 
 - Separate an agent's public chat profile from its configuration. Chat-only users can discover and use published agents without reading instructions, tool bindings, exports or version history; archived agents are hidden unless configuration access is allowed. (#3514)
 

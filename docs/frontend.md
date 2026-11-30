@@ -64,6 +64,27 @@ Server data lives in the query layer; **stores hold UI and ephemeral state
 only**. Register every query key in `query-keys.ts` so invalidation after a
 write stays consistent.
 
+## Session-bound retries
+
+The API client binds a 401 retry to the observed account and a local session
+generation. Signing out, changing identity, or replacing a known access-token
+session ID invalidates older work; a profile update or token renewal with the same
+session ID does not. Token `sid` and `sub` claims are unverified hints for rejecting
+stale work, never proof of authority. An initial session read can still refresh
+before the user or session ID is loaded.
+
+Refreshes are shared only within that context. A context change aborts the local
+refresh attempt, and checks after the auth lock and response parsing prevent a
+late result from installing a token, signing out a newer account, or replaying an
+older write. This cannot undo a request or cookie already accepted by the server
+or browser, or detect a cookie change in another tab before this tab observes it.
+
+All session-cookie-changing BFF calls and retries share the HTTP auth lock. Replacement or clearing requests invalidate older work when admitted under that lock, before their response cookies can land; session reads and refreshes retain the current generation. Even failed replacement attempts may therefore cancel earlier work. Without Web Locks, a same-tab queue preserves ordering; ordering across tabs requires Web Locks in a secure context. Session-change cancellation preserves the newer account during sign-out; ordinary network failures and transport aborts still clear the current session locally.
+
+The sign-in deadline includes waiting for the auth lock. Cancelling a queued request removes its abort listener and its eventual callback cannot send HTTP. A cancelled session check is inconclusive: the guard offers a retry and does not render a protected view based only on persisted sign-in state.
+
+If a refresh returns session hints inconsistent with the still-current view, the client drops only that local view and token. It neither adopts the token’s claimed owner nor sends logout or clears shared native credentials. The guard hides protected content until an authoritative `/auth/me` read establishes the current owner.
+
 ## Chat history and streamed updates
 
 The console opens the newest transcript page and loads earlier messages on demand.

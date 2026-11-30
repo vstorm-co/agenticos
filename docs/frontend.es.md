@@ -1,5 +1,5 @@
 ---
-source_sha: "8893d5c7fe0b"
+source_sha: "0d25941ea6b9"
 ---
 
 # El código de la consola { #the-consoles-code }
@@ -69,6 +69,29 @@ de un hook.** Nada de `fetch` en un componente.
 Los datos del servidor viven en la capa de queries; **los stores guardan solo
 state de UI y efímero**. Registra cada query key en `query-keys.ts` para que la
 invalidación tras una escritura se mantenga consistente.
+
+## Reintentos dentro de una sesión { #session-bound-retries }
+
+El cliente de API vincula un reintento tras un 401 a la cuenta observada y a una
+generación local de sesión. Cerrar sesión, cambiar de identidad o sustituir un
+identificador de sesión conocido en el token de acceso invalida las operaciones
+anteriores; actualizar el perfil o renovar el token con el mismo identificador
+no lo hace. Los campos `sid` y `sub` del token son indicios no verificados para
+rechazar operaciones obsoletas, nunca pruebas de autoridad. La lectura inicial de
+sesión todavía puede renovar el token antes de cargar el usuario o el identificador.
+
+Las renovaciones solo se comparten dentro de ese contexto. Un cambio de contexto
+aborta el intento local de renovación. Las comprobaciones tras el bloqueo de
+autenticación y la lectura de la respuesta impiden que un resultado tardío instale
+un token, cierre una cuenta más reciente o repita una escritura anterior. Esto no
+deshace una petición o cookie ya aceptada por el servidor o el navegador, ni detecta
+un cambio de cookie en otra pestaña antes de que esta pestaña lo observe.
+
+Todas las llamadas BFF que cambian cookies de sesión y todos los reintentos comparten el bloqueo HTTP de autenticación. Las peticiones que sustituyen o eliminan una sesión invalidan las operaciones anteriores al entrar en ese bloqueo, antes de recibir sus cookies; las lecturas y renovaciones de sesión conservan la generación actual. Incluso un intento fallido de sustitución puede cancelar operaciones anteriores. Sin Web Locks, una cola conserva el orden en la misma pestaña; entre pestañas se requiere Web Locks en un contexto seguro. La cancelación por cambio de sesión protege la cuenta más reciente al cerrar sesión; los fallos de red y abortos de transporte normales siguen borrando localmente la sesión actual.
+
+El plazo de inicio de sesión también incluye la espera del bloqueo de autenticación. Cancelar una petición en cola elimina su listener de aborto y su posterior ejecución no puede enviar HTTP. Una lectura de sesión cancelada no determina la autenticación: la protección ofrece reintentar y no muestra una vista protegida basándose solo en el estado de inicio de sesión persistido.
+
+Si una renovación devuelve indicios de sesión incompatibles con la vista aún vigente, el cliente descarta solo esa vista local y su token. No adopta la cuenta indicada por el token, no envía un cierre de sesión ni borra credenciales nativas compartidas. La protección oculta el contenido protegido hasta que una lectura autoritativa de `/auth/me` determine la cuenta actual.
 
 ## Historial del chat y actualizaciones del stream { #chat-history-and-streamed-updates }
 
