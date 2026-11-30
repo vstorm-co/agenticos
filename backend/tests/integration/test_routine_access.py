@@ -10,7 +10,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic_ai.tools import ToolDefinition
@@ -38,6 +38,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
+from app.repositories import agent_trigger_repo
 from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.organization import OrganizationUpdate
 from app.schemas.routine_access import (
@@ -1489,3 +1490,40 @@ async def test_an_mcp_tool_outside_the_reviewed_account_needs_a_review(
             world.spec,
             ToolDefinition(name="mail_drop_mail", metadata={MCP_ORIGIN: origin}),
         )
+
+
+async def test_bulk_readiness_reads_only_the_routines_the_caller_may_see(
+    db: AsyncSession, world: World
+) -> None:
+    async def visible(user_id: UUID, *, shared: list[UUID]) -> set[UUID]:
+        rows = await agent_trigger_repo.list_visible_by_ids(
+            db,
+            organization_id=world.org.id,
+            user_id=user_id,
+            see_all=False,
+            shared_ids=shared,
+            trigger_ids=[world.trigger.id, uuid4()],
+        )
+        return {row.id for row in rows}
+
+    stranger = uuid4()
+    assert await visible(world.ctx.user_id, shared=[]) == {world.trigger.id}
+    # A private agent's routine is hidden until the agent is shared.
+    assert await visible(stranger, shared=[]) == set()
+    assert await visible(stranger, shared=[world.agent.id]) == {world.trigger.id}
+    # A one-shot routine stays its creator's even on a shared agent.
+    world.trigger.one_shot = True
+    await db.flush()
+    assert await visible(stranger, shared=[world.agent.id]) == set()
+    assert await visible(world.ctx.user_id, shared=[]) == {world.trigger.id}
+    assert (
+        await agent_trigger_repo.list_visible_by_ids(
+            db,
+            organization_id=world.org.id,
+            user_id=stranger,
+            see_all=True,
+            shared_ids=[],
+            trigger_ids=[],
+        )
+        == []
+    )
