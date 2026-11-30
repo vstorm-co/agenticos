@@ -7035,7 +7035,7 @@
       "surfaceSocket": "WebSocket",
       "surfaceWidget": "Widget · {name}",
       "toolbox": "Toolbox",
-      "twoLimitsWorthKnowing": "Pro Server lässt sich dieser Agent auf einen Teil der Tools beschränken - innerhalb dessen, was die Verbindung erlaubt - und so einstellen, dass er vor Schreibzugriffen oder vor jedem Aufruf auf eine Freigabe wartet. Ohne Einstellung hier wartet nichts auf eine Freigabe.",
+      "twoLimitsWorthKnowing": "Beschränke den Agenten pro Server auf Werkzeuge, die die Verbindung erlaubt. Neue Bindungen fragen standardmäßig vor Aufrufen, die der Server nicht als schreibgeschützt kennzeichnet, auch bei fehlender Angabe, sofern du keine Ausnahme für ein Werkzeug festlegst. Bestehende Bindungen behalten ihre gespeicherten Freigabeeinstellungen; hier kannst du sie prüfen und ändern.",
       "unnamedSpecialist": "Spezialist ohne Namen",
       "unsaved": "Nicht gespeichert",
       "uploadAvatar": "Avatar hochladen",

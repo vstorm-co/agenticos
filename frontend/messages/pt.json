@@ -7649,7 +7649,7 @@
       "surfaceSocket": "WebSocket",
       "surfaceWidget": "Widget · {name}",
       "toolbox": "Caixa de ferramentas",
-      "twoLimitsWorthKnowing": "Por servidor, este agente pode ser restringido a algumas de suas ferramentas, dentro do que a conexão permite, e configurado para aguardar a aprovação de uma pessoa antes de suas gravações ou antes de cada chamada. Nada aguarda aprovação a menos que você defina isso aqui.",
+      "twoLimitsWorthKnowing": "Para cada servidor, limite este agente às ferramentas permitidas pela conexão. Por padrão, novos vínculos pedem aprovação para chamadas que o servidor não marca como somente leitura, inclusive sem essa indicação, salvo uma exceção definida para a ferramenta. Os vínculos existentes mantêm suas configurações de aprovação salvas; revise e altere essas configurações aqui.",
       "unnamedSpecialist": "Especialista sem nome",
       "unsaved": "Não salvo",
       "uploadAvatar": "Enviar avatar",

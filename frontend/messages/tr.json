@@ -3523,7 +3523,7 @@
       "surfaceSocket": "WebSocket",
       "surfaceWidget": "Widget · {name}",
       "toolbox": "Araç kutusu",
-      "twoLimitsWorthKnowing": "Bu agent için her sunucu, bağlantının izin verdiği araçların bir alt kümesine indirgenebilir. Ayrıca agentın yazma işlemlerinden önce veya her çağrıdan önce kullanıcı onayı istemesi ayarlanabilir. Burada açılmadıkça hiçbir işlem onay beklemez.",
+      "twoLimitsWorthKnowing": "Her sunucu için bu aracıyı bağlantının izin verdiği araçlarla sınırlayın. Yeni bağlamalar varsayılan olarak, araç için bir istisna belirlemediğiniz sürece, sunucunun salt okunur olarak işaretlemediği çağrılardan önce onay ister; buna hiçbir işaret taşımayan çağrılar da dahildir. Mevcut bağlamalar kayıtlı onay ayarlarını korur; bunları burada inceleyip değiştirebilirsiniz.",
       "unnamedSpecialist": "Adsız uzman",
       "unsaved": "Kaydedilmedi",
       "uploadAvatar": "Avatar yükle",

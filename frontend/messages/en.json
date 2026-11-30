@@ -7765,7 +7765,7 @@
       "surfaceSocket": "WebSocket",
       "surfaceWidget": "Widget · {name}",
       "toolbox": "Toolbox",
-      "twoLimitsWorthKnowing": "Per server, this agent can be narrowed to some of its tools - within what the connection allows - and set to stop for a person's approval before its writes or before every call. Nothing waits for approval unless you set it here.",
+      "twoLimitsWorthKnowing": "Per server, restrict this agent to tools the connection allows. By default, new bindings ask before calls not marked read-only by the server, including those with no hint, unless you override a tool. Existing bindings keep their saved approval settings; review and change them here.",
       "unnamedSpecialist": "Unnamed specialist",
       "unsaved": "Unsaved",
       "uploadAvatar": "Upload avatar",

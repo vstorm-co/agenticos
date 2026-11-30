@@ -7649,7 +7649,7 @@
       "surfaceSocket": "WebSocket",
       "surfaceWidget": "Widget · {name}",
       "toolbox": "Toolbox",
-      "twoLimitsWorthKnowing": "Per server kan deze agent worden beperkt tot een deel van de tools - binnen wat de koppeling toestaat - en worden ingesteld om te stoppen voor de goedkeuring van een persoon voor zijn schrijfacties of voor elke aanroep. Niets wacht op goedkeuring tenzij je het hier instelt.",
+      "twoLimitsWorthKnowing": "Beperk deze agent per server tot tools die de verbinding toestaat. Nieuwe koppelingen vragen standaard toestemming voor aanroepen die de server niet als alleen-lezen markeert, ook als die aanduiding ontbreekt, tenzij je voor een tool een uitzondering instelt. Bestaande koppelingen behouden hun opgeslagen goedkeuringsinstellingen; controleer en wijzig ze hier.",
       "unnamedSpecialist": "Naamloze specialist",
       "unsaved": "Niet opgeslagen",
       "uploadAvatar": "Avatar uploaden",
