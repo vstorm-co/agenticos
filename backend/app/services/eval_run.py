@@ -2030,7 +2030,7 @@ class EvalRunService:
         """
         run = await self._readable(ctx, run_id)
         if run.created_by_user_id != ctx.user_id:
-            agent = await self.registry.get(ctx, run.agent_id)
+            agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
             if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
                 raise AuthorizationError(
                     message="Only whoever started this eval, or an editor of the agent, can stop it",
@@ -2053,7 +2053,7 @@ class EvalRunService:
         if run is None:
             raise NotFoundError(message="Eval run not found", details={"eval_run_id": run_id})
         try:
-            await self.registry.get(ctx, run.agent_id)
+            await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
             await self.datasets.get(ctx, run.dataset_id)
             record = (
                 None
@@ -2112,7 +2112,9 @@ class EvalRunService:
         )
         if tested is None:
             return read
-        agent = await self.registry.get(ctx, run.agent_id)
+        agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
+        if not await self.registry.may_view_configuration(ctx, agent):
+            return read
         draft = AgentSpec.model_validate(agent.draft_spec)
         changed = spec_hash(draft) != tested.spec_hash
         if changed and tested.source == ArmSource.EXPLICIT:
@@ -2216,10 +2218,12 @@ class EvalRunService:
         )
         if arm is None:
             raise NotFoundError(message="Arm not found", details={"arm_id": arm_id})
-        agent = await self.registry.get(ctx, run.agent_id)
-        if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+        agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
+        if not await self.registry.may_view_configuration(ctx, agent) or not await resolve_access(
+            self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
+        ):
             raise AuthorizationError(
-                message="Reading what a run tested needs edit access to the agent",
+                message="Reading what a run tested needs configuration and edit access to the agent",
                 details={"agent_id": agent.id},
             )
         if arm.spec is not None:
@@ -2260,7 +2264,9 @@ class EvalRunService:
         published: the test the draft has moved away from.
         """
         self._require_runs_view(ctx)
-        agent = await self.registry.get(ctx, agent_id)
+        agent = await self.registry.get(
+            ctx, agent_id, perm=Perm.AGENTS_CONFIGURATION if draft is not None else Perm.AGENTS_VIEW
+        )
         org = ctx.organization_id
         _, dataset_ids = await eval_run_repo.referenced_ids(
             self.db, organization_id=org, agent_id=agent.id

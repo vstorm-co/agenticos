@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { specText } from "@/components/agents/version-history";
 import { useAgent, useAgentVersion } from "@/hooks";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import type { EvalRunRequest } from "@/types/eval-runs";
 
 /**
@@ -27,20 +28,26 @@ export const TARGET_REQUEST: Record<
  * may run the draft at all - the editors' work in progress.
  */
 export function useEvalTarget(agentId: string | null) {
-  const { agent, isLoading: agentLoading, error: agentError } = useAgent(agentId);
+  const { data: card, isLoading: cardLoading, error: cardError } = useAgentCard(agentId);
+  const canViewConfiguration = card?.can_view_configuration === true;
+  const configurationId = canViewConfiguration ? agentId : null;
+  const { agent, isLoading: agentLoading, error: agentError } = useAgent(configurationId);
   const {
     version,
     isLoading: versionLoading,
     error: versionError,
-  } = useAgentVersion(agentId, agent?.current_version_id ?? null);
-  const canRunDraft = agent?.can_edit === true;
+  } = useAgentVersion(configurationId, card?.current_version_id ?? null);
+  const canRunDraft = canViewConfiguration && card?.can_edit === true;
   const draftDiffers = useMemo(
-    () => (agent && version ? specText(agent.draft_spec) !== specText(version.spec) : false),
-    [agent, version],
+    () =>
+      canViewConfiguration && agent && version
+        ? specText(agent.draft_spec) !== specText(version.spec)
+        : false,
+    [canViewConfiguration, agent, version],
   );
-  const currentVersion = version?.version ?? null;
+  const currentVersion = card?.current_version ?? null;
   const targets: EvalTarget[] =
-    agent?.current_version_id === null
+    card?.current_version_id === null
       ? canRunDraft
         ? ["draft"]
         : []
@@ -56,14 +63,17 @@ export function useEvalTarget(agentId: string | null) {
       ? "compare"
       : "version"
     : (targets[0] ?? null);
-  const ready = agent !== undefined && (agent.current_version_id === null || version !== undefined);
+  const ready =
+    card !== undefined &&
+    (!canViewConfiguration ||
+      (agent !== undefined && (card.current_version_id === null || version !== undefined)));
   return {
-    agent,
+    canViewConfiguration,
     currentVersion,
     draftDiffers,
     targets,
     preferred: ready ? preferred : null,
-    isLoading: Boolean(agentLoading || versionLoading),
-    error: agentError ?? versionError ?? null,
+    isLoading: Boolean(cardLoading || (canViewConfiguration && (agentLoading || versionLoading))),
+    error: cardError ?? (canViewConfiguration ? (agentError ?? versionError) : null) ?? null,
   };
 }

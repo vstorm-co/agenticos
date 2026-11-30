@@ -83,3 +83,10 @@ it.each([false, true])(
     expect(within(events[0]!).getByRole("region")).toHaveTextContent('"part_kind": "user-prompt"');
   },
 );
+
+it("explains redaction rather than claiming a private transcript was never recorded", () => {
+  useManifest.mockReturnValue({ manifest: { configuration_redacted: true, transcript: [] } });
+  draw();
+  expect(screen.getByText(messages.pages.runs.configurationPrivate)).toBeVisible();
+  expect(screen.queryByText("No transcript recorded")).not.toBeInTheDocument();
+});

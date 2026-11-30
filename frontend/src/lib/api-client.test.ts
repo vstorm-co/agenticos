@@ -172,6 +172,58 @@ describe("apiClient", () => {
 });
 
 describe("recovering from an expired token", () => {
+  it.each(["enroll", "confirm", "disable"])(
+    "refreshes an expired session before retrying MFA %s",
+    async (action) => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ detail: "Token expired" }), { status: 401 }),
+        )
+        .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+        .mockResolvedValueOnce(ok({ enabled: true }));
+
+      await expect(apiClient.post(`/auth/mfa/totp/${action}`, {})).resolves.toEqual({
+        enabled: true,
+      });
+      expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+        `/api/auth/mfa/totp/${action}`,
+        "/api/auth/refresh",
+        `/api/auth/mfa/totp/${action}`,
+      ]);
+    },
+  );
+
+  it.each(["mfa_invalid_code", "mfa_wrong_password", "mfa_expired"])(
+    "does not refresh or end the session for %s, including after token recovery",
+    async (reason) => {
+      const refusal = () =>
+        new Response(
+          JSON.stringify({
+            error: { code: "AUTHENTICATION_ERROR", message: "Factor refused", details: { reason } },
+          }),
+          { status: 401 },
+        );
+      useAuthStore.setState({ isAuthenticated: true });
+      fetchMock.mockResolvedValueOnce(refusal());
+      await expect(apiClient.post("/auth/mfa/totp/confirm", {})).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+
+      fetchMock.mockClear();
+      fetchMock
+        .mockResolvedValueOnce(new Response("{}", { status: 401 }))
+        .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+        .mockResolvedValueOnce(refusal());
+      await expect(apiClient.post("/auth/mfa/totp/confirm", {})).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    },
+  );
+
   it("refreshes once and retries the request", async () => {
     fetchMock
       .mockResolvedValueOnce(refused(401, { detail: "Token expired" }))

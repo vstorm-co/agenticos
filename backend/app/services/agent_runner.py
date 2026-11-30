@@ -356,6 +356,7 @@ from app.schemas.agent_run import ChatAskerRead, RunOriginRead
 from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance
 from app.schemas.organization import OrganizationTextToSpeech
 from app.schemas.project_context import ProjectExecutionTarget
+from app.schemas.run_manifest import ManifestRequest
 from app.schemas.user import WorkingHours
 from app.services import change_feed
 from app.services.agent_registry import (
@@ -10203,7 +10204,12 @@ class AgentRunnerService:
         return file
 
     async def get_run_manifest(self, ctx: AuthContext, run_id: UUID) -> RunManifest:
-        """What the run handed its model - authorized the way its transcript is.
+        """Recorded model input, with configuration visible only to configuration readers.
+
+        Operational readers keep typed request timings, usage and called tool names.
+        Prompts, tool schemas, settings and raw model context require the source
+        agent's current configuration authority. Unknown future payload fields are
+        not copied into the operational projection.
 
         The two refusals are ordered as they are everywhere a run is read:
         existence is resolved against the caller's organization *first*, so a run
@@ -10240,6 +10246,45 @@ class AgentRunnerService:
         if manifest is None:
             raise NotFoundError(
                 message="Nothing was recorded for this run", details={"run_id": str(run_id)}
+            )
+        agent = await agent_repo.get(self.db, run.agent_id, organization_id=ctx.organization_id)
+        configuration_allowed = (
+            await self.registry.may_view_configuration(ctx, agent)
+            if agent is not None
+            else ctx.user_id is not None and ctx.scope_for(Perm.AGENTS_CONFIGURATION) is Scope.ALL
+        )
+        if not configuration_allowed:
+            return RunManifest(
+                id=manifest.id,
+                run_id=manifest.run_id,
+                organization_id=manifest.organization_id,
+                payload={
+                    "configuration_redacted": True,
+                    "requests": [
+                        ManifestRequest.model_validate(request).model_dump(
+                            mode="json",
+                            include={
+                                "index",
+                                "started_at",
+                                "duration_ms",
+                                "model",
+                                "message_count",
+                                "input_tokens",
+                                "output_tokens",
+                                "cache_read_tokens",
+                                "cache_write_tokens",
+                                "tool_calls",
+                                "finish_reason",
+                                "failed",
+                                "cache",
+                                "cache_missed_tokens",
+                            },
+                        )
+                        for request in manifest.payload.get("requests", [])
+                    ],
+                },
+                truncated=manifest.truncated,
+                created_at=manifest.created_at,
             )
         hidden = await self._case_text(ctx, run)
         if not hidden:

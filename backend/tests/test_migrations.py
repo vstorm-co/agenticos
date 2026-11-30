@@ -3978,7 +3978,7 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
 
 def test_totp_migration_preserves_existing_accounts_and_matches_models() -> None:
     previous = "0392_mcp_app_approvals"
-    revision = "0393_user_totp"
+    revision = "0394_user_totp"
     upgraded = _alembic("upgrade", "head")
     assert upgraded.returncode == 0, upgraded.stderr
     downgraded = _alembic("downgrade", previous)

@@ -12,8 +12,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0393_user_totp"
-down_revision: str | None = "0392_mcp_app_approvals"
+revision: str = "0394_user_totp"
+down_revision: str | None = "0393_agent_use_only_grants"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

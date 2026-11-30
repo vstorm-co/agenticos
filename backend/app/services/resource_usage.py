@@ -37,9 +37,9 @@ async def agents_using(
 
     A draft binds a resource itself or through an inline specialist it defines. Only
     drafts naming one of these ids are parsed for their specialists, which keeps a
-    page's cost to its own cards. Narrowed to what `agents:view` reaches, so a card
-    never names a private agent its reader could not open. Every requested id is a
-    key, each list in name order.
+    page's cost to its own cards. Narrowed to what `agents:configuration` reaches:
+    discovering an agent does not authorize inspecting its bindings. Every requested
+    id is a key, each list in name order.
     """
     found = await agent_repo.binding_resources(
         db, organization_id=ctx.organization_id, field=field, resource_ids=resource_ids
@@ -78,7 +78,9 @@ async def _visible_usage(
     db: AsyncSession, ctx: AuthContext, found: dict[UUID, list[Agent]]
 ) -> dict[UUID, list[AgentUsage]]:
     agents = {agent.id: agent for bound in found.values() for agent in bound}
-    visible = await accessible_ids(db, ctx, agents.values(), Perm.AGENTS_VIEW, resource_type=AGENT)
+    visible = await accessible_ids(
+        db, ctx, agents.values(), Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+    )
     return {
         resource_id: [_usage(agent) for agent in bound if agent.id in visible]
         for resource_id, bound in found.items()
@@ -267,7 +269,7 @@ async def skill_bindings(
         db,
         ctx,
         [live[agent_id] for agent_id in serving.keys() | drafting.keys()],
-        Perm.AGENTS_VIEW,
+        Perm.AGENTS_CONFIGURATION,
         resource_type=AGENT,
     )
     return SkillBindings(

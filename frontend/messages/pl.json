@@ -3448,6 +3448,7 @@
       "lastDays": "Ostatnie {days} dni.",
       "lastRequestContext": "Co model widział na końcu",
       "loosenAFilterAbove": "Poluzuj filtr powyżej, a historia wróci.",
+      "configurationPrivate": "Możesz sprawdzić czas i zużycie zasobów tego uruchomienia. Odczyt promptów, konfiguracji narzędzi i kontekstu modelu wymaga dostępu do konfiguracji agenta.",
       "manifestCouldNotBeRead": "Nie udało się odczytać tego, co trafiło do modelu",
       "messagesCount": "{count, plural, one {1 wiadomość} few {# wiadomości} many {# wiadomości} other {# wiadomości}}",
       "milliseconds": "{ms} ms",
@@ -7053,6 +7054,10 @@
         "title": "Połączenia testowe",
         "body": "Nazwane środowisko może zastąpić serwery MCP i klucze z vault agenta testowymi - sandboxowym CRM, testową skrzynką. Tam działają ewaluacje, a narzędzie, które zapisuje i nie ma połączenia testowego, jest wstrzymywane i zapisywane zamiast uruchamiane."
       },
+      "agent-chat-profile": {
+        "title": "Porozmawiaj z agentem",
+        "body": "Profil publiczny przedstawia agenta. Otwórz czat, aby z niego skorzystać; Twój zespół zarządza dostępem do konfiguracji."
+      },
       "agent-instructions": {
         "title": "Instrukcje to zachowanie",
         "body": "Otwórz agenta, a trafisz do kreatora, gdzie składa się go zakładka po zakładce. Budowa jest pierwsza: instrukcje to jego zachowanie, pisane zwykłym Markdown, nie kodem."
@@ -9231,6 +9236,8 @@
     "editDataConfirmGroup": "Każdy w grupie {name}, teraz i w przyszłości, może zmieniać dane, które wszyscy widzą na tej stronie, także nowe tabele i kolumny, bez pytania Cię o zgodę. Dotyczy to także uruchomień przez API.",
     "editDataConfirmAction": "Nadaj dostęp",
     "levelRead": "Może przeglądać",
+    "levelReadConfiguration": "Może przeglądać konfigurację",
+    "levelReadConfigurationOnly": "Może tylko przeglądać konfigurację",
     "levelUse": "Może używać",
     "levelUseNoEffect": "Może używać - bez skutku: uruchamianie evali wymaga uprawnienia do odczytu runów",
     "notSharedWithAnyone": "Jeszcze nikomu nie udostępnione.",

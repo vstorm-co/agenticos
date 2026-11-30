@@ -394,7 +394,9 @@ class TestTheRoute:
         from app.schemas.mention import Mentionable
 
         service = MagicMock(
-            available=AsyncMock(return_value=[Mentionable(kind="skill", id="s", name="refunds")])
+            configuration_available=AsyncMock(
+                return_value=[Mentionable(kind="skill", id="s", name="refunds")]
+            )
         )
         listed = await list_mentionables(CHAT_AGENT, service, _ctx())
         assert (listed.total, listed.items[0].name) == (1, "refunds")

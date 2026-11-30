@@ -329,6 +329,7 @@ export interface ManifestRequest {
  * which is why the surface reading this must tell that from a failed request.
  */
 export interface RunManifest {
+  configuration_redacted?: boolean;
   tool_search?: {
     strategy: string;
     max_results: number;

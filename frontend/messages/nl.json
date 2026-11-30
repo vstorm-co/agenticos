@@ -5285,6 +5285,10 @@
         "title": "Testkoppelingen",
         "body": "Een benoemde omgeving kan de MCP-servers en vault-sleutels van de agent vervangen door testversies - een sandbox-CRM, een testmailbox. Evals draaien daar, en een tool die schrijft zonder testkoppeling wordt tegengehouden en vastgelegd in plaats van uitgevoerd."
       },
+      "agent-chat-profile": {
+        "title": "Chat met deze agent",
+        "body": "Dit openbare profiel stelt de agent voor. Open een chat om hem te gebruiken; je team beheert toegang tot de configuratie."
+      },
       "agent-instructions": {
         "title": "Instructies zijn het gedrag",
         "body": "Open een agent en je komt in de Builder, waar hij tabblad voor tabblad wordt samengesteld. Bouwen komt eerst: de instructies zijn zijn gedrag, geschreven in gewone Markdown in plaats van code."
@@ -8283,6 +8287,7 @@
       "lastDays": "Afgelopen {days} dagen.",
       "lastRequestContext": "Wat het model het laatst zag",
       "loosenAFilterAbove": "Maak een filter hierboven ruimer en de geschiedenis komt terug.",
+      "configurationPrivate": "Je kunt de duur en het verbruik van deze run bekijken. Voor prompts, toolconfiguratie en modelcontext is toegang tot de agentconfiguratie vereist.",
       "manifestCouldNotBeRead": "Wat erin ging, kon niet worden gelezen",
       "messagesCount": "{count, plural, =1 {1 bericht} other {# berichten}}",
       "milliseconds": "{ms} ms",
@@ -9698,6 +9703,8 @@
     "editDataConfirmGroup": "Iedereen die nu of later lid is van {name}, kan zonder jouw toestemming de gegevens wijzigen die iedereen op deze pagina ziet, en nieuwe tabellen en kolommen toevoegen. Dit geldt ook voor API-runs van deze groepsleden.",
     "editDataConfirmAction": "Toegang geven",
     "levelRead": "Kan bekijken",
+    "levelReadConfiguration": "Mag configuratie bekijken",
+    "levelReadConfigurationOnly": "Mag alleen configuratie bekijken",
     "levelUse": "Kan gebruiken",
     "levelUseNoEffect": "Kan gebruiken - geen effect: evals uitvoeren vereist het recht om runs te lezen",
     "notSharedWithAnyone": "Nog met niemand gedeeld.",

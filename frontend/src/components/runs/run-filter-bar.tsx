@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui";
 import { useAgents, useAllAgentVersions, useMembers, usePermissions, useUsageStats } from "@/hooks";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import type { Period } from "@/lib/dashboard/period";
 import { DEFAULT_RUN_FILTERS, type RunFilters } from "@/lib/runs/filter-params";
 import { useOrgStore } from "@/stores";
@@ -60,9 +61,9 @@ export { DEFAULT_RUN_FILTERS, type RunFilters };
  * never a client-side pass over one page - the failed Slack run of the month
  * is not in whichever fifty rows a feed returned.
  *
- * The agent and version selects need `agents:view` to fill their options, so a
- * caller without it is not shown them at all - rendered, they would be a menu
- * whose request 403s. They live in subcomponents because a hook cannot sit
+ * The agent select needs `agents:view`; version options additionally need
+ * configuration access on the selected agent. Unauthorized controls stay
+ * hidden rather than becoming a menu whose request 403s. They live in subcomponents because a hook cannot sit
  * behind an `if`, and their queries must not fire for a caller the answer
  * would refuse. The person select's options are the member list, which any
  * member may read.
@@ -346,7 +347,10 @@ function VersionSelect({
   onVersionChange: (versionId: string) => void;
 }) {
   const t = useTranslations("pages.runs");
-  const { versions } = useAllAgentVersions(agentId);
+  const { data: agent } = useAgentCard(agentId);
+  const canViewConfiguration = agent?.can_view_configuration === true;
+  const { versions } = useAllAgentVersions(canViewConfiguration ? agentId : null);
+  if (!canViewConfiguration) return null;
 
   return (
     <Select value={versionId} onValueChange={onVersionChange}>

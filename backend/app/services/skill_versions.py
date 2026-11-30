@@ -728,7 +728,7 @@ class SkillVersionService:
         using = await SkillAgentService(self.db).fork_users(skill, fork.id)
         if fork.archived_at is None and using:
             visible = await accessible_ids(
-                self.db, ctx, using, Perm.AGENTS_VIEW, resource_type=AGENT
+                self.db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
             )
             named = [agent for agent in using if agent.id in visible]
             raise InUseError(

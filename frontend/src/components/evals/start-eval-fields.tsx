@@ -138,6 +138,7 @@ export function Toggle({
  */
 export function StartEvalFields({
   agentId,
+  canViewConfiguration,
   datasets,
   loading,
   datasetId,
@@ -146,6 +147,7 @@ export function StartEvalFields({
   onOpenCases,
 }: {
   agentId: string | null;
+  canViewConfiguration: boolean;
   /** The datasets with a case to run. */
   datasets: Dataset[];
   loading?: boolean;
@@ -156,7 +158,7 @@ export function StartEvalFields({
   onOpenCases: () => void;
 }) {
   const t = useTranslations("evals.fields");
-  const { environments } = useAgentEnvironments(agentId);
+  const { environments } = useAgentEnvironments(canViewConfiguration ? agentId : null);
   const set = (patch: Partial<EvalRunRequest>) => onChange({ ...request, ...patch });
 
   return (
@@ -213,7 +215,7 @@ export function StartEvalFields({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={NO_ENVIRONMENT}>{t("noEnvironment")}</SelectItem>
-                {environments.map((environment) => (
+                {(canViewConfiguration ? environments : []).map((environment) => (
                   <SelectItem key={environment.id} value={environment.id}>
                     {environment.name}
                   </SelectItem>

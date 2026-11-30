@@ -264,6 +264,8 @@ def _visible_clauses(
     shared_with_me: bool,
     include_archived: bool,
     kind: AgentKind,
+    archive_shared_ids: Sequence[UUID] | None = None,
+    archive_owner: bool = True,
 ) -> list[ColumnElement[bool]]:
     """The rows a member may list, before any discovery filter narrows them.
 
@@ -279,6 +281,14 @@ def _visible_clauses(
     ]
     if not include_archived:
         where.append(Agent.status != AgentStatus.ARCHIVED.value)
+    elif archive_shared_ids is not None:
+        where.append(
+            or_(
+                Agent.status != AgentStatus.ARCHIVED.value,
+                Agent.owner_user_id == user_id if archive_owner else false(),
+                Agent.id.in_(archive_shared_ids),
+            )
+        )
     if shared_with_me:
         where.append(
             and_(
@@ -310,6 +320,8 @@ async def list_visible(
     shared_ids: list[UUID],
     shared_with_me: bool = False,
     include_archived: bool = False,
+    archive_shared_ids: Sequence[UUID] | None = None,
+    archive_owner: bool = True,
     kind: AgentKind = AgentKind.AGENT,
     categories: Sequence[str] = (),
     tags: Sequence[str] = (),
@@ -344,6 +356,8 @@ async def list_visible(
         shared_ids=shared_ids,
         shared_with_me=shared_with_me,
         include_archived=include_archived,
+        archive_shared_ids=archive_shared_ids,
+        archive_owner=archive_owner,
         kind=kind,
     )
     # Guard on the (already-normalized) list being non-empty: a blank param that
@@ -372,6 +386,8 @@ async def list_visible_labels(
     shared_ids: list[UUID],
     shared_with_me: bool = False,
     include_archived: bool = False,
+    archive_shared_ids: Sequence[UUID] | None = None,
+    archive_owner: bool = True,
     kind: AgentKind = AgentKind.AGENT,
 ) -> tuple[list[str], list[str]]:
     """Every distinct category and tag on the agents this member may list.
@@ -389,6 +405,8 @@ async def list_visible_labels(
         shared_ids=shared_ids,
         shared_with_me=shared_with_me,
         include_archived=include_archived,
+        archive_shared_ids=archive_shared_ids,
+        archive_owner=archive_owner,
         kind=kind,
     )
 

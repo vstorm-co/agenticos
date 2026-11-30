@@ -24,6 +24,8 @@ import type { AgentRun } from "@/types/runs";
  * friction this view exists to remove.
  */
 
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: () => ({ data: undefined }) }));
+
 const useRunMock = vi.fn();
 const prefetched = vi.fn();
 const refetch = vi.fn();
@@ -34,7 +36,6 @@ vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: () => true, isLoading: false }),
   usePrefetchRuns: (ids: unknown[]) => prefetched(ids),
   useResumeRun: (options?: unknown) => useResumeRunMock(options),
-  useAgent: () => ({ agent: undefined }),
 }));
 vi.mock("@/components/runs/run-timeline", () => ({
   RunTimeline: ({ runId }: { runId: string }) => <div data-testid="timeline">{runId}</div>,

@@ -1481,7 +1481,8 @@ class TestSharingRoutesRefuseWithoutAGrant:
         async with as_role(OrgRoleName.MEMBER, overrides) as client:
             response = await client.request(method, _url(path), json=body)
 
-        assert response.status_code == 403
+        # Agent discovery no longer grants access to its sharing configuration.
+        assert response.status_code == (404 if path.startswith("/agents/") else 403)
 
 
 class TestReadingWhatARunIsParkedOn:

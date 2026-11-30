@@ -1392,7 +1392,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         return await api.request("GET", "/agents", params={"limit": limit, "skip": skip})
 
     async def get_agent(agent_id: UUID) -> dict[str, Any]:
-        """One agent: its draft and published spec, status and labels. Needs `agents:view`.
+        """One agent: its draft and published spec, status and labels. Needs `agents:configuration`.
 
         Top-level `starters` belongs to the published version; inspect
         `draft_spec.starters` when editing an unpublished draft.

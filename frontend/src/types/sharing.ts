@@ -18,12 +18,12 @@ export interface AudiencePayload {
 }
 
 /**
- * What a grant lets its subject do. Ordered read < use < edit < edit_data.
+ * What a grant lets its subject do. Ordered use_only < read < use < edit < edit_data; use_only is agent chat without configuration.
  *
  * `edit_data` is a page's level only ("Can edit, including data"): an edit whose
  * republishes the page's owner has consented to in advance.
  */
-export type GrantLevel = "read" | "use" | "edit" | "edit_data";
+export type GrantLevel = "use_only" | "read" | "use" | "edit" | "edit_data";
 
 /** The resource kinds that carry an owner, a visibility and a grant list. */
 export type SharingResourceType =

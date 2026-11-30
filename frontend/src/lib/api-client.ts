@@ -117,12 +117,31 @@ const NO_REFRESH_RETRY: ReadonlySet<string> = new Set([
   "/auth/password-reset/confirm",
   "/auth/magic-link/verify",
   "/auth/mfa/verify",
-  "/auth/mfa/totp/enroll",
-  "/auth/mfa/totp/confirm",
-  "/auth/mfa/totp/disable",
   "/auth/email-change/confirm",
   "/auth/oauth-callback",
 ]);
+
+const MFA_MANAGEMENT: ReadonlySet<string> = new Set([
+  "/auth/mfa/totp/enroll",
+  "/auth/mfa/totp/confirm",
+  "/auth/mfa/totp/disable",
+]);
+
+async function rejectedMfaSubmission(endpoint: string, response: Response): Promise<boolean> {
+  if (response.status !== 401 || !MFA_MANAGEMENT.has(endpoint)) return false;
+  try {
+    const data: unknown = await response.clone().json();
+    const error = new ApiError(401, parseErrorMessage(data), data);
+    return (
+      error.code === "AUTHENTICATION_ERROR" &&
+      (error.details?.reason === "mfa_invalid_code" ||
+        error.details?.reason === "mfa_wrong_password" ||
+        error.details?.reason === "mfa_expired")
+    );
+  } catch {
+    return false;
+  }
+}
 
 // Endpoints whose proxy route refreshes on the server when the access cookie has
 // expired, and so spends the refresh cookie like a refresh does. Sent under the
@@ -264,15 +283,18 @@ class ApiClient {
     let response = await (SERVER_REFRESHING.has(endpoint) ? withAuthLock(doFetch) : doFetch());
 
     let retriedAfterRefresh = false;
+    const path = endpoint.split("?", 1)[0] ?? endpoint;
+    let mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
 
     // Transparent 401 recovery: refresh once, then retry the request once.
     // Never on an endpoint whose 401 is the answer rather than an expired token,
     // and only a single time per call.
-    if (response.status === 401 && !NO_REFRESH_RETRY.has(endpoint.split("?", 1)[0] ?? endpoint)) {
+    if (response.status === 401 && !NO_REFRESH_RETRY.has(path) && !mfaSubmissionRejected) {
       const refreshed = await refreshAccessToken();
       if (refreshed) {
         retriedAfterRefresh = true;
         response = await doFetch();
+        mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
       }
     }
 
@@ -283,7 +305,7 @@ class ApiClient {
       } catch {
         errorData = null;
       }
-      if (response.status === 401 && retriedAfterRefresh) {
+      if (response.status === 401 && retriedAfterRefresh && !mfaSubmissionRejected) {
         // A recent refresh is only a reason to retry, not proof the session
         // still exists. Tell AuthGuard when the refreshed cookies are refused.
         if (
