@@ -27,6 +27,7 @@ from tests.test_workflow_mcp_call_http import endpoint as endpoint
 pytestmark = pytest.mark.anyio
 
 
+@pytest.mark.security
 @pytest.mark.parametrize("revoke", [False, True], ids=["approved", "revoked-after-approval"])
 async def test_published_namespaced_mcp_call_keeps_native_approval_and_current_access(
     engine: AsyncEngine, endpoint: _Endpoint, revoke: bool

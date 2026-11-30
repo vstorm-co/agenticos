@@ -216,6 +216,7 @@ def test_direct_actions_validate_table_and_agent_settings_alongside_inputs():
         agent_call.resolve_call({"prompt": "Hello"})
 
 
+@pytest.mark.security
 def test_direct_mcp_calls_cannot_turn_off_write_approval():
     binding = ActionBinding(type="mcp.call", direct=True)
     call = {"connection_id": str(uuid4()), "tool": "echo", "arguments": {"text": "hello"}}
