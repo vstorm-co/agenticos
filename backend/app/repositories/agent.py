@@ -104,6 +104,17 @@ async def list_live(db: AsyncSession, *, organization_id: UUID) -> list[Agent]:
     return list(result.scalars().all())
 
 
+async def list_archived(db: AsyncSession, *, organization_id: UUID) -> list[Agent]:
+    """Every archived agent of the organization."""
+    result = await db.execute(
+        select(Agent).where(
+            Agent.organization_id == organization_id,
+            Agent.status == AgentStatus.ARCHIVED.value,
+        )
+    )
+    return list(result.scalars().all())
+
+
 async def existing_ids_locked(
     db: AsyncSession, agent_ids: Collection[UUID], *, organization_id: UUID
 ) -> set[UUID]:

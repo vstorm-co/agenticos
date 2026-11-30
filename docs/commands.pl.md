@@ -1,5 +1,5 @@
 ---
-source_sha: "fcee55448ca9"
+source_sha: "3ac06d3d526c"
 ---
 
 # Polecenia { #commands }
@@ -771,6 +771,14 @@ zaczną czekać na zatwierdzenie, przypięte środowiska oraz liczbę zmienionyc
 prywatnych agentów. Każdy agent zmienia się osobno, więc agent, którego spec zostaje
 odrzucony przy publikacji, jest zgłaszany jako pominięty wraz z powodem, a pozostałe
 zostają przełączone.
+
+Wymienione są tylko rutyny, które uruchomią nową wersję: rutyna przypięta do wersji
+albo do przypiętego środowiska dalej uruchamia starą. Rutyna z przejrzanymi źródłami
+zatrzymuje się, dopóki jej właściciel nie przejrzy ich ponownie, bo przegląd obejmuje
+approval każdego powiązania; raport i pytanie wymieniają takie rutyny osobno.
+Zarchiwizowany agent jest wymieniony i pozostawiony bez zmian, bo publikacja by go
+przywróciła: przywróć go, a potem uruchom komendę ponownie. Zapisane nazwy są
+wypisywane z rozpisanymi znakami sterującymi.
 
 Aby nie ruszać wyborów dokonanych po aktualizacji, `--published-before` zachowuje
 wersje opublikowane i wersje robocze zapisane w tym dniu lub później (UTC). Data nie

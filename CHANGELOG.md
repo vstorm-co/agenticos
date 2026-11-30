@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- Move stored MCP bindings that run changes unasked to ask before writes with `agenticos cmd mcp-approvals`. `--dry-run` reports what would change, and a run that writes asks first unless given `--yes`; `--org`, `--published-before` and `--skip-agent` narrow it. A published agent gets a new version and its draft the same change, other members' private agents included. The report names the routines that start waiting for approval and the pinned environments that still need a promotion; the audit entry holds counts only.
+- Move stored MCP bindings that run changes unasked to ask before writes with `agenticos cmd mcp-approvals`. `--dry-run` reports what would change, and a run that writes asks first unless given `--yes`; `--org`, `--published-before` and `--skip-agent` narrow it. A published agent gets a new version and its draft the same change, other members' private agents included. The report names the routines that start waiting for approval, those with reviewed sources that stop until their owner reviews them again, the pinned environments that still need a promotion and archived agents it leaves alone; the audit entry holds counts only.
 
 ### Security
 

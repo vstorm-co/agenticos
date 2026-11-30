@@ -26,6 +26,15 @@ def test_a_binding_that_runs_a_write_unasked_moves():
 
 def test_a_binding_whose_tools_are_not_known_moves():
     assert runs_changes_unasked(_org(), None)
+    assert runs_changes_unasked(
+        _org(allowed_tools=["a", "b"], tool_approval={"a": "required"}), None
+    )
+
+
+def test_unknown_tools_that_each_have_their_own_approval_stay():
+    binding = _org(allowed_tools=["a", "b"], tool_approval={"a": "required", "b": "never"})
+
+    assert not runs_changes_unasked(binding, None)
 
 
 @pytest.mark.parametrize(

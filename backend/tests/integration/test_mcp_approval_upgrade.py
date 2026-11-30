@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec, OrgMcpServerRef, PersonalMcpServerRef
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
-from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.credential import ModelProfile
@@ -26,7 +26,7 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import agent_environment_repo
 from app.services.agent_registry import AgentRegistryService
-from app.services.mcp_approval_upgrade import NOTE, McpApprovalUpgradeService
+from app.services.mcp_approval_upgrade import ARCHIVED, NOTE, McpApprovalUpgradeService
 from tests.integration._keys import provider_key
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -301,19 +301,26 @@ async def test_an_agent_whose_owner_left_and_no_owner_remains_is_skipped(
     assert report.changes[0].skipped == "no member of the organization may change it"
 
 
-async def test_routines_that_start_waiting_and_pinned_environments_are_named(
+async def test_routines_that_run_the_new_version_and_pinned_environments_are_named(
     db: AsyncSession, world: World
 ) -> None:
     agent = await _agent(db, world, [_freely(world)])
     version = await _published(db, agent)
-    await agent_environment_repo.create(
+    staging = await agent_environment_repo.create(
         db,
         organization_id=world.organization.id,
         agent_id=agent.id,
         name="staging",
         version_id=version.id,
     )
-    for active, name in ((True, "Morning digest"), (False, "Paused")):
+    routines = [
+        ("Morning digest", {}),
+        ("Paused", {"is_active": False}),
+        ("Pinned version", {"pinned_version_id": version.id}),
+        ("On staging", {"environment_id": staging.id}),
+        ("Reviewed", {"approved_sources": {"reviewed": True}}),
+    ]
+    for name, fields in routines:
         db.add(
             AgentTrigger(
                 organization_id=world.organization.id,
@@ -322,8 +329,8 @@ async def test_routines_that_start_waiting_and_pinned_environments_are_named(
                 prompt="Summarize",
                 interval_seconds=3600,
                 next_fire_at=datetime.now(UTC),
-                is_active=active,
                 name=name,
+                **{"is_active": True, **fields},
             )
         )
     await db.flush()
@@ -331,7 +338,84 @@ async def test_routines_that_start_waiting_and_pinned_environments_are_named(
     report = await _run(db, world, dry_run=True)
 
     assert report.changes[0].routines == ["Morning digest"]
+    assert report.changes[0].reviews == ["Reviewed"]
     assert report.changes[0].pinned == ["staging"]
+
+
+async def test_bindings_that_move_only_in_the_draft_are_reported_and_moved(
+    db: AsyncSession, world: World
+) -> None:
+    other = await _connection(db, world.organization, world.owner.user_id, None)
+    agent = await _agent(db, world, [_freely(world)])
+    draft = AgentSpec.model_validate(agent.draft_spec)
+    extra = OrgMcpServerRef(connection_id=other.id, approval="none")
+    await AgentRegistryService(db).save_draft(
+        world.owner, agent.id, draft.model_copy(update={"mcp_servers": [*draft.mcp_servers, extra]})
+    )
+    await db.refresh(agent)
+
+    report = await _run(db, world)
+
+    assert report.changes[0].bindings == [str(world.writes.id), str(other.id)]
+    assert report.counts()["bindings"] == 2
+    assert [b["approval"] for b in (await _published(db, agent)).spec["mcp_servers"]] == ["writes"]
+    await db.refresh(agent)
+    assert [b["approval"] for b in agent.draft_spec["mcp_servers"]] == ["writes", "writes"]
+
+
+async def test_an_archived_agent_is_named_and_left_alone(db: AsyncSession, world: World) -> None:
+    agent = await _agent(db, world, [_freely(world)])
+    named_to_skip = await _agent(db, world, [_freely(world)])
+    reads_only = await _agent(
+        db, world, [OrgMcpServerRef(connection_id=world.reads.id, approval="none")]
+    )
+    for archived in (agent, named_to_skip, reads_only):
+        archived.status = AgentStatus.ARCHIVED.value
+    await db.flush()
+
+    report = await _run(db, world, skip_agents=frozenset({named_to_skip.id}))
+
+    assert [change.agent_id for change in report.changes] == [agent.id]
+    assert report.changes[0].skipped == ARCHIVED
+    await db.refresh(agent)
+    assert agent.status == AgentStatus.ARCHIVED.value
+    assert agent.draft_spec["mcp_servers"][0]["approval"] == "none"
+
+
+@pytest.mark.parametrize("meanwhile", ["edited", "moved", "archived"])
+async def test_an_agent_changed_while_the_run_was_planning_is_read_again_under_its_lock(
+    db: AsyncSession, world: World, monkeypatch: pytest.MonkeyPatch, meanwhile: str
+) -> None:
+    agent = await _agent(db, world, [_freely(world)], publish=False)
+    acting = McpApprovalUpgradeService._acting
+
+    async def edit_meanwhile(self, target, **kwargs):
+        draft = AgentSpec.model_validate(target.draft_spec)
+        if meanwhile == "edited":
+            draft = draft.model_copy(update={"description": "Edited meanwhile"})
+        if meanwhile == "moved":
+            moved = draft.mcp_servers[0].model_copy(update={"approval": "writes"})
+            draft = draft.model_copy(update={"mcp_servers": [moved]})
+        await AgentRegistryService(db).save_draft(world.owner, target.id, draft)
+        if meanwhile == "archived":
+            target.status = AgentStatus.ARCHIVED.value
+        await db.flush()
+        return await acting(self, target, **kwargs)
+
+    monkeypatch.setattr(McpApprovalUpgradeService, "_acting", edit_meanwhile)
+
+    report = await _run(db, world)
+
+    await db.refresh(agent)
+    change = report.changes[0]
+    if meanwhile == "edited":
+        assert change.skipped is None
+        assert agent.draft_spec["description"] == "Edited meanwhile"
+        assert agent.draft_spec["mcp_servers"][0]["approval"] == "writes"
+    elif meanwhile == "moved":
+        assert change.skipped == "it changed meanwhile and has nothing left to move"
+    else:
+        assert change.skipped == ARCHIVED
 
 
 async def test_a_spec_publish_refuses_is_skipped_and_the_rest_still_move(

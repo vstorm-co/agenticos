@@ -1,5 +1,5 @@
 ---
-source_sha: "fcee55448ca9"
+source_sha: "3ac06d3d526c"
 ---
 
 # Befehle { #commands }
@@ -782,6 +782,15 @@ die nun auf eine Freigabe warten, die festgelegten Umgebungen und wie viele priv
 Agenten geändert wurden. Jeder Agent wird einzeln geändert: Ein Agent, dessen Spec
 die Veröffentlichung ablehnt, wird mit dem Grund als übersprungen gemeldet, und die
 übrigen werden trotzdem umgestellt.
+
+Genannt werden nur Routinen, die die neue Version ausführen: Eine Routine, die auf eine
+Version oder eine festgelegte Umgebung festgelegt ist, führt weiter die alte aus. Eine
+Routine mit geprüften Quellen hält an, bis ihr Eigentümer sie erneut prüft, weil die
+Prüfung das Approval jedes Bindings umfasst; Bericht und Frage nennen solche Routinen
+gesondert. Ein archivierter Agent wird genannt und bleibt unverändert, weil eine
+Veröffentlichung ihn wiederherstellen würde: Stellen Sie ihn wieder her und führen Sie
+den Befehl dann erneut aus. Gespeicherte Namen werden mit ausgeschriebenen
+Steuerzeichen ausgegeben.
 
 Um Entscheidungen nach dem Upgrade unberührt zu lassen, lässt `--published-before`
 Versionen, die an oder nach diesem Datum (UTC) veröffentlicht wurden, und ab dann

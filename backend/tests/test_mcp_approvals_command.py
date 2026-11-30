@@ -37,7 +37,13 @@ def _report(*, dry_run: bool) -> UpgradeReport:
                 routines=["Morning digest"],
                 pinned=["production"],
             ),
-            AgentChange(agent_id=uuid4(), name="Drafty", bindings=["notion"], private=True),
+            AgentChange(
+                agent_id=uuid4(),
+                name="Drafty\x1b]52;c;QQ==\x07",
+                bindings=["notion"],
+                private=True,
+                reviews=["Weekly\rforged"],
+            ),
             AgentChange(
                 agent_id=uuid4(), name="Broken", bindings=["jira"], skipped="Model missing"
             ),
@@ -100,7 +106,20 @@ def test_the_report_says_what_moved_what_waits_and_what_was_skipped(dry_run):
     assert f"routines that {waits} for approval: Morning digest" in support
     assert "still on an older version until promoted: production" in support
     assert "draft, bindings notion, another member's private agent" in drafty
+    stops = "would stop" if dry_run else "now stop"
+    assert f"routines that {stops} until their sources are reviewed again: Weekly" in drafty
     assert broken.endswith("skipped: Model missing")
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_a_stored_name_cannot_steer_the_operators_terminal(dry_run):
+    lines = report_lines("Acme\x1b[2J", _report(dry_run=dry_run))
+    shown = "\n".join(lines)
+
+    assert "\x1b" not in shown and "\x07" not in shown and "\r" not in shown
+    assert "Acme\\u{001B}[2J" in lines[0]
+    assert "Drafty\\u{001B}]52;c;QQ==\\u{0007}" in shown
+    assert "Weekly\\u{000D}forged" in shown
 
 
 def test_the_command_reads_its_options():
@@ -151,6 +170,8 @@ def test_declining_at_the_prompt_writes_nothing():
 
     assert result.exit_code == 1 and "Aborted" in result.output
     assert "Change 2 agent(s): 1 new published version(s) and 1 draft(s)." in result.output
+    assert "1 routine(s) will stop until their owner reviews their sources again" in result.output
+    assert "\x1b" not in result.output and "\r" not in result.output
     assert "Morning digest" in result.output and "not undone automatically" in result.output
     assert [call.kwargs["dry_run"] for call in run.await_args_list] == [True]
 

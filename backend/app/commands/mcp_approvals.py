@@ -1,6 +1,7 @@
 """Move stored MCP bindings that run changes unasked to ask before writes."""
 
 import asyncio
+import unicodedata
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -128,11 +129,17 @@ def confirmation(reports: list[UpgradeReport]) -> str | None:
         return None
     versions = sum(change.published for change in changes)
     routines = [name for change in changes for name in change.routines]
+    reviews = [name for change in changes for name in change.reviews]
     waiting = (
-        f" {len(routines)} routine(s) will start waiting for approval: {', '.join(routines)}."
+        f" {len(routines)} routine(s) will start waiting for approval: {_listed(routines)}."
         if routines
         else " No routine starts waiting for approval."
     )
+    if reviews:
+        waiting += (
+            f" {len(reviews)} routine(s) will stop until their owner reviews their sources"
+            f" again: {_listed(reviews)}."
+        )
     return (
         f"Change {len(changes)} agent(s): {versions} new published version(s) and "
         f"{len(changes) - versions} draft(s).{waiting} This is not undone automatically. "
@@ -141,11 +148,11 @@ def confirmation(reports: list[UpgradeReport]) -> str | None:
 
 
 def report_lines(name: str, report: UpgradeReport) -> list[str]:
-    """What one organization's run says to the operator."""
+    """What one organization's run says to the operator, every stored value made inert."""
     counts = report.counts()
     verb = "would move" if report.dry_run else "moved"
     lines = [
-        f"{name} ({report.organization_id}): {verb} {counts['bindings']} binding(s) on "
+        f"{_inert(name)} ({report.organization_id}): {verb} {counts['bindings']} binding(s) on "
         f"{counts['agents']} agent(s), {counts['private_agents']} private agent(s) changed, "
         f"{counts['skipped']} skipped"
     ]
@@ -161,17 +168,33 @@ def _line(change: AgentChange, *, dry_run: bool) -> str:
         if change.published
         else "draft"
     )
-    line = f"{change.name} ({change.agent_id}): {where}, bindings {', '.join(change.bindings)}"
+    line = (
+        f"{_inert(change.name)} ({change.agent_id}): {where}, bindings {_listed(change.bindings)}"
+    )
     if change.private:
         line += ", another member's private agent"
     if change.skipped is not None:
-        line += f" - skipped: {change.skipped}"
+        line += f" - skipped: {_inert(change.skipped)}"
         return line
     if change.routines:
         waits = "would wait" if dry_run else "now wait"
-        line += f"; routines that {waits} for approval: {', '.join(change.routines)}"
+        line += f"; routines that {waits} for approval: {_listed(change.routines)}"
+    if change.reviews:
+        stops = "would stop" if dry_run else "now stop"
+        line += f"; routines that {stops} until their sources are reviewed again: {_listed(change.reviews)}"
     if change.pinned:
-        line += (
-            f"; environments still on an older version until promoted: {', '.join(change.pinned)}"
-        )
+        line += f"; environments still on an older version until promoted: {_listed(change.pinned)}"
     return line
+
+
+def _listed(values: list[str]) -> str:
+    return ", ".join(_inert(value) for value in values)
+
+
+def _inert(text: str) -> str:
+    """`text` with every control character written out, so a stored name cannot steer the
+    operator's terminal: no escape sequence, no carriage return over the line before."""
+    return "".join(
+        f"\\u{{{ord(char):04X}}}" if unicodedata.category(char) in ("Cc", "Cf") else char
+        for char in text
+    )

@@ -1,5 +1,5 @@
 ---
-source_sha: "fcee55448ca9"
+source_sha: "3ac06d3d526c"
 ---
 
 # Comandos { #commands }
@@ -779,6 +779,14 @@ El informe lista cada agent con las vinculaciones que cambiaron, las rutinas act
 que empiezan a esperar aprobación, los entornos fijados y cuántos agents privados
 cambiaron. Cada agent cambia por separado, así que un agent cuyo spec rechaza la
 publicación se informa como omitido, con el motivo, y los demás cambian igualmente.
+
+Solo se nombran las rutinas que ejecutarán la versión nueva: una fijada a una versión,
+o a un entorno fijado, sigue ejecutando la anterior. Una rutina con las fuentes
+revisadas se detiene hasta que su propietario vuelve a revisarlas, porque la revisión
+cubre el approval de cada vinculación; el informe y la pregunta nombran esas rutinas
+aparte. Un agent archivado se nombra y se deja como está, porque publicarlo lo
+restauraría: restáuralo y vuelve a ejecutar el comando. Los nombres guardados se
+muestran con los caracteres de control escritos.
 
 Para no tocar las decisiones tomadas después de la actualización, `--published-before`
 conserva las versiones publicadas, y los borradores guardados, en esa fecha o después

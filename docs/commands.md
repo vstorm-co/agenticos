@@ -753,6 +753,13 @@ start waiting for approval, the pinned environments and how many private agents 
 changed. Each agent changes on its own, so an agent whose spec publishing refuses is
 reported as skipped, with the reason, and the others still move.
 
+Only routines that run the new version are named: one pinned to a version, or on a
+pinned environment, keeps running the old one. A routine whose sources were reviewed
+stops until its owner reviews them again, because the review covers each binding's
+approval; the report and the question name those apart. An archived agent is named
+and left alone, since publishing would restore it: restore it, then run the command
+again. Stored names are printed with any control character written out.
+
 To leave choices made after the upgrade alone, `--published-before` keeps versions
 published, and drafts saved, on or after that date (UTC). A date cannot tell a
 deliberate **Run freely** from an old binding published again unchanged, so name
