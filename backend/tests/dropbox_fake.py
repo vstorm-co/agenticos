@@ -215,6 +215,11 @@ class DropboxAccount:
         home.name = member_folder
         home.parent = "team-root"
 
+    def rename_member_folder(self, name: str) -> None:
+        """The member's own folder under another name, as the team root lists it."""
+        self.nodes["root"].name = name
+        self.home_path = f"/{name}"
+
     def add_team_folder(
         self, item_id: str, name: str, *, hidden: bool = False, no_access: bool = False
     ) -> Node:

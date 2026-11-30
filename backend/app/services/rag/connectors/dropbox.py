@@ -37,9 +37,10 @@ Dropbox exactly as described above. Team space reads the team's shared root: eac
 `files/*` request carries `Dropbox-API-Path-Root` naming the account's root namespace,
 read from `users/get_current_account` once per sync, so team folders and any loose
 files sit at the top. The member's own folder is listed there too, under their name
-(`root_info.home_path`), and Team space leaves it out: Personal reads it, so no file
-belongs to both. A configured folder in it is refused; one Dropbox cannot name safely
-is not left out, and the check says so. Nothing else changes: paths are typed from
+(`root_info.home_path`), and Team space does not read it: Personal does. It is left out
+whatever it is named; a name that cannot be shown only changes the check's sentence.
+A configured folder in it is refused. Only when Dropbox names no own folder is
+nothing left out, and the check says so. Nothing else changes: paths are typed from
 that root, files keep their ids (and so their documents), and the reach is still the
 member's - a folder they cannot open is not read. Cursors are bound
 to the header they were issued under, so a team version names its root
@@ -649,13 +650,15 @@ def _showable(path: str | None) -> str | None:
 def _own_folder(info: _RootInfo) -> str | None:
     """The member's own folder as the team space lists it, which Team space leaves out.
 
-    `None` when the account has no separate team space (Team reads what Personal
-    reads) or when Dropbox's name for it cannot be shown, in which case nothing is
-    left out and the check says so.
+    Left out whatever it is named: whether the name can be *shown* (`_showable`)
+    only decides which sentence the check says. `None` when the account has no
+    separate team space (Team reads what Personal reads) or Dropbox names no own
+    folder, in which case nothing is left out and the check says so.
     """
     if info.root_namespace_id == info.home_namespace_id:
         return None
-    return _showable(info.home_path)
+    home = info.home_path
+    return home if home and home.startswith("/") else None
 
 
 def _team_note(info: _RootInfo) -> str:
@@ -666,21 +669,31 @@ def _team_note(info: _RootInfo) -> str:
             "folders as Personal."
         )
     own = _own_folder(info)
-    if own is not None:
+    shows = "Team space shows your team's shared folders and any files at the team's top."
+    if own is None:
         return (
-            "Team space shows your team's shared folders and any files at the team's top. It "
-            f"leaves out your own Dropbox folder, {own}: use Personal space for that."
+            f"{shows} Dropbox did not say which folder is your own, so none is left out: use "
+            "Personal space for your own files."
         )
-    return (
-        "Team space shows your team's shared folders and any files at the team's top. Your "
-        "own Dropbox folder could not be named, so it is not left out: use Personal space "
-        "for your own files."
-    )
+    if _showable(own) is None:
+        return f"{shows} It leaves out your own Dropbox folder: use Personal space for that."
+    return f"{shows} It leaves out your own Dropbox folder, {own}: use Personal space for that."
+
+
+def _key(path: str) -> str:
+    """A path as Dropbox compares names: one Unicode form, case folded (ß is ss)."""
+    return unicodedata.normalize("NFC", path).casefold()
 
 
 def _inside(path: str, folder: str) -> bool:
-    """Whether `path` is `folder` or below it; Dropbox paths ignore case."""
-    return path.lower() == folder.lower() or path.lower().startswith(f"{folder.lower()}/")
+    """Whether `path` is `folder` or below it, compared as Dropbox compares names."""
+    return _key(path) == _key(folder) or _key(path).startswith(f"{_key(folder)}/")
+
+
+def _below(path: str, folder: str) -> str | None:
+    """`path` relative to `folder`, as a comparison key, when it is strictly below it."""
+    inner, outer = _key(path), _key(folder)
+    return inner[len(outer) + 1 :] if inner.startswith(f"{outer}/") else None
 
 
 def _refuse_own_folders(folders: list[str], own: str | None) -> None:
@@ -701,10 +714,12 @@ def _refuse_own_folders(folders: list[str], own: str | None) -> None:
                     "Read it with a Personal space source."
                 )
             )
+        # By segments, not characters: case folding can change a name's length.
+        personal = "/" + "/".join(folder.split("/")[len(own.split("/")) :])
         raise BadRequestError(
             message=(
                 f"{folder} is in your own Dropbox folder, which Team space leaves out. Read "
-                f"it with a Personal space source, where it is {folder[len(own) :] or '/'}."
+                f"it with a Personal space source, where it is {personal}."
             )
         )
 
@@ -881,8 +896,8 @@ class DropboxConnector(BaseSyncConnector):
         problems: list[str] = []
         seen: set[str] = set()
         for folder in parsed.folders:
-            # The own folder's path below this configured folder, lower-cased, if it is there.
-            skip = own[len(folder) + 1 :].lower() if own and _inside(own, folder) else None
+            # The own folder's path below this configured folder, as a `_key`, if it is there.
+            skip = None if own is None else _below(own, folder)
             # (what to list, the path below the configured folder, whether it is the configured one)
             queue: deque[tuple[str, str, bool]] = deque([(folder, "", True)])
             while queue:
@@ -941,11 +956,11 @@ class DropboxConnector(BaseSyncConnector):
     ) -> None:
         """Queue a folder, or add a file the patterns select, to what the listing answers.
 
-        `skip` is a folder path (lower-cased, below the configured folder) never entered.
+        `skip` is a folder path (a `_key`, below the configured folder) never entered.
         """
         path = f"{relative}/{entry.name}".lstrip("/")
         if entry.tag == "folder":
-            if path.lower() == skip:
+            if skip is not None and _key(path) == skip:
                 return
             # A folder the account cannot open would fail to list on every run, and
             # that would keep the listing incomplete, so nothing would ever be removed.
@@ -1054,8 +1069,8 @@ class DropboxConnector(BaseSyncConnector):
         """Sign in, then ask for the first entry of each folder, as a sync would.
 
         The first refusal is the finding, so the person sees why before saving rather
-        than in a sync log. A team space check also notes where the account's own
-        folder sits, or that the account has no separate team space.
+        than in a sync log. A team space check also notes what Team space shows and the
+        own folder it leaves out, or that the account has no separate team space.
         """
         parsed = DropboxConfig.model_validate(config)
         session: _Dropbox | None = None
@@ -1067,8 +1082,8 @@ class DropboxConnector(BaseSyncConnector):
                 await self._first_page(session, folder, folder, True, parsed.space, limit=1)
         except AppException as exc:
             findings.append(exc.message)
-        # Beside a missing folder too: that is when where the account's own folder
-        # sits is the fix (/Handbook became /<member>/Handbook).
+        # Beside a missing folder too: a source moved from Personal that keeps /Handbook
+        # is missing it because that folder is the member's own, which Personal reads.
         account = session.account if session is not None and parsed.space == "team" else None
         notes = [] if account is None else [_team_note(account.root_info)]
         return ConnectionCheck(ok=not findings, findings=findings, notes=notes)
