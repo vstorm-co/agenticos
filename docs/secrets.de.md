@@ -1,5 +1,5 @@
 ---
-source_sha: "332131bdd697"
+source_sha: "3ce16befb112"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -363,6 +363,44 @@ gespeicherte Unterhaltung als Platzhalter
 ([Guardrails](reference/capabilities.md#guardrails)).
 
 Die ursprünglichen Bytes eines Anhangs und Dateien mit extrahiertem Text im Workspace werden nicht umgeschrieben. Ein Agent kann ihre Zugangsdaten über Sandbox-Tools lesen, sofern die Schwärzung von Geheimnissen in Tool-Ergebnissen nicht aktiviert ist. Die obligatorische Eingabeprüfung umfasst Prompt-Text und Anhangsbeschreibungen, nicht jeden späteren Datei- oder Tool-Zugriff.
+
+### Zugangsdaten in früher gespeichertem Text { #credentials-stored-earlier }
+
+Text, der gespeichert wurde, bevor Zugangsdaten beim Eingang bereinigt wurden, enthält
+sie noch. Der Befehl `clear-chat-credentials` ersetzt jedes davon durch den
+Platzhalter, den der Live-Pfad schreibt. Führen Sie ihn zuerst mit `--dry-run` aus:
+
+```bash
+agenticos cmd clear-chat-credentials --dry-run
+agenticos cmd clear-chat-credentials
+```
+
+Er liest diese Speicherorte:
+
+- die Chat-Züge einer Person sowie die Antworten und Steers, die bei einem Zug des Agents gespeichert sind;
+- Antworten auf Fragekarten und Titel von Unterhaltungen;
+- Run-Manifeste und den Zustand eines pausierten Runs;
+- Notizen zu Freigaben sowie Notiz, freigegebene Fassung und Schrittausgabe einer Workflow-Freigabe;
+- die Payloads abgeschlossener Jobs für Kanalnachrichten und API-Runs.
+
+Nur die Zugangsdaten im Text ändern sich. Ein JSON-Dokument behält seine Form, und
+eine Zeile behält ihr `updated_at`, sodass sich die Reihenfolge in der Seitenleiste
+nicht ändert.
+
+- `--dry-run` zählt die Zeilen je Organisation und je Speicherort und ändert nichts.
+- `--org`, `--since` und `--until` beschränken den Durchlauf auf eine Organisation
+  und auf Zeilen, die in einem Datumsbereich geschrieben wurden, in UTC. `--until`
+  schließt das Datum aus.
+- Jeder Batch von `--batch-size` Zeilen (500) wird einzeln festgeschrieben. Ein
+  abgebrochener Durchlauf gibt `--resume <store>:<id>` aus. Ein Durchlauf von vorn
+  ist ebenfalls sicher: Ein bereinigter Text enthält nichts mehr zu bereinigen.
+- Jeder Batch, der Zeilen ändert, schreibt einen Audit-Eintrag je Organisation,
+  `stored_credentials.cleared`, mit einer Zahl je Speicherort und ohne Text.
+
+**Die Änderung lässt sich nicht rückgängig machen.** Ohne `--yes` fragt der Befehl
+vor dem Schreiben. Angehängte Dateien, Workspace-Dateien, Backups, Exporte und
+Audit-Einträge schreibt er nicht um. Der Audit-Trail ist eine Hash-Kette, daher
+behält ein früher geschriebener Eintrag die Notiz, die er zitiert hat.
 
 ## Zugriff { #access }
 

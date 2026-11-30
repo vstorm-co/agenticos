@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- `agenticos cmd clear-chat-credentials` replaces the credentials in chat text stored before they were cleared on arrival, and in its copies: run manifests, paused runs, approval notes, workflow approvals and finished jobs. It has a dry run, an organization and date filter, and batches that can be resumed, and records counts only in the audit trail.
+
 ### Changed
 
 - `read_run_transcript`, `read_run_tool_call`, `read_conversation` and `read_conversation_tool_call` return a message's or a call's text under `untrusted.content` instead of `content`.
@@ -32,7 +36,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- A key typed or pasted into a chat now reaches the agent as a placeholder such as `[redacted:anthropic_key]`. An agent that needs a credential reads it from the vault or a connection. Turns stored before this release keep their text until they are removed; they are no longer sent to the model with it.
+- A key typed or pasted into a chat now reaches the agent as a placeholder such as `[redacted:anthropic_key]`. An agent that needs a credential reads it from the vault or a connection. Turns stored before this release are no longer sent to the model with it, and keep it until `agenticos cmd clear-chat-credentials` clears them: run it with `--dry-run` first, then without. It cannot be undone.
 - Clients reading the run and conversation transcript tools read the text from `untrusted.content`.
 
 ## [1.100.0] - 2026-11-30

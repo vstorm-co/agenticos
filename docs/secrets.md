@@ -326,6 +326,42 @@ one: it reaches the model and the stored conversation as a placeholder
 
 Original attachment bytes and extracted-text files in a workspace are not rewritten. An agent can read their credentials through sandbox tools unless tool-result secret redaction is enabled. The mandatory input screen covers prompt text and attachment briefings, not every later file or tool read.
 
+### Credentials in text stored earlier { #credentials-stored-earlier }
+
+Text stored before credentials were cleared on arrival still holds them. The
+`clear-chat-credentials` command replaces each one with the placeholder the live
+path writes. Run it with `--dry-run` first:
+
+```bash
+agenticos cmd clear-chat-credentials --dry-run
+agenticos cmd clear-chat-credentials
+```
+
+It reads these stores:
+
+- a person's chat turns, and the answers and steers kept with an agent's turn;
+- question-card answers and conversation titles;
+- run manifests and the state of a paused run;
+- approval notes, and a workflow approval's note, approved version and step output;
+- the payloads of finished channel-message and API-run jobs.
+
+Only the credential in a text changes. A JSON document keeps its shape, and a
+row keeps its `updated_at`, so the sidebar order does not change.
+
+- `--dry-run` counts the rows per organization and per store, and changes nothing.
+- `--org`, `--since` and `--until` limit the sweep to one organization and to rows
+  written in a date range, in UTC. `--until` is exclusive.
+- Each batch of `--batch-size` rows (500) commits on its own. A sweep that stops
+  prints `--resume <store>:<id>`. A run from the start is also safe: a cleared
+  text holds nothing left to clear.
+- Each batch that changes rows records one audit entry per organization,
+  `stored_credentials.cleared`, with a count per store and no text.
+
+**The change cannot be undone.** Without `--yes` the command asks before it writes.
+It does not rewrite attached files, workspace files, backups, exports or audit
+entries. The audit trail is a hash chain, so an entry recorded before keeps the
+note it quoted.
+
 ## Access
 
 | Permission | Grants |

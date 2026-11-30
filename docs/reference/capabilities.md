@@ -2945,7 +2945,8 @@ Every other edge field defaults off. **Secrets are cleared from every question**
 every agent, with this capability or without it: a key typed into a chat, included in an
 attachment briefing or carried in an address reaches the model, the stored conversation and the run's
 trace as a placeholder such as `[redacted:anthropic_key]`. A turn stored before that was
-so is cleared when it is replayed to the model; the stored row itself is left as it is.
+so is cleared when it is replayed to the model, and the stored row when an operator runs
+[`clear-chat-credentials`](../secrets.md#credentials-stored-earlier).
 A credential an agent needs belongs in the [vault](../secrets.md) or a connection.
 
 Original attachment bytes and extracted-text files in a workspace are not rewritten. An agent can read their credentials through sandbox tools unless tool-result secret redaction is enabled. The mandatory input screen covers prompt text and attachment briefings, not every later file or tool read.

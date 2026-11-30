@@ -1,5 +1,5 @@
 ---
-source_sha: "332131bdd697"
+source_sha: "3ce16befb112"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -348,6 +348,42 @@ se guarda como tal: llega al modelo y a la conversación guardada como un marcad
 ([guardrails](reference/capabilities.md#guardrails)).
 
 No se reescriben los bytes originales de los adjuntos ni los archivos de texto extraído del workspace. Un agent puede leer sus credenciales mediante herramientas del sandbox, salvo que esté activada la censura de secretos en los resultados de herramientas. El filtro obligatorio de entrada cubre el texto del prompt y las descripciones de adjuntos, no cada lectura posterior de archivos o herramientas.
+
+### Credenciales en texto guardado antes { #credentials-stored-earlier }
+
+El texto guardado antes de que las credenciales se limpiaran al llegar todavía las
+contiene. El comando `clear-chat-credentials` sustituye cada una por el marcador que
+escribe la ruta en vivo. Ejecútelo primero con `--dry-run`:
+
+```bash
+agenticos cmd clear-chat-credentials --dry-run
+agenticos cmd clear-chat-credentials
+```
+
+Lee estos almacenes:
+
+- los turnos de chat de una persona, y las respuestas y los steers guardados con un turno del agent;
+- las respuestas de la tarjeta de pregunta y los títulos de las conversaciones;
+- los manifiestos de runs y el estado de un run en pausa;
+- las notas de aprobación, y la nota, la versión aprobada y la salida del paso de una aprobación de workflow;
+- los payloads de los jobs terminados de mensajes de canal y de runs de la API.
+
+Solo cambia la credencial del texto. Un documento JSON conserva su forma, y una fila
+conserva su `updated_at`, así que el orden de la barra lateral no cambia.
+
+- `--dry-run` cuenta las filas por organización y por almacén, y no cambia nada.
+- `--org`, `--since` y `--until` limitan el barrido a una organización y a las filas
+  escritas en un rango de fechas, en UTC. `--until` excluye esa fecha.
+- Cada lote de `--batch-size` filas (500) se confirma por separado. Un barrido que se
+  detiene imprime `--resume <store>:<id>`. Volver a empezar también es seguro: un
+  texto limpio no tiene nada más que limpiar.
+- Cada lote que cambia filas registra una entrada de auditoría por organización,
+  `stored_credentials.cleared`, con un recuento por almacén y sin texto.
+
+**El cambio no se puede deshacer.** Sin `--yes`, el comando pregunta antes de
+escribir. No reescribe archivos adjuntos, archivos del workspace, copias de
+seguridad, exportaciones ni entradas de auditoría. El registro de auditoría es una
+cadena de hashes, así que una entrada registrada antes conserva la nota que citaba.
 
 ## Acceso { #access }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "db1df2828727"
+source_sha: "ed35351eabd4"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3049,8 +3049,8 @@ Każde inne pole krawędzi jest domyślnie wyłączone. **Sekrety są usuwane z 
 pytania**, dla każdego agenta, z tą capability i bez niej: klucz wpisany w czacie,
 zawarty w opisie załącznika albo zawarty w adresie trafia do modelu, do zapisanej rozmowy i do
 trace'u runu jako znacznik w rodzaju `[redacted:anthropic_key]`. Tura zapisana, zanim
-tak było, jest czyszczona przy odtwarzaniu dla modelu; sam zapisany wiersz zostaje bez
-zmian. Dane uwierzytelniające potrzebne agentowi należą do [vaulta](../secrets.md)
+tak było, jest czyszczona przy odtwarzaniu dla modelu, a zapisany wiersz, gdy operator
+uruchomi [`clear-chat-credentials`](../secrets.md#credentials-stored-earlier). Dane uwierzytelniające potrzebne agentowi należą do [vaulta](../secrets.md)
 albo połączenia.
 
 Oryginalne bajty załącznika i pliki z wyodrębnionym tekstem w workspace nie są przepisywane. Agent może odczytać zawarte w nich poświadczenia narzędziami sandboxa, chyba że włączono redakcję sekretów w wynikach narzędzi. Obowiązkowy filtr wejściowy obejmuje tekst promptu i opisy załączników, a nie każdy późniejszy odczyt pliku lub narzędzia.

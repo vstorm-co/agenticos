@@ -1,5 +1,5 @@
 ---
-source_sha: "db1df2828727"
+source_sha: "ed35351eabd4"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3278,8 +3278,9 @@ entfernt**, für jeden Agent, mit dieser Capability oder ohne sie: Ein Schlüsse
 in einem Chat eingegeben, in einer Anhangsbeschreibung enthalten oder in einer Adresse mitgegeben
 wird, erreicht das Modell, die gespeicherte Unterhaltung und den Trace des Runs als
 Platzhalter wie `[redacted:anthropic_key]`. Ein Zug, der gespeichert wurde, bevor das
-so war, wird bereinigt, wenn er dem Modell erneut vorgelegt wird; die gespeicherte
-Zeile selbst bleibt, wie sie ist. Zugangsdaten, die ein Agent braucht, gehören in den
+so war, wird bereinigt, wenn er dem Modell erneut vorgelegt wird, und die gespeicherte
+Zeile, wenn ein Operator
+[`clear-chat-credentials`](../secrets.md#credentials-stored-earlier) ausführt. Zugangsdaten, die ein Agent braucht, gehören in den
 [Vault](../secrets.md) oder eine Verbindung.
 
 Die ursprünglichen Bytes eines Anhangs und Dateien mit extrahiertem Text im Workspace werden nicht umgeschrieben. Ein Agent kann ihre Zugangsdaten über Sandbox-Tools lesen, sofern die Schwärzung von Geheimnissen in Tool-Ergebnissen nicht aktiviert ist. Die obligatorische Eingabeprüfung umfasst Prompt-Text und Anhangsbeschreibungen, nicht jeden späteren Datei- oder Tool-Zugriff.

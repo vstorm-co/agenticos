@@ -1,5 +1,5 @@
 ---
-source_sha: "332131bdd697"
+source_sha: "3ce16befb112"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -346,6 +346,42 @@ przechowywane: trafiają do modelu i do zapisanej rozmowy jako znacznik
 ([guardrails](reference/capabilities.md#guardrails)).
 
 Oryginalne bajty załącznika i pliki z wyodrębnionym tekstem w workspace nie są przepisywane. Agent może odczytać zawarte w nich poświadczenia narzędziami sandboxa, chyba że włączono redakcję sekretów w wynikach narzędzi. Obowiązkowy filtr wejściowy obejmuje tekst promptu i opisy załączników, a nie każdy późniejszy odczyt pliku lub narzędzia.
+
+### Poświadczenia w tekście zapisanym wcześniej { #credentials-stored-earlier }
+
+Tekst zapisany, zanim poświadczenia zaczęto czyścić przy wejściu, nadal je zawiera.
+Polecenie `clear-chat-credentials` zastępuje każde z nich tym samym znacznikiem,
+który zapisuje ścieżka na żywo. Uruchom je najpierw z `--dry-run`:
+
+```bash
+agenticos cmd clear-chat-credentials --dry-run
+agenticos cmd clear-chat-credentials
+```
+
+Czyta te miejsca:
+
+- tury czatu napisane przez człowieka oraz odpowiedzi i steery zapisane przy turze agenta;
+- odpowiedzi z karty pytania i tytuły rozmów;
+- manifesty runów i stan wstrzymanego runu;
+- notatki zatwierdzeń oraz notatkę, zatwierdzoną wersję i wyjście kroku zatwierdzenia w workflow;
+- payloady zakończonych jobów wiadomości z kanałów i runów API.
+
+Zmienia się tylko poświadczenie w tekście. Dokument JSON zachowuje swój kształt, a
+wiersz zachowuje `updated_at`, więc kolejność w pasku bocznym się nie zmienia.
+
+- `--dry-run` liczy wiersze dla każdej organizacji i każdego miejsca i niczego nie zmienia.
+- `--org`, `--since` i `--until` zawężają przebieg do jednej organizacji i do wierszy
+  zapisanych w zakresie dat, w UTC. `--until` nie obejmuje podanej daty.
+- Każda partia `--batch-size` wierszy (500) jest zatwierdzana osobno. Przerwany
+  przebieg wypisuje `--resume <store>:<id>`. Uruchomienie od początku też jest
+  bezpieczne: wyczyszczony tekst nie ma już czego czyścić.
+- Każda partia, która zmienia wiersze, zapisuje jeden wpis audytu na organizację,
+  `stored_credentials.cleared`, z licznikiem dla każdego miejsca i bez tekstu.
+
+**Tej zmiany nie można cofnąć.** Bez `--yes` polecenie pyta przed zapisem. Nie
+przepisuje załączonych plików, plików workspace, kopii zapasowych, eksportów ani
+wpisów audytu. Dziennik audytu jest łańcuchem skrótów, więc wpis zapisany wcześniej
+zachowuje notatkę, którą cytował.
 
 ## Dostęp { #access }
 
