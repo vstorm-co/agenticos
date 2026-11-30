@@ -2882,7 +2882,7 @@
       "surfaceSocket": "WebSocket",
       "surfaceWidget": "Widżet · {name}",
       "toolbox": "Narzędzia",
-      "twoLimitsWorthKnowing": "Dla każdego serwera możesz zawęzić tego agenta do części narzędzi - w granicach tego, na co pozwala połączenie - i ustawić, by czekał na zatwierdzenie przed zapisami albo przed każdym wywołaniem. Nic nie czeka na zatwierdzenie, dopóki tego tu nie ustawisz.",
+      "twoLimitsWorthKnowing": "Dla każdego serwera możesz ograniczyć agenta do części narzędzi dozwolonych przez połączenie. Domyślnie nowe powiązania pytają o zgodę przed wywołaniami, których serwer nie oznaczył jako tylko do odczytu, także bez takiej informacji, chyba że ustawisz wyjątek dla narzędzia. Istniejące powiązania zachowują zapisane ustawienia zgód; tutaj możesz je sprawdzić i zmienić.",
       "unnamedSpecialist": "Specjalista bez nazwy",
       "unsaved": "Niezapisane",
       "uploadAvatar": "Wgraj awatar",

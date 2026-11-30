@@ -1,5 +1,5 @@
 ---
-source_sha: "72aa22060690"
+source_sha: "d28fbee8746c"
 ---
 
 # Der Code der Konsole { #the-consoles-code }
@@ -94,6 +94,8 @@ Alle BFF-Aufrufe, die Sitzungscookies ändern, und alle Wiederholungen verwenden
 Die Anmeldefrist umfasst auch das Warten auf die Authentifizierungssperre. Wird eine wartende Anfrage abgebrochen, wird ihr Abbruch-Listener entfernt; ihr späterer Aufruf darf kein HTTP senden. Nach einem abgebrochenen Sitzungsabruf führt die Zugriffssperre genau eine maßgebliche erneute Prüfung durch, bevor sie einen weiteren Versuch anbietet. Geschützte Inhalte bleiben während dieser Prüfung unabhängig vom gespeicherten Anmeldestatus verborgen.
 
 Liefert eine Erneuerung Sitzungshinweise, die der weiterhin aktuellen Ansicht widersprechen, verwirft der Client nur diese lokale Ansicht und das Token. Er übernimmt weder den im Token behaupteten Kontoinhaber noch sendet er eine Abmeldung oder löscht gemeinsam genutzte native Zugangsdaten. Die Zugriffssperre verbirgt geschützte Inhalte, bis ein maßgeblicher Abruf von `/auth/me` den aktuellen Kontoinhaber feststellt.
+
+Ein gewöhnlicher negativer Sitzungscheck bei vollständig leerer anonymer Ansicht ist idempotent und macht eine wartende erste Anmeldung nicht ungültig. Eine ausdrückliche Abmeldung sowie der Verlust eines zuvor beobachteten Benutzers, Kontoinhabers, Tokens oder Anmeldestatus machen ausstehende Vorgänge weiterhin ungültig.
 
 ## Chatverlauf und Stream-Aktualisierungen { #chat-history-and-streamed-updates }
 
