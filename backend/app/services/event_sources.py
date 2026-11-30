@@ -21,7 +21,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.field_errors import field_problems
+from app.core.field_errors import field_problems, refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import ApiKeySecret, SecretKind
 from app.core.vault import VaultScope, seal, unseal
@@ -315,7 +315,19 @@ class EventSourceService:
     async def update(
         self, ctx: AuthContext, source_id: UUID, data: EventSourceUpdate
     ) -> EventSourceRead:
+        """Change a source's settings.
+
+        A source stopped because its owner's credentials were revoked resumes only
+        in a request that replaces its credentials: the ones it held may be known to
+        whoever made them.
+        """
         source = await self.get(ctx, source_id, perm=Perm.EVENT_SOURCES_EDIT, lock=True)
+        if data.is_active and source.stopped_at is not None and data.credentials is None:
+            raise refused_field(
+                "is_active",
+                "Replace this source's credentials to resume it; it was stopped when its "
+                "owner's credentials were revoked",
+            )
         credential = await repo.credential(
             self.db, source.secret_id, organization_id=ctx.organization_id
         )
@@ -373,6 +385,7 @@ class EventSourceService:
             credential.sealed_secret = sealed.ciphertext
             credential.secret_key_version = sealed.key_version
             await repo.save(self.db, credential)
+            source.stopped_at = None
         if data.name is not None:
             source.name = data.name
         if data.visibility is not None:
@@ -401,6 +414,8 @@ class EventSourceService:
         credential.sealed_secret = sealed.ciphertext
         credential.secret_key_version = sealed.key_version
         await repo.save(self.db, credential)
+        source.stopped_at = None
+        await repo.save(self.db, source)
         await self._audit(ctx, source.id, "credentials_replaced")
 
     async def usage(self, ctx: AuthContext, source_id: UUID) -> SourceUsageList:
