@@ -1,5 +1,5 @@
 ---
-source_sha: "11d02c3bc3dc"
+source_sha: "0b776d732f96"
 ---
 
 # Governance { #governance }
@@ -2330,13 +2330,13 @@ organización y van a la cadena de todo el despliegue:
 - un cambio de dirección pedido, cancelado y hecho;
 - un código de emparejamiento mostrado y un dispositivo emparejado;
 - revocar todo lo que actúa en nombre de la persona;
-- una cuenta de chat vinculada o desvinculada, y una conexión MCP personal cambiada.
+- una cuenta de chat vinculada o desvinculada, y una conexión MCP personal añadida, cambiada o eliminada.
 
 La persona lee las suyas en Ajustes → Cuenta (`GET /users/me/security-activity`), con
 la dirección de cada inicio de sesión. Los propietarios de una organización leen las
 de sus miembros actuales en la página de miembros (`GET /audit/member-accounts`).
 `org:delete` lo protege, porque ningún otro rol lo tiene. Un propietario ve la
-acción, cuándo y cómo, nunca los detalles de una entrada ni la dirección de un inicio
+acción, cuándo y cómo, desde que el miembro se unió, nunca los detalles de una entrada ni la dirección de un inicio
 de sesión. Un inicio de sesión fallido no se registra: lo responde el límite de
 intentos.
 

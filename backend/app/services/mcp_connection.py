@@ -893,6 +893,19 @@ class McpConnectionService:
         return await mcp_connection_repo.list_for_user(self.db, user_id=user_id)
 
     async def create(self, *, user_id: UUID, data: McpConnectionCreate) -> McpConnection:
+        """Add one of the member's own connections, and put it on their account's trail."""
+        connection = await self._create_personal(user_id=user_id, data=data)
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="mcp_connection.created",
+            target_type="mcp_connection",
+            target_id=str(connection.id),
+            details={"name": connection.name},
+        )
+        return connection
+
+    async def _create_personal(self, *, user_id: UUID, data: McpConnectionCreate) -> McpConnection:
         """Store one member's own account on a server.
 
         Raises:
@@ -951,13 +964,6 @@ class McpConnectionService:
                 message="MCP connection with this name already exists",
                 details={"name": data.name},
             ) from exc
-        await record_audit(
-            self.db,
-            actor_user_id=user_id,
-            action="mcp_connection.created",
-            target_type="mcp_connection",
-            target_id=str(created.id),
-        )
         return created
 
     async def update(
@@ -1099,6 +1105,7 @@ class McpConnectionService:
             action="mcp_connection.deleted",
             target_type="mcp_connection",
             target_id=str(connection_id),
+            details={"name": db_connection.name},
         )
 
     async def test(

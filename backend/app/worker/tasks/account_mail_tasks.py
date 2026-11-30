@@ -7,6 +7,7 @@ from app.core.exceptions import ExternalServiceError
 from app.db.session import get_db_context
 from app.repositories import user_repo
 from app.services.deployment_settings import DeploymentSettingsService
+from app.services.email.providers.base import SendResult
 from app.services.email.service import get_email_service
 from app.services.user import UserService
 from app.worker.jobs import AddressProof, SecurityEvent, SecurityNotice
@@ -28,8 +29,7 @@ async def send_address_proof(job: AddressProof) -> None:
         verify_url=f"{settings.FRONTEND_URL.rstrip('/')}/auth/magic-link?token={token}",
         app_name=app_name,
     )
-    if not sent.accepted:
-        raise ExternalServiceError(message="The provider did not accept the address proof email.")
+    _raise_unless_accepted(sent)
 
 
 _NOTICES: dict[SecurityEvent, tuple[str, str]] = {
@@ -84,7 +84,10 @@ async def send_security_notice(job: SecurityNotice) -> None:
         settings_url=f"{settings.FRONTEND_URL.rstrip('/')}/settings/account",
         app_name=app_name,
     )
+    _raise_unless_accepted(sent)
+
+
+def _raise_unless_accepted(sent: SendResult) -> None:
+    """A provider refusal fails the job, so the worker tries the mail again."""
     if not sent.accepted:
-        raise ExternalServiceError(
-            message="The provider did not accept the account security email."
-        )
+        raise ExternalServiceError(message="The mail provider did not accept the message")

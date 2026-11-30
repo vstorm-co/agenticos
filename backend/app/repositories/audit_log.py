@@ -6,7 +6,6 @@ from uuid import UUID
 from sqlalchemy import (
     ColumnElement,
     DateTime,
-    String,
     Text,
     Uuid,
     and_,
@@ -346,38 +345,17 @@ async def latest_member_actions(
     return dict(rows.all())
 
 
-def _about_accounts(
-    *, user_id: UUID | None, organization_id: UUID | None, actions: tuple[str, ...]
-) -> list[ColumnElement[bool]]:
-    """Entries without an organization about one person, or about an organization's members."""
-    if user_id is not None:
-        actor_in = AppAdminAuditLog.actor_user_id == user_id
-        target_in = AppAdminAuditLog.target_id == str(user_id)
-        reused_in = AppAdminAuditLog.details["session_user_id"].astext == str(user_id)
-    else:
-        members = select(OrganizationMember.user_id).where(
-            OrganizationMember.organization_id == organization_id
-        )
-        actor_in = AppAdminAuditLog.actor_user_id.in_(members)
-        target_in = AppAdminAuditLog.target_id.in_(
-            select(cast(OrganizationMember.user_id, String)).where(
-                OrganizationMember.organization_id == organization_id
-            )
-        )
-        reused_in = AppAdminAuditLog.details["session_user_id"].astext.in_(
-            select(cast(OrganizationMember.user_id, String)).where(
-                OrganizationMember.organization_id == organization_id
-            )
-        )
-    return [
-        AppAdminAuditLog.organization_id.is_(None),
-        AppAdminAuditLog.action.in_(actions),
-        or_(
-            actor_in,
-            and_(AppAdminAuditLog.target_type == "user", target_in),
-            and_(AppAdminAuditLog.action == "session.refresh_token_reused", reused_in),
+def _account_of_entry() -> ColumnElement[UUID]:
+    """The account an entry is about: the user it targets, the owner of a session whose
+    spent token was presented (that entry has no actor), else whoever acted."""
+    return case(
+        (AppAdminAuditLog.target_type == "user", cast(AppAdminAuditLog.target_id, Uuid)),
+        (
+            AppAdminAuditLog.action == "session.refresh_token_reused",
+            cast(AppAdminAuditLog.details["session_user_id"].astext, Uuid),
         ),
-    ]
+        else_=AppAdminAuditLog.actor_user_id,
+    )
 
 
 async def list_account_activity(
@@ -392,18 +370,28 @@ async def list_account_activity(
     """Account entries for one person, or for an organization's current members, newest first.
 
     Exactly one of `user_id` and `organization_id` is given. Each entry comes with
-    the account it is about - the user it names, else who acted - and that
-    account's address.
+    the account it is about and that account's address. An organization sees a
+    member's entries only from when they joined it.
     """
-    where = _about_accounts(user_id=user_id, organization_id=organization_id, actions=actions)
-    subject = case(
-        (
-            AppAdminAuditLog.action == "session.refresh_token_reused",
-            cast(AppAdminAuditLog.details["session_user_id"].astext, Uuid),
-        ),
-        (AppAdminAuditLog.target_type == "user", cast(AppAdminAuditLog.target_id, Uuid)),
-        else_=AppAdminAuditLog.actor_user_id,
-    )
+    subject = _account_of_entry()
+    about: ColumnElement[bool]
+    if user_id is not None:
+        about = subject == user_id
+    else:
+        about = (
+            select(OrganizationMember.id)
+            .where(
+                OrganizationMember.organization_id == organization_id,
+                OrganizationMember.user_id == subject,
+                OrganizationMember.joined_at <= AppAdminAuditLog.created_at,
+            )
+            .exists()
+        )
+    where = [
+        AppAdminAuditLog.organization_id.is_(None),
+        AppAdminAuditLog.action.in_(actions),
+        about,
+    ]
     rows = await db.execute(
         select(AppAdminAuditLog, subject, User.email)
         .outerjoin(User, User.id == subject)
@@ -413,4 +401,4 @@ async def list_account_activity(
         .limit(limit)
     )
     total = await db.scalar(select(func.count()).select_from(AppAdminAuditLog).where(*where))
-    return [(entry, about, email) for entry, about, email in rows], total or 0
+    return [(entry, about_id, email) for entry, about_id, email in rows], total or 0

@@ -212,18 +212,24 @@ class ChannelLinkService:
                 # Re-linked to somebody else: the account no longer says who
                 # the previous person is, so its roles stop placing them.
                 await DiscordRoleSync(self.db).release(previous)
+            if previous is not None:
+                # Done by whoever confirmed the link; the account it left is the target.
+                await record_audit(
+                    self.db,
+                    actor_user_id=user_id,
+                    action="channel.account_unlinked",
+                    target_type="user",
+                    target_id=str(previous),
+                    details={
+                        "platform": identity.platform,
+                        "channel_identity_id": str(identity.id),
+                    },
+                )
 
         await message_rating_repo.adopt_channel_ratings(
             self.db, identity_id=identity.id, user_id=user_id
         )
-        await record_audit(
-            self.db,
-            actor_user_id=user_id,
-            action="channel.account_linked",
-            target_type="channel_identity",
-            target_id=str(identity.id),
-            details={"platform": identity.platform},
-        )
+        await self._record(user_id, identity, action="channel.account_linked")
         return request
 
     async def link_vouched(self, identity: ChannelIdentity, email: str) -> bool:
@@ -245,7 +251,19 @@ class ChannelLinkService:
         await message_rating_repo.adopt_channel_ratings(
             self.db, identity_id=identity.id, user_id=user.id
         )
+        await self._record(user.id, identity, action="channel.account_linked")
         return True
+
+    async def _record(self, user_id: UUID, identity: ChannelIdentity, *, action: str) -> None:
+        """Put a chat account joining or leaving `user_id` on that account's trail."""
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action=action,
+            target_type="channel_identity",
+            target_id=str(identity.id),
+            details={"platform": identity.platform},
+        )
 
     async def linked(self, user_id: UUID) -> list[ChannelIdentity]:
         """The chat accounts this person has connected."""
@@ -352,13 +370,6 @@ class ChannelLinkService:
                     # The account no longer says who this is, so a role it holds
                     # no longer places them anywhere (#2569).
                     await DiscordRoleSync(self.db).release(user_id)
-                await record_audit(
-                    self.db,
-                    actor_user_id=user_id,
-                    action="channel.account_unlinked",
-                    target_type="channel_identity",
-                    target_id=str(identity.id),
-                    details={"platform": identity.platform},
-                )
+                await self._record(user_id, identity, action="channel.account_unlinked")
                 return True
         return False

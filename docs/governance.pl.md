@@ -1,5 +1,5 @@
 ---
-source_sha: "11d02c3bc3dc"
+source_sha: "0b776d732f96"
 ---
 
 # Governance { #governance }
@@ -2324,12 +2324,12 @@ organizacji i trafiają do łańcucha całego wdrożenia:
 - zmiana adresu, o którą poproszono, anulowana i wykonana;
 - pokazany kod parowania i sparowane urządzenie;
 - odwołanie wszystkiego, co działa w imieniu osoby;
-- połączenie albo odłączenie konta czatu oraz zmiana osobistego połączenia MCP.
+- połączenie albo odłączenie konta czatu oraz dodanie, zmiana albo usunięcie osobistego połączenia MCP.
 
 Osoba czyta własne w Ustawieniach → Konto (`GET /users/me/security-activity`), z
 adresem każdego logowania. Właściciele organizacji czytają wpisy jej obecnych
 członków na stronie członków (`GET /audit/member-accounts`). Bramkuje to
-`org:delete`, bo żadna inna rola go nie ma. Właściciel widzi akcję, czas i sposób,
+`org:delete`, bo żadna inna rola go nie ma. Właściciel widzi akcję, czas i sposób od chwili dołączenia członka,
 nigdy szczegółów wpisu ani adresu logowania. Nieudane logowanie nie jest zapisywane:
 odpowiada na nie limit prób.
 

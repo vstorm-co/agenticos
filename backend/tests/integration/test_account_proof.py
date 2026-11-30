@@ -394,6 +394,33 @@ class TestTheDefaultOrganization:
 
         assert await member_repo.get(db, organization_id=company.id, user_id=user.id) is None
 
+    async def test_an_invitation_defers_the_default_join_until_it_is_accepted(
+        self, db: AsyncSession
+    ):
+        company = await _company(db)
+        invite = await invitation_repo.create(
+            db,
+            organization_id=company.id,
+            email=None,
+            role="admin",
+            invited_by_user_id=company.created_by_user_id,
+        )
+        service = UserService(db)
+
+        user = await service.register(
+            UserCreate(
+                email=f"{uuid.uuid4().hex}@acme.com",
+                password=_PASSWORD,
+                invitation_token=invite.token,
+            )
+        )
+        await service.prove_address(user, email=user.email, method="sign_in_link")
+
+        assert await _proof_links(db, user) == 1
+        assert await member_repo.get(db, organization_id=company.id, user_id=user.id) is None
+        await db.refresh(invite)
+        assert invite.used_count == 0
+
     async def test_a_provider_account_joins_at_once(self, db: AsyncSession):
         company = await _company(db)
 
@@ -521,6 +548,24 @@ class TestWhatTheFirstConfirmationEnds:
         )
 
         assert used.password_cleared is True
+
+    async def test_a_reset_that_confirms_it_revokes_once(self, db: AsyncSession):
+        user, _earlier, _key = await self._registered_and_in_use(db)
+        token = create_password_reset_token(subject=str(user.id), credential_version=0)
+
+        await UserService(db).confirm_password_reset(
+            token, "a-new-password-1", revoke_credentials=True
+        )
+
+        revoked = (
+            await db.execute(
+                select(AppAdminAuditLog).where(
+                    AppAdminAuditLog.action == "user.credentials_revoked",
+                    AppAdminAuditLog.organization_id.is_(None),
+                )
+            )
+        ).scalars()
+        assert [entry.details["reason"] for entry in revoked] == ["address_confirmed"]
 
     async def test_a_reset_that_confirms_it_ends_the_sessions_and_keys(self, db: AsyncSession):
         user, earlier, key_id = await self._registered_and_in_use(db)

@@ -62,6 +62,10 @@ class User(Base, TimestampMixin):
         ),
         nullable=True,
     )
+    # The deployment's default organization is joined once the address is confirmed.
+    joins_default_on_confirmation: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Bumped on every password change; a refresh token carries the version it was
     # minted with, and the refresh path refuses one that is behind. That is what

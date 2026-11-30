@@ -1,5 +1,5 @@
 ---
-source_sha: "11d02c3bc3dc"
+source_sha: "0b776d732f96"
 ---
 
 # Governance { #governance }
@@ -2463,13 +2463,13 @@ tragen keine Organisation und landen in der Kette des ganzen Deployments:
 - eine Adressänderung, angefordert, abgebrochen und durchgeführt;
 - ein angezeigter Kopplungscode und ein gekoppeltes Gerät;
 - das Widerrufen von allem, was im Namen der Person handelt;
-- ein verknüpftes oder getrenntes Chat-Konto und eine geänderte persönliche MCP-Verbindung.
+- ein verknüpftes oder getrenntes Chat-Konto und eine hinzugefügte, geänderte oder entfernte persönliche MCP-Verbindung.
 
 Die Person liest ihre eigenen unter Einstellungen → Konto
 (`GET /users/me/security-activity`), mit der Adresse jeder Anmeldung. Die Owner
 einer Organisation lesen die ihrer aktuellen Mitglieder auf der Mitgliederseite
 (`GET /audit/member-accounts`). `org:delete` gatet das, weil keine andere Rolle es
-hält. Ein Owner sieht die Aktion, wann und wie, nie die Details eines Eintrags oder
+hält. Ein Owner sieht die Aktion, wann und wie, ab dem Beitritt des Mitglieds, nie die Details eines Eintrags oder
 die Adresse einer Anmeldung. Eine fehlgeschlagene Anmeldung wird nicht festgehalten:
 Darauf antwortet das Ratenlimit.
 

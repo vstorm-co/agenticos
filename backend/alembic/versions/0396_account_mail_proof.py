@@ -23,6 +23,12 @@ none recorded.
 `users.pending_registration_invitation_id` retains an invitation's identity
 until the first address proof settles default placement. It grants no membership
 or role and stores no invitation token. Existing accounts have no pending ID.
+
+`users.joins_default_on_confirmation`: an account registered with a password
+under the deployment's own rule joins the default organization once its address
+is confirmed; existing accounts joined at registration and start false.
+
+Downgrade drops the added columns.
 """
 
 from collections.abc import Sequence
@@ -53,6 +59,15 @@ def upgrade() -> None:
         ["id"],
         ondelete="SET NULL",
     )
+    op.add_column(
+        "users",
+        sa.Column(
+            "joins_default_on_confirmation",
+            sa.Boolean(),
+            server_default=sa.text("false"),
+            nullable=False,
+        ),
+    )
     op.execute(
         """
         UPDATE users SET email_verified_at = now()
@@ -79,5 +94,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_constraint("fk_users_pending_registration_invitation", "users", type_="foreignkey")
     op.drop_column("users", "pending_registration_invitation_id")
+
+    op.drop_column("users", "joins_default_on_confirmation")
     op.drop_column("sessions", "sign_in_method")
     op.drop_column("users", "email_verified_at")

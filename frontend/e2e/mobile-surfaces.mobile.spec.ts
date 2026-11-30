@@ -234,6 +234,8 @@ for (const platform of ["ios", "android"] as const) {
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(href);
+        // The owner also sees their own sign-ins in the members' account activity
+        // below, so the email is matched in the member list.
         await expect(
           page.locator('[data-tour="org-members"]').getByText(OWNER_EMAIL, { exact: true }),
         ).toBeVisible();
