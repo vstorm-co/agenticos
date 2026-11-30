@@ -13210,7 +13210,7 @@
     "dropboxAuthorizedTitle": "Dropbox ile yetkilendirildi",
     "dropboxAuthorize": "Dropbox ile yetkilendir",
     "dropboxAuthorizeAgainNamed": "{name} öğesini yeniden yetkilendir",
-    "dropboxAuthorizeHelp": "Dropbox’ta yetkilendirmek bağlanmanın yoludur. Dropbox konsolunda, aşağıda gösterilen yönlendirme URI’sini kaydetmek dışında bir şey oluşturmanız gerekmez.",
+    "dropboxAuthorizeHelp": "Önce uygulamayı Dropbox App Console’da oluşturun, Permissions sekmesinde files.metadata.read, files.content.read ve account_info.read izinlerini işaretleyin ve aşağıda gösterilen yönlendirme URI’sini ekleyin. Ardından app key ve app secret değerlerini buraya girip yetkilendirin.",
     "dropboxAuthorizeNeeds": "Önce app key, app secret ve bir ad girin.",
     "dropboxPasteInstead": "Bunun yerine refresh token yapıştır",
     "dropboxAuthorized": "Dropbox yetkilendirildi.",

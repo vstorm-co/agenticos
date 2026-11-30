@@ -10518,7 +10518,7 @@
     "dropboxAuthorizedTitle": "Geautoriseerd met Dropbox",
     "dropboxAuthorize": "Autoriseren met Dropbox",
     "dropboxAuthorizeAgainNamed": "{name} opnieuw autoriseren",
-    "dropboxAuthorizeHelp": "Autoriseren bij Dropbox is hoe je verbindt. In de Dropbox-console hoeft niets te worden aangemaakt, behalve het registreren van de hieronder getoonde redirect-URI.",
+    "dropboxAuthorizeHelp": "Maak eerst de app aan in de Dropbox App Console, vink op het tabblad Permissions files.metadata.read, files.content.read en account_info.read aan en voeg de hieronder getoonde redirect-URI toe. Vul daarna hier de app key en het app secret in en autoriseer.",
     "dropboxAuthorizeNeeds": "Vul eerst de app key, het app secret en een naam in.",
     "dropboxPasteInstead": "Plak in plaats daarvan een refresh token",
     "dropboxAuthorized": "Dropbox is geautoriseerd.",

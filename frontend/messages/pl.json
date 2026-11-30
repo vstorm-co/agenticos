@@ -9275,7 +9275,7 @@
     "dropboxAuthorizedTitle": "Autoryzowano w Dropbox",
     "dropboxAuthorize": "Autoryzuj w Dropbox",
     "dropboxAuthorizeAgainNamed": "Autoryzuj ponownie {name}",
-    "dropboxAuthorizeHelp": "Autoryzacja w Dropbox to sposób połączenia. W konsoli Dropbox nie trzeba nic tworzyć poza zarejestrowaniem pokazanego poniżej redirect URI.",
+    "dropboxAuthorizeHelp": "Najpierw utwórz aplikację w Dropbox App Console, na jej karcie Permissions zaznacz files.metadata.read, files.content.read i account_info.read, a potem dodaj pokazany poniżej redirect URI. Następnie wpisz tutaj app key i app secret, i kliknij Autoryzuj w Dropbox.",
     "dropboxAuthorizeNeeds": "Najpierw wpisz app key, app secret i nazwę.",
     "dropboxPasteInstead": "Wklej zamiast tego refresh token",
     "dropboxAuthorized": "Dropbox jest autoryzowany.",

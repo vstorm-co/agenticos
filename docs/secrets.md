@@ -103,6 +103,7 @@ decides which fields exist.
 | `github_oauth_app` | A GitHub OAuth App's public client id and its secret |
 | `git_token` | An access token for git over HTTPS, and the one host it may be sent to |
 | `entra_app` | A Microsoft Entra app registration's tenant id, client id and client secret |
+| `dropbox_app` | A Dropbox app's key and secret, and the refresh token one Dropbox account granted it |
 | `http_credential` | A token a workflow's HTTP step sends, an optional username, and the origins it may be sent to |
 | `webhook_credentials` | Write-only username and password for inbound webhook Basic Auth, without a value hint; not an outbound HTTP credential |
 | `smtp_account` | SMTP host, port, TLS mode, sender and login credentials, sealed together for workflow email |
@@ -156,6 +157,16 @@ setup](howto/configure-sync-sources.md#sharepoint-and-onedrive-setup). Its hint 
 the last four characters of the client id, which is public, rather than of the
 secret.
 
+`dropbox_app` is what a Dropbox sync source signs in as. Its reach is set in the
+Dropbox App Console and by the account that authorized it: an App folder app reads
+only its own folder, and a Full Dropbox app reads everything that account can
+open. See [Dropbox setup](howto/configure-sync-sources.md#dropbox-setup). The
+three fields are sealed together, because a refresh token is useless without the
+app it was issued to. Its hint is the last four characters of the app key, which
+is public. It is stored by [authorizing the app](#authorizing-a-dropbox-app), or
+by pasting a refresh token. A short-lived access token, which starts with `sl.`,
+is refused.
+
 `microsoft_oauth_app` has the same fields and is spent differently: the Outlook
 trigger's connect flow signs a person in through it, with the delegated
 `Mail.Read` of whoever consents - their own mailbox and the shared ones they can
@@ -184,6 +195,62 @@ Every field that authenticates — an API key, a secret access key, a client sec
 must be at least eight characters. The listing shows the last four characters of a
 credential as its hint, so a shorter value would be published whole by its own hint;
 the floor also catches a truncated paste while the form is still open.
+
+### Authorizing a Dropbox app
+
+A `dropbox_app` credential is added by authorizing the app at Dropbox, not by
+copying a token. The Vault dialog asks for a name, the app's key and its secret,
+and shows the redirect URI to register on the app. **Authorize with Dropbox**
+sends the browser to Dropbox, which asks the account to allow the app to read
+file metadata, file content and the account's info (`files.metadata.read`,
+`files.content.read`, `account_info.read`). Adding one needs `secrets:edit`. The
+app must exist first: [Dropbox setup](howto/configure-sync-sources.md#dropbox-setup)
+walks through creating it.
+
+When Dropbox sends the browser back, nothing is stored yet. The dialog says
+**Authorized with Dropbox**, and the grant waits, sealed, for 15 minutes:
+
+- **Save** stores the credential, with the name and the access chosen in the
+  dialog. The credential exists only from this moment.
+- **Cancel**, or closing the dialog, discards the grant and asks Dropbox to
+  revoke it.
+- A closed tab leaves the grant unused. After 15 minutes AgenticOS forgets it
+  without revoking it, so it stays valid at Dropbox, held by nobody, until the
+  account removes the app under **Connected apps** in its Dropbox settings.
+  Starting another authorization replaces and revokes a grant still waiting.
+
+An authorization that fails, or that the person declines at Dropbox, stores
+nothing. The dialog opens again with the name, the note, the access and the app
+key filled in. The app secret is never kept in the browser, so type it again.
+
+**Authorize again** on a Dropbox credential's row renews it in place, when Dropbox
+stops accepting it or after a permission was added to the app. It needs
+`secrets:edit` on that credential, and the same Dropbox account must approve: an
+authorization by another account is refused and stores nothing.
+
+Replacing a credential's refresh token - by authorizing again or by rotating it -
+or deleting the credential asks Dropbox to revoke the earlier authorization. That
+happens whether or not the new token works, so a credential changed to something
+wrong does not leave the earlier access alive. The one exception is a token that
+another credential in this organization also holds: it is kept, because revoking
+it would break that credential.
+
+The Vault says which of the three happened: revoked, kept, or not revoked because
+Dropbox could not be asked within 15 seconds. In the last case the earlier
+authorization may still be valid at Dropbox.
+Nothing in AgenticOS holds it any more; to end it, disconnect the app under
+**Connected apps** in Dropbox, then authorize again here.
+
+Dropbox is asked before the change is saved, so the call never holds a database
+lock. If the save then fails, which is rare, the credential keeps the earlier
+token that Dropbox has already revoked: its sources report the credential as
+refused, and authorizing it again fixes it.
+
+The authorization is bound to the person who started it: a one-time state that
+expires after 15 minutes, a nonce held in the browser, and a PKCE verifier that
+stays on the server, sealed with the app secret. No state, code, verifier or token
+is logged, and an authorization cannot be started or finished while impersonating
+a member.
 
 ## Where they are used
 

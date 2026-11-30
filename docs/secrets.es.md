@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c31419d2f8"
+source_sha: "0bbc2a1de485"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -112,6 +112,7 @@ secreto tiene un **kind**, y el kind decide qué campos existen.
 | `github_oauth_app` | El client id público de una GitHub OAuth App y su secreto |
 | `git_token` | Un access token para git sobre HTTPS, y el único host al que puede enviarse |
 | `entra_app` | El tenant id, el client id y el client secret de un registro de aplicación de Microsoft Entra |
+| `dropbox_app` | La clave y el secreto de una app de Dropbox, y el refresh token que una cuenta de Dropbox le concedió |
 | `http_credential` | Un token que envía un paso HTTP de un workflow, un nombre de usuario opcional y los orígenes a los que puede enviarse |
 | `webhook_credentials` | Nombre de usuario y contraseña de solo escritura para Basic Auth de webhooks entrantes, sin pista del valor; no sirve para solicitudes HTTP salientes |
 | `smtp_account` | Servidor SMTP, puerto, TLS, remitente y credenciales sellados juntos para el correo de workflows |
@@ -164,6 +165,16 @@ lee la fuente — consulta [Configurar SharePoint y
 OneDrive](howto/configure-sync-sources.md#sharepoint-and-onedrive-setup). Su pista
 son los cuatro últimos caracteres del client id, que es público, y no del secreto.
 
+`dropbox_app` es la identidad con la que inicia sesión una fuente de
+sincronización de Dropbox. Su alcance lo fijan la Dropbox App Console y la cuenta
+que la autorizó: una app App folder solo lee su propia carpeta, y una app Full
+Dropbox lee todo lo que esa cuenta puede abrir. Consulta [Configurar
+Dropbox](howto/configure-sync-sources.md#dropbox-setup). Los tres campos se sellan
+juntos, porque un refresh token no sirve de nada sin la app para la que se emitió.
+Su pista son los cuatro últimos caracteres del app key, que es público. Se guarda
+[autorizando la app](#authorizing-a-dropbox-app), o pegando un refresh token. Un
+access token de corta duración, que empieza por `sl.`, se rechaza.
+
 `microsoft_oauth_app` tiene los mismos campos y se gasta de otra manera: el flujo
 de conexión del trigger de Outlook inicia sesión de una persona a través de él, con
 el `Mail.Read` delegado de quien consiente - su propio buzón y los compartidos que
@@ -196,6 +207,66 @@ secret — debe tener al menos ocho caracteres. El listado muestra los últimos
 cuatro caracteres de una credencial como pista, así que un valor más corto
 quedaría publicado entero por su propia pista; el mínimo también atrapa un pegado
 truncado mientras el formulario sigue abierto.
+
+### Autorizar una app de Dropbox { #authorizing-a-dropbox-app }
+
+Una credencial `dropbox_app` se añade autorizando la app en Dropbox, no copiando un
+token. El diálogo del vault pide un nombre, la clave de la app y su secreto, y
+muestra la redirect URI que hay que registrar en la app. **Authorize with Dropbox**
+lleva el navegador a Dropbox, que pide a la cuenta que permita a la app leer los
+metadatos de los archivos, su contenido y la información de la cuenta
+(`files.metadata.read`, `files.content.read`, `account_info.read`). Añadir una
+necesita `secrets:edit`. La app tiene que existir antes: [Configurar
+Dropbox](howto/configure-sync-sources.md#dropbox-setup) explica cómo crearla.
+
+Cuando Dropbox devuelve el navegador, todavía no se ha guardado nada. El diálogo
+dice **Authorized with Dropbox**, y la concesión espera, sellada, durante 15
+minutos:
+
+- **Save** guarda la credencial, con el nombre y el acceso elegidos en el diálogo.
+  La credencial solo existe a partir de ese momento.
+- **Cancel**, o cerrar el diálogo, descarta la concesión y pide a Dropbox que la
+  revoque.
+- Una pestaña cerrada deja la concesión sin usar. Pasados 15 minutos, AgenticOS la
+  olvida sin revocarla, así que sigue siendo válida en Dropbox, sin que nadie la
+  tenga, hasta que la cuenta quite la app en **Connected apps** de su
+  configuración de Dropbox. Empezar otra autorización reemplaza y revoca una
+  concesión que siga esperando.
+
+Una autorización que falla, o que la persona rechaza en Dropbox, no guarda nada.
+El diálogo vuelve a abrirse con el nombre, la nota, el acceso y la clave de la app
+ya rellenados. El secreto de la app nunca se guarda en el navegador, así que hay
+que volver a escribirlo.
+
+**Authorize again** en la fila de una credencial de Dropbox la renueva en el mismo
+sitio, cuando Dropbox deja de aceptarla o después de añadir un permiso a la app.
+Necesita `secrets:edit` sobre esa credencial, y tiene que aprobarla la misma
+cuenta de Dropbox: una autorización de otra cuenta se rechaza y no guarda nada.
+
+Reemplazar el refresh token de una credencial - volviendo a autorizarla o
+rotándolo - o borrar la credencial pide a Dropbox que revoque la autorización
+anterior. Ocurre funcione o no el token nuevo, para que una credencial cambiada
+por algo erróneo no deje viva la autorización anterior. La única excepción es un
+token que otra credencial de esta organización también tiene: se conserva, porque
+revocarlo rompería esa credencial.
+
+El vault indica cuál de las tres cosas ocurrió: revocada, conservada, o no
+revocada porque no se pudo preguntar a Dropbox en 15 segundos. En el último caso,
+la autorización anterior puede seguir siendo válida en Dropbox. Ya nada en
+AgenticOS la tiene; para terminarla, desconecta la app en **Connected apps** de
+Dropbox y vuelve a autorizar aquí.
+
+A Dropbox se le pregunta antes de guardar el cambio, para que la llamada nunca
+retenga un bloqueo de la base de datos. Si después falla el guardado, algo poco
+habitual, la credencial conserva el token anterior, que Dropbox ya ha revocado:
+sus fuentes indican que la credencial fue rechazada, y volver a autorizarla lo
+arregla.
+
+La autorización queda ligada a la persona que la empezó: un state de un solo uso
+que caduca a los 15 minutos, un nonce que guarda el navegador y un verificador
+PKCE que se queda en el servidor, sellado junto con el secreto de la app. No se
+registra en los logs ningún state, código, verificador ni token, y una
+autorización no se puede empezar ni terminar mientras se suplanta a un miembro.
 
 ## Dónde se usan { #where-they-are-used }
 
