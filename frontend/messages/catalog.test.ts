@@ -545,3 +545,16 @@ describe.each([
     }
   });
 });
+
+it("names Ukrainian breadcrumb navigation accessibly", () => {
+  const t = createTranslator({ locale: "uk", messages: uk });
+  expect(t("dashboard.breadcrumb")).toBe("Навігаційний шлях");
+  expect(t("layout.breadcrumb")).toBe("Навігаційний шлях");
+  expect(t("workflows.scopeBreadcrumbLabel")).toBe("Область робочого процесу");
+});
+
+it("describes Ukrainian agent edits and archival without changing their meaning", () => {
+  const t = createTranslator({ locale: "uk", messages: uk.agents });
+  expect(t("editedWhen", { when: "30 листопада" })).toBe("Змінено 30 листопада");
+  expect(t("menuArchiveHint")).toBe("Приховує зі списків вибору; історія залишається");
+});

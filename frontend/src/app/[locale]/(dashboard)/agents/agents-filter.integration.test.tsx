@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { NextIntlClientProvider } from "next-intl";
+import en from "../../../../../messages/en.json";
+import uk from "../../../../../messages/uk.json";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AgentsPage from "./page";
@@ -18,6 +21,8 @@ import type { Agent } from "@/types/agents";
  * first still looks right - the list narrows correctly and the archived agents
  * are simply never there, which is indistinguishable from having none.
  */
+
+vi.unmock("next-intl");
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -40,7 +45,11 @@ function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </NextIntlClientProvider>
+  );
 }
 
 function agent(name: string, status: Agent["status"]): Agent {
@@ -151,13 +160,13 @@ describe("the agents gallery filter", () => {
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(statusFilter());
-    await userEvent.click(screen.getByRole("option", { name: "Drafts" }));
+    await userEvent.click(screen.getByRole("option", { name: "draft" }));
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).not.toHaveTextContent("1");
     expect(statusFilter()).toBeVisible();
     await userEvent.click(toggle);
-    expect(statusFilter()).toHaveTextContent("Drafts");
+    expect(statusFilter()).toHaveTextContent("draft");
     expect(screen.getByText("Draft")).toBeVisible();
     expect(screen.queryByText("Live")).not.toBeInTheDocument();
   });
@@ -187,7 +196,7 @@ describe("the agents gallery filter", () => {
     await screen.findByText("Live");
 
     await userEvent.click(statusFilter());
-    await userEvent.click(screen.getByRole("option", { name: "Drafts" }));
+    await userEvent.click(screen.getByRole("option", { name: "draft" }));
 
     expect(screen.getByText("Draft")).toBeInTheDocument();
     expect(screen.queryByText("Live")).toBeNull();
@@ -202,7 +211,7 @@ describe("the agents gallery filter", () => {
     await screen.findByText("Live");
 
     await userEvent.click(statusFilter());
-    await userEvent.click(screen.getByRole("option", { name: "Published" }));
+    await userEvent.click(screen.getByRole("option", { name: "published" }));
 
     await waitFor(() =>
       expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith("/agents", undefined),
@@ -216,7 +225,7 @@ describe("the agents gallery filter", () => {
     await screen.findByText("Live");
 
     await userEvent.click(statusFilter());
-    await userEvent.click(screen.getByRole("option", { name: "Archived" }));
+    await userEvent.click(screen.getByRole("option", { name: "archived" }));
 
     expect(await screen.findByText("Old")).toBeInTheDocument();
     expect(screen.queryByText("Live")).toBeNull();
@@ -362,9 +371,11 @@ it("shows a failed registry read with a retry instead of an empty gallery", asyn
 it("keeps cached agents visible and reports a failed refresh", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={client}>
-      <AgentsPage />
-    </QueryClientProvider>,
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <QueryClientProvider client={client}>
+        <AgentsPage />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
   );
   expect(await screen.findByText("Live")).toBeVisible();
   const original = vi.mocked(apiClient.get).getMockImplementation();
@@ -379,4 +390,27 @@ it("keeps cached agents visible and reports a failed refresh", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Refresh unavailable");
   expect(screen.getByText("Live")).toBeVisible();
   expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+});
+
+it("localizes every status filter option for Ukrainian readers", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <NextIntlClientProvider locale="uk" messages={uk} timeZone="UTC">
+      <QueryClientProvider client={client}>
+        <AgentsPage />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  );
+  await screen.findByText("Live");
+  const filter = screen.getByRole("combobox", { name: uk.pages.agents.filterByStatus });
+  expect(filter).toHaveTextContent("Усі");
+  await userEvent.click(filter);
+  for (const label of [
+    uk.admin.all,
+    uk.agents.statusPublished,
+    uk.agents.statusDraft,
+    uk.agents.statusArchived,
+  ]) {
+    expect(screen.getByRole("option", { name: label })).toBeVisible();
+  }
 });
