@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Upgrade the pinned Monty runtime to 1.7.0, including its statistics module. Retain the complete bundled licence and CPython change notices in the dependency inventory.
+
+### Upgrading
+
+- Finish paused Python workflow nodes and agent Code Mode approval executions before upgrading. Saved continuations include exact interpreter and harness versions; checkpoints from the old runtime are deliberately rejected without executing pending calls. Inspect already completed effects before starting replacement work manually.
+
 ## [1.99.0] - 2026-11-29
 
 ### Added
