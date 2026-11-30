@@ -27,6 +27,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Update Pydantic AI Harness to 0.76.0 and LiteParse to 2.21.3. Declare the code-mode extra and retain the exact Monty pin so the resolver enforces their runtime compatibility.
+
 - Upgrade the pinned Monty runtime to 1.7.0, including its statistics module. Retain the complete bundled licence and CPython change notices in the dependency inventory.
 
 ### Upgrading
