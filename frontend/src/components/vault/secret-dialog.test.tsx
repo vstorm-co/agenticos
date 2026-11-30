@@ -415,8 +415,19 @@ describe("RotateSecretDialog", () => {
     expect(onSubmit).toHaveBeenCalledWith({
       id: "s1",
       value: { kind: "api_key", api_key: "sk-new" },
-      endpoints: [],
     });
+  });
+
+  it("leaves the stored addresses to the server when the field is not edited", async () => {
+    const onSubmit = open(vi.fn().mockResolvedValue({}), {
+      ...STORED,
+      endpoints: ["https://gateway.example.com/v1"],
+    });
+
+    await userEvent.type(screen.getByLabelText(/Api Key/, { selector: "input" }), "sk-new");
+    await userEvent.click(screen.getByRole("button", { name: "Rotate" }));
+
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("endpoints");
   });
 
   it("keeps where the key may go unless the new value says otherwise", async () => {

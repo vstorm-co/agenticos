@@ -625,7 +625,9 @@ export function RotateSecretDialog({
         await onSubmit({
           id: secret.id,
           value: toSecretPayload(secret.kind, value),
-          ...(secret.kind === "api_key" ? { endpoints: endpointsOf(shownEndpoints) } : {}),
+          ...(secret.kind === "api_key" && endpoints !== null
+            ? { endpoints: endpointsOf(endpoints) }
+            : {}),
         });
       }
       onOpenChange(false);
