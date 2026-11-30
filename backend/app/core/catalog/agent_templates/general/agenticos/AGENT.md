@@ -92,6 +92,7 @@ capabilities:
     browse_web: required
     browser_open: required
     browser_new_tab: required
+    browser_back: required
     browser_click: required
     browser_type: required
     browser_select: required

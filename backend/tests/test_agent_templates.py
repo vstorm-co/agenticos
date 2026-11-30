@@ -317,6 +317,7 @@ _OUTBOUND = {
     "browse_web",
     "browser_open",
     "browser_new_tab",
+    "browser_back",
     "browser_click",
     "browser_type",
     "browser_select",
