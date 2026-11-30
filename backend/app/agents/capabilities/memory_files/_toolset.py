@@ -33,7 +33,10 @@ from app.services.memory._runtime import ClaimView, ShareRefused
 #: suppressed note's line out of the index needs it too, and importing it from
 #: here is a cycle.
 INDEX_NAME = _INDEX_NAME
-"""The note the capability injects. Ordinary to the tools, load-bearing to the prompt."""
+"""The person's own overview note. The agent may read it and never writes it, and its
+text does not reach the agent's instructions, whoever wrote it."""
+
+_RESERVED = f"{INDEX_NAME} is kept for the person; save this as a note under its own name."
 
 # Refusals the model reads as results, not retries: a store the run does not have
 # is not a mistake the model can correct by trying the same call again.
@@ -199,6 +202,8 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
         if isinstance(scope, str):
             return scope
         organization_id, agent_id, owner_key = scope
+        if name.strip().casefold() == INDEX_NAME.casefold():
+            return _RESERVED
         if len(name) > _MAX_NAME:
             return f"That name is too long ({len(name)} chars); keep it under {_MAX_NAME}."
         if len(kind) > _MAX_KIND:
@@ -246,6 +251,8 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
         if isinstance(scope, str):
             return scope
         organization_id, agent_id, owner_key = scope
+        if name.strip().casefold() == INDEX_NAME.casefold():
+            return _RESERVED
         try:
             edited = await memory_store.edit_file(
                 organization_id=organization_id,
