@@ -584,9 +584,7 @@ class TestCodeExecutionTool:
     async def test_statistics_is_advertised_and_runs_in_the_pinned_sandbox(self) -> None:
         tool = CodeExecution().get_toolset().tools["run_python"]
         assert tool.description is not None
-        available, unavailable = tool.description.split("are there,", 1)
-        assert "`statistics`" in available
-        assert "`statistics`" not in unavailable
+        assert "import `statistics`" in tool.description
         result = await tool.function(
             _tool_ctx(), code="import statistics\nstatistics.median([1, 3, 8])"
         )
