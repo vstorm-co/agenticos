@@ -51,7 +51,7 @@ export function CreationOffer() {
     queryFn: skipToken,
   });
   const { ceiling, known: ceilingKnown } = useAgentCeiling({
-    enabled: offer === "create-agent" && can(Perm.agentsEdit),
+    enabled: offer === "create-agent" && can(Perm.agentsCreate),
   });
 
   if (offer === null || !canOfferFlow(FLOWS[offer], can)) return null;

@@ -152,10 +152,10 @@ class AgentTestSetService:
         join the test set when ready, so `gradable` does not count them yet.
 
         Raises:
-            AuthorizationError: The caller's role may not edit datasets.
+            AuthorizationError: The caller's role may not create datasets.
             NotFoundError: The agent is not one the caller may see.
         """
-        if not ctx.has(Perm.DATASETS_EDIT):
+        if not ctx.has(Perm.DATASETS_CREATE):
             raise AuthorizationError(
                 message="Building a test set creates a dataset, which your role does not allow"
             )
@@ -246,10 +246,10 @@ class AgentTestSetService:
         assistance off, costs nothing, because no question would be asked for.
 
         Raises:
-            AuthorizationError: The caller's role may not edit datasets.
+            AuthorizationError: The caller's role may not create datasets.
             NotFoundError: The agent is not one the caller may see.
         """
-        if not ctx.has(Perm.DATASETS_EDIT):
+        if not ctx.has(Perm.DATASETS_CREATE):
             raise AuthorizationError(
                 message="Building a test set creates a dataset, which your role does not allow"
             )

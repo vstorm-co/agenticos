@@ -50,11 +50,14 @@ async def test_context_and_skill_resources_are_saved_and_bound_through_mcp(
         db,
         Perm.CONTEXT_VIEW,
         Perm.CONTEXT_EDIT,
+        Perm.CONTEXT_CREATE,
         Perm.SKILLS_VIEW,
         Perm.SKILLS_EDIT,
+        Perm.SKILLS_CREATE,
         Perm.AGENTS_VIEW,
         Perm.AGENTS_CONFIGURATION,
         Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
     )
     async with _connected(key) as session:
         context = _content(
@@ -212,7 +215,7 @@ def _content(result: Any) -> dict[str, Any]:
 async def test_a_key_lists_the_tools_and_creates_an_agent_draft(
     db: AsyncSession, served: None
 ) -> None:
-    key, organization = await _owner_key(db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT)
+    key, organization = await _owner_key(db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_CREATE)
 
     async with _connected(key) as session:
         tools = {tool.name for tool in (await session.list_tools()).tools}
@@ -283,7 +286,7 @@ async def test_an_agent_bound_to_the_platform_reaches_it_in_process_as_the_asker
     from app.agents.spec import PlatformMcpServerRef
     from app.services.mcp_connection import build_toolsets_for_agent
 
-    key, organization = await _owner_key(db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT)
+    key, organization = await _owner_key(db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_CREATE)
     resolved = await build_toolsets_for_agent(
         db,
         organization_id=organization.id,
@@ -394,7 +397,7 @@ async def test_draft_creation_honors_default_free_and_explicit_confirmation(
     from app.db.models.audit_log import AppAdminAuditLog as AuditLog
     from app.services.mcp_connection import build_toolsets_for_agent
 
-    key, organization = await _owner_key(db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT)
+    key, organization = await _owner_key(db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_CREATE)
     resolved = await build_toolsets_for_agent(
         db,
         organization_id=organization.id,
@@ -476,7 +479,7 @@ async def test_configured_draft_round_trips_through_mcp_and_the_public_api(
     db: AsyncSession, served: None
 ) -> None:
     key, _organization = await _owner_key(
-        db, Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.AGENTS_EDIT
+        db, Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.AGENTS_EDIT, Perm.AGENTS_CREATE
     )
     async with _connected(key) as session:
         created = await session.call_tool(
@@ -597,7 +600,9 @@ def test_connection_discovery_does_not_publish_connection_writes() -> None:
 
 
 async def test_projects_round_trip_through_mcp(db: AsyncSession, served: None) -> None:
-    key, _organization = await _owner_key(db, Perm.PROJECTS_VIEW, Perm.PROJECTS_EDIT)
+    key, _organization = await _owner_key(
+        db, Perm.PROJECTS_VIEW, Perm.PROJECTS_EDIT, Perm.PROJECTS_CREATE
+    )
     async with _connected(key) as session:
         created = await session.call_tool(
             "create_project",
@@ -619,7 +624,9 @@ async def test_projects_round_trip_through_mcp(db: AsyncSession, served: None) -
 async def test_project_tools_keep_key_scopes_and_tenant_isolation(
     db: AsyncSession, served: None
 ) -> None:
-    key, _organization = await _owner_key(db, Perm.PROJECTS_VIEW, Perm.PROJECTS_EDIT)
+    key, _organization = await _owner_key(
+        db, Perm.PROJECTS_VIEW, Perm.PROJECTS_EDIT, Perm.PROJECTS_CREATE
+    )
     async with _connected(key) as session:
         project = _content(await session.call_tool("create_project", {"name": "Private wiki"}))
     other_key, _other = await _owner_key(db, Perm.PROJECTS_VIEW)
@@ -1180,12 +1187,14 @@ async def _oauth_owner_key(
 async def test_oauth_can_create_and_read_a_dataset_through_mcp(
     db: AsyncSession, served: None
 ) -> None:
-    key, org = await _oauth_owner_key(db, Perm.DATASETS_VIEW, Perm.DATASETS_EDIT)
+    key, org = await _oauth_owner_key(
+        db, Perm.DATASETS_VIEW, Perm.DATASETS_EDIT, Perm.DATASETS_CREATE
+    )
     async with _connected(key) as session:
         context = _content(await session.call_tool("get_platform_context", {}))
         assert context["authentication"] == "mcp"
         assert context["organization_id"] == str(org.id)
-        assert context["granted_scopes"] == ["datasets:edit", "datasets:view"]
+        assert context["granted_scopes"] == ["datasets:create", "datasets:edit", "datasets:view"]
         assert context["mcp_contract_version"] == 2
         created = _content(
             await session.call_tool(
@@ -1216,7 +1225,9 @@ async def test_oauth_can_create_and_read_a_dataset_through_mcp(
             )
         )
         assert body["content"] == "Refund?"
-    other, _ = await _oauth_owner_key(db, Perm.DATASETS_VIEW, Perm.DATASETS_EDIT)
+    other, _ = await _oauth_owner_key(
+        db, Perm.DATASETS_VIEW, Perm.DATASETS_EDIT, Perm.DATASETS_CREATE
+    )
     async with _connected(other) as session:
         assert (await session.call_tool("get_dataset", {"dataset_id": created["id"]})).is_error
         assert (
@@ -1235,7 +1246,12 @@ async def test_an_ordinary_key_cannot_use_new_assistant_routes(
     db: AsyncSession, served: None
 ) -> None:
     key, _ = await _owner_key(
-        db, Perm.DATASETS_VIEW, Perm.DATASETS_EDIT, Perm.SECRETS_VIEW, Perm.CONNECTIONS_MANAGE
+        db,
+        Perm.DATASETS_VIEW,
+        Perm.DATASETS_EDIT,
+        Perm.DATASETS_CREATE,
+        Perm.SECRETS_VIEW,
+        Perm.CONNECTIONS_MANAGE,
     )
     async with _connected(key) as session:
         for name, arguments in [
@@ -1301,6 +1317,7 @@ async def test_mcp_can_pin_staging_promote_and_roll_back_without_republishing(
         Perm.AGENTS_VIEW,
         Perm.AGENTS_CONFIGURATION,
         Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         Perm.AGENTS_PUBLISH,
         Perm.CONNECTIONS_MANAGE,
     )
@@ -1410,7 +1427,13 @@ async def test_solution_plan_install_and_retry_cross_the_real_mcp_boundary(
     db: AsyncSession, served: None
 ) -> None:
     key, _ = await _oauth_owner_key(
-        db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.CONTEXT_EDIT, Perm.CONTEXT_VIEW
+        db,
+        Perm.AGENTS_VIEW,
+        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
+        Perm.CONTEXT_EDIT,
+        Perm.CONTEXT_CREATE,
+        Perm.CONTEXT_VIEW,
     )
     manifest = {
         "name": "trial",
@@ -1443,7 +1466,9 @@ async def test_solution_plan_install_and_retry_cross_the_real_mcp_boundary(
 async def test_large_dataset_cases_have_receipts_windowed_fields_and_live_read_authorization(
     db: AsyncSession, served: None
 ) -> None:
-    key, _org = await _oauth_owner_key(db, Perm.DATASETS_EDIT, Perm.DATASETS_VIEW)
+    key, _org = await _oauth_owner_key(
+        db, Perm.DATASETS_EDIT, Perm.DATASETS_CREATE, Perm.DATASETS_VIEW
+    )
     async with _connected(key) as session:
         dataset = _content(
             await session.call_tool("create_dataset", {"dataset": {"name": "Large regression"}})
@@ -1520,7 +1545,13 @@ async def test_mcp_installs_a_prepared_review_without_resending_its_manifest(
     from app.clients.redis import RedisClient
 
     key, _ = await _oauth_owner_key(
-        db, Perm.AGENTS_EDIT, Perm.AGENTS_VIEW, Perm.CONTEXT_EDIT, Perm.CONTEXT_VIEW
+        db,
+        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
+        Perm.AGENTS_VIEW,
+        Perm.CONTEXT_EDIT,
+        Perm.CONTEXT_CREATE,
+        Perm.CONTEXT_VIEW,
     )
     cache = MagicMock(spec=RedisClient)
     stored: dict[str, str] = {}

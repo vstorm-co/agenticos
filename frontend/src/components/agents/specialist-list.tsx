@@ -194,7 +194,7 @@ function SpecialistEditor({
   const clash = clashes.has(specialist.name);
   // A control the caller may not use is not rendered - promoting creates an
   // agent, which takes `agents:edit`, the same permission `create` is gated on.
-  const canPromote = can(Perm.agentsEdit);
+  const canPromote = can(Perm.agentsCreate);
 
   const onPromote = () =>
     promote.mutate(

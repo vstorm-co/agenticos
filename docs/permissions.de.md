@@ -103,6 +103,21 @@ Zwei Arten von Berechtigung, und sie verhalten sich unterschiedlich.
 `approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`,
 `channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:manage`, `personal:consent`, `mcp:personal:use`.
 
+**Anlegen** ist für jeden Ressourcentyp eine eigene globale Berechtigung:
+`agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
+`workflows:create`, `secrets:create`, `artifacts:create`, `datasets:create`,
+`event_sources:create` und `projects:create`. Sie hat keinen Scope, weil es noch keine
+Zeile gibt, die ein Scope erreichen könnte. Sie ist von `edit` getrennt, weil ein
+Grant `edit` auf einer Zeile erweitert und eine Freigabe nie zum Recht werden darf,
+neue Zeilen anzulegen. Jede eingebaute Rolle hält `<resource>:create` genau dort,
+wo sie `<resource>:edit` in irgendeinem Scope hält; ein Operator hält deshalb nur
+`projects:create`. Die Ausnahme sind MCP-Verbindungen: `mcp:manage` deckt das
+Hinzufügen ab. Eine Chat-Visualisierung als Seite zu speichern prüft
+`artifacts:create`; eine Seite, die ein Agent während eines Runs veröffentlicht,
+legt der Run an, und sie wird nicht dagegen geprüft. API-Schlüssel und OAuth-Grants, die vor der Trennung ausgestellt
+wurden, haben zu jedem `edit` die passende create-Berechtigung erhalten
+(`0393_create_permissions.py`).
+
 Der ausdrückliche Scope `mcp:personal:use` erlaubt externen API- oder OAuth-Runs, persönliche MCP-Verbindungen des Zugangsausstellers zu verwenden. Wählen Sie ihn unter **Custom** und bestätigen Sie die Delegation; keine Voreinstellung, auch **Full access** nicht, enthält ihn. Bestehende Zugänge behalten ausschließlich Organisationszugriff. Er gewährt weder persönlichen Speicher noch Gesprächssuche oder Zustimmung zu Routinen. Fortsetzungen nach einer Genehmigung behalten den ursprünglichen Eigentümer und Zugang bei; vor persönlichen Tool-Aufrufen werden verbundene Konten, aktuelle Schlüssel-Scopes sowie der Zugriff auf den Hauptagent und automatisch ausgewählte Subagents erneut geprüft.
 
 Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Scope `personal:consent` nötig, ausgewählt unter **Custom** beim Ausstellen eines Schlüssels oder Autorisieren eines MCP-Clients. Er ist in keiner Voreinstellung enthalten, auch nicht in **Full access**. Die Bestätigung erlaubt dem Zugang, dauerhafte Routinen und Watches mit Ihren persönlichen Verbindungen und Daten zu genehmigen; die üblichen Scopes `agents:run` und `runs:view` erlauben das nicht. Bestehende Schlüssel und MCP-Autorisierungen erhalten diese persönliche Zustimmung nicht automatisch.

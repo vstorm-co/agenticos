@@ -370,7 +370,8 @@ uwierzytelniające potrzebne agentowi należą do vaulta albo połączenia.
 | Uprawnienie | Daje |
 |---|---|
 | `secrets:view` | Zobaczenie, że sekret istnieje, jego rodzaju i etykiety |
-| `secrets:edit` | Tworzenie, rotowanie, usuwanie |
+| `secrets:create` | Zapisanie nowego sekretu |
+| `secrets:edit` | Rotowanie, usuwanie |
 | `mcp:manage` | Połączenia MCP organizacji i ich poświadczenia |
 | `connections:manage` | Poświadczenia całej organizacji: połączenia do providerów modeli i integracje źródeł synchronizacji |
 

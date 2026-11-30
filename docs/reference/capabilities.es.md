@@ -2537,7 +2537,7 @@ de modo que el panel de delegación del chat puede ofrecer conservarlo mientras 
 sigue en pantalla, y el Builder ofrece lo mismo sobre un especialista inline.
 
 La promoción crea un borrador propiedad de quien lo promovió, tras la puerta de
-`agents:edit`, y ahí se detiene: no publica, no fija el nuevo agent como delegado y
+`agents:create`, y ahí se detiene: no publica, no fija el nuevo agent como delegado y
 no elimina el especialista del que salió.
 
 Consulta [Conceptos](../concepts.md#delegate-vs-inline-specialist) para ver por qué

@@ -21,7 +21,7 @@ export function ProjectTrackingOffer() {
   const { can, scopeOf } = usePermissions();
   const me = useAuthStore((state) => state.user?.id);
   const { agents } = useAgents();
-  const { ceiling, known } = useAgentCeiling({ enabled: can(Perm.agentsEdit) });
+  const { ceiling, known } = useAgentCeiling({ enabled: can(Perm.agentsCreate) });
   const { data: project } = useQuery<Project>({
     queryKey: qk.projects.detail(projectId),
     queryFn: skipToken,

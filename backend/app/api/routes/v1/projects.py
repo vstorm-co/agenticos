@@ -72,7 +72,7 @@ async def list_projects(
     "",
     response_model=ProjectRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.PROJECTS_EDIT))],
+    dependencies=[Depends(require(Perm.PROJECTS_CREATE))],
 )
 async def create_project(data: ProjectCreate, service: ProjectSvc, ctx: Auth) -> Any:
     """Create a project; it is private to its creator unless an audience is named."""

@@ -1535,7 +1535,8 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | --- | --- |
 | `whoami` | — |
 | `list_agents`, `get_agent`, `list_capabilities`, `get_capability`, `list_models`, `search_mcp_servers` | `agents:view` |
-| `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
+| `create_agent_draft` | `agents:create` |
+| `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
 | `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run`) |
@@ -1550,9 +1551,10 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
 | `list_embedding_models` | — |
-| `create_knowledge_base`, `add_document` | `collections:edit` |
+| `create_knowledge_base` | `collections:create` |
+| `add_document` | `collections:edit` |
 | `list_skills` | `skills:view` |
-| `create_skill` | `skills:edit` |
+| `create_skill` | `skills:create` |
 | `get_skill`, `list_skill_versions`, `get_skill_version` | `skills:view`; Agents, die der Aufrufer nicht sieht, werden nur gezählt |
 | `update_skill`, `add_skill_resource` | `skills:edit` |
 | `list_skill_improvements`, `get_skill_improvement` | `skills:view` und `runs:view` |
@@ -1562,10 +1564,11 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `estimate_skill_update_check`, `start_skill_update_check`, `estimate_skill_catch_up`, `start_skill_catch_up` | Bearbeitungszugriff auf den Skill und `runs:view`; eine Aktualisierungsprüfung zusätzlich Zugriff auf den Agent |
 | `return_skill_fork_to_main` | Bearbeitungszugriff auf jeden Agent; live gehen zusätzlich `agents:publish` |
 | `list_context_files`, `get_context_file` | `context:view` |
-| `create_context_file`, `update_context_file` | `context:edit` |
+| `create_context_file` | `context:create` |
+| `update_context_file` | `context:edit` |
 | `list_projects` | `projects:view` |
 | `get_project` | Zugriff auf das Projekt |
-| `create_project` | `projects:edit` |
+| `create_project` | `projects:create` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` und `roles:manage` |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (die eigenen des Aufrufers; ein Schlüssel braucht `agents:run` für `test_my_connection`) |

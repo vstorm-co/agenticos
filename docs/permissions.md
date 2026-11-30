@@ -91,6 +91,20 @@ Two kinds of permission, and they behave differently.
 `promotions:override`, `connections:view`, `connections:manage`, `channels:manage`,
 `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:manage`, `personal:consent`, `mcp:personal:use`.
 
+**Creating** is a global permission of its own for each resource type:
+`agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
+`workflows:create`, `secrets:create`, `artifacts:create`, `datasets:create`,
+`event_sources:create` and `projects:create`. It carries no scope, because there is no row yet for a
+scope to reach. It is separate from `edit` because a grant widens `edit` on one
+row, and a share must never become the authority to add new rows. Every built-in
+role holds `<resource>:create` exactly where it holds `<resource>:edit` at some
+scope, so an Operator holds `projects:create` and no other. MCP connections are
+the exception: `mcp:manage` covers adding one. Saving a chat visual as a page
+checks `artifacts:create`; a page an agent publishes during a run is created by
+the run and is not checked against it. API keys and OAuth grants issued
+before the split gained the create permission for each `edit` they held
+(`0393_create_permissions.py`).
+
 The explicit `mcp:personal:use` scope lets external API or OAuth runs use the credential issuer's personal MCP connections. Select it under **Custom** and confirm this delegation; no preset, including **Full access**, includes it, and existing credentials keep organization-only access. It grants no personal memory, conversation search or routine consent. Approval resumes retain the original owner and credential; connected accounts, live key scopes and access to the root and discovered delegates are rechecked before personal tool calls.
 
 Approving personal routines and watches requires the explicit `personal:consent` scope, selected under **Custom** when issuing a key or authorizing an MCP client. It is excluded from every preset, including **Full access**. The confirmation allows the credential to approve persistent routines and watches using your personal connections and data; ordinary `agents:run` and `runs:view` scopes do not. Existing keys and MCP authorizations gain no personal consent automatically.

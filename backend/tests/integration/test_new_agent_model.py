@@ -189,6 +189,7 @@ async def _issue(db: AsyncSession, ctx: AuthContext) -> dict[str, str]:
                 Perm.AGENTS_VIEW,
                 Perm.AGENTS_CONFIGURATION,
                 Perm.AGENTS_EDIT,
+                Perm.AGENTS_CREATE,
                 Perm.AGENTS_PUBLISH,
             ],
         ),

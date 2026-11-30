@@ -689,8 +689,8 @@ class KnowledgeBaseService:
         """
         if ctx.subject_id is None:
             raise AuthorizationError(message="Importing knowledge needs a signed-in owner")
-        if not ctx.has(Perm.COLLECTIONS_EDIT):
-            raise AuthorizationError(message="Importing knowledge requires collections:edit")
+        if not ctx.has(Perm.COLLECTIONS_CREATE):
+            raise AuthorizationError(message="Importing knowledge requires collections:create")
         self._check_create_permission(scope=KBScope.PERSONAL.value, ctx=ctx)
         if embedding_secret_id is not None and embedding_endpoint_id is not None:
             raise BadRequestError(message="Choose either a vault key or a local embedding endpoint")

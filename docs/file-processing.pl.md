@@ -1184,7 +1184,8 @@ Co to daje, per operacja:
 |---|---|
 | Wyszukiwanie — `POST /rag/search` oraz narzędzie retrieval agenta | `collections:view`. Każda wymieniona kolekcja jest rozwiązywana przed odczytem pierwszego wektora, a taka, po którą wywołujący nie może sięgnąć, powoduje odmowę **całego** wyszukiwania, a nie ciche wypadnięcie z niego |
 | Odczyt — listowanie kolekcji i dokumentów, statystyki kolekcji, sparsowany tekst dokumentu albo jego oryginalny plik, logi synchronizacji i ingestii | `collections:view`, a każda odpowiedź zawiera tylko te kolekcje, po które ten wywołujący może sięgnąć |
-| Zapis — tworzenie i usuwanie kolekcji, wgrywanie, wciąganie, ponawianie, usuwanie dokumentu, konfigurowanie albo anulowanie source'a synchronizacji | `collections:edit` |
+| Tworzenie — nowa kolekcja albo baza wiedzy | `collections:create` |
+| Zapis — usuwanie kolekcji, wgrywanie, wciąganie, ponawianie, usuwanie dokumentu, konfigurowanie albo anulowanie source'a synchronizacji | `collections:edit` |
 | `POST /rag/sync/local` | Jedyny wyjątek, który zachowuje `is_app_admin`: jego `path` wskazuje katalog na **serwerze**, a nie cokolwiek, co należy do tenanta, więc otwarcie go na `collections:edit` dałoby każdemu członkowi odczyt dowolnych plików serwera, wciągniętych do kolekcji, którą potem może przeszukiwać |
 
 Odmowa jest raportowana jako **„Collection not found”**, z tym samym komunikatem

@@ -15,6 +15,16 @@ connections:manage  mcp:manage     members:manage    org:delete
 org:settings      roles:manage     runs:view
 ```
 
+**Create** — one global permission per resource type (`agents:create`,
+`collections:create`, `skills:create`, `context:create`, `tables:create`,
+`workflows:create`, `secrets:create`, `artifacts:create`, `datasets:create`,
+`event_sources:create`, `projects:create`). Gate a route or service path that
+*adds* a row on it, never on `<resource>:edit`: a grant widens `edit` on one row
+and must not become the authority to make new ones. Every built-in role holds
+`create` exactly where it holds the matching `edit` at some scope;
+`tests/test_permissions.py` holds that invariant. MCP connections are the one
+exception - `mcp:manage` covers adding one.
+
 **Resource** — carries a `Scope`, answering *which* rows.
 
 ```

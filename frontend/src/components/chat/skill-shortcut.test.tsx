@@ -26,7 +26,7 @@ const REQUEST = "Compare these three vendors";
 const ANSWER = "I read each pricing page, then built a table.";
 
 beforeEach(() => {
-  state.held = [Perm.skillsEdit];
+  state.held = [Perm.skillsEdit, Perm.skillsCreate];
   state.assistant = { status: "ready", can_use: true };
   useArchitectAskStore.setState({ request: null });
 });

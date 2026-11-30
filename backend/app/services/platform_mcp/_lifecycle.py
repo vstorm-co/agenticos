@@ -68,7 +68,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
     async def prepare_solution(manifest: dict[str, JsonValue]) -> dict[str, JsonValue]:
         """Prepare a private 24-hour review so install_solution need not resend a manifest.
 
-        Read get_authoring_schema(contract="solution") first. Needs agents:edit;
+        Read get_authoring_schema(contract="solution") first. Needs agents:create;
         creates only a bounded temporary review, no solution resources or spend.
         Review resources, permissions and manifest_hash, then install_solution with
         plan_id, installation_key and expected_manifest_hash. After expiry/cache
@@ -77,7 +77,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
         return await call("POST", "/solutions/prepare", body=manifest)
 
     async def get_solution_installation(installation_key: Key) -> dict[str, JsonValue]:
-        """Read your own historical installation identities after an uncertain write. Needs agents:edit.
+        """Read your own historical installation identities after an uncertain write. Needs agents:create.
 
         This is history, not resource readiness or a grant. Inspect a large /resources
         map with read_platform_details; every live resource read checks access again.
@@ -268,7 +268,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
         )
 
     async def create_dataset(dataset: DatasetCreate) -> dict[str, JsonValue]:
-        """Create a test dataset. Needs `datasets:edit`; private visibility is recommended.
+        """Create a test dataset. Needs `datasets:create`; private visibility is recommended.
 
         Adds no cases and calls no model. Add scored expectations before running.
         """

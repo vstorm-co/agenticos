@@ -22,7 +22,7 @@ router = APIRouter(prefix="/portability", tags=["Portability"])
     "/exports",
     response_model=PortabilityOperationRead,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(require_any(Perm.AGENTS_EDIT, Perm.WORKFLOWS_CREATE))],
+    dependencies=[Depends(require_any(Perm.AGENTS_CREATE, Perm.WORKFLOWS_CREATE))],
 )
 async def start_export(data: BundleExportStart, service: PortableTransferSvc, ctx: Auth) -> Any:
     """Queue a ZIP export. The same request ID replays the same transfer."""
@@ -33,7 +33,7 @@ async def start_export(data: BundleExportStart, service: PortableTransferSvc, ct
     "/uploads",
     response_model=PortabilityOperationRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_any(Perm.AGENTS_EDIT, Perm.WORKFLOWS_CREATE))],
+    dependencies=[Depends(require_any(Perm.AGENTS_CREATE, Perm.WORKFLOWS_CREATE))],
 )
 async def start_upload(data: BundleUploadStart, service: PortableTransferSvc, ctx: Auth) -> Any:
     """Reserve an expiring, owner-scoped upload before sending its bytes."""

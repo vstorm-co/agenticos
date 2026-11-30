@@ -319,7 +319,7 @@ const SHOWN_ERRORS = 3;
  */
 function SaveToApps({ update, onSave }: { update: boolean; onSave: () => void }) {
   const t = useTranslations("chat.visuals");
-  const mayPublish = usePermissions().can(Perm.artifactsEdit);
+  const mayPublish = usePermissions().can(Perm.artifactsCreate);
   if (!mayPublish) return null;
   const label = update ? t("updateApp") : t("saveToApps");
   return (

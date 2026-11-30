@@ -391,7 +391,8 @@ Verbindung.
 | Berechtigung | Gewährt |
 |---|---|
 | `secrets:view` | Sehen, dass ein Secret existiert, welche Art es hat, wie es beschriftet ist |
-| `secrets:edit` | Anlegen, rotieren, löschen |
+| `secrets:create` | Ein neues Secret ablegen |
+| `secrets:edit` | Rotieren, löschen |
 | `mcp:manage` | MCP-Verbindungen der Organisation und deren Zugangsdaten |
 | `connections:manage` | Organisationsweite Zugangsdaten: Verbindungen zu Model-Providern und Integrationen von Sync-Sources |
 

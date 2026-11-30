@@ -655,7 +655,7 @@ changed from the dialog.
 | To | You need |
 |---|---|
 | Change how a dataset is graded | `datasets:edit` on it |
-| Create a judge for it | `datasets:edit` on it, and `agents:edit` |
+| Create a judge for it | `datasets:edit` on it, and `agents:create` |
 | Score a run against it | `datasets:run` on it, and `runs:view` |
 | Score an answer again | `datasets:run` on it, and `runs:view`; for an eval run's answer, also access to the agent that answered |
 | Read its scores | `datasets:view` on it |
@@ -674,17 +674,19 @@ go, and compare the result with an earlier version, start an
 A dataset is a shared resource with an owner, a visibility and grants, like a
 [skill](skills.md) or a [context file](context.md). A new dataset is visible to the
 whole organization unless its creator starts it private; its page changes
-that later. The catalog has three permissions for datasets:
+that later. The catalog has four permissions for datasets:
 
 | Permission | Lets a member | Grant level that gives it |
 |---|---|---|
 | `datasets:view` | Read a dataset's cases and versions, and export them | `read` |
-| `datasets:edit` | Create datasets, change cases, import, delete, share | `edit` |
+| `datasets:create` | Create datasets | none: a grant is on a dataset that exists |
+| `datasets:edit` | Change cases, import, delete, share | `edit` |
 | `datasets:run` | Run evals over a dataset, with `runs:view` | `use` (no longer offered, see below) |
 
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `datasets:view` | all | all | all | all | shared | shared |
+| `datasets:create` | all | all | all | - | all | - |
 | `datasets:edit` | all | all | shared | - | own | - |
 | `datasets:run` | all | all | all | all | shared | - |
 

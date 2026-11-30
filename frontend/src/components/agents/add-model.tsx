@@ -309,7 +309,7 @@ export function AddModel({
   // model profile for the organization and still not be allowed to write the
   // credential it runs on. Offering the form to them is a 403 dressed as a
   // control.
-  const canStoreKey = can(Perm.secretsEdit);
+  const canStoreKey = can(Perm.secretsCreate);
   const canManagePricing = can(Perm.budgetsManage);
   const pricingChanged =
     canManagePricing && !sameTokenPricing(customPricing, selected?.custom_pricing ?? null);
