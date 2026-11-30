@@ -169,8 +169,14 @@ class RAGSyncService:
         failed: int = 0,
         removed: int = 0,
         error_message: str | None = None,
+        expected_status: str = "running",
     ) -> SyncLog | None:
         """Mark a sync operation as completed (done or error).
+
+        Only out of `expected_status`, `running` unless the caller says otherwise,
+        and `None` when the log has another status: a run cancelled meanwhile
+        keeps `cancelled`. A cancelled run records its counts with
+        `status="cancelled", expected_status="cancelled"`.
 
         Returns the updated row rather than `None`, so a caller in
         `rag_tasks.py` that needs `started_at` or `triggered_by_user_id` for
@@ -194,6 +200,7 @@ class RAGSyncService:
             removed=removed,
             error_message=error_message,
             completed_at=datetime.now(UTC),
+            expected_status=expected_status,
         )
 
     async def cancel_sync(self, sync_id: str) -> SyncLog:
@@ -214,7 +221,12 @@ class RAGSyncService:
             log.id,
             status="cancelled",
             completed_at=datetime.now(UTC),
+            # A run that finished between the check above and here keeps its outcome.
+            expected_status="running",
         )
         if cancelled is None:
-            raise NotFoundError(message="Sync log not found", details={"sync_id": sync_id})
+            raise BadRequestError(
+                message="Sync is not in running state",
+                details={"sync_id": sync_id},
+            )
         return cancelled

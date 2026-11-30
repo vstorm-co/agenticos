@@ -896,7 +896,7 @@ async def _run_sync(
         await _record_embedding_spend(ledger, organization_id=organization_id, rag_document_id=None)
 
         async with get_worker_db_context() as db:
-            await RAGSyncService(db).complete_sync(
+            settled = await RAGSyncService(db).complete_sync(
                 sync_log_id,
                 status="done" if failed == 0 else "error",
                 total_files=len(files),
@@ -917,7 +917,8 @@ async def _run_sync(
                 "failed": failed,
             }
         return {
-            "status": "done",
+            # `None`: cancelled after the last file, and kept so (compare-and-set).
+            "status": "done" if settled is not None else "cancelled",
             "ingested": ingested,
             "updated": updated,
             "skipped": skipped,
@@ -1215,6 +1216,13 @@ async def _notify_sync_start_failure(
 _NAMED_PROBLEMS = 3
 
 
+async def _sync_cancelled(sync_log_id: str) -> bool:
+    """Whether the run's log was cancelled (`RAGSyncService.cancel_sync`) while it ran."""
+    async with get_worker_db_context() as db:
+        log = await sync_log_repo.get_by_id(db, UUID(sync_log_id))
+        return log is not None and log.status == "cancelled"
+
+
 async def _rename_skipped(
     ingester: IngestionService, collection_name: str, names: dict[str, str]
 ) -> None:
@@ -1486,6 +1494,12 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         )
         if sync_log_id is not None and queued_log is None:
             return {"status": "skipped", "message": "This sync request no longer exists."}
+        if queued_log is not None and queued_log.status != "running":
+            # Cancelled while queued, or settled by another writer: before any
+            # refusal is reported, the source is touched or anything is listed.
+            if queued_log.status == "cancelled":
+                return {"status": "cancelled"}
+            return {"status": "skipped", "message": "This sync request was already settled."}
         if queued_log is not None and (
             queued_log.collection_name != source.collection_name
             or (
@@ -1722,6 +1736,9 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
     # True once a connector reported the credential refused, False once one
     # authenticated, None while the run learned nothing about it.
     credential_refused: bool | None = None
+    # Set when the run's log was cancelled: it stops, keeps what it ingested, and
+    # removes nothing, since what it did not reach is no evidence anything went.
+    cancelled = False
 
     async with _ingestion_service(
         processor=processor, organization_id=organization_id, scope=scope
@@ -1777,6 +1794,14 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
 
             with tempfile.TemporaryDirectory() as tmp_dir:
                 for remote_file in files:
+                    # Asked before each file, so before its download: one read by
+                    # primary key, next to a listing lookup, a transfer and an
+                    # embedding per file - and a cancel takes effect within one
+                    # file, as the local sync's does.
+                    if await _sync_cancelled(log_id):
+                        logger.info("Sync of source %s cancelled", source_id)
+                        cancelled = True
+                        break
                     row_id: str | None = None
                     try:
                         # `sync_mode` used to reach one argument here and nothing
@@ -1994,8 +2019,11 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                 except Exception:
                     # A fixed message: the names and the driver's text stay out of the logs.
                     logger.warning("Could not rename the rows of files skipped by a sync")
+            # Asked once more: a cancel after the last file must not remove.
+            if not cancelled and not unchanged and await _sync_cancelled(log_id):
+                cancelled = True
             # An early stop listed nothing, which is no evidence anything went.
-            if not unchanged:
+            if not unchanged and not cancelled:
                 removed, unremoved = await _remove_unlisted(
                     ingester,
                     listing=listing,
@@ -2045,17 +2073,46 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
             # reaches its logs through their foreign key, and the other order
             # deadlocks with that, recording a finished run as stopped (#2745).
             await sync_source_repo.lock(db, UUID(source_id))
-            log = await sync_svc.complete_sync(
-                log_id,
-                status=status,
-                total_files=total,
-                ingested=ingested,
-                updated=updated,
-                skipped=skipped,
-                failed=failed,
-                removed=removed,
-                error_message=summary,
+            counts = {
+                "total_files": total,
+                "ingested": ingested,
+                "updated": updated,
+                "skipped": skipped,
+                "failed": failed,
+                "removed": removed,
+                "error_message": summary,
+            }
+            # Only out of `running`: a cancel that lands after the last check
+            # above is kept rather than overwritten.
+            log = (
+                None
+                if cancelled
+                else await sync_svc.complete_sync(
+                    log_id, status=status, expected_status="running", **counts
+                )
             )
+            if log is None and not cancelled and not await _sync_cancelled(log_id):
+                # Settled by another writer - a retry of this job onto the same
+                # log, say - whose outcome stands.
+                logger.warning("Sync log of source %s was settled elsewhere", source_id)
+                return {"status": "skipped", "message": "This sync's log was settled elsewhere."}
+            if log is None:
+                # Cancelled: the counts say what was done before it, the status
+                # stays, and the source keeps its last finished result - a
+                # cancel is neither a success to store a state for nor a failure
+                # to report.
+                await sync_svc.complete_sync(
+                    log_id, status="cancelled", expected_status="cancelled", **counts
+                )
+                return {
+                    "status": "cancelled",
+                    "total": total,
+                    "ingested": ingested,
+                    "updated": updated,
+                    "skipped": skipped,
+                    "removed": removed,
+                    "failed": failed,
+                }
             await source_svc.update_after_sync(
                 source_id,
                 status=status,
@@ -2119,7 +2176,11 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         except Exception:
             logger.error("Failed to update sync status for source %s", source_id)
             # The job returns from here, so no settler runs after it: close the
-            # log in a session of its own rather than leave it running.
+            # log in a session of its own rather than leave it running. Rolled
+            # back first: this session holds the log's row lock, which the
+            # other session's compare-and-set would wait on for ever, and may
+            # hold a half-written `done`.
+            await db.rollback()
             await _update_sync_log(log_id, "error", error_message=UNRECORDED_OUTCOME)
 
     logger.info(

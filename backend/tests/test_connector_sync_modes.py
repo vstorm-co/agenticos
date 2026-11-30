@@ -140,7 +140,7 @@ async def _syncing(
 
     @asynccontextmanager
     async def _db() -> Any:
-        yield MagicMock(execute=AsyncMock(), refresh=AsyncMock())
+        yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
 
     with (
         patch.object(rag_tasks, "VectorStore", return_value=store),
@@ -157,6 +157,7 @@ async def _syncing(
                     collection_name=source.collection_name,
                     organization_id=source.organization_id,
                     knowledge_base_id=KB_ID,
+                    status="running",
                 )
             ),
         ),
@@ -637,7 +638,7 @@ class TestAListingTheStoreCannotAnswer:
 
         @asynccontextmanager
         async def _db() -> Any:
-            yield MagicMock(execute=AsyncMock(), refresh=AsyncMock())
+            yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
 
         with (
             patch.object(rag_tasks, "VectorStore", return_value=store_error),
@@ -654,6 +655,7 @@ class TestAListingTheStoreCannotAnswer:
                         collection_name=source.collection_name,
                         organization_id=source.organization_id,
                         knowledge_base_id=KB_ID,
+                        status="running",
                     )
                 ),
             ),
@@ -727,7 +729,7 @@ class TestTheLocalDirectorySync:
 
     @staticmethod
     @asynccontextmanager
-    async def _syncing(*, result: MagicMock) -> Any:
+    async def _syncing(*, result: MagicMock, cancelled_meanwhile: bool = False) -> Any:
         store = MagicMock(get_documents=AsyncMock(return_value=[]))
         documents = MagicMock(
             create_document=AsyncMock(return_value=MagicMock(id=ROW_ID)),
@@ -739,7 +741,7 @@ class TestTheLocalDirectorySync:
 
         @asynccontextmanager
         async def _db() -> Any:
-            yield MagicMock(execute=AsyncMock(), refresh=AsyncMock())
+            yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
 
         with (
             patch.object(rag_tasks, "VectorStore", return_value=store),
@@ -756,7 +758,10 @@ class TestTheLocalDirectorySync:
                 # so the stand-in has to answer awaitably and say it was not.
                 return_value=MagicMock(
                     get_sync_log=AsyncMock(return_value=MagicMock(status="running")),
-                    complete_sync=AsyncMock(),
+                    # `None`: the compare-and-set found the log cancelled meanwhile.
+                    complete_sync=AsyncMock(
+                        return_value=None if cancelled_meanwhile else MagicMock()
+                    ),
                 ),
             ),
             patch("app.services.rag_document.RAGDocumentService", return_value=documents),
@@ -808,6 +813,36 @@ class TestTheLocalDirectorySync:
         created = documents.create_document.await_args.kwargs
         assert created["organization_id"] == org
         assert created["knowledge_base_id"] == kb.id
+
+    @pytest.mark.parametrize("cancelled", [False, True], ids=["finished", "cancelled"])
+    async def test_a_cancel_landing_at_the_end_is_reported_as_one(
+        self, tmp_path: Path, cancelled: bool
+    ):
+        kb = MagicMock(
+            id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            vector_scope=VectorScope(tenant=None, knowledge_base_id=uuid.uuid4()),
+            ingestion_config={},
+            embedding_model="text-embedding-3-small",
+        )
+        (tmp_path / "handbook.md").write_text("body")
+
+        @asynccontextmanager
+        async def _ingestion(*, processor: Any, organization_id: Any, scope: Any) -> Any:
+            yield MagicMock(ingest_file=AsyncMock(return_value=_result()))
+
+        async with self._syncing(result=_result(), cancelled_meanwhile=cancelled):
+            with (
+                patch.object(
+                    rag_tasks.knowledge_base_repo, "get_by_id", new=AsyncMock(return_value=kb)
+                ),
+                patch.object(rag_tasks, "_ingestion_service", new=_ingestion),
+            ):
+                answer = await rag_tasks._run_sync(
+                    str(uuid.uuid4()), "local", "docs", "full", str(tmp_path), str(kb.id)
+                )
+
+        assert answer["status"] == ("cancelled" if cancelled else "done")
 
     @pytest.mark.security
     @pytest.mark.parametrize("log_write_fails", [False, True], ids=["settled", "retried"])
@@ -950,7 +985,7 @@ class TestASyncLogPassedInIsNotLeftRunning:
 
         @asynccontextmanager
         async def _db() -> Any:
-            yield MagicMock(execute=AsyncMock(), refresh=AsyncMock())
+            yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
 
         with (
             patch.object(rag_tasks, "get_worker_db_context", new=_db),
@@ -963,6 +998,7 @@ class TestASyncLogPassedInIsNotLeftRunning:
                         collection_name=source.collection_name,
                         organization_id=source.organization_id,
                         knowledge_base_id=KB_ID,
+                        status="running",
                     )
                 ),
             ),

@@ -191,10 +191,19 @@ async def update_status(
     removed: int | None = None,
     error_message: str | None = None,
     completed_at: Any = None,
+    expected_status: str | None = None,
 ) -> SyncLog | None:
-    """Update the status and counters of a sync log."""
-    log = await db.get(SyncLog, sync_id)
-    if not log:
+    """Update the status and counters of a sync log.
+
+    With `expected_status`, a compare-and-set: the row is locked and only
+    updated while it still has that status, else `None`. That is what keeps a
+    run finishing and a cancel landing at once from overwriting each other.
+    """
+    if expected_status is None:
+        log = await db.get(SyncLog, sync_id)
+    else:
+        log = await db.get(SyncLog, sync_id, with_for_update=True, populate_existing=True)
+    if not log or (expected_status is not None and log.status != expected_status):
         return None
     log.status = status
     if total_files is not None:

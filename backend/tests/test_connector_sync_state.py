@@ -205,6 +205,9 @@ async def _sync(
     rename_error: Exception | None = None,
     row_rename_error: Exception | None = None,
     complete_effect: list[Exception | None] | None = None,
+    cancelled_after: int | None = None,
+    cancel_checks: list[bool] | None = None,
+    queued_status: str = "running",
 ) -> _Run:
     source = MagicMock(
         id=SOURCE_ID,
@@ -221,7 +224,7 @@ async def _sync(
     )
     after = AsyncMock()
     sources = MagicMock(get_source=AsyncMock(return_value=source), update_after_sync=after)
-    complete = AsyncMock(return_value=None, side_effect=complete_effect)
+    complete = AsyncMock(return_value=MagicMock(), side_effect=complete_effect)
     vector_store = MagicMock(
         find_existing_document=AsyncMock(return_value=stored),
         set_source_revision=AsyncMock(),
@@ -286,7 +289,9 @@ async def _sync(
 
     @asynccontextmanager
     async def _db() -> AsyncIterator[MagicMock]:
-        yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(side_effect=refresh))
+        yield MagicMock(
+            execute=AsyncMock(), refresh=AsyncMock(side_effect=refresh), rollback=AsyncMock()
+        )
 
     @asynccontextmanager
     async def _lock(_source_id: str) -> AsyncIterator[bool]:
@@ -297,7 +302,20 @@ async def _sync(
         patch.object(rag_tasks, "EmbeddingService", new=MagicMock()),
         patch.object(rag_tasks, "get_worker_db_context", new=_db),
         patch.object(rag_tasks, "_exclusive_source_run", new=_lock),
-        patch.object(rag_tasks, "_record_embedding_spend", new=AsyncMock()),
+        # One item for two: the `with` is at Python's limit of nested blocks.
+        patch.multiple(
+            rag_tasks,
+            _record_embedding_spend=AsyncMock(),
+            _sync_cancelled=AsyncMock(
+                side_effect=(
+                    cancel_checks
+                    if cancel_checks is not None
+                    else lambda _log_id: (
+                        cancelled_after is not None and run.ingest.await_count >= cancelled_after
+                    )
+                )
+            ),
+        ),
         patch.object(rag_tasks, "NotificationService", return_value=run.notifications),
         patch.object(rag_tasks, "assert_organization_within_budget", new=AsyncMock()),
         patch.object(rag_tasks, "_connector_credential", new=AsyncMock(return_value=None)),
@@ -317,7 +335,10 @@ async def _sync(
             "get_by_id",
             AsyncMock(
                 return_value=MagicMock(
-                    collection_name="docs", organization_id=ORG_ID, knowledge_base_id=queued_target
+                    collection_name="docs",
+                    organization_id=ORG_ID,
+                    knowledge_base_id=queued_target,
+                    status=queued_status,
                 )
             ),
         ),
@@ -591,6 +612,83 @@ class TestABadRemoteNameDoesNotFailTheSync:
         summary = run.complete.await_args.kwargs["error_message"]
         assert summary.startswith("1 files failed. ab.md: ")
         assert "\x00" not in run.after.await_args.kwargs["error"]
+
+
+class TestACancelledRunStops:
+    async def test_a_cancel_between_files_stops_and_stays_cancelled(self) -> None:
+        connector = _Connector(files=["a.md", "b.md", "c.md"], version="sha-2")
+
+        run = await _sync(connector, stored_state=_state("sha-1"), cancelled_after=1)
+
+        # What was ingested stays; the rest is not fetched.
+        assert run.ingest.await_count == 1
+        assert connector.downloaded == ["a.md"]
+        assert run.answer["status"] == "cancelled"
+        assert run.answer["ingested"] == 1
+        written = run.complete.await_args.kwargs
+        assert (written["status"], written["expected_status"]) == ("cancelled", "cancelled")
+        assert written["ingested"] == 1
+        # A partial listing is no evidence anything went upstream.
+        run.documents.unlisted_by_source.assert_not_awaited()
+        # The source keeps its last finished result and stores no state.
+        run.after.assert_not_awaited()
+        run.notifications.sync_failed.assert_not_awaited()
+
+    async def test_a_cancel_that_lands_during_the_final_write_is_kept(self) -> None:
+        """The compare-and-set finds the log no longer running, and it was a cancel."""
+        run = await _sync(
+            _Connector(files=["a.md"]),
+            complete_effect=[None, None],
+            cancel_checks=[False, False, True],
+        )
+
+        calls = [c.kwargs for c in run.complete.await_args_list]
+        assert [(c["status"], c["expected_status"]) for c in calls] == [
+            ("done", "running"),
+            ("cancelled", "cancelled"),
+        ]
+        run.after.assert_not_awaited()
+        assert run.answer["status"] == "cancelled"
+
+    async def test_an_uncancelled_run_completes_as_before(self) -> None:
+        run = await _sync(
+            _Connector(files=["a.md", "b.md"]), complete_effect=[MagicMock(started_at=None)]
+        )
+
+        assert run.ingest.await_count == 2
+        assert run.complete.await_args.kwargs["status"] == "done"
+        run.after.assert_awaited_once()
+
+
+class TestACancelIsTakenForWhatItIs:
+    async def test_a_log_settled_by_another_writer_is_left_as_it_is(self) -> None:
+        """`None` from the compare-and-set is not proof of a cancel."""
+        run = await _sync(
+            _Connector(files=["a.md"]), complete_effect=[None], cancel_checks=[False] * 3
+        )
+
+        assert run.complete.await_count == 1
+        run.after.assert_not_awaited()
+        assert run.answer["status"] == "skipped"
+
+    async def test_a_cancel_after_the_last_file_still_skips_the_removal_pass(self) -> None:
+        run = await _sync(_Connector(files=["a.md"]), cancel_checks=[False, True])
+
+        assert run.ingest.await_count == 1
+        run.documents.unlisted_by_source.assert_not_awaited()
+        assert run.answer["status"] == "cancelled"
+
+    async def test_a_queued_run_cancelled_before_it_starts_does_nothing(self) -> None:
+        """Not even a paused source's refusal: no notification, no source status."""
+        connector = _Connector(files=["a.md"])
+
+        run = await _sync(connector, queued_status="cancelled", active=False)
+
+        assert run.answer["status"] == "cancelled"
+        assert connector.listed == 0
+        run.notifications.sync_failed.assert_not_awaited()
+        run.after.assert_not_awaited()
+        run.complete.assert_not_awaited()
 
 
 class TestAnOutcomeThatCannotBeRecordedStillClosesTheLog:

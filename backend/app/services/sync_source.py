@@ -863,15 +863,20 @@ class SyncSourceService:
 
         A scheduled sync is queued with no log - the job writes one when it starts
         - so it adopts this caller's instead, and the caller is answered with a
-        log that will be finished and notified. `None` when the queued sync has
-        been claimed in the meantime.
+        log that will be finished and notified; so does one whose log was
+        cancelled while it waited. `None` when the queued sync has been claimed
+        in the meantime.
         """
         queued = await background_job_repo.latest_with_dedupe_key(self.db, key)
         if queued is None or queued.status != "queued":
             return None
         queued_log_id = SYNC_SOURCE.load(queued.payload).sync_log_id
         if queued_log_id is not None:
-            return await sync_log_repo.get_by_id(self.db, queued_log_id)
+            joined = await sync_log_repo.get_by_id(self.db, queued_log_id)
+            if joined is not None and joined.status == "running":
+                return joined
+            # Cancelled while queued: joining it would drop this request, so it
+            # takes the queued job over as a scheduled sync's log-less one is.
         if await background_job_repo.replace_queued_payload(
             self.db, queued.id, SYNC_SOURCE.dump(payload)
         ):
