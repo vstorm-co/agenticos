@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
 import { AuthHeading } from "@/components/auth/auth-heading";
+import { Button } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
@@ -15,38 +16,29 @@ import { ROUTES } from "@/lib/constants";
  * Cancelling an address change, from the link the account's current address was sent.
  *
  * Signs nobody in and needs no session: whoever asked for the change may be
- * holding it. The link cancels the one request it was sent for, once.
+ * holding it. The link cancels the one request it was sent for, once, and only
+ * when the person clicks: a mail scanner opening the link cancels nothing.
  */
 export default function EmailChangeCancelPage() {
   const t = useTranslations("auth.emailChangeCancel");
   const tErrors = useTranslations("errors");
   const params = useSearchParams();
   const token = params.get("token");
-  // A link with no token is an error before anything runs, so it is the initial
-  // state rather than something an effect corrects a render later.
-  const [state, setState] = useState<"cancelling" | "success" | "error">(
-    token ? "cancelling" : "error",
+  const [state, setState] = useState<"ready" | "cancelling" | "success" | "error">(
+    token ? "ready" : "error",
   );
   const [error, setError] = useState<string>(token ? "" : t("errorMissingToken"));
 
-  useEffect(() => {
-    if (!token) return;
-    let active = true;
-    apiClient
-      .post("/auth/email-change/cancel", { token })
-      .then(() => {
-        if (!active) return;
-        setState("success");
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        setState("error");
-        setError(err instanceof ApiError ? getErrorMessage(err, tErrors) : t("errorInvalid"));
-      });
-    return () => {
-      active = false;
-    };
-  }, [token, t, tErrors]);
+  async function cancel(link: string) {
+    setState("cancelling");
+    try {
+      await apiClient.post("/auth/email-change/cancel", { token: link });
+      setState("success");
+    } catch (err) {
+      setState("error");
+      setError(err instanceof ApiError ? getErrorMessage(err, tErrors) : t("errorInvalid"));
+    }
+  }
 
   return (
     <main
@@ -57,6 +49,15 @@ export default function EmailChangeCancelPage() {
         role="status"
         className="grid min-h-72 w-full max-w-md content-center gap-6 text-center wrap-anywhere"
       >
+        {state === "ready" && token && (
+          <>
+            <AuthHeading>{t("confirmHeading")}</AuthHeading>
+            <p className="text-muted-foreground text-sm">{t("confirmHint")}</p>
+            <Button className="mx-auto" onClick={() => void cancel(token)}>
+              {t("confirm")}
+            </Button>
+          </>
+        )}
         {state === "cancelling" && (
           <>
             <Loader2 className="text-foreground/70 mx-auto h-10 w-10 animate-spin" />

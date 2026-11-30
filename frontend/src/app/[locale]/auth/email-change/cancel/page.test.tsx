@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import EmailChangeCancelPage from "./page";
@@ -18,10 +19,18 @@ beforeEach(() => {
 });
 
 describe("cancelling an email change from the old address", () => {
-  it("cancels it without signing in", async () => {
+  it("asks before cancelling, so a mail scanner opening the link cancels nothing", () => {
+    render(<EmailChangeCancelPage />);
+
+    expect(screen.getByText("Cancel the email address change?")).toBeInTheDocument();
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it("cancels it without signing in, once asked", async () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({ success: true });
 
     render(<EmailChangeCancelPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel the change" }));
 
     expect(await screen.findByText("Change cancelled")).toBeInTheDocument();
     expect(apiClient.post).toHaveBeenCalledWith("/auth/email-change/cancel", {
@@ -35,6 +44,7 @@ describe("cancelling an email change from the old address", () => {
     );
 
     render(<EmailChangeCancelPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel the change" }));
 
     expect(await screen.findByText("Couldn't cancel the change")).toBeInTheDocument();
     expect(screen.getByText("This link is invalid or has expired")).toBeInTheDocument();
@@ -44,6 +54,7 @@ describe("cancelling an email change from the old address", () => {
     vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("offline"));
 
     render(<EmailChangeCancelPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel the change" }));
 
     expect(
       await screen.findByText("This link is invalid, has expired, or has already been used."),

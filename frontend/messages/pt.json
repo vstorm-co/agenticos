@@ -1316,7 +1316,10 @@
       "errorMissingToken": "Não há token neste link.",
       "signIn": "Ir para o login",
       "success": "Alteração cancelada",
-      "successHint": "Sua conta mantém este endereço. Se você não pediu a alteração, mude sua senha agora."
+      "successHint": "Sua conta mantém este endereço. Se você não pediu a alteração, mude sua senha agora.",
+      "confirmHeading": "Cancelar a alteração do endereço de e-mail?",
+      "confirmHint": "A sua conta mantém este endereço. A ligação funciona uma vez.",
+      "confirm": "Cancelar a alteração"
     }
   },
   "billing": {

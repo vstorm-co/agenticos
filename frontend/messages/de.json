@@ -1316,7 +1316,10 @@
       "errorMissingToken": "Dieser Link enthält keinen Token.",
       "signIn": "Zur Anmeldung",
       "success": "Änderung abgebrochen",
-      "successHint": "Ihr Konto behält diese Adresse. Wenn Sie die Änderung nicht angefordert haben, ändern Sie jetzt Ihr Passwort."
+      "successHint": "Ihr Konto behält diese Adresse. Wenn Sie die Änderung nicht angefordert haben, ändern Sie jetzt Ihr Passwort.",
+      "confirmHeading": "Änderung der E-Mail-Adresse abbrechen?",
+      "confirmHint": "Ihr Konto behält diese Adresse. Der Link gilt einmal.",
+      "confirm": "Änderung abbrechen"
     }
   },
   "billing": {

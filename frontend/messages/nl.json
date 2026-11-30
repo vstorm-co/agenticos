@@ -1316,7 +1316,10 @@
       "errorMissingToken": "Deze link bevat geen token.",
       "signIn": "Naar aanmelden",
       "success": "Wijziging geannuleerd",
-      "successHint": "Je account houdt dit adres. Heb je de wijziging niet aangevraagd, wijzig dan nu je wachtwoord."
+      "successHint": "Je account houdt dit adres. Heb je de wijziging niet aangevraagd, wijzig dan nu je wachtwoord.",
+      "confirmHeading": "De wijziging van het e-mailadres annuleren?",
+      "confirmHint": "Je account houdt dit adres. De link werkt één keer.",
+      "confirm": "Wijziging annuleren"
     }
   },
   "billing": {

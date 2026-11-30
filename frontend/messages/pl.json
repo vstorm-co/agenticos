@@ -285,7 +285,10 @@
       "errorMissingToken": "W tym linku nie ma tokenu.",
       "signIn": "Przejdź do logowania",
       "success": "Zmiana anulowana",
-      "successHint": "Twoje konto zachowuje ten adres. Jeśli to nie Ty prosiłeś o zmianę, zmień teraz hasło."
+      "successHint": "Twoje konto zachowuje ten adres. Jeśli to nie Ty prosiłeś o zmianę, zmień teraz hasło.",
+      "confirmHeading": "Anulować zmianę adresu e-mail?",
+      "confirmHint": "Twoje konto zachowa ten adres. Link działa raz.",
+      "confirm": "Anuluj zmianę"
     }
   },
   "profile": {

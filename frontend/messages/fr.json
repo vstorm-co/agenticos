@@ -1322,7 +1322,10 @@
       "errorMissingToken": "Aucun jeton dans ce lien.",
       "signIn": "Aller à la connexion",
       "success": "Modification annulée",
-      "successHint": "Votre compte conserve cette adresse. Si vous n'avez pas demandé la modification, changez votre mot de passe maintenant."
+      "successHint": "Votre compte conserve cette adresse. Si vous n'avez pas demandé la modification, changez votre mot de passe maintenant.",
+      "confirmHeading": "Annuler le changement d’adresse e-mail ?",
+      "confirmHint": "Votre compte garde cette adresse. Le lien ne fonctionne qu’une fois.",
+      "confirm": "Annuler le changement"
     }
   },
   "billing": {

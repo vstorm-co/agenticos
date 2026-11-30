@@ -1316,7 +1316,10 @@
       "errorMissingToken": "No token in this link.",
       "signIn": "Go to sign in",
       "success": "Change cancelled",
-      "successHint": "Your account keeps this address. If you didn't ask for the change, change your password now."
+      "successHint": "Your account keeps this address. If you didn't ask for the change, change your password now.",
+      "confirmHeading": "Cancel the email address change?",
+      "confirmHint": "Your account keeps this address. The link works once.",
+      "confirm": "Cancel the change"
     }
   },
   "billing": {

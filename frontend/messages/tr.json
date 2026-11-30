@@ -122,7 +122,10 @@
       "errorMissingToken": "Bu bağlantıda token yok.",
       "signIn": "Oturum açmaya git",
       "success": "Değişiklik iptal edildi",
-      "successHint": "Hesabınız bu adresi korur. Değişikliği siz istemediyseniz şifrenizi şimdi değiştirin."
+      "successHint": "Hesabınız bu adresi korur. Değişikliği siz istemediyseniz şifrenizi şimdi değiştirin.",
+      "confirmHeading": "E-posta adresi değişikliği iptal edilsin mi?",
+      "confirmHint": "Hesabınız bu adresi korur. Bağlantı yalnızca bir kez çalışır.",
+      "confirm": "Değişikliği iptal et"
     }
   },
   "approvalFeedback": {
