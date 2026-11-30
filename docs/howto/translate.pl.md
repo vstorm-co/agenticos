@@ -1,5 +1,5 @@
 ---
-source_sha: "d650d29f959a"
+source_sha: "ab718afc45fa"
 ---
 
 # Przetłumacz stronę { #translate-a-page }
@@ -159,6 +159,23 @@ wyszuka przetłumaczone słowo, nie znajdzie nic.
 provider · token · vault · workspace · sandbox · MCP**
 
 Odmieniaj je, zamiast je zastępować, i tłumacz wszystko dookoła nich.
+
+Wyjątkiem jest ukraińska konsola: używaj naturalnych ukraińskich rzeczowników
+i odmieniaj całe zdanie, także każdą gałąź liczby mnogiej ICU. Zachowuj marki,
+identyfikatory, kod, nazwy argumentów ICU i klucze select. Pozostałe języki
+stosują regułę powyżej.
+
+| Termin w konsoli | Ukraińskie tłumaczenie |
+|---|---|
+| agent | агент |
+| run | запуск dla zapisanego uruchomienia; виконання dla procesu lub czynności |
+| skill | навичка |
+| provider | постачальник |
+| dataset | набір даних |
+| budget | бюджет |
+| vault | сховище секретів |
+| Routines | Регулярні завдання |
+| Evals | Оцінювання |
 
 | Angielski | Polski | Niemiecki | Hiszpański |
 |---|---|---|---|
@@ -370,6 +387,7 @@ i pozwól bramce je zgłosić — czego nie wolno, to ostemplować je przez `--u
 - `scripts/check_docs_i18n.py` kładzie `make lint` na brakującym, nieaktualnym
   albo osieroconym tłumaczeniu oraz na nagłówkach, które się nie zgadzają,
   a serwis oznacza czytelnikowi stronę nieprzetłumaczoną lub nieaktualną.
-- Kod, komendy, klucze, ścieżki i własne rzeczowniki produktu zostają angielskie;
-  wszystko dookoła nich jest tłumaczone.
+- Kod, komendy, klucze i ścieżki pozostają bez zmian. Nazwy pojęć produktu
+  stosują powyższy glosariusz, w tym wyjątek dla ukraińskiej konsoli; otaczający
+  je tekst jest tłumaczony.
 - Sformułowania dotyczące uprawnień i governance są dokładne, a nie przybliżone.
