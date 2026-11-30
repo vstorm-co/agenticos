@@ -231,12 +231,14 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         """Whether the spec's gate is the only one on this call and its capability lifts it.
 
         A check that fails or answers late is a no: what it guards is a call that
-        otherwise asks.
+        otherwise asks. A call replayed after a person decided it - the runner
+        replays a rejected one as approved too - is answered by that decision.
         """
         check = self.released_checks.get(tool_def.name)
         if (
             check is None
             or stricter
+            or ctx.tool_call_approved
             or self.gate_every_tool
             or tool_def.capability_id is None
             or tool_def.name not in self.required_tool_names

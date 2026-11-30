@@ -22,7 +22,7 @@ from pydantic_ai.models.test import TestModel
 from pydantic_ai.tools import Tool, ToolDefinition
 from pydantic_ai.usage import RunUsage
 
-from app.agents.approval import ApprovalPending, released_call
+from app.agents.approval import ApprovalPending, ApprovalRejected, released_call
 from app.agents.capabilities import CapabilityToolInfo, load_builtins, register
 from app.agents.capabilities import get as get_capability
 from app.agents.capabilities._registry import CapabilityBinding, build
@@ -53,9 +53,10 @@ def _deps(pages: frozenset[str] | None = frozenset({PAGE}), **fields: Any) -> Ag
     return AgentDeps(run_id=uuid.uuid4(), person_pages=pages, **fields)
 
 
-def _ctx(deps: AgentDeps) -> MagicMock:
+def _ctx(deps: AgentDeps, *, replayed: bool = False) -> MagicMock:
     ctx = MagicMock()
     ctx.deps = deps
+    ctx.tool_call_approved = replayed
     return ctx
 
 
@@ -67,7 +68,9 @@ def _fetch_def(capability_id: str | None = "web_fetch") -> ToolDefinition:
     )
 
 
-async def _run_through(gate: ApprovalGate, deps: AgentDeps, url: str = PAGE) -> list[str | None]:
+async def _run_through(
+    gate: ApprovalGate, deps: AgentDeps, url: str = PAGE, *, replayed: bool = False
+) -> list[str | None]:
     """The gate around one fetch; what the tool saw of `released_call` if it ran."""
     seen: list[str | None] = []
 
@@ -76,7 +79,7 @@ async def _run_through(gate: ApprovalGate, deps: AgentDeps, url: str = PAGE) -> 
         return "page"
 
     await gate.wrap_tool_execute(
-        _ctx(deps),
+        _ctx(deps, replayed=replayed),
         call=ToolCallPart(tool_name="web_fetch", args={"url": url}, tool_call_id="fetch-1"),
         tool_def=_fetch_def(),
         args={"url": url},
@@ -102,6 +105,15 @@ class TestTheGate:
         assert seen == ["fetch-1"]
         assert released_call.get() is None
         ask.assert_not_awaited()
+
+    async def test_a_call_a_person_already_rejected_is_not_released_on_replay(self) -> None:
+        """Naming the page after the call parked does not overturn the decision on it."""
+        ask = AsyncMock(return_value=ApprovalRejected(note="not this one"))
+
+        seen = await _run_through(_gate(), _deps(request_approval=ask), replayed=True)
+
+        assert seen == []
+        ask.assert_awaited_once()
 
     async def test_a_call_its_check_does_not_release_still_asks(self) -> None:
         with pytest.raises(ApprovalRequired):
@@ -192,6 +204,15 @@ class TestWhichFetchIsReleased:
 
         assert await _named_page(deps, {"url": "https://example.com/terms"}, ON)
         assert not await _named_page(deps, {"url": "https://example.com/privacy"}, ON)
+
+    def test_a_delegate_is_handed_the_pages_the_person_sent_while_the_run_worked(self) -> None:
+        inbox = SteeringInbox()
+        inbox.delivered.append("also read https://example.com/terms")
+
+        child = _deps(steering=inbox).clone_for_subagent()
+
+        assert child.person_pages == {PAGE, "https://example.com/terms"}
+        assert _deps(None, steering=inbox).clone_for_subagent().person_pages is None
 
     async def test_a_binding_that_has_not_opted_in_asks(self) -> None:
         assert not await _named_page(_deps(), {"url": PAGE}, WebFetchConfig())

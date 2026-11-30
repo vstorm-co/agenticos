@@ -22,6 +22,7 @@ from app.agents.audience import RunAudience
 from app.agents.browser_events import BrowserEventSink
 from app.agents.code_checkpoint import CodeContinuations
 from app.agents.compaction_events import CompactionEvent
+from app.agents.named_urls import addresses_named_in
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import SubagentEventSink
@@ -182,6 +183,13 @@ class AgentDeps:
     generated_files: set[str] = field(default_factory=set)
     metadata: dict[str, Any] = field(default_factory=dict)
 
+    def named_pages(self) -> frozenset[str] | None:
+        """The person's pages, with those in corrections they sent while this run worked."""
+        if self.person_pages is None:
+            return None
+        steered = () if self.steering is None else self.steering.delivered
+        return self.person_pages.union(*(addresses_named_in(text) for text in steered))
+
     def clone_for_subagent(self, max_depth: int = 0) -> AgentDeps:
         """The deps a delegated run gets.
 
@@ -256,7 +264,7 @@ class AgentDeps:
             user_id=self.user_id,
             user_name=self.user_name,
             run_person=self.run_person,
-            person_pages=self.person_pages,
+            person_pages=self.named_pages(),
             impersonated=self.impersonated,
             agent_id=self.agent_id,
             run_id=self.run_id,

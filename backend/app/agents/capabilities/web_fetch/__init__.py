@@ -20,7 +20,7 @@ from app.agents.capabilities.web_fetch._capability import (
     a_label,
     build_web_fetch,
 )
-from app.agents.named_urls import addresses_named_in, page_address
+from app.agents.named_urls import page_address
 
 if TYPE_CHECKING:
     from app.agents.deps import AgentDeps
@@ -150,15 +150,10 @@ async def _named_page(deps: AgentDeps, args: Mapping[str, Any], config: BaseMode
     if not isinstance(config, WebFetchConfig) or not config.named_pages_without_approval:
         return False
     url = args.get("url")
-    if deps.person_pages is None or not isinstance(url, str):
+    pages = deps.named_pages()
+    if pages is None or not isinstance(url, str):
         return False
-    address = page_address(url)
-    if address is None:
-        return False
-    steered = () if deps.steering is None else deps.steering.delivered
-    return address in deps.person_pages or any(
-        address in addresses_named_in(text) for text in steered
-    )
+    return page_address(url) in pages
 
 
 @register(
