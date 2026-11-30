@@ -50,6 +50,7 @@ from app.db.session import get_db_context
 from app.db.updates import writable
 from app.repositories import (
     conversation_repo,
+    invitation_repo,
     knowledge_base_repo,
     member_repo,
     organization_repo,
@@ -70,6 +71,7 @@ from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.file_storage import avatar_filename, delete_files_best_effort, get_file_storage
 from app.services.generated_media import GeneratedMediaService
+from app.services.invitation_admission import admits
 from app.services.organization import OrganizationService
 from app.services.personal_data import PersonalDataService
 from app.services.security_notice import queue_security_notice
@@ -181,13 +183,19 @@ class UserService:
     async def _is_first_user(self) -> bool:
         return await user_repo.claim_first_account(self.db)
 
-    async def get_by_id(self, user_id: UUID) -> User:
-        user = await user_repo.get_by_id(self.db, user_id)
+    async def get_by_id(self, user_id: UUID, *, for_update: bool = False) -> User:
+        user = (
+            await user_repo.get_by_id_for_update(self.db, user_id)
+            if for_update
+            else await user_repo.get_by_id(self.db, user_id)
+        )
         if not user:
             raise NotFoundError(
                 message="User not found",
                 details={"user_id": user_id},
             )
+        if for_update:
+            await self.db.refresh(user)
         return user
 
     async def get_by_email(self, email: str) -> User | None:
@@ -355,12 +363,23 @@ class UserService:
                 is_first_user=False,
                 invitation_token=user_in.invitation_token,
             )
+        pending_invite = (
+            await invitation_repo.get_by_token(self.db, user_in.invitation_token)
+            if user_in.invitation_token is not None
+            else None
+        )
+        pending_id = (
+            pending_invite.id
+            if pending_invite is not None and admits(pending_invite, email=user_in.email)
+            else None
+        )
         user = await user_repo.create(
             self.db,
             email=user_in.email,
             hashed_password=hashed_password,
             full_name=user_in.full_name,
             is_app_admin=is_first_user,
+            pending_registration_invitation_id=pending_id,
         )
         waits_for_proof = await OrganizationService(self.db).settle_new_account(
             user.id,
@@ -526,7 +545,14 @@ class UserService:
         )
         if ended:
             await self._end_earlier_access(user, clear_password=method == "sign_in_link")
-        await OrganizationService(self.db).settle_proved_account(user.id, email)
+        pending_id = user.pending_registration_invitation_id
+        await OrganizationService(self.db).settle_proved_account(
+            user.id, email, pending_invitation_id=pending_id
+        )
+        if pending_id is not None:
+            await user_repo.update(
+                self.db, db_user=user, update_data={"pending_registration_invitation_id": None}
+            )
         return ended
 
     async def _end_earlier_access(self, user: User, *, clear_password: bool) -> None:
@@ -1569,7 +1595,12 @@ class UserService:
         if (
             not isinstance(nonce, str)
             or payload.get("cv") != user.credential_version
-            or not await user_repo.claim_magic_link(self.db, user_id=user.id, nonce=nonce)
+            or not await user_repo.claim_magic_link(
+                self.db,
+                user_id=user.id,
+                nonce=nonce,
+                credential_version=user.credential_version,
+            )
         ):
             raise AuthenticationError(message="Magic link is invalid or has expired")
         cleared = False

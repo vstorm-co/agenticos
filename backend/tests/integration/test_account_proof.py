@@ -11,12 +11,12 @@ real database.
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import AuthenticationError, AuthorizationError
 from app.core.permissions import Perm
@@ -24,7 +24,7 @@ from app.core.security import create_password_reset_token, get_password_hash
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
-from app.db.models.organization import Organization
+from app.db.models.organization import Invitation, Organization
 from app.db.models.user import User
 from app.repositories import (
     deployment_settings_repo,
@@ -232,6 +232,134 @@ class TestWhatConfirmsAnAddress:
 
 @pytest.mark.usefixtures("one_transaction")
 class TestTheDefaultOrganization:
+    @pytest.mark.parametrize("domain", [None, "acme.com"])
+    @pytest.mark.parametrize("proof", ["mail", "reset", "manual_link"])
+    @pytest.mark.parametrize("role", ["admin", "viewer"])
+    async def test_address_proof_preserves_the_invitation_instead_of_joining_as_a_member(
+        self, db: AsyncSession, domain: str | None, proof: str, role: str
+    ) -> None:
+        company = await _company(db)
+        invite = await invitation_repo.create(
+            db,
+            organization_id=company.id,
+            email=None,
+            role="admin",
+            invited_by_user_id=company.created_by_user_id,
+            email_domain=domain,
+            max_uses=1,
+        )
+        service = UserService(db)
+        user = await service.register(
+            UserCreate(
+                email=f"{uuid.uuid4().hex}@acme.com",
+                password=_PASSWORD,
+                invitation_token=invite.token,
+            )
+        )
+        invite.role = role
+        await db.flush()
+        if proof == "mail":
+            await service.consume_magic_link_token(await _mailed_link(db, user))
+        elif proof == "reset":
+            await service.confirm_password_reset(
+                create_password_reset_token(
+                    subject=str(user.id), credential_version=user.credential_version
+                ),
+                "a-replacement-password",
+            )
+        else:
+            issued = await service.issue_magic_link_token(user.email)
+            assert issued is not None
+            await service.consume_magic_link_token(issued[1])
+
+        assert await member_repo.get(db, organization_id=company.id, user_id=user.id) is None
+        await service.prove_address(user, email=user.email, method="operator")
+        await db.refresh(invite)
+        assert invite.used_count == 0
+        await InvitationService(db).accept(invite.token, user.id)
+        membership = await member_repo.get(db, organization_id=company.id, user_id=user.id)
+        assert membership is not None and membership.role == role
+        await db.refresh(invite)
+        assert invite.used_count == 1
+
+    async def test_proof_uses_the_current_default_organization_and_keeps_the_invitation_separate(
+        self, db: AsyncSession
+    ) -> None:
+        company = await _company(db)
+        invite = await invitation_repo.create(
+            db,
+            organization_id=company.id,
+            email=None,
+            role="admin",
+            invited_by_user_id=company.created_by_user_id,
+        )
+        service = UserService(db)
+        user = await service.register(
+            UserCreate(
+                email=f"{uuid.uuid4().hex}@acme.com",
+                password=_PASSWORD,
+                invitation_token=invite.token,
+            )
+        )
+        current_default = await _company(db)
+        issued = await service.issue_magic_link_token(user.email)
+        assert issued is not None
+        await service.consume_magic_link_token(issued[1])
+
+        current = await member_repo.get(db, organization_id=current_default.id, user_id=user.id)
+        assert current is not None and current.role == "member"
+        assert await member_repo.get(db, organization_id=company.id, user_id=user.id) is None
+        await InvitationService(db).accept(invite.token, user.id)
+        invited = await member_repo.get(db, organization_id=company.id, user_id=user.id)
+        assert invited is not None and invited.role == "admin"
+
+    @pytest.mark.parametrize(
+        "changed", ["expired", "revoked", "revoked_elsewhere", "domain", "used"]
+    )
+    async def test_an_invitation_changed_before_proof_cannot_grant_its_role(
+        self, db: AsyncSession, engine: AsyncEngine, changed: str
+    ) -> None:
+        company = await _company(db)
+        invite = await invitation_repo.create(
+            db,
+            organization_id=company.id,
+            email=None,
+            role="admin",
+            invited_by_user_id=company.created_by_user_id,
+            email_domain="acme.com",
+            max_uses=1,
+        )
+        service = UserService(db)
+        user = await service.register(
+            UserCreate(
+                email=f"{uuid.uuid4().hex}@acme.com",
+                password=_PASSWORD,
+                invitation_token=invite.token,
+            )
+        )
+        if changed == "expired":
+            invite.expires_at = datetime.now(UTC) - timedelta(days=1)
+        elif changed == "revoked":
+            invite.status = "revoked"
+        elif changed == "revoked_elsewhere":
+            await db.commit()
+            async with async_sessionmaker(engine)() as issuer:
+                await issuer.execute(
+                    update(Invitation).where(Invitation.id == invite.id).values(status="revoked")
+                )
+                await issuer.commit()
+        elif changed == "domain":
+            invite.email_domain = "elsewhere.com"
+        else:
+            invite.used_count = 1
+        await db.flush()
+        issued = await service.issue_magic_link_token(user.email)
+        assert issued is not None
+        await service.consume_magic_link_token(issued[1])
+
+        membership = await member_repo.get(db, organization_id=company.id, user_id=user.id)
+        assert membership is not None and membership.role == "member"
+
     async def test_waits_for_the_address_and_a_link_is_mailed_for_it(self, db: AsyncSession):
         company = await _company(db)
 

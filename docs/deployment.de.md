@@ -1,5 +1,5 @@
 ---
-source_sha: "52eac22881cd"
+source_sha: "ae92e4dc857c"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -364,6 +364,12 @@ Person schon angehört, wird abgelehnt — wer sich also mit einer Einladung in 
 Standardorganisation registriert oder für dessen Adresse eine aussteht, tritt ihr
 bei der Registrierung nicht bei. Der Beitritt erfolgt beim Annehmen, mit der Rolle
 der Einladung.
+
+Die Registrierung bewahrt bis zur Adressbestätigung die Einladungs-ID auf, nie
+deren Zugriffstoken. Die Bestätigung prüft die Einladung und die aktuelle
+Bereitstellungsregel erneut; die Annahme prüft weiterhin Rolle, Ablauf, Widerruf
+und Nutzungslimit. Die ID allein gewährt keine Mitgliedschaft. Das Upgrade stellt
+den Einladungskontext früherer Registrierungen nicht wieder her.
 
 **Nur die eigene Regel des Deployments lässt jemanden beitreten.** Ein Konto,
 das der Anmeldemodus selbst zulässt — ein offenes Deployment, eine Adresse unter

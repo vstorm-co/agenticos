@@ -352,9 +352,11 @@ class SessionService:
             raise AuthenticationError(message="Session has ended")
         await session_repo.mark_authenticated(self.db, row, at=datetime.now(UTC))
 
-    async def is_live_sign_in(self, session_id: UUID, user_id: UUID) -> bool:
+    async def is_live_sign_in(
+        self, session_id: UUID, user_id: UUID, *, for_update: bool = False
+    ) -> bool:
         """Whether `session_id` is a live, ordinary session of `user_id`'s own."""
-        row = await session_repo.get_by_id(self.db, session_id)
+        row = await session_repo.get_by_id(self.db, session_id, for_update=for_update)
         return bool(
             row is not None
             and row.is_active
@@ -625,12 +627,23 @@ class SessionService:
         signs that session out all the same."""
         token_hash = hash_token(refresh_token)
         session = await session_repo.deactivate_by_refresh_token_hash(self.db, token_hash)
+        if session is None:
+            spent = await session_repo.get_live_by_spent_hash(self.db, token_hash)
+            if spent is None:
+                return None
+            session = await session_repo.deactivate(self.db, spent[0].id)
         if session is not None:
-            return session
-        spent = await session_repo.get_live_by_spent_hash(self.db, token_hash)
-        if spent is None:
-            return None
-        return await session_repo.deactivate(self.db, spent[0].id)
+            await record_audit(
+                self.db,
+                # A spent refresh token can end its session without proving who
+                # presented it. Record the affected account, not a claimed actor.
+                actor_user_id=None,
+                action="session.revoked",
+                target_type="user",
+                target_id=str(session.user_id),
+                details={"session_id": str(session.id)},
+            )
+        return session
 
     async def record_app(
         self, session_id: UUID | None, user_id: UUID, app: SessionAppUpdate

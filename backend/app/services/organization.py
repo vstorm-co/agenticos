@@ -379,7 +379,9 @@ class OrganizationService:
         )
         return False
 
-    async def settle_proved_account(self, user_id: UUID, email: str) -> None:
+    async def settle_proved_account(
+        self, user_id: UUID, email: str, *, pending_invitation_id: UUID | None = None
+    ) -> None:
         """Join the default organization an account waited for until its address was shown.
 
         The deployment's rule is read again rather than remembered: what it admits
@@ -394,7 +396,12 @@ class OrganizationService:
         ):
             return
         await self._join_default(
-            user_id, email, organization_id, role=placement.role, invitation_token=None
+            user_id,
+            email,
+            organization_id,
+            role=placement.role,
+            invitation_token=None,
+            pending_invitation_id=pending_invitation_id,
         )
 
     async def _join_default(
@@ -405,6 +412,7 @@ class OrganizationService:
         *,
         role: str,
         invitation_token: str | None,
+        pending_invitation_id: UUID | None = None,
     ) -> None:
         """Join the default organization, unless an invitation to it is about to.
 
@@ -415,6 +423,12 @@ class OrganizationService:
         accept it.
         """
         invitations = [
+            # This ID only defers default placement. Acceptance rechecks and
+            # locks the invitation before granting anything. Taking its lock
+            # under the user's proof lock would invert invitation deletion's FK.
+            await invitation_repo.get_by_id(self.db, pending_invitation_id, fresh=True)
+            if pending_invitation_id is not None
+            else None,
             await invitation_repo.get_by_token(self.db, invitation_token)
             if invitation_token is not None
             else None,

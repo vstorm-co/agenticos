@@ -934,7 +934,7 @@ class McpConnectionService:
             refuse_binding_while_impersonating("Adding an integration token")
         sealed = seal(token, scope=VaultScope.user(user_id)) if token else None
         try:
-            return await mcp_connection_repo.create(
+            created = await mcp_connection_repo.create(
                 self.db,
                 user_id=user_id,
                 name=data.name,
@@ -951,6 +951,14 @@ class McpConnectionService:
                 message="MCP connection with this name already exists",
                 details={"name": data.name},
             ) from exc
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="mcp_connection.created",
+            target_type="mcp_connection",
+            target_id=str(created.id),
+        )
+        return created
 
     async def update(
         self, *, user_id: UUID, connection_id: UUID, data: McpConnectionUpdate
@@ -1085,6 +1093,13 @@ class McpConnectionService:
     async def delete(self, *, user_id: UUID, connection_id: UUID) -> None:
         db_connection = await self._get_owned(user_id=user_id, connection_id=connection_id)
         await mcp_connection_repo.delete(self.db, db_connection=db_connection)
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="mcp_connection.deleted",
+            target_type="mcp_connection",
+            target_id=str(connection_id),
+        )
 
     async def test(
         self, *, user_id: UUID, connection_id: UUID

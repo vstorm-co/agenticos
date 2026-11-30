@@ -20301,7 +20301,9 @@
         "account_unlinked": "Bir sohbet hesabının bağlantısı kaldırıldı"
       },
       "mcp_connection": {
-        "updated": "Kişisel bir MCP bağlantısı değiştirildi"
+        "updated": "Kişisel bir MCP bağlantısı değiştirildi",
+        "created": "Kişisel bir MCP bağlantısı eklendi",
+        "deleted": "Kişisel bir MCP bağlantısı kaldırıldı"
       }
     },
     "method": {

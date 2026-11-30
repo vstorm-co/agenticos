@@ -1,5 +1,5 @@
 ---
-source_sha: "52eac22881cd"
+source_sha: "ae92e4dc857c"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -184,6 +184,12 @@ listą** — ktoś, kto ma `members:invite`, wskazał ten adres celowo, a lista 
 jest polityką wdrożenia wobec obcych, a nie prawem weta wobec świadomej decyzji.
 `closed` nie jest omijane przez nic, bo „zamknięte”, które przepuszcza część
 rejestracji, nie jest zamknięte.
+
+Rejestracja zachowuje identyfikator zaproszenia, nigdy jego token, do potwierdzenia
+adresu. Potwierdzenie ponownie sprawdza zaproszenie i aktualną regułę wdrożenia;
+przyjęcie nadal sprawdza aktualną rolę, ważność, odwołanie i limit użyć. Sam
+identyfikator nie nadaje członkostwa. Aktualizacja nie odtwarza kontekstu zaproszeń
+dla wcześniejszych rejestracji.
 
 **Mapowanie grupy katalogowej liczy się jako zaproszenie.** Pierwsze logowanie
 przez katalog (LDAP albo Kerberos) albo przez OIDC z claimem grup, którego grupy

@@ -300,7 +300,7 @@ async def deactivate_owned_by(db: AsyncSession, *, user_id: UUID) -> list[UUID]:
     organization, and return the organization of each."""
     result = await db.execute(
         update(EventSource)
-        .where(EventSource.owner_user_id == user_id, EventSource.is_active.is_(True))
+        .where(EventSource.owner_user_id == user_id)
         .values(is_active=False, stopped_at=datetime.now(UTC))
         .returning(EventSource.organization_id)
     )

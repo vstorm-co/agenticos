@@ -1,5 +1,5 @@
 ---
-source_sha: "52eac22881cd"
+source_sha: "ae92e4dc857c"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -349,6 +349,12 @@ nombra su propio rol, y aceptar una a una organización a la que la persona ya
 pertenece se rechaza; así que quien se registra con una invitación a la
 organización por defecto, o tiene una pendiente para su dirección, no se une a ella
 al registrarse. Se une al aceptarla, con el rol de la invitación.
+
+El registro conserva el ID de la invitación hasta confirmar la dirección, nunca
+su token de acceso. La confirmación comprueba de nuevo la invitación y la regla
+actual del despliegue; la aceptación sigue comprobando el rol, la caducidad, la
+revocación y el límite de usos. El ID no concede membresía por sí solo. La
+actualización no reconstruye el contexto de invitaciones de registros anteriores.
 
 **Solo la regla propia del despliegue une a alguien a ella.** Una cuenta admitida
 por el propio modo de registro — un despliegue abierto, una dirección de un

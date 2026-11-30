@@ -234,7 +234,9 @@ for (const platform of ["ios", "android"] as const) {
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(href);
-        await expect(page.getByRole("main").getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
+        await expect(
+          page.locator('[data-tour="org-members"]').getByText(OWNER_EMAIL, { exact: true }),
+        ).toBeVisible();
         const edit = page.getByRole("button", { name: "Edit workspace", exact: true });
         const invite = page.getByRole("button", { name: "Invite teammate", exact: true });
         await expectTouchTarget(edit);

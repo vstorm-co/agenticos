@@ -22904,7 +22904,9 @@
         "account_unlinked": "Conta de chat desligada"
       },
       "mcp_connection": {
-        "updated": "Ligação MCP pessoal alterada"
+        "updated": "Ligação MCP pessoal alterada",
+        "created": "Ligação MCP pessoal adicionada",
+        "deleted": "Ligação MCP pessoal removida"
       }
     },
     "method": {

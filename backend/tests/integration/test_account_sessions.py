@@ -17,8 +17,9 @@ from unittest.mock import MagicMock
 import pytest
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, update
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.api import deps
 from app.core.config import settings
@@ -32,7 +33,7 @@ from app.core.security import (
 )
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.event_source import EventSource
-from app.db.models.session import SessionRefreshHistory
+from app.db.models.session import Session, SessionRefreshHistory
 from app.db.models.user import User
 from app.main import app
 from app.repositories import event_source as event_source_repo
@@ -216,6 +217,39 @@ async def _link(service: UserService, email: str) -> str:
 
 
 class TestASignInLink:
+    @pytest.mark.parametrize("disabled", [False, True])
+    async def test_a_recovery_committed_after_reading_the_link_still_refuses_it(
+        self,
+        db: AsyncSession,
+        engine: AsyncEngine,
+        monkeypatch: pytest.MonkeyPatch,
+        disabled: bool,
+    ) -> None:
+        user = await _person(db)
+        service = UserService(db)
+        token = await _link(service, user.email)
+        await db.commit()
+        read_user = service.get_by_id
+
+        async def recover_after_read(user_id: uuid.UUID) -> User:
+            stale = await read_user(user_id)
+            async with async_sessionmaker(engine)() as recovery:
+                await recovery.execute(
+                    update(User)
+                    .where(User.id == user_id)
+                    .values(
+                        credential_version=User.credential_version + (0 if disabled else 1),
+                        is_active=not disabled,
+                    )
+                )
+                await recovery.commit()
+            return stale
+
+        monkeypatch.setattr(service, "get_by_id", recover_after_read)
+
+        with pytest.raises(AuthenticationError):
+            await service.consume_magic_link_token(token)
+
     async def test_works_once(self, db: AsyncSession) -> None:
         user = await _person(db)
         service = UserService(db)
@@ -300,6 +334,27 @@ async def _impersonating(db: AsyncSession, target: User) -> dict[str, str]:
 
 
 class TestPairingADevice:
+    async def test_pairing_keeps_its_issuer_live_until_the_new_session_commits(
+        self, db: AsyncSession, engine: AsyncEngine
+    ) -> None:
+        """Signing out cannot slip between the liveness check and the new session."""
+        user = await _person(db)
+        issuer, _ = await _signed_in(db, user, proved=timedelta(seconds=5))
+        pairing = DevicePairingService(_Redis(), UserService(db), SessionService(db))
+        code = await pairing.issue(user, issuer_session_id=issuer)
+        await db.commit()
+
+        await pairing.redeem(code.code, ip_address=None, user_agent=None)
+
+        query = select(Session).where(Session.id == issuer).with_for_update(nowait=True)
+        async with async_sessionmaker(engine)() as signing_out:
+            with pytest.raises(DBAPIError) as blocked:
+                await signing_out.execute(query)
+            assert getattr(blocked.value.orig, "sqlstate", None) == "55P03"
+        await db.commit()
+        async with async_sessionmaker(engine)() as signing_out:
+            assert (await signing_out.execute(query)).scalar_one().id == issuer
+
     async def test_needs_a_recent_sign_in(self, db: AsyncSession, api: AsyncClient) -> None:
         user = await _person(db)
         _, headers = await _signed_in(db, user, proved=timedelta(hours=2))
@@ -367,6 +422,37 @@ class TestPairingADevice:
 
 
 class TestASourceStoppedWhenItsOwnerWasRevoked:
+    async def test_an_already_paused_source_cannot_resume_on_its_old_secret(
+        self, db: AsyncSession
+    ) -> None:
+        user = await _user(db)
+        org = await _org(db, owner=user)
+        ctx = _ctx(user, org)
+        service = EventSourceService(db)
+        created = await service.create(
+            ctx,
+            EventSourceCreate(
+                name="Previously paused",
+                auth=SourceAuth(method="api_key", header_name="x-api-key", signature_prefix=""),
+                credentials=SourceCredentials(secret=SecretStr("compromised-key")),
+            ),
+        )
+        await service.update(ctx, created.id, EventSourceUpdate(is_active=False))
+
+        await event_source_repo.deactivate_owned_by(db, user_id=user.id)
+
+        with pytest.raises(BadRequestError):
+            await service.update(ctx, created.id, EventSourceUpdate(is_active=True))
+        await service.update(
+            ctx,
+            created.id,
+            EventSourceUpdate(
+                is_active=True, credentials=SourceCredentials(secret=SecretStr("replacement"))
+            ),
+        )
+        source = await db.get(EventSource, created.id)
+        assert source is not None and source.is_active and source.stopped_at is None
+
     async def _stopped(self, db: AsyncSession) -> tuple[AuthContext, EventSource]:
         user = await _user(db)
         org = await _org(db, owner=user)

@@ -353,6 +353,7 @@ def _about_accounts(
     if user_id is not None:
         actor_in = AppAdminAuditLog.actor_user_id == user_id
         target_in = AppAdminAuditLog.target_id == str(user_id)
+        reused_in = AppAdminAuditLog.details["session_user_id"].astext == str(user_id)
     else:
         members = select(OrganizationMember.user_id).where(
             OrganizationMember.organization_id == organization_id
@@ -363,10 +364,19 @@ def _about_accounts(
                 OrganizationMember.organization_id == organization_id
             )
         )
+        reused_in = AppAdminAuditLog.details["session_user_id"].astext.in_(
+            select(cast(OrganizationMember.user_id, String)).where(
+                OrganizationMember.organization_id == organization_id
+            )
+        )
     return [
         AppAdminAuditLog.organization_id.is_(None),
         AppAdminAuditLog.action.in_(actions),
-        or_(actor_in, and_(AppAdminAuditLog.target_type == "user", target_in)),
+        or_(
+            actor_in,
+            and_(AppAdminAuditLog.target_type == "user", target_in),
+            and_(AppAdminAuditLog.action == "session.refresh_token_reused", reused_in),
+        ),
     ]
 
 
@@ -387,6 +397,10 @@ async def list_account_activity(
     """
     where = _about_accounts(user_id=user_id, organization_id=organization_id, actions=actions)
     subject = case(
+        (
+            AppAdminAuditLog.action == "session.refresh_token_reused",
+            cast(AppAdminAuditLog.details["session_user_id"].astext, Uuid),
+        ),
         (AppAdminAuditLog.target_type == "user", cast(AppAdminAuditLog.target_id, Uuid)),
         else_=AppAdminAuditLog.actor_user_id,
     )

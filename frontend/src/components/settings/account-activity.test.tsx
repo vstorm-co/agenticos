@@ -44,6 +44,17 @@ const REVOKED: AccountActivity = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("AccountActivityRows", () => {
+  it("renders typed personal MCP creation and deletion events", () => {
+    const items: AccountActivity[] = [
+      { ...SIGN_IN, id: "created", action: "mcp_connection.created", method: null },
+      { ...SIGN_IN, id: "deleted", action: "mcp_connection.deleted", method: null },
+    ];
+    render(<AccountActivityRows items={items} showPerson={false} />);
+
+    expect(screen.getByText("Added a personal MCP connection")).toBeInTheDocument();
+    expect(screen.getByText("Removed a personal MCP connection")).toBeInTheDocument();
+  });
+
   it("says what happened, how, from where and whether an administrator did it", () => {
     render(<AccountActivityRows items={[SIGN_IN, LINKED, REVOKED]} showPerson={false} />);
 

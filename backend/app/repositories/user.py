@@ -197,6 +197,7 @@ async def create(
     oauth_provider: str | None = None,
     oauth_id: str | None = None,
     email_verified_at: datetime | None = None,
+    pending_registration_invitation_id: UUID | None = None,
 ) -> User:
     """Create a new user.
 
@@ -217,6 +218,7 @@ async def create(
         oauth_provider=oauth_provider,
         oauth_id=oauth_id,
         email_verified_at=email_verified_at,
+        pending_registration_invitation_id=pending_registration_invitation_id,
     )
     db.add(user)
     await db.flush()
@@ -344,11 +346,22 @@ async def set_desktop_install_snooze(
     return user
 
 
-async def claim_magic_link(db: AsyncSession, *, user_id: UUID, nonce: str) -> bool:
-    """Spend the sign-in link named by `nonce`, once: of two uses racing, one wins."""
+async def claim_magic_link(
+    db: AsyncSession, *, user_id: UUID, nonce: str, credential_version: int
+) -> bool:
+    """Spend a current sign-in link once, serialized with account recovery.
+
+    The version and account state belong in the write predicate: a password
+    reset may have committed after the caller read the account.
+    """
     result = await db.execute(
         sql_update(User)
-        .where(User.id == user_id, User.magic_link_nonce == nonce)
+        .where(
+            User.id == user_id,
+            User.magic_link_nonce == nonce,
+            User.credential_version == credential_version,
+            User.is_active.is_(True),
+        )
         .values(magic_link_nonce=None)
         .returning(User.id)
     )

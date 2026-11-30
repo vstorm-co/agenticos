@@ -22904,7 +22904,9 @@
         "account_unlinked": "Een chataccount ontkoppeld"
       },
       "mcp_connection": {
-        "updated": "Een persoonlijke MCP-verbinding gewijzigd"
+        "updated": "Een persoonlijke MCP-verbinding gewijzigd",
+        "created": "Een persoonlijke MCP-verbinding toegevoegd",
+        "deleted": "Een persoonlijke MCP-verbinding verwijderd"
       }
     },
     "method": {

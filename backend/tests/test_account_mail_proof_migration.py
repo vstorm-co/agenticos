@@ -19,6 +19,7 @@ import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import Connection, Engine, create_engine, text
+from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
 
@@ -153,3 +154,26 @@ def test_downgrade_drops_the_column(engine: Engine) -> None:
         }
 
     assert columns == {"id", "email", "oauth_provider"}
+
+
+def test_pending_invitation_is_nullable_referential_context_not_a_token(engine: Engine) -> None:
+    with engine.begin() as connection:
+        user_id, _ = _account(connection)
+        invite_id = uuid.uuid4()
+        connection.execute(text("INSERT INTO invitations (id) VALUES (:id)"), {"id": invite_id})
+        with Operations.context(MigrationContext.configure(connection)):
+            _migration().upgrade()
+        read = text("SELECT pending_registration_invitation_id FROM users WHERE id=:id")
+        assert connection.scalar(read, {"id": user_id}) is None
+        with pytest.raises(IntegrityError), connection.begin_nested():
+            connection.execute(
+                text("UPDATE users SET pending_registration_invitation_id=:invite WHERE id=:user"),
+                {"invite": uuid.uuid4(), "user": user_id},
+            )
+        connection.execute(
+            text("UPDATE users SET pending_registration_invitation_id=:invite WHERE id=:user"),
+            {"invite": invite_id, "user": user_id},
+        )
+        assert connection.scalar(read, {"id": user_id}) == invite_id
+        connection.execute(text("DELETE FROM invitations WHERE id=:id"), {"id": invite_id})
+        assert connection.scalar(read, {"id": user_id}) is None

@@ -142,7 +142,9 @@ ACCOUNT_ACTIONS: tuple[str, ...] = (
     "user.credentials_revoked",
     "channel.account_linked",
     "channel.account_unlinked",
+    "mcp_connection.created",
     "mcp_connection.updated",
+    "mcp_connection.deleted",
 )
 """What happens to an account rather than in an organization, which its own list shows."""
 

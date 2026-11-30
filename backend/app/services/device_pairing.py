@@ -80,15 +80,18 @@ class DevicePairingService:
             raise AuthenticationError(message="This pairing code has expired. Show a new one.")
         return await self._user(raw)
 
-    async def _user(self, raw: str) -> User:
+    async def _user(self, raw: str, *, for_update: bool = False) -> User:
         grant = json.loads(raw)
-        user = await self.users.get_by_id(UUID(grant["user_id"]))
+        # Account recovery takes the user first and then its sessions. Keep the
+        # same order, and hold both until the paired session commits: sign-out
+        # cannot slip between checking the issuer and admitting another device.
+        user = await self.users.get_by_id(UUID(grant["user_id"]), for_update=for_update)
         issuer = grant.get("session_id")
         if (
             not user.is_active
             or user.credential_version != grant["credential_version"]
             or issuer is None
-            or not await self.sessions.is_live_sign_in(UUID(issuer), user.id)
+            or not await self.sessions.is_live_sign_in(UUID(issuer), user.id, for_update=for_update)
         ):
             raise AuthenticationError(message="This pairing code has expired. Show a new one.")
         return user
@@ -107,7 +110,7 @@ class DevicePairingService:
         raw = await self.redis.getdel(_KEY.format(code=code))
         if raw is None:
             raise AuthenticationError(message="This pairing code has expired. Show a new one.")
-        user = await self._user(raw)
+        user = await self._user(raw, for_update=True)
         refresh_token = create_refresh_token(
             subject=str(user.id), credential_version=user.credential_version
         )

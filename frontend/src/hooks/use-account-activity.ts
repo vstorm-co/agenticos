@@ -21,6 +21,9 @@ export function useSecurityActivity() {
 export function useMemberAccountActivity(organizationId: string) {
   return useQuery({
     queryKey: qk.accountActivity.members(organizationId),
-    queryFn: () => apiClient.get<AccountActivityList>(`/audit/member-accounts?limit=${RECENT}`),
+    queryFn: () =>
+      apiClient.get<AccountActivityList>(`/audit/member-accounts?limit=${RECENT}`, {
+        headers: { "X-Organization-Id": organizationId },
+      }),
   });
 }

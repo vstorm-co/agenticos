@@ -15,7 +15,9 @@ export type AccountAction =
   | "user.credentials_revoked"
   | "channel.account_linked"
   | "channel.account_unlinked"
-  | "mcp_connection.updated";
+  | "mcp_connection.created"
+  | "mcp_connection.updated"
+  | "mcp_connection.deleted";
 
 /** One thing that happened to an account: a sign-in, a password change, a revocation. */
 export interface AccountActivity {

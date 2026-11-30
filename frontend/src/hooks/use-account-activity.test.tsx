@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useMemberAccountActivity, useSecurityActivity } from "./use-account-activity";
+import { useOrgStore } from "@/stores/org-store";
 
 const get = vi.fn();
 
@@ -33,12 +34,15 @@ describe("account activity", () => {
 
   it("reads the members' from the organization's trail", async () => {
     get.mockResolvedValue({ items: [], total: 0 });
+    useOrgStore.setState({ activeOrgId: "another-organization" });
 
     const { result } = renderHook(() => useMemberAccountActivity("o1"), {
       wrapper: wrapper(new QueryClient()),
     });
 
     await waitFor(() => expect(result.current.data).toEqual({ items: [], total: 0 }));
-    expect(get).toHaveBeenCalledWith("/audit/member-accounts?limit=20");
+    expect(get).toHaveBeenCalledWith("/audit/member-accounts?limit=20", {
+      headers: { "X-Organization-Id": "o1" },
+    });
   });
 });

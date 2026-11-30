@@ -22,8 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api import deps
 from app.core.audit import record_audit
 from app.core.config import settings
+from app.core.exceptions import ExternalServiceError
 from app.core.permissions import Perm
 from app.core.security import create_access_token, create_password_reset_token, get_password_hash
+from app.core.vault import current_key_version
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
 from app.db.models.organization import Organization
@@ -31,12 +33,13 @@ from app.db.models.user import User
 from app.main import app
 from app.repositories import mcp_connection_repo, session_repo, user_repo
 from app.schemas.api_key import ApiKeyCreate
-from app.schemas.mcp_connection import McpConnectionUpdate
+from app.schemas.mcp_connection import McpConnectionCreate, McpConnectionUpdate
 from app.services.api_key import ApiKeyService
 from app.services.audit import AuditService
 from app.services.channel_link import ChannelLinkService
 from app.services.channels.base import IncomingMessage
 from app.services.credential_revocation import CredentialRevocationService
+from app.services.email.providers.base import SendResult
 from app.services.mcp_connection import McpConnectionService
 from app.services.session import SessionService, hash_token
 from app.services.user import UserService
@@ -103,6 +106,84 @@ async def _headers(db: AsyncSession, user: User) -> dict[str, str]:
 
 
 class TestWhatTheTrailRecords:
+    async def test_a_personal_mcp_connection_has_a_complete_secret_free_lifecycle(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        user = await _person(db)
+        monkeypatch.setattr(
+            "app.services.mcp_connection._checked_url",
+            AsyncMock(return_value="https://mcp.example.com"),
+        )
+        service = McpConnectionService(db)
+        connection = await service.create(
+            user_id=user.id,
+            data=McpConnectionCreate(
+                name="personal-account", url="https://mcp.example.com", auth_token="provider-secret"
+            ),
+        )
+        await service.update(
+            user_id=user.id, connection_id=connection.id, data=McpConnectionUpdate(name="renamed")
+        )
+        await service.delete(user_id=user.id, connection_id=connection.id)
+
+        history = await AuditService(db).account_activity(user.id)
+        assert [item.action for item in history.items] == [
+            "mcp_connection.deleted",
+            "mcp_connection.updated",
+            "mcp_connection.created",
+        ]
+        rows = (await db.scalars(select(AppAdminAuditLog))).all()
+        assert all("provider-secret" not in str(row.details) for row in rows)
+        assert all(row.target_id == str(connection.id) for row in rows)
+
+    @pytest.mark.parametrize("spent", [False, True])
+    async def test_browser_sign_out_is_recorded_once_without_the_token(
+        self, db: AsyncSession, api: AsyncClient, spent: bool
+    ) -> None:
+        user = await _person(db)
+        session = await SessionService(db).create_session(user.id, "browser-refresh")
+        if spent:
+            await session_repo.rotate(
+                db,
+                session=session,
+                refresh_token_hash=hash_token("rotated-refresh"),
+                expires_at=datetime.now(UTC) + timedelta(days=1),
+            )
+        for _ in range(2):
+            response = await api.post(
+                f"{settings.API_V1_STR}/auth/logout", json={"refresh_token": "browser-refresh"}
+            )
+            assert response.status_code == 204
+        history = await AuditService(db).account_activity(user.id)
+        assert [entry.action for entry in history.items] == ["session.revoked"]
+        assert "browser-refresh" not in str(await _audited(db, "session.revoked"))
+
+    async def test_spent_token_reuse_stays_on_its_owners_trail(self, db: AsyncSession) -> None:
+        user = await _person(db)
+        row = await SessionService(db).create_session(user.id, "unused")
+        await record_audit(
+            db,
+            actor_user_id=None,
+            action="session.refresh_token_reused",
+            target_type="session",
+            target_id=str(row.id),
+            details={"session_user_id": str(user.id)},
+        )
+
+        history = await AuditService(db).account_activity(user.id)
+        assert history.total == 1
+        assert history.items[0].user_id == user.id
+        assert history.items[0].action == "session.refresh_token_reused"
+        assert (await AuditService(db).account_activity(uuid.uuid4())).total == 0
+        org = await _org(db, owner=user)
+        member_history = await AuditService(db).member_account_activity(_ctx(user, org))
+        assert member_history.total == 1 and member_history.items[0].user_id == user.id
+        outsider = await _person(db)
+        elsewhere = await _org(db, owner=outsider)
+        assert (
+            await AuditService(db).member_account_activity(_ctx(outsider, elsewhere))
+        ).total == 0
+
     async def test_a_sign_in_with_how_and_where_from(self, db: AsyncSession):
         user = await _person(db)
 
@@ -190,7 +271,7 @@ class TestWhatTheTrailRecords:
             name="mine",
             url="https://mcp.example.com",
             auth_token=None,
-            secret_key_version=1,
+            secret_key_version=current_key_version(),
             allowed_tools=None,
         )
 
@@ -207,6 +288,24 @@ class TestWhatTheTrailRecords:
 
 
 class TestWhatTheAddressIsTold:
+    @pytest.mark.parametrize("proof", [False, True])
+    async def test_a_rejected_delivery_remains_a_failure_for_the_job_to_retry(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch, proof: bool
+    ) -> None:
+        user = await _person(db)
+        monkeypatch.setattr(account_mail_tasks, "get_db_context", _same_session(db))
+        rejected = AsyncMock(return_value=SendResult(provider_message_id="", accepted=False))
+        with patch.object(account_mail_tasks, "get_email_service") as service:
+            service.return_value.send_security_notice = rejected
+            service.return_value.send_email_verification = rejected
+            with pytest.raises(ExternalServiceError):
+                if proof:
+                    await account_mail_tasks.send_address_proof(jobs.AddressProof(user_id=user.id))
+                else:
+                    await account_mail_tasks.send_security_notice(
+                        jobs.SecurityNotice(user_id=user.id, event="device_paired")
+                    )
+
     async def test_a_new_api_key(self, db: AsyncSession):
         user = await _person(db)
         org = await _org(db, owner=user)
@@ -233,7 +332,7 @@ class TestWhatTheAddressIsTold:
     ):
         user = await _person(db)
         monkeypatch.setattr(account_mail_tasks, "get_db_context", _same_session(db))
-        mail = AsyncMock()
+        mail = AsyncMock(return_value=SendResult(provider_message_id="accepted", accepted=True))
         with patch.object(account_mail_tasks, "get_email_service") as service:
             service.return_value.send_security_notice = mail
             await account_mail_tasks.send_security_notice(

@@ -183,6 +183,12 @@ domain list: whoever wrote the mapping held `members:manage` and `roles:manage`
 and decided everyone in that group belongs. `closed` still refuses it. See
 [Directory group mappings](directory.md#directory-group-mappings).
 
+Registration retains the invitation ID, never its bearer token, until address
+confirmation. Confirmation rechecks the invitation and current deployment rule;
+acceptance still checks the current role, expiry, revocation and usage limit. The
+ID grants no membership by itself. Existing registrations have no reconstructed
+invitation context after upgrading.
+
 **`closed` means closed, and there is no administrator-creates-an-account path.**
 Deliberately: an account needs a password its owner chose, so adding somebody means
 opening registration *to them* — which is what `invite_only` is for. A mode that

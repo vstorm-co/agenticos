@@ -431,6 +431,7 @@ class TestEndToEnd:
         """
         stub = AsyncMock()
         monkeypatch.setattr(bootstrap_cmd, "_resolve_mcp_mirror", stub)
+        monkeypatch.setattr(bootstrap_cmd.UserService, "prove_address", AsyncMock())
         self.mirror = stub
         self.landing = AsyncMock(return_value=None)
         monkeypatch.setattr(bootstrap_cmd.OrganizationService, "fallback_for", self.landing)
