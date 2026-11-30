@@ -30,6 +30,10 @@ Two things are versioned separately from this file and worth knowing about:
   refusal and revoked or expired access. Organizational gateway CA trust uses
   the reviewed sandboxd/exporter source build linked in the acceptance workflow.
 
+### Changed
+
+- Stav.ai models are built on Pydantic AI's own `StavProvider` instead of an OpenAI provider with a region header. Each model now gets its creator's profile (schema rules, reasoning tags, which OpenAI-only features apply) rather than OpenAI's. The region, cost booking and the rule that a request-level header cannot replace the region are unchanged.
+
 ### Fixed
 
 - Fix Vault master-key rotation failing on PostgreSQL when MCP connections load an optional owner. Credential rows stay locked until the rotation commits.

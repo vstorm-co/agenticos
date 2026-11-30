@@ -3206,3 +3206,49 @@ async def test_model_prices_require_budget_authority_even_when_connections_are_m
             await service.update_profile(
                 ctx, uuid.uuid4(), ModelProfileUpdate(custom_pricing=pricing)
             )
+
+
+@pytest.mark.parametrize("api", ["chat", "responses"])
+@pytest.mark.parametrize(
+    "model", ["mistral-ai/mistral-small-4", "deepseek-ai/deepseek-v4-flash-0731"]
+)
+def test_a_stav_model_takes_its_creators_profile_not_openais(api: str, model: str) -> None:
+    """Built on Pydantic AI's StavProvider, a Stav model is described as its
+    creator's (schema transformer, reasoning tags, which OpenAI-only features
+    apply), not as an OpenAI model."""
+    from pydantic_ai.providers.stav import StavProvider
+
+    from app.agents.model_resolver import ResolvedCredential, build_model
+    from app.core.secret_kinds import ApiKeySecret
+
+    built = build_model(
+        ResolvedCredential(provider="stav", secret=ApiKeySecret(api_key="sk_stav_test"), api=api),
+        model,
+    )
+    inner = built.wrapped
+    assert isinstance(inner._provider, StavProvider)
+    expected = StavProvider.model_profile(model)
+    assert expected is not None
+    # The model fills in defaults; every field the provider states is the model's.
+    assert {field: inner.profile.get(field) for field in expected} == dict(expected)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("region", "sent"), [("eu", "eu"), ("eea", "eea"), ("global", None)])
+async def test_a_stav_profiles_region_is_the_providers(region: str, sent: str | None) -> None:
+    from app.agents.model_resolver import _StavProvider
+
+    received: list[str | None] = []
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        received.append(request.headers.get("X-Stav-Runs-In"))
+        return httpx2.Response(200, json={"id": "test"})
+
+    provider = _StavProvider(api_key="test", base_url="https://stav.example/v1", region=region)
+    async with (
+        provider,
+        httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as transport,
+    ):
+        client = provider.client.with_options(http_client=transport)
+        await client.post("chat/completions", cast_to=object)
+    assert received == [sent]

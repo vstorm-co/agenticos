@@ -1,5 +1,5 @@
 ---
-source_sha: "6378c1da4c8d"
+source_sha: "b30aa403f07d"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -329,6 +329,9 @@ Ustawia się go w **Agents → add a model → Region**. Formularz startuje od `
 pominięty region zapisywany jest jako `eu`, więc profil opuszcza UE tylko wtedy,
 gdy zapisano go z `eea` lub `global`.
 
+Integracja używa `StavProvider` z Pydantic AI, który nadaje każdemu modelowi profil jego twórcy
+(reguły schematów, znaczniki rozumowania, które funkcje wyłącznie OpenAI mają zastosowanie), a nie profil OpenAI.
+
 Region jest wysyłany przy każdym żądaniu jako nagłówek `X-Stav-Runs-In`, a nie w
 treści, więc `extra_body` w ustawieniach profilu nie może go zastąpić.
 
@@ -352,7 +355,7 @@ Bezpośrednie selektory `provider:model` korzystają w budżetach AgenticOS z ka
 
 ## Providery { #providers }
 
-Providery czatu obsługiwane przez Pydantic AI oraz Otari przez jego pakiet integracyjny, Stav z routingiem regionalnym i MiniMax przez zgodne API.
+Providery czatu obsługiwane przez Pydantic AI, w tym Stav z routingiem regionalnym, oraz Otari przez jego pakiet integracyjny i MiniMax przez zgodne API.
 
 Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic AI. Platforma opisuje kształt poświadczeń i w razie potrzeby integruje pakiety providerów.
 
