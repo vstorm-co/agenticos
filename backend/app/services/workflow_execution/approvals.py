@@ -194,7 +194,6 @@ class WorkflowApprovalService:
         """
         # The note is the step's output, which a later step - an agent's - may read.
         note = None if note is None else scrubbed(note)
-        final = None if final is None else scrubbed(final)
         approval = await approval_repo.get_for_update(
             self.db, approval_id, organization_id=ctx.organization_id
         )
@@ -223,6 +222,12 @@ class WorkflowApprovalService:
                     "final", "A rejection carries no edited version", approval_id=str(approval_id)
                 ),
             )
+        # Only an edited version is the approver's own text, cleared of credentials like
+        # the note; one sent back as proposed is no edit and goes on as approved.
+        if final is not None and (
+            approval.proposal is None or _normalised(final) != _normalised(approval.proposal)
+        ):
+            final = scrubbed(final)
         offered = {str(entry["id"]) for entry in approval.choices or []}
         if choice is not None and not offered:
             raise ValidationError(

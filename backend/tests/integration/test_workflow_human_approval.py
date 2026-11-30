@@ -583,6 +583,22 @@ class TestAnEditableStep:
         assert output["original"] == "Deploy"
         assert key not in str(audit.details)
 
+    async def test_a_proposal_sent_back_unchanged_goes_on_as_proposed_with_its_key(
+        self, engine: AsyncEngine, wakes
+    ):
+        """An API client that sends the proposal back as `final` has not edited it, so the
+        next step gets the value the approver approved, not a placeholder."""
+        proposal = "Deploy with sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        seeded, request, decided = await self._decided_step(
+            engine, wakes, proposal=proposal, final=proposal, editable=True
+        )
+        output = await _step_output(seeded, request.node_run_id)
+        stored = await _request(seeded)
+
+        assert decided.final == stored.final == output["final"] == proposal
+        assert output["edited"] is False
+        assert stored.edit_ratio == 0.0
+
     async def test_the_audit_holds_lengths_and_never_the_text(self, engine: AsyncEngine, wakes):
         proposal, final = "PROPOSAL-MARKER-7f3", "FINAL-MARKER-91c plus more"
         seeded, _request_row, _decided = await self._decided_step(
