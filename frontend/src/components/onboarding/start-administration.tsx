@@ -15,6 +15,7 @@ import { useStart } from "@/hooks/use-start";
 import { ErrorState } from "@/components/states";
 import { ProfileIdentitySettings } from "@/components/settings/profile-identity-settings";
 import { OrganizationProfileSettings } from "@/components/teams/organization-profile-settings";
+import { StartAccountMfa } from "./start-account-mfa";
 import { StartDeployment } from "./start-deployment";
 import { StartGuide } from "./start-guide";
 import { StartStageArtwork } from "./start-stage-artwork";
@@ -293,6 +294,7 @@ export function StartAdministration({ appAdmin }: { appAdmin: boolean }) {
                 )}
                 <div className={styles.stageStudio} data-start-studio>
                   <div className={styles.profileCard} data-start-profile>
+                    {step === "profile" && <StartAccountMfa />}
                     <StartNavigationScope active={step === "profile"}>
                       <ProfileIdentitySettings
                         section="identity"

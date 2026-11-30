@@ -233,6 +233,7 @@ dependencies = [
     # MPL-2.0, reviewed in licenses/policy.toml.
     "pywebpush>=2",
     "pydantic-ai-otari>=0.1.0,<0.2",
+    "pyotp>=2.9,<3",
 ]
 
 [project.optional-dependencies]
@@ -644,12 +645,16 @@ missing-argument = "warn"
 include = [
     "app/agents/**",
     "app/schemas/token_pricing.py",
+    "app/schemas/mfa.py",
+    "app/services/mfa.py",
+    "app/api/routes/v1/mfa.py",
     "app/core/currency.py",
     "app/schemas/currency.py",
     "app/services/currency.py",
     "app/services/monetary.py",
     "app/repositories/monetary.py",
     "app/commands/bootstrap.py",
+    "app/commands/mfa_unlock.py",
     "app/commands/refresh_assistant.py",
     "app/commands/refresh_inbox.py",
     "app/commands/audit_skill_bindings.py",
@@ -1659,12 +1664,16 @@ relative_files = true
 include = [
     "app/agents/**",
     "app/schemas/token_pricing.py",
+    "app/schemas/mfa.py",
+    "app/services/mfa.py",
+    "app/api/routes/v1/mfa.py",
     "app/core/currency.py",
     "app/schemas/currency.py",
     "app/services/currency.py",
     "app/services/monetary.py",
     "app/repositories/monetary.py",
     "app/commands/bootstrap.py",
+    "app/commands/mfa_unlock.py",
     "app/commands/refresh_assistant.py",
     "app/commands/refresh_inbox.py",
     "app/commands/audit_skill_bindings.py",

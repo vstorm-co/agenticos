@@ -4,6 +4,7 @@ import logging
 import secrets
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
@@ -293,6 +294,8 @@ class UserService:
                     created_at=user.created_at,
                     last_seen_at=last_seen,
                     active_sessions=sessions,
+                    totp_enabled=user.totp_secret is not None,
+                    oidc_mfa_verified_at=user.oidc_mfa_verified_at,
                 )
             )
         return AdminUserList(items=items, total=total)
@@ -418,6 +421,16 @@ class UserService:
         )
         await self._queue_welcome(user)
         return OAuthAccount(user, True)
+
+    async def record_oidc_mfa(self, user: User) -> None:
+        """Record the last successful provider MFA for the account directory."""
+        await user_repo.update(
+            self.db, db_user=user, update_data={"oidc_mfa_verified_at": datetime.now(UTC)}
+        )
+
+    async def lock_for_sign_in(self, user_id: UUID) -> User | None:
+        """Read the credential version while holding the account through session creation."""
+        return await user_repo.lock_for_authentication(self.db, user_id)
 
     async def authenticate(self, email: str, password: str) -> User:
         user = await user_repo.get_by_email(self.db, email)

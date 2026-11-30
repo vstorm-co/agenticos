@@ -153,6 +153,26 @@ Use an existing local administrator credential, or the console's normal password
 reset flow after enabling the override. Repair the provider, remove the override and restart the
 replicas. The flag grants no account, role or session on its own.
 
+## Two-step verification for local accounts { #local-two-step-verification }
+
+Go to **Settings → Profile → Two-step verification** and enter your current password. Scan the QR code with an authenticator or enter the setup key manually. Enter the first six-digit code and save the ten recovery codes somewhere safe. Each recovery code works once.
+
+Password and email-link sign-ins both require the second step after enrollment. To disable it, provide your current password and an authenticator or recovery code. Changing or resetting your password preserves the authenticator. Enabling or disabling it signs out your other devices and invalidates pairing codes already issued.
+
+Each account has separate durable budgets of 100 failed authenticator attempts and 100 failed recovery-code attempts. Reaching a budget locks that method before another code is checked. A fresh sign-in link, a new time window, another IP address or replacing the authenticator does not reset it. A successful verification with the other unlocked method resets both budgets. Incorrect passwords do not spend second-factor attempts.
+
+If both methods are locked, a deployment operator must verify the owner through an appropriate recovery process, then run `uv run agenticos cmd mfa-unlock --user ACCOUNT_UUID --reason "Owner identity verified"` from the backend directory. The recovery reason must not contain credentials. The command records the recovery in the audit trail and resets counters only; it does not remove the authenticator, replace recovery codes or relax an MFA policy.
+
+An account with a local authenticator can also sign in through generic OIDC when the deployment checks an accepted MFA authentication context. Other provider sign-ins direct that account to local sign-in. Keep a recovery code so you can sign in if you lose the authenticator.
+
+Deployment administrators can require two-step verification in **Admin → Deployment → Access & accounts**. Organization owners and administrators can require it in **Organization → Security**. Sign in with a verified second factor before changing either policy. The deployment policy applies everywhere. An organization policy restricts that organization only.
+
+An existing session without verified MFA can still reach authenticator setup. Access resumes after enrolling an authenticator or signing in with verified MFA. With OIDC, AgenticOS uses the accepted context in the ID token. Existing API keys and service identities keep their existing authorization.
+
+The deployment user list and the organization member list for administrators show whether a local authenticator is enabled and whether OIDC MFA has previously been verified. The OIDC badge records the latest verification. Access checks use the current session.
+
+During guided setup, you can enroll an authenticator while setting up your profile and continue without enrolling when MFA is optional. Installation administrators can set the installation policy in the access step. Organization administrators can set the organization policy in the workspace settings step. Each administrator can enroll their authenticator there before applying the policy.
+
 ## Who may register
 
 `signup_mode`, applied in `app/services/signup_policy.py` — the one place, and it

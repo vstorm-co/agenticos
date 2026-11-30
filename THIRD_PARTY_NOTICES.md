@@ -23,7 +23,7 @@ names no author is in the evidence column below.
 
 | Licence | Backend | Frontend |
 |---|---:|---:|
-| MIT | 101 | 254 |
+| MIT | 102 | 254 |
 | Apache-2.0 | 71 | 24 |
 | BSD-3-Clause | 22 | 4 |
 | ISC | 3 | 21 |
@@ -51,7 +51,7 @@ names no author is in the evidence column below.
 
 ## Backend image (Python)
 
-227 distributions.
+228 distributions.
 
 | Component | Version | Licence | Source | Evidence |
 |---|---|---|---|---|
@@ -225,6 +225,7 @@ names no author is in the evidence column below.
 | pygments | 2.21.0 | BSD-2-Clause | https://github.com/pygments/pygments | License-Expression |
 | pyjwt | 2.15.1 | MIT | https://github.com/jpadilla/pyjwt | License-Expression |
 | pymupdf | 1.28.2 | AGPL-3.0-only | https://github.com/pymupdf/pymupdf | licence file text; review accepted |
+| pyotp | 2.12.2 | MIT | https://github.com/pyauth/pyotp | License-Expression |
 | pyperclip | 1.11.0 | BSD-3-Clause | https://github.com/asweigart/pyperclip | licence file text |
 | pyqwest | 0.12.0 | MIT | https://github.com/curioswitch/pyqwest.git | classifier |
 | python-dateutil | 2.9.0.post0 | Apache-2.0 | https://github.com/dateutil/dateutil | licence file text |

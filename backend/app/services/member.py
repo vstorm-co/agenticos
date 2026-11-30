@@ -83,6 +83,7 @@ class MemberService:
         *,
         skip: int = 0,
         limit: int = 100,
+        include_mfa: bool = False,
     ) -> tuple[
         list[
             tuple[
@@ -95,6 +96,8 @@ class MemberService:
                 datetime | None,
                 datetime | None,
                 bool,
+                bool | None,
+                datetime | None,
             ]
         ],
         int,
@@ -140,6 +143,10 @@ class MemberService:
                     ),
                     activity.get(member.user_id),
                     may_manage and member.role in assignable,
+                    (account.totp_secret is not None)
+                    if include_mfa and account is not None
+                    else None,
+                    account.oidc_mfa_verified_at if include_mfa and account is not None else None,
                 )
             )
         return members, total

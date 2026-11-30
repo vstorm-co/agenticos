@@ -102,6 +102,11 @@ def sign_in_client(provider: str) -> Any:
     return client
 
 
+def required_authentication_contexts(provider: str) -> list[str]:
+    """The generic issuer's accepted MFA context values, in preference order."""
+    return settings.OIDC_REQUIRED_ACR_VALUES.split() if provider == "oidc" else []
+
+
 def redirect_uri_for(provider: str) -> str:
     """Where the provider sends the browser back, as registered with it.
 

@@ -31,7 +31,13 @@ async def list_members(
     limit: int = Query(50, ge=1, le=100, description="Max items to return"),
 ) -> Any:
     """List members of an organization. Any member may; a key needs `members:view`."""
-    rows, total = await service.list_for_org(org_id, ctx.subject_id, skip=skip, limit=limit)
+    rows, total = await service.list_for_org(
+        org_id,
+        ctx.subject_id,
+        skip=skip,
+        limit=limit,
+        include_mfa=ctx.key_scopes is None and ctx.has(Perm.ORG_SETTINGS),
+    )
     items = [
         OrganizationMemberRead(
             id=m.id,
@@ -46,6 +52,8 @@ async def list_members(
             joined_at=m.joined_at,
             source=m.source,
             can_change_role=can_change_role,
+            totp_enabled=totp_enabled,
+            oidc_mfa_verified_at=oidc_mfa_verified_at,
             last_action_at=last_action_at,
             onboarding_completed_at=completed_at,
             onboarding_current_step=None if completed_at else m.onboarding_current_step,
@@ -61,6 +69,8 @@ async def list_members(
             completed_at,
             last_action_at,
             can_change_role,
+            totp_enabled,
+            oidc_mfa_verified_at,
         ) in rows
     ]
     return OrganizationMemberList(items=items, total=total)

@@ -1,5 +1,5 @@
 ---
-source_sha: "32f24407d7b1"
+source_sha: "7b0d98240610"
 ---
 
 # Architektura { #architecture }
@@ -214,6 +214,8 @@ i komendy CLI otwierają `get_db_context()`, a zadania workera
 `get_worker_db_context()`; wszystkie trzy idą przez to samo `_managed_session`,
 więc commitują przy czystym wyjściu z własnego `async with` i tam samo startują
 swoją odroczoną pracę — co nie ma nic wspólnego z odpowiedzią.
+
+Liczniki błędnych prób MFA korzystają z `get_independent_db_context()` i osobnego wiersza przypisanego do konta. Transakcja ograniczona do pięciu sekund zapisuje wyłącznie liczniki bezpieczeństwa i audyt zmian blokady, zanim zgłosi odmowę weryfikacji. Nie commituje oczekujących ani wysłanych do bazy zapisów żądania. Istniejąca blokada użytkownika `NO KEY UPDATE` szereguje zużycie składnika, a niezależne połączenie NullPool zapobiega zagłodzeniu, gdy żądanie zajmuje ostatnie połączenie puli aplikacji. Anulowanie lub błąd zapisu stanu bezpieczeństwa odmawia weryfikacji i zamyka własne połączenie.
 
 ### Dwa commity ścieżki runu { #the-run-paths-two-commits }
 

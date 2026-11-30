@@ -533,7 +533,9 @@ class AgentSession:
             return True
         async with get_db_context() as db:
             try:
-                await authenticate_socket_token(db, self._auth_token, allow_expired=True)
+                await authenticate_socket_token(
+                    db, self._auth_token, allow_expired=True, organization_id=self.organization_id
+                )
             except AuthenticationError:
                 await self._cancel_turn()
                 with contextlib.suppress(RuntimeError):

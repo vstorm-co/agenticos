@@ -40,6 +40,10 @@ const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const replace = router.replace;
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+vi.mock("@/components/layout/mfa-policy-gate", () => ({
+  MfaSetupGate: ({ userId }: { userId: string }) => <p>Set up MFA for {userId}</p>,
+}));
+
 const FLOW = "0123456789abcdef0123456789abcdef";
 const PENDING_FOR_FLOW = `${ROUTES.INVITATION_PENDING}?flow=${FLOW}`;
 
@@ -195,4 +199,22 @@ it("offers a deliberate sign-in path after a temporary session failure and prese
     `${ROUTES.LOGIN}?returnTo=${encodeURIComponent("/chat?id=conversation#answer")}`,
   );
   expect(apiClient.post).not.toHaveBeenCalled();
+});
+
+it("gives a globally restricted session access to MFA setup before opening the console", () => {
+  useAuthStore.setState({
+    isAuthenticated: true,
+    user: {
+      id: "a-1",
+      email: "alice@example.com",
+      is_active: true,
+      created_at: "",
+      mfa_required: true,
+      mfa_verified: false,
+    },
+  });
+  renderGuard();
+
+  expect(screen.getByText("Set up MFA for a-1")).toBeInTheDocument();
+  expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
 });

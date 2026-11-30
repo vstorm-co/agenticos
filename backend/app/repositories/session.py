@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.session import Session
+from app.schemas.mfa import MfaMethod
 
 
 async def get_by_id(db: AsyncSession, session_id: UUID) -> Session | None:
@@ -196,6 +197,7 @@ async def create(
     impersonator_user_id: UUID | None = None,
     session_id: UUID | None = None,
     proved_email: str | None = None,
+    mfa_method: MfaMethod | None = None,
 ) -> Session:
     """Create a new session.
 
@@ -212,6 +214,7 @@ async def create(
         ip_address=ip_address,
         user_agent=user_agent,
         proved_email=proved_email,
+        mfa_method=mfa_method,
         impersonator_user_id=impersonator_user_id,
     )
     if session_id is not None:

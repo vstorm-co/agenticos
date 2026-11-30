@@ -3902,10 +3902,7 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
     engine = create_engine(_url(MIGRATION_DATABASE))
     try:
         with DatabaseSession(engine) as db:
-            db.add(
-                User(id=actor, email=f"{actor}@example.test", is_active=True, is_app_admin=False)
-            )
-            db.flush()
+            db.execute(_HISTORICAL_USER_INSERT, {"id": actor, "email": f"{actor}@example.test"})
             db.add(
                 Organization(
                     id=organization,
@@ -3975,5 +3972,92 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
             assert (
                 db.execute(text("SELECT version_num FROM alembic_version")).scalars().all() == heads
             )
+    finally:
+        engine.dispose()
+
+
+def test_totp_migration_preserves_existing_accounts_and_matches_models() -> None:
+    previous = "0392_mcp_app_approvals"
+    revision = "0394_user_totp"
+    upgraded = _alembic("upgrade", "head")
+    assert upgraded.returncode == 0, upgraded.stderr
+    downgraded = _alembic("downgrade", previous)
+    assert downgraded.returncode == 0, downgraded.stderr
+    actor = uuid4()
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                _HISTORICAL_USER_INSERT, {"id": actor, "email": f"{actor}@example.com"}
+            )
+        upgraded = _alembic("upgrade", revision)
+        assert upgraded.returncode == 0, upgraded.stderr
+        with engine.connect() as connection:
+            factors = connection.execute(
+                text(
+                    "SELECT totp_secret, totp_secret_key_version, totp_last_step, totp_recovery_hashes "
+                    "FROM users WHERE id=:id"
+                ),
+                {"id": actor},
+            ).one()
+            assert tuple(factors) == (None, None, None, None)
+
+        downgraded = _alembic("downgrade", previous)
+        assert downgraded.returncode == 0, downgraded.stderr
+        with engine.connect() as connection:
+            names = {column["name"] for column in inspect(connection).get_columns("users")}
+            assert not any(name.startswith("totp_") for name in names)
+            assert (
+                connection.scalar(text("SELECT id FROM users WHERE id=:id"), {"id": actor}) == actor
+            )
+
+        upgraded = _alembic("upgrade", "head")
+        assert upgraded.returncode == 0, upgraded.stderr
+        checked = _alembic("check")
+        assert checked.returncode == 0, checked.stderr
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.security
+def test_mfa_budget_migration_refuses_to_restore_spent_attempts_on_downgrade() -> None:
+    upgraded = _alembic("upgrade", "head")
+    assert upgraded.returncode == 0, upgraded.stderr
+    actor = uuid4()
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                _HISTORICAL_USER_INSERT, {"id": actor, "email": f"{actor}@example.com"}
+            )
+            connection.execute(
+                text("INSERT INTO user_mfa_attempts (user_id, totp_failures) VALUES (:id, 1)"),
+                {"id": actor},
+            )
+        refused = _alembic("downgrade", "0395_mfa_policy")
+        assert refused.returncode != 0 and "MFA failure budgets are not empty" in refused.stderr
+        with engine.begin() as connection:
+            assert (
+                connection.scalar(
+                    text("SELECT totp_failures FROM user_mfa_attempts WHERE user_id=:id"),
+                    {"id": actor},
+                )
+                == 1
+            )
+            connection.execute(
+                text("UPDATE user_mfa_attempts SET totp_failures=0 WHERE user_id=:id"),
+                {"id": actor},
+            )
+        downgraded = _alembic("downgrade", "0395_mfa_policy")
+        assert downgraded.returncode == 0, downgraded.stderr
+        with engine.connect() as connection:
+            assert "user_mfa_attempts" not in inspect(connection).get_table_names()
+            assert (
+                connection.scalar(text("SELECT id FROM users WHERE id=:id"), {"id": actor}) == actor
+            )
+        restored = _alembic("upgrade", "head")
+        assert restored.returncode == 0, restored.stderr
+        checked = _alembic("check")
+        assert checked.returncode == 0, checked.stderr
     finally:
         engine.dispose()

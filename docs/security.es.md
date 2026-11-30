@@ -1,5 +1,5 @@
 ---
-source_sha: "60cf31452744"
+source_sha: "a2c3d1e097ec"
 ---
 
 # Seguridad { #security }
@@ -430,7 +430,7 @@ una afirmación que nadie puede sostener.
 | `local-model` | §164.312(e)(1) | Todo perfil de modelo servido desde tu propia red. Se analiza el **nombre de host** —una dirección privada, `localhost`, un `ollama`/`litellm`/`vllm` a secas, o un nombre `.internal`/`.local`/`.svc`—, así que `https://ollama.vendor.example` no es local, y uno sin `base_url` es, por definición, la API pública del proveedor |
 | `traces-local` | §164.312(e)(1) | `LOGFIRE_TOKEN` sin definir **y** ningún agente publicado ni entorno con nombre que lleve su propio token de trazas: cada uno engancha su exportador, y `observability.content` es `full` por defecto |
 | `private-network` | §164.312(e)(1) | `OUTBOUND_PRIVATE_ALLOWLIST` y `MCP_ALLOWED_HOSTS` vacías. Cumplido cuando lo están: ningún paso HTTP de workflow, fuente git, web o S3, llamada A2A o conexión MCP alcanza una dirección privada. Con entradas en cualquiera de las dos se atestigua y la hoja nombra cada lista con sus entradas y su alcance: todo miembro de toda organización puede alcanzar esos hosts, y que cada uno compruebe su propia credencial lo debe evidenciar el operador |
-| `sso` | §164.312(d) | `OIDC_ISSUER`, configurado solo por discovery: el issuer es la única URL, y los endpoints de autorización, token y JWKS salen de su `.well-known/openid-configuration` - o `KERBEROS_ENABLED`, el inicio de sesión con el propio ticket del dominio. Sin ninguno de los dos, el control está incumplido y la hoja lo dice: con `LDAP_URL` solo, dice que las contraseñas son las del directorio pero se teclean aquí sin inicio de sesión único, y si no, que la gente entra con contraseñas que este despliegue guarda. La autenticación multifactor es del proveedor de identidad, y la hoja no se la atribuye en ningún sentido |
+| `sso` | §164.312(d) | `OIDC_ISSUER`, configurado solo por discovery: el issuer es la única URL, y los endpoints de autorización, token y JWKS salen de su `.well-known/openid-configuration` - o `KERBEROS_ENABLED`, el inicio de sesión con el propio ticket del dominio. Sin ninguno de los dos, el control está incumplido y la hoja lo dice: con `LDAP_URL` solo, dice que las contraseñas son las del directorio pero se teclean aquí sin inicio de sesión único, y si no, que la gente entra con contraseñas que este despliegue guarda. Este control cubre el inicio de sesión único. Consulta la [configuración de OIDC](configuration.md#single-sign-on-generic-oidc) para MFA con el proveedor y la [verificación en dos pasos](deployment.md#local-two-step-verification) para cuentas locales |
 | `signup` | §164.312(a)(1) | `invite_only` o `closed` |
 | `audit-retention` | §164.312(b) | Un suelo de auditoría de al menos 2190 días — los seis años de §164.316(b)(2) |
 | `audit-chain` | §164.312(c)(1) | La cadena de hashes y su checkpoint. Detección, no prevención — véase [Controles de auditoría](#audit-controls-hipaa-164312b-soc-2-cc7) |

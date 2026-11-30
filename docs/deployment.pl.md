@@ -1,5 +1,5 @@
 ---
-source_sha: "02fa31bb1dcc"
+source_sha: "55cacc0d151c"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -160,6 +160,26 @@ repliki API. Logowanie lokalne znów działa, zapisana zasada pozostaje bez zmia
 a panel administracji pokazuje wymuszenie. Użyj istniejącego lokalnego hasła
 administratora lub formularza resetu hasła po włączeniu wymuszenia. Napraw dostawcę, usuń
 wymuszenie i ponownie uruchom repliki. Sama flaga nie nadaje konta, roli ani sesji.
+
+## Weryfikacja dwuetapowa dla kont lokalnych { #local-two-step-verification }
+
+Wybierz **Ustawienia → Profil → Weryfikacja dwuetapowa** i podaj obecne hasło. Zeskanuj kod QR w aplikacji uwierzytelniającej lub wpisz klucz ręcznie. Podaj pierwszy sześciocyfrowy kod i zapisz dziesięć kodów odzyskiwania w bezpiecznym miejscu. Każdy kod odzyskiwania działa raz.
+
+Po włączeniu funkcji zarówno hasło, jak i link z e-maila wymagają drugiego kroku. Aby wyłączyć funkcję, podaj obecne hasło i kod z aplikacji lub kod odzyskiwania. Zmiana i reset hasła zachowują ustawienie. Włączenie lub wyłączenie funkcji wylogowuje pozostałe urządzenia i unieważnia wydane kody parowania.
+
+Każde konto ma dwa niezależne, trwałe limity: 100 błędnych prób kodu z aplikacji i 100 błędnych prób kodu odzyskiwania. Po wyczerpaniu limitu metoda zostaje zablokowana przed sprawdzeniem kolejnego kodu. Nowy link logowania, upływ czasu, inny adres IP ani wymiana aplikacji uwierzytelniającej nie zerują licznika. Poprawna weryfikacja drugą, niezablokowaną metodą zeruje oba liczniki. Błędne hasło nie zużywa prób drugiego składnika.
+
+Jeśli obie metody są zablokowane, operator wdrożenia musi zweryfikować właściciela odpowiednią procedurą odzyskiwania, a następnie uruchomić w katalogu backendu `uv run agenticos cmd mfa-unlock --user ACCOUNT_UUID --reason "Owner identity verified"`. Powód odzyskiwania nie może zawierać poświadczeń. Polecenie zapisuje odzyskiwanie w audycie i zeruje wyłącznie liczniki. Nie usuwa aplikacji uwierzytelniającej, nie wymienia kodów odzyskiwania ani nie łagodzi wymogu MFA.
+
+Konto z lokalną weryfikacją może też zalogować się przez OIDC, jeśli wdrożenie sprawdza zaakceptowany kontekst MFA. Pozostali dostawcy kierują takie konto do lokalnego logowania. Zachowaj kod odzyskiwania na wypadek utraty dostępu do aplikacji.
+
+Administrator wdrożenia może wymagać weryfikacji dwuetapowej w **Administracja → Wdrożenie → Dostęp i konta**. Właściciele i administratorzy organizacji mogą ją wymusić w zakładce **Zabezpieczenia** organizacji. Zaloguj się z potwierdzonym drugim składnikiem, aby zmienić politykę. Polityka wdrożenia obowiązuje wszędzie. Polityka organizacji dotyczy wyłącznie tej organizacji.
+
+Istniejąca sesja bez potwierdzenia MFA daje dostęp do konfiguracji aplikacji uwierzytelniającej. Dostęp wraca po jej skonfigurowaniu lub ponownym logowaniu z MFA. Dla OIDC AgenticOS sprawdza akceptowany kontekst w tokenie ID. Istniejące klucze API i tożsamości usług zachowują swoje uprawnienia.
+
+Lista użytkowników wdrożenia oraz lista członków widoczna dla administratorów organizacji pokazują aktywację lokalnej aplikacji i wcześniejsze potwierdzenie MFA przez OIDC. Odznaka OIDC wskazuje ostatnie potwierdzenie. Kontrola dostępu opiera się na bieżącej sesji.
+
+W kreatorze możesz skonfigurować aplikację uwierzytelniającą podczas ustawiania profilu. Jeśli MFA jest opcjonalne, możesz przejść dalej bez konfiguracji. Administrator wdrożenia ustawia wymóg w kroku dotyczącym dostępu, a administrator organizacji w kroku ustawień przestrzeni roboczej. Każdy z nich może w tym samym miejscu skonfigurować aplikację uwierzytelniającą przed zmianą wymogu.
 
 ## Kto może się zarejestrować { #who-may-register }
 

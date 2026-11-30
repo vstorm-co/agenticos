@@ -16,6 +16,7 @@ from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, AuthenticationError
 from app.core.security import create_access_token, create_refresh_token, verify_token
 from app.main import app
+from app.repositories import user as user_repo
 from app.api.deps import get_redis
 from app.api.deps import get_db_session
 from app.api.deps import get_session_service
@@ -24,10 +25,11 @@ pytestmark = pytest.mark.security
 
 
 @pytest.fixture(autouse=True)
-def default_sign_in_policy(monkeypatch: pytest.MonkeyPatch) -> None:
+def default_sign_in_policy(monkeypatch: pytest.MonkeyPatch, mock_user: MockUser) -> None:
     from app.repositories import deployment_settings_repo
 
     monkeypatch.setattr(deployment_settings_repo, "get", AsyncMock(return_value=None))
+    monkeypatch.setattr(user_repo, "lock_for_authentication", AsyncMock(return_value=mock_user))
 
 
 class MockUser:
@@ -48,6 +50,7 @@ class MockUser:
         self.role = role
         self.hashed_password = "hashed"
         self.credential_version = 0
+        self.totp_secret = None
         self.avatar_url = None
         self.oauth_provider = None
         self.created_at = datetime.now(UTC)

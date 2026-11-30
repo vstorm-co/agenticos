@@ -1,5 +1,5 @@
 ---
-source_sha: "60cf31452744"
+source_sha: "a2c3d1e097ec"
 ---
 
 # Sicherheit { #security }
@@ -454,7 +454,7 @@ niemand stützen kann.
 | `local-model` | §164.312(e)(1) | Jedes Modellprofil aus dem eigenen Netz. Geparst wird der **Hostname** - eine private Adresse, `localhost`, ein bloßes `ollama`/`litellm`/`vllm` oder ein `.internal`/`.local`/`.svc`-Name - `https://ollama.vendor.example` ist also nicht lokal, und eines ohne `base_url` ist per Definition die öffentliche API des Anbieters |
 | `traces-local` | §164.312(e)(1) | Nicht gesetztes `LOGFIRE_TOKEN` **und** kein veröffentlichter Agent und keine benannte Umgebung mit eigenem Tracing-Token - jedes hängt einen eigenen Exporter an, und `observability.content` ist standardmäßig `full` |
 | `private-network` | §164.312(e)(1) | `OUTBOUND_PRIVATE_ALLOWLIST` und `MCP_ALLOWED_HOSTS` leer. Erfüllt, wenn beide leer sind: Kein Workflow-HTTP-Schritt, keine git-, web- oder S3-Quelle, kein A2A-Aufruf und keine MCP-Connection erreicht eine private Adresse. Mit Einträgen in einer von beiden wird sie attestiert, und das Blatt nennt jede Liste mit ihren Einträgen und ihrer Reichweite: Jedes Mitglied jeder Organisation erreicht diese Hosts, und dass jeder von ihnen seine eigenen Zugangsdaten prüft, muss der Betreiber belegen |
-| `sso` | §164.312(d) | `OIDC_ISSUER`, allein per Discovery konfiguriert - der Issuer ist die einzige URL, und die Endpunkte für Autorisierung, Token und JWKS kommen aus dessen `.well-known/openid-configuration` - oder `KERBEROS_ENABLED`, die Anmeldung mit dem eigenen Ticket der Domäne. Ist keines von beiden gesetzt, ist die Kontrolle unerfüllt, und das Blatt sagt es: Mit `LDAP_URL` allein sagt es, dass die Passwörter die des Verzeichnisses sind, aber hier ohne Single Sign-on eingegeben werden, und sonst, dass sich Menschen mit Passwörtern anmelden, die dieses Deployment speichert. Multi-Faktor-Authentifizierung gehört dem Identity Provider, und das Blatt beansprucht sie in keine Richtung |
+| `sso` | §164.312(d) | `OIDC_ISSUER`, allein per Discovery konfiguriert - der Issuer ist die einzige URL, und die Endpunkte für Autorisierung, Token und JWKS kommen aus dessen `.well-known/openid-configuration` - oder `KERBEROS_ENABLED`, die Anmeldung mit dem eigenen Ticket der Domäne. Ist keines von beiden gesetzt, ist die Kontrolle unerfüllt, und das Blatt sagt es: Mit `LDAP_URL` allein sagt es, dass die Passwörter die des Verzeichnisses sind, aber hier ohne Single Sign-on eingegeben werden, und sonst, dass sich Menschen mit Passwörtern anmelden, die dieses Deployment speichert. Diese Prüfung erfasst Single Sign-on. Siehe [OIDC-Konfiguration](configuration.md#single-sign-on-generic-oidc) für MFA beim Identitätsanbieter und [Zwei-Schritt-Verifizierung](deployment.md#local-two-step-verification) für lokale Konten |
 | `signup` | §164.312(a)(1) | `invite_only` oder `closed` |
 | `audit-retention` | §164.312(b) | Eine Audit-Untergrenze von mindestens 2190 Tagen - die sechs Jahre aus §164.316(b)(2) |
 | `audit-chain` | §164.312(c)(1) | Die Hash-Kette und ihr Checkpoint. Erkennung, nicht Verhinderung - siehe [Audit-Kontrollen](#audit-controls-hipaa-164312b-soc-2-cc7) |

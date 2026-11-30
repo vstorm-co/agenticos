@@ -47,6 +47,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.personal_model_key import PersonalModelKey
 from app.db.models.project_filesystem import ProjectFilesystemBinding
+from app.db.models.user import User
 from app.db.models.workflow_exposure import WorkflowExposure
 from app.db.session import get_db_context
 from app.services.mcp_connection import connection_scope
@@ -113,10 +114,15 @@ class SealedTable:
         | PersonalModelKey
         | DeploymentSettings
         | DiagnosticsIdentity
+        | User
     ]
     columns: tuple[str, ...]
     version_attr: str
     scope: Callable[..., VaultScope]
+
+
+def _totp_scope(row: User) -> VaultScope:
+    return VaultScope.user(row.id)
 
 
 SEALED_TABLES: tuple[SealedTable, ...] = (
@@ -237,6 +243,13 @@ SEALED_TABLES: tuple[SealedTable, ...] = (
         columns=("resource_ciphertext",),
         version_attr="resource_key_version",
         scope=_environment_scope,
+    ),
+    SealedTable(
+        label="users (TOTP)",
+        model=User,
+        columns=("totp_secret",),
+        version_attr="totp_secret_key_version",
+        scope=_totp_scope,
     ),
 )
 

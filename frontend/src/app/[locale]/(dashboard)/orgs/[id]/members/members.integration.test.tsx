@@ -511,6 +511,7 @@ describe("organization settings tabs", () => {
     expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual([
       "Members",
       "Budget and approvals",
+      "Security",
       "AI & services",
     ]);
     await userEvent.click(screen.getByRole("tab", { name: "AI & services" }));

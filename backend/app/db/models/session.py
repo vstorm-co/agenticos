@@ -66,6 +66,9 @@ class Session(Base):
     administrator's own "End impersonation". Cascades with the administrator,
     because a deleted administrator's impersonation should end with them.
     """
+    mfa_method: Mapped[str | None] = mapped_column(String(8))
+    """The verified method used by this session. Legacy sessions have no proof."""
+
     refresh_token_hash: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     """SHA-256 of the credential this row stands behind.
 

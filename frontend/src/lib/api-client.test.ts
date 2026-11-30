@@ -172,6 +172,83 @@ describe("apiClient", () => {
 });
 
 describe("recovering from an expired token", () => {
+  it.each([
+    "<html>Authentication required</html>",
+    JSON.stringify({ error: { code: "AUTHENTICATION_ERROR", message: "Session ended" } }),
+  ])("recovers an MFA management session whose refusal has no factor reason: %s", async (body) => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(body, { status: 401 }))
+      .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+      .mockResolvedValueOnce(ok({ enabled: true }));
+
+    await expect(apiClient.post("/auth/mfa/totp/enroll", {})).resolves.toEqual({ enabled: true });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(["enroll", "confirm", "disable"])(
+    "refreshes an expired session before retrying MFA %s",
+    async (action) => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ detail: "Token expired" }), { status: 401 }),
+        )
+        .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+        .mockResolvedValueOnce(ok({ enabled: true }));
+
+      await expect(apiClient.post(`/auth/mfa/totp/${action}`, {})).resolves.toEqual({
+        enabled: true,
+      });
+      expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+        `/api/auth/mfa/totp/${action}`,
+        "/api/auth/refresh",
+        `/api/auth/mfa/totp/${action}`,
+      ]);
+    },
+  );
+
+  it.each([
+    { reason: "mfa_invalid_code", factor: "totp" },
+    { reason: "mfa_wrong_password", factor: "totp" },
+    { reason: "mfa_expired", factor: "totp" },
+    { reason: "mfa_factor_locked", factor: "totp" },
+    { reason: "mfa_factor_locked", factor: "recovery" },
+  ])(
+    "does not refresh or end the session for $reason ($factor), including after token recovery",
+    async ({ reason, factor }) => {
+      const endpoint =
+        reason === "mfa_factor_locked" ? "/auth/mfa/totp/disable" : "/auth/mfa/totp/confirm";
+      const refusal = () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              code: "AUTHENTICATION_ERROR",
+              message: "Factor refused",
+              details: { reason, factor },
+            },
+          }),
+          { status: 401 },
+        );
+      useAuthStore.setState({ isAuthenticated: true });
+      fetchMock.mockResolvedValueOnce(refusal());
+      await expect(apiClient.post(endpoint, {})).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+
+      fetchMock.mockClear();
+      fetchMock
+        .mockResolvedValueOnce(new Response("{}", { status: 401 }))
+        .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+        .mockResolvedValueOnce(refusal());
+      await expect(apiClient.post(endpoint, {})).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    },
+  );
+
   it("refreshes once and retries the request", async () => {
     fetchMock
       .mockResolvedValueOnce(refused(401, { detail: "Token expired" }))
