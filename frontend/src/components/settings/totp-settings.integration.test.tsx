@@ -36,14 +36,23 @@ it("enrolls an authenticator, reveals recovery codes once, and replaces the sess
     await screen.findByRole("button", { name: "Enable two-step verification" }),
   );
   expect(screen.getByLabelText("Current password")).toHaveFocus();
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByRole("button", { name: "Enable two-step verification" })).toHaveFocus();
+  await userEvent.click(screen.getByRole("button", { name: "Enable two-step verification" }));
   await userEvent.type(screen.getByLabelText("Current password"), "my-password");
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(
     await screen.findByRole("img", { name: "Authenticator setup QR code" }),
   ).toBeInTheDocument();
   expect(apiClient.post).toHaveBeenCalledWith("/auth/mfa/totp/enroll", { password: "my-password" });
+  expect(screen.getByText("Scan this QR code with your authenticator app.")).toHaveFocus();
+  const manualKey = screen.getByText("EXAMPLE", { exact: true });
+  const revealKey = screen.getByText("Or enter this setup key manually.");
+  expect(revealKey.closest("details")).not.toHaveAttribute("open");
+  await userEvent.click(revealKey);
+  expect(revealKey.closest("details")).toHaveAttribute("open");
+  expect(manualKey).toBeVisible();
 
-  expect(screen.getByLabelText("Six-digit code")).toHaveFocus();
   await userEvent.type(screen.getByLabelText("Six-digit code"), "012345");
   await userEvent.click(screen.getByRole("button", { name: "Verify" }));
   expect(await screen.findByText("one-use-recovery-code")).toBeInTheDocument();

@@ -9,7 +9,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { POST as verifyMfa } from "./mfa/[[...action]]/route";
+import { GET as getMfa, POST as postMfa } from "./mfa/[[...action]]/route";
 import { POST as login } from "./login/route";
 import { POST as magicLinkRequest } from "./magic-link/request/route";
 import { POST as magicLinkVerify } from "./magic-link/verify/route";
@@ -1158,7 +1158,7 @@ describe("two-step sign-in", () => {
   );
 
   it("rejects cross-origin verification before calling the backend", async () => {
-    const response = await verifyMfa(
+    const response = await postMfa(
       request(
         {},
         { challenge: "proof", code: "123456" },
@@ -1174,7 +1174,7 @@ describe("two-step sign-in", () => {
     vi.mocked(backendFetch)
       .mockResolvedValueOnce({ access_token: "at", refresh_token: "rt", return_to: "/chat" })
       .mockResolvedValueOnce({ id: "u-1" });
-    const response = await verifyMfa(
+    const response = await postMfa(
       request({}, { challenge: "proof", code: "123456" }, { "Content-Type": "application/json" }),
       {
         params: Promise.resolve({ action: ["verify"] }),
@@ -1186,5 +1186,120 @@ describe("two-step sign-in", () => {
       user: { id: "u-1" },
     });
     expect(cookie(response, "agenticos_refresh_token")?.attributes).toContain("HttpOnly");
+  });
+});
+
+describe("authenticator settings transport", () => {
+  const index = { params: Promise.resolve({}) };
+  const enroll = { params: Promise.resolve({ action: ["totp", "enroll"] }) };
+  const confirm = { params: Promise.resolve({ action: ["totp", "confirm"] }) };
+  const session = { agenticos_access_token: "current-session" };
+  const json = { "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin" };
+
+  it("reads the signed-in account's status without changing cookies", async () => {
+    const status = { available: true, enabled: false };
+    vi.mocked(backendFetch).mockResolvedValueOnce(status);
+
+    const response = await getMfa(request(session), index);
+
+    await expect(response.json()).resolves.toEqual(status);
+    expect(backendFetch).toHaveBeenCalledWith("/api/v1/auth/mfa", {
+      headers: { Authorization: "Bearer current-session" },
+    });
+    expect(response.headers.get("cache-control")).toEqual("no-store");
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("refuses a status read addressed to an action", async () => {
+    expect((await getMfa(request(session), enroll)).status).toBe(404);
+    expect(backendFetch).not.toHaveBeenCalled();
+  });
+
+  it.each([{}, { action: ["totp", "unknown"] }])(
+    "refuses an unrecognized MFA mutation (%j)",
+    async (params) => {
+      const response = await postMfa(request(session, {}, json), {
+        params: Promise.resolve(params),
+      });
+      expect(response.status).toBe(404);
+      expect(backendFetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("passes through the enrollment material without issuing a session yet", async () => {
+    const staged = {
+      enrollment: "challenge",
+      manual_key: "EXAMPLE",
+      provisioning_uri: "otpauth://totp/example",
+    };
+    vi.mocked(backendFetch).mockResolvedValueOnce(staged);
+
+    const response = await postMfa(request(session, { password: "example" }, json), enroll);
+
+    expect(backendFetch).toHaveBeenCalledWith("/api/v1/auth/mfa/totp/enroll", {
+      method: "POST",
+      headers: { Authorization: "Bearer current-session" },
+      body: JSON.stringify({ password: "example" }),
+    });
+    await expect(response.json()).resolves.toEqual(staged);
+    expect(response.headers.get("cache-control")).toEqual("no-store");
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("replaces both session cookies after setup and keeps the refresh token out of the body", async () => {
+    vi.mocked(backendFetch).mockResolvedValueOnce({
+      access_token: "verified",
+      refresh_token: "refresh",
+      recovery_codes: ["example-recovery-code"],
+    });
+
+    const response = await postMfa(
+      request(session, { enrollment: "challenge", code: "012345" }, json),
+      confirm,
+    );
+
+    await expect(response.json()).resolves.toEqual({
+      access_token: "verified",
+      recovery_codes: ["example-recovery-code"],
+    });
+    expect(cookie(response, "agenticos_access_token")?.value).toBe("verified");
+    expect(cookie(response, "agenticos_refresh_token")?.attributes).toContain("HttpOnly");
+    expect(backendFetch).toHaveBeenCalledOnce();
+  });
+
+  it("preserves a status refusal and sends no bearer header when there is no cookie", async () => {
+    const refusal = { error: { code: "AUTHENTICATION_ERROR" } };
+    vi.mocked(backendFetch).mockRejectedValueOnce(
+      new BackendApiError(401, "Unauthorized", refusal),
+    );
+
+    const response = await getMfa(request(), index);
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual(refusal);
+    expect(backendFetch).toHaveBeenCalledWith("/api/v1/auth/mfa", { headers: {} });
+  });
+
+  it("retains the retry interval on an MFA rate limit", async () => {
+    vi.mocked(backendFetch).mockRejectedValueOnce(
+      new BackendApiError(429, "Too Many Requests", null, new Headers({ "Retry-After": "23" })),
+    );
+
+    const response = await postMfa(request(session, { password: "example" }, json), enroll);
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("23");
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("masks an unexpected backend failure", async () => {
+    vi.mocked(backendFetch).mockRejectedValueOnce(new Error("internal detail"));
+
+    const response = await postMfa(request(session, { password: "example" }, json), enroll);
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+    });
   });
 });

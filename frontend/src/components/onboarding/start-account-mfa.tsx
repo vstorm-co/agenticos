@@ -11,8 +11,13 @@ export function StartAccountMfa({ forPolicy = false }: { forPolicy?: boolean }) 
   if (!user) return null;
   if (user.mfa_verified) {
     return forPolicy ? null : (
-      <div role="status" className="flex items-center gap-2 rounded-xl border px-4 py-3 text-sm">
-        <ShieldCheck className="text-success size-4 shrink-0" aria-hidden />
+      <div
+        role="status"
+        className="border-success/25 bg-success/5 flex items-center gap-3 rounded-2xl border p-3.5 text-sm font-medium"
+      >
+        <span className="bg-success/10 text-success-ink grid size-8 shrink-0 place-items-center rounded-lg">
+          <ShieldCheck className="size-[18px]" aria-hidden />
+        </span>
         {t("sessionVerified")}
       </div>
     );

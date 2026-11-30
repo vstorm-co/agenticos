@@ -71,10 +71,10 @@ export function StartOrganizationSettings({
     >
       <div className={styles.stack}>
         {can(Perm.orgSettings) && (
-          <>
-            <OrgMfaPolicy org={org} />
-            {active && <StartAccountMfa forPolicy />}
-          </>
+          <OrgMfaPolicy
+            org={org}
+            editorSetup={active ? <StartAccountMfa forPolicy /> : undefined}
+          />
         )}
         {(can(Perm.approvalsDecide) || can(Perm.orgSettings)) && (
           <NativeDisclosure className={styles.details}>

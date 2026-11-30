@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServiceCard } from "@/components/settings/service-card";
@@ -12,7 +12,7 @@ import { useAuthStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 import type { Organization } from "@/types";
 
-export function OrgMfaPolicy({ org }: { org: Organization }) {
+export function OrgMfaPolicy({ org, editorSetup }: { org: Organization; editorSetup?: ReactNode }) {
   const { can } = usePermissions();
   const verified = useAuthStore((state) => state.user?.mfa_verified === true);
   const { setMfaPolicy } = useOrganizations();
@@ -59,7 +59,7 @@ export function OrgMfaPolicy({ org }: { org: Organization }) {
             {error}
           </p>
         ) : !verified ? (
-          <p className="text-muted-foreground text-sm">{t("policyEditorHint")}</p>
+          (editorSetup ?? <p className="text-muted-foreground text-sm">{t("policyEditorHint")}</p>)
         ) : null}
       </ServiceCard>
       <ConfirmDialog

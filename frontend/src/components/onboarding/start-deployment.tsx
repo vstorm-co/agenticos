@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, useEffect } from "react";
+import { ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -119,11 +120,16 @@ export function StartDeployment({
             pending={save.isPending}
             onChange={(mode) => set({ signup_mode: mode })}
           />
-          <div className="bg-card my-4 space-y-3 rounded-2xl border p-5">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <Label htmlFor={policyId}>{mfa("requireMfa")}</Label>
-                <p id={`${policyId}-hint`} className="text-muted-foreground text-sm">
+          <div className="bg-card my-4 overflow-hidden rounded-xl border">
+            <div className="flex items-start gap-3 p-4 sm:p-5">
+              <span className="bg-muted text-foreground/80 grid size-9 shrink-0 place-items-center rounded-lg">
+                <ShieldCheck className="size-[18px]" strokeWidth={1.75} aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1 space-y-1">
+                <Label htmlFor={policyId} className="font-semibold">
+                  {mfa("requireMfa")}
+                </Label>
+                <p id={`${policyId}-hint`} className="text-muted-foreground text-xs leading-5">
                   {mfa("deploymentPolicyHint")}
                 </p>
               </div>
@@ -135,7 +141,11 @@ export function StartDeployment({
                 onCheckedChange={(checked) => set({ require_mfa: checked })}
               />
             </div>
-            {active && <StartAccountMfa forPolicy />}
+            {active && !verified && (
+              <div className="border-t p-4 sm:p-5">
+                <StartAccountMfa forPolicy />
+              </div>
+            )}
           </div>
         </>
       )}
