@@ -81,7 +81,7 @@ from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_approval as workflow_approval_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_run import StepChoice
-from app.services.access import WORKFLOW, resolve_access
+from app.services.access import WORKFLOW, member_context, resolve_access
 from app.services.api_key import ApiKeyService
 from app.services.workflow_execution import (
     admission,
@@ -712,9 +712,12 @@ def _script_binding(node: NodeInstance, alias: str) -> ActionBinding:
     if node.definition_id != PYTHON_ACTIONS:
         raise InvalidBindingError(node_instance_id=node.id, field="actions")
     try:
-        return PythonActionsConfig.model_validate(node.config).actions[alias]
-    except (ValueError, KeyError) as exc:
+        binding = PythonActionsConfig.model_validate(node.config).action(alias)
+    except ValueError as exc:
         raise InvalidBindingError(node_instance_id=node.id, field="actions") from exc
+    if binding is None:
+        raise InvalidBindingError(node_instance_id=node.id, field="actions") from KeyError(alias)
+    return binding
 
 
 async def _script_action_call(
@@ -742,12 +745,26 @@ async def _script_action_call(
         # normally, but a revoked grant on the configured action still ends the run.
         config, values = binding.binding_config(), None
         invalid_inputs = True
-    if (
-        config is not None
-        and definition.resource_check is not None
-        and await definition.resource_check(db, auth, config)
-    ):
-        raise ScriptActionUnavailableError(details={"action": alias})
+    if config is not None and definition.resource_check is not None:
+        if await definition.resource_check(db, auth, config):
+            raise ScriptActionUnavailableError(details={"action": alias})
+        if binding.direct and run.workflow_version_id is not None:
+            version = await workflow_repo.get_version(
+                db, run.workflow_version_id, organization_id=run.organization_id
+            )
+            publisher_id = version.published_by_user_id if version is not None else None
+            if publisher_id != auth.user_id or binding.publisher_key_scopes is not None:
+                publisher = (
+                    await member_context(
+                        db, organization_id=run.organization_id, user_id=publisher_id
+                    )
+                    if publisher_id is not None
+                    else None
+                )
+                if publisher is None or await definition.resource_check(
+                    db, replace(publisher, key_scopes=binding.publisher_key_scopes), config
+                ):
+                    raise ScriptActionUnavailableError(details={"action": alias})
     if invalid_inputs:
         return _ResolvedCall.failed(
             graph,
@@ -755,7 +772,7 @@ async def _script_action_call(
             definition,
             WorkflowError(
                 code="INVALID_BINDING",
-                message="The script call arguments do not match the bound action",
+                message="The script call arguments do not match the action's inputs or configuration",
                 details={"action": alias},
             ),
             effect_not_started=True,

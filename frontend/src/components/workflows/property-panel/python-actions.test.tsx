@@ -25,9 +25,7 @@ describe("PythonActionsGuide", () => {
     expect(
       screen.getByText("Input · Read mapped values from args: no input fields mapped yet"),
     ).toBeVisible();
-    expect(
-      screen.getByText("Functions · Add an action below to make its function available here."),
-    ).toBeVisible();
+    expect(screen.getByText(/Call available tools by namespace/)).toBeVisible();
     expect(
       screen.getByText("Output · The last expression becomes this step’s result."),
     ).toBeVisible();

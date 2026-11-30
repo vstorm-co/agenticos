@@ -1,5 +1,5 @@
 ---
-source_sha: "1b7c73e09d28"
+source_sha: "bd8c2f68cde3"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1410,11 +1410,29 @@ Las salidas del sandbox también se limitan durante su descarga en streaming. Un
 
 ## Python { #python }
 
-**Python con acciones** (`code.python.actions`) ejecuta tu script sin un modelo. Vincula cada acción una vez con un nombre de Python y configura sus recursos. Pasa los campos de entrada como argumentos con nombre; la función devuelve el mismo objeto de salida que el paso del lienzo. También puedes pasar los campos que la acción permite vincular, como un nombre de archivo o una URL. Puedes dejar sin configurar un campo vinculable obligatorio, como la URL HTTP, y pasarlo en cada llamada. Las credenciales y los permisos no cambian.
+**Python con acciones** (`code.python.actions`) ejecuta tu script sin un modelo. Puedes llamar a las herramientas disponibles directamente con argumentos con nombre.
 
-Por ejemplo, si vinculas la comparación de textos como `compare`, la expresión `compare(a=args["expected"], b=args["actual"])["score"]` pasa solo la puntuación de similitud al siguiente paso como `result`.
+- `mcp__github__search_issues(query="repo:org/project is:open")` llama a una herramienta de la conexión `github`. El flujo usa la última lista de herramientas detectadas en las conexiones activas a las que tiene acceso quien publica y aplica la lista de herramientas permitidas de cada conexión. Prueba una conexión para detectar sus herramientas o actualizar la lista.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` y `workflow__agent_run(agent={...}, prompt="Summarize this")` llaman a acciones del catálogo. Pasa los ajustes, como la referencia a la tabla o al agente, junto con los datos de entrada. **Insertar llamada a función en el cursor** te permite partir de la firma de la acción.
+- `step__save_customer(values={...})` llama a un paso compatible llamado **Save customer** con sus ajustes fijos.
 
-Para llamar a una herramienta MCP, selecciona una vez la conexión y la herramienta. Si la función se llama `lookup`, usa `lookup(arguments={"hostname": "leaf-01"})` y lee el campo `structured` o `text`. Si falla una acción, se aplica la política de errores del paso de Python, no una cláusula `except` del script. Usa un resultado, como la decisión de aprobación, para las bifurcaciones previstas.
+Los nombres usan letras minúsculas, dígitos y guiones bajos. El flujo añade un sufijo si coinciden dos nombres. La publicación fija los nombres y las acciones disponibles. Las pruebas del borrador usan el catálogo actual. Cada llamada comprueba los permisos vigentes y aplica las reglas de aprobación, presupuesto y reintento de la acción. Si el script selecciona un recurso, la llamada comprueba el acceso de la identidad que ejecuta el flujo y de quien lo publicó. Las llamadas directas a MCP mantienen la aprobación para las escrituras.
+
+Ejemplo de consulta de un registro sin vinculación manual:
+
+```python
+record = workflow__table_record_get(
+    table={"table_id": args["table_id"], "schema_version": 1},
+    external_id="ticket-42",
+)
+record["found"]
+```
+
+Las vinculaciones de funciones guardadas siguen funcionando. Puedes editar sus ajustes fijos o eliminarlas en el editor. Pasa como argumentos con nombre los campos de entrada y los campos que se pueden vincular, como un nombre de archivo o una URL. La función devuelve el mismo objeto de salida que el paso del lienzo.
+
+Si guardaste la comparación de textos como `compare`, la expresión `compare(a=args["expected"], b=args["actual"])["score"]` pasa solo la puntuación de similitud al siguiente paso como `result`.
+
+Si guardaste una vinculación de una herramienta MCP como `lookup`, usa `lookup(arguments={"hostname": "leaf-01"})` y lee el campo `structured` o `text`. Si falla una acción, se aplica la política de errores del paso de Python, no una cláusula `except` del script. Usa un resultado, como la decisión de aprobación, para las bifurcaciones previstas.
 
 Las llamadas se ejecutan en orden, hasta 100 por script. El intérprete guarda su posición antes de cada llamada (hasta 512 KiB de estado). La aprobación se aplica solo a esa llamada. Si no se conoce el resultado de una escritura, se aplican las reglas de recuperación de la acción. Al reintentar una ejecución fallida, se reutilizan las llamadas completadas con los mismos argumentos, sin repetir automáticamente una escritura no confirmada. Los disparadores, las bifurcaciones y los dos pasos de finalización permanecen en el lienzo.
 

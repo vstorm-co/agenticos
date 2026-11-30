@@ -12,7 +12,7 @@ register(
         version=1,
         name="Python with actions",
         category="code",
-        description="Write Python that calls the workflow actions you bind by name.",
+        description="Write Python that calls workflow actions and MCP tools by name.",
         kind="action",
         config_schema=PythonActionsConfig,
         input_schema=PythonSimpleInput,

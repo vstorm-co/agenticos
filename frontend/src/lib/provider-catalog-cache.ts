@@ -20,8 +20,10 @@ export function resetCredentialCatalogs(
     queryKey: qk.providers.all(),
     predicate: ({ queryKey }) => {
       if (queryKey[2] !== "models") return false;
-      // Decision listings append a suffix after a key of variable length.
-      const catalogKey = queryKey.at(-1) === "decisions" ? queryKey.slice(0, -1) : queryKey;
+      // Listing options append suffixes after a credential key of variable length.
+      const regionalKey = queryKey.at(-2) === "region" ? queryKey.slice(0, -2) : queryKey;
+      const catalogKey =
+        regionalKey.at(-1) === "decisions" ? regionalKey.slice(0, -1) : regionalKey;
       const selectedSecretId = catalogKey[4];
       return typeof selectedSecretId === "string"
         ? selectedSecretId === secretId

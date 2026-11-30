@@ -2539,7 +2539,8 @@ class TestTheWindowAModelAccepts:
     async def test_a_stav_window_is_read_where_the_profile_points(self, sent, stored):
         """A regional or staging Stav serves its own catalogue; the window recorded
         is that endpoint's, read with the key the profile will send there - never
-        the organization's listing key, which the caller may not be able to see."""
+        the organization's listing key, which the caller may not be able to see -
+        and in the region the profile runs in."""
         catalog = self._catalog(("mistralai/mistral-small-4", 128_000))
         secret_id = uuid.uuid4()
         profile_key = AsyncMock(return_value="sk_stav_profile")
@@ -2569,7 +2570,11 @@ class TestTheWindowAModelAccepts:
                 region=sent,
             )
         catalog.assert_awaited_once_with(
-            "stav", api_key="sk_stav_profile", base_url="https://staging-api.stav.ai/v1", api="chat"
+            "stav",
+            api_key="sk_stav_profile",
+            base_url="https://staging-api.stav.ai/v1",
+            api="chat",
+            region=stored,
         )
         assert profile_key.await_args.kwargs == {"secret_id": secret_id}
         assert create.call_args.kwargs["context_length"] == 128_000
@@ -2814,7 +2819,7 @@ async def test_otari_creation_metadata_uses_the_selected_key(endpoint: str | Non
         )
     selected_key.assert_awaited_once_with(ctx, "otari", secret_id=secret_id)
     catalog.assert_awaited_once_with(
-        "otari", api_key="otari-selected-test", base_url=endpoint, api=None
+        "otari", api_key="otari-selected-test", base_url=endpoint, api=None, region=None
     )
     assert create.call_args.kwargs["context_length"] == 200_000
 
