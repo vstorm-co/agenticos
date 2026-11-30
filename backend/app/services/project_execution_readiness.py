@@ -52,7 +52,7 @@ class ProjectExecutionReadinessService:
                 raise NotFoundError(message="Conversation not found", details={})
         agent, spec, _ = await AgentRegistryService(self.db).get_runnable_spec(ctx, agent_id)
         config = sandbox_config(spec)
-        if config is None or config.backend != "service":
+        if config is None or config.backend != "service" or not config.include_execute:
             return ProjectExecutionReadiness(status="files_only")
         if config.session_scope not in ("conversation", "run"):
             return ProjectExecutionReadiness(status="private_workspace_required")

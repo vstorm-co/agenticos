@@ -323,3 +323,13 @@ async def test_route_delegates_authority_and_returns_only_readiness(
     service.check.assert_awaited_once_with(
         readiness.ctx, readiness.project.id, readiness.agent.id, conversation_id=conversation_id
     )
+
+
+async def test_file_only_sandbox_does_not_claim_command_readiness(
+    readiness: SimpleNamespace,
+) -> None:
+    readiness.config.include_execute = False
+    result = await readiness.service.check(readiness.ctx, readiness.project.id, readiness.agent.id)
+    assert result.status == "files_only"
+    readiness.services.connections.resolve.assert_not_awaited()
+    readiness.services.connections.project_filesystem_status.assert_not_awaited()
