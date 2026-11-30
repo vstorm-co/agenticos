@@ -3,9 +3,11 @@
 import logging
 
 from app.core.config import settings
+from app.core.exceptions import ExternalServiceError
 from app.db.session import get_db_context
 from app.repositories import user_repo
 from app.services.deployment_settings import DeploymentSettingsService
+from app.services.email.providers.base import SendResult
 from app.services.email.service import get_email_service
 from app.services.user import UserService
 from app.worker.jobs import AddressProof, SecurityEvent, SecurityNotice
@@ -21,12 +23,13 @@ async def send_address_proof(job: AddressProof) -> None:
     if issued is None:
         return
     user, token = issued
-    await get_email_service().send_email_verification(
+    sent = await get_email_service().send_email_verification(
         to=user.email,
         name=user.full_name or user.email,
         verify_url=f"{settings.FRONTEND_URL.rstrip('/')}/auth/magic-link?token={token}",
         app_name=app_name,
     )
+    _raise_unless_accepted(sent)
 
 
 _NOTICES: dict[SecurityEvent, tuple[str, str]] = {
@@ -73,7 +76,7 @@ async def send_security_notice(job: SecurityNotice) -> None:
     if user is None:
         return
     headline, what_happened = _NOTICES[job.event]
-    await get_email_service().send_security_notice(
+    sent = await get_email_service().send_security_notice(
         to=user.email,
         name=user.full_name or user.email,
         headline=headline,
@@ -81,3 +84,10 @@ async def send_security_notice(job: SecurityNotice) -> None:
         settings_url=f"{settings.FRONTEND_URL.rstrip('/')}/settings/account",
         app_name=app_name,
     )
+    _raise_unless_accepted(sent)
+
+
+def _raise_unless_accepted(sent: SendResult) -> None:
+    """A provider refusal fails the job, so the worker tries the mail again."""
+    if not sent.accepted:
+        raise ExternalServiceError(message="The mail provider did not accept the message")
