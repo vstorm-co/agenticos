@@ -381,12 +381,26 @@ class TestWhatTheFirstConfirmationEnds:
 
         assert used.password_cleared is True
 
-    async def test_a_reset_that_confirms_it_revokes_the_keys_too(self, db: AsyncSession):
-        user, _earlier, key_id = await self._registered_and_in_use(db)
+    async def test_a_session_this_browser_opened_with_a_link_keeps_nothing(self, db: AsyncSession):
+        user, _earlier, _key = await self._registered_and_in_use(db)
+        by_link = uuid.uuid4().hex
+        await SessionService(db).create_session(
+            user.id, by_link, signed_in=True, method="sign_in_link"
+        )
+
+        used = await UserService(db).consume_magic_link_token(
+            await _mailed_link(db, user), current_refresh_token=by_link
+        )
+
+        assert used.password_cleared is True
+
+    async def test_a_reset_that_confirms_it_ends_the_sessions_and_keys(self, db: AsyncSession):
+        user, earlier, key_id = await self._registered_and_in_use(db)
         token = create_password_reset_token(subject=str(user.id), credential_version=0)
 
         await UserService(db).confirm_password_reset(token, "a-new-password-1")
 
         key = await db.get(ApiKey, key_id)
         assert key is not None and key.revoked_at is not None
+        assert await SessionService(db).validate_refresh_token(earlier) is None
         assert (await UserService(db).authenticate(user.email, "a-new-password-1")).id == user.id

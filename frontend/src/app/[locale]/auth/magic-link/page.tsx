@@ -64,7 +64,14 @@ export default function MagicLinkVerifyPage() {
         // is safe to honour, and `goToDestination` picks the navigation that
         // survives a fragment - the two halves the password form and the OAuth
         // callback already share.
-        goToDestination(postSignInDestination(verified?.return_to), (href) => router.replace(href));
+        // A password set before the address was confirmed was ended with it; the
+        // reset page is where the person sets one again.
+        goToDestination(
+          verified?.password_cleared
+            ? ROUTES.FORGOT_PASSWORD
+            : postSignInDestination(verified?.return_to),
+          (href) => router.replace(href),
+        );
       })
       .catch((err: unknown) => {
         if (!active) return;
