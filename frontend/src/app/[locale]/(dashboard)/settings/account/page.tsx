@@ -31,6 +31,7 @@ import {
   ActingCredentialsSection,
   ActingCredentialSummary,
 } from "@/components/settings/acting-credentials";
+import { SecurityActivitySection } from "@/components/settings/account-activity";
 import { useActingCredentials } from "@/hooks/use-acting-credentials";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
@@ -177,6 +178,7 @@ export default function AccountSettingsPage() {
 
       <ActiveSessions />
       <ActingCredentialsSection />
+      <SecurityActivitySection />
       <SectionCard
         icon={Smartphone}
         title={nav("mobileApp")}

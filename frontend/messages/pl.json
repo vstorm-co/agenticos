@@ -22760,5 +22760,48 @@
     "revoked": "{count, plural, =0 {Nie było czego odciąć} one {Odcięto 1 poświadczenie} few {Odcięto # poświadczenia} many {Odcięto # poświadczeń} other {Odcięto # poświadczenia}}",
     "failedRevoke": "Nie udało się ich odciąć. Spróbuj ponownie.",
     "failedLoad": "Nie udało się wczytać tego, co działa w Twoim imieniu."
+  },
+  "accountActivity": {
+    "title": "Ostatnia aktywność bezpieczeństwa",
+    "description": "Logowania, zmiany hasła i to, co zostało odwołane na Twoim koncie. Jeśli coś tutaj nie było Tobą, odwołaj wszystko powyżej i zmień hasło.",
+    "membersTitle": "Aktywność kont członków",
+    "membersDescription": "Logowania, zmiany hasła i odwołania na kontach członków tej organizacji. Widzą to tylko Właściciele.",
+    "none": "Na razie nic.",
+    "failedLoad": "Nie udało się wczytać aktywności.",
+    "byAdministrator": "przez administratora",
+    "action": {
+      "session": {
+        "signed_in": "Zalogowano",
+        "revoked": "Wylogowano sesję",
+        "revoked_all": "Wylogowano wszędzie",
+        "refresh_token_reused": "Sesja zakończona, bo ponownie użyto starego tokenu logowania",
+        "pairing_code_issued": "Pokazano kod parowania",
+        "device_paired": "Sparowano urządzenie"
+      },
+      "user": {
+        "password_changed": "Zmieniono hasło",
+        "password_reset": "Zresetowano hasło",
+        "email_change_requested": "Poproszono o zmianę adresu e-mail",
+        "email_change_cancelled": "Anulowano zmianę adresu e-mail",
+        "email_changed": "Zmieniono adres e-mail",
+        "email_verified": "Potwierdzono adres e-mail",
+        "credentials_revoked": "Odwołano klucze, aplikacje i konta czatu działające w imieniu osoby"
+      },
+      "channel": {
+        "account_linked": "Połączono konto czatu",
+        "account_unlinked": "Odłączono konto czatu"
+      },
+      "mcp_connection": {
+        "updated": "Zmieniono osobiste połączenie MCP"
+      }
+    },
+    "method": {
+      "password": "hasłem",
+      "sign_in_link": "linkiem logowania",
+      "provider": "przez dostawcę logowania",
+      "directory": "przez katalog",
+      "password_reset": "przez reset hasła",
+      "operator": "przez operatora wdrożenia"
+    }
   }
 }

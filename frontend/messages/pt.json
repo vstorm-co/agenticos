@@ -22871,5 +22871,48 @@
     "revoked": "{count, plural, =0 {Nada para revogar} =1 {1 credencial revogada} other {# credenciais revogadas}}",
     "failedRevoke": "Não foi possível revogá-las. Tente novamente.",
     "failedLoad": "Não foi possível carregar o que age em seu nome."
+  },
+  "accountActivity": {
+    "title": "Atividade de segurança recente",
+    "description": "Inícios de sessão, alterações de palavra-passe e o que foi revogado na sua conta. Se algo aqui não foi você, revogue tudo acima e altere a sua palavra-passe.",
+    "membersTitle": "Atividade das contas dos membros",
+    "membersDescription": "Inícios de sessão, alterações de palavra-passe e revogações nas contas dos membros desta organização. Só os proprietários veem isto.",
+    "none": "Ainda nada.",
+    "failedLoad": "Não foi possível carregar a atividade.",
+    "byAdministrator": "por um administrador",
+    "action": {
+      "session": {
+        "signed_in": "Sessão iniciada",
+        "revoked": "Uma sessão terminada",
+        "revoked_all": "Sessão terminada em todo o lado",
+        "refresh_token_reused": "Uma sessão terminou porque um token de início de sessão antigo foi reutilizado",
+        "pairing_code_issued": "Código de emparelhamento mostrado",
+        "device_paired": "Dispositivo emparelhado"
+      },
+      "user": {
+        "password_changed": "Palavra-passe alterada",
+        "password_reset": "Palavra-passe reposta",
+        "email_change_requested": "Pedida a alteração do endereço de e-mail",
+        "email_change_cancelled": "Cancelada a alteração do endereço de e-mail",
+        "email_changed": "Endereço de e-mail alterado",
+        "email_verified": "Endereço de e-mail confirmado",
+        "credentials_revoked": "Revogadas as chaves, aplicações e contas de chat que agiam em seu nome"
+      },
+      "channel": {
+        "account_linked": "Conta de chat ligada",
+        "account_unlinked": "Conta de chat desligada"
+      },
+      "mcp_connection": {
+        "updated": "Ligação MCP pessoal alterada"
+      }
+    },
+    "method": {
+      "password": "com uma palavra-passe",
+      "sign_in_link": "com uma ligação de início de sessão",
+      "provider": "com um fornecedor de início de sessão",
+      "directory": "através do diretório",
+      "password_reset": "ao repor a palavra-passe",
+      "operator": "pelo operador da instalação"
+    }
   }
 }

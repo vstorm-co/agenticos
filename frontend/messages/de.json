@@ -22673,5 +22673,48 @@
     "revoked": "{count, plural, =0 {Nichts zu widerrufen} =1 {1 Zugangsdaten widerrufen} other {# Zugangsdaten widerrufen}}",
     "failedRevoke": "Widerrufen fehlgeschlagen. Versuchen Sie es erneut.",
     "failedLoad": "Konnte nicht laden, was in Ihrem Namen handelt."
+  },
+  "accountActivity": {
+    "title": "Letzte Sicherheitsaktivität",
+    "description": "Anmeldungen, Passwortänderungen und was in Ihrem Konto widerrufen wurde. Wenn etwas davon nicht Sie waren, widerrufen Sie oben alles und ändern Sie Ihr Passwort.",
+    "membersTitle": "Kontoaktivität der Mitglieder",
+    "membersDescription": "Anmeldungen, Passwortänderungen und Widerrufe in den Konten der Mitglieder dieser Organisation. Nur Owner sehen das.",
+    "none": "Noch nichts.",
+    "failedLoad": "Die Aktivität konnte nicht geladen werden.",
+    "byAdministrator": "durch einen Administrator",
+    "action": {
+      "session": {
+        "signed_in": "Angemeldet",
+        "revoked": "Eine Sitzung abgemeldet",
+        "revoked_all": "Überall abgemeldet",
+        "refresh_token_reused": "Eine Sitzung endete, weil ein altes Anmelde-Token erneut verwendet wurde",
+        "pairing_code_issued": "Einen Kopplungscode angezeigt",
+        "device_paired": "Ein Gerät gekoppelt"
+      },
+      "user": {
+        "password_changed": "Passwort geändert",
+        "password_reset": "Passwort zurückgesetzt",
+        "email_change_requested": "Änderung der E-Mail-Adresse angefordert",
+        "email_change_cancelled": "Änderung der E-Mail-Adresse abgebrochen",
+        "email_changed": "E-Mail-Adresse geändert",
+        "email_verified": "E-Mail-Adresse bestätigt",
+        "credentials_revoked": "Schlüssel, Anwendungen und Chat-Konten, die in ihrem Namen handelten, widerrufen"
+      },
+      "channel": {
+        "account_linked": "Ein Chat-Konto verknüpft",
+        "account_unlinked": "Ein Chat-Konto getrennt"
+      },
+      "mcp_connection": {
+        "updated": "Eine persönliche MCP-Verbindung geändert"
+      }
+    },
+    "method": {
+      "password": "mit einem Passwort",
+      "sign_in_link": "mit einem Anmeldelink",
+      "provider": "über einen Anmeldeanbieter",
+      "directory": "über das Verzeichnis",
+      "password_reset": "durch Zurücksetzen des Passworts",
+      "operator": "durch den Betreiber der Installation"
+    }
   }
 }

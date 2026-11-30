@@ -22871,5 +22871,48 @@
     "revoked": "{count, plural, =0 {Niets in te trekken} =1 {1 referentie ingetrokken} other {# referenties ingetrokken}}",
     "failedRevoke": "Intrekken mislukt. Probeer het opnieuw.",
     "failedLoad": "Kon niet laden wat namens jou handelt."
+  },
+  "accountActivity": {
+    "title": "Recente beveiligingsactiviteit",
+    "description": "Aanmeldingen, wachtwoordwijzigingen en wat er op je account is ingetrokken. Als iets hiervan niet jij was, trek dan hierboven alles in en wijzig je wachtwoord.",
+    "membersTitle": "Accountactiviteit van leden",
+    "membersDescription": "Aanmeldingen, wachtwoordwijzigingen en intrekkingen op de accounts van de leden van deze organisatie. Alleen eigenaren zien dit.",
+    "none": "Nog niets.",
+    "failedLoad": "De activiteit kon niet worden geladen.",
+    "byAdministrator": "door een beheerder",
+    "action": {
+      "session": {
+        "signed_in": "Aangemeld",
+        "revoked": "Een sessie afgemeld",
+        "revoked_all": "Overal afgemeld",
+        "refresh_token_reused": "Een sessie is beëindigd omdat een oud aanmeldtoken opnieuw werd gebruikt",
+        "pairing_code_issued": "Een koppelcode getoond",
+        "device_paired": "Een apparaat gekoppeld"
+      },
+      "user": {
+        "password_changed": "Wachtwoord gewijzigd",
+        "password_reset": "Wachtwoord opnieuw ingesteld",
+        "email_change_requested": "Wijziging van het e-mailadres aangevraagd",
+        "email_change_cancelled": "Wijziging van het e-mailadres geannuleerd",
+        "email_changed": "E-mailadres gewijzigd",
+        "email_verified": "E-mailadres bevestigd",
+        "credentials_revoked": "Sleutels, applicaties en chataccounts die namens de persoon handelden ingetrokken"
+      },
+      "channel": {
+        "account_linked": "Een chataccount gekoppeld",
+        "account_unlinked": "Een chataccount ontkoppeld"
+      },
+      "mcp_connection": {
+        "updated": "Een persoonlijke MCP-verbinding gewijzigd"
+      }
+    },
+    "method": {
+      "password": "met een wachtwoord",
+      "sign_in_link": "met een aanmeldlink",
+      "provider": "met een aanmeldprovider",
+      "directory": "via de directory",
+      "password_reset": "door het wachtwoord opnieuw in te stellen",
+      "operator": "door de beheerder van de installatie"
+    }
   }
 }

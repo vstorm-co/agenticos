@@ -406,6 +406,25 @@ describe("the members table's role control", () => {
   });
 });
 
+describe("members' account activity", () => {
+  it("is shown to an Owner, the one role holding org:delete", async () => {
+    serve("owner", [{ permission: Perm.orgDelete, scope: "all" }]);
+    await mount();
+
+    expect(await screen.findByText("Members' account activity")).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledWith("/audit/member-accounts?limit=20");
+  });
+
+  it("is not shown to an Admin, who manages members but not their accounts", async () => {
+    serve("admin");
+    await mount();
+    await roleCell("peer@acme.test");
+
+    expect(screen.queryByText("Members' account activity")).toBeNull();
+    expect(apiClient.get).not.toHaveBeenCalledWith("/audit/member-accounts?limit=20");
+  });
+});
+
 describe("organization settings tabs", () => {
   it("keeps setup controls outside the tablist", async () => {
     serve("owner", [{ permission: Perm.orgSettings, scope: "all" }]);

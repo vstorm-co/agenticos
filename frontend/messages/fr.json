@@ -22357,5 +22357,48 @@
     "revoked": "{count, plural, =0 {Rien à révoquer} =1 {1 identifiant révoqué} other {# identifiants révoqués}}",
     "failedRevoke": "Impossible de les révoquer. Réessayez.",
     "failedLoad": "Impossible de charger ce qui agit en votre nom."
+  },
+  "accountActivity": {
+    "title": "Activité de sécurité récente",
+    "description": "Connexions, changements de mot de passe et ce qui a été révoqué sur votre compte. Si quelque chose ici ne vient pas de vous, révoquez tout ci-dessus et changez votre mot de passe.",
+    "membersTitle": "Activité des comptes des membres",
+    "membersDescription": "Connexions, changements de mot de passe et révocations sur les comptes des membres de cette organisation. Seuls les propriétaires voient ceci.",
+    "none": "Rien pour l’instant.",
+    "failedLoad": "Impossible de charger l’activité.",
+    "byAdministrator": "par un administrateur",
+    "action": {
+      "session": {
+        "signed_in": "Connexion",
+        "revoked": "Une session déconnectée",
+        "revoked_all": "Déconnexion partout",
+        "refresh_token_reused": "Une session a pris fin parce qu’un ancien jeton de connexion a été réutilisé",
+        "pairing_code_issued": "Code d’association affiché",
+        "device_paired": "Appareil associé"
+      },
+      "user": {
+        "password_changed": "Mot de passe modifié",
+        "password_reset": "Mot de passe réinitialisé",
+        "email_change_requested": "Changement d’adresse e-mail demandé",
+        "email_change_cancelled": "Changement d’adresse e-mail annulé",
+        "email_changed": "Adresse e-mail modifiée",
+        "email_verified": "Adresse e-mail confirmée",
+        "credentials_revoked": "Clés, applications et comptes de chat agissant en son nom révoqués"
+      },
+      "channel": {
+        "account_linked": "Compte de chat lié",
+        "account_unlinked": "Compte de chat délié"
+      },
+      "mcp_connection": {
+        "updated": "Connexion MCP personnelle modifiée"
+      }
+    },
+    "method": {
+      "password": "avec un mot de passe",
+      "sign_in_link": "avec un lien de connexion",
+      "provider": "avec un fournisseur de connexion",
+      "directory": "avec l’annuaire",
+      "password_reset": "en réinitialisant le mot de passe",
+      "operator": "par l’opérateur du déploiement"
+    }
   }
 }

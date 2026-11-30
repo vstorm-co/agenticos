@@ -16,6 +16,9 @@ vi.mock("@/hooks/use-acting-credentials", () => ({
     refetch,
   }),
 }));
+vi.mock("@/components/settings/account-activity", () => ({
+  SecurityActivitySection: () => null,
+}));
 vi.mock("@/components/settings/acting-credentials", () => ({
   ActingCredentialsSection: () => <div>What acts as you</div>,
   ActingCredentialSummary: ({ items }: { items: { name: string }[] }) => (
