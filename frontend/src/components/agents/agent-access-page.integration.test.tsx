@@ -102,7 +102,10 @@ describe("agent discovery and configuration access", () => {
 
   it.each([403, 404])("hides a stale authorized card after a %i refusal", async (status) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    client.setQueryData(qk.agents.card(card.id), { ...card, can_view_configuration: true });
+    client.setQueryData(qk.agents.card(card.id, null, null), {
+      ...card,
+      can_view_configuration: true,
+    });
     vi.mocked(apiClient.get).mockRejectedValue(new ApiError(status, "Unavailable"));
     mount(client);
     expect(await screen.findByRole("link", { name: "Back" })).toBeVisible();
