@@ -285,6 +285,8 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
         if isinstance(scope, str):
             return scope
         organization_id, agent_id, owner_key = scope
+        if name.strip().casefold() == INDEX_NAME.casefold():
+            return _RESERVED
         try:
             removed = await memory_store.delete_file(
                 organization_id=organization_id,

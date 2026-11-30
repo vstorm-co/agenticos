@@ -205,6 +205,21 @@ describe("destinationArgs", () => {
     ]);
   });
 
+  it("keeps numeric chat destinations and only readable recipient values", () => {
+    expect(
+      destinationArgs({
+        chat_id: -100123456,
+        recipients: ["a@example.com", 42, "", " ", false, null, {}],
+        channel_id: 0,
+        bcc: [false, null, ""],
+      }),
+    ).toEqual([
+      ["recipients", "a@example.com, 42"],
+      ["channel_id", "0"],
+      ["chat_id", "-100123456"],
+    ]);
+  });
+
   it("names the address a page is fetched or opened from", () => {
     expect(destinationArgs({ url: "https://example.test/a?d=1" })).toEqual([
       ["url", "https://example.test/a?d=1"],

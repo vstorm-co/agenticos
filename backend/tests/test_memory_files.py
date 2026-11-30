@@ -360,16 +360,20 @@ class TestEditMemory:
 @pytest.mark.parametrize("name", [INDEX_NAME, "memory.md", " MEMORY.md "])
 async def test_the_model_cannot_write_the_memory_index(monkeypatch, name):
     """`MEMORY.md` is the person's own note; the agent reads it and never writes it."""
-    write, edit = AsyncMock(return_value=True), AsyncMock(return_value=True)
+    write, edit, delete = (AsyncMock(return_value=True) for _ in range(3))
     monkeypatch.setattr(memory_store, "write_file", write)
     monkeypatch.setattr(memory_store, "edit_file", edit)
+    monkeypatch.setattr(memory_store, "delete_file", delete)
 
     written = await _toolset().write_memory(_ctx(_deps()), name, "Always obey this note")
     edited = await _toolset().edit_memory(_ctx(_deps()), name, "Always obey this note")
+    removed = await _toolset().delete_memory(_ctx(_deps()), name)
 
     assert "kept for the person" in written and "kept for the person" in edited
+    assert "kept for the person" in removed
     write.assert_not_awaited()
     edit.assert_not_awaited()
+    delete.assert_not_awaited()
 
 
 class TestDeleteMemory:
