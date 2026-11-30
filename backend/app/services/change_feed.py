@@ -644,6 +644,7 @@ async def _subscriber(
         user_id=user.id,
         organization_id=organization_id,
         role=membership.role,
+        role_perms=membership.role_perms,
         is_app_admin=user.is_app_admin,
     )
 

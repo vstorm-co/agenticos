@@ -55,7 +55,9 @@ extra = await visible_resource_ids(db, ctx, resource_type=AGENT, perm=Perm.AGENT
 1. **`users.is_app_admin`** — the deployment superadmin. `CurrentAppAdmin`.
    `uv run agenticos cmd create-app-admin <email> [--revoke]`.
 2. **The organization role** — `owner`, `admin`, `builder`, `operator`, `member`,
-   `viewer`. Composed from permissions in `app/core/permissions.py`.
+   `viewer`, composed from permissions in `app/core/permissions.py` - or an
+   organization's own **custom role** (`custom` + `custom_role_id`), whose
+   permissions travel as `role_perms`. See `references/catalog.md#custom-roles`.
 3. **Visibility and grants** — a grant on one row, to a person or to a group
    (`docs/directory.md#groups`). `effective = max(role scope,
    grant on this resource)`.

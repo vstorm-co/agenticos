@@ -313,21 +313,22 @@ async def delete_memberships_in_org(
 
 async def audience_members(
     db: AsyncSession, *, organization_id: UUID, group_ids: Sequence[UUID]
-) -> list[tuple[UUID, str]]:
+) -> list[OrganizationMember]:
     """Active organization members in these same-tenant groups, with current roles."""
     if not group_ids:
         return []
-    result = await db.execute(
-        select(OrganizationMember.user_id, OrganizationMember.role)
-        .join(User, User.id == OrganizationMember.user_id)
-        .join(GroupMember, GroupMember.user_id == OrganizationMember.user_id)
+    in_groups = (
+        select(GroupMember.user_id)
         .join(Group, Group.id == GroupMember.group_id)
+        .where(Group.organization_id == organization_id, Group.id.in_(group_ids))
+    )
+    result = await db.execute(
+        select(OrganizationMember)
+        .join(User, User.id == OrganizationMember.user_id)
         .where(
             OrganizationMember.organization_id == organization_id,
-            Group.organization_id == organization_id,
-            Group.id.in_(group_ids),
+            OrganizationMember.user_id.in_(in_groups),
             User.is_active.is_(True),
         )
-        .distinct()
     )
-    return [(row[0], row[1]) for row in result.all()]
+    return list(result.unique().scalars().all())

@@ -10,7 +10,7 @@ from pydantic import AfterValidator, EmailStr, Field, JsonValue, field_validator
 
 from app.core.chat_costs import ChatCostVisibility
 from app.core.currency import CurrencyCode
-from app.core.permissions import OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName
 from app.db.models.organization import MembershipSourceLiteral, OnboardingStep, ProactiveTiming
 from app.db.models.watch import MIN_WATCH_MINUTES
 from app.schemas.base import BaseSchema, TimestampSchema
@@ -313,6 +313,9 @@ class OrganizationMemberRead(BaseSchema):
     organization_id: _ID
     user_id: _ID
     role: str
+    custom_role_id: _ID | None = None
+    """The custom role held when `role` is `custom`."""
+    custom_role_name: str | None = None
     is_app_admin: bool = Field(
         description=(
             "Whether the member's account is a deployment admin. This grants all organization "
@@ -334,17 +337,15 @@ class OrganizationMemberRead(BaseSchema):
 
 
 class OrganizationMemberUpdate(BaseSchema):
-    role: str = Field(description="New role for the member")
+    role: str = Field(description="New role for the member: a built-in role, or `custom`")
+    custom_role_id: UUID | None = Field(
+        default=None, description="The custom role to give, with the role `custom`"
+    )
 
     @field_validator("role")
     @classmethod
     def role_valid(cls, v: str) -> str:
-        # A role change cannot make a second owner - ownership transfers
-        # explicitly, and transfer-ownership demotes the outgoing owner (#672).
-        allowed = {role.value for role in OrgRoleName} - {OrgRoleName.OWNER.value}
-        if v not in allowed:
-            raise ValueError(f"Role must be one of: {', '.join(sorted(allowed))}")
-        return v
+        return _assignable_role(v)
 
 
 class OrganizationMemberList(BaseSchema):
@@ -352,11 +353,17 @@ class OrganizationMemberList(BaseSchema):
     total: int
 
 
-def _invitable_role(v: str) -> str:
-    allowed = {role.value for role in OrgRoleName} - {OrgRoleName.OWNER.value}
+def _assignable_role(v: str) -> str:
+    # A role change or an invitation cannot make a second owner - ownership
+    # transfers explicitly, and transfer-ownership demotes the outgoing owner
+    # (#672). `custom` names one of the organization's custom roles by id.
+    allowed = ({role.value for role in OrgRoleName} - {OrgRoleName.OWNER.value}) | {CUSTOM_ROLE}
     if v not in allowed:
         raise ValueError(f"Role must be one of: {', '.join(sorted(allowed))}")
     return v
+
+
+_invitable_role = _assignable_role
 
 
 # An invitation cannot make someone an owner - ownership transfers explicitly.
@@ -368,12 +375,15 @@ InvitableRole = Annotated[str, AfterValidator(_invitable_role)]
 class InvitationCreate(BaseSchema):
     email: EmailStr = Field(max_length=255)
     role: InvitableRole = "member"
+    custom_role_id: UUID | None = None
+    """The custom role offered, with the role `custom`."""
 
 
 class InviteLinkCreate(BaseSchema):
     """A shareable link, as an administrator asks for one."""
 
     role: InvitableRole = "member"
+    custom_role_id: UUID | None = None
     max_uses: int | None = Field(
         default=None,
         ge=1,
@@ -407,6 +417,8 @@ class InvitationRead(BaseSchema):
     # Null makes this a link rather than an invitation to one address.
     email: str | None = None
     role: str
+    custom_role_id: _ID | None = None
+    custom_role_name: str | None = None
     status: str
     max_uses: int | None = None
     used_count: int = 0

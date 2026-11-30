@@ -45,9 +45,11 @@ class _Fired:
             conversation_id=self.run_chat,
             routine_policy={} if chat_mode is None else {"chat_mode": chat_mode},
         )
-        self.answer = SimpleNamespace(id=uuid.uuid4(), role="assistant", guardrail_refused=False)
+        self.answer = SimpleNamespace(
+            id=uuid.uuid4(), role="assistant", guardrail_refused=False, role_perms=None
+        )
         self.run_messages: list[SimpleNamespace] = [
-            SimpleNamespace(id=uuid.uuid4(), role="user", guardrail_refused=False),
+            SimpleNamespace(id=uuid.uuid4(), role="user", guardrail_refused=False, role_perms=None),
             self.answer,
         ]
         self.agent = _agent(name="Nightly")

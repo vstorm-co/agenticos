@@ -62,7 +62,7 @@ longer than this asks the platform again for a fresh one when it resumes."""
 _REFUSED = "Invalid, expired or revoked API key"
 
 # Keys never manage keys: a leaked one must not be able to mint its successors.
-_NOT_GRANTABLE = frozenset({Perm.API_KEYS_CREATE, Perm.API_KEYS_MANAGE})
+_NOT_GRANTABLE = frozenset({Perm.API_KEYS_CREATE, Perm.API_KEYS_VIEW, Perm.API_KEYS_REVOKE})
 
 _READ_ONLY = frozenset(
     {
@@ -340,8 +340,8 @@ class ApiKeyService:
         return key
 
     async def list_keys(self, ctx: AuthContext) -> ApiKeyList:
-        """Every key in the organization for `api_keys:manage`, otherwise the caller's own."""
-        mine_only = None if ctx.has(Perm.API_KEYS_MANAGE) else ctx.subject_id
+        """Every key in the organization for `api_keys:view`, otherwise the caller's own."""
+        mine_only = None if ctx.has(Perm.API_KEYS_VIEW) else ctx.subject_id
         rows = await api_key_repo.list_for_organization(
             self.db, organization_id=ctx.organization_id, user_id=mine_only
         )
@@ -354,11 +354,11 @@ class ApiKeyService:
 
         Raises:
             NotFoundError: Not this organization's key, or somebody else's for a
-                caller without `api_keys:manage` - the same answer, so an id cannot
+                caller without `api_keys:revoke` - the same answer, so an id cannot
                 be used to learn which keys exist.
         """
         key = await api_key_repo.get(self.db, key_id, organization_id=ctx.organization_id)
-        if key is None or (key.user_id != ctx.subject_id and not ctx.has(Perm.API_KEYS_MANAGE)):
+        if key is None or (key.user_id != ctx.subject_id and not ctx.has(Perm.API_KEYS_REVOKE)):
             raise NotFoundError(message="API key not found", details={"api_key_id": key_id})
         now = datetime.now(UTC)
         if key.revoked_at is None:
@@ -480,6 +480,7 @@ class ApiKeyService:
                 user_id=key.user_id,
                 organization_id=key.organization_id,
                 role=membership.role,
+                role_perms=membership.role_perms,
                 is_app_admin=bool(issuer.is_app_admin and deployment_admin_granted),
                 api_key_id=key.id,
                 key_scopes=frozenset(Perm(scope) for scope in key.scopes if scope in Perm),
@@ -538,6 +539,7 @@ async def job_context(
         user_id=user_id,
         organization_id=organization_id,
         role=membership.role,
+        role_perms=membership.role_perms,
         subject_is_publisher_fallback=True,
     )
 

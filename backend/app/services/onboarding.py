@@ -123,7 +123,7 @@ class OnboardingService:
             updated_at=member.onboarding_updated_at,
             snoozed_until=snoozed_until,
             can_prepare=ctx.has(Perm.AGENTS_CREATE) and ctx.has(Perm.AGENTS_PUBLISH),
-            can_configure_model=ctx.has(Perm.CONNECTIONS_MANAGE),
+            can_configure_model=ctx.has(Perm.MODELS_MANAGE),
             support_email=owner.email if owner is not None else None,
             agents=agents,
             setup_agent=await self._setup_agent(ctx) if not agents else None,
@@ -367,6 +367,7 @@ class OnboardingService:
             user_id=user_id,
             organization_id=ctx.organization_id,
             role=target.role,
+            role_perms=target.role_perms,
             is_app_admin=user.is_app_admin,
         )
         mine = {agent.id for agent in await self._agents(ctx)}

@@ -56,7 +56,7 @@ async def test_a_member_is_a_caller_bound_to_their_organization_and_token():
     user = SimpleNamespace(id=uuid4(), full_name="Ann", is_app_admin=False)
     with patch(
         "app.services.voice.session.member_repo.get",
-        AsyncMock(return_value=SimpleNamespace(role="member")),
+        AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
     ):
         caller = await socket_caller(user, org, auth_token="tok")
 

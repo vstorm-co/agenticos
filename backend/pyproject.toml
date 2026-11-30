@@ -997,6 +997,7 @@ include = [
     # Whether a citation may name a page: a Markdown file was cited as "page 1" (#2489).
     "app/services/rag/citation.py",
     "app/services/sharing.py",
+    "app/services/custom_role.py",
     "app/services/skills.py",
     "app/services/skill_sections.py",
     "app/services/skill_package.py",
@@ -1017,6 +1018,7 @@ include = [
     "app/repositories/organization_secret.py",
     "app/repositories/_visibility.py",
     "app/repositories/resource_grant.py",
+    "app/repositories/custom_role.py",
     "app/api/routes/v1/_sharing_routes.py",
     "app/api/routes/v1/_sharing_loaders.py",
     "app/api/routes/v1/secrets.py",
@@ -2053,6 +2055,7 @@ include = [
     # Whether a citation may name a page: a Markdown file was cited as "page 1" (#2489).
     "app/services/rag/citation.py",
     "app/services/sharing.py",
+    "app/services/custom_role.py",
     "app/services/skills.py",
     "app/services/skill_sections.py",
     "app/services/skill_package.py",
@@ -2073,6 +2076,7 @@ include = [
     "app/repositories/organization_secret.py",
     "app/repositories/_visibility.py",
     "app/repositories/resource_grant.py",
+    "app/repositories/custom_role.py",
     "app/api/routes/v1/_sharing_routes.py",
     "app/api/routes/v1/_sharing_loaders.py",
     "app/api/routes/v1/secrets.py",

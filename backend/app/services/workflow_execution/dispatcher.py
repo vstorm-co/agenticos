@@ -372,6 +372,7 @@ async def _principal_context(db: AsyncSession, run: WorkflowRun) -> AuthContext:
         user_id=user_id,
         organization_id=run.organization_id,
         role=member.role,
+        role_perms=member.role_perms,
         is_app_admin=user.is_app_admin,
     )
     if run.execution_api_key_id is not None:

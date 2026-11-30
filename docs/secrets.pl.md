@@ -373,7 +373,8 @@ uwierzytelniające potrzebne agentowi należą do vaulta albo połączenia.
 | `secrets:create` | Zapisanie nowego sekretu |
 | `secrets:edit` | Rotowanie, usuwanie |
 | `mcp:manage` | Połączenia MCP organizacji i ich poświadczenia |
-| `connections:manage` | Poświadczenia całej organizacji: połączenia do providerów modeli i integracje źródeł synchronizacji |
+| `connections:manage` | Poświadczenia całej organizacji: integracje źródeł synchronizacji i hosty sandboxów |
+| `models:manage` | Profile modeli: ich provider, endpoint i klucz |
 
 Zakresy różnią się w zależności od roli — Owner edytuje dowolny sekret
 w organizacji, Member edytuje tylko własne. Sekret można też udostępnić

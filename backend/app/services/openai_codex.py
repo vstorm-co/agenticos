@@ -159,7 +159,10 @@ class VaultCodexCredentials(OpenAICodexCredentialSource):
             if membership is None:
                 return False
             ctx = AuthContext(
-                user_id=user_id, organization_id=self.organization_id, role=membership.role
+                user_id=user_id,
+                organization_id=self.organization_id,
+                role=membership.role,
+                role_perms=membership.role_perms,
             )
             secret = await organization_secret_repo.get(
                 db, self.secret_id, organization_id=self.organization_id

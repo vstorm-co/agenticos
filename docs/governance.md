@@ -583,7 +583,7 @@ Older runs cannot recover exchanges that were never recorded; oversized records
 explicitly say they were trimmed.
 
 The model field uses the same provider, model and vault-key picker as the Agent
-Builder. With `connections:manage`, a member can create a model profile there;
+Builder. With `models:manage`, a member can create a model profile there;
 without it, they choose an existing profile. Creating a profile stores it
 immediately. **Save** applies the selection to the organization's nightly
 suggestions. The briefing lists existing findings without a model call. Selected-agent watches share the per-person limit.

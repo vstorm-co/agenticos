@@ -17,7 +17,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import AuthContext, OrgRoleName, Perm, RoleGrants, Scope
 from app.db.models.resource_grant import GRANT_ORDER, GrantLevel, Visibility
 from app.db.models.skill import Skill
 from app.repositories import member_repo, resource_grant_repo, user_repo
@@ -348,6 +348,7 @@ async def member_context(
         user_id=user_id,
         organization_id=organization_id,
         role=member.role,
+        role_perms=member.role_perms,
         is_app_admin=user.is_app_admin,
     )
 
@@ -374,6 +375,7 @@ async def decider_context(
         user_id=user_id,
         organization_id=organization_id,
         role=membership.role if membership else "",
+        role_perms=membership.role_perms if membership else None,
         is_app_admin=user.is_app_admin,
     )
 
@@ -436,16 +438,19 @@ async def publisher_context(
     unlinked sender does not have.
     """
     role = OrgRoleName.VIEWER.value
+    role_perms: RoleGrants | None = None
     if publisher_user_id is not None:
         membership = await member_repo.get_active(
             db, organization_id=organization_id, user_id=publisher_user_id
         )
         if membership is not None:
             role = membership.role
+            role_perms = membership.role_perms
     return AuthContext(
         user_id=publisher_user_id,
         organization_id=organization_id,
         role=role,
+        role_perms=role_perms,
         channel_identity_id=channel_identity_id,
         # `user_id` is the publisher standing in for an asker nobody signed in as, so
         # per-user memory must refuse rather than attribute their note to the owner (#788).

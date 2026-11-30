@@ -308,7 +308,7 @@ def _chat(
         patch("app.services.conversation_turns.claim", new=admitted),
         patch(
             "app.services.agent_session.member_repo.get",
-            new=AsyncMock(return_value=SimpleNamespace(role="member")),
+            new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
         ),
         patch("app.services.agent_session.persist_user_turn", new=prompt),
         patch("app.services.agent_session.persist_assistant_turn", new=answer),
@@ -344,6 +344,7 @@ def _stored(
         role=role,
         content=content,
         context_used_tokens=context_used_tokens,
+        role_perms=None,
     )
 
 

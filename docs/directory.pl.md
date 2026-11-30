@@ -1,5 +1,5 @@
 ---
-source_sha: "c3245b98d9c8"
+source_sha: "cb094232d8d9"
 ---
 
 # Logowanie katalogowe i grupy { #directory-sign-in-and-groups }
@@ -96,13 +96,17 @@ katalogowe są porównywane z mapowaniami każdej organizacji:
 Grupy są porównywane bez względu na wielkość liter i otaczające spacje, bo każdy
 katalog porównuje je w ten sposób.
 
-Gdy w jednej organizacji pasuje kilka mapowań, rolą jest pierwsza z poniższych,
-którą wskazuje którekolwiek z nich:
+Gdy w jednej organizacji pasuje kilka mapowań, wygrywa mapowanie o najwyższym
+**priorytecie**. Wśród mapowań o równym priorytecie rolą jest pierwsza z
+poniższych, którą wskazuje którekolwiek z nich, a
+[rola własna](permissions.md#custom-roles) idzie po nich wszystkich:
 
 **admin → builder → operator → member → viewer**
 
 Role nie układają się w jedną linię władzy. Builder i operator mają każdy coś,
-czego drugi nie ma, więc kolejność jest tu podana wprost, a nie wyliczana.
+czego drugi nie ma, a rola własna może być czymkolwiek, więc kolejność jest tu
+podana wprost, a nie wyliczana. Każde mapowanie zaczyna z priorytetem 0; nadaj
+mapowaniu na rolę własną wyższy, jeśli ma wygrywać.
 
 ### Czego synchronizacja nigdy nie dotyka { #what-the-sync-never-touches }
 

@@ -547,7 +547,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/providers/model-profiles",
-        Perm.CONNECTIONS_MANAGE,
+        Perm.MODELS_MANAGE,
         # A model names the vault secret it is keyed by; there is no second key
         # store to leave it out and fall back on.
         body={
@@ -560,10 +560,10 @@ CALLS: tuple[Call, ...] = (
     Call(
         "PATCH",
         "/providers/model-profiles/{profile_id}",
-        Perm.CONNECTIONS_MANAGE,
+        Perm.MODELS_MANAGE,
         body={"secret_id": "00000000-0000-0000-0000-000000000001"},
     ),
-    Call("DELETE", "/providers/model-profiles/{profile_id}", Perm.CONNECTIONS_MANAGE),
+    Call("DELETE", "/providers/model-profiles/{profile_id}", Perm.MODELS_MANAGE),
     Call("GET", "/audit", Perm.AUDIT_READ),
     Call(
         "GET",
@@ -986,6 +986,18 @@ class TestPermissionIntrospectionIsOpenToEveryMember:
     why they cannot do something.
     """
 
+    @pytest.fixture(autouse=True)
+    def no_custom_roles(self) -> Iterator[None]:
+        """An organization that has defined none, so the catalog reads no rows."""
+        roles = SimpleNamespace(
+            held=AsyncMock(return_value=None),
+            list_roles=AsyncMock(return_value=[]),
+            may_manage=AsyncMock(return_value=False),
+        )
+        app.dependency_overrides[deps.get_custom_role_service] = lambda: roles
+        yield
+        app.dependency_overrides.pop(deps.get_custom_role_service, None)
+
     @pytest.mark.parametrize("role", list(OrgRoleName), ids=lambda role: role.value)
     async def test_every_role_can_read_its_own_permissions(
         self, role: OrgRoleName, as_role: ClientFactory
@@ -1017,7 +1029,7 @@ class TestPermissionIntrospectionIsOpenToEveryMember:
 _PLATFORM_PREFIXES = (
     "/agents",
     # Organization API keys. Issuing gates on `api_keys:create`; listing and
-    # revoking act on the caller's own keys unless they hold `api_keys:manage`,
+    # revoking act on the caller's own keys unless they hold `api_keys:view` or `api_keys:revoke`,
     # which the service decides per row.
     "/api-keys",
     # The organization's AI Architect (#2063): reading it is every member's,
@@ -1182,7 +1194,7 @@ def _required_permissions(route: RouteContext) -> frozenset[Perm]:
 RESOURCE_AWARE_SERVICES = (
     deps.get_sharing_service,
     # Listing and revoking API keys act on the caller's own unless they hold
-    # `api_keys:manage`; the service decides per key, and answers a key that is
+    # `api_keys:revoke`; the service decides per key, and answers a key that is
     # somebody else's as missing.
     deps.get_api_key_service,
     deps.get_oauth_server_service,

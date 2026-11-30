@@ -57,7 +57,7 @@ async def deny_consent_request(request_id: UUID, service: OAuthServerSvc, ctx: A
 
 @router.get("/grants", response_model=OAuthGrantList)
 async def list_connected_applications(service: OAuthServerSvc, ctx: Auth) -> Any:
-    """Applications connected as the caller - everybody's, with `api_keys:manage`."""
+    """Applications connected as the caller - everybody's, with `api_keys:view`."""
     return await service.list_grants(ctx)
 
 

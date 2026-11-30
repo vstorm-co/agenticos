@@ -156,6 +156,7 @@ async def linked_member(
         user_id=identity.user_id,
         organization_id=bot.organization_id,
         role=membership.role,
+        role_perms=membership.role_perms,
         channel_identity_id=identity.id,
     )
 

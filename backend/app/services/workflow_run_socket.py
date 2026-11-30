@@ -246,6 +246,7 @@ class WorkflowRunSocket:
                 user_id=user.id,
                 organization_id=self.organization_id,
                 role=membership.role,
+                role_perms=membership.role_perms,
                 is_app_admin=user.is_app_admin,
             )
 

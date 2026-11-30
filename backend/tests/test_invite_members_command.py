@@ -190,7 +190,9 @@ def test_acting_as_a_named_member_invites_under_their_authority(monkeypatch) -> 
         cmd.user_repo, "get_by_email", AsyncMock(return_value=SimpleNamespace(id=acting_id))
     )
     monkeypatch.setattr(
-        cmd.member_repo, "get", AsyncMock(return_value=SimpleNamespace(role="admin"))
+        cmd.member_repo,
+        "get",
+        AsyncMock(return_value=SimpleNamespace(role="admin", role_perms=None)),
     )
     seen: list[tuple[str, UUID]] = []
 

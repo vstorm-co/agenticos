@@ -1,5 +1,5 @@
 ---
-source_sha: "c3245b98d9c8"
+source_sha: "cb094232d8d9"
 ---
 
 # Inicio de sesión con el directorio y grupos { #directory-sign-in-and-groups }
@@ -98,14 +98,17 @@ directorio se cotejan con los mapeos de todas las organizaciones:
 Los grupos se comparan sin distinguir mayúsculas de minúsculas ni espacios
 alrededor, porque todo directorio los compara así.
 
-Cuando varios mapeos coinciden en una organización, el rol es el primero de estos
-que nombre cualquiera de ellos:
+Cuando varios mapeos coinciden en una organización, gana el mapeo con la
+**prioridad** más alta. Entre mapeos de igual prioridad, el rol es el primero de
+estos que nombre cualquiera de ellos, y un [rol personalizado](permissions.md#custom-roles)
+va después de todos:
 
 **admin → builder → operator → member → viewer**
 
 Los roles no se ordenan por una sola línea de autoridad. Un builder y un operator
-tienen cada uno algo que el otro no tiene, así que el orden se fija aquí en lugar
-de deducirse.
+tienen cada uno algo que el otro no tiene, y un rol personalizado puede ser cualquier
+cosa, así que el orden se fija aquí en lugar de deducirse. Todo mapeo empieza con
+prioridad 0; da a un mapeo hacia un rol personalizado una más alta cuando deba ganar.
 
 ### Lo que la sincronización nunca toca { #what-the-sync-never-touches }
 

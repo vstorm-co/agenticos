@@ -99,8 +99,8 @@ Dos clases de permiso, y se comportan de forma distinta.
 
 Los permisos **globales** son binarios y valen para toda la organización:
 `members:view`, `members:manage`, `roles:manage`, `org:settings`, `org:delete`,
-`budgets:manage`, `approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`,
-`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:manage`, `personal:consent`, `mcp:personal:use`.
+`budgets:manage`, `approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`, `models:manage`,
+`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`.
 
 **Crear** es un permiso global propio para cada tipo de recurso:
 `agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
@@ -140,8 +140,10 @@ aunque no hayan pasado en ella, y cambia qué suites guardan uno. Lo tienen
 owners y admins; promocionar en sí sigue siendo `agents:publish` sobre el agent.
 
 `api_keys:create` permite a un miembro emitir [claves de
-API](api.md#organization-api-keys) para sí mismo; `api_keys:manage` lista y
-revoca las de todos. Una clave tiene un subconjunto de estos permisos, nunca más
+API](api.md#organization-api-keys) para sí mismo, y cada uno ve y revoca las
+suyas. `api_keys:view` lista las de todos y `api_keys:revoke` revoca las de todos -
+dos permisos, para que un rol pueda revisar cada clave sin poder cortar la
+integración de nadie. Una clave tiene un subconjunto de estos permisos, nunca más
 de lo que su emisor tiene ahora.
 
 !!! example "Por qué `ml:invoke` no es `agents:run`"
@@ -169,11 +171,12 @@ de lo que su emisor tiene ahora.
     concedieran también crear, editar y borrar. Aquí nada implica un permiso a
     partir de otro, así que un rol que gestiona conexiones tiene los dos.
 
-    `connections:manage` también edita perfiles de modelo, y una edición mueve a
-    cada agent sobre el perfil, incluidos los que quien edita no puede editar: un
-    endpoint nuevo recibe sus peticiones desde el siguiente run. La clave sigue
-    protegida. Poner la clave de un perfil, o mover el endpoint de un perfil que
-    tiene clave, requiere `secrets:view` sobre esa clave
+    Los perfiles de modelo no forman parte de él. Crear, cambiar y borrar un perfil
+    es `models:manage`, que solo tienen Owner y Admin: una edición mueve a cada
+    agent sobre el perfil, incluidos los que quien edita no puede editar, y un
+    perfil sin clave puede apuntar a cualquier host. Poner la clave de un perfil,
+    o mover el endpoint de un perfil que tiene clave, requiere además
+    `secrets:view` sobre esa clave
     ([Modelos](models.md#changing-a-profiles-key-or-endpoint)).
 
     `connections:manage` es también lo que lista las integraciones de
@@ -234,14 +237,14 @@ La distinción entre `builder` y `admin` es la interesante: un builder ve la
 organización entera para poder aprender de ella, pero edita solo lo suyo o lo que
 se compartió con él - así que un builder no puede reescribir el agent de otro.
 
-Los roles no los edita el usuario, y nada los siembra: no hay tabla de roles. Un
-rol es una cadena en la fila de membresía, y lo que significa es `ROLE_PERMS` en
-el código - así que añadir un rol es una edición ahí y no una migración, que es
-justo el sentido de componer los roles a partir de permisos.
+Los seis roles integrados no los edita el usuario, y nada los siembra. Un rol
+integrado es una cadena en la fila de membresía, y lo que significa es
+`ROLE_PERMS` en el código - así que cambiar un rol es una edición ahí y no una
+migración, que es justo el sentido de componer los roles a partir de permisos. Una
+organización añade los suyos como [roles personalizados](#custom-roles).
 
-La columna no lleva restricción CHECK, a diferencia de `resource_grants.level`.
-Lo que mantiene fuera a un rol inventado es un validador en los esquemas de
-miembro y de invitación, y si alguno llegara a colarse, un rol desconocido se
+Lo que mantiene fuera a un nombre de rol inventado es un validador en los esquemas
+de miembro y de invitación, y si alguno llegara a colarse, un rol desconocido se
 resuelve a ningún permiso en lugar de a los de otro.
 
 ### Quién puede repartir qué rol { #who-may-hand-out-which-role }
@@ -264,7 +267,7 @@ asigna tiene y el otro no. Dos consecuencias, y las dos son el objetivo:
   de propiedad.
 
 Derivado del catálogo y no de un nombre de rol, así que un rol personalizado
-(Fase 2) queda acotado por lo que realmente tiene. El techo al que esto sustituyó
+queda acotado por lo que realmente tiene. El techo al que esto sustituyó
 comparaba contra el literal `"admin"` y no podía ver uno personalizado en
 absoluto - tanto en los caminos de invitación como en `change_role`, que es lo
 que cerró #696.
@@ -313,8 +316,39 @@ Un rol que quien llama no puede asignar es además un rol para el que la tabla d
 miembros no dibuja selector, porque el disparador muestra el texto del elemento
 elegido y un valor ausente de la lista se pinta en blanco.
 
-Los roles personalizados son Fase 2 y solo podrán recombinar los permisos de
-arriba; los clientes no pueden inventar otros nuevos.
+### Roles personalizados { #custom-roles }
+
+Una organización puede definir sus propios roles en la página **Roles**: un
+nombre, una descripción y cualquiera de los permisos de arriba con cualquier
+alcance. Una membresía con uno de ellos lleva el rol `custom` y el id del rol, y lo
+que el rol significa se lee junto con la membresía en cada petición.
+
+- **Solo Owner y Admin los definen y los asignan.** Crear, cambiar, borrar y
+  asignar un rol personalizado requiere `roles:manage`, y un rol personalizado
+  nunca puede tener `roles:manage`, `members:manage` ni `org:delete`, así que la
+  gestión de roles y personas sigue con Owner y Admin.
+- **Nunca más que quien lo define.** El rol, antes y después de un cambio, debe ser
+  uno que quien edita [supere estrictamente](#who-may-hand-out-which-role). Un
+  Admin define roles por debajo de Admin; nadie define su propio nivel.
+- **En persona.** Los roles los define, y los roles personalizados los asigna, una
+  persona con sesión iniciada en su propio nombre - no con una clave de API, un
+  cliente MCP ni bajo suplantación.
+- **Un cambio alcanza a todos los que lo tienen.** Editar un rol cambia el acceso
+  de cada titular desde su siguiente petición, y también el de sus claves de API,
+  dentro de los permisos que cada clave enumera. Antes de guardar, la consola
+  muestra cuántas personas tienen el rol y qué ganan o pierden. Cada cambio se
+  audita con los permisos del rol antes y después.
+- **Solo se borra si no se usa.** Un rol que alguien tiene, que ofrece una
+  invitación pendiente, que asigna un mapeo de directorio o de Discord, o que
+  reciben las cuentas nuevas no se puede borrar; la base de datos también lo
+  rechaza.
+
+La autoridad para gestionar roles se lee de la propia membresía de quien lo pide.
+El bypass de administrador de la aplicación, que vale para todo el despliegue, no
+alcanza la gestión de roles en una organización donde su rol no lo permite.
+
+Los clientes no pueden inventar permisos; un rol personalizado solo recombina el
+catálogo.
 
 ## Capa 3: visibilidad y concesiones { #layer-3-visibility-and-grants }
 
@@ -709,8 +743,9 @@ que ignore estas APIs no gana nada.
 
 - **Tres capas, independientes.** Una bandera de superadmin del despliegue, un
   rol de organización, y una concesión sobre una fila. Ninguna implica otra.
-- Un rol es una **cadena en una fila de membresía**, y lo que significa es
-  `ROLE_PERMS` en el código. Añadir un rol es una edición, no una migración.
+- Un rol integrado es una **cadena en una fila de membresía**, y lo que significa
+  es `ROLE_PERMS` en el código. Un **rol personalizado** es una fila que define la
+  organización, leída junto con la membresía en cada petición.
 - El acceso efectivo a una fila es `max(role scope, grant)`. **Una concesión
   amplía; nunca estrecha.**
 - `require(...)` va en las rutas de **colección**. Cualquier cosa que actúe sobre

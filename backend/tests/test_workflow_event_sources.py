@@ -356,7 +356,9 @@ async def test_queued_source_delivery_cannot_run_a_missing_or_unrelated_pinned_v
     ctx, workflow, version, exposure = publisher
     version.workflow_id = uuid4()
     monkeypatch.setattr(
-        module.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="owner"))
+        module.member_repo,
+        "get_active",
+        AsyncMock(return_value=SimpleNamespace(role="owner", role_perms=None)),
     )
     monkeypatch.setattr(
         module.user_repo,

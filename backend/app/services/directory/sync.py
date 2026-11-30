@@ -16,10 +16,12 @@ Four rules keep that from undoing anybody's decision:
 - **No mapping can make an owner.** The schema refuses `owner` as a mapped role.
 - **A personal organization is never joined.** `list_matching` excludes them.
 
-When several mappings match in one organization, the role is the first of
-`ROLE_PRECEDENCE` among them. Roles are not totally ordered by authority -
-`builder` and `operator` each hold something the other does not - so the order
-is stated rather than derived, and it is written down in `docs/directory.md`.
+When several mappings match in one organization, the mapping with the highest
+`priority` wins, and among equals the first of `ROLE_PRECEDENCE`, a custom role
+after every built-in one. Roles are not totally ordered by authority - `builder`
+and `operator` each hold something the other does not, and a custom role can be
+anything - so the order is stated rather than derived, and it is written down in
+`docs/directory.md`.
 
 The sync runs in the sign-in's own transaction: the memberships it writes commit
 with the session they are for, or not at all.
@@ -29,15 +31,26 @@ import asyncio
 import logging
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
-from app.core.permissions import OrgRoleName, assignable_roles
+from app.core.permissions import (
+    CUSTOM_ROLE,
+    ROLE_PERMS,
+    OrgRoleName,
+    Perm,
+    RoleGrants,
+    Scope,
+    outranks,
+    role_perms_of,
+)
+from app.db.models.custom_role import CustomRole
 from app.db.models.directory_mapping import DirectoryGroupMapping
-from app.db.models.organization import MembershipSource
+from app.db.models.organization import MembershipSource, OrganizationMember, custom_role_grants
 from app.repositories import directory_mapping_repo, group_repo, member_repo
 from app.services.member import end_membership
 from app.services.proactive import ProactiveService
@@ -59,33 +72,102 @@ def normalize_groups(groups: Iterable[str]) -> frozenset[str]:
     return frozenset(folded for group in groups if (folded := group.strip().casefold()))
 
 
-def winning_role(mapped: Iterable[str]) -> str:
-    """The role several matching mappings resolve to, by `ROLE_PRECEDENCE`.
+@dataclass(frozen=True)
+class MappedRole:
+    """A role a mapping hands out, or a membership holds, as the sync compares them."""
+
+    role: str
+    custom_role_id: UUID | None = None
+    priority: int = 0
+    grants: RoleGrants | None = None
+    name: str | None = None
+
+    @property
+    def label(self) -> str:
+        """How the audit trail names it: a custom role by its own name."""
+        return self.name or self.role
+
+    def perms(self) -> dict[Perm, Scope]:
+        return role_perms_of(self.role, self.grants)
+
+    def same_role(self, other: MappedRole) -> bool:
+        return (self.role, self.custom_role_id) == (other.role, other.custom_role_id)
+
+
+def mapped_role(
+    role: str | None, custom_role: CustomRole | None, priority: int = 0
+) -> MappedRole | None:
+    """A mapping's role, or None for a Discord mapping that only places people in a group."""
+    if role is None:
+        return None
+    return MappedRole(
+        role=role,
+        custom_role_id=custom_role.id if role == CUSTOM_ROLE and custom_role else None,
+        priority=priority,
+        grants=custom_role_grants(role, custom_role),
+        name=custom_role.name if role == CUSTOM_ROLE and custom_role else None,
+    )
+
+
+def held_role(membership: OrganizationMember) -> MappedRole:
+    """The role a membership holds now."""
+    held = mapped_role(membership.role, membership.custom_role)
+    assert held is not None
+    return held
+
+
+def _precedence(role: MappedRole) -> tuple[int, int, str]:
+    built_in = [precedence.value for precedence in ROLE_PRECEDENCE]
+    rank = built_in.index(role.role) if role.role in built_in else len(built_in)
+    return (-role.priority, rank, str(role.custom_role_id or ""))
+
+
+def winning_role(mapped: Iterable[MappedRole]) -> MappedRole:
+    """The role several matching mappings resolve to: the highest priority, then
+    `ROLE_PRECEDENCE`, a custom role after the built-in ones.
 
     Shared with the Discord sync (#2569) for each source's matching mappings.
     Directory ownership takes priority separately when both sources admit.
     """
-    roles = set(mapped)
-    for role in ROLE_PRECEDENCE:
-        if role.value in roles:
-            return role.value
+    candidates = [
+        role
+        for role in mapped
+        if role.custom_role_id is not None
+        or (role.role in ROLE_PERMS and role.role != OrgRoleName.OWNER)
+    ]
+    if candidates:
+        return min(candidates, key=_precedence)
     # A mapping row holding a role outside the catalog - the schema forbids it,
     # so this is a row written some other way. The least a member can hold.
-    logger.warning("directory_mapping_unknown_role", extra={"roles": sorted(roles)})
-    return OrgRoleName.VIEWER.value
+    logger.warning(
+        "directory_mapping_unknown_role", extra={"roles": sorted(role.role for role in mapped)}
+    )
+    return MappedRole(role=OrgRoleName.VIEWER.value)
 
 
-def retained_role(previous: str, confirmed: str | None, unread: frozenset[str]) -> str | None:
+def _within(holder: MappedRole, role: MappedRole) -> bool:
+    return holder.same_role(role) or outranks(holder.perms(), role.perms())
+
+
+def retained_role(
+    previous: MappedRole, confirmed: MappedRole | None, unread: frozenset[MappedRole]
+) -> MappedRole | None:
     """Keep only authority both the prior role and an unread mapping could justify.
 
-    Builder and operator are not ordered by authority. Intersect their actual
-    assignable-role sets instead of comparing ROLE_PRECEDENCE positions. Proven
-    grants may still promote; uncertain grants never add permissions.
+    Builder and operator are not ordered by authority, nor is a custom role
+    against anything. A candidate is any role - built-in, the prior one or the
+    unread one - that both the prior role and the unread mapping's role hold or
+    strictly outrank. Proven grants may still promote; uncertain grants never
+    add permissions.
     """
-    held = assignable_roles(previous) | {previous}
     candidates = {confirmed} if confirmed is not None else set()
+    built_in = [MappedRole(role=name) for name in ROLE_PERMS if name != OrgRoleName.OWNER]
     for role in unread:
-        candidates.update(held & (assignable_roles(role) | {role}))
+        candidates.update(
+            candidate
+            for candidate in [*built_in, previous, role]
+            if _within(previous, candidate) and _within(role, candidate)
+        )
     return winning_role(candidates) if candidates else None
 
 
@@ -129,7 +211,11 @@ class DirectorySyncService:
             await self._place(
                 user_id,
                 organization_id,
-                winning_role(mapping.role for mapping in mappings),
+                winning_role(
+                    mapped_role(mapping.role, mapping.custom_role, mapping.priority)
+                    or MappedRole(role=OrgRoleName.VIEWER.value)
+                    for mapping in mappings
+                ),
                 provider=provider,
             )
             await self._sync_groups(
@@ -165,16 +251,20 @@ class DirectorySyncService:
             ):
                 continue
             role = (
-                retained_role(membership.role, grant.role, grant.unread_roles)
+                retained_role(held_role(membership), grant.role, grant.unread_roles)
                 if grant.uncertain
                 else grant.role
             )
             if role is not None:
-                previous = membership.role
+                previous = held_role(membership).label
                 # Discord owns even an uncertain handover so its sweep retries it
                 # without requiring another directory sign-in.
                 await member_repo.update_role(
-                    self.db, membership, role=role, source=MembershipSource.DISCORD
+                    self.db,
+                    membership,
+                    role=role.role,
+                    custom_role_id=role.custom_role_id,
+                    source=MembershipSource.DISCORD,
                 )
                 await self._audit(
                     "directory.member_handed_to_discord",
@@ -182,7 +272,7 @@ class DirectorySyncService:
                     membership.organization_id,
                     {
                         "from": previous,
-                        "to": role,
+                        "to": role.label,
                         "provider": provider,
                         "certainty": "unconfirmed" if grant.uncertain else "confirmed",
                     },
@@ -193,7 +283,7 @@ class DirectorySyncService:
                 "directory.member_removed",
                 user_id,
                 membership.organization_id,
-                {"role": membership.role, "provider": provider},
+                {"role": held_role(membership).label, "provider": provider},
             )
 
         for organization_id in await group_repo.organizations_with_directory_groups(
@@ -203,7 +293,7 @@ class DirectorySyncService:
                 await self._sync_groups(user_id, organization_id, set(), provider=provider)
 
     async def _place(
-        self, user_id: UUID, organization_id: UUID, role: str, *, provider: str
+        self, user_id: UUID, organization_id: UUID, role: MappedRole, *, provider: str
     ) -> None:
         """Join the organization with `role`, or bring a directory-managed role up to date."""
         membership = await member_repo.get(
@@ -216,7 +306,8 @@ class DirectorySyncService:
                         self.db,
                         organization_id=organization_id,
                         user_id=user_id,
-                        role=role,
+                        role=role.role,
+                        custom_role_id=role.custom_role_id,
                         source=MembershipSource.DIRECTORY,
                     )
             except IntegrityError:
@@ -229,32 +320,38 @@ class DirectorySyncService:
                 "directory.member_added",
                 user_id,
                 organization_id,
-                {"role": role, "provider": provider},
+                {"role": role.label, "provider": provider},
             )
             return
         if membership.role == OrgRoleName.OWNER or membership.source == MembershipSource.MANUAL:
             return
         if membership.source == MembershipSource.DISCORD:
-            previous = membership.role
+            previous = held_role(membership).label
             await member_repo.update_role(
-                self.db, membership, role=role, source=MembershipSource.DIRECTORY
+                self.db,
+                membership,
+                role=role.role,
+                custom_role_id=role.custom_role_id,
+                source=MembershipSource.DIRECTORY,
             )
             await self._audit(
                 "directory.member_taken_over",
                 user_id,
                 organization_id,
-                {"from": previous, "to": role, "provider": provider},
+                {"from": previous, "to": role.label, "provider": provider},
             )
             return
-        if membership.role == role:
+        if held_role(membership).same_role(role):
             return
-        previous = membership.role
-        await member_repo.update_role(self.db, membership, role=role)
+        previous = held_role(membership).label
+        await member_repo.update_role(
+            self.db, membership, role=role.role, custom_role_id=role.custom_role_id
+        )
         await self._audit(
             "directory.role_changed",
             user_id,
             organization_id,
-            {"from": previous, "to": role, "provider": provider},
+            {"from": previous, "to": role.label, "provider": provider},
         )
 
     async def _sync_groups(

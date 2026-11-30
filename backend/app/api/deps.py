@@ -408,6 +408,7 @@ FileUploadSvc = Annotated[FileUploadService, Depends(get_file_upload_service)]
 from app.repositories import member_repo
 from app.services.organization import OrganizationService
 from app.services.retention import RetentionService
+from app.services.custom_role import CustomRoleService
 from app.services.member import MemberService
 from app.services.invitation import InvitationService
 from app.services.invitation_staging import InvitationStagingService
@@ -433,6 +434,11 @@ def get_member_service(db: DBSession) -> MemberService:
     return MemberService(db)
 
 
+def get_custom_role_service(db: DBSession) -> CustomRoleService:
+    """Create CustomRoleService instance with database session."""
+    return CustomRoleService(db)
+
+
 def get_invitation_service(db: DBSession) -> InvitationService:
     """Create InvitationService instance with database session."""
     return InvitationService(db)
@@ -446,6 +452,7 @@ def get_invitation_staging_service(redis: Redis) -> InvitationStagingService:
 OrganizationSvc = Annotated[OrganizationService, Depends(get_organization_service)]
 RetentionSvc = Annotated[RetentionService, Depends(get_retention_service)]
 MemberSvc = Annotated[MemberService, Depends(get_member_service)]
+CustomRoleSvc = Annotated[CustomRoleService, Depends(get_custom_role_service)]
 InvitationSvc = Annotated[InvitationService, Depends(get_invitation_service)]
 InvitationStagingSvc = Annotated[InvitationStagingService, Depends(get_invitation_staging_service)]
 from app.services.group import GroupService
@@ -825,11 +832,10 @@ async def require_recent_sign_in_unless_key(
 
 RecentSignIn = Depends(require_recent_sign_in)
 RecentSignInUnlessKey = Depends(require_recent_sign_in_unless_key)
-from app.db.models.organization import Organization, OrganizationMember, OrgRole
+from app.db.models.organization import Organization, OrganizationMember
 
 # Module-level alias so tests can patch via `app.api.deps._member_repo`.
-# RequireOrgRole methods reference this alias instead of importing the repo
-# inline; routes using member_repo continue to import via the canonical path.
+# Routes using member_repo continue to import via the canonical path.
 from app.repositories import member_repo as _member_repo
 
 
@@ -1542,6 +1548,7 @@ async def get_auth_context(
         user_id=user.id,
         organization_id=org.id,
         role=membership.role if membership else "",
+        role_perms=membership.role_perms if membership else None,
         is_app_admin=user.is_app_admin,
     )
     return _attributed(request, user, ctx, "console")
@@ -1595,6 +1602,7 @@ async def get_path_org_context(
         user_id=user.id,
         organization_id=org_id,
         role=membership.role if membership else "",
+        role_perms=membership.role_perms if membership else None,
         is_app_admin=user.is_app_admin,
     )
     return _attributed(request, user, ctx, "console")
@@ -2109,38 +2117,6 @@ async def limit_embed_dictation(request: Request) -> None:
     if not decision.allowed:
         allow_embed_origin(request, request.headers.get("origin"))
     _refuse_if_over(decision, "Too many dictations in the last minute. Wait and try again.")
-
-
-class RequireOrgRole:
-    """Dependency that verifies the requester has one of the allowed roles in the active org.
-
-    Usage::
-
-        @router.delete("/{org_id}")
-        async def delete(org: RequireOwner, ...) -> None: ...
-    """
-
-    def __init__(self, *allowed_roles: str) -> None:
-        self.allowed_roles = set(allowed_roles)
-
-    async def __call__(self, org: ActiveOrg, user: CurrentUser, db: DBSession) -> Organization:
-        membership = await _member_repo.get(db, organization_id=org.id, user_id=user.id)
-        if not membership or membership.role not in self.allowed_roles:
-            raise AuthorizationError(
-                message="Insufficient organization role",
-                details={"required": list(self.allowed_roles), "org_id": str(org.id)},
-            )
-        return org
-
-
-RequireOwner = Annotated[Organization, Depends(RequireOrgRole(OrgRole.OWNER.value))]
-RequireAdminPlus = Annotated[
-    Organization, Depends(RequireOrgRole(OrgRole.OWNER.value, OrgRole.ADMIN.value))
-]
-RequireMemberPlus = Annotated[
-    Organization,
-    Depends(RequireOrgRole(OrgRole.OWNER.value, OrgRole.ADMIN.value, OrgRole.MEMBER.value)),
-]
 
 
 # is_app_admin is a global flag on the User model - independent of team

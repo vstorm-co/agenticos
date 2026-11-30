@@ -3,7 +3,7 @@
 A mapping places people in a group, and when it names a role it admits them,
 so it takes the authority doing those things by hand takes: `members:manage`
 always, and `roles:manage` with a role the requester's own strictly outranks
-(`assignable_roles`) when it names one. It is the same bargain a directory
+(`outranks`) when it names one. It is the same bargain a directory
 group mapping strikes, so a mapping is never a way to hand out more than the
 person who wrote it could. The routes add `channels:manage`, which every
 endpoint about a bot takes.
@@ -22,7 +22,7 @@ import httpx
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import record_audit
+from app.core.audit import current_impersonator, record_audit
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -32,7 +32,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, assignable_roles
+from app.core.permissions import AuthContext, Perm
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.discord_role_mapping import DiscordRoleMapping
 from app.repositories import (
@@ -46,6 +46,13 @@ from app.services import rate_limit
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels.discord_protocol import Server
 from app.services.channels.discord_roles import PLATFORM, discord_adapter
+from app.services.custom_role import (
+    RoleChoice,
+    choice_of,
+    ctx_role_perms,
+    may_assign,
+    resolve_choice,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -74,25 +81,25 @@ class DiscordRoleMappingService:
         return bot
 
     @staticmethod
-    def _may_assign(ctx: AuthContext, role: str | None, *, removing: bool) -> None:
+    def _may_assign(ctx: AuthContext, choice: RoleChoice | None, *, removing: bool) -> None:
         """Refuse a mapping that admits with a role the requester could not hand out by hand.
 
         Removing one takes the same ceiling as making it: it demotes everybody it
         admitted, and an Admin cannot remove the mapping that makes their peers
         Admins, as they could not demote one.
         """
-        if role is None:
+        if choice is None:
             return
         if not ctx.has(Perm.ROLES_MANAGE):
             raise AuthorizationError(message="You cannot assign roles in this organization")
-        if role not in assignable_roles(ctx.role):
+        if not may_assign(ctx_role_perms(ctx), choice):
             raise AuthorizationError(
                 message=(
                     "You cannot remove a mapping to a role your own does not outrank"
                     if removing
                     else "You cannot map a Discord role to a role your own does not outrank"
                 ),
-                details={"role": role},
+                details={"role": choice.label},
             )
 
     async def _servers(self, bot: ChannelBot, guild_id: str | None = None) -> list[Server]:
@@ -160,7 +167,26 @@ class DiscordRoleMappingService:
             NotFoundError: The bot or the group was deleted while this ran.
         """
         bot = await self._bot(ctx, bot_id)
-        self._may_assign(ctx, data.role, removing=False)
+        choice = (
+            await resolve_choice(
+                self.db,
+                organization_id=ctx.organization_id,
+                role=data.role,
+                custom_role_id=data.custom_role_id,
+            )
+            if data.role is not None
+            else None
+        )
+        if (
+            choice is not None
+            and choice.custom_role_id is not None
+            and not (ctx.api_key_id is None and current_impersonator() is None)
+        ):
+            raise AuthorizationError(
+                message="Custom roles are given by a signed-in person in their own name",
+                details={"authentication": "session_required"},
+            )
+        self._may_assign(ctx, choice, removing=False)
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if organization is not None and organization.is_personal:
             raise BadRequestError(message="A personal organization cannot take Discord members")
@@ -217,6 +243,8 @@ class DiscordRoleMappingService:
                     discord_role_name=discord_role.name[:100],
                     group_id=group.id,
                     role=data.role,
+                    custom_role_id=choice.custom_role_id if choice else None,
+                    priority=data.priority,
                     created_by_user_id=ctx.user_id,
                 )
         except IntegrityError as exc:
@@ -269,7 +297,11 @@ class DiscordRoleMappingService:
             raise NotFoundError(
                 message="Discord role mapping not found", details={"mapping_id": mapping_id}
             )
-        self._may_assign(ctx, mapping.role, removing=True)
+        self._may_assign(
+            ctx,
+            choice_of(mapping.role, mapping.custom_role) if mapping.role is not None else None,
+            removing=True,
+        )
         details = {
             "bot_id": str(bot.id),
             "guild_id": mapping.guild_id,

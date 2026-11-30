@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AppException
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm
+from app.core.permissions import AuthContext, Perm
 from app.db.models.notification import (
     CHAT_NOTIFICATION_CHANNELS,
     NOTIFICATION_OUTER_RETENTION_DAYS,
@@ -34,6 +34,7 @@ from app.db.models.notification import (
     NotificationEventType,
 )
 from app.db.models.notification_delivery import DeliveryStatus, NotificationDelivery
+from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
 from app.repositories import member as member_repo
 from app.repositories import notification as notification_repo
@@ -72,14 +73,6 @@ CLAIM_LEASE = timedelta(minutes=2)
 # cancelled here, well before the lease would let another worker reclaim the
 # row, rather than left to hold its claim to the lease's edge.
 SEND_TIMEOUT_SECONDS = 30
-
-# The roles holding `approvals:decide`, derived from the catalog rather than
-# listed, so a role gaining or losing the permission cannot leave the render
-# choice behind (the same reasoning `notifications.py` used to state for its
-# own copy of this, before this became the only place it is computed).
-_DECIDING_ROLES = frozenset(
-    role for role, perms in ROLE_PERMS.items() if Perm.APPROVALS_DECIDE in perms
-)
 
 # The event types with a bespoke template, mapped to it. `approval_requested`
 # is chosen dynamically in `_render` instead (Decision 3); every other event
@@ -215,7 +208,7 @@ class NotificationDeliveryService:
                 await self._skip(delivery, claimed_at)
                 return "skipped"
 
-        reachable, role = await self._current_role(notification, recipient)
+        reachable, member = await self._current_member(notification, recipient)
         if not reachable:
             await self._skip(delivery, claimed_at)
             return "skipped"
@@ -232,7 +225,8 @@ class NotificationDeliveryService:
         ctx = AuthContext(
             user_id=recipient.id,
             organization_id=notification.organization_id or uuid.UUID(int=0),
-            role=role or "",
+            role=member.role if member else "",
+            role_perms=member.role_perms if member else None,
             is_app_admin=recipient.is_app_admin,
         )
         gate = await self._center.gate_for(ctx, notification)
@@ -290,7 +284,7 @@ class NotificationDeliveryService:
         email_key, context = self._render(
             notification,
             recipient=recipient,
-            role=role,
+            may_decide=ctx.has(Perm.APPROVALS_DECIDE),
             own_call=await self._center.answers_own_call(ctx, notification),
         )
         # Resolved now, not frozen at write time with the rest of
@@ -383,13 +377,13 @@ class NotificationDeliveryService:
         await self._fail(delivery, claimed_at, "every push service refused the message")
         return "failed"
 
-    async def _current_role(
+    async def _current_member(
         self, notification: Notification, recipient: User
-    ) -> tuple[bool, str | None]:
+    ) -> tuple[bool, OrganizationMember | None]:
         """The recipient's current standing, re-checked immediately before
         sending (Decision 3/7): a person no longer reachable is `skipped`, not
-        sent to. Returns `(reachable, role)` - `role` is the recipient's
-        current membership role for an org-scoped notification, or `None` for
+        sent to. Returns `(reachable, member)` - `member` is the recipient's
+        current membership for an org-scoped notification, or `None` for
         a deployment-wide one (there is no role to have, only `is_app_admin`,
         already checked)."""
         if notification.announcement_id is not None:
@@ -407,13 +401,13 @@ class NotificationDeliveryService:
             self.db, organization_id=notification.organization_id, user_id=recipient.id
         )
         if member is not None:
-            return True, member.role
+            return True, member
         # An app admin holds no membership row anywhere, but `gate_for`'s
         # `ORG_ADMIN_OR_APP_ADMIN` branch already treats one as reachable for
         # an org-scoped row regardless (`notification_center.py`) - an
         # impersonation or user-management `security_event` scoped to another
         # organization is exactly the row `_security_audience` (`notifications.py`)
-        # queues an app admin for. `role=None` here is correct either way:
+        # queues an app admin for. `None` here is correct either way:
         # an app admin's standing is `is_app_admin` alone, never a role in an
         # organization they do not belong to.
         return recipient.is_app_admin, None
@@ -423,7 +417,7 @@ class NotificationDeliveryService:
         notification: Notification,
         *,
         recipient: User,
-        role: str | None,
+        may_decide: bool,
         own_call: bool = False,
     ) -> tuple[EmailKey, dict[str, Any]]:
         """What re-derives at send time is the *gate*, never the whole
@@ -444,7 +438,7 @@ class NotificationDeliveryService:
             context.setdefault("asked_by", "")
             context.pop(APPROVABLE_BY, None)
             context.pop(APPROVABLE_CALLS, None)
-            decides = recipient.is_app_admin or role in _DECIDING_ROLES or own_call
+            decides = recipient.is_app_admin or may_decide or own_call
             if decides:
                 return EmailKey.APPROVAL_REQUESTED, context
             # No link at all, and that is the point of it - the same "nothing

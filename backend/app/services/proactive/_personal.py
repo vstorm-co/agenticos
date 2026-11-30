@@ -235,7 +235,12 @@ class PersonalLook(NightlyLook):
         )
         if user is None or member is None or not user.is_active or user.proactive_opt_out:
             return 0
-        ctx = AuthContext(organization_id=organization_id, user_id=user_id, role=member.role)
+        ctx = AuthContext(
+            organization_id=organization_id,
+            user_id=user_id,
+            role=member.role,
+            role_perms=member.role_perms,
+        )
         if await self.thinker.allowance(ctx, "nightly") is None:
             return 0
         starter = await self.thinker.starter_agent(organization_id)
@@ -461,7 +466,10 @@ class PersonalLook(NightlyLook):
             ):
                 return 0
             fresh_ctx = AuthContext(
-                organization_id=organization_id, user_id=user_id, role=fresh_member.role
+                organization_id=organization_id,
+                user_id=user_id,
+                role=fresh_member.role,
+                role_perms=fresh_member.role_perms,
             )
             service = ConversationService(fresh_db)
             ids = {row.id for row in conversations}

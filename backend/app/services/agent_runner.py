@@ -3969,6 +3969,7 @@ class AgentRunnerService:
             user_id=existing_run.user_id,
             organization_id=ctx.organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
             subject_is_publisher_fallback=existing_run.initiated_by_publisher_fallback,
             key_scopes=ceiling,
         )

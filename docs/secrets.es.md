@@ -379,7 +379,8 @@ el vault o en una conexión.
 | `secrets:create` | Guardar un secreto nuevo |
 | `secrets:edit` | Rotar, borrar |
 | `mcp:manage` | Las conexiones MCP de la organización y sus credenciales |
-| `connections:manage` | Credenciales de toda la organización: conexiones a providers de modelos e integraciones de fuentes de sincronización |
+| `connections:manage` | Credenciales de toda la organización: integraciones de fuentes de sincronización y hosts de sandbox |
+| `models:manage` | Perfiles de modelo: su provider, endpoint y clave |
 
 Los scopes difieren según el rol — un Owner edita cualquier secreto de la
 organización, un Member solo los suyos. Un secreto también se puede compartir con

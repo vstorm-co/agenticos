@@ -243,7 +243,7 @@ async def check_resources(
             problems.append(
                 (f"approvers.{index}", "This person is not a member of the organization")
             )
-        elif not role_has(member.role, Perm.APPROVALS_DECIDE):
+        elif not role_has(member.role, Perm.APPROVALS_DECIDE, member.role_perms):
             problems.append(
                 (f"approvers.{index}", "This person cannot decide approvals in the organization")
             )

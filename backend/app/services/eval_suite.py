@@ -2078,6 +2078,7 @@ class EvalSuiteService:
             user_id=user_id,
             organization_id=organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
             subject_is_publisher_fallback=True,
         )
 

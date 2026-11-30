@@ -150,7 +150,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
     async def create_model_profile(profile: ModelProfileCreate) -> dict[str, JsonValue]:
         """Create a model profile using an existing secret ID or a keyless endpoint.
 
-        Needs `connections:manage` and access to the referenced secret. Read the
+        Needs `models:manage` and access to the referenced secret. Read the
         provider catalog first. No key value is accepted; endpoint checks and
         credential ownership are enforced by the existing model service.
         """
@@ -161,7 +161,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
     ) -> dict[str, JsonValue]:
         """Change a profile in place; every bound agent sees it on its next run.
 
-        Needs `connections:manage`. Omitted fields stay; explicit nulls follow
+        Needs `models:manage`. Omitted fields stay; explicit nulls follow
         the model profile contract. Describe the shared impact before applying.
         """
         return await call(

@@ -2718,7 +2718,7 @@ class TestAThreadsEarlierAttachmentsAreBroughtBack:
         with (
             patch(
                 "app.services.agent_runner.member_repo.get_active",
-                new=AsyncMock(return_value=SimpleNamespace(role="member")),
+                new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
             ),
             patch.object(
                 service.registry,
@@ -4755,7 +4755,7 @@ class TestResume:
         with (
             patch(
                 "app.services.agent_runner.member_repo.get_active",
-                new=AsyncMock(return_value=SimpleNamespace(role="member")),
+                new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
             ),
             patch.object(service.workspaces, "open", new=AsyncMock(return_value=opened_workspace)),
             patch.object(service.workspaces, "close", new=AsyncMock(return_value=None)),

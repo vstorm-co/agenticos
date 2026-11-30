@@ -53,7 +53,7 @@ def access(monkeypatch):
         (module.channel_session_repo, "get_by_bot_and_chat", session),
         (module.channel_identity_repo, "get_by_id", identity),
         (module.agent_exposure_repo, "get_for_bot", exposure),
-        (module.member_repo, "get_active", SimpleNamespace(role="member")),
+        (module.member_repo, "get_active", SimpleNamespace(role="member", role_perms=None)),
         (module.membership, "is_still_member", True),
         (module.membership, "platform_says_member", True),
         (module.membership, "platform_server", "111"),

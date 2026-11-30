@@ -280,7 +280,12 @@ async def list_role_mappings(bot_id: UUID, service: DiscordRoleMappingSvc, ctx: 
     """Every Discord server role this bot maps to a group. Requires `members:manage` as well."""
     rows = await service.list_mappings(ctx, bot_id)
     items = [
-        DiscordRoleMappingRead.model_validate(mapping).model_copy(update={"group_name": name})
+        DiscordRoleMappingRead.model_validate(mapping).model_copy(
+            update={
+                "group_name": name,
+                "custom_role_name": mapping.custom_role.name if mapping.custom_role else None,
+            }
+        )
         for mapping, name in rows
     ]
     return DiscordRoleMappingList(items=items, total=len(items))
@@ -303,7 +308,10 @@ async def create_role_mapping(
     """
     mapping, group_name = await service.create(ctx, bot_id, data)
     return DiscordRoleMappingRead.model_validate(mapping).model_copy(
-        update={"group_name": group_name}
+        update={
+            "group_name": group_name,
+            "custom_role_name": mapping.custom_role.name if mapping.custom_role else None,
+        }
     )
 
 

@@ -198,7 +198,12 @@ async def _project_to_start_in(
             message="You are not a member of this organization",
             details={"org_id": str(organization_id)},
         )
-    ctx = AuthContext(user_id=user.id, organization_id=organization_id, role=membership.role)
+    ctx = AuthContext(
+        user_id=user.id,
+        organization_id=organization_id,
+        role=membership.role,
+        role_perms=membership.role_perms,
+    )
     return (await ProjectService(db).check_can_start(ctx, requested)).id
 
 

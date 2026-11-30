@@ -45,7 +45,7 @@ CREATE_PERMISSIONS = {
     BundleResourceKind.SKILL: "skills:create",
     BundleResourceKind.SKILL_VERSION: "skills:edit",
     BundleResourceKind.SKILL_FORK: "skills:edit",
-    BundleResourceKind.MODEL_PROFILE: "connections:manage",
+    BundleResourceKind.MODEL_PROFILE: "models:manage",
     BundleResourceKind.MCP_CONNECTION: "mcp:manage",
 }
 

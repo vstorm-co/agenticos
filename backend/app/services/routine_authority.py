@@ -35,7 +35,7 @@ from app.agents.mcp import (
 from app.agents.routine_actions import RoutineToolDecision, RoutineToolsOff
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, Perm, RoleGrants
 from app.db.models.agent import AgentStatus
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -131,6 +131,9 @@ class RoutineAuthority:
     root_agent_id: UUID
     role: str
     acts_as_creator: bool
+    custom_role_id: UUID | None = None
+    """The custom role held as the run started; moving to another one ends the run like a role change."""
+    role_perms: RoleGrants | None = None
     action_mode: Literal["agent", "manual", "per_tool"] | None = None
     routine_kind: Literal["trigger", "watch"] = "trigger"
     chat_mode: Literal["per_run", "shared"] | None = None
@@ -384,6 +387,8 @@ class RoutineAuthority:
             user_id=person,
             root_agent_id=agent_id,
             role=member.role,
+            custom_role_id=member.custom_role_id,
+            role_perms=member.role_perms,
             acts_as_creator=acts_as_creator,
             action_mode=action_mode,
             routine_kind="watch" if kind == "watch" else "trigger",
@@ -416,7 +421,10 @@ class RoutineAuthority:
             assert self.source_policy is not None
             await RoutineSourceService(db).require_behavior(
                 AuthContext(
-                    user_id=self.user_id, organization_id=self.organization_id, role=self.role
+                    user_id=self.user_id,
+                    organization_id=self.organization_id,
+                    role=self.role,
+                    role_perms=self.role_perms,
                 ),
                 trigger,
                 self.source_policy,
@@ -461,6 +469,7 @@ class RoutineAuthority:
             ctx,
             user_id=self.user_id,
             role=self.role,
+            role_perms=self.role_perms,
             api_key_id=None,
             source_conversation_id=None,
             subject_is_publisher_fallback=False,
@@ -551,10 +560,17 @@ class RoutineAuthority:
         member = await member_repo.get_active(
             db, organization_id=self.organization_id, user_id=self.user_id
         )
-        if member is None or member.role != self.role:
+        if (
+            member is None
+            or member.role != self.role
+            or member.custom_role_id != self.custom_role_id
+        ):
             raise _refused()
         current = AuthContext(
-            user_id=self.user_id, organization_id=self.organization_id, role=member.role
+            user_id=self.user_id,
+            organization_id=self.organization_id,
+            role=member.role,
+            role_perms=member.role_perms,
         )
         if self.source_policy is not None and self.source_policy.project_id is not None:
             try:
@@ -789,7 +805,10 @@ class RoutineAuthority:
         if member is None:
             raise _refused()
         if not AuthContext(
-            user_id=self.user_id, organization_id=self.organization_id, role=member.role
+            user_id=self.user_id,
+            organization_id=self.organization_id,
+            role=member.role,
+            role_perms=member.role_perms,
         ).has(Perm.APPROVALS_DECIDE):
             return None
         try:

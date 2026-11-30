@@ -81,7 +81,7 @@ def _continuation(session: AgentSession, run: SimpleNamespace) -> Iterator[Simpl
 
     runner.answer = AsyncMock(side_effect=answered)
     runner.cancel_parked = AsyncMock(side_effect=cancelled)
-    membership = AsyncMock(return_value=SimpleNamespace(role=OrgRoleName.MEMBER))
+    membership = AsyncMock(return_value=SimpleNamespace(role=OrgRoleName.MEMBER, role_perms=None))
     conversation = MagicMock(get_conversation=AsyncMock())
     admitted = SimpleNamespace(open=False)
 

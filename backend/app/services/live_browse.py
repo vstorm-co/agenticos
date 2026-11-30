@@ -396,6 +396,7 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
             user_id=user.id,
             organization_id=meta.organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
             is_app_admin=user.is_app_admin,
         )
         # In person: an administrator impersonating the browse's person is not

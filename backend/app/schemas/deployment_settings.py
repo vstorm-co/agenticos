@@ -45,7 +45,7 @@ SignupMode = Literal["open", "invite_only", "closed"]
 
 NoticeLevel = Literal["info", "warning", "critical"]
 
-DefaultOrganizationRole = Literal["admin", "builder", "operator", "member", "viewer"]
+DefaultOrganizationRole = Literal["admin", "builder", "operator", "member", "viewer", "custom"]
 """The roles a new account may join the default organization with.
 
 Every role but `owner`: a setting that made each new colleague an owner of the
@@ -199,6 +199,8 @@ class DeploymentSettingsRead(BrandingRead):
     default_organization_id: UUID | None = None
     """The organization every new account joins, or null for none (#2156)."""
     default_organization_role: DefaultOrganizationRole = "member"
+    default_organization_custom_role_id: UUID | None = None
+    """The default organization's custom role, when the role is `custom`."""
     dictation_compressed_audio: bool = False
     """Whether dictation accepts WebM, Ogg and MP4 as well as raw PCM (#1797).
 
@@ -274,6 +276,8 @@ class DeploymentSettingsUpdate(BaseSchema):
     personal_organizations: bool | None = None
     default_organization_id: UUID | None = None
     default_organization_role: DefaultOrganizationRole | None = None
+    default_organization_custom_role_id: UUID | None = None
+    """With the role `custom`: one of the default organization's custom roles."""
 
     # The three bounds retention resolves against (#1420). Mappings with holes
     # rather than integers, because "unset" and "keep for ever" are different

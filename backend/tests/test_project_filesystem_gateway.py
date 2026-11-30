@@ -64,7 +64,9 @@ def gateway(monkeypatch: pytest.MonkeyPatch) -> GatewayFixture:
         user_id=rows.actor.user_id,
         project_id=None,
     )
-    member = AsyncMock(return_value=SimpleNamespace(role="member", is_app_admin=False))
+    member = AsyncMock(
+        return_value=SimpleNamespace(role="member", is_app_admin=False, role_perms=None)
+    )
     guard, run = AsyncMock(return_value=project), AsyncMock(return_value=rows.run)
     leases, active = AsyncMock(return_value=rows.lease), AsyncMock(return_value=[rows.lease])
     shared, conversations = AsyncMock(return_value=False), AsyncMock(return_value=conversation)

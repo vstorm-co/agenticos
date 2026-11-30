@@ -93,7 +93,11 @@ async def test_worker_rebuilds_live_membership_and_user_authority(
     monkeypatch.setattr(
         transfers.member_repo,
         "get_active",
-        AsyncMock(return_value=None if missing == "membership" else SimpleNamespace(role="owner")),
+        AsyncMock(
+            return_value=None
+            if missing == "membership"
+            else SimpleNamespace(role="owner", role_perms=None)
+        ),
     )
     monkeypatch.setattr(
         transfers.user_repo,

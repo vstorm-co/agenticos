@@ -336,6 +336,9 @@ class TestDirectoryMappingRoutes:
             role="builder",
             group_id=uuid4(),
             created_at=NOW,
+            custom_role_id=None,
+            custom_role=None,
+            priority=0,
         )
         mappings.list_mappings = AsyncMock(return_value=[(mapping, "Finance")])
 
@@ -360,6 +363,9 @@ class TestDirectoryMappingRoutes:
                     role=data.role,
                     group_id=None,
                     created_at=NOW,
+                    custom_role_id=None,
+                    custom_role=None,
+                    priority=0,
                 ),
                 None,
             )

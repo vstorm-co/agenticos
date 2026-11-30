@@ -88,8 +88,8 @@ Two kinds of permission, and they behave differently.
 
 **Global** permissions are binary and org-wide: `members:view`, `members:manage`, `roles:manage`,
 `org:settings`, `org:delete`, `budgets:manage`, `approvals:decide`,
-`promotions:override`, `connections:view`, `connections:manage`, `channels:manage`,
-`runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:manage`, `personal:consent`, `mcp:personal:use`.
+`promotions:override`, `connections:view`, `connections:manage`, `models:manage`, `channels:manage`,
+`runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`.
 
 **Creating** is a global permission of its own for each resource type:
 `agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
@@ -126,8 +126,10 @@ although they have not passed on it, and changes which suites guard one. Owners
 and admins hold it; promoting at all is still `agents:publish` on the agent.
 
 `api_keys:create` lets a member issue [API keys](api.md#organization-api-keys)
-for themselves; `api_keys:manage` lists and revokes everybody's. A key holds a
-subset of the permissions here, never more than its issuer holds now.
+for themselves, and everybody sees and revokes their own. `api_keys:view` lists
+everybody's and `api_keys:revoke` revokes everybody's - two permissions, so a role
+can review every key without being able to cut off somebody's integration. A key
+holds a subset of the permissions here, never more than its issuer holds now.
 
 !!! example "Why `ml:invoke` is not `agents:run`"
 
@@ -153,11 +155,11 @@ subset of the permissions here, never more than its issuer holds now.
     edit and delete as well. Nothing here implies one permission from another, so a
     role that manages connections holds both.
 
-    `connections:manage` also edits model profiles, and an edit moves every agent
-    on the profile, including agents the editor cannot edit: a new endpoint gets
-    their requests from the next run. The key is still protected. Setting a
-    profile's key, or moving the endpoint of a profile that has one, needs
-    `secrets:view` on that key
+    Model profiles are not part of it. Creating, changing and deleting one is
+    `models:manage`, which only Owner and Admin hold: an edit moves every agent on
+    the profile, including agents the editor cannot edit, and a profile with no
+    key can be pointed at any host. Setting a profile's key, or moving the
+    endpoint of a profile that has one, also needs `secrets:view` on that key
     ([Models](models.md#changing-a-profiles-key-or-endpoint)).
 
     `connections:manage` is also what lists the organization's sync integrations:
@@ -213,15 +215,15 @@ The `builder` / `admin` distinction is the interesting one: a builder sees the
 whole organization in order to learn from it, but edits only what is theirs or was
 shared with them - so one builder cannot rewrite another's agent.
 
-Roles are not user-editable, and nothing seeds them: there is no roles table. A
+The six built-in roles are not user-editable, and nothing seeds them. A built-in
 role is a string on the membership row, and what it means is `ROLE_PERMS` in
-code - so adding a role is an edit there rather than a migration, which is the
-point of composing roles from permissions.
+code - so changing one is an edit there rather than a migration, which is the
+point of composing roles from permissions. An organization adds its own as
+[custom roles](#custom-roles).
 
-The column carries no CHECK constraint, unlike `resource_grants.level`. What
-keeps an invented role out is a validator on the member and invitation schemas,
-and if one ever got through, an unknown role resolves to no permissions rather
-than to somebody else's.
+What keeps an invented role name out is a validator on the member and invitation
+schemas, and if one ever got through, an unknown role resolves to no permissions
+rather than to somebody else's.
 
 ### Who may hand out which role
 
@@ -241,8 +243,8 @@ not. Two consequences, and both are the point:
   never a second Admin - promoting a peer to your own level is an ownership
   decision.
 
-Derived from the catalog rather than from a role name, so a custom role (Phase
-2) is bounded by what it actually holds. The ceiling this replaced compared
+Derived from the catalog rather than from a role name, so a custom role is
+bounded by what it actually holds. The ceiling this replaced compared
 against the literal `"admin"` and could not see one at all - on the invitation
 paths as well as on `change_role`, which is what #696 closed.
 
@@ -285,8 +287,37 @@ A role the caller cannot assign is also a role the members table will not draw a
 picker for, because the trigger shows the chosen item's text and a value absent
 from the list renders blank.
 
-Custom roles are Phase 2 and may only ever recombine the permissions above;
-clients cannot invent new ones.
+### Custom roles { #custom-roles }
+
+An organization can define its own roles on the **Roles** page: a name, a
+description, and any of the permissions above at any scope. A membership holding
+one carries the role `custom` and the role's id, and what the role means is read
+with the membership on every request.
+
+- **Only Owner and Admin define and give them.** Creating, changing, deleting and
+  assigning a custom role takes `roles:manage`, and a custom role can never hold
+  `roles:manage`, `members:manage` or `org:delete`, so administering roles and
+  people stays with Owner and Admin.
+- **Never more than the person defining it.** The role, before and after a change,
+  must be one the editor [strictly outranks](#who-may-hand-out-which-role). An
+  Admin defines roles below Admin; nobody defines their own level.
+- **In person.** Roles are defined and custom roles are given by a signed-in person
+  in their own name - not through an API key, an MCP client or under
+  impersonation.
+- **A change reaches everyone holding it.** Editing a role changes access for every
+  holder from their next request, and for their API keys too, within the
+  permissions each key lists. The console shows how many people hold the role and
+  what they gain or lose before you save. Each change is audited with the role's
+  permissions before and after.
+- **Deleted only when unused.** A role somebody holds, a pending invitation offers,
+  a directory or Discord mapping hands out, or new accounts are given cannot be
+  deleted; the database refuses it as well.
+
+Authority to manage roles is read off the requester's own membership. An
+application administrator's deployment-wide bypass does not reach role management
+in an organization where their role does not.
+
+Clients cannot invent permissions; a custom role only recombines the catalog.
 
 ## Layer 3: visibility and grants
 
@@ -656,8 +687,9 @@ these APIs gains nothing.
 
 - **Three layers, independent.** A deployment superadmin flag, an organization
   role, and a grant on one row. None implies another.
-- A role is a **string on a membership row**, and what it means is `ROLE_PERMS` in
-  code. Adding a role is an edit, not a migration.
+- A built-in role is a **string on a membership row**, and what it means is
+  `ROLE_PERMS` in code. A **custom role** is a row the organization defines, read
+  with the membership on every request.
 - Effective access to one row is `max(role scope, grant)`. **A grant widens; it
   never narrows.**
 - `require(...)` goes on **collection** routes. Anything acting on one row hands

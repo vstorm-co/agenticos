@@ -363,6 +363,7 @@ class PortableTransferService:
                 user_id=row.user_id,
                 organization_id=row.organization_id,
                 role=membership.role,
+                role_perms=membership.role_perms,
                 is_app_admin=user.is_app_admin,
             )
         self._require(ctx)

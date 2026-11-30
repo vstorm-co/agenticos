@@ -32,7 +32,7 @@ async def get_by_token(
     """
     query = select(Invitation).where(Invitation.token == token)
     if for_update:
-        query = query.with_for_update()
+        query = query.with_for_update(of=Invitation)
     result = await db.execute(query)
     return result.scalar_one_or_none()
 
@@ -205,6 +205,7 @@ async def create(
     organization_id: UUID,
     email: str | None,
     role: str = OrgRole.MEMBER.value,
+    custom_role_id: UUID | None = None,
     invited_by_user_id: UUID,
     ttl_days: int = _INVITE_TTL_DAYS,
     max_uses: int | None = None,
@@ -215,6 +216,7 @@ async def create(
         # Null means a link: one row anybody holding the token may accept.
         email=email.lower() if email else None,
         role=role,
+        custom_role_id=custom_role_id,
         max_uses=max_uses,
         email_domain=email_domain.lower() if email_domain else None,
         invited_by_user_id=invited_by_user_id,

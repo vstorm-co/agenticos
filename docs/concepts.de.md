@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "3ac65aec2608"
 ---
 
 # Begriffe { #concepts }
@@ -702,7 +702,7 @@ wer an was delegieren darf.
 
 Bewertung, Testfallgenerierung und Verbesserung verwenden im Code definierte Helfer. Ihre Konfiguration gehört zum Dataset; sie erscheinen nicht als erstellbare oder bearbeitbare Agenten im Katalog. Architect und AgenticOS-Assistenten bleiben gewöhnliche Produktagenten.
 
-**Bewertung** wählt Modell, Anweisungen, Kriterien und Bestehensgrenze. **Einstellungen** wählt Modelle und Anweisungen für Generierung und Verbesserung, mit derselben Modellauswahl und demselben Markdown-Editor wie Agent Builder. Die anfänglichen Anweisungen stammen aus dem Code. Änderungen benötigen `datasets:edit`, das Hinzufügen eines Modells auch `connections:manage`.
+**Bewertung** wählt Modell, Anweisungen, Kriterien und Bestehensgrenze. **Einstellungen** wählt Modelle und Anweisungen für Generierung und Verbesserung, mit derselben Modellauswahl und demselben Markdown-Editor wie Agent Builder. Die anfänglichen Anweisungen stammen aus dem Code. Änderungen benötigen `datasets:edit`, das Hinzufügen eines Modells auch `models:manage`.
 
 Generierungen, Autorenanfragen und Verbesserungssitzungen behalten Modell und Anweisungen ihres Starts. Änderungen gelten für spätere Aufgaben. Historische Helferidentitäten und veröffentlichte Versionen bleiben für Run-Zuordnung, Budgets und alte Pins gespeichert; sie belegen keine Benutzeragentenplätze.
 

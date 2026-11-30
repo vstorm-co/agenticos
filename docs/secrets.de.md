@@ -394,7 +394,8 @@ Verbindung.
 | `secrets:create` | Ein neues Secret ablegen |
 | `secrets:edit` | Rotieren, löschen |
 | `mcp:manage` | MCP-Verbindungen der Organisation und deren Zugangsdaten |
-| `connections:manage` | Organisationsweite Zugangsdaten: Verbindungen zu Model-Providern und Integrationen von Sync-Sources |
+| `connections:manage` | Organisationsweite Zugangsdaten: Integrationen von Sync-Sources und Sandbox-Hosts |
+| `models:manage` | Model-Profile: ihr Provider, Endpunkt und Schlüssel |
 
 Die Reichweite unterscheidet sich nach Rolle — ein Owner bearbeitet jedes Secret
 der Organisation, ein Member nur seine eigenen. Ein Secret kann außerdem über

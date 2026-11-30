@@ -32,7 +32,7 @@ async def _context(*, user, membership):
 async def test_a_member_decider_is_rebuilt_with_their_role() -> None:
     user = SimpleNamespace(is_active=True, is_app_admin=False)
 
-    ctx = await _context(user=user, membership=SimpleNamespace(role="admin"))
+    ctx = await _context(user=user, membership=SimpleNamespace(role="admin", role_perms=None))
 
     assert ctx is not None
     assert (ctx.user_id, ctx.organization_id, ctx.role, ctx.is_app_admin) == (
@@ -56,7 +56,9 @@ async def test_an_app_admin_outside_the_organization_is_rebuilt_as_their_request
 
 @pytest.mark.parametrize("user", [None, SimpleNamespace(is_active=False, is_app_admin=True)])
 async def test_a_deactivated_or_deleted_decider_is_nobody(user: object) -> None:
-    assert await _context(user=user, membership=SimpleNamespace(role="owner")) is None
+    assert (
+        await _context(user=user, membership=SimpleNamespace(role="owner", role_perms=None)) is None
+    )
 
 
 async def test_somebody_neither_a_member_nor_an_app_admin_is_nobody() -> None:

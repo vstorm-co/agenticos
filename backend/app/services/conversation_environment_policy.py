@@ -108,6 +108,7 @@ async def current_actor(db: AsyncSession, organization_id: UUID, user_id: UUID) 
         user_id=user_id,
         organization_id=organization_id,
         role=member.role,
+        role_perms=member.role_perms,
         is_app_admin=user.is_app_admin,
     )
 

@@ -183,7 +183,7 @@ innego providera lub modelu oraz dla modelu, któremu nadajesz własną nazwę. 
 **Nazwij to inaczej**, aby dać tylko temu agentowi osobny model.
 
 Edycja podlega tym samym regułom co tworzenie i wymaga tego samego uprawnienia
-`connections:manage`. Nowy klucz musi być w vaulcie tej organizacji, musi być dla
+`models:manage`. Nowy klucz musi być w vaulcie tej organizacji, musi być dla
 ciebie widoczny i musi być zapisany dla providera profilu. Nowy endpoint sprawdza
 zapisany klucz w ten sam sposób, bo to do endpointu klucz jest wysyłany.
 Provider, który wymaga klucza, nie może go stracić. Provider bez klucza
@@ -195,10 +195,11 @@ Log audytu zapisuje `model_profile.updated` z nazwami zmienionych pól, nie z ic
 wartościami. Nie możesz zmienić providera ani id modelu. Inny model to inny
 profil.
 
-`connections:manage` jest więc uprawnieniem do przeniesienia każdego agenta na
+`models:manage` jest więc uprawnieniem do przeniesienia każdego agenta na
 danym modelu, także agentów, których nie możesz edytować: nowy endpoint dostaje
-ich zapytania od następnego runu. Nadaj je osobom, które zarządzają modelami
-organizacji.
+ich zapytania od następnego runu. Mają je tylko Owner i Admin;
+[rola własna](permissions.md#custom-roles) może je dać osobom, które zarządzają
+modelami organizacji.
 
 ### Profil bez klucza { #a-profile-without-a-key }
 
@@ -347,7 +348,7 @@ Wybierz **Otari** przy dodawaniu modelu, zapisz klucz API Otari w vaulcie i wybi
 
 Po wybraniu endpointu i klucza kliknij **Pobierz modele**. Zmiana któregokolwiek z nich wymaga ponownego potwierdzenia; samo wpisywanie adresu nie wysyła klucza.
 
-Podpowiedzi modeli pochodzą z uwierzytelnionego endpointu `/models` tej bramki i używają wybranego klucza. Własny endpoint wymaga `connections:manage` i dostępu do tego klucza. Cache katalogu jest rozdzielony według endpointu i poświadczeń; awaria własnego katalogu nie zastępuje go katalogiem hostowanym. Pole modelu przyjmuje też selektor, np. `anthropic:claude-sonnet-4-6`, lub alias/politykę routingu skonfigurowaną w Otari.
+Podpowiedzi modeli pochodzą z uwierzytelnionego endpointu `/models` tej bramki i używają wybranego klucza. Własny endpoint wymaga `models:manage` i dostępu do tego klucza. Cache katalogu jest rozdzielony według endpointu i poświadczeń; awaria własnego katalogu nie zastępuje go katalogiem hostowanym. Pole modelu przyjmuje też selektor, np. `anthropic:claude-sonnet-4-6`, lub alias/politykę routingu skonfigurowaną w Otari.
 
 Integracja używa [`pydantic-ai-otari`](https://github.com/mozilla-ai/otari/tree/main/integrations/pydantic-ai-otari): `OtariProvider` przekazuje profil rodziny modelu do modelu Chat Completions z Pydantic AI, tak jak `OtariModel`. Żądania zawsze używają Chat Completions; formularz nie oferuje Responses ani kontroli regionu Stav. Klucz i endpoint pochodzą jawnie z profilu, bez pobierania zastępczych wartości ze zmiennych `OTARI_*` lub `OPENAI_API_KEY`. Budżety i routing bramki Otari są dodatkową warstwą; AgenticOS nadal stosuje własne budżety i zatwierdzenia.
 

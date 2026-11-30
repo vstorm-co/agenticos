@@ -726,6 +726,7 @@ class TableTriggerConsumer:
             user_id=trigger.execution_principal_user_id,
             organization_id=trigger.organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
             is_app_admin=user.is_app_admin,
         )
         workflow = await workflow_repo.get(

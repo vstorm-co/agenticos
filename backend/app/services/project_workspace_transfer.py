@@ -195,6 +195,7 @@ class ProjectWorkspaceTransferService:
             user_id=payload.user_id,
             organization_id=payload.organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
             is_app_admin=user.is_app_admin,
         )
 

@@ -931,7 +931,12 @@ class OrganizationSecretService:
         )
         if membership is None:
             raise NotFoundError(message="Secret not found")
-        ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+        ctx = AuthContext(
+            user_id=user_id,
+            organization_id=organization_id,
+            role=membership.role,
+            role_perms=membership.role_perms,
+        )
         row = await self.get_usable(ctx, secret_id, kind=SecretKind.API_KEY)
         # Gemini keys are stored under the Google model-provider purpose.
         if row.purpose not in {"google" if provider == "gemini" else provider, CUSTOM}:
