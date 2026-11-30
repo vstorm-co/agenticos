@@ -19,6 +19,29 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- Ask for a sign-in within the last ten minutes, or the password typed again, before changing the account's email address, transferring an organization's ownership, deleting an organization, inviting people, issuing an API key or approving an application. The console asks in a dialog and then completes the action; an API client answered `STEP_UP_REQUIRED` sends the password to `POST /auth/step-up` and repeats the request.
+- End what acts as a person when they recover their account: changing or resetting the password now also revokes the API keys they issued and the applications they connected, disconnects the chat accounts linked to them and replaces the signing secrets of event routines and workflow webhooks that run as them, in every organization. Event sources they own stop admitting deliveries, and their routines and workflows fed by a source somebody else owns are paused. Account settings list all of it, and **Revoke all** ends it without changing the password.
+- Send the current address a link that cancels a requested email change without signing in, sign out every other session once a change goes through and tell the old address. Signing in with a provider no longer re-links an account that is linked to a different identity there.
+- Record ownership transfers, organization deletion and invitations - created, revoked and accepted - in the audit trail.
+- Refuse invitations from a key the platform minted for a run; a key a person issued, or an application they connected, may still invite.
+- End a session when a refresh token it already rotated away is presented again, whichever rotation spent it, and sign out with any token of the session's chain. A session lasts at most `SESSION_MAX_LIFETIME_DAYS` from its sign-in however often it refreshes.
+- A sign-in link works once, the newest replaces any earlier one, and a password change revokes one already sent.
+- Showing a pairing code asks for a recent sign-in, the code works only while the session that showed it is still signed in, and showing and redeeming it are recorded in the audit trail.
+- An event source stopped because its owner's credentials were revoked resumes only with new credentials.
+
+### Upgrading
+
+- Migration `0394_account_step_up` adds `sessions.authenticated_at` and `users.email_change_nonce`. Sessions signed in before the upgrade are asked to confirm the password before their first sensitive action.
+- **BREAKING:** `POST /auth/password/change` and `POST /auth/password-reset/confirm` revoke the person's API keys, connected applications, chat account links, routine and workflow webhook signing secrets, stop the event sources they own and pause their routines and workflows on other people's sources, unless the request sends `"revoke_credentials": false`. A script that changes a password and must keep its keys sends that field. Signing out everywhere still ends sessions only.
+- **BREAKING:** Transferring ownership and deleting an organization now refuse API keys, and issuing a key, approving an application, inviting people and changing the email address answer `403` with `STEP_UP_REQUIRED` for a session that signed in more than ten minutes ago. An organization API key may still invite people.
+- Migration `0395_account_sessions` adds `session_refresh_history`, `users.magic_link_nonce` and `event_sources.stopped_at`. Sign-in links sent before the upgrade stop working.
+- Sessions end `SESSION_MAX_LIFETIME_DAYS` (default `30`) after their sign-in: the console, the desktop app and the phone sign in again that often, and a session already older than that ends at its next refresh.
+- **BREAKING:** `POST /auth/pairing-codes` answers `403` with `STEP_UP_REQUIRED` for a session that signed in more than ten minutes ago, and `PATCH /event-sources/{source_id}` refuses `is_active: true` for a source stopped by a credential revocation unless the request also sends new credentials.
+
+## [1.100.0] - 2026-11-30
+
 ### Added
 
 - Call available workflow actions and MCP tools directly by namespace in Python with actions. Publishing freezes the callable toolset. Calls retain the workflow's permission, approval, budget, and retry checks.
@@ -43,28 +66,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The Stav.ai model list in the Add model form follows the profile's region: EU only and EEA only list only the models a run there may use, and changing the region lists again. The chat's model picker lists, creates and reuses Stav.ai profiles in the current model's region, else the default one. Before, an EU only profile could be saved on a model with no EU endpoint and its first run was refused with HTTP 403. (#3526)
 
-### Security
-
-- Ask for a sign-in within the last ten minutes, or the password typed again, before changing the account's email address, transferring an organization's ownership, deleting an organization, inviting people, issuing an API key or approving an application. The console asks in a dialog and then completes the action; an API client answered `STEP_UP_REQUIRED` sends the password to `POST /auth/step-up` and repeats the request.
-- End what acts as a person when they recover their account: changing or resetting the password now also revokes the API keys they issued and the applications they connected, disconnects the chat accounts linked to them and replaces the signing secrets of event routines and workflow webhooks that run as them, in every organization. Event sources they own stop admitting deliveries, and their routines and workflows fed by a source somebody else owns are paused. Account settings list all of it, and **Revoke all** ends it without changing the password.
-- Send the current address a link that cancels a requested email change without signing in, sign out every other session once a change goes through and tell the old address. Signing in with a provider no longer re-links an account that is linked to a different identity there.
-- Record ownership transfers, organization deletion and invitations - created, revoked and accepted - in the audit trail.
-- Refuse invitations from a key the platform minted for a run; a key a person issued, or an application they connected, may still invite.
-- End a session when a refresh token it already rotated away is presented again, whichever rotation spent it, and sign out with any token of the session's chain. A session lasts at most `SESSION_MAX_LIFETIME_DAYS` from its sign-in however often it refreshes.
-- A sign-in link works once, the newest replaces any earlier one, and a password change revokes one already sent.
-- Showing a pairing code asks for a recent sign-in, the code works only while the session that showed it is still signed in, and showing and redeeming it are recorded in the audit trail.
-- An event source stopped because its owner's credentials were revoked resumes only with new credentials.
-
 ### Upgrading
 
 - Finish paused Python workflow nodes and agent Code Mode approval executions before upgrading. Saved continuations include exact interpreter and harness versions; checkpoints from the old runtime are deliberately rejected without executing pending calls. Inspect already completed effects before starting replacement work manually.
 - The installed updater is a copy. To get this change, run `deploy/updater/install.py` again as root with the same arguments from a checkout that has it, then `systemctl restart agenticos-updater` while no update is in progress.
-- Migration `0394_account_step_up` adds `sessions.authenticated_at` and `users.email_change_nonce`. Sessions signed in before the upgrade are asked to confirm the password before their first sensitive action.
-- **BREAKING:** `POST /auth/password/change` and `POST /auth/password-reset/confirm` revoke the person's API keys, connected applications, chat account links, routine and workflow webhook signing secrets, stop the event sources they own and pause their routines and workflows on other people's sources, unless the request sends `"revoke_credentials": false`. A script that changes a password and must keep its keys sends that field. Signing out everywhere still ends sessions only.
-- **BREAKING:** Transferring ownership and deleting an organization now refuse API keys, and issuing a key, approving an application, inviting people and changing the email address answer `403` with `STEP_UP_REQUIRED` for a session that signed in more than ten minutes ago. An organization API key may still invite people.
-- Migration `0395_account_sessions` adds `session_refresh_history`, `users.magic_link_nonce` and `event_sources.stopped_at`. Sign-in links sent before the upgrade stop working.
-- Sessions end `SESSION_MAX_LIFETIME_DAYS` (default `30`) after their sign-in: the console, the desktop app and the phone sign in again that often, and a session already older than that ends at its next refresh.
-- **BREAKING:** `POST /auth/pairing-codes` answers `403` with `STEP_UP_REQUIRED` for a session that signed in more than ten minutes ago, and `PATCH /event-sources/{source_id}` refuses `is_active: true` for a source stopped by a credential revocation unless the request also sends new credentials.
 
 ## [1.99.0] - 2026-11-29
 
@@ -23485,7 +23490,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.100.0...HEAD
+[1.100.0]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...v1.100.0
 [1.99.0]: https://github.com/vstorm-co/agenticos/compare/v1.98.0...v1.99.0
 [1.98.0]: https://github.com/vstorm-co/agenticos/compare/v1.97.0...v1.98.0
 [1.97.0]: https://github.com/vstorm-co/agenticos/compare/v1.96.0...v1.97.0
