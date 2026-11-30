@@ -10,7 +10,7 @@ from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent
-from app.schemas.mention import Mentionable
+from app.schemas.mention import Mentionable, MentionRef
 from app.services.agent_registry import AgentRegistryService
 from app.services.mentions import MentionService
 
@@ -195,3 +195,65 @@ async def test_chat_only_mentions_hide_bindings_and_rebuild_independently_runnab
         call(ctx, hidden_id, perm=Perm.AGENTS_RUN),
         call(ctx, delegate.id, perm=Perm.AGENTS_RUN),
     ]
+
+
+@pytest.mark.parametrize("configuration_access", [False, True])
+@pytest.mark.parametrize("include_conversation", [False, True])
+async def test_submitted_mentions_respect_chat_configuration_access(
+    mock_db_session: AsyncSession, configuration_access: bool, include_conversation: bool
+) -> None:
+    ctx = _actor()
+    agent = _agent(ctx, "Assistant")
+    spec = AgentSpec(name=agent.name, capabilities=[{"id": "web_research"}])
+    conversation = Mentionable(kind="conversation", id=str(uuid4()), name="Authorized topic")
+    private = [
+        Mentionable(kind="capability", id="web_research", name="Private research binding"),
+        Mentionable(kind="mcp", id="personal:notion", name="Private personal binding"),
+        Mentionable(kind="mcp", id="platform", name="Private platform binding"),
+    ]
+    public = [conversation] if include_conversation else []
+    catalog = [*public, *private]
+    with (
+        patch.object(AgentRegistryService, "get", new=AsyncMock(return_value=agent)),
+        patch.object(
+            AgentRegistryService,
+            "get_runnable_spec",
+            new=AsyncMock(return_value=(agent, spec, None)),
+        ),
+        patch.object(MentionService, "_offered", new=AsyncMock(return_value=catalog)),
+        patch.object(
+            AgentRegistryService,
+            "may_view_configuration",
+            new=AsyncMock(return_value=configuration_access),
+        ),
+    ):
+        resolved = await MentionService(mock_db_session).resolve(
+            ctx, agent.id, [MentionRef(kind=item.kind, id=item.id) for item in catalog]
+        )
+    assert resolved.mentions == (catalog if configuration_access else public)
+    if not configuration_access and not include_conversation:
+        assert resolved.note is None
+    else:
+        assert resolved.note is not None
+        assert ("Private" in resolved.note) is configuration_access
+
+
+async def test_draft_mentions_keep_authorized_builder_bindings(
+    mock_db_session: AsyncSession,
+) -> None:
+    ctx = _actor()
+    agent = _agent(ctx, "Assistant")
+    spec = AgentSpec(name=agent.name, capabilities=[{"id": "web_research"}])
+    item = Mentionable(kind="capability", id="web_research", name="Draft research")
+    with (
+        patch.object(
+            AgentRegistryService, "get_draft_spec", new=AsyncMock(return_value=(agent, spec))
+        ),
+        patch.object(MentionService, "_offered", new=AsyncMock(return_value=[item])),
+        patch.object(AgentRegistryService, "get", new=AsyncMock()) as chat_lookup,
+    ):
+        resolved = await MentionService(mock_db_session).resolve(
+            ctx, agent.id, [MentionRef(kind=item.kind, id=item.id)], draft=True
+        )
+    assert resolved.mentions == [item]
+    chat_lookup.assert_not_awaited()
