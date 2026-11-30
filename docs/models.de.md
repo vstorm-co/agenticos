@@ -1,5 +1,5 @@
 ---
-source_sha: "db21fb5ac899"
+source_sha: "7215c5a76c1d"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -360,6 +360,10 @@ die EU also nur, wenn es mit `eea` oder `global` gespeichert wurde.
 
 Die Region geht bei jedem Request als Header `X-Stav-Runs-In` mit, nicht im Body,
 damit ein `extra_body` in den Settings des Profiles sie nicht ersetzen kann.
+
+Die Modellliste im Formular wird mit demselben Header abgefragt. Sie zeigt also nur
+Modelle, die ein Run in der gewählten Region nutzen darf, und ein Wechsel der Region
+lädt sie neu. `global` listet jedes Modell, das der Key erreicht.
 
 Ein eigener Stav-Katalog verwendet den im Formular ausgewählten Vault-Schlüssel. Der Benutzer muss auf diesen Schlüssel zugreifen dürfen; für eine eigene URL wird niemals ein verborgener Organisationsschlüssel gewählt. Authentifizierte Kataloge werden pro Zugangsdaten getrennt gecacht. `extra_headers` eines Requests können die EU- oder EEA-Beschränkung des Profils nicht überschreiben.
 

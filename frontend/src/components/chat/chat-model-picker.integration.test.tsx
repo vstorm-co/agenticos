@@ -245,3 +245,130 @@ it("opens the requested setup catalog without choosing or creating a model", asy
   expect(changed).not.toHaveBeenCalled();
   expect(apiClient.post).not.toHaveBeenCalled();
 });
+
+describe("a Stav.ai model keeps the conversation's region (#3526)", () => {
+  /** The agent runs on an EEA only Stav.ai profile. */
+  const STAV_PROFILE = {
+    id: "p-stav",
+    label: "Stav · deepseek",
+    provider: "stav",
+    model: "deepseek-ai/deepseek-v4-flash-0731",
+    secret_id: "s-stav",
+    region: "eea",
+    api: "chat",
+    params: {},
+    fallback_profile_ids: [],
+  };
+
+  function serveStav() {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path === "/me/permissions")
+        return {
+          organization_id: "org-1",
+          role: "operator",
+          is_app_admin: false,
+          permissions: [Perm.agentsView, Perm.connectionsManage, Perm.secretsView].map(
+            (permission) => ({ permission, scope: "all" }),
+          ),
+        };
+      if (path === "/providers/model-profiles") return { items: [STAV_PROFILE], total: 1 };
+      if (path === "/providers/catalog")
+        return {
+          items: [
+            {
+              id: "stav",
+              name: "Stav.ai",
+              supports_base_url: true,
+              requires_base_url: false,
+              apis: ["chat", "responses"],
+              native_api: "chat",
+              regions: ["eu", "eea", "global"],
+              api_from_model: true,
+            },
+          ],
+          total: 1,
+        };
+      if (path.startsWith("/providers/stav/models"))
+        return {
+          items: [{ id: "mistralai/mistral-small-4", name: "Mistral Small 4" }],
+          total: 1,
+          source: "live",
+        };
+      if (path === "/secrets")
+        return {
+          items: [
+            {
+              id: "s-stav",
+              name: "Stav",
+              description: null,
+              kind: "api_key",
+              hint: "1234",
+              purpose: "stav",
+            },
+          ],
+          total: 1,
+        };
+      if (path === "/secrets/kinds") return { items: [], total: 0 };
+      if (path === "/secrets/purposes")
+        return {
+          items: [
+            {
+              id: "stav",
+              label: "Stav.ai",
+              category: "model_provider",
+              kind: "api_key",
+              help_url: null,
+              description: "",
+            },
+          ],
+          total: 1,
+        };
+      throw new Error(`unexpected GET ${path}`);
+    });
+  }
+
+  it("lists and creates in the current profile's region", async () => {
+    serveStav();
+    vi.mocked(apiClient.post).mockResolvedValue({
+      ...STAV_PROFILE,
+      id: "p-new",
+      model: "mistralai/mistral-small-4",
+      chat_capable: true,
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ChatModelPicker
+          value={null}
+          agentModel={{
+            profile_id: "p-stav",
+            provider: "stav",
+            model: STAV_PROFILE.model,
+            label: STAV_PROFILE.label,
+          }}
+          onChange={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Change model" }));
+
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith(
+        "/providers/stav/models?region=eea&secret_id=s-stav",
+      ),
+    );
+
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(await screen.findByRole("option", { name: /Mistral Small 4/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Run on this model" }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/providers/model-profiles",
+        expect.objectContaining({ provider: "stav", region: "eea" }),
+      ),
+    );
+  });
+});

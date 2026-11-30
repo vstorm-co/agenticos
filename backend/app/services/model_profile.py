@@ -419,7 +419,9 @@ class ModelProfileService:
                 provider=provider,
                 sent_to=spec.sent_to(base_url) if base_url is not None else None,
             )
-        listed = await self._listed_model(ctx, provider, model, base_url, secret_id, api=api)
+        listed = await self._listed_model(
+            ctx, provider, model, base_url, secret_id, api=api, region=region
+        )
         if not api_given and spec.api_from_model and listed is not None:
             # The model's own listing says which API it is served on (Stav.ai):
             # a Responses-only model gets Responses without anyone choosing it.
@@ -468,8 +470,13 @@ class ModelProfileService:
         secret_id: UUID | None,
         *,
         api: ModelApi | None = None,
+        region: ModelRegion | None = None,
     ) -> CatalogModel | None:
-        """Read creation-time metadata using the selected authenticated gateway credential."""
+        """Read creation-time metadata using the selected authenticated gateway credential.
+
+        Read in the profile's region, so the model's metadata is the one its
+        runs will be served with.
+        """
         if provider == "openai_chatgpt":
             if secret_id is None:
                 raise refused_field("secret_id", "Choose the official ChatGPT grant first")
@@ -490,7 +497,9 @@ class ModelProfileService:
             if CUSTOM_LISTINGS.get(provider)
             else await secrets.listing_key(ctx, provider)
         )
-        models, _ = await models_for(provider, api_key=api_key, base_url=endpoint, api=api)
+        models, _ = await models_for(
+            provider, api_key=api_key, base_url=endpoint, api=api, region=region
+        )
         return next((entry for entry in models if entry.id == model), None)
 
     async def _check_label_free(self, ctx: AuthContext, label: str) -> None:

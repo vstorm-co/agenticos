@@ -19,6 +19,30 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Call available workflow actions and MCP tools directly by namespace in Python with actions. Publishing freezes the callable toolset. Calls retain the workflow's permission, approval, budget, and retry checks.
+- Pass resource references and other action settings as keyword arguments to direct Python calls, including tables and published agents. The code editor offers these calls with their argument names.
+- Make workflow tools available automatically in Python with actions. Insert calls at the cursor and manage existing function bindings without an extra setup form.
+
+### Changed
+
+- Update Pydantic AI and its graph runtime to 2.76.0, with the declared SDK minimum matching the installed runtime.
+
+- Update Pydantic AI Harness to 0.76.0 and LiteParse to 2.21.3. Declare the code-mode extra and retain the exact Monty pin so the resolver enforces their runtime compatibility.
+
+- Upgrade the pinned Monty runtime to 1.7.0, including its statistics module. Retain the complete bundled licence and CPython change notices in the dependency inventory.
+
+- An exact version change of the backend's `sandboxd` service (`ghcr.io/vstorm-co/sandboxd:x.y.z`) no longer makes the host Compose updater refuse a release with `infrastructure_change_requires_pipeline`.
+
+### Fixed
+
+- Renew workflow dispatch leases after acquiring their row lock, so a slow attempt setup does not consume the new lease and have its live result reclaimed as uncertain. Renewals still refuse a claim that another worker reclaimed or closed while they waited.
+
+- Recover the desktop console's live connection without a restart. The chat and events sockets keep retrying at the capped backoff instead of giving up after a fixed number of attempts, and reconnect immediately when the browser comes back online or the window is refocused. A handshake refused for any reason reaches the browser as a generic 1006, so a server that briefly restarted or a laptop waking from sleep no longer strands the app on "reconnecting" until a full reload.
+
+- The Stav.ai model list in the Add model form follows the profile's region: EU only and EEA only list only the models a run there may use, and changing the region lists again. The chat's model picker lists, creates and reuses Stav.ai profiles in the current model's region, else the default one. Before, an EU only profile could be saved on a model with no EU endpoint and its first run was refused with HTTP 403. (#3526)
+
 ### Security
 
 - A vault key is sent to an address a member types - a model profile's endpoint, a model listing, a collection's embedding endpoint, a service connection, a sandbox service, a remote agent, the coding agent's gateway, a browser's hosted service or proxy, a `computerd` daemon - only when the key is stored for that address. The addresses are entered with the key's value, when it is added or its value is replaced, for every role, and the vault lists them.
@@ -27,6 +51,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
+- Finish paused Python workflow nodes and agent Code Mode approval executions before upgrading. Saved continuations include exact interpreter and harness versions; checkpoints from the old runtime are deliberately rejected without executing pending calls. Inspect already completed effects before starting replacement work manually.
+- The installed updater is a copy. To get this change, run `deploy/updater/install.py` again as root with the same arguments from a checkout that has it, then `systemctl restart agenticos-updater` while no update is in progress.
 - Migration `0393_secret_endpoints` adds the addresses each vault key may be sent to, and stores every pairing of a key with an address that exists today, so current models, collections, service connections, sandboxes, remote agents and agents keep running. It takes those pairings as they are: review keys stored for a host outside your providers', and replace the value of any that should not reach it.
 - Pairing an existing key with a new address is now refused until the address is added to the key in the vault, which asks for the key's value again. A key added from the form beside the address is stored for it. API clients: a new endpoint, base URL or card may answer 400 on its field; moving an MCP connection without `auth_token`, or a self-hosted bot without `token`, answers 400.
 

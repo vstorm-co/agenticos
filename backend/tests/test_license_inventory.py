@@ -48,13 +48,27 @@ BSD2_TEXT = (
 
 class TestClassifyExpression:
     @pytest.mark.parametrize(
-        "expression", ["MIT", "Apache-2.0", "MIT OR Apache-2.0", "BSD-3-Clause AND MIT"]
+        "expression",
+        [
+            "MIT",
+            "Apache-2.0",
+            "MIT OR Apache-2.0",
+            "BSD-3-Clause AND MIT",
+            "MIT AND Python-2.0.1 AND Apache-2.0",
+        ],
     )
     def test_permissive_terms_are_permissive(self, expression: str) -> None:
         assert inventory.classify_expression(expression) == "permissive"
 
     @pytest.mark.parametrize(
-        "expression", ["MPL-2.0", "LGPL-3.0-or-later", "AGPL-3.0-only", "MPL-2.0 AND MIT"]
+        "expression",
+        [
+            "MPL-2.0",
+            "LGPL-3.0-or-later",
+            "AGPL-3.0-only",
+            "MPL-2.0 AND MIT",
+            "Python-2.0.1 AND GPL-3.0-only",
+        ],
     )
     def test_a_review_family_anywhere_in_an_and_needs_review(self, expression: str) -> None:
         assert inventory.classify_expression(expression) == "review"

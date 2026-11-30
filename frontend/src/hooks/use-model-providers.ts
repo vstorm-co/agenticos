@@ -281,10 +281,12 @@ function requestProviderModels(
   baseUrl: string | undefined,
   secretId: string | undefined,
   decision: boolean,
+  region: ModelRegion | null,
   refresh = false,
 ): Promise<ProviderModelList> {
   const params = new URLSearchParams();
   if (decision) params.set("api", "decisions");
+  if (region) params.set("region", region);
   if (baseUrl) params.set("base_url", baseUrl);
   if (secretId) params.set("secret_id", secretId);
   if (refresh) params.set("refresh", "true");
@@ -297,13 +299,16 @@ function providerModelsQuery(
   baseUrl?: string,
   secretId?: string,
   decision = false,
+  region: ModelRegion | null = null,
 ) {
   return queryOptions({
     queryKey: [
       ...qk.providers.models(providerId, baseUrl, secretId),
       ...(decision ? ["decisions"] : []),
+      // A region narrows what is listed (Stav.ai): each one is its own list.
+      ...(region ? ["region", region] : []),
     ],
-    queryFn: () => requestProviderModels(providerId, baseUrl, secretId, decision),
+    queryFn: () => requestProviderModels(providerId, baseUrl, secretId, decision, region),
     // A sign-in's listing changes with the account behind it, so never cached.
     staleTime: ["openai_chatgpt", "subscription_accounts"].includes(providerId)
       ? 0
@@ -341,12 +346,17 @@ export const KEYED_LISTINGS = ["stav", "otari", "cliproxyapi", "martllm", ...KEY
  * Cached for an hour rather than indefinitely: a catalog changes when a provider
  * ships something, which is on the order of weeks, but a deployment that added
  * its first key should not have to reload to see a list.
+ *
+ * `region` is the form's region for a provider that takes one (Stav.ai): the
+ * list is then the models a profile in that region can run, so changing the
+ * region lists again.
  */
 export function useProviderModels(
   providerId: string,
   baseUrl?: string,
   secretId?: string,
   decision = false,
+  region: ModelRegion | null = null,
 ) {
   const nextRefresh = useRef(false);
   const canRefresh =
@@ -355,11 +365,11 @@ export function useProviderModels(
     !(LISTED_ONLY_AT_ENDPOINT.includes(providerId) && !baseUrl) &&
     !([...LISTED_WITH_KEY, ...KEYED_LISTINGS].includes(providerId) && baseUrl && !secretId);
   const { data, isFetching, refetch, error } = useQuery({
-    ...providerModelsQuery(providerId, baseUrl, secretId, decision),
+    ...providerModelsQuery(providerId, baseUrl, secretId, decision, region),
     queryFn: () => {
       const requested = nextRefresh.current;
       nextRefresh.current = false;
-      return requestProviderModels(providerId, baseUrl, secretId, decision, requested);
+      return requestProviderModels(providerId, baseUrl, secretId, decision, region, requested);
     },
     enabled: canRefresh,
   });

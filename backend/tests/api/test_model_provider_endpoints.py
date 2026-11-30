@@ -39,6 +39,7 @@ async def test_custom_listing_uses_the_endpoint_without_opening_a_vault_key():
         base_url="https://eu.openrouter.ai/api/v1",
         api=None,
         refresh=False,
+        region=None,
     )
     secrets.listing_key.assert_not_called()
     assert response.items[0].id == "vendor/chat"
@@ -73,6 +74,7 @@ async def test_a_custom_authenticated_listing_sends_the_selected_key(provider: s
         base_url="https://staging-api.stav.ai/v1",
         api=None,
         refresh=False,
+        region=None,
     )
     secrets.listing_key.assert_awaited_once_with(
         ctx, provider, secret_id=secret_id, sent_to="https://staging-api.stav.ai/v1"
@@ -205,6 +207,7 @@ async def test_a_custom_provider_lists_the_endpoint_it_is_given(provider: str) -
         base_url="https://models.example",
         api=None,
         refresh=False,
+        region=None,
     )
     secrets.listing_key.assert_awaited_once_with(
         ctx,
@@ -276,6 +279,7 @@ async def test_explicit_refresh_preserves_endpoint_and_key_authorization() -> No
             accounts=MagicMock(spec=SubscriptionAccountService),
             base_url="https://eu.openrouter.ai/api/v1",
             refresh=True,
+            region=None,
         )
         listing.assert_awaited_once_with(
             "openrouter",
@@ -283,6 +287,7 @@ async def test_explicit_refresh_preserves_endpoint_and_key_authorization() -> No
             base_url="https://eu.openrouter.ai/api/v1",
             api=None,
             refresh=True,
+            region=None,
         )
         with pytest.raises(AuthorizationError):
             await list_provider_models(
@@ -294,3 +299,36 @@ async def test_explicit_refresh_preserves_endpoint_and_key_authorization() -> No
                 refresh=True,
             )
     secrets.listing_key.assert_not_called()
+
+
+async def test_a_stav_listing_is_asked_in_the_forms_region():
+    secrets = MagicMock(spec=OrganizationSecretService)
+    secrets.listing_key = AsyncMock(return_value="sk_stav_test")
+    with patch(
+        "app.api.routes.v1.model_providers.models_for",
+        new=AsyncMock(return_value=([CatalogModel(id="vendor/eu", name="EU")], "live")),
+    ) as listing:
+        await list_provider_models(
+            "stav",
+            secrets,
+            context(),
+            region="eea",
+            accounts=MagicMock(spec=SubscriptionAccountService),
+        )
+    assert listing.await_args.kwargs["region"] == "eea"
+
+
+@pytest.mark.parametrize("provider", ["openai", "not-a-provider"])
+async def test_a_region_is_refused_for_a_provider_that_takes_none(provider: str):
+    with (
+        patch("app.api.routes.v1.model_providers.models_for", new=AsyncMock()) as listing,
+        pytest.raises(BadRequestError),
+    ):
+        await list_provider_models(
+            provider,
+            MagicMock(spec=OrganizationSecretService),
+            context(),
+            region="eu",
+            accounts=MagicMock(spec=SubscriptionAccountService),
+        )
+    listing.assert_not_called()

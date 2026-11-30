@@ -1286,23 +1286,17 @@
       "badMethod": "Bir HTTP adımı GET, POST, PUT, PATCH veya DELETE gönderir.",
       "unclosedQuote": "Komutta açılan bir tırnak kapatılmamış."
     },
-    "pythonActions": "Kullanılabilir işlevler",
-    "pythonActionsHint": "Bir eylemi bir kez bağlayın, ardından işlevini betiğinizde adlandırılmış argümanlarla çağırın.",
+    "pythonActions": "Kaydedilmiş işlev bağlantıları",
+    "pythonWorkflowToolsHint": "Kullanılabilir araçları ad alanıyla çağırın, örneğin mcp__github__search_issues(query=...). Kullanılabilir adlar yayımladığınızda kaydedilir.",
     "pythonInputGuide": "Girdi · Eşlenen değerleri args içinden okuyun: {keys}",
     "pythonInputUnbound": "henüz girdi alanı eşlenmedi",
     "pythonFunctionsGuide": "Fonksiyonlar · {names} fonksiyonlarını adlandırılmış argümanlarla çağırın.",
-    "pythonFunctionsEmpty": "Fonksiyonlar · Fonksiyonunu betikte kullanmak için aşağıdan bir eylem ekleyin.",
     "pythonOutputGuide": "Çıktı · Son ifade bu adımın sonucu olur.",
     "pythonExampleGuide": "Bu adımı yazma",
     "pythonCallGuide": "Girdi değerleri için args kullanın ve bağlanan fonksiyonları adlarıyla çağırın. Fonksiyon eylemin sonucunu döndürür; sonraki adıma iletilecek değerle bitirin.",
     "pythonExamplePlaceholders": "Her ... yerine bir girdi veya sabit değer yazın. Fonksiyon eklemek ya da betiği düzenlemek eylem çalıştırmaz.",
-    "pythonActionsEmpty": "Henüz eylem bağlanmadı. Bir eylem seçin, Python adı verin ve çağrısını betiğe ekleyin. Eylem çağırmadan args ile de hesaplama yapabilirsiniz.",
-    "pythonActionsDiscover": "MCP araçlarını çağırmak, tabloları kullanmak veya bilgide arama yapmak için Eylemlerle Python adımı ekleyin ve her eyleme bir işlev adı verin.",
-    "pythonSelectAction": "Bir eylem seçin",
-    "pythonInsertCall": "İşlev çağrısı ekle",
-    "pythonInvalidName": "Anahtar sözcük veya yerleşik ad olmayan benzersiz bir Python tanımlayıcısı kullanın.",
-    "pythonFunctionName": "Python işlev adı",
-    "pythonBindAction": "Eylemi bağla",
+    "pythonActionsDiscover": "MCP araçlarını ve iş akışı eylemlerini çağırmak için Eylemlerle Python adımı ekleyin.",
+    "pythonInsertCall": "İşlev çağrısını imleç konumuna ekle",
     "pythonActionUnavailable": "Eylem kullanılamıyor",
     "pythonRemoveAction": "{name} işlevini kaldır",
     "pythonToolArguments": "Araç argümanlarının şeması",
@@ -9229,7 +9223,7 @@
       },
       "workflow-python-actions": {
         "title": "Python’dan araç çağırın",
-        "body": "MCP araçlarını çağırmak, tabloları kullanmak veya bilgide arama yapmak için Eylemlerle Python seçin. Her eyleme bir işlev adı verin ve düzenleyicinin altındaki menüden çağrısını betiğe ekleyin. Her çağrının kendi onayları ve yürütme kaydı vardır."
+        "body": "Kullanılabilir MCP araçlarını ve iş akışı eylemlerini ad alanlarıyla doğrudan çağırmak için Eylemlerle Python seçin. Her çağrının kendi onayları ve yürütme kaydı vardır."
       },
       "chat-coding-settings": {
         "body": "Yüklü kodlama agent’ından bir model ve akıl yürütme düzeyi seçin. Seçimler bu konuşmaya özeldir; boş bırakırsanız kodlama agent’ının kendi ayarları kullanılır.",
@@ -14914,7 +14908,7 @@
       },
       "code_python_actions": {
         "name": "Eylemlerle Python",
-        "description": "Adlara bağladığınız iş akışı eylemlerini çağıran Python kodu yazın."
+        "description": "İş akışı eylemlerini ve MCP araçlarını adlarıyla çağıran Python kodu yazın."
       },
       "code_python_simple": {
         "name": "Python betiği",
