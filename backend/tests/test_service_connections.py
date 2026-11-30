@@ -1073,6 +1073,28 @@ class TestTestingADoclingConnection:
         target = probe.call_args.args[0]
         assert (target.api_key, target.connection_id) == ("stored-key", stored.id)
 
+    @pytest.mark.security
+    async def test_a_key_no_longer_stored_for_the_saved_address_is_not_sent_there(self):
+        stored = _row(
+            kind="document_parser",
+            provider="docling",
+            base_url=_DOCLING_URL,
+            secret_id=_SECRET_ID,
+            requires_key=True,
+        )
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=stored)),
+            patch(_KEY, new=AsyncMock(return_value=_docling_secret(endpoints=[]))),
+            patch(_UNSEAL, return_value=_api_key("stored-key")) as unseal,
+            patch(_PROBE, new=_probe_ok()) as probe,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().test(_ctx(), _test_body(service_id=stored.id))
+
+        assert refusal.value.details["fields"][0]["field"] == "base_url"
+        unseal.assert_not_called()
+        probe.assert_not_called()
+
     async def test_a_stored_row_without_a_key_tests_keyless(self):
         stored = _row(kind="document_parser", provider="docling", base_url=_DOCLING_URL)
         with (

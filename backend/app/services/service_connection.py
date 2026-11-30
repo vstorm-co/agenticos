@@ -411,7 +411,11 @@ class ServiceConnectionService:
                         ctx, row.secret_id, owner=row.organization_id, base_url=base_url
                     )
                 api_key = await self._unseal_key(
-                    ctx, row.secret_id, owner=row.organization_id, field="service_id"
+                    ctx,
+                    row.secret_id,
+                    owner=row.organization_id,
+                    field="service_id",
+                    sent_to=base_url,
                 )
         result = await docling.probe(
             DoclingTarget(connection_id=data.service_id, base_url=base_url, api_key=api_key)
@@ -419,18 +423,27 @@ class ServiceConnectionService:
         return ServiceConnectionTestResult(outcome=result.outcome, version=result.version)
 
     async def _unseal_key(
-        self, ctx: AuthContext, secret_id: UUID, *, owner: UUID | None, field: str = "secret_id"
+        self,
+        ctx: AuthContext,
+        secret_id: UUID,
+        *,
+        owner: UUID | None,
+        field: str = "secret_id",
+        sent_to: str | None = None,
     ) -> str:
         """The value of an API key in an organization's vault, for one outbound call.
 
         Raises:
             BadRequestError: If the key is gone, cannot be unsealed or is not an API key.
-                What went wrong inside the vault goes to the log, not the message.
+                What went wrong inside the vault goes to the log, not the message. On
+                `base_url` when `sent_to` is an address the key is not stored for.
         """
         assert owner is not None  # `_check_key` refuses a deployment-owned row first
         row = await organization_secret_repo.get(self.db, secret_id, organization_id=owner)
         if row is None:
             raise refused_field(field, "That key is not in this organization's vault.")
+        if sent_to is not None:
+            _refuse_unstored(row, sent_to)
         try:
             secret = unseal_secret(
                 row.sealed_secret,
