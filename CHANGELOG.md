@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Call available workflow actions and MCP tools directly by namespace in Python with actions. Publishing freezes the callable toolset. Calls retain the workflow's permission, approval, budget, and retry checks.
+
 ## [1.99.0] - 2026-11-29
 
 ### Added

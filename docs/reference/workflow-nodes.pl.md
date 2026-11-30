@@ -1,5 +1,5 @@
 ---
-source_sha: "1b7c73e09d28"
+source_sha: "52b849dd6ee7"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1387,7 +1387,14 @@ Wyniki sandboxa są ograniczane także podczas strumieniowego pobierania z hosta
 
 ## Python { #python }
 
-**Python z akcjami** (`code.python.actions`) uruchamia skrypt bez modelu. Powiąż każdą akcję raz z nazwą w Pythonie i skonfiguruj jej zasoby. Przekaż pola wejściowe jako argumenty nazwane; funkcja zwróci taki sam obiekt jak odpowiedni krok na kanwie. Możesz też przekazać pola danych, które akcja pozwala powiązać, np. nazwę pliku lub adres URL. Pole wymagane przez akcję, które można powiązać, np. adres URL żądania HTTP, wolno pominąć przy konfiguracji. Wtedy podaj je przy każdym wywołaniu. Dane uwierzytelniające i uprawnienia pozostają bez zmian.
+**Python z akcjami** (`code.python.actions`) uruchamia skrypt bez modelu. Włącz opcję **Użyj wszystkich narzędzi przepływu**, aby wywoływać narzędzia bezpośrednio z argumentami nazwanymi. Edytor domyślnie włącza tę opcję dla nowych kroków Python z akcjami.
+
+- `mcp__github__search_issues(query="repo:org/project is:open")` wywołuje narzędzie z połączenia `github`. Przepływ korzysta z ostatniej wykrytej listy narzędzi z włączonych połączeń dostępnych dla osoby publikującej. Obowiązuje lista narzędzi dozwolonych dla każdego połączenia. Przetestuj połączenie, aby wykryć narzędzia lub odświeżyć listę.
+- `workflow__debug_echo(message="hello")` wywołuje akcję przepływu, której stałe ustawienia mają wartości domyślne. `step__save_customer(values={...})` wywołuje dostępny krok o nazwie **Save customer** z jego stałymi ustawieniami. Przekaż dane ze skryptu jako argumenty nazwane.
+
+Nazwy zawierają małe litery, cyfry i podkreślenia. Jeśli nazwy się pokrywają, przepływ dodaje przyrostek. Publikacja utrwala nazwy i akcje dostępne do wywołania. Testy wersji roboczej korzystają z bieżącego katalogu. Każde wywołanie sprawdza bieżące uprawnienia oraz podlega zasadom zatwierdzania, budżetu i ponawiania danej akcji.
+
+Możesz też ręcznie powiązać akcję, aby wybrać nazwę funkcji i jej stałe ustawienia. Przekaż pola wejściowe i pola danych, które można wiązać, np. nazwę pliku lub adres URL, jako argumenty nazwane. Funkcja zwraca taki sam obiekt wyjściowy jak krok na kanwie.
 
 Jeśli na przykład powiążesz porównywanie tekstów z nazwą `compare`, wyrażenie `compare(a=args["expected"], b=args["actual"])["score"]` przekaże do następnego kroku tylko wynik podobieństwa jako `result`.
 

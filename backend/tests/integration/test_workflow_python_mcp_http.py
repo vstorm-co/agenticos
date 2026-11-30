@@ -6,20 +6,113 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.core.background import discard_deferred
+from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow_approval import WorkflowApproval
 from app.db.models.workflow_run import WorkflowRun
+from app.repositories import workflow as workflow_repo
+from app.schemas.workflow import WorkflowCreate, WorkflowDraftUpdate, WorkflowPublish
 from app.services.workflow_execution.approvals import WorkflowApprovalService, wake_approval_step
 from app.services.workflow_execution.facade import WorkflowExecutionService
+from app.services.workflow_registry import WorkflowRegistryService
+from app.workflows.python_actions import PythonActionsConfig
 from tests.integration.test_workflow_python_nodes import _chain, _node
-from tests.integration.workflow_run_support import SeededRun, drive, seed_run
+from tests.integration.workflow_run_support import SeededRun, drive, seed_member, seed_run
 from tests.test_workflow_mcp_call_http import _Endpoint
 from tests.test_workflow_mcp_call_http import endpoint as endpoint
 
 pytestmark = pytest.mark.anyio
+
+
+@pytest.mark.parametrize("revoke", [False, True], ids=["approved", "revoked-after-approval"])
+async def test_published_namespaced_mcp_call_keeps_native_approval_and_current_access(
+    engine: AsyncEngine, endpoint: _Endpoint, revoke: bool
+) -> None:
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with factory() as db:
+        principal, org = await seed_member(db)
+        ctx = AuthContext(user_id=principal.id, organization_id=org.id, role="owner")
+        connection = McpConnection(
+            id=uuid4(),
+            organization_id=org.id,
+            scope="org",
+            name="local-tools",
+            url=endpoint.url,
+            last_tools=[{"name": "slow_write"}],
+        )
+        db.add(connection)
+        await db.flush()
+        step = _node(
+            "code.python.actions",
+            {
+                "code": "message = workflow__debug_echo(message='hello')['echoed']\n"
+                "answer = mcp__local_tools__slow_write(delay_seconds=0)['structured']\n"
+                "[message, answer]",
+                "use_workflow_tools": True,
+                "resolved_tools": {"client_injected": {"type": "debug.echo"}},
+            },
+        )
+        registry = WorkflowRegistryService(db)
+        workflow = await registry.create(ctx, WorkflowCreate(name="Namespaced tools"))
+        draft = await registry.update_draft(
+            ctx,
+            workflow.id,
+            WorkflowDraftUpdate(
+                expected_revision=workflow.draft_revision,
+                graph=_chain(step).model_dump(mode="json"),
+            ),
+        )
+        assert draft.draft_graph is not None
+        assert "resolved_tools" not in draft.draft_graph.node_by_id[step.id].config
+        published = await registry.publish(
+            ctx, workflow.id, WorkflowPublish(expected_revision=draft.draft_revision)
+        )
+        connection.last_tools = [{"name": "slow_write"}, {"name": "slow_read"}]
+        await db.flush()
+        version = await registry.get_version(ctx, workflow.id, published.id)
+        assert "resolved_tools" not in version.graph.node_by_id[step.id].config
+        stored = await workflow_repo.get_version(db, published.id, organization_id=org.id)
+        assert stored is not None
+        stored_step = next(node for node in stored.graph["nodes"] if node["id"] == str(step.id))
+        config = PythonActionsConfig.model_validate(stored_step["config"])
+        assert config.action("mcp__local_tools__slow_write") is not None
+        assert config.action("mcp__local_tools__slow_read") is None
+        assert config.action("client_injected") is None
+        admitted = await WorkflowExecutionService(db).start(ctx, workflow.id)
+        run = await db.get(WorkflowRun, admitted.id)
+        assert run is not None
+        await db.commit()
+        discard_deferred(db)
+
+    seeded = SeededRun(run=run, graph=version.graph, principal=principal, org=org, factory=factory)
+    waiting = await drive(seeded)
+    assert waiting.status == "waiting_approval", waiting.error
+    assert endpoint.attempts == 0
+    async with factory() as db:
+        request = await db.scalar(
+            select(WorkflowApproval).where(WorkflowApproval.workflow_run_id == run.id)
+        )
+        assert request is not None
+        await WorkflowApprovalService(db).decide(ctx, request.id, approved=True)
+        if revoke:
+            current = await db.get(McpConnection, connection.id)
+            assert current is not None
+            current.allowed_tools = ["slow_read"]
+        await db.commit()
+        discard_deferred(db)
+    await wake_approval_step(request.node_run_id, organization_id=org.id)
+    finished = await drive(seeded)
+    if revoke:
+        assert finished.status == "failed"
+        assert endpoint.attempts == 0
+    else:
+        assert finished.status == "succeeded", finished.error
+        assert finished.output is not None
+        assert finished.output["structured"]["result"] == ["hello", {"ok": True}]
+        assert endpoint.attempts == 1
 
 
 async def _script(

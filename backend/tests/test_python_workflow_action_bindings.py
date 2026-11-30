@@ -9,9 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.permissions import AuthContext
+from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow_run import NodeRun
 from app.repositories import virtual_table_repo
 from app.services import agent_registry
+from app.services.mcp_connection import McpConnectionService
 from app.services.workflow_execution.script_calls import configured_step
 from app.services.workflow_registry import WorkflowRegistryService, _table_references
 from app.workflows.contracts.io import Binding, LiteralValue, TableIORef
@@ -19,7 +21,13 @@ from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
 from app.workflows.graph.portable import portable
 from app.workflows.graph.validate import graph_size_problems, validate_graph
-from app.workflows.python_actions import PYTHON_ACTIONS, ActionBinding, PythonActionsConfig
+from app.workflows.python_actions import (
+    PYTHON_ACTIONS,
+    ActionBinding,
+    PythonActionsConfig,
+    resolve_workflow_tools,
+    without_resolved_tools,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -37,6 +45,82 @@ def _script(actions: object) -> WorkflowGraph:
 
 def _ctx() -> AuthContext:
     return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+
+
+async def test_automatic_tools_freeze_catalog_connections_and_configured_steps(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession
+) -> None:
+    ctx = _ctx()
+    github, other_github = uuid4(), uuid4()
+    rows = [
+        McpConnection(
+            id=github,
+            name="GitHub Work",
+            is_enabled=True,
+            allowed_tools=["search-issues", "search.issues"],
+            last_tools=[{"name": name} for name in ("search-issues", "search.issues", "deploy")],
+        ),
+        McpConnection(
+            id=other_github,
+            name="github-work",
+            is_enabled=True,
+            last_tools=[{"name": "search-issues"}],
+        ),
+        McpConnection(
+            id=uuid4(), name="disabled", is_enabled=False, last_tools=[{"name": "search"}]
+        ),
+        McpConnection(id=uuid4(), name="untested", is_enabled=True),
+    ]
+    usable = AsyncMock(return_value=rows)
+    monkeypatch.setattr(McpConnectionService, "list_usable", usable)
+    graph = _script({"workflow__debug_echo": {"type": "flow.wait", "config": {"seconds": 5}}})
+    original = graph.nodes[0]
+    script = original.model_copy(update={"config": {**original.config, "use_workflow_tools": True}})
+    echo = original.model_copy(
+        update={
+            "id": uuid4(),
+            "definition_id": "debug.echo",
+            "label": "Demo echo",
+            "config": {"message": "configured"},
+        }
+    )
+    graph = graph.model_copy(update={"nodes": (script, echo)})
+
+    frozen = await resolve_workflow_tools(mock_db_session, ctx, graph)
+    tools = PythonActionsConfig.model_validate(frozen.nodes[0].config)
+    usable.assert_awaited_once_with(ctx)
+    assert tools.actions["workflow__debug_echo"].type == "flow.wait"
+    assert tools.action("step__demo_echo") == ActionBinding(
+        type="debug.echo", config={"message": "configured"}
+    )
+    assert any(
+        name.startswith("workflow__debug_echo__") and action.type == "debug.echo"
+        for name, action in tools.resolved_tools.items()
+    )
+    mcp = {
+        name: action.config
+        for name, action in tools.resolved_tools.items()
+        if action.type == "mcp.call"
+    }
+    assert mcp[f"mcp__github_work__{other_github.hex[:12]}__search_issues"]["connection_id"] == str(
+        other_github
+    )
+    assert {
+        str(config["tool"]) for config in mcp.values() if config["connection_id"] == str(github)
+    } == {"search-issues", "search.issues"}
+    assert len(mcp) == 3
+    assert without_resolved_tools(frozen) == graph
+    assert portable(frozen) == portable(graph)
+
+
+async def test_manually_bound_scripts_keep_their_existing_toolset(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession
+) -> None:
+    usable = AsyncMock()
+    monkeypatch.setattr(McpConnectionService, "list_usable", usable)
+    graph = _script({})
+    assert await resolve_workflow_tools(mock_db_session, _ctx(), graph) == graph
+    usable.assert_not_awaited()
 
 
 async def test_catalog_offers_callable_actions_and_decisions_but_not_graph_wiring(

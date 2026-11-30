@@ -1,11 +1,13 @@
-"""Author-selected workflow actions callable by name from a Python actions step."""
+"""Versioned workflow actions callable by name from a Python actions step."""
 
 import builtins
 import keyword
 import re
+from collections import Counter
 from copy import copy
 from functools import cache
-from typing import Annotated
+from hashlib import sha256
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import (
     AfterValidator,
@@ -19,12 +21,18 @@ from pydantic import (
 from pydantic.fields import FieldInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext
 from app.workflows import _registry
 from app.workflows.contracts.definition import TRIGGER_CATEGORY, NodeDefinition
+from app.workflows.contracts.payload import PayloadTooLarge, json_byte_size
 from app.workflows.contracts.script import MAX_ACTION_CALLS
+from app.workflows.graph.errors import GraphValidationError
 from app.workflows.nodes.code_python_simple._handler import PythonSimpleConfig
+
+if TYPE_CHECKING:
+    from app.workflows.graph.model import WorkflowGraph
 
 PYTHON_ACTIONS = "code.python.actions"
 
@@ -181,6 +189,12 @@ class ActionBinding(BaseModel):
 
 
 class PythonActionsConfig(PythonSimpleConfig):
+    use_workflow_tools: bool = Field(
+        default=False,
+        strict=True,
+        title="Use all workflow tools",
+        description="Call available workflow and MCP tools by namespace without binding them individually.",
+    )
     actions: dict[ActionAlias, ActionBinding] = Field(
         default_factory=dict,
         max_length=MAX_ACTION_CALLS,
@@ -194,6 +208,157 @@ class PythonActionsConfig(PythonSimpleConfig):
             },
         },
     )
+    resolved_tools: dict[str, ActionBinding] = Field(
+        default_factory=dict,
+        json_schema_extra={"x-internal": True, "x-server-derived": True},
+    )
+
+    def action(self, alias: str) -> ActionBinding | None:
+        return self.actions.get(alias) or (
+            self.resolved_tools.get(alias) if self.use_workflow_tools else None
+        )
+
+
+def without_resolved_tools(graph: WorkflowGraph) -> WorkflowGraph:
+    """Discard generated names before accepting or validating a draft."""
+    nodes = tuple(
+        node.model_copy(
+            update={"config": {k: v for k, v in node.config.items() if k != "resolved_tools"}}
+        )
+        if node.definition_id == PYTHON_ACTIONS and "resolved_tools" in node.config
+        else node
+        for node in graph.nodes
+    )
+    return graph.model_copy(update={"nodes": nodes})
+
+
+def _namespace_part(name: str) -> str:
+    # Double underscores delimit namespace segments, including collision suffixes.
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "tool"
+
+
+def _default_tools(scopes: frozenset[str]) -> dict[str, ActionBinding]:
+    latest: dict[str, NodeDefinition] = {}
+    for definition in _registry.all_node_definitions():
+        existing = latest.get(definition.id)
+        if existing is None or existing.version < definition.version:
+            latest[definition.id] = definition
+
+    tools: dict[str, ActionBinding] = {}
+    for definition in latest.values():
+        if not python_callable(definition) or not definition.scopes <= scopes:
+            continue
+        try:
+            binding = ActionBinding(type=definition.id, version=definition.version)
+        except ValueError:
+            # Tools that require fixed settings can come from configured steps.
+            continue
+        tools[definition.id] = binding
+    return tools
+
+
+def _unique_names(
+    candidates: list[tuple[str, str, ActionBinding]], reserved: set[str]
+) -> dict[str, ActionBinding]:
+    counts = Counter(name for name, _, _ in candidates)
+    tools: dict[str, ActionBinding] = {}
+    for name, identity, binding in sorted(candidates, key=lambda item: (item[0], item[1])):
+        alias = name
+        if counts[name] > 1 or alias in reserved:
+            alias = f"{name}__{sha256(identity.encode()).hexdigest()[:12]}"
+        while alias in reserved or alias in tools:
+            alias += "_"
+        tools[alias] = binding
+    return tools
+
+
+async def resolve_workflow_tools(
+    db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph
+) -> WorkflowGraph:
+    """Freeze the author's available toolset for a published version or draft test."""
+    scripts = {
+        node.id: PythonActionsConfig.model_validate(node.config)
+        for node in graph.nodes
+        if node.definition_id == PYTHON_ACTIONS
+        and not node.disabled
+        and node.config.get("use_workflow_tools") is True
+    }
+    if not scripts:
+        return graph
+
+    from app.services.agent_registry import DEFAULT_GRANTED_SCOPES
+    from app.services.mcp_connection import McpConnectionService
+
+    defaults = _default_tools(DEFAULT_GRANTED_SCOPES)
+    candidates = [
+        (f"workflow__{_namespace_part(kind)}", kind, binding) for kind, binding in defaults.items()
+    ]
+    for node in graph.nodes:
+        if node.disabled or node.definition_id == PYTHON_ACTIONS:
+            continue
+        definition = _registry.get(node.definition_id, node.definition_version)
+        if not python_callable(definition) or not definition.scopes <= DEFAULT_GRANTED_SCOPES:
+            continue
+        try:
+            binding = ActionBinding(
+                type=definition.id, version=definition.version, config=node.config
+            )
+        except ValueError:
+            # A canvas expression can supply a fixed setting that a script cannot override.
+            continue
+        if binding == defaults.get(definition.id) and node.label is None:
+            continue
+        candidates.append(
+            (f"step__{_namespace_part(node.label or definition.id)}", str(node.id), binding)
+        )
+
+    connections = [
+        row
+        for row in await McpConnectionService(db).list_usable(ctx)
+        if row.is_enabled and row.last_tools
+    ]
+    prefixes = Counter(_namespace_part(row.name) for row in connections)
+    for row in connections:
+        prefix = _namespace_part(row.name)
+        if prefixes[prefix] > 1:
+            prefix = f"{prefix}__{row.id.hex[:12]}"
+        names = {name for tool in row.last_tools or [] if isinstance(name := tool.get("name"), str)}
+        for name in names:
+            if not 1 <= len(name) <= 200:
+                continue
+            if row.allowed_tools is not None and name not in row.allowed_tools:
+                continue
+            candidates.append(
+                (
+                    f"mcp__{prefix}__{_namespace_part(name)}",
+                    f"{row.id}:{name}",
+                    ActionBinding(
+                        type="mcp.call", config={"connection_id": str(row.id), "tool": name}
+                    ),
+                )
+            )
+
+    reserved = {name for script in scripts.values() for name in script.actions}
+    resolved_tools = {
+        alias: binding.model_dump(mode="json")
+        for alias, binding in _unique_names(candidates, reserved).items()
+    }
+    try:
+        json_byte_size(
+            resolved_tools, limit=settings.WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES // len(scripts)
+        )
+    except PayloadTooLarge:
+        raise GraphValidationError(
+            [("nodes", "The available Python toolsets exceed the workflow run storage limit")]
+        ) from None
+
+    nodes = tuple(
+        node.model_copy(update={"config": {**node.config, "resolved_tools": resolved_tools}})
+        if node.id in scripts
+        else node
+        for node in graph.nodes
+    )
+    return graph.model_copy(update={"nodes": nodes})
 
 
 async def action_resource_problems(

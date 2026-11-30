@@ -79,26 +79,32 @@ def configured_step(
     alias = child_alias(row)
     if alias is None:
         return node.definition_id, node.config
-    actions = node.config.get("actions")
-    bound = actions.get(alias) if isinstance(actions, dict) else None
-    if node.definition_id != "code.python.actions" or not isinstance(bound, dict):
+    if node.definition_id != "code.python.actions":
         return None
-    kind, config = bound.get("type"), bound.get("config", {})
-    return (kind, config) if isinstance(kind, str) and isinstance(config, dict) else None
+    for bindings in _action_maps(node):
+        bound = bindings.get(alias)
+        if isinstance(bound, dict):
+            kind, config = bound.get("type"), bound.get("config", {})
+            return (kind, config) if isinstance(kind, str) and isinstance(config, dict) else None
+    return None
+
+
+def _action_maps(node: NodeInstance) -> list[dict[str, JsonValue]]:
+    authored = node.config.get("actions")
+    resolved = (
+        node.config.get("resolved_tools") if node.config.get("use_workflow_tools") is True else None
+    )
+    return [value for value in (authored, resolved) if isinstance(value, dict)]
 
 
 def produces_resume_link(node: NodeInstance) -> bool:
     """A retry must regenerate its own URL, even inside a previously completed script."""
     if node.definition_id == "flow.resume_link":
         return True
-    bindings = node.config.get("actions")
-    return (
-        node.definition_id == "code.python.actions"
-        and isinstance(bindings, dict)
-        and any(
-            isinstance(binding, dict) and binding.get("type") == "flow.resume_link"
-            for binding in bindings.values()
-        )
+    return node.definition_id == "code.python.actions" and any(
+        isinstance(binding, dict) and binding.get("type") == "flow.resume_link"
+        for bindings in _action_maps(node)
+        for binding in bindings.values()
     )
 
 

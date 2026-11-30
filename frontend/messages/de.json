@@ -6218,7 +6218,7 @@
       },
       "workflow-python-actions": {
         "title": "Tools aus Python aufrufen",
-        "body": "Wähle Python mit Aktionen, um MCP-Tools aufzurufen, Tabellen zu verwenden oder Wissen zu durchsuchen. Gib jeder Aktion einen Funktionsnamen und füge ihren Aufruf über das Menü unter dem Editor in dein Skript ein. Jeder Aufruf hat eigene Freigaben und einen eigenen Ausführungseintrag."
+        "body": "Wähle Python mit Aktionen, um verfügbare MCP-Tools und Workflow-Aktionen direkt über ihren Namensraum aufzurufen. Jeder Aufruf hat eigene Freigaben und einen eigenen Ausführungseintrag."
       },
       "improvement-check": {
         "title": "Prüfung",
@@ -12329,6 +12329,8 @@
       "unclosedQuote": "Ein Anführungszeichen im Befehl wird nie geschlossen."
     },
     "pythonActions": "Verfügbare Funktionen",
+    "pythonWorkflowTools": "Alle Workflow-Tools verwenden",
+    "pythonWorkflowToolsHint": "Rufe verfügbare Tools über ihren Namensraum auf, etwa mcp__github__search_issues(query=...). Beim Veröffentlichen werden die verfügbaren Namen gespeichert.",
     "pythonActionsHint": "Binde eine Aktion einmal und rufe ihre Funktion dann im Skript mit Schlüsselwortargumenten auf.",
     "pythonInputGuide": "Eingabe · Lies zugeordnete Werte aus args: {keys}",
     "pythonInputUnbound": "noch keine Eingabefelder zugeordnet",
@@ -12338,8 +12340,8 @@
     "pythonExampleGuide": "Diesen Schritt schreiben",
     "pythonCallGuide": "Nutze args für Eingabewerte und rufe gebundene Funktionen beim Namen auf. Eine Funktion liefert das Aktionsergebnis; beende das Skript mit dem Wert für den nächsten Schritt.",
     "pythonExamplePlaceholders": "Ersetze jedes ... durch einen Eingabewert oder ein Literal. Das Hinzufügen einer Funktion oder Bearbeiten des Skripts führt keine Aktion aus.",
-    "pythonActionsEmpty": "Noch keine Aktionen gebunden. Wähle eine Aktion, gib ihr einen Python-Namen und füge ihren Aufruf ins Skript ein. Du kannst auch ohne Aktionsaufruf mit args rechnen.",
-    "pythonActionsDiscover": "Um MCP-Tools aufzurufen, Tabellen zu verwenden oder Wissen zu durchsuchen, füge einen Schritt Python mit Aktionen hinzu und gib jeder Aktion einen Funktionsnamen.",
+    "pythonActionsEmpty": "Keine manuellen Bindungen. Füge eine Bindung hinzu, um einen eigenen Funktionsnamen oder feste Einstellungen für eine Aktion zu wählen.",
+    "pythonActionsDiscover": "Füge einen Schritt Python mit Aktionen hinzu, um MCP-Tools und Workflow-Aktionen aufzurufen.",
     "pythonSelectAction": "Aktion auswählen",
     "pythonInsertCall": "Funktionsaufruf einfügen",
     "pythonInvalidName": "Verwende einen eindeutigen Python-Bezeichner, kein Schlüsselwort und keinen eingebauten Namen.",
@@ -19290,7 +19292,7 @@
       },
       "code_python_actions": {
         "name": "Python mit Aktionen",
-        "description": "Schreibe Python-Code, der die an Namen gebundenen Workflow-Aktionen aufruft."
+        "description": "Schreibe Python-Code, der Workflow-Aktionen und MCP-Tools per Name aufruft."
       },
       "code_python_simple": {
         "name": "Python-Skript",

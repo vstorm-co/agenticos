@@ -1,5 +1,5 @@
 ---
-source_sha: "1b7c73e09d28"
+source_sha: "52b849dd6ee7"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1455,7 +1455,14 @@ Sandbox-Ausgaben werden auch beim Streaming vom Host begrenzt. Eine nach der Mes
 
 ## Python { #python }
 
-**Python mit Aktionen** (`code.python.actions`) führt dein Skript ohne Modell aus. Binde jede Aktion einmal unter einem Python-Namen ein und konfiguriere ihre Ressourcen. Übergib die Eingabefelder als Schlüsselwortargumente. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche. Auch bindbare Datenfelder wie Dateiname oder URL kannst du übergeben. Ein bindbares Pflichtfeld wie die HTTP-URL kannst du beim Einbinden leer lassen. Übergib es dann bei jedem Aufruf. Zugangsdaten und Berechtigungen bleiben unverändert.
+**Python mit Aktionen** (`code.python.actions`) führt dein Skript ohne Modell aus. Mit **Alle Workflow-Tools verwenden** kannst du Tools direkt mit Schlüsselwortargumenten aufrufen. Der Workflow-Editor aktiviert die Option für neue Schritte vom Typ Python mit Aktionen.
+
+- `mcp__github__search_issues(query="repo:org/project is:open")` ruft ein Tool der Verbindung `github` auf. Der Workflow verwendet die zuletzt ermittelte Tool-Liste der aktivierten Verbindungen, auf die die veröffentlichende Person zugreifen kann. Die Liste erlaubter Tools je Verbindung gilt weiterhin. Teste die Verbindung, um ihre Tools zu ermitteln oder die Liste zu aktualisieren.
+- `workflow__debug_echo(message="hello")` ruft eine Workflow-Aktion auf, deren feste Einstellungen Standardwerte haben. `step__save_customer(values={...})` ruft einen geeigneten Schritt namens **Save customer** mit seinen festen Einstellungen auf. Übergib Daten aus dem Skript als Schlüsselwortargumente.
+
+Die Namen verwenden Kleinbuchstaben, Ziffern und Unterstriche. Bei Namenskonflikten ergänzt der Workflow einen Suffix. Beim Veröffentlichen werden die aufrufbaren Namen und Aktionen festgeschrieben. Entwurfstests verwenden den aktuellen Katalog. Jeder Aufruf prüft die aktuellen Berechtigungen und folgt den Freigabe-, Budget- und Wiederholungsregeln der Aktion.
+
+Du kannst eine Aktion auch manuell binden, um ihren Funktionsnamen und ihre festen Einstellungen zu wählen. Übergib Eingabefelder und bindbare Datenfelder wie Dateiname oder URL als Schlüsselwortargumente. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche.
 
 Bindest du beispielsweise den Textvergleich als `compare` ein, gibt `compare(a=args["expected"], b=args["actual"])["score"]` nur den Ähnlichkeitswert als `result` an den nächsten Schritt weiter.
 

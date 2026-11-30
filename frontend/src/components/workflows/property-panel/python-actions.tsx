@@ -109,10 +109,12 @@ export function PythonActionsGuide({
   catalog,
   value,
   argKeys,
+  useWorkflowTools = false,
 }: {
   catalog: NodeCatalog;
   value: Config;
   argKeys: readonly string[];
+  useWorkflowTools?: boolean;
 }) {
   const t = useTranslations("workflows");
   const functions = boundPythonActions(catalog, value).filter((bound) => bound.action);
@@ -132,7 +134,7 @@ export function PythonActionsGuide({
         <p className="min-w-0 break-words">
           {functions.length
             ? t("pythonFunctionsGuide", { names: functions.map((bound) => bound.name).join(", ") })
-            : t("pythonFunctionsEmpty")}
+            : t(useWorkflowTools ? "pythonWorkflowToolsHint" : "pythonFunctionsEmpty")}
         </p>
       </div>
       <div className="flex items-start gap-2">

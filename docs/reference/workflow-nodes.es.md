@@ -1,5 +1,5 @@
 ---
-source_sha: "1b7c73e09d28"
+source_sha: "52b849dd6ee7"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1410,7 +1410,14 @@ Las salidas del sandbox también se limitan durante su descarga en streaming. Un
 
 ## Python { #python }
 
-**Python con acciones** (`code.python.actions`) ejecuta tu script sin un modelo. Vincula cada acción una vez con un nombre de Python y configura sus recursos. Pasa los campos de entrada como argumentos con nombre; la función devuelve el mismo objeto de salida que el paso del lienzo. También puedes pasar los campos que la acción permite vincular, como un nombre de archivo o una URL. Puedes dejar sin configurar un campo vinculable obligatorio, como la URL HTTP, y pasarlo en cada llamada. Las credenciales y los permisos no cambian.
+**Python con acciones** (`code.python.actions`) ejecuta tu script sin un modelo. Activa **Usar todas las herramientas del flujo** para llamar a las herramientas con argumentos con nombre. El editor activa esta opción en los pasos nuevos de Python con acciones.
+
+- `mcp__github__search_issues(query="repo:org/project is:open")` llama a una herramienta de la conexión `github`. El flujo usa la última lista de herramientas detectadas en las conexiones activas a las que tiene acceso quien publica y aplica la lista de herramientas permitidas de cada conexión. Prueba una conexión para detectar sus herramientas o actualizar la lista.
+- `workflow__debug_echo(message="hello")` llama a una acción del flujo cuyos ajustes fijos tienen valores predeterminados. `step__save_customer(values={...})` llama a un paso compatible llamado **Save customer** con sus ajustes fijos. Pasa los datos del script como argumentos con nombre.
+
+Los nombres usan letras minúsculas, dígitos y guiones bajos. El flujo añade un sufijo si coinciden dos nombres. La publicación fija los nombres y las acciones disponibles. Las pruebas del borrador usan el catálogo actual. Cada llamada comprueba los permisos vigentes y aplica las reglas de aprobación, presupuesto y reintento de la acción.
+
+También puedes vincular una acción manualmente para elegir el nombre de su función y sus ajustes fijos. Pasa como argumentos con nombre los campos de entrada y los campos que se pueden vincular, como un nombre de archivo o una URL. La función devuelve el mismo objeto de salida que el paso del lienzo.
 
 Por ejemplo, si vinculas la comparación de textos como `compare`, la expresión `compare(a=args["expected"], b=args["actual"])["score"]` pasa solo la puntuación de similitud al siguiente paso como `result`.
 

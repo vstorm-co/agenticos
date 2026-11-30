@@ -77,6 +77,8 @@ def _strip(
 ) -> Any:
     """`value` with every pinned resource under it taken out, each noted in `found`."""
     resolved = _resolve(schema, defs)
+    if resolved.get("x-server-derived") is True:
+        return _MISSING
     kind = resolved.get("x-resource")
     if isinstance(kind, str):
         found.append((path, kind))

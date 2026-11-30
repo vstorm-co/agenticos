@@ -1267,7 +1267,33 @@ describe("a code field", () => {
       definition: { ...code, id: "code.python.simple" },
       config: { code: "42" },
     });
-    expect(screen.getByText(/To call MCP tools, use tables or search knowledge/)).toBeVisible();
+    expect(screen.getByText(/Add a Python with actions step to call MCP tools/)).toBeVisible();
+  });
+
+  it("enables namespaced workflow tools without creating a manual binding", async () => {
+    const { updateNodeConfig } = renderForm({
+      definition: makeDefinition({
+        id: "code.python.actions",
+        config_schema: {
+          type: "object",
+          properties: {
+            code: { type: "string", "x-code": "python" },
+            use_workflow_tools: { type: "boolean", default: false },
+            resolved_tools: { type: "object", "x-internal": true },
+          },
+          required: ["code"],
+        },
+      }),
+      config: { code: "mcp__github__search_issues(query='open')" },
+    });
+    const toggle = screen.getByRole("switch", { name: "Use all workflow tools" });
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", {
+      code: "mcp__github__search_issues(query='open')",
+      use_workflow_tools: true,
+    });
+    expect(screen.queryByText("Resolved tools")).toBeNull();
   });
 
   it("is edited in the code editor, with its help and its error", async () => {

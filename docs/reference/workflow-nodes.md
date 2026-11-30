@@ -1344,7 +1344,14 @@ Sandbox output is also capped while streaming it from the host. A file that grow
 
 ## Python { #python }
 
-**Python with actions** (`code.python.actions`) runs your script without a model. Bind each action once under a Python name and configure its resources. Pass the action's input fields as keyword arguments; the function returns the same output object as its canvas step. You can also pass data fields that the action marks as bindable, such as a filename or URL. A bindable field that the action requires, such as the HTTP URL, may be left unset when you bind the action. Supply it in each call instead. Credentials and permissions stay fixed.
+**Python with actions** (`code.python.actions`) runs your script without a model. With **Use all workflow tools** enabled, you can call tools directly with keyword arguments. The workflow editor enables this for new Python with actions steps.
+
+- `mcp__github__search_issues(query="repo:org/project is:open")` calls a tool on the `github` connection. The workflow uses the latest discovered tool list from enabled connections the publisher can use, filtered by each connection's allowed tools. Test a connection to discover or refresh its tools.
+- `workflow__debug_echo(message="hello")` calls a workflow action that has defaults for its fixed settings. `step__save_customer(values={...})` calls an eligible canvas step named **Save customer** with its fixed settings. Pass data from the script as keyword arguments.
+
+Names use lowercase letters, digits and underscores. The workflow adds a suffix when names would otherwise collide. Publishing freezes the callable names and actions. Draft tests use the current catalog. Each call still checks the current permissions and follows the action's approval, budget and retry rules.
+
+You can also bind an action manually to choose its function name and fixed settings. Pass the action's input fields and bindable data fields, such as a filename or URL, as keyword arguments. The function returns the same output object as its canvas step.
 
 For example, bind **Compare texts** as `compare`. The expression `compare(a=args["expected"], b=args["actual"])["score"]` passes just the similarity score to the next step as `result`.
 

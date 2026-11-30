@@ -712,9 +712,12 @@ def _script_binding(node: NodeInstance, alias: str) -> ActionBinding:
     if node.definition_id != PYTHON_ACTIONS:
         raise InvalidBindingError(node_instance_id=node.id, field="actions")
     try:
-        return PythonActionsConfig.model_validate(node.config).actions[alias]
-    except (ValueError, KeyError) as exc:
+        binding = PythonActionsConfig.model_validate(node.config).action(alias)
+    except ValueError as exc:
         raise InvalidBindingError(node_instance_id=node.id, field="actions") from exc
+    if binding is None:
+        raise InvalidBindingError(node_instance_id=node.id, field="actions") from KeyError(alias)
+    return binding
 
 
 async def _script_action_call(
