@@ -4759,7 +4759,7 @@ class AgentRunnerService:
                 )
             )
             granted_actions = await channel_actions.tools(self.db, reviewed=reviewed_channels)
-            spec = with_actions(spec, granted_actions)
+            spec = with_actions(spec, granted_actions, ask_before_sending=routine is None)
             if granted_actions:
                 resources["channel_actions"] = channel_actions
         # Resolved here for the reason the browser's step model is: the vault and
