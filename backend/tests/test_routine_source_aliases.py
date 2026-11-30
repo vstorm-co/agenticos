@@ -132,6 +132,10 @@ async def test_readiness_preserves_a_historical_review_without_writing(
     assert current.spec_hash == spec_fingerprint(spec)
     assert trigger.approved_sources == before
     db.flush.assert_not_awaited()
+    db.scalar.return_value = trigger.id
+    db.refresh.side_effect = lambda target: setattr(
+        target, "approved_sources", current.model_dump(mode="json")
+    )
     admitted = await service.require_current(ctx, trigger, expected_id=policy.id)
     assert admitted == current
     assert trigger.approved_sources["spec_hash"] == current.spec_hash

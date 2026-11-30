@@ -103,6 +103,10 @@ delegates follow their own settings.
   different account;
 - an optional source that is unavailable. The run goes without it.
 
+Admission refreshes compare the complete stored review before writing. A newer
+review saved while sources were checked wins; the old admission stops rather
+than restoring its earlier permissions.
+
 ### `trust_agent` (danger zone)
 
 The routine uses the agent's current sources and tools without a new review.
@@ -153,14 +157,14 @@ review.
 
 ## Migration
 
-`0393_routine_access_review.py` converts every routine in place, so no
-routine gains authority and none stops:
+`0393_routine_access_review.py` converts every routine in place without granting
+new authority:
 
 | Before | After |
 |---|---|
 | `restricted` or `follow_agent` | `reviewed`. A follow review keeps its `approved_ceiling`; a restricted review without `behavior` keeps comparing its `spec_hash` until it is next saved |
 | `action_mode = agent`, or `null` with `follow_agent` | `grandfathered = true`, `delegates = allow`. Tools without an entry follow the agent without a permission check, as before. `tool_settings` entries are kept as `ask` / `off` |
-| `per_tool` | Consents bound to the reviewed version become `allow`; `delegates = ask` |
+| `per_tool` | Same-version consent keys become `ask`; their live actor, intent and instruction fingerprints cannot be verified from the stored review alone. The creator must review them again before unattended effects. `delegates = ask` |
 | `manual` | No `allow` entries; `delegates = ask` |
 
 `grandfathered` is cleared the next time the creator saves the review. From
@@ -168,11 +172,14 @@ then the permission rules apply. Reviews migrated without an `intent_hash` do
 not detect prompt changes until they are saved again.
 
 Parked runs (`awaiting_approval`, `awaiting_answer`) have their
-`routine_policy` snapshots converted the same way, so they can resume.
+`routine_policy` snapshots converted the same way. A resumed run compares its
+captured decisions with the current trigger review before every tool; changed
+restrictions stop the old run even when migration preserved its review id.
 
 `downgrade()` restores the columns. Reviews map back to `restricted` or
 `follow_agent`, and grandfathered and trusting ones to `action_mode = agent`. Other
-`allow` entries are lost, so `per_tool` routines ask again.
+`allow` entries are lost, so `per_tool` routines ask again. `ask` and `off`
+settings return to `tool_settings`, preserving the creator's narrowing.
 
 ## Console
 

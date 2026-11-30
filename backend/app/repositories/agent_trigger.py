@@ -452,6 +452,37 @@ async def update(
     return trigger
 
 
+async def refresh_sources_if_current(
+    db: AsyncSession,
+    *,
+    trigger: AgentTrigger,
+    expected: dict[str, object] | None,
+    refreshed: dict[str, object],
+) -> bool:
+    """Refresh admission metadata without restoring a concurrently replaced review.
+
+    Compare the complete JSON snapshot: another admission can refresh identities
+    without changing the review id. No source-row lock is acquired, preserving
+    the source receipt's lock order.
+    """
+    updated_id: UUID | None = await db.scalar(
+        sql_update(AgentTrigger)
+        .where(
+            AgentTrigger.id == trigger.id,
+            AgentTrigger.organization_id == trigger.organization_id,
+            AgentTrigger.approved_sources == expected,
+        )
+        .values(approved_sources=refreshed)
+        .returning(AgentTrigger.id)
+        .execution_options(synchronize_session=False)
+    )
+    if updated_id is None:
+        return False
+    await db.flush()
+    await db.refresh(trigger)
+    return True
+
+
 async def delete(db: AsyncSession, trigger: AgentTrigger) -> None:
     await db.delete(trigger)
     await db.flush()

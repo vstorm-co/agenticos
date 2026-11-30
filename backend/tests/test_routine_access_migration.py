@@ -1,4 +1,4 @@
-"""`0393_routine_access_review.py` converts each routine in place: none gains authority, none stops.
+"""`0393_routine_access_review.py` converts each routine without granting unverifiable authority.
 
 The conversion is pure JSON to JSON, so each legacy shape is checked here
 against the schema the application now reads. `tests/test_migrations.py` runs
@@ -116,7 +116,7 @@ def test_a_follow_review_keeps_its_ceiling_and_a_restricted_one_its_spec() -> No
     assert restricted.spec_hash == "b" * 64
 
 
-def test_consent_bound_to_the_reviewed_version_becomes_allow_and_stale_consent_is_dropped() -> None:
+def test_same_version_consent_asks_again_and_stale_consent_is_dropped() -> None:
     review = _convert(
         _legacy("restricted"),
         "per_tool",
@@ -138,8 +138,8 @@ def test_consent_bound_to_the_reviewed_version_becomes_allow_and_stale_consent_i
     assert review.grandfathered is False
     assert review.delegates == "ask"
     assert sorted((tool.tool_id, tool.setting) for tool in review.tools) == [
-        ("create_issue", "allow"),
-        ("create_task", "allow"),
+        ("create_issue", "ask"),
+        ("create_task", "ask"),
         ("execute", "ask"),
     ]
 
@@ -153,7 +153,7 @@ def test_a_manual_routine_keeps_no_allow() -> None:
 
 def test_a_restricted_review_without_an_action_mode_asked_for_its_effects() -> None:
     review = _convert(_legacy("restricted"), None, consents=[_consent()])
-    assert [(tool.tool_id, tool.setting) for tool in review.tools] == [("execute", "allow")]
+    assert [(tool.tool_id, tool.setting) for tool in review.tools] == [("execute", "ask")]
     assert review.grandfathered is False
 
 
@@ -203,3 +203,19 @@ def test_a_downgrade_returns_each_review_to_the_mode_it_came_from() -> None:
     pending = {"pending_review": True, "unavailable_sources": []}
     assert MIGRATION._legacy(pending) == ({**pending, "mode": "restricted"}, "agent")
     assert MIGRATION._legacy(None) == (None, "per_tool")
+
+
+@pytest.mark.parametrize("changed", ["actor", "intent", "instructions"])
+def test_unverifiable_legacy_consent_does_not_become_an_allow(changed: str) -> None:
+    policy = _legacy("restricted")
+    consent = _consent()
+    consent["consented_by"] = policy["consented_by"]
+    consent["instructions_hash"] = "f" * 64
+    if changed == "actor":
+        consent["consented_by"] = str(uuid4())
+    elif changed == "intent":
+        consent["intent_hash"] = "0" * 64
+    else:
+        consent.pop("instructions_hash")
+    review = _convert(policy, "per_tool", consents=[consent])
+    assert not any(tool.setting == "allow" for tool in review.tools)

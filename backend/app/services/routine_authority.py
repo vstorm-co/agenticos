@@ -76,13 +76,16 @@ from app.services.routine_access import (
 from app.services.routine_sources import (
     RoutineSourceService,
     RoutineSourcesRequired,
+    RoutineTrustRefused,
     account_identities,
     compatible_spec_fingerprints,
     materialized_behavior,
     project_fingerprint,
     read_policy,
     require_bound_sources,
+    routine_intent,
     source_scope,
+    trust_blocked,
 )
 
 MCP_SOURCES = TypeAdapter(dict[UUID, McpSourceIdentity])
@@ -383,13 +386,14 @@ class RoutineAuthority:
         await self._actor_in(db, agent_id)
         if trigger is not None:
             assert self.source_policy is not None
-            await RoutineSourceService(db).require_behavior(
-                AuthContext(
-                    user_id=self.user_id, organization_id=self.organization_id, role=self.role
-                ),
-                trigger,
-                self.source_policy,
+            actor = AuthContext(
+                user_id=self.user_id, organization_id=self.organization_id, role=self.role
             )
+            if self.source_policy.mode == "trust_agent":
+                reason = await trust_blocked(db, actor, trigger)
+                if reason is not None:
+                    raise RoutineTrustRefused(details={"reason": reason})
+            await RoutineSourceService(db).require_behavior(actor, trigger, self.source_policy)
 
     async def _trigger_in(self, db: AsyncSession) -> AgentTrigger:
         trigger = await agent_trigger_repo.get(
@@ -454,11 +458,28 @@ class RoutineAuthority:
             or (self.acts_as_creator and not trigger.runs_as_creator)
         ):
             raise _refused()
+        current_policy = read_policy(trigger.approved_sources)
         if (
             self.source_policy is None
-            or read_policy(trigger.approved_sources).id != self.source_policy.id
+            or current_policy.id != self.source_policy.id
+            or (
+                current_policy.mode,
+                current_policy.tools,
+                current_policy.delegates,
+                current_policy.grandfathered,
+            )
+            != (
+                self.source_policy.mode,
+                self.source_policy.tools,
+                self.source_policy.delegates,
+                self.source_policy.grandfathered,
+            )
             or source_scope(trigger) != self.source_policy.scope_hash
             or trigger.created_by_user_id != self.source_policy.consented_by
+            or (
+                self.source_policy.intent_hash is not None
+                and self.source_policy.intent_hash != routine_intent(trigger)
+            )
         ):
             raise RoutineSourcesRequired()
         try:
@@ -541,7 +562,12 @@ class RoutineAuthority:
                 raise _refused()
 
     async def action_policy(
-        self, agent_id: UUID, spec: AgentSpec, tool: ToolDefinition
+        self,
+        agent_id: UUID,
+        spec: AgentSpec,
+        tool: ToolDefinition,
+        *,
+        namespace: str = "root",
     ) -> RoutineToolDecision:
         """Whether the routine, on top of the agent's own gate, makes this call wait.
 
@@ -560,7 +586,7 @@ class RoutineAuthority:
                 if self.routine_kind == "trigger"
                 else None
             )
-            root = agent_id == self.root_agent_id
+            root = namespace == "root" and agent_id == self.root_agent_id
             key = self.tool_key(spec, tool) if root and trigger is not None else None
             setting = None if key is None else self.tool_settings.get(key)
             if setting == "off":

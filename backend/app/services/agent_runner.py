@@ -3445,6 +3445,9 @@ def _delegate_builder(
             coding_available=_coding_available(delegation.computer_resources),
         )
         own_resources = dict(resources)
+        if delegation.routine_action_check is not None:
+            # Dynamic specialists have no materialized source namespace, but are delegates too.
+            own_resources.setdefault("routine_behavior_namespace", "delegate:dynamic")
         if any(_computer_requirements(spec)):
             own_resources.update(delegation.computer_resources)
         from app.services.conversation_environment_delegates import (

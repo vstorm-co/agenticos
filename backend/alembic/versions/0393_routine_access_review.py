@@ -8,13 +8,14 @@ review's `follow_agent` / `restricted` mode, `action_mode`, the version-bound
 `trust_agent`, a ceiling of sources, and `allow` / `ask` / `off` per tool
 (`docs/design/routine-access.md`).
 
-Every routine converts in place, so none gains authority and none stops:
+Every routine converts in place without granting unverifiable authority:
 
 - `action_mode = agent`, or no mode under `follow_agent`, ran every tool as the
   agent allows without a permission check. It becomes `grandfathered`, which
   keeps exactly that until the creator next saves the review.
-- `per_tool` keeps as `allow` the consents bound to the reviewed version, the
-  ones that still applied; an effectful tool without one asks, as before.
+- `per_tool` keeps same-version consent keys as `ask`: their live instruction
+  and intent fingerprints cannot be verified from the stored review alone.
+  The creator must review them again before they can run without asking.
 - `manual` keeps no `allow`.
 - Delegates' effectful tools were free only under the agent's settings.
 
@@ -22,7 +23,7 @@ Reviews converted here carry no `intent_hash`, so a later prompt edit is not
 detected until they are saved again. Parked runs' snapshots convert the same
 way so they can resume. `organizations.routines_may_trust_agent` is new and off.
 
-`downgrade()` restores the columns, `tool_settings` empty. Grandfathered and trusting reviews return
+`downgrade()` restores the columns and keeps `ask` / `off` tool settings. Grandfathered and trusting reviews return
 to `action_mode = agent`, every other one to `per_tool` without consents, so
 those routines ask again; parked runs' snapshots are left as they are.
 """
@@ -96,7 +97,9 @@ def _review(
             key = _key(consent)
             if key is None or consent.get("version_id") != policy.get("version_id"):
                 continue
-            tools.setdefault(json.dumps(key, sort_keys=True), {**key, "setting": "allow"})
+            # The old runtime checked actor, intent and instruction fingerprints
+            # on every call. A matching version alone cannot preserve that authority.
+            tools.setdefault(json.dumps(key, sort_keys=True), {**key, "setting": "ask"})
     review["tools"] = [tools[name] for name in sorted(tools)]
     return review
 
@@ -240,10 +243,20 @@ def downgrade() -> None:
     ).all()
     for row in rows:
         legacy, action_mode = _legacy(row.approved_sources)
+        settings = []
+        if isinstance(row.approved_sources, dict):
+            for entry in row.approved_sources.get("tools", []):
+                if isinstance(entry, dict) and entry.get("setting") in ("ask", "off"):
+                    key = _key(entry)
+                    if key is not None:
+                        settings.append({**key, "setting": entry["setting"]})
         bind.execute(
             sa.text(
-                "UPDATE agent_triggers SET approved_sources = :legacy, action_mode = :mode "
-                "WHERE id = :id"
-            ).bindparams(sa.bindparam("legacy", type_=postgresql.JSONB)),
-            {"legacy": legacy, "mode": action_mode, "id": row.id},
+                "UPDATE agent_triggers SET approved_sources = :legacy, action_mode = :mode, "
+                "tool_settings = :settings WHERE id = :id"
+            ).bindparams(
+                sa.bindparam("legacy", type_=postgresql.JSONB),
+                sa.bindparam("settings", type_=postgresql.JSONB),
+            ),
+            {"legacy": legacy, "mode": action_mode, "settings": settings, "id": row.id},
         )

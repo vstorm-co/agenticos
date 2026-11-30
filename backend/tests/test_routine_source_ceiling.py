@@ -514,6 +514,7 @@ async def test_a_trusting_routine_grows_into_organization_sources_and_moves_its_
     )
     organization, personal = uuid4(), uuid4()
     trigger = _trigger()
+    trigger.id = uuid4()
     stored = _admitted(_policy(mode="trust_agent"), trigger)
     grown = ceiling_of(stored).model_copy(
         update={
@@ -538,6 +539,10 @@ async def test_a_trusting_routine_grows_into_organization_sources_and_moves_its_
     )
     audit = AsyncMock()
     notify = AsyncMock()
+    db.scalar.return_value = trigger.id
+    db.refresh.side_effect = lambda target: setattr(
+        target, "approved_sources", admission.policy.model_dump(mode="json")
+    )
     monkeypatch.setattr(routine_sources, "record_audit", audit)
     with (
         patch.object(service, "_review", AsyncMock(return_value=_snapshot(grown))),

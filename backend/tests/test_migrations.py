@@ -3529,7 +3529,7 @@ def test_event_source_downgrade_retires_only_obsolete_queue_work() -> None:
 
 
 def test_routine_access_review_converts_each_routine_and_its_parked_run_and_back() -> None:
-    """0393_routine_access_review.py: no routine gains authority and none stops."""
+    """0393_routine_access_review.py: legacy consents never grant unverifiable authority."""
     from app.db.models.agent import Agent
     from app.schemas.routine_sources import RoutineSourcePolicy
 
@@ -3695,14 +3695,14 @@ def test_routine_access_review_converts_each_routine_and_its_parked_run_and_back
         } == {
             "agent": [],
             "follow": [("execute", "off")],
-            "per_tool": [("execute", "allow")],
+            "per_tool": [("execute", "ask")],
             "manual": [],
         }
         assert reviews["follow"].approved_ceiling is not None
         assert "action_mode" not in snapshot and "action_consents" not in snapshot
         parked_review = RoutineSourcePolicy.model_validate(snapshot["approved_sources"])
         assert [(tool.tool_id, tool.setting) for tool in parked_review.tools] == [
-            ("execute", "allow")
+            ("execute", "ask")
         ]
 
         result = _alembic("downgrade", previous)
@@ -3717,6 +3717,17 @@ def test_routine_access_review_converts_each_routine_and_its_parked_run_and_back
                     {"org": org_id},
                 )
             }
+        with engine.connect() as db:
+            restored_settings = db.execute(
+                text(
+                    "SELECT tool_settings FROM agent_triggers "
+                    "WHERE organization_id = :org AND name = 'follow'"
+                ),
+                {"org": org_id},
+            ).scalar_one()
+        assert restored_settings == [
+            {"capability_id": "sandbox", "tool_id": "execute", "setting": "off"}
+        ]
         # Grandfathered reviews run as the agent allows again; every other allow is lost.
         assert restored == {
             "agent": ("restricted", "agent", []),

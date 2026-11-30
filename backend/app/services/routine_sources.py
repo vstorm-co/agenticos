@@ -29,6 +29,7 @@ from app.db.models.skill import Skill
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import (
     agent_repo,
+    agent_trigger_repo,
     context_repo,
     knowledge_base_repo,
     mcp_connection_repo,
@@ -1057,10 +1058,15 @@ class RoutineSourceService:
         A trusting routine whose organization sources grew moves its ceiling here,
         once, and tells its creator; `current` only reports it.
         """
+        previous = trigger.approved_sources
         admission = await self.current(ctx, trigger, expected_id=expected_id)
-        if admission.refreshed:
-            trigger.approved_sources = admission.policy.model_dump(mode="json")
-            await self.db.flush()
+        if admission.refreshed and not await agent_trigger_repo.refresh_sources_if_current(
+            self.db,
+            trigger=trigger,
+            expected=previous,
+            refreshed=admission.policy.model_dump(mode="json"),
+        ):
+            raise RoutineSourcesRequired()
         if admission.expanded:
             await record_audit(
                 self.db,
