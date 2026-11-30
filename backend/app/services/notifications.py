@@ -131,6 +131,7 @@ _SECURITY_EVENT_SUMMARY: dict[str, str] = {
     "admin.user.impersonate": "An administrator started impersonating a user.",
     "admin.user.impersonation_ended": "An administrator ended an impersonation session.",
     "admin.user.update": "An administrator updated a user account.",
+    "admin.user.email_confirmation": "An administrator changed whether a user's email address is confirmed.",
     "admin.user.delete": "An administrator deleted a user account.",
     "secret.created": "A vault secret was created.",
     "secret.rotated": "A vault secret was rotated.",

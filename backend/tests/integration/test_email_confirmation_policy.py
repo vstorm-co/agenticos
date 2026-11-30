@@ -22,6 +22,7 @@ from app.core.config import settings
 from app.core.exceptions import BadRequestError, EmailConfirmationRequiredError
 from app.core.permissions import Perm
 from app.core.security import get_password_hash
+from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
 from app.db.models.organization import Organization
 from app.db.models.user import User
@@ -314,3 +315,113 @@ class TestTurningItOn:
             )
 
         assert saved.email_confirmation_required is False
+
+
+async def _audited(db: AsyncSession, action: str) -> list[AppAdminAuditLog]:
+    rows = await db.execute(select(AppAdminAuditLog).where(AppAdminAuditLog.action == action))
+    return list(rows.scalars())
+
+
+@pytest.mark.usefixtures("one_transaction")
+class TestAnAdministratorMarkingAnAddress:
+    async def _as(self, api: AsyncClient, user: User) -> dict[str, str]:
+        tokens = await _signed_in(api, user)
+        return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+    async def _mark(
+        self, api: AsyncClient, headers: dict[str, str], user: User, confirmed: bool
+    ) -> int:
+        response = await api.put(
+            _url(f"/admin/users/{user.id}/email-confirmation"),
+            json={"confirmed": confirmed},
+            headers=headers,
+        )
+        return response.status_code
+
+    async def test_confirming_lets_a_held_back_account_in_and_is_audited(
+        self, db: AsyncSession, api: AsyncClient
+    ):
+        admin = await _person(db, confirmed=True, app_admin=True)
+        person = await _person(db)
+        await _require(db)
+
+        assert await self._mark(api, await self._as(api, admin), person, True) == 204
+
+        await db.refresh(person)
+        assert person.email_verified_at is not None
+        assert (await UserService(db).authenticate(person.email, _PASSWORD)).id == person.id
+        [entry] = await _audited(db, "admin.user.email_confirmation")
+        assert entry.actor_user_id == admin.id
+        assert entry.target_id == str(person.id)
+        assert entry.details == {"confirmed": True}
+        [proof] = await _audited(db, "user.email_verified")
+        assert proof.actor_user_id == admin.id
+        assert proof.details["method"] == "administrator"
+        assert proof.details["ended_earlier_access"] is False
+
+    async def test_confirming_ends_nothing_the_account_had(
+        self, db: AsyncSession, api: AsyncClient
+    ):
+        admin = await _person(db, confirmed=True, app_admin=True)
+        person = await _person(db)
+        tokens = await _signed_in(api, person)
+
+        await self._mark(api, await self._as(api, admin), person, True)
+
+        await db.refresh(person)
+        assert person.hashed_password is not None
+        refreshed = await api.post(
+            _url("/auth/refresh"), json={"refresh_token": tokens["refresh_token"]}
+        )
+        assert refreshed.status_code == 200
+
+    async def test_confirming_joins_the_default_organization_it_waited_for(
+        self, db: AsyncSession, api: AsyncClient
+    ):
+        company = await _company(db)
+        admin = await _person(db, confirmed=True, app_admin=True)
+        await _require(db)
+        person = await UserService(db).register(
+            UserCreate(email=f"{uuid.uuid4().hex}@acme.com", password=_PASSWORD)
+        )
+
+        await self._mark(api, await self._as(api, admin), person, True)
+
+        assert await member_repo.get(db, organization_id=company.id, user_id=person.id)
+
+    async def test_unconfirming_makes_the_next_link_a_first_proof_again(
+        self, db: AsyncSession, api: AsyncClient
+    ):
+        admin = await _person(db, confirmed=True, app_admin=True)
+        person = await _person(db, confirmed=True)
+
+        assert await self._mark(api, await self._as(api, admin), person, False) == 204
+
+        await db.refresh(person)
+        assert person.email_verified_at is None
+        [entry] = await _audited(db, "admin.user.email_confirmation")
+        assert entry.details == {"confirmed": False}
+        assert await UserService(db).prove_address(
+            person, email=person.email, method="sign_in_link", keeps_access=False
+        )
+
+    async def test_a_member_who_is_not_an_administrator_is_refused(
+        self, db: AsyncSession, api: AsyncClient
+    ):
+        member = await _person(db, confirmed=True)
+        person = await _person(db)
+
+        assert await self._mark(api, await self._as(api, member), person, True) == 403
+
+        await db.refresh(person)
+        assert person.email_verified_at is None
+        assert await _audited(db, "admin.user.email_confirmation") == []
+
+    async def test_the_users_list_says_who_is_unconfirmed(self, db: AsyncSession):
+        person = await _person(db)
+
+        listed = await UserService(db).admin_list_with_counts(
+            skip=0, limit=50, search=person.email, sort_by="created_at", sort_dir="desc"
+        )
+
+        assert [item.email_verified_at for item in listed.items] == [None]

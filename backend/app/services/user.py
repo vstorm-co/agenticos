@@ -97,7 +97,7 @@ _ACCOUNT_LOCK_SECONDS = 10.0
 _DEADLOCK_DETECTED = "40P01"
 """The SQLSTATE of the statement Postgres aborts to break a deadlock."""
 
-ProofMethod = Literal["sign_in_link", "password_reset", "operator"]
+ProofMethod = Literal["sign_in_link", "password_reset", "operator", "administrator"]
 """How whoever holds an account's address showed it."""
 
 
@@ -333,6 +333,7 @@ class UserService:
                     full_name=user.full_name,
                     is_active=user.is_active,
                     is_app_admin=user.is_app_admin,
+                    email_verified_at=user.email_verified_at,
                     conversation_count=conv_count,
                     created_at=user.created_at,
                     last_seen_at=last_seen,
@@ -535,13 +536,21 @@ class UserService:
         return await self.issue_magic_link_token(user.email)
 
     async def prove_address(
-        self, user: User, *, email: str, method: ProofMethod, keeps_access: bool = True
+        self,
+        user: User,
+        *,
+        email: str,
+        method: ProofMethod,
+        keeps_access: bool = True,
+        actor_user_id: UUID | None = None,
     ) -> bool:
         """Record that whoever holds `email` showed it, and finish what waited for that.
 
         Nothing happens unless `email` is still the account's address and it was
         not confirmed before. `operator` is the deployment's operator vouching
-        for an account they created, which the audit entry says.
+        for an account they created, and `administrator` an application
+        administrator marking it confirmed (`actor_user_id`); the audit entry says
+        which.
 
         Until this moment anybody could have registered the address and set the
         password, so unless `keeps_access` says the proof came from the person
@@ -562,7 +571,7 @@ class UserService:
             await self._end_earlier_access(user, clear_password=method == "sign_in_link")
         await record_audit(
             self.db,
-            actor_user_id=user.id,
+            actor_user_id=actor_user_id or user.id,
             action="user.email_verified",
             target_type="user",
             target_id=str(user.id),
@@ -1453,6 +1462,30 @@ class UserService:
         # PATCHes of different admins would each hold the other's key share.
         await user_repo.app_admin_ids_for_update(self.db)
         return await self.update(user_id, user_in)
+
+    async def admin_set_address_confirmed(
+        self, user_id: UUID, *, confirmed: bool, acting_admin_id: UUID
+    ) -> User:
+        """An app admin marking a person's address confirmed, or not.
+
+        Confirming is the administrator vouching for the address: nothing the
+        account had before ends, and what waited for the confirmation - the
+        default organization - follows. Unconfirming makes the next sign-in link
+        the address's first proof again, with everything a first proof does.
+
+        Locks the app-admin set first, as `admin_update` does, because the route
+        notifies administrators after it audits.
+        """
+        await user_repo.app_admin_ids_for_update(self.db)
+        user = await self.get_by_id(user_id)
+        if confirmed:
+            await self.prove_address(
+                user, email=user.email, method="administrator", actor_user_id=acting_admin_id
+            )
+        else:
+            await user_repo.clear_address_proof(self.db, user_id=user.id)
+        await self.db.refresh(user)
+        return user
 
     async def admin_delete(self, user_id: UUID, *, acting_admin_id: UUID) -> User:
         """An app admin deleting a user, refusing self-deletion.

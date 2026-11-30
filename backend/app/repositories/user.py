@@ -382,6 +382,12 @@ async def claim_magic_link(
     return result.scalar_one_or_none() is not None
 
 
+async def clear_address_proof(db: AsyncSession, *, user_id: UUID) -> None:
+    """Forget that the account's address was confirmed."""
+    await db.execute(sql_update(User).where(User.id == user_id).values(email_verified_at=None))
+    await db.flush()
+
+
 async def mark_address_proved(db: AsyncSession, *, user_id: UUID, email: str) -> bool:
     """Record that `email` was shown to be the account's, once: True only the first time."""
     result = await db.execute(
