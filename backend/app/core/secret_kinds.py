@@ -752,7 +752,8 @@ TypedSecret = Annotated[
     | EntraAppSecret
     | SmtpAccountSecret
     | WebhookCredentialsSecret
-    | HttpCredentialSecret,
+    | HttpCredentialSecret
+    | MicrosoftOAuthAppSecret,
     Field(discriminator="kind"),
 ]
 """What a person may type into the vault: :data:`StorableSecret` but a ChatGPT sign-in.
