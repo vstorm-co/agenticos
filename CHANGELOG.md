@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- Draw every image in rendered Markdown as a link, so an answer, a shared transcript or a document preview loads nothing until the reader opens it. Links in answers show a bundled brand mark or an external-link marker instead of a looked-up site icon, and the console loads images only from its own origin.
+
+- Send Telegram, Slack and Discord replies without link previews, and Markdown images to Mattermost and Teams as links. Slack takes the setting only on a new post, so an answer it edits or streams in place unfurls as the workspace decides.
+
+## [1.100.0] - 2026-11-30
+
 ### Added
 
 - Call available workflow actions and MCP tools directly by namespace in Python with actions. Publishing freezes the callable toolset. Calls retain the workflow's permission, approval, budget, and retry checks.
@@ -42,12 +50,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Recover the desktop console's live connection without a restart. The chat and events sockets keep retrying at the capped backoff instead of giving up after a fixed number of attempts, and reconnect immediately when the browser comes back online or the window is refocused. A handshake refused for any reason reaches the browser as a generic 1006, so a server that briefly restarted or a laptop waking from sleep no longer strands the app on "reconnecting" until a full reload.
 
 - The Stav.ai model list in the Add model form follows the profile's region: EU only and EEA only list only the models a run there may use, and changing the region lists again. The chat's model picker lists, creates and reuses Stav.ai profiles in the current model's region, else the default one. Before, an EU only profile could be saved on a model with no EU endpoint and its first run was refused with HTTP 403. (#3526)
-
-### Security
-
-- Draw every image in rendered Markdown as a link, so an answer, a shared transcript or a document preview loads nothing until the reader opens it. Links in answers show a bundled brand mark or an external-link marker instead of a looked-up site icon, and the console loads images only from its own origin.
-
-- Send Telegram, Slack and Discord replies without link previews, and Markdown images to Mattermost and Teams as links. Slack takes the setting only on a new post, so an answer it edits or streams in place unfurls as the workspace decides.
 
 ### Upgrading
 
@@ -23473,7 +23475,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.100.0...HEAD
+[1.100.0]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...v1.100.0
 [1.99.0]: https://github.com/vstorm-co/agenticos/compare/v1.98.0...v1.99.0
 [1.98.0]: https://github.com/vstorm-co/agenticos/compare/v1.97.0...v1.98.0
 [1.97.0]: https://github.com/vstorm-co/agenticos/compare/v1.96.0...v1.97.0
