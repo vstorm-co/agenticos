@@ -85,6 +85,8 @@ The sign-in deadline includes waiting for the auth lock. Cancelling a queued req
 
 If a refresh returns session hints inconsistent with the still-current view, the client drops only that local view and token. It neither adopts the token’s claimed owner nor sends logout or clears shared native credentials. The guard hides protected content until an authoritative `/auth/me` read establishes the current owner.
 
+An ordinary negative check on a fully empty anonymous view is idempotent and does not invalidate a queued first sign-in. Explicit sign-out and the loss of any observed user, owner, token or authenticated flag still invalidate pending work.
+
 ## Chat history and streamed updates
 
 The console opens the newest transcript page and loads earlier messages on demand.

@@ -1,5 +1,5 @@
 ---
-source_sha: "72aa22060690"
+source_sha: "d28fbee8746c"
 ---
 
 # Kod konsoli { #the-consoles-code }
@@ -89,6 +89,8 @@ Wszystkie wywołania BFF zmieniające cookie sesji oraz ponowienia korzystają z
 Limit czasu logowania obejmuje także oczekiwanie na blokadę uwierzytelniania. Anulowanie żądania w kolejce usuwa jego nasłuchiwanie przerwania, a późniejsze wywołanie nie może wysłać HTTP. Po anulowanym odczycie sesji bramka wykonuje jeden autorytatywny odczyt sprawdzający, zanim zaoferuje ponowienie. Chroniona zawartość pozostaje ukryta podczas tego sprawdzenia niezależnie od zapisanego stanu logowania.
 
 Jeśli odświeżenie zwróci wskazówki sesji sprzeczne z nadal aktualnym widokiem, klient usuwa wyłącznie ten lokalny widok i token. Nie przyjmuje właściciela wskazanego przez token, nie wysyła wylogowania ani nie usuwa współdzielonych natywnych poświadczeń. Bramka ukrywa chronioną zawartość, dopóki autorytatywny odczyt `/auth/me` nie ustali bieżącego właściciela.
+
+Zwykły negatywny wynik sprawdzenia przy całkowicie pustym widoku anonimowym jest idempotentny i nie unieważnia pierwszego logowania czekającego w kolejce. Jawne wylogowanie i utrata wcześniej zaobserwowanego użytkownika, właściciela, tokenu lub stanu uwierzytelnienia nadal unieważniają oczekujące operacje.
 
 ## Historia czatu i aktualizacje streamu { #chat-history-and-streamed-updates }
 

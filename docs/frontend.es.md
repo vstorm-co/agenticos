@@ -1,5 +1,5 @@
 ---
-source_sha: "72aa22060690"
+source_sha: "d28fbee8746c"
 ---
 
 # El código de la consola { #the-consoles-code }
@@ -92,6 +92,8 @@ Todas las llamadas BFF que cambian cookies de sesión y todos los reintentos com
 El plazo de inicio de sesión también incluye la espera del bloqueo de autenticación. Cancelar una petición en cola elimina su listener de aborto y su posterior ejecución no puede enviar HTTP. Tras una lectura de sesión cancelada, la protección realiza una única comprobación autoritativa antes de ofrecer reintentar. El contenido protegido permanece oculto mientras esa comprobación está pendiente, independientemente del estado de inicio de sesión persistido.
 
 Si una renovación devuelve indicios de sesión incompatibles con la vista aún vigente, el cliente descarta solo esa vista local y su token. No adopta la cuenta indicada por el token, no envía un cierre de sesión ni borra credenciales nativas compartidas. La protección oculta el contenido protegido hasta que una lectura autoritativa de `/auth/me` determine la cuenta actual.
+
+Una comprobación negativa ordinaria en una vista anónima completamente vacía es idempotente y no invalida un primer inicio de sesión en cola. El cierre de sesión explícito y la pérdida de un usuario, cuenta, token o estado autenticado previamente observado siguen invalidando las operaciones pendientes.
 
 ## Historial del chat y actualizaciones del stream { #chat-history-and-streamed-updates }
 

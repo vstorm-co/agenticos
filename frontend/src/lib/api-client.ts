@@ -223,6 +223,17 @@ function dropMismatchedView(context: SessionContext): void {
   if (sameSession(context)) useAuthStore.getState().dropLocalSessionView();
 }
 
+function endRefusedSession(): void {
+  const state = useAuthStore.getState();
+  if (
+    state.user !== null ||
+    state.sessionOwnerId !== null ||
+    state.accessToken !== null ||
+    state.isAuthenticated
+  )
+    state.logout();
+}
+
 function requireSession(context: SessionContext): void {
   if (!sameSession(context)) throw new SessionChangedError();
 }
@@ -276,7 +287,6 @@ function refreshAccessToken(context: SessionContext): Promise<RefreshOutcome> {
     }
   });
   const promise = withAuthLock<RefreshOutcome>(async () => {
-    if (!sameSession(context)) return "cancelled";
     if (refreshedRecently()) return "refreshed";
     const res = await fetch(`/api${REFRESH_ENDPOINT}`, {
       method: "POST",
@@ -292,7 +302,7 @@ function refreshAccessToken(context: SessionContext): Promise<RefreshOutcome> {
         useAuthStore.getState().setImpersonationRevoked(true);
       } else if (res.status === 401) {
         stopObserving();
-        useAuthStore.getState().logout();
+        endRefusedSession();
       }
       return "refused";
     }
@@ -398,7 +408,7 @@ class ApiClient {
             )
           : fetch(url, { ...fetchOptions, headers, body: payload });
 
-      const path = endpoint.split("?", 1)[0] ?? endpoint;
+      const path = endpoint.replace(/\?[\s\S]*/, "");
       const serverRefreshing = SERVER_REFRESHING.has(path);
       const sessionWriter = replacesSession(fetchOptions.method, path);
       const fetchCurrent = () => {
@@ -460,7 +470,7 @@ class ApiClient {
           ) {
             useAuthStore.getState().setImpersonationRevoked(true);
           } else {
-            useAuthStore.getState().logout();
+            endRefusedSession();
           }
         }
         throw new ApiError(
@@ -492,7 +502,7 @@ class ApiClient {
       requireSession(context);
       throw error;
     }
-    const path = endpoint.split("?", 1)[0] ?? endpoint;
+    const path = endpoint.replace(/\?[\s\S]*/, "");
     requireSession(context);
     if (!text) {
       return null as T;

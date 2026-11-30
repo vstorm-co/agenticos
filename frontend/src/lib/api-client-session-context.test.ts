@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as authLock from "./auth-lock";
-import { SessionChangedError } from "./api-error";
+import { ApiError, SessionChangedError } from "./api-error";
 import { apiClient } from "./api-client";
 import { useAuthStore, useOrgStore } from "@/stores";
 
@@ -237,6 +237,30 @@ it("checks the context after reading a deferred refresh body and unsubscribes", 
     subscription.mockRestore();
   }
 });
+
+it.each(["IMPERSONATION_ENDED", "SESSION_EXPIRED"])(
+  "preserves B when A's refused refresh body resolves with %s",
+  async (code) => {
+    const body = deferred();
+    const response = unauthorized();
+    const json = vi
+      .spyOn(response, "json")
+      .mockImplementation(async () => (await body.promise).json());
+    const fetchMock = vi.fn().mockResolvedValueOnce(unauthorized()).mockResolvedValueOnce(response);
+    vi.stubGlobal("fetch", fetchMock);
+    const result = apiClient.post("/agents/synthetic", {}).catch((error: unknown) => error);
+    await vi.waitFor(() => expect(json).toHaveBeenCalledOnce());
+    useAuthStore.getState().logout();
+    signedIn("B");
+    body.release(new Response(JSON.stringify({ code }), { status: 401 }));
+    expect(await result).toBeInstanceOf(SessionChangedError);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(useAuthStore.getState().user?.id).toBe("B");
+    expect(useAuthStore.getState().accessToken).toBe("token-B");
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    expect(useAuthStore.getState().impersonationRevoked).toBe(false);
+  },
+);
 
 it.each(["/auth/me", "/auth/refresh", "/agents/synthetic"])(
   "does not spend B's cookie after %s waited for the auth lock",
@@ -506,5 +530,86 @@ it.each([false, true])(
     if (changed) expect(outcome).toBeInstanceOf(SessionChangedError);
     else expect(outcome).toBe(failure);
     expect(useAuthStore.getState().user?.id).toBe(changed ? "B" : "A");
+  },
+);
+
+it("keeps an initial anonymous refusal from cancelling a queued first sign-in", async () => {
+  useAuthStore.getState().logout();
+  vi.stubGlobal("navigator", {});
+  const refusal = deferred();
+  let refreshing = false;
+  const sent: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string) => {
+      sent.push(url);
+      if (url === "/api/auth/me") return Promise.resolve(unauthorized());
+      if (url === "/api/auth/refresh") {
+        refreshing = true;
+        return refusal.promise;
+      }
+      if (url === "/api/auth/login")
+        return Promise.resolve(
+          Response.json({ user: { id: "B" }, access_token: jwt("B-session", "B") }),
+        );
+      throw new Error(`Unexpected request: ${url}`);
+    }),
+  );
+  const checking = apiClient.get("/auth/me").catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 401) {
+      useAuthStore.getState().setUser(null);
+      useAuthStore.getState().setAccessToken(null);
+    }
+    return error;
+  });
+  await vi.waitFor(() => expect(refreshing).toBe(true));
+  const signingIn = apiClient.post("/auth/login", {
+    email: "B@example.test",
+    password: "synthetic-only",
+  });
+  refusal.release(unauthorized());
+  try {
+    await expect(signingIn).resolves.toMatchObject({ user: { id: "B" } });
+    expect(sent.filter((url) => url === "/api/auth/login")).toHaveLength(1);
+  } finally {
+    refusal.release(unauthorized());
+    await checking;
+  }
+});
+
+it("keeps an empty anonymous retried refusal idempotent", async () => {
+  useAuthStore.getState().logout();
+  const generation = useAuthStore.getState().sessionGeneration;
+  authLock.markRefreshed();
+  const fetchMock = vi.fn().mockImplementation(async () => unauthorized());
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(apiClient.get("/auth/me")).rejects.toMatchObject({ status: 401 });
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(useAuthStore.getState().sessionGeneration).toBe(generation);
+});
+
+it.each(["user", "owner", "token", "authenticated-flag"])(
+  "still invalidates an observed %s view on refresh refusal",
+  async (kind) => {
+    useAuthStore.getState().logout();
+    const state = useAuthStore.getState();
+    if (kind === "user")
+      state.setUser({ id: "A", email: "A@example.test", is_active: true, created_at: "" });
+    else if (kind === "owner") state.setSessionOwnerId("A");
+    else if (kind === "token") state.setAccessToken(jwt("A-session", "A"));
+    else useAuthStore.setState({ isAuthenticated: true });
+    const generation = useAuthStore.getState().sessionGeneration;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => unauthorized()),
+    );
+    await expect(apiClient.get("/agents/synthetic")).rejects.toMatchObject({ status: 401 });
+    expect(useAuthStore.getState().sessionGeneration).toBe(generation + 1);
+    expect(useAuthStore.getState()).toMatchObject({
+      user: null,
+      isAuthenticated: false,
+      sessionOwnerId: null,
+      accessToken: null,
+    });
   },
 );

@@ -314,3 +314,41 @@ it("does not start an old checkAuth after it waited behind a cookie writer", asy
     vi.unstubAllGlobals();
   }
 });
+
+it("makes an ordinary already-anonymous refusal idempotent without native cleanup", async () => {
+  useAuthStore.getState().logout();
+  const cleanup = await import("@/lib/desktop/account-cleanup");
+  const clear = vi.spyOn(cleanup, "clearNativeAccount").mockResolvedValue(undefined);
+  try {
+    const generation = useAuthStore.getState().sessionGeneration;
+    useAuthStore.getState().setUser(null);
+    useAuthStore.getState().setAccessToken(null);
+    expect(useAuthStore.getState().sessionGeneration).toBe(generation);
+    expect(clear).not.toHaveBeenCalled();
+  } finally {
+    clear.mockRestore();
+  }
+});
+
+it.each(["user", "owner", "token", "authenticated-flag"])(
+  "still invalidates a negative user check with observed %s",
+  (kind) => {
+    useAuthStore.getState().logout();
+    const state = useAuthStore.getState();
+    if (kind === "user") state.setUser(createMockUser({ id: "A" }));
+    else if (kind === "owner") state.setSessionOwnerId("A");
+    else if (kind === "token") state.setAccessToken("known-token");
+    else useAuthStore.setState({ isAuthenticated: true });
+    const generation = useAuthStore.getState().sessionGeneration;
+    state.setUser(null);
+    expect(useAuthStore.getState().sessionGeneration).toBe(generation + 1);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  },
+);
+
+it("always invalidates an explicit sign-out even when already anonymous", () => {
+  useAuthStore.getState().logout();
+  const generation = useAuthStore.getState().sessionGeneration;
+  useAuthStore.getState().logout();
+  expect(useAuthStore.getState().sessionGeneration).toBe(generation + 1);
+});

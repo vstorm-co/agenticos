@@ -821,3 +821,10 @@ it("sends ZIP bytes without JSON encoding and keeps organization authority", asy
   expect(fetchMock.mock.calls[0]?.[1].headers["Content-Type"]).toBe("application/zip");
   expect(fetchMock.mock.calls[0]?.[1].headers["X-Organization-Id"]).toBe("organization");
 });
+
+it("preserves opaque binary bytes and supplies an octet-stream type when the Blob has none", async () => {
+  const data = new Blob([new Uint8Array([0x00, 0x7f, 0xff])]);
+  await apiClient.post("/binary", data);
+  expect(init().body).toBe(data);
+  expect(headers()["Content-Type"]).toBe("application/octet-stream");
+});
