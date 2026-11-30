@@ -326,6 +326,7 @@ describe("SkillStart searching variants", () => {
       search: { budget_usd: "0.35", grading_model_profile_id: null },
       search_agent_id: null,
       budget_usd: "2",
+      monetary_inputs: { budget_usd: { amount: "2", currency: "USD" } },
     });
     expect(push).toHaveBeenCalledWith("/skills/k1/improve/s9");
   });

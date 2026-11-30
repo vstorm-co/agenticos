@@ -600,12 +600,17 @@ class SkillImprovementService:
                 )
                 terms = await MonetaryService(self.db).terms(
                     ctx.organization_id,
-                    values={"budget_usd": data.budget_usd},
+                    values={
+                        "budget_usd": data.budget_usd,
+                        **(
+                            {"search.budget_usd": data.search.budget_usd}
+                            if data.search is not None
+                            else {}
+                        ),
+                    },
                     inputs=data.monetary_inputs,
                 )
-                await set_monetary_terms(
-                    self.db, run, terms=terms, fields=frozenset({"budget_usd"})
-                )
+                await set_monetary_terms(self.db, run, terms=terms, fields=frozenset(terms))
         except IntegrityError as exc:
             # The skill and its fork were read in this transaction, so the open-session
             # index is the one constraint the insert can break.

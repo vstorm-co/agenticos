@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useLocale, useTranslations } from "next-intl";
 
-import { limitText, limitValue, sessionLimit, usd } from "@/components/evals/format";
+import { limitValue, sessionLimit } from "@/components/evals/format";
 import { EvidenceOnly, evidenceOnlyDataset } from "@/components/improvement/evidence-only";
 import { StartMode } from "@/components/improvement/start-search";
 import { ErrorState, LoadingState } from "@/components/states";
@@ -153,9 +153,10 @@ export function SkillStart({
     ) {
       setRefusal(null);
       try {
-        const { budget_usd, monetary_inputs } = monetary.payload({
-          budget_usd: limitValue(limit),
-        });
+        const { budget_usd, monetary_inputs } = monetary.payload(
+          { budget_usd: limitValue(limit) },
+          search === null ? ["budget_usd"] : ["budget_usd", "search.budget_usd"],
+        );
         const session = await start.mutateAsync({
           budgetUsd: budget_usd,
           search,
@@ -196,10 +197,10 @@ export function SkillStart({
         )}
         <p className="text-muted-foreground text-xs">{t("checkNamedLater")}</p>
         <StartMode
+          monetary={monetary}
           mode={mode}
           onModeChange={(chosen) => {
-            if (chosen === "search" && !searchBudget)
-              setSearchBudget(limitText(sessionLimit(quote), locale));
+            if (chosen === "search" && !searchBudget) setSearchBudget(sessionLimit(quote));
             setMode(chosen);
           }}
           searchHint={t("search.hint")}
@@ -229,8 +230,8 @@ export function SkillStart({
           {Number(quote.search_usd) > 0 && (
             <p className="text-muted-foreground text-xs">
               {ts("quote", {
-                search: usd(quote.search_usd, locale),
-                check: usd(quote.check_usd, locale),
+                search: money.cost(quote.search_usd, locale),
+                check: money.cost(quote.check_usd, locale),
               })}
             </p>
           )}
