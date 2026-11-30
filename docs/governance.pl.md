@@ -1,5 +1,5 @@
 ---
-source_sha: "e027da438382"
+source_sha: "a665b0b93a86"
 ---
 
 # Governance { #governance }
@@ -1687,6 +1687,15 @@ Pięć właściwości, które warto znać:
   momencie bramkowania każdego wywołania, bo wywołania działają równolegle, a
   sesja bazodanowa runa nie jest bezpieczna przy współbieżności
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
+
+### Strona, którą napisała osoba { #a-page-the-person-wrote }
+
+Binding `web_fetch`, który pyta o zgodę przed każdym pobraniem, może pobrać bez
+pytania stronę, którą osoba napisała w tej rozmowie:
+`named_pages_without_approval`, włączone w agencie startowym i w Architekcie.
+Liczy się tylko dokładny adres, nigdy sam host, i tylko słowa osoby; każde inne
+pobranie nadal pyta. Zasady opisuje
+[dokumentacja capability](reference/capabilities.md#a-page-the-person-wrote).
 
 ### Jak bardzo jedna rozmowa chce być pytana { #how-much-one-conversation-wants-to-be-asked }
 

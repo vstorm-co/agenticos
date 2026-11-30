@@ -714,6 +714,7 @@ Local fetch accepts a character `offset` and `limit` for long pages. Start at ze
 | `max_content_chars` | 50000 | 1000–200000, ignored by `native` |
 | `allowed_domains` | — | bare hostnames the agent may fetch; null means any |
 | `blocked_domains` | — | bare hostnames it may never fetch |
+| `named_pages_without_approval` | `false` | when each fetch asks, fetch a page whose exact address the person wrote without asking — see [below](#a-page-the-person-wrote) |
 
 - **`local`** — this deployment fetches the page. The default, because it is the
   only method that behaves identically on every model.
@@ -806,6 +807,34 @@ running until it is edited, rather than going on fetching unapproved.
 A page arrives as Markdown, truncated at `max_content_chars`; a PDF or an image
 arrives as binary content the model reads natively. Nothing summarises it — what
 to do with a page belongs to the agent's instructions.
+
+### A page the person wrote { #a-page-the-person-wrote }
+
+When the binding asks before every fetch, `named_pages_without_approval` lets a
+fetch run unasked if the person wrote its exact address in this conversation.
+"Summarise https://example.com/pricing" then needs no approval for the page the
+person just gave. The starter agent and the Architect turn it on.
+
+- **Only the person's own words count:** their messages in this conversation and
+  the corrections they send while the run works. A page, a file, a tool result, a
+  knowledge passage, the agent's own text and another person's message in a shared
+  chat never release a fetch.
+- **The match is on the whole address.** Scheme, host, port, path and query must be
+  the same; a trailing slash and the fragment are ignored, and a default port
+  equals none. A domain written without a scheme, such as `example.com`, names its
+  root page `https://example.com/` and nothing under it. Any other address on the
+  same host still asks, because a host match would let fetched content steer
+  further requests to that host.
+- **A host is compared as the request spells it**, in ASCII. A name the two IDNA
+  standards spell differently matches nothing, and a look-alike host is another
+  host.
+- **A released fetch stays on its host.** A redirect to another site is not
+  followed: the model is told where it leads, and fetching that address asks.
+- **Only the binding's own approval is lifted.** A tool set to always ask, a chat
+  session that asks about everything, a routine's approval floor and a paused
+  code-mode call still ask.
+- **Routines, the API, workflows, email and embedded widgets release nothing**:
+  no person typed what those runs read.
 
 ## Web browser { #browser-automation }
 

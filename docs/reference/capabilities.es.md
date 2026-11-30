@@ -1,5 +1,5 @@
 ---
-source_sha: "fbc53b9735fe"
+source_sha: "0b1f3c95aab0"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -762,6 +762,7 @@ La lectura local de páginas largas acepta una posición de carácter `offset` y
 | `max_content_chars` | 50000 | 1000–200000, ignorado por `native` |
 | `allowed_domains` | — | nombres de host desnudos que el agent puede leer; null significa cualquiera |
 | `blocked_domains` | — | nombres de host desnudos que nunca puede leer |
+| `named_pages_without_approval` | `false` | cuando cada lectura pide aprobación, leer sin preguntar una página cuya dirección exacta escribió la persona — ver [más abajo](#a-page-the-person-wrote) |
 
 - **`local`** — este despliegue descarga la página. Es el valor por defecto, porque
   es el único método que se comporta igual en todos los modelos.
@@ -860,6 +861,38 @@ de funcionar hasta que se edite, en vez de seguir descargando sin aprobación.
 Una página llega como Markdown, truncada en `max_content_chars`; un PDF o una
 imagen llegan como contenido binario que el modelo lee de forma nativa. Nada la
 resume: qué hacer con una página corresponde a las instrucciones del agent.
+
+### Una página cuya dirección escribió la persona { #a-page-the-person-wrote }
+
+Cuando la vinculación pide aprobación antes de cada lectura,
+`named_pages_without_approval` deja que una lectura se ejecute sin preguntar si la
+persona escribió su dirección exacta en esta conversación. «Resume
+https://example.com/pricing» no necesita entonces aprobación para la página que la
+persona acaba de dar. El agente inicial y el Architect lo tienen activado.
+
+- **Solo cuentan las palabras de la persona:** sus mensajes en esta conversación y
+  las correcciones que envía mientras el run trabaja. Una página, un archivo, el
+  resultado de una herramienta, un fragmento de conocimiento, el propio texto del
+  agente y el mensaje de otra persona en un chat compartido nunca liberan una
+  lectura.
+- **Se compara la dirección entera.** El esquema, el host, el puerto, la ruta y la
+  query deben coincidir; la barra final y el fragmento no cuentan, y un puerto
+  predeterminado equivale a ninguno. Un dominio escrito sin esquema, como
+  `example.com`, nombra su página raíz `https://example.com/` y nada debajo.
+  Cualquier otra dirección del mismo host sigue pidiendo aprobación, porque
+  comparar por host dejaría que el contenido leído dirigiera más peticiones a ese
+  host.
+- **Un host se compara como lo escribe la petición**, en ASCII. Un nombre que los
+  dos estándares IDNA escriben de forma distinta no coincide con nada, y un host
+  parecido es otro host.
+- **Una lectura liberada se queda en su host.** No se sigue una redirección a otro
+  sitio: el modelo sabe adónde lleva, y leer esa dirección pide aprobación.
+- **Solo se levanta la aprobación de la propia vinculación.** Una herramienta que
+  siempre pregunta, una sesión de chat que pregunta por todo, el mínimo de
+  aprobaciones de una rutina y una llamada en pausa del modo código siguen
+  preguntando.
+- **Las rutinas, la API, los workflows, el correo y los widgets incrustados no
+  liberan nada**: ninguna persona escribió lo que leen esos runs.
 
 ## Navegador web { #browser-automation }
 
