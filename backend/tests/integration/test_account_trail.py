@@ -16,17 +16,18 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
 from app.core.audit import record_audit
 from app.core.config import settings
+from app.core.exceptions import ExternalServiceError
 from app.core.permissions import Perm
 from app.core.security import create_access_token, create_password_reset_token, get_password_hash
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
-from app.db.models.organization import Organization
+from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.main import app
 from app.repositories import mcp_connection_repo, session_repo, user_repo
@@ -37,6 +38,7 @@ from app.services.audit import AuditService
 from app.services.channel_link import ChannelLinkService
 from app.services.channels.base import IncomingMessage
 from app.services.credential_revocation import CredentialRevocationService
+from app.services.email.providers.base import SendResult
 from app.services.mcp_connection import McpConnectionService
 from app.services.session import SessionService, hash_token
 from app.services.user import UserService
@@ -205,6 +207,57 @@ class TestWhatTheTrailRecords:
         assert entry.details == {"fields": ["auth_token", "name"]}
         assert "a-new-secret" not in str(entry.details)
 
+    async def test_signing_out_with_a_refresh_token_is_recorded(self, db: AsyncSession):
+        user = await _person(db)
+        session = await SessionService(db).create_session(user.id, "the-console-token")
+
+        await SessionService(db).logout_by_refresh_token("the-console-token")
+
+        [entry] = await _audited(db, "session.revoked")
+        assert entry.actor_user_id == user.id and entry.target_id == str(session.id)
+
+    async def test_a_chat_account_taken_over_is_recorded_for_the_account_it_left(
+        self, db: AsyncSession
+    ):
+        org = await _org(db, owner=await _person(db))
+        bot = await _bot(db, org, platform="telegram")
+        before, after = await _person(db), await _person(db)
+        identity = await _linked(db, before, platform="telegram")
+        url = await ChannelLinkService(db).request(
+            IncomingMessage(
+                platform="telegram",
+                bot_id=str(bot.id),
+                platform_user_id=identity.platform_user_id,
+                platform_chat_id="dm-1",
+                chat_type="private",
+                text="/link",
+            )
+        )
+
+        await ChannelLinkService(db).confirm(url.rsplit("/", 1)[1], after.id)
+
+        [left] = await _audited(db, "channel.account_unlinked")
+        assert (left.actor_user_id, left.target_id) == (after.id, str(before.id))
+        activity = await AuditService(db).account_activity(before.id)
+        assert [item.action for item in activity.items] == ["channel.account_unlinked"]
+
+    async def test_removing_a_personal_mcp_connection_is_recorded(self, db: AsyncSession):
+        user = await _person(db)
+        connection = await mcp_connection_repo.create(
+            db,
+            user_id=user.id,
+            name="mine",
+            url="https://mcp.example.com",
+            auth_token=None,
+            secret_key_version=1,
+            allowed_tools=None,
+        )
+
+        await McpConnectionService(db).delete(user_id=user.id, connection_id=connection.id)
+
+        [entry] = await _audited(db, "mcp_connection.deleted")
+        assert entry.organization_id is None and entry.details == {"name": "mine"}
+
 
 class TestWhatTheAddressIsTold:
     async def test_a_new_api_key(self, db: AsyncSession):
@@ -248,6 +301,21 @@ class TestWhatTheAddressIsTold:
         assert sent["to"] == user.email
         assert sent["headline"] == "A device was paired"
         assert sent["settings_url"].endswith("/settings/account")
+
+    async def test_a_mail_the_provider_refuses_fails_the_job_so_it_is_retried(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ):
+        user = await _person(db)
+        monkeypatch.setattr(account_mail_tasks, "get_db_context", _same_session(db))
+        refused = AsyncMock(
+            return_value=SendResult(provider_message_id="", accepted=False, error="busy")
+        )
+        with patch.object(account_mail_tasks, "get_email_service") as service:
+            service.return_value.send_security_notice = refused
+            with pytest.raises(ExternalServiceError):
+                await account_mail_tasks.send_security_notice(
+                    jobs.SecurityNotice(user_id=user.id, event="device_paired")
+                )
 
 
 class TestWhoReadsTheTrail:
@@ -318,6 +386,35 @@ class TestWhoReadsTheTrail:
         }
         assert all(item.ip_address is None for item in listed.items)
         assert "api_keys" not in listed.model_dump_json()
+
+    async def test_a_reused_refresh_token_is_on_its_owners_list(self, db: AsyncSession):
+        user = await _person(db)
+        session = await SessionService(db).create_session(user.id, "a-token")
+        await record_audit(
+            db,
+            actor_user_id=None,
+            action="session.refresh_token_reused",
+            target_type="session",
+            target_id=str(session.id),
+            details={"session_user_id": str(user.id)},
+        )
+
+        activity = await AuditService(db).account_activity(user.id)
+
+        assert [item.action for item in activity.items] == ["session.refresh_token_reused"]
+
+    async def test_an_owner_sees_nothing_from_before_the_member_joined(self, db: AsyncSession):
+        owner, member, org = await self._history(db)
+        await db.execute(
+            update(OrganizationMember)
+            .where(OrganizationMember.user_id == member.id)
+            .values(joined_at=datetime.now(UTC) + timedelta(hours=1))
+        )
+
+        listed = await AuditService(db).member_account_activity(_ctx(owner, org))
+
+        assert listed.items == [] and listed.total == 0
+        assert (await AuditService(db).account_activity(member.id)).total == 2
 
     async def test_only_an_owner_may_read_the_members(self, db: AsyncSession, api: AsyncClient):
         owner, _member_user, org = await self._history(db)
