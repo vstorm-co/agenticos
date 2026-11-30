@@ -54,6 +54,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Store a Microsoft OAuth app in the vault. Saving one, as the Outlook trigger's setup asks, was refused with "Input tag 'microsoft_oauth_app' found using 'kind' does not match any of the expected tags", so the trigger could not be connected.
 
+- The run view of an isolated run lists every call a code-mode script made, including those isolation held, with the reason, answered from a recording, or found missing from it. A call an approval let run shows the arguments it ran with.
+
 ### Upgrading
 
 - Migration `0393_agent_use_only_grants.py` adds an agent-only `use_only` grant. Existing grants keep their meaning; change `use` to `use_only` when a recipient should only chat. Owners, admins and builders retain organization-wide configuration access; other roles read their own agents or explicit configuration shares. API keys need `agents:configuration` for configuration reads; discovery clients use `GET /agents/{id}/card`. Downgrade refuses while `use_only` grants exist rather than silently widening or deleting their authority.

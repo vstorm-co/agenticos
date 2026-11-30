@@ -1,5 +1,5 @@
 ---
-source_sha: "e027da438382"
+source_sha: "bc9c19558ff5"
 ---
 
 # Governance { #governance }
@@ -1563,6 +1563,8 @@ Zeichnungen) bleiben nativ. Sitzungen, die vor jedem Tool fragen, und Routine-Ru
 behalten ihre bisherige Richtlinie für native Tools. Die Run-Ansicht zeigt jedes
 Skript einmal mit seinen Aufrufen und deren Freigabe- oder Ausführungsstatus
 über alle Fortsetzungen hinweg.
+In einem isolierten Run zeigt sie auch, welche Aufrufe zurückgehalten wurden (und
+warum), aus der Aufzeichnung beantwortet wurden oder in ihr fehlten.
 
 ### Berichte { #reporting }
 
