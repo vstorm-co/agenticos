@@ -1,5 +1,5 @@
 ---
-source_sha: "9d6a302ccdf2"
+source_sha: "44854164bcfb"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1055,6 +1055,8 @@ edycja zaczynająca się od wciętego bloku kodu traci to pierwsze wcięcie.
 Nie wpisuj sekretów w zatwierdzaną wersję: po edycji każdy klucz w niej, także ten,
 który był już w propozycji modelu, trafia do następnego kroku jako `[redacted:…]`.
 Krok, który potrzebuje klucza, czyta go z vaulta albo z połączenia.
+
+Propozycja zatwierdzona bez zmian trafia dalej w zatwierdzonej postaci, także jeśli zawiera klucz z wcześniejszego kroku. Filtrowanie wejścia nie redaguje wyjścia modelu ani wyników narzędzi; te guardraile pozostają opcjonalne.
 
 Zatwierdzona prośba kroku `editable` zapisuje też swój współczynnik zmiany
 (`edit_ratio`), czyli to, jak bardzo zatwierdzający zmienił propozycję, od `0` do `1`.

@@ -1,5 +1,5 @@
 ---
-source_sha: "f06981521d3f"
+source_sha: "63f60e08ebdb"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -351,6 +351,8 @@ No ponga secretos en la versión que aprueba: en cuanto la edita, cada clave que
 contiene, también la que ya estaba en la propuesta del modelo, llega al paso
 siguiente como `[redacted:…]`. Un paso que necesita una clave la lee del vault o de
 una conexión.
+
+Una propuesta aprobada sin cambios pasa al siguiente paso tal como se aprobó, aunque contenga una clave de un paso anterior. El filtro de entrada no censura las salidas del modelo ni de las herramientas; esos guardrails siguen siendo opcionales.
 
 No se reescriben los bytes originales de los adjuntos ni los archivos de texto extraído del workspace. Un agent puede leer sus credenciales mediante herramientas del sandbox, salvo que esté activada la censura de secretos en los resultados de herramientas. El filtro obligatorio de entrada cubre el texto del prompt y las descripciones de adjuntos, no cada lectura posterior de archivos o herramientas.
 

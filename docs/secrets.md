@@ -328,6 +328,8 @@ Do not put secrets in the version you approve: once you edit it, every key in it
 including one that was already in the model's proposal, reaches the next step as
 `[redacted:…]`. A step that needs a key reads it from the vault or a connection.
 
+An unchanged proposal is passed on as approved, even if it contains an upstream key. Input screening does not redact model or tool output; those guardrails remain opt-in.
+
 Original attachment bytes and extracted-text files in a workspace are not rewritten. An agent can read their credentials through sandbox tools unless tool-result secret redaction is enabled. The mandatory input screen covers prompt text and attachment briefings, not every later file or tool read.
 
 ## Access

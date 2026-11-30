@@ -1024,6 +1024,8 @@ Do not put secrets in the version you approve: once you edit it, every key in it
 including one that was already in the model's proposal, reaches the next step as
 `[redacted:…]`. A step that needs a key reads it from the vault or a connection.
 
+An unchanged proposal is passed on as approved, even if it contains an upstream key. Input screening does not redact model or tool output; those guardrails remain opt-in.
+
 An approved request on an `editable` step also records its edit ratio, how much of
 the proposal the approver changed, from `0` to `1`. The workflow's
 [stats](../workflows.md#running-a-workflow) report it with the other approval

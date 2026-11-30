@@ -1,5 +1,5 @@
 ---
-source_sha: "f06981521d3f"
+source_sha: "63f60e08ebdb"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -348,6 +348,8 @@ przechowywane: trafiają do modelu i do zapisanej rozmowy jako znacznik
 Nie wpisuj sekretów w zatwierdzaną wersję: po edycji każdy klucz w niej, także ten,
 który był już w propozycji modelu, trafia do następnego kroku jako `[redacted:…]`.
 Krok, który potrzebuje klucza, czyta go z vaulta albo z połączenia.
+
+Propozycja zatwierdzona bez zmian trafia dalej w zatwierdzonej postaci, także jeśli zawiera klucz z wcześniejszego kroku. Filtrowanie wejścia nie redaguje wyjścia modelu ani wyników narzędzi; te guardraile pozostają opcjonalne.
 
 Oryginalne bajty załącznika i pliki z wyodrębnionym tekstem w workspace nie są przepisywane. Agent może odczytać zawarte w nich poświadczenia narzędziami sandboxa, chyba że włączono redakcję sekretów w wynikach narzędzi. Obowiązkowy filtr wejściowy obejmuje tekst promptu i opisy załączników, a nie każdy późniejszy odczyt pliku lub narzędzia.
 

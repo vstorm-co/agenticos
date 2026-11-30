@@ -1,5 +1,5 @@
 ---
-source_sha: "f06981521d3f"
+source_sha: "63f60e08ebdb"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -366,6 +366,8 @@ Schreiben Sie keine Secrets in die Fassung, die Sie freigeben: Sobald Sie sie
 bearbeiten, erreicht jeder Schlüssel darin, auch einer, der schon im Vorschlag des
 Modells stand, den nächsten Schritt als `[redacted:…]`. Ein Schritt, der einen
 Schlüssel braucht, liest ihn aus dem Vault oder einer Verbindung.
+
+Ein unverändert freigegebener Vorschlag wird in der freigegebenen Form weitergegeben, auch wenn er einen Schlüssel aus einem vorherigen Schritt enthält. Die Eingabeprüfung schwärzt weder Modell- noch Tool-Ausgaben; diese Guardrails bleiben optional.
 
 Die ursprünglichen Bytes eines Anhangs und Dateien mit extrahiertem Text im Workspace werden nicht umgeschrieben. Ein Agent kann ihre Zugangsdaten über Sandbox-Tools lesen, sofern die Schwärzung von Geheimnissen in Tool-Ergebnissen nicht aktiviert ist. Die obligatorische Eingabeprüfung umfasst Prompt-Text und Anhangsbeschreibungen, nicht jeden späteren Datei- oder Tool-Zugriff.
 

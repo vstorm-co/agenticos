@@ -1,5 +1,5 @@
 ---
-source_sha: "9d6a302ccdf2"
+source_sha: "44854164bcfb"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1104,6 +1104,8 @@ Schreiben Sie keine Secrets in die Fassung, die Sie freigeben: Sobald Sie sie
 bearbeiten, erreicht jeder Schlüssel darin, auch einer, der schon im Vorschlag des
 Modells stand, den nächsten Schritt als `[redacted:…]`. Ein Schritt, der einen
 Schlüssel braucht, liest ihn aus dem Vault oder einer Verbindung.
+
+Ein unverändert freigegebener Vorschlag wird in der freigegebenen Form weitergegeben, auch wenn er einen Schlüssel aus einem vorherigen Schritt enthält. Die Eingabeprüfung schwärzt weder Modell- noch Tool-Ausgaben; diese Guardrails bleiben optional.
 
 Eine freigegebene Anfrage eines `editable`-Schritts hält außerdem ihr Änderungsmaß
 (`edit_ratio`) fest, also wie viel vom Vorschlag die Person geändert hat, von `0` bis

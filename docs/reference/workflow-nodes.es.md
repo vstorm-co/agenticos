@@ -1,5 +1,5 @@
 ---
-source_sha: "9d6a302ccdf2"
+source_sha: "44854164bcfb"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1074,6 +1074,8 @@ No ponga secretos en la versión que aprueba: en cuanto la edita, cada clave que
 contiene, también la que ya estaba en la propuesta del modelo, llega al paso
 siguiente como `[redacted:…]`. Un paso que necesita una clave la lee del vault o de
 una conexión.
+
+Una propuesta aprobada sin cambios pasa al siguiente paso tal como se aprobó, aunque contenga una clave de un paso anterior. El filtro de entrada no censura las salidas del modelo ni de las herramientas; esos guardrails siguen siendo opcionales.
 
 Una solicitud aprobada de un paso `editable` también registra su razón de edición
 (`edit_ratio`), cuánto cambió quien aprobó la propuesta, de `0` a `1`. Las
