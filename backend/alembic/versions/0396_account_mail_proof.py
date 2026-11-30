@@ -20,7 +20,11 @@ sign-in link that confirms an address keeps the account's password only when it
 is opened beside a session signed in with that password. Existing sessions have
 none recorded.
 
-Downgrade drops both columns.
+`users.joins_default_on_confirmation`: an account registered with a password
+under the deployment's own rule joins the default organization once its address
+is confirmed; existing accounts joined at registration and start false.
+
+Downgrade drops the three columns.
 """
 
 from collections.abc import Sequence
@@ -40,6 +44,15 @@ def upgrade() -> None:
         "users", sa.Column("email_verified_at", sa.DateTime(timezone=True), nullable=True)
     )
     op.add_column("sessions", sa.Column("sign_in_method", sa.String(length=20), nullable=True))
+    op.add_column(
+        "users",
+        sa.Column(
+            "joins_default_on_confirmation",
+            sa.Boolean(),
+            server_default=sa.text("false"),
+            nullable=False,
+        ),
+    )
     op.execute(
         """
         UPDATE users SET email_verified_at = now()
@@ -64,5 +77,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_column("users", "joins_default_on_confirmation")
     op.drop_column("sessions", "sign_in_method")
     op.drop_column("users", "email_verified_at")

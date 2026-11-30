@@ -59,6 +59,7 @@ from app.repositories import (
     user_repo,
 )
 from app.schemas.conversation_share import AdminUserList, AdminUserRead
+from app.schemas.credential_revocation import RevocationReason
 from app.schemas.user import (
     AdminUserDetail,
     AdminUserMembership,
@@ -377,6 +378,7 @@ class UserService:
         )
         await self._queue_welcome(user)
         if waits_for_proof:
+            user.joins_default_on_confirmation = True
             await background_jobs.enqueue(
                 self.db,
                 jobs.SEND_ADDRESS_PROOF,
@@ -532,21 +534,31 @@ class UserService:
         )
         if ended:
             await self._end_earlier_access(user, clear_password=method == "sign_in_link")
-        await OrganizationService(self.db).settle_proved_account(user.id, email)
+        await self._join_default_if_waiting(user, email)
         return ended
 
-    async def _end_earlier_access(self, user: User, *, clear_password: bool) -> None:
+    async def _join_default_if_waiting(self, user: User, email: str) -> None:
+        """Join the default organization registration put off until the address was shown."""
+        if not user.joins_default_on_confirmation:
+            return
+        user.joins_default_on_confirmation = False
+        await OrganizationService(self.db).settle_proved_account(user.id, email)
+
+    async def _revoke_credentials(self, user: User, *, reason: RevocationReason) -> None:
         # Revoking reaches the change feed, whose socket auth imports this module.
         from app.services.credential_revocation import CredentialRevocationService
 
+        await CredentialRevocationService(self.db).revoke_all(
+            user.id, reason=reason, actor_user_id=user.id
+        )
+
+    async def _end_earlier_access(self, user: User, *, clear_password: bool) -> None:
         update_data: dict[str, object] = {"credential_version": user.credential_version + 1}
         if clear_password:
             update_data["hashed_password"] = None
         await user_repo.update(self.db, db_user=user, update_data=update_data)
         await session_repo.deactivate_all_user_sessions(self.db, user.id)
-        await CredentialRevocationService(self.db).revoke_all(
-            user.id, reason="address_confirmed", actor_user_id=user.id
-        )
+        await self._revoke_credentials(user, reason="address_confirmed")
         await queue_security_notice(self.db, user_id=user.id, event="earlier_access_ended")
 
     async def authenticate(self, email: str, password: str) -> User:
@@ -870,7 +882,7 @@ class UserService:
             self.db, user.id, except_session_id=read_uuid_claim(payload, "sid")
         )
         if waited_for_proof:
-            await OrganizationService(self.db).settle_proved_account(user.id, updated.email)
+            await self._join_default_if_waiting(updated, updated.email)
         return updated, previous
 
     async def change_password(
@@ -1476,7 +1488,15 @@ class UserService:
         )
         return url if delivery == "link" else None
 
-    async def confirm_password_reset(self, token: str, new_password: str) -> User:
+    async def confirm_password_reset(
+        self, token: str, new_password: str, *, revoke_credentials: bool = False
+    ) -> User:
+        """Set a new password from a reset link, ending every session.
+
+        `revoke_credentials` also revokes what acts as the person without a session.
+        A reset that confirms the address for the first time revokes it either way,
+        once (:meth:`prove_address`).
+        """
         payload = verify_special_token(token, expected_type="password_reset")
         if payload is None or "sub" not in payload:
             raise AuthenticationError(message="Reset link is invalid or has expired")
@@ -1512,9 +1532,11 @@ class UserService:
         # outlive a password reset. The current request returns no tokens - the
         # user must log in again.
         await session_repo.deactivate_all_user_sessions(self.db, user.id)
-        await self.prove_address(
+        ended = await self.prove_address(
             user, email=user.email, method="password_reset", keeps_access=False
         )
+        if revoke_credentials and not ended:
+            await self._revoke_credentials(user, reason="password_reset")
         await record_audit(
             self.db,
             actor_user_id=user.id,

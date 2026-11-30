@@ -398,7 +398,6 @@ async def confirm_password_reset(
     body: PasswordResetConfirm,
     user_service: UserSvc,
     branding: DeploymentSettingsSvc,
-    credentials: CredentialRevocationSvc,
 ) -> Any:
     """Set a new password using a token from the reset email.
 
@@ -407,9 +406,9 @@ async def confirm_password_reset(
     """
     await enforce_auth_limit(request, surface="auth_password_reset_confirm")
     await branding.require_password_sign_in()
-    user = await user_service.confirm_password_reset(body.token, body.new_password)
-    if body.revoke_credentials:
-        await credentials.revoke_all(user.id, reason="password_reset", actor_user_id=user.id)
+    await user_service.confirm_password_reset(
+        body.token, body.new_password, revoke_credentials=body.revoke_credentials
+    )
     return PasswordResetConfirmResponse()
 
 

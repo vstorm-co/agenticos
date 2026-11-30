@@ -368,6 +368,10 @@ class OrganizationService:
             await self.create_personal_org(user_id, email)
         if placement.default_organization_id is None or not admitted_by_policy:
             return False
+        if await self._invitation_stands_in(
+            email, placement.default_organization_id, invitation_token=invitation_token
+        ):
+            return False
         if not address_proved:
             return True
         await self._join_default(
@@ -414,6 +418,19 @@ class OrganizationService:
         that no longer works. The invitation wins: the person joins when they
         accept it.
         """
+        if await self._invitation_stands_in(
+            email, organization_id, invitation_token=invitation_token
+        ):
+            return
+        await member_repo.create(
+            self.db, organization_id=organization_id, user_id=user_id, role=role
+        )
+        await ProactiveService(self.db).queue_welcome(organization_id, user_id)
+
+    async def _invitation_stands_in(
+        self, email: str, organization_id: UUID, *, invitation_token: str | None
+    ) -> bool:
+        """Whether an invitation the person can still accept will join them instead."""
         invitations = [
             await invitation_repo.get_by_token(self.db, invitation_token)
             if invitation_token is not None
@@ -424,17 +441,12 @@ class OrganizationService:
         ]
         # Only an invitation the person can still accept stands in for the join:
         # one past its expiry, used up or revoked would leave them in nothing.
-        if any(
+        return any(
             invitation is not None
             and invitation.organization_id == organization_id
             and admits(invitation, email=email)
             for invitation in invitations
-        ):
-            return
-        await member_repo.create(
-            self.db, organization_id=organization_id, user_id=user_id, role=role
         )
-        await ProactiveService(self.db).queue_welcome(organization_id, user_id)
 
     async def fallback_for(self, user_id: UUID) -> Organization | None:
         """The organization a session acts in when the request names none.
