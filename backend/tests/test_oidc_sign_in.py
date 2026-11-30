@@ -226,7 +226,9 @@ class TestTheRoundTrip:
             AsyncMock(return_value={"userinfo": _CLAIMS}),
         )
         created = AsyncMock(
-            return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), False)
+            return_value=OAuthAccount(
+                SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), False
+            )
         )
         monkeypatch.setattr(UserService, "get_or_create_oauth_account", created)
 
