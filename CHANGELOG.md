@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A knowledge check that searches a draft prices each candidate answer with its share of the embedding searches. The price a run reserves for an answer under way, its reruns and the replacement of a lost answer now cover those searches; before, they counted only in the run's total. Prices already frozen on existing runs are unchanged.
+
 ## [1.100.0] - 2026-11-30
 
 ### Added
