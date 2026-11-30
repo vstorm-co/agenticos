@@ -2350,6 +2350,7 @@
     "browserLineBrowsedWeb": "Op het web gesurft",
     "browserVisitSite": "Site bezoeken",
     "approvalAsk": "{action} toestaan?",
+    "approvalAgentSays": "De agent zegt:",
     "passageCount": "{count, plural, =1 {1 passage} other {# passages}}",
     "openOriginal": "Het origineel openen",
     "openOriginalNamed": "Het origineel van {name} openen",
@@ -8400,6 +8401,8 @@
       "spendOverTimeHint": "Wat elke dag van de periode kostte, in UTC-dagen.",
       "actionInService": "{action} in {service}",
       "approvalDetails": "Details",
+      "approvalAgentSays": "De agent zegt",
+      "approvalDestination": "Waar dit naartoe gaat",
       "approvalNoArguments": "Zonder argumenten.",
       "approvalQuotedPrice": "Opgegeven schatting: {price}",
       "cache": {

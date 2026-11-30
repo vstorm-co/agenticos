@@ -118,6 +118,49 @@ const TELLING = [
   "task",
 ];
 
+/**
+ * The arguments that say where a call sends or writes: a recipient, a channel, a
+ * repository, an address, a path or an account. A summary says what a call is
+ * about, which is often its subject; where the subject goes is shown beside it.
+ */
+const DESTINATIONS = [
+  "to",
+  "cc",
+  "bcc",
+  "recipient",
+  "recipients",
+  "email",
+  "channel",
+  "channel_id",
+  "chat_id",
+  "owner",
+  "repo",
+  "repository",
+  "url",
+  "start_url",
+  "host",
+  "path",
+  "file_path",
+  "account",
+];
+
+/** Each argument that says where a call goes, as `[name, value]`, in a fixed order. */
+export function destinationArgs(args: Record<string, unknown>): [string, string][] {
+  return DESTINATIONS.flatMap((name): [string, string][] => {
+    const value = args[name];
+    if (typeof value === "string") return value.trim() === "" ? [] : [[name, value]];
+    if (typeof value === "number") return [[name, String(value)]];
+    if (Array.isArray(value)) {
+      const items = value.filter(
+        (item): item is string | number =>
+          (typeof item === "string" && item.trim() !== "") || typeof item === "number",
+      );
+      return items.length > 0 ? [[name, items.map(String).join(", ")]] : [];
+    }
+    return [];
+  });
+}
+
 /** How much of the telling argument the line shows before it stops. */
 const SUMMARY_LENGTH = 160;
 
@@ -201,7 +244,8 @@ function summaryValue(
     }
   }
   if (allowFallback) {
-    for (const [, value] of strings) {
+    // The agent's own account of why it asks is not what the call does.
+    for (const [, value] of strings.filter(([name]) => name !== "reason")) {
       const subject = summaryText(value, depth, omitOpaqueIds);
       if (subject !== null) return subject;
     }

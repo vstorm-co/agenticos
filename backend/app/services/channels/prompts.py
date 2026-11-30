@@ -17,6 +17,7 @@ presser is told to link, like an unlinked sender.
 
 import logging
 import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import replace
 from functools import cache
@@ -96,6 +97,31 @@ _TELLING = (
 )
 """The arguments that say what a call is about, most telling first - the console's list."""
 
+_DESTINATIONS = (
+    "to",
+    "cc",
+    "bcc",
+    "recipient",
+    "recipients",
+    "email",
+    "channel",
+    "channel_id",
+    "chat_id",
+    "owner",
+    "repo",
+    "repository",
+    "url",
+    "start_url",
+    "host",
+    "path",
+    "file_path",
+    "account",
+)
+"""The arguments that say where a call sends or writes - the console's list."""
+
+_WRITTEN_OUT = frozenset("`<>")
+"""What could end a code span or start a chat app's link, besides invisible characters."""
+
 
 async def linked_member(
     db: AsyncSession, bot: ChannelBot, platform: str, platform_user_id: str
@@ -148,10 +174,48 @@ def _service_name(prefix: str) -> str:
     return named or prefix.capitalize()
 
 
+def _literal(text: str) -> str:
+    """`text` as every chat app shows it character for character: a code span, its lines
+    joined, with invisible characters and what could end the span or start a link written
+    out as `\\u{XXXX}`."""
+    shown = "".join(
+        " "
+        if char in "\n\r\t"
+        else f"\\u{{{ord(char):04X}}}"
+        if char in _WRITTEN_OUT or unicodedata.category(char) in ("Cc", "Cf")
+        else char
+        for char in text
+    )
+    return f"`{shown}`"
+
+
+def call_destinations(args: dict[str, object]) -> list[tuple[str, str]]:
+    """Each argument that says where a call goes, as `(name, value)`, in a fixed order."""
+    found: list[tuple[str, str]] = []
+    for key in _DESTINATIONS:
+        value = args.get(key)
+        items = value if isinstance(value, list) else [value]
+        shown = [
+            str(item).strip()
+            for item in items
+            if (isinstance(item, str) and item.strip())
+            or (isinstance(item, int | float) and not isinstance(item, bool))
+        ]
+        if shown:
+            found.append((key, ", ".join(shown)))
+    return found
+
+
 def call_summary(args: dict[str, object]) -> str | None:
-    """The one argument that says what the call is about - its first line, cut short."""
+    """The one argument that says what the call is about - its first line, cut short.
+
+    The agent's own `reason` for asking is never it: that is the agent's claim, not
+    what the call does.
+    """
     strings = [
-        (key, value) for key, value in args.items() if isinstance(value, str) and value.strip()
+        (key, value)
+        for key, value in args.items()
+        if key != "reason" and isinstance(value, str) and value.strip()
     ]
     if not strings:
         return None
@@ -162,17 +226,26 @@ def call_summary(args: dict[str, object]) -> str | None:
 
 
 def approval_text(tool_name: str, args: dict[str, object], account: str | None = None) -> str:
-    """The approval message: what the agent wants to do and what about, as the agent says it.
+    """The approval message: what the agent wants to do, what about and where it goes.
 
-    The agent is the one speaking in the chat, so it asks in its own voice. The
-    rest of the arguments stay in the console; a chat message with an MCP
-    schema's twenty fields in it was read by nobody. Which account it acts as is
-    said where the call names one - two mailboxes make "send mail" a question.
+    The agent is the one speaking in the chat, so it asks in its own voice. Where the
+    call sends or writes - a recipient, a channel, a repository, an address - is
+    always said, since the subject alone does not say it; the rest of the arguments
+    stay in the console. Which account it acts as is said where the call names one.
+    Every value the model chose is shown as literal text, so no chat app turns it
+    into a link or formatting.
     """
     summary = call_summary(args)
-    about = f": “{summary}”" if summary else "."
+    about = f": {_literal(summary)}" if summary else "."
     acting = f" as *{account}*" if account else ""
-    return f"I need your approval to *{call_action(tool_name)}*{acting}{about}"
+    where = [(key, value) for key, value in call_destinations(args) if value != summary]
+    goes = (
+        "\nWhere it goes: "
+        + ", ".join(f"{key.replace('_', ' ')} {_literal(value)}" for key, value in where)
+        if where
+        else ""
+    )
+    return f"I need your approval to *{call_action(tool_name)}*{acting}{about}{goes}"
 
 
 def _parked_calls(run: AgentRun) -> list[str]:

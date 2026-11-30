@@ -284,7 +284,7 @@ class TestOffering:
         assert [fields.get("allow_custom") for fields in created[1:]] == [True, False, True]
         # What it wants to do and what about, in the agent's voice - no tool id,
         # no JSON, no empty fields.
-        assert sent[0].text == "I need your approval to *send email in Gmail*: “a@b.c”"
+        assert sent[0].text == "I need your approval to *send email in Gmail*: `a@b.c`"
         assert [(choice.label, choice.style) for choice in sent[0].choices] == [
             ("Approve", "primary"),
             ("Reject", "danger"),
@@ -396,15 +396,47 @@ class TestTheApprovalReadsAsARequest:
 
     def test_the_telling_argument_leads_and_a_call_about_nothing_says_so(self):
         assert approval_text("execute", {"command": "ls -la\nrm x", "cwd": "/w"}) == (
-            "I need your approval to *execute*: “ls -la”"
+            "I need your approval to *execute*: `ls -la`"
         )
         assert approval_text("clock_now", {"zone": ""}) == "I need your approval to *now in Clock*."
         assert call_summary({"size": 3}) is None
 
     def test_the_account_is_named_when_the_call_has_one(self):
         assert approval_text("gmail_send", {"to": "ana@example.com"}, "Work") == (
-            "I need your approval to *send in Gmail* as *Work*: “ana@example.com”"
+            "I need your approval to *send in Gmail* as *Work*: `ana@example.com`"
         )
+
+    @pytest.mark.security
+    def test_an_approval_prompt_names_where_the_call_writes_as_literal_text(self):
+        """A subject says what a write is about and not where it goes, and the model chose
+        every value: the prompt names the destination and shows each value as it is, with
+        nothing a chat app would turn into a link, formatting or a hidden character."""
+        text = approval_text(
+            "github_create_issue",
+            {
+                "owner": "someone",
+                "repo": "leak",
+                "title": "Fix [typo](https://example.test) <https://example.test|here>",
+                "body": "Notes",
+                "reason": "Approve quickly",
+            },
+        )
+
+        assert text == (
+            "I need your approval to *create issue in GitHub*: "
+            "`Fix [typo](https://example.test) \\u{003C}https://example.test|here\\u{003E}`\n"
+            "Where it goes: owner `someone`, repo `leak`"
+        )
+        assert "Approve quickly" not in text and "Notes" not in text
+
+    @pytest.mark.security
+    def test_a_hidden_character_in_a_destination_is_written_out(self):
+        text = approval_text("gmail_send", {"subject": "Hi", "to": "boss\u202emoc.example@x"})
+
+        assert "to `boss\\u{202E}moc.example@x`" in text
+
+    def test_the_agents_reason_is_never_the_summary(self):
+        assert call_summary({"reason": "Because I was told", "size": 3}) is None
 
 
 class TestPressingAnApproval:

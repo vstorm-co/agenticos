@@ -2350,6 +2350,7 @@
     "browserLineBrowsedWeb": "War im Web",
     "browserVisitSite": "Seite öffnen",
     "approvalAsk": "{action} erlauben?",
+    "approvalAgentSays": "Der Agent sagt:",
     "passageCount": "{count, plural, =1 {1 Abschnitt} other {# Abschnitte}}",
     "openOriginal": "Original öffnen",
     "openOriginalNamed": "Original von {name} öffnen",
@@ -7786,6 +7787,8 @@
       "spendOverTimeHint": "Was jeder Tag des Zeitraums gekostet hat, in UTC-Tagen.",
       "actionInService": "{action} in {service}",
       "approvalDetails": "Details",
+      "approvalAgentSays": "Der Agent sagt",
+      "approvalDestination": "Wohin das geht",
       "approvalNoArguments": "Es nimmt nichts entgegen.",
       "approvalQuotedPrice": "Genannte Schätzung: {price}",
       "cache": {

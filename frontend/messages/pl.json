@@ -1321,6 +1321,7 @@
     "browserLineBrowsedWeb": "Przeglądał internet",
     "browserVisitSite": "Otwórz stronę",
     "approvalAsk": "Zezwolić: {action}?",
+    "approvalAgentSays": "Agent podaje:",
     "passageCount": "{count, plural, =1 {1 fragment} few {# fragmenty} many {# fragmentów} other {# fragmentu}}",
     "openOriginal": "Otwórz oryginał",
     "openOriginalNamed": "Otwórz oryginał pliku {name}",
@@ -3562,6 +3563,8 @@
       "spendOverTimeHint": "Ile kosztował każdy dzień okna (dni w UTC).",
       "actionInService": "{action} w {service}",
       "approvalDetails": "Szczegóły",
+      "approvalAgentSays": "Agent podaje",
+      "approvalDestination": "Dokąd to trafia",
       "approvalNoArguments": "Nie przyjmuje nic.",
       "approvalQuotedPrice": "Podana wycena: {price}",
       "cache": {
