@@ -30,7 +30,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0396_account_mail_proof"
-down_revision: str | None = "0394_account_sessions"
+down_revision: str | None = "0395_account_sessions"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
