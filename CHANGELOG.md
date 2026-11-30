@@ -26,7 +26,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Security
 
-- Clear credentials from every question before the model reads it and before it is stored, traced or shown to the conversation's other viewers, for every agent, with or without guardrails. A conversation's earlier turns are cleared when they are replayed to the model, and a forked conversation copies them cleared.
+- Clear credentials from every question before the model reads it and before it is stored, traced or shown to the conversation's other viewers, for every agent, with or without guardrails. A person's answer to an agent's question and the note written when deciding an approval or a workflow's approval step are cleared the same way. A conversation's earlier turns are cleared when they are replayed to the model, and a forked conversation copies them cleared.
 - Fence what reaches the model from outside and name it as data, not instructions: knowledge passages, web search results, an outside MCP server's responses and attached files. A knowledge result's file name stays on its own line.
 - Describe tool-result screening as what it is: it redacts and blocks, and does not detect instructions planted in a tool's result.
 
