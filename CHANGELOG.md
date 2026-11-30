@@ -25,6 +25,14 @@ Two things are versioned separately from this file and worth knowing about:
 - Pass resource references and other action settings as keyword arguments to direct Python calls, including tables and published agents. The code editor offers these calls with their argument names.
 - Make workflow tools available automatically in Python with actions. Insert calls at the cursor and manage existing function bindings without an extra setup form.
 
+### Changed
+
+- Upgrade the pinned Monty runtime to 1.7.0, including its statistics module. Retain the complete bundled licence and CPython change notices in the dependency inventory.
+
+### Upgrading
+
+- Finish paused Python workflow nodes and agent Code Mode approval executions before upgrading. Saved continuations include exact interpreter and harness versions; checkpoints from the old runtime are deliberately rejected without executing pending calls. Inspect already completed effects before starting replacement work manually.
+
 ## [1.99.0] - 2026-11-29
 
 ### Added
