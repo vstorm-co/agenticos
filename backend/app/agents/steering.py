@@ -70,6 +70,8 @@ class SteeringInbox:
     is screened here - redacted, or the run refused - before it is appended."""
     transcript: dict[str | None, list[str]] | None = None
     """Screened corrections by preceding tool call for a non-streaming transcript."""
+    delivered: list[str] = field(default_factory=list)
+    """Every correction a model request has carried, as screened - the person's words."""
     _steers: list[Steer] = field(default_factory=list)
 
     _listeners: list[tuple[str, SteeringInbox]] = field(default_factory=list, repr=False)
@@ -156,6 +158,7 @@ class Steering(AbstractCapability["AgentDeps"]):
             # Screened once, and the screened words are what the transcript keeps
             # too: a redacted secret must not come back in the next turn's history.
             said = [screen_steer(inbox, steer.text) for steer in steers]
+            inbox.delivered.extend(said)
             added = UserPromptPart(content="\n\n".join([STEER_PREFIX, *said]))
             # The persistent history and this request's own list are separate lists
             # (usually holding the same message), so each takes the words explicitly:

@@ -14966,6 +14966,10 @@
       "blocked_domains": {
         "title": "Blocked domains",
         "description": "Bare hostnames the agent may never fetch, matched exactly."
+      },
+      "named_pages_without_approval": {
+        "title": "Fetch a page the person wrote without asking",
+        "description": "When fetching asks for approval, a page whose exact address the person wrote in this conversation is fetched without asking. Another page on the same site still asks, and so does a redirect to another site."
       }
     },
     "web_research": {

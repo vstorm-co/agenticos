@@ -14595,6 +14595,10 @@
       "blocked_domains": {
         "title": "Domaines bloqués",
         "description": "Noms d’hôte simples que l’agent ne peut jamais récupérer, à correspondance exacte."
+      },
+      "named_pages_without_approval": {
+        "title": "Récupérer sans demander une page dont la personne a écrit l'adresse",
+        "description": "Lorsque la récupération demande une approbation, une page dont la personne a écrit l'adresse exacte dans cette conversation est récupérée sans demander. Une autre page du même site demande toujours, tout comme une redirection vers un autre site."
       }
     },
     "web_research": {

@@ -14844,6 +14844,10 @@
       "blocked_domains": {
         "title": "Domínios bloqueados",
         "description": "Nomes de host simples que o agente nunca pode buscar, com correspondência exata."
+      },
+      "named_pages_without_approval": {
+        "title": "Obter sem perguntar uma página cujo endereço a pessoa escreveu",
+        "description": "Quando obter uma página pede aprovação, uma página cujo endereço exato a pessoa escreveu nesta conversa é obtida sem perguntar. Outra página do mesmo site continua a pedir aprovação, tal como um redirecionamento para outro site."
       }
     },
     "web_research": {

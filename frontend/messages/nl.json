@@ -14844,6 +14844,10 @@
       "blocked_domains": {
         "title": "Geblokkeerde domeinen",
         "description": "Kale hostnamen die de agent nooit mag ophalen; ze moeten exact overeenkomen."
+      },
+      "named_pages_without_approval": {
+        "title": "Een pagina waarvan de persoon het adres schreef zonder vragen ophalen",
+        "description": "Als ophalen om goedkeuring vraagt, wordt een pagina waarvan de persoon het exacte adres in dit gesprek schreef zonder vragen opgehaald. Een andere pagina op dezelfde site vraagt nog steeds, net als een doorverwijzing naar een andere site."
       }
     },
     "web_research": {
