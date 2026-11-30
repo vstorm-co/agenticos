@@ -82,6 +82,11 @@ export const useAuthStore = create<AuthState>()(
 
       setUser: (user) => {
         const previous = get().user;
+        const hadView =
+          previous !== null ||
+          get().sessionOwnerId !== null ||
+          get().accessToken !== null ||
+          get().isAuthenticated;
         // Profile writes return account fields, not session proof. Keep proof
         // only for the same identity and address; /auth/me supplies it explicitly.
         const next =
@@ -96,15 +101,14 @@ export const useAuthStore = create<AuthState>()(
               }
             : user;
         set({
-          sessionGeneration:
-            user === null || previous?.id !== user.id
-              ? get().sessionGeneration + 1
-              : get().sessionGeneration,
+          sessionGeneration: (user === null ? hadView : previous?.id !== user.id)
+            ? get().sessionGeneration + 1
+            : get().sessionGeneration,
           user: next,
           isAuthenticated: user !== null,
           isLoading: false,
         });
-        if (user === null) clearNativeIdentity();
+        if (user === null && hadView) clearNativeIdentity();
       },
 
       setSessionOwnerId: (id) =>
