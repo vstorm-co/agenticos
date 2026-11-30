@@ -23,7 +23,7 @@ names no author is in the evidence column below.
 
 | Licence | Backend | Frontend |
 |---|---:|---:|
-| MIT | 102 | 253 |
+| MIT | 102 | 254 |
 | Apache-2.0 | 71 | 24 |
 | BSD-3-Clause | 22 | 4 |
 | ISC | 3 | 21 |
@@ -75,8 +75,8 @@ names no author is in the evidence column below.
 | beartype | 0.23.1 | MIT | https://github.com/beartype/beartype | License-Expression |
 | beautifulsoup4 | 4.15.0 | MIT | https://www.crummy.com/software/BeautifulSoup/bs4/ | License field |
 | bidict | 0.24.1 | MPL-2.0 | https://github.com/jab/bidict | License-Expression; review accepted |
-| boto3 | 1.44.10 | Apache-2.0 | https://github.com/boto/boto3 | License field |
-| botocore | 1.44.10 | Apache-2.0 | https://github.com/boto/botocore | License field |
+| boto3 | 1.44.12 | Apache-2.0 | https://github.com/boto/boto3 | License field |
+| botocore | 1.44.13 | Apache-2.0 | https://github.com/boto/botocore | License field |
 | bracex | 3.2.4 | MIT | https://github.com/facelessuser/bracex | License-Expression |
 | cachetools | 8.0.2 | MIT | https://github.com/tkem/cachetools/ | License-Expression |
 | caio | 0.12.10 | Apache-2.0 | https://github.com/mosquito/caio/ | License-Expression |
@@ -87,7 +87,7 @@ names no author is in the evidence column below.
 | click | 8.5.1 | BSD-3-Clause | https://github.com/pallets/click/ | License-Expression |
 | cohere | 7.3.2 | MIT | https://github.com/cohere-ai/cohere-python | License field |
 | connectrpc | 0.12.1 | Apache-2.0 | https://github.com/connectrpc/connect-py | License-Expression |
-| croniter | 6.2.4 | MIT | https://github.com/pallets-eco/croniter | License-Expression |
+| croniter | 7.0.0 | MIT | https://github.com/pallets-eco/croniter | License-Expression |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | https://github.com/pyca/cryptography/ | License-Expression |
 | cyclopts | 5.5.2 | Apache-2.0 | https://github.com/BrianPugh/cyclopts | License-Expression |
 | daytona | 0.234.0 | Apache-2.0 | https://pypi.org/project/daytona/0.234.0/ | License field |
@@ -112,8 +112,8 @@ names no author is in the evidence column below.
 | executing | 2.3.0 | MIT | https://github.com/alexmojaki/executing | License field |
 | fastapi | 0.165.0 | MIT | https://github.com/fastapi/fastapi | License-Expression |
 | fastavro | 1.13.1 | MIT | https://github.com/fastavro/fastavro | License field |
-| fastmcp | 4.2.5 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression |
-| fastmcp-slim | 4.2.5 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression; no licence file, attributed to Jeremiah Lowin, Nate Nowack |
+| fastmcp | 4.2.6 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression |
+| fastmcp-slim | 4.2.6 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression; no licence file, attributed to Jeremiah Lowin, Nate Nowack |
 | filelock | 4.3.1 | MIT | https://github.com/tox-dev/filelock | License-Expression |
 | frozenlist | 1.8.0 | Apache-2.0 | https://github.com/aio-libs/frozenlist | License field |
 | fsspec | 2026.9.0 | BSD-3-Clause | https://github.com/fsspec/filesystem_spec | License-Expression |
@@ -151,7 +151,7 @@ names no author is in the evidence column below.
 | jsonschema-path | 0.5.0 | Apache-2.0 | https://github.com/p1c2u/jsonschema-path | License field |
 | jsonschema-specifications | 2025.9.1 | MIT | https://github.com/python-jsonschema/jsonschema-specifications | License-Expression |
 | ldap3 | 2.9.1 | LGPL-3.0-only | https://github.com/cannatag/ldap3 | classifier; review accepted |
-| liteparse | 2.21.1 | Apache-2.0 | https://github.com/run-llama/liteparse | License-Expression; no licence file, attributed to Logan Markewich |
+| liteparse | 2.21.2 | Apache-2.0 | https://github.com/run-llama/liteparse | License-Expression; no licence file, attributed to Logan Markewich |
 | llama-cloud | 2.20.0 | MIT | https://github.com/run-llama/llama-parse-py | License field |
 | logfire | 6.0.1 | MIT | https://github.com/pydantic/logfire | License-Expression |
 | logfire-api | 6.0.1 | MIT | https://pypi.org/project/logfire-api/6.0.1/ | License-Expression |
@@ -210,13 +210,13 @@ names no author is in the evidence column below.
 | pyasn1-modules | 0.4.2 | BSD-2-Clause | https://github.com/pyasn1/pyasn1-modules | licence file text |
 | pycparser | 3.12 | BSD-3-Clause | https://github.com/eliben/pycparser | License-Expression |
 | pydantic | 2.14.4 | MIT | https://github.com/pydantic/pydantic | License-Expression |
-| pydantic-ai-backend | 0.2.40 | MIT | https://github.com/vstorm-co/pydantic-ai-backend | License-Expression |
-| pydantic-ai-harness | 0.73.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression |
+| pydantic-ai-backend | 0.3.0 | MIT | https://github.com/vstorm-co/pydantic-ai-backend | License-Expression |
+| pydantic-ai-harness | 0.75.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression |
 | pydantic-ai-otari | 0.1.0 | Apache-2.0 | https://github.com/mozilla-ai/otari | License-Expression |
 | pydantic-ai-skills | 2.1.2 | MIT | https://github.com/dougtrajano/pydantic-ai-skills | License-Expression |
-| pydantic-ai-slim | 2.73.0 | MIT | https://github.com/pydantic/pydantic-ai/tree/main/pydantic_ai_slim | License-Expression |
+| pydantic-ai-slim | 2.75.0 | MIT | https://github.com/pydantic/pydantic-ai/tree/main/pydantic_ai_slim | License-Expression |
 | pydantic-core | 2.50.5 | MIT | https://github.com/pydantic/pydantic/tree/main/pydantic-core | License-Expression |
-| pydantic-graph | 2.73.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression |
+| pydantic-graph | 2.75.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression |
 | pydantic-monty | 1.6.0 | MIT | https://github.com/pydantic/monty | License-Expression; no licence file, attributed to Pydantic Services Inc. |
 | pydantic-monty-client | 1.6.0 | MIT | https://github.com/pydantic/monty | License field; no licence file, attributed to Pydantic Services Inc. |
 | pydantic-monty-runtime | 1.6.0 | MIT | https://github.com/pydantic/monty | License field; no licence file, attributed to Pydantic Services Inc. |
@@ -238,7 +238,7 @@ names no author is in the evidence column below.
 | rank-bm25 | 0.2.2 | Apache-2.0 | https://github.com/dorianbrown/rank_bm25 | License field |
 | redis | 8.2.0 | MIT | https://github.com/redis/redis-py | License-Expression |
 | referencing | 0.37.0 | MIT | https://github.com/python-jsonschema/referencing | License-Expression |
-| regex | 2026.11.23 | Apache-2.0 AND CNRI-Python | https://github.com/mrabarnett/mrab-regex | License-Expression |
+| regex | 2026.11.25 | Apache-2.0 AND CNRI-Python | https://github.com/mrabarnett/mrab-regex | License-Expression |
 | requests | 2.34.2 | Apache-2.0 | https://github.com/psf/requests | License field |
 | rich | 15.0.0 | MIT | https://github.com/Textualize/rich | License field |
 | rich-rst | 2.2.0 | MIT | https://github.com/wasi-master/rich-rst | License-Expression |
@@ -284,7 +284,7 @@ names no author is in the evidence column below.
 
 ## Frontend image (npm)
 
-310 distributions.
+311 distributions.
 
 | Component | Version | Licence | Source | Evidence |
 |---|---|---|---|---|
@@ -302,12 +302,12 @@ names no author is in the evidence column below.
 | @formatjs/intl-localematcher | 0.8.13 | MIT | https://github.com/formatjs/formatjs | package.json license |
 | @img/colour | 1.1.0 | MIT | https://github.com/lovell/colour | package.json license |
 | @img/sharp-libvips-linux-arm64 | 1.3.4 | LGPL-3.0-or-later | https://github.com/lovell/sharp-libvips | package.json license; review accepted |
-| @img/sharp-libvips-linux-x64 | 1.3.4 | LGPL-3.0-or-later | https://github.com/lovell/sharp-libvips | package.json license; review accepted |
+| @img/sharp-libvips-linux-x64 | 1.3.4 | LGPL-3.0-or-later | https://github.com/lovell/sharp-libvips | package.json license; review accepted; no licence file, attributed to Lovell Fuller <npm@lovell.info> |
 | @img/sharp-linux-arm64 | 0.35.5 | Apache-2.0 | https://github.com/lovell/sharp | package.json license |
 | @img/sharp-linux-x64 | 0.35.5 | Apache-2.0 | https://github.com/lovell/sharp | package.json license |
 | @next/env | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license; no licence file, attributed to Next.js Team <support@vercel.com> |
 | @next/swc-linux-arm64-gnu | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license |
-| @next/swc-linux-x64-gnu | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license |
+| @next/swc-linux-x64-gnu | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license; no licence file, attributed to Vercel, Inc. |
 | @opentelemetry/api | 1.9.1 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js | package.json license |
 | @opentelemetry/api-logs | 0.221.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js | package.json license |
 | @opentelemetry/core | 2.10.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js | package.json license |
@@ -440,6 +440,7 @@ names no author is in the evidence column below.
 | d3-transition | 3.0.1 | ISC | https://github.com/d3/d3-transition | package.json license |
 | d3-zoom | 3.0.0 | ISC | https://github.com/d3/d3-zoom | package.json license |
 | debug | 4.4.3 | MIT | https://github.com/debug-js/debug | package.json license |
+| decimal.js | 10.6.0 | MIT | https://github.com/MikeMcl/decimal.js | package.json license |
 | decimal.js-light | 2.5.1 | MIT | https://github.com/MikeMcl/decimal.js-light | package.json license |
 | decode-named-character-reference | 1.3.0 | MIT | https://github.com/wooorm/decode-named-character-reference | package.json license |
 | dequal | 2.0.3 | MIT | https://github.com/lukeed/dequal | package.json license |
@@ -634,6 +635,6 @@ and data files.
 | valkey/valkey | 8-alpine | service image, deployment | BSD-3-Clause | https://github.com/valkey-io/valkey | accepted | Keep the copyright notice with copies. Not redistributed by this project. | Pulled by the operator from Docker Hub; named here with its source. Replaced redis:7-alpine in #1603: Redis is RSALv2 or SSPL-1.0 from 7.4.0, neither OSI-approved, and the default compose path should not start a non-open component without saying so. Valkey is the Linux Foundation fork of Redis 7.2 under BSD-3-Clause. |
 | traefik | v3.7 | service image, deployment (optional reverse proxy) | MIT | https://github.com/traefik/traefik | accepted | Keep the copyright notice. Not redistributed by this project. | Pulled by the operator; named here with its source. |
 | pgsty/minio (Docker image) | RELEASE.2026-08-04T00-00-00Z | service image, deployment (optional object store) | AGPL-3.0-or-later | https://github.com/pgsty/minio | accepted | Network copyleft: a modified MinIO offered over a network owes its users the modified source (s.13). | Pulled by the operator from Docker Hub and run unmodified beside the deployment, behind the `objectstore` compose profile; nothing here is built from or linked against it. It is a separate service this project speaks S3 to, not a component of either published image, and a deployment on AWS S3 or another compatible store runs none of it. Named here because the compose file offers it (#1423). |
-| ghcr.io/vstorm-co/sandboxd | 0.2.40 | service image, deployment (optional agent sandbox) | MIT (pydantic-ai-backend, Vstorm); BSD-3-Clause (nfsembed) | https://github.com/vstorm-co/pydantic-ai-backend | accepted | Keep the copyright and MIT/BSD licence notices; do not imply endorsement by the nfsembed authors. | Published by Vstorm from pydantic-ai-backend; the image includes the bundled filesystem exporter, its nfsembed BSD notice, Cargo.lock and release SBOM. |
+| ghcr.io/vstorm-co/sandboxd | 0.3.0 | service image, deployment (optional agent sandbox) | MIT (pydantic-ai-backend, Vstorm); BSD-3-Clause (nfsembed) | https://github.com/vstorm-co/pydantic-ai-backend/tree/v0.3.0 | accepted | Keep the copyright and MIT/BSD licence notices; do not imply endorsement by the nfsembed authors. | The published sandboxd image includes the bundled filesystem exporter, its nfsembed BSD notice and Cargo.lock. Its release workflow publishes image SBOM and provenance attestations; the version tag identifies the matching source. |
 | Sandbox runtime `workbench` (built by sandboxd from backend/app/core/catalog/sandbox_runtimes.json) | python:3.12-slim plus the listed apt, npm and PyPI packages, resolved at build time | runtime image built at the deployment | Mixed: Node.js (MIT), LibreOffice (MPL-2.0), poppler-utils (GPL-2.0 or GPL-3.0), uv (Apache-2.0 OR MIT), and PyPI packages under their own licences. Not pinned, so not enumerated here. | backend/app/core/catalog/sandbox_runtimes.json | deployment-review | Built and run inside the deployment, never redistributed by this project; GPL tools are used as separate processes. A deployment that redistributes the built image owes the GPL and LGPL source offers for it. | deployment-time review |
 | @muse-code/sdk | 1.4.23 | Desktop managed runtime adapter dependency | MIT | https://github.com/meta-models/muse-code-sdk | accepted | Retain the copyright notice and MIT licence text. | The locked npm package includes LICENSE in the private managed runtime; desktop/runtime/package-lock.json pins its integrity. AgenticOS supplies the adapter; users install and license the Muse CLI separately. |

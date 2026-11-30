@@ -225,6 +225,64 @@ describe("explicit chat file origins", () => {
     expect(result.current.contentKey).toContain("reader-2");
   });
 
+  it("adopts the exact server default when an initially empty inventory gains its first origin", async () => {
+    const state = mockOrigins({
+      default_origin: null,
+      default_workspace_id: null,
+      items: [],
+      truncated: false,
+    });
+    const { result } = renderHook(() => useConversationWorkspace("c1", { originPicker: true }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.source).toEqual({ kind: "conversation", id: "c1" }));
+    state.inventory = inventory();
+    await act(() => result.current.refresh());
+    await waitFor(() => expect(result.current.selectedOrigin).toEqual(projectOrigin));
+    expect(result.current.source).toEqual({ kind: "project", id: "project-1" });
+    expect(result.current.originUnavailable).toBe(false);
+    expect(apiClient.get).toHaveBeenCalledWith("/projects/project-1/files");
+    expect(apiClient.get).not.toHaveBeenCalledWith("/sandbox-workspaces/agent-space/files");
+  });
+
+  it("never replaces an explicit concrete origin after its inventory becomes empty", async () => {
+    const state = mockOrigins();
+    const { result } = renderHook(() => useConversationWorkspace("c1", { originPicker: true }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.selectedOrigin).toEqual(projectOrigin));
+    act(() => result.current.selectOrigin(workspaceOriginKey(agentOrigin)));
+    await waitFor(() => {
+      expect(result.current.selectedOrigin).toEqual(agentOrigin);
+      expect(result.current.workspace?.owner_label).toBe("/sandbox-workspaces/agent-space/files");
+    });
+    state.inventory = {
+      default_origin: null,
+      default_workspace_id: null,
+      items: [],
+      truncated: false,
+    };
+    await act(() => result.current.refresh());
+    // Fetch completion precedes React Query's batched observer notification.
+    await waitFor(() => {
+      expect(result.current.origins).toEqual([]);
+      expect(result.current.source).toBeNull();
+      expect(result.current.workspace).toBeNull();
+      expect(result.current.originUnavailable).toBe(true);
+    });
+    vi.mocked(apiClient.get).mockClear();
+    state.inventory = inventory([projectOrigin]);
+    await act(() => result.current.refresh());
+    await waitFor(() => {
+      expect(result.current.origins).toEqual([projectOrigin]);
+      expect(result.current.source).toBeNull();
+      expect(result.current.workspace).toBeNull();
+      expect(result.current.originUnavailable).toBe(true);
+    });
+    expect(apiClient.get).not.toHaveBeenCalledWith("/projects/project-1/files");
+    expect(apiClient.get).not.toHaveBeenCalledWith("/conversations/c1/workspace");
+  });
+
   it("preserves the legacy route for a successfully empty initial inventory", async () => {
     mockOrigins({ default_origin: null, default_workspace_id: null, items: [], truncated: false });
     const { result } = renderHook(() => useConversationWorkspace("c1", { originPicker: true }), {

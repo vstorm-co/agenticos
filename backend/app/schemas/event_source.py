@@ -15,6 +15,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.config import settings
+
 JsonObject = dict[str, JsonValue]
 Provider = Literal["github", "linear", "hubspot", "zendesk", "webhook"]
 
@@ -26,6 +28,11 @@ SIGNATURE_HEADER = {
     "zendesk": "x-zendesk-webhook-signature",
 }
 HUBSPOT_V1_SIGNATURE_HEADER = "x-hubspot-signature"
+
+
+def event_source_webhook_url(source_id: UUID) -> str:
+    """Public delivery URL shared by source reads, workflow exposures and signature checks."""
+    return f"{settings.PUBLIC_BASE_URL.rstrip('/')}{settings.API_V1_STR}/webhooks/{source_id}"
 
 
 class SourceAuth(BaseModel):
@@ -162,6 +169,50 @@ class SourceUsage(BaseModel):
 class SourceUsageList(BaseModel):
     items: list[SourceUsage]
     total: int
+
+
+class SourceDeliveryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    received_at: datetime
+    pending: int
+    admitted: int
+    skipped: int
+    failed: int
+
+
+class RecentSourceDeliveries(BaseModel):
+    items: list[SourceDeliveryRead]
+
+
+class SourceDeliveryRequest(BaseModel):
+    method: Literal["POST"] = "POST"
+    headers: dict[str, str]
+    body: JsonObject | None
+
+
+class SourceDeliveryResponse(BaseModel):
+    status_code: Literal[200, 202]
+    headers: dict[str, str]
+    body: None = None
+
+
+class SourceDispatchRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    status: Literal["pending", "admitted", "skipped", "failed"]
+    error_code: str | None
+    completed_at: datetime | None
+
+
+class SourceDeliveryDetail(BaseModel):
+    id: UUID
+    received_at: datetime
+    request: SourceDeliveryRequest
+    response: SourceDeliveryResponse
+    dispatches: list[SourceDispatchRead]
 
 
 class SourceListening(BaseModel):

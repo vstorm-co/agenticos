@@ -32,6 +32,21 @@ def artifact_response(served: ServedArtifact) -> Response:
     )
 
 
+def mcp_app_page_response(document: bytes, *, policy: str) -> Response:
+    """An MCP server's page under its declared and connection-approved CSP."""
+    return Response(
+        content=document,
+        media_type="text/html; charset=utf-8",
+        headers={
+            "Content-Security-Policy": policy,
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "Cache-Control": "private, no-store",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+        },
+    )
+
+
 def library_response(data: bytes, media_type: str) -> Response:
     """One file of the library set, cached for a year: its name carries its version."""
     return Response(

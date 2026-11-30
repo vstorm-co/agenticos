@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { Globe } from "lucide-react";
+import { LinkFavicon } from "./link-favicon";
 import { useTranslations } from "next-intl";
 import type { Browse } from "@/lib/browse";
 import { cn } from "@/lib/utils";
@@ -72,7 +72,7 @@ export function BrowserTabs({
                 : "text-muted-foreground hover:bg-muted",
             )}
           >
-            <Globe className="size-3.5 shrink-0" aria-hidden />
+            <LinkFavicon url={tab.url ?? ""} className="size-3.5" />
             <span className="truncate">{tab.title || hostOf(tab.url) || t("browserHeading")}</span>
           </button>
         ))}

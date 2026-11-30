@@ -153,7 +153,7 @@ review.
 
 ## Migration
 
-`0375_routine_access_review.py` converts every routine in place, so no
+`0393_routine_access_review.py` converts every routine in place, so no
 routine gains authority and none stops:
 
 | Before | After |

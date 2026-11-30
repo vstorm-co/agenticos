@@ -713,7 +713,10 @@ function MessageBody({
         /* Ordered timeline: each part in arrival order, with runs of tool
            calls on one rail. The same component the hosted page renders. */
         <TurnParts
-          messageId={message.id}
+          messageId={message.persistedId ?? message.id}
+          messageSaved={
+            !message.isLocalContinuation && (!message.isTemporaryId || !!message.persistedId)
+          }
           allowSetupActions
           parts={parts}
           fileSource={message.fileSource}

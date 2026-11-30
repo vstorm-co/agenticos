@@ -30,10 +30,15 @@ const sample: Onboarding = {
 };
 const scope = vi.hoisted(() => ({ user: "user" as string | null, org: "org" as string | null }));
 vi.mock("@/stores", () => ({
-  useAuthStore: (pick: (state: { user: { id: string } | null }) => unknown) =>
-    pick({ user: scope.user ? { id: scope.user } : null }),
-  useOrgStore: (pick: (state: { activeOrgId: string | null }) => unknown) =>
-    pick({ activeOrgId: scope.org }),
+  useAuthStore: Object.assign(
+    (pick: (state: { user: { id: string } | null }) => unknown) =>
+      pick({ user: scope.user ? { id: scope.user } : null }),
+    { getState: () => ({ user: scope.user ? { id: scope.user } : null }) },
+  ),
+  useOrgStore: Object.assign(
+    (pick: (state: { activeOrgId: string | null }) => unknown) => pick({ activeOrgId: scope.org }),
+    { getState: () => ({ activeOrgId: scope.org }) },
+  ),
 }));
 vi.mock("@/lib/onboarding-api", () => ({
   readOnboarding: vi.fn(),
@@ -67,11 +72,14 @@ it("reads state under both identities and updates only that scoped cache", async
   const saved: Onboarding = { ...sample, goal: "meeting" };
   vi.mocked(saveOnboarding).mockResolvedValue(saved);
   const { result, client, rerender } = mount();
+  const promotionsKey = qk.sidebarPromotions.scope("owner", "user", "org", "desktop-browser");
+  client.setQueryData(promotionsKey, { items: ["onboarding"] });
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   await act(async () => {
     await result.current.save.mutateAsync({ goal: "meeting" });
   });
   expect(client.getQueryData(qk.onboarding.state("user", "org"))).toEqual(saved);
+  expect(client.getQueryState(promotionsKey)?.isInvalidated).toBe(true);
   expect(client.getQueryData(qk.onboarding.state("user", "other"))).toBeUndefined();
   scope.org = "other";
   rerender();
@@ -86,7 +94,7 @@ it("refreshes agents and readiness after explicit preparation", async () => {
   await act(async () => {
     await result.current.prepare.mutateAsync("model");
   });
-  expect(prepareStarter).toHaveBeenCalledWith("model");
+  expect(prepareStarter).toHaveBeenCalledWith("model", "org");
   expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.agents.all() });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.onboarding.state("user", "org") });
 });
@@ -253,4 +261,20 @@ it("does not restart a failed onboarding read when the dashboard mounts its chec
     await checklist.result.current.refetch();
   });
   expect(readOnboarding).toHaveBeenCalledTimes(2);
+});
+
+it("preserves explicit callbacks and membership for personal saves and starter preparation", async () => {
+  vi.mocked(readOnboarding).mockResolvedValue(sample);
+  vi.mocked(saveOnboarding).mockResolvedValue({ ...sample, goal: "meeting" });
+  vi.mocked(prepareStarter).mockResolvedValue({ id: "agent", name: "Starter" });
+  const { result } = mount();
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  const saved = vi.fn();
+  act(() => result.current.save.mutate({ goal: "meeting" }, { onSuccess: saved }));
+  await waitFor(() => expect(saved).toHaveBeenCalled());
+  expect(saveOnboarding).toHaveBeenCalledWith({ goal: "meeting" }, "org");
+  const prepared = vi.fn();
+  act(() => result.current.prepare.mutate("model", { onSuccess: prepared }));
+  await waitFor(() => expect(prepared).toHaveBeenCalled());
+  expect(prepareStarter).toHaveBeenCalledWith("model", "org");
 });

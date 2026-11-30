@@ -10,6 +10,7 @@
  * and not before.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -68,7 +69,9 @@ function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ChatPage />
+      <NextIntlClientProvider locale="en" messages={{}}>
+        <ChatPage />
+      </NextIntlClientProvider>
     </QueryClientProvider>,
   );
 }

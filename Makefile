@@ -578,10 +578,11 @@ test-security:
 	$(TEST_DB_START)
 	$(TEST_DB_ENV) uv run --directory backend pytest tests/ -m security -q --no-cov -p no:randomly
 
-# The list of refusal tests written to backend/security-tests.txt, and appended to
-# the CI job summary when one is present. Collection only - no database, no run -
-# so it is the cheap step CI calls with `if: always()`. Informational: it lists,
-# it does not gate, which is why `check` never reaches it and test_ci_parity.py
+# The complete list of refusal tests written to backend/security-tests.txt, with a
+# bounded preview appended to the CI job summary when one is present. Collection
+# only - no database, no run - so it is the cheap step CI calls with
+# `if: always()`. Informational: it lists, it does not gate, which is why `check`
+# never reaches it and test_ci_parity.py
 # names it in CI_ONLY_TARGETS.
 security-report:
 	cd backend && uv run pytest tests/ -m security -p no:randomly -p no:cacheprovider --no-cov --collect-only -q > $${TMPDIR:-/tmp}/security-collect.txt 2>&1 || { echo "security-marker collection failed:"; cat $${TMPDIR:-/tmp}/security-collect.txt; exit 1; }
@@ -591,8 +592,9 @@ security-report:
 	if [ -n "$$GITHUB_STEP_SUMMARY" ]; then \
 	  { echo "## Security refusal tests"; echo; \
 	    echo "$$count tests carry the security marker. Run them with: make test-security"; echo; \
-	    echo '<details><summary>The list</summary>'; echo; echo '```'; \
-	    cat backend/security-tests.txt; echo '```'; echo; echo '</details>'; \
+	    echo 'Full list: download the security-tests artifact (security-tests.txt).'; echo; \
+	    echo '<details><summary>Preview (first 100 tests, at most 32 KiB)</summary>'; echo; echo '```'; \
+	    head -c 32768 backend/security-tests.txt | sed -n '1,100p'; echo; echo '```'; echo; echo '</details>'; \
 	  } >> "$$GITHUB_STEP_SUMMARY"; \
 	fi
 
