@@ -152,6 +152,26 @@ class IngestionService:
             collection_name, source_path=source_path, scope=self._scope
         )
 
+    def replaces_only_its_own(
+        self, collection_name: str, source_path: str, known: str | None
+    ) -> Callable[[str], Awaitable[bool]]:
+        """A `may_replace` for a file at `source_path`: its own document and no other.
+
+        `ingest_file`'s lookup falls back to a content-hash match when nothing is
+        stored at the file's own path, and another file with the same bytes is not
+        this one's earlier copy: replacing it deleted that file's vectors and its row.
+        Allowed are `known`, the document the caller found for this file before
+        ingesting (a path match, or a legacy unaddressed one by name), and any
+        document at the path now, which another writer may have put there since.
+        """
+
+        async def allowed(found: str) -> bool:
+            return found == known or found in await self.document_ids_at(
+                collection_name, source_path
+            )
+
+        return allowed
+
     async def ingest_file(
         self,
         filepath: Path,

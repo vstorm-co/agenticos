@@ -789,12 +789,12 @@ async def _run_sync(
                     }
 
             source_path = str(await asyncio.to_thread(filepath.resolve))
+            # One scan for both answers. They are facts about the same document,
+            # and asking for them separately is what let a live file's hash be
+            # compared against a different document's (#548). Asked in `full` too:
+            # the ingest below may replace this document and no other.
+            existing = await ingester.existing_document(collection_name, source_path)
             if mode in ("new_only", "update_only"):
-                # One scan for both answers. They are facts about the same
-                # document, and asking for them separately is what let a live
-                # file's hash be compared against a different document's (#548).
-                existing = await ingester.existing_document(collection_name, source_path)
-
                 if mode == "new_only":
                     if existing.document_id:
                         file_hash = await asyncio.to_thread(_hash_file, filepath)
@@ -843,6 +843,12 @@ async def _run_sync(
                         rag_document_id=UUID(row_id),
                         collection_name=collection_name,
                         replace=True,
+                        # Only the document already at this path: the ingest's last
+                        # resort matches by content alone, and another file with the
+                        # same bytes is not this one's earlier copy.
+                        may_replace=ingester.replaces_only_its_own(
+                            collection_name, source_path, existing.document_id
+                        ),
                         still_wanted=lambda rid=row_id: _still_ingestable(rid, collection_name),
                         # The address this flow already looks documents up by. It
                         # was omitted, so the stored document identified itself by
@@ -1912,6 +1918,14 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 # has decided to ingest, whatever it matched has to
                                 # go, or the collection grows a copy.
                                 replace=True,
+                                # But only the document this file already had, the
+                                # one found above. The ingest's last resort matches
+                                # by content alone, and another listed file with the
+                                # same bytes is not this file's earlier copy:
+                                # replacing it deleted that file's vectors and row.
+                                may_replace=ingester.replaces_only_its_own(
+                                    collection_name, remote_file.source_path, existing.document_id
+                                ),
                                 source_path=remote_file.source_path,
                                 # What the source calls it: an id-addressed file's address
                                 # ends in its id, which is no name for a chunk to carry.

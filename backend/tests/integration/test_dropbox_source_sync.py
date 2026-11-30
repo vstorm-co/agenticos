@@ -528,3 +528,25 @@ async def test_a_team_source_without_account_info_is_flagged_and_removes_nothing
     source = await db.get(SyncSource, uuid.UUID(source_id))
     assert source is not None and source.credential_refused_at is not None
     assert await _tracked(db) == ALL | {_address("plan")}
+
+
+@pytest.mark.security
+async def test_a_new_file_with_the_same_bytes_as_another_never_replaces_it(
+    engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
+) -> None:
+    """Two files, one content: each keeps its own document and row.
+
+    The ingest's last-resort match by content hash used to take the tracked file's
+    document for the new file's earlier copy, delete its vectors and retire its row,
+    so a file still listed vanished from the collection with nothing removed.
+    """
+    source_id = await _source(engine)
+    await _sync(engine, source_id)
+    account.add("copy", "copy.md", parent="hr", content=b"Welcome to the company handbook.")
+
+    second = await _sync(engine, source_id)
+
+    assert (second.status, second.ingested, second.updated, second.removed) == ("done", 1, 0, 0)
+    assert await _tracked(db) == ALL | {_address("copy")}
+    found = await _found(engine, "welcome company handbook", limit=5)
+    assert {_address("welcome"), _address("copy")} <= set(found)

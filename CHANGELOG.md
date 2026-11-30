@@ -352,6 +352,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Keep Docling Test results bound to the address, credentials and ownership actually tested, including when a form changes while the request is still running.
 
+- A sync - connector, local directory, `rag-ingest` or `rag-sync-*` - no longer deletes a file's document when another file in the same collection has the same contents; each file replaces only a document at its own address.
 - Cancelling a connector sync now stops it before its next file and keeps it Cancelled: what it ingested stays, it removes nothing, and its source keeps its last finished result.
 - A knowledge base's sync source shows its newest run: Running while a sync is under way and then how it ended, and its sync history updates without reloading the page.
 - A synced file whose name the database cannot store, such as one with a NUL byte, no longer fails or strands the whole sync: a rename of an unchanged file is skipped, and a new one fails on its own.

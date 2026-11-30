@@ -30,6 +30,7 @@ import pytest
 
 from app.db.vector_tables import VectorScope
 from app.services.rag.connectors import RemoteFile, RemoteListing
+from app.services.rag.ingestion import StoredDocument
 from app.services.rag.models import IngestionStatus
 from app.services.rag.vectorstore import BaseVectorStore
 from app.worker.tasks import rag_tasks
@@ -796,7 +797,10 @@ class TestTheLocalDirectorySync:
         async def _ingestion(*, processor: Any, organization_id: Any, scope: Any) -> Any:
             captured["scope"] = scope
             captured["organization_id"] = organization_id
-            yield MagicMock(ingest_file=AsyncMock(return_value=_result()))
+            yield MagicMock(
+                ingest_file=AsyncMock(return_value=_result()),
+                existing_document=AsyncMock(return_value=StoredDocument()),
+            )
 
         async with self._syncing(result=_result()) as documents:
             with (
@@ -829,7 +833,10 @@ class TestTheLocalDirectorySync:
 
         @asynccontextmanager
         async def _ingestion(*, processor: Any, organization_id: Any, scope: Any) -> Any:
-            yield MagicMock(ingest_file=AsyncMock(return_value=_result()))
+            yield MagicMock(
+                ingest_file=AsyncMock(return_value=_result()),
+                existing_document=AsyncMock(return_value=StoredDocument()),
+            )
 
         async with self._syncing(result=_result(), cancelled_meanwhile=cancelled):
             with (
