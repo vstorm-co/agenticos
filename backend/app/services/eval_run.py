@@ -2030,7 +2030,7 @@ class EvalRunService:
         """
         run = await self._readable(ctx, run_id)
         if run.created_by_user_id != ctx.user_id:
-            agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_EDIT)
+            agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
             if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
                 raise AuthorizationError(
                     message="Only whoever started this eval, or an editor of the agent, can stop it",
@@ -2218,10 +2218,12 @@ class EvalRunService:
         )
         if arm is None:
             raise NotFoundError(message="Arm not found", details={"arm_id": arm_id})
-        agent = await self.registry.get(ctx, run.agent_id)
-        if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+        agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
+        if not await self.registry.may_view_configuration(ctx, agent) or not await resolve_access(
+            self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
+        ):
             raise AuthorizationError(
-                message="Reading what a run tested needs edit access to the agent",
+                message="Reading what a run tested needs configuration and edit access to the agent",
                 details={"agent_id": agent.id},
             )
         if arm.spec is not None:

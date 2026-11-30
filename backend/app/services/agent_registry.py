@@ -1338,8 +1338,6 @@ class AgentRegistryService:
             allowed = await self.may_view_configuration(ctx, agent)
         else:
             allowed = await resolve_access(self.db, ctx, agent, perm, resource_type=AGENT)
-        if allowed and agent.status == AgentStatus.ARCHIVED.value and perm is Perm.AGENTS_VIEW:
-            allowed = await self.may_view_configuration(ctx, agent)
         if not allowed:
             raise NotFoundError(message="Agent not found", details={"agent_id": str(agent_id)})
         if for_update:
@@ -1413,6 +1411,10 @@ class AgentRegistryService:
     async def card(self, ctx: AuthContext, agent_id: UUID) -> AgentCard:
         """A discoverable agent's public card; archived agents need configuration access."""
         agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
+        if agent.status == AgentStatus.ARCHIVED.value and not await self.may_view_configuration(
+            ctx, agent
+        ):
+            raise NotFoundError(message="Agent not found", details={"agent_id": str(agent_id)})
         starters = await agent_repo.published_starters(
             self.db, version_ids=[agent.current_version_id] if agent.current_version_id else []
         )
@@ -4589,6 +4591,10 @@ class AgentRegistryService:
                 gone - indistinguishable to a caller, and deliberately so.
         """
         agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
+        if agent.status == AgentStatus.ARCHIVED.value and not await self.may_view_configuration(
+            ctx, agent
+        ):
+            raise NotFoundError(message="Agent not found", details={"agent_id": str(agent_id)})
         if not agent.avatar_url or not await get_file_storage().exists(agent.avatar_url):
             raise NotFoundError(
                 message="This agent has no avatar", details={"agent_id": str(agent_id)}
