@@ -221,6 +221,14 @@ AgenticOS, on every task or table-record write that may start agent work, and on
 every delete, discard, end or publish, and its instructions tell
 the client to confirm those with its person first.
 
+A binding that states no `approval` asks before writes. The Builder writes
+`writes` for a server it binds, and a version 16 spec that leaves the key out reads
+it as `writes`. A spec saved at version 15 or earlier keeps `none` for a binding
+that stated nothing, so a stored agent runs as it did. In the Builder, a server
+card shows **Changes run unasked** while its binding is `none` and an allowed tool
+changes something without asking. Review those bindings and choose **Ask first**
+where a change should wait for a person.
+
 The platform binding enforces at least `writes`. Its trusted defaults let authorized
 reads, draft preparation, ordinary task and table-record changes, empty knowledge
 bases, projects, conversations, Skills, Context files and dataset cases run without

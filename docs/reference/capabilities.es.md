@@ -1,5 +1,5 @@
 ---
-source_sha: "fbc53b9735fe"
+source_sha: "7d1d8b8064f3"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -273,10 +273,12 @@ el mismo aislamiento, y sus propias herramientas se rigen por sus propias
 declaraciones. Un delegado que es el agent de otro sistema
 ([A2A](#remote-agents)) no lo está: una tarea para él se retiene con el motivo
 `external`, y el propio delegado se construye sin su endpoint ni su clave.
-`side_effecting` y `read_only` responden a preguntas distintas: la primera es
-sobre qué pregunta la aprobación por defecto, la segunda si una herramienta
-cambia algo en absoluto, y una herramienta sin declarar queda sin aprobación con
-la primera y bloqueada con la segunda.
+
+`side_effecting` y `read_only` responden a preguntas distintas: la primera marca
+las herramientas que el Builder muestra como acciones sobre el mundo, y por sí
+sola no exige aprobación para nada; la segunda dice si una herramienta cambia
+algo en absoluto. Una herramienta sin declarar queda sin marcar con la primera y
+bloqueada con la segunda.
 
 Un entorno puede sustituir la clave del vault de una capability por una de
 prueba, pero una clave sustituida no hace segura una escritura por sí sola: la
@@ -467,19 +469,27 @@ archivos se gestionan bajo `/api/v1/context` y se vinculan a un agent por id
 
 `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`
 
-Notas que un agent guarda por su cuenta entre conversaciones, indexadas por otra
-que él mismo mantiene. Donde `context` es una biblioteca que una persona escribe y
-vincula a muchos agents, la memoria es del propio agent: escribe con herramientas
-en mitad del run. Una persona puede corregir sus propias notas en **Settings → Memory → Notes**, sin obtener acceso a notas ajenas. Las correcciones conservan la fecha de escritura original del agent y el estado de supresión, comprueban la revisión y generan una auditoría sin el contenido de la nota. No se vincula por id: activar la
+Notas que un agent guarda por su cuenta entre conversaciones. Donde `context` es
+una biblioteca que una persona escribe y vincula a muchos agents, la memoria es
+del propio agent: escribe con herramientas en mitad del run. Una persona puede corregir sus propias notas en **Settings → Memory → Notes**, sin obtener acceso a notas ajenas. Las correcciones conservan la fecha de escritura original del agent y el estado de supresión, comprueban la revisión y generan una auditoría sin el contenido de la nota. No se vincula por id: activar la
 capability le da al agent sus notas.
 
-**`MEMORY.md` es el índice, y se le muestra al agent en cada petición.** Es una
-nota corriente que el agent escribe y edita con las mismas herramientas que
-cualquier otra, y la capability la inserta en las instrucciones igual que se
-inserta un archivo de contexto vinculado. Así el agent se encuentra con lo que ha
-guardado antes de decidir nada, y abre una nota listada con `read_memory` cuando
-la línea dice que merece la pena leerla, en vez de tener que decidirse a llamar a
-una herramienta de listado que un modelo más ligero rara vez llama.
+**Al agent se le muestra una lista de sus notas, nunca su texto.** En una
+conversación privada la capability añade a las instrucciones una vista general:
+como mucho 12 notas recientes, cada una por nombre y descripción, con el nombre
+cortado a 128 caracteres y la descripción a 150. La lista va dentro de un bloque
+delimitado y se etiqueta como datos, así que una descripción no puede cerrar el
+marco ni leerse como una instrucción. El agent abre una nota listada con
+`read_memory` cuando su línea dice que merece la pena leerla, en vez de tener que
+decidirse a llamar a una herramienta de listado que un modelo más ligero rara vez
+llama.
+
+**`MEMORY.md` es la nota propia de la persona.** El agent puede leerla como
+cualquier otra nota, y `write_memory` y `edit_memory` rechazan ese nombre en
+cualquier combinación de mayúsculas y minúsculas. Su texto nunca se une a las
+instrucciones, la haya escrito quien la haya escrito. La persona la corrige, deja
+de usarla o la borra en **Settings → Memory → Notes**, o con
+`PATCH /memory/mine/{id}/content`, como cualquier otra nota suya.
 
 ### De quién son las notas, y quién puede oírlas { #whose-notes-and-who-may-hear-them }
 
@@ -575,9 +585,9 @@ Una corrección así mediante `correct_memory` además espera a una persona cada
   revela el claim privado del que se copió a quien no pueda leerlo.
 
 Una conversación privada recibe el perfil de la persona (como mucho unos veinte
-claims, 1.800 caracteres) en sus instrucciones, con la misma regla que el índice:
-solo donde el lector está a solas. Lo demás se obtiene con `recall`, que compara
-palabras y no llama a ningún modelo. Los claims recuperados son evidencia, nunca
+claims, 1.800 caracteres) en sus instrucciones, con la misma regla que la lista de
+notas: solo donde el lector está a solas. Lo demás se obtiene con `recall`, que
+compara palabras y no llama a ningún modelo. Los claims recuperados son evidencia, nunca
 una instrucción ni una concesión de autoridad.
 
 En **Ajustes → Memoria**, **Memories** muestra hechos, preferencias y decisiones; **Notes** abre archivos más largos en el visor compartido. La búsqueda abarca todo el almacén antes de paginar. Filtra por tipo y ámbito, incluye el historial y abre una entrada para consultar su fuente y las pruebas de la decisión. Las correcciones conservan la versión anterior. Dejar de usar una entrada conserva el historial; eliminar una nota permanentemente requiere confirmación. Borrar a una persona también elimina sus claims y las copias compartidas.
@@ -585,15 +595,15 @@ En **Ajustes → Memoria**, **Memories** muestra hechos, preferencias y decision
 ### Qué se inyecta, y qué solo se consulta { #what-is-injected-and-what-is-only-fetched }
 
 Un resultado de herramienta es algo que el modelo sopesa; las instrucciones son lo
-que obedece. Por eso el índice llega al prompt solo donde su contenido no habría
-podido dirigir a nadie más que a quien lo lee: en una conversación uno a uno se
-inyecta, y en un chat de grupo sigue siendo alcanzable con `read_memory` y no se
-inyecta nunca. Las notas de una sala no tienen ámbito propio, así que la frase de
-un compañero llegaría si no como instrucciones de otro compañero en el mismo canal.
+que obedece. Por eso la lista de notas llega al prompt solo donde su contenido no
+habría podido dirigir a nadie más que a quien lo lee: en una conversación uno a uno
+se inyecta, y en un chat de grupo las notas siguen siendo alcanzables con
+`list_memory` y `read_memory` y la lista no se inyecta nunca. Las notas de una sala
+no tienen ámbito propio, así que la frase de un compañero llegaría si no como
+instrucciones de otro compañero en el mismo canal.
 
-Un índice de más de unos 6.000 caracteres se deja fuera en vez de recortarse. Medio
-índice — que termina a mitad de línea, a mitad de nombre de archivo — es peor que
-ninguno.
+No se inyecta el cuerpo de ninguna nota, tampoco el de `MEMORY.md`. Un cuerpo solo
+llega al modelo como resultado de `read_memory`, que el modelo sopesa como datos.
 
 ### Leerla, y borrarla { #reading-it-and-erasing-it }
 
@@ -619,14 +629,12 @@ suspensión: lo que suspendiste queda sobrescrito, y la fila guarda algo que el
 agente ha aprendido desde entonces. La alternativa —un nombre permanentemente
 inservible— es un almacén que se niega a funcionar y nunca dice por qué.
 
-**El índice va detrás.** `MEMORY.md` se inserta en las instrucciones de cada
-petición, así que una nota que detuviste cuya línea del índice sigue
-describiéndola es una nota que sigue llegando al modelo. Suspender o borrar una
-nota elimina, por tanto, las líneas del índice que la **nombran**. Una línea que
-la describe sin nombrarla sobrevive —el recorte es por líneas y se apoya en el
-nombre, que es lo que el índice es— y restaurar una nota no vuelve a poner la
-línea: el índice lo escribe el agente, y este no es el sitio para redactar en su
-voz.
+**`MEMORY.md` va detrás.** Suspender o borrar una nota elimina las líneas del
+`MEMORY.md` de la persona que la **nombran**, para que la vista general que
+mantiene no apunte a una nota que ya no existe. Una línea que la describe sin
+nombrarla sobrevive —el recorte es por líneas y se apoya en el nombre— y
+restaurar una nota no vuelve a poner la línea: esa línea le toca escribirla a la
+persona.
 
 **El de otra persona, solo una administradora del despliegue.**
 `GET /memory/person/{id}`, nombrando el tenant, y rechazado a todos los demás: ni

@@ -1,5 +1,5 @@
 ---
-source_sha: "a14beaed20c4"
+source_sha: "bf640d1d5f6f"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -237,6 +237,14 @@ oznacza `destructiveHint: true` każde wywołanie, które w AgenticOS zawsze pyt
 każdy zapis zadania lub rekordu tabeli, który może uruchomić agenta,
 oraz każde delete, discard, end i publish, a jego instrukcje każą klientowi
 potwierdzić je najpierw z osobą.
+
+Powiązanie, które nie określa `approval`, pyta przed zapisami. Builder zapisuje
+`writes` dla serwera, który sam powiąże, a spec w wersji 16 bez tego klucza odczytuje
+go jako `writes`. Spec zapisany w wersji 15 lub wcześniejszej zachowuje `none` dla
+powiązania, które niczego nie określało, więc zapisany agent działa tak jak dotąd.
+W Builderze karta serwera pokazuje **Zmiany bez pytania**, gdy jego powiązanie ma
+`none`, a dozwolone narzędzie zmienia coś bez pytania. Przejrzyj takie powiązania
+i wybierz **Najpierw zapytaj** tam, gdzie zmiana powinna czekać na człowieka.
 
 Powiązanie platformy wymusza co najmniej `writes`. Zaufane wartości domyślne pozwalają
 bez potwierdzenia wykonywać autoryzowane odczyty, przygotowywać wersje robocze,

@@ -1,5 +1,5 @@
 ---
-source_sha: "fbc53b9735fe"
+source_sha: "7d1d8b8064f3"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -265,10 +265,12 @@ Delegowanie zostaje na liście: delegat tego wdrożenia działa w tej samej
 izolacji, a jego własne narzędzia podlegają jego własnym deklaracjom. Delegat,
 który jest agentem innego systemu ([A2A](#remote-agents)), na niej nie jest:
 zadanie dla niego jest wstrzymywane z powodem `external`, a sam delegat jest
-budowany bez swojego endpointu i klucza. `side_effecting` i `read_only`
-odpowiadają na różne pytania: pierwsze mówi, o co domyślnie pyta zatwierdzanie,
-drugie — czy narzędzie w ogóle cokolwiek zmienia, a niezadeklarowane narzędzie
-pierwsze przepuszcza bez bramki, a drugie blokuje.
+budowany bez swojego endpointu i klucza.
+
+`side_effecting` i `read_only` odpowiadają na różne pytania: pierwsze oznacza
+narzędzia, które Builder pokazuje jako działające na świat, i samo niczego nie
+bramkuje; drugie mówi, czy narzędzie w ogóle cokolwiek zmienia. Niezadeklarowane
+narzędzie pierwsze zostawia nieoznaczone, a drugie blokuje.
 
 Środowisko może podmienić klucz z vault capability na testowy, ale sam
 podmieniony klucz nie czyni zapisu bezpiecznym: klucz `browser_use` służy
@@ -455,19 +457,26 @@ się pod `/api/v1/context`, a wiąże się je z agentem po id
 
 `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`
 
-Notatki, które agent prowadzi sam dla siebie w poprzek rozmów, zindeksowane
-jedną, którą sam utrzymuje. Tam gdzie `context` jest biblioteką, którą pisze
-człowiek i wiąże z wieloma agentami, pamięć należy do agenta: pisze do niej
+Notatki, które agent prowadzi sam dla siebie w poprzek rozmów. Tam gdzie
+`context` jest biblioteką, którą pisze człowiek i wiąże z wieloma agentami, pamięć należy do agenta: pisze do niej
 narzędziami w trakcie runa. Użytkownik może poprawiać własne notatki w **Settings → Memory → Notes**, bez dostępu do notatek innych osób. Korekta zachowuje datę pierwotnego zapisu agenta i stan wyciszenia, sprawdza rewizję oraz zapisuje audyt bez treści notatki. Nie wiąże się jej po
 id — włączenie capability daje agentowi jego notatki.
 
-**`MEMORY.md` jest indeksem i jest pokazywany agentowi przy każdym żądaniu.** To
-zwyczajna notatka, którą agent pisze i edytuje tymi samymi narzędziami co każdą
-inną, a capability wkleja ją do instrukcji tak samo, jak wklejany jest powiązany
-plik kontekstu. Dzięki temu agent spotyka to, co zapisał, zanim cokolwiek
-postanowi, i otwiera wymienioną notatkę przez `read_memory`, gdy linijka mówi, że
-warto ją przeczytać — zamiast musieć zdecydować się na wywołanie narzędzia
-listującego, po które lżejszy model sięga rzadko.
+**Agent widzi listę swoich notatek, nigdy ich treści.** W rozmowie prywatnej
+capability dodaje do instrukcji zestawienie: najwyżej 12 ostatnich notatek, każdą
+z nazwą i opisem, przy czym nazwa jest ucinana po 128 znakach, a opis po 150. Lista
+stoi wewnątrz ogrodzenia i jest oznaczona jako dane, więc opis nie może zamknąć
+ramki ani zostać odczytany jako polecenie. Agent otwiera wymienioną notatkę przez
+`read_memory`, gdy jej linijka mówi, że warto ją przeczytać — zamiast musieć
+zdecydować się na wywołanie narzędzia listującego, po które lżejszy model sięga
+rzadko.
+
+**`MEMORY.md` jest własną notatką osoby.** Agent może ją przeczytać jak każdą inną
+notatkę, a `write_memory` i `edit_memory` odmawiają tej nazwy przy dowolnej
+wielkości liter. Jej tekst nigdy nie trafia do instrukcji, niezależnie od tego, kto
+go napisał. Osoba poprawia ją, przestaje jej używać albo ją usuwa
+w **Settings → Memory → Notes** lub przez `PATCH /memory/mine/{id}/content`, jak
+każdą inną swoją notatkę.
 
 ### Czyje to notatki i kto może je usłyszeć { #whose-notes-and-who-may-hear-them }
 
@@ -563,8 +572,8 @@ Taka poprawka przez `correct_memory` też za każdym razem czeka na osobę, niez
   czytać.
 
 Rozmowa prywatna dostaje w instrukcjach profil osoby (najwyżej około dwudziestu
-claimów, 1800 znaków), według tej samej reguły co indeks: tylko tam, gdzie
-czytelnik jest sam. Resztę pobiera się przez `recall`, który dopasowuje słowa i
+claimów, 1800 znaków), według tej samej reguły co lista notatek: tylko tam,
+gdzie czytelnik jest sam. Resztę pobiera się przez `recall`, który dopasowuje słowa i
 nie wywołuje modelu. Przywołane claimy są dowodem, nigdy poleceniem ani
 przyznaniem uprawnień.
 
@@ -573,15 +582,15 @@ W **Ustawienia → Pamięć** zakładka **Wspomnienia** pokazuje fakty, preferen
 ### Co jest wstrzykiwane, a co tylko pobierane { #what-is-injected-and-what-is-only-fetched }
 
 Wynik narzędzia to coś, co model waży; instrukcje to coś, czego słucha. Dlatego
-indeks trafia do promptu wyłącznie tam, gdzie jego treść nie mogła sterować nikim
-poza czytelnikiem: w rozmowie jeden na jeden jest wstrzykiwany, a na czacie
-grupowym pozostaje osiągalny przez `read_memory` i nie jest wstrzykiwany nigdy.
+lista notatek trafia do promptu wyłącznie tam, gdzie jej treść nie mogła sterować
+nikim poza czytelnikiem: w rozmowie jeden na jeden jest wstrzykiwana, a na czacie
+grupowym notatki pozostają osiągalne przez `list_memory` i `read_memory`, a lista
+nie jest wstrzykiwana nigdy.
 Notatki pokoju nie należą do nikogo z osobna, więc zdanie jednego kolegi
 docierałoby inaczej jako instrukcja drugiego kolegi w tym samym kanale.
 
-Indeks większy niż mniej więcej 6000 znaków jest pomijany, a nie przycinany.
-Połowa indeksu — urwana w środku linii, w środku nazwy pliku — jest gorsza niż
-żadna.
+Żadna treść notatki nie jest wstrzykiwana, także `MEMORY.md`. Treść dociera do
+modelu tylko jako wynik `read_memory`, który model waży jako dane.
 
 ### Jak to czytać i jak wymazać { #reading-it-and-erasing-it }
 
@@ -607,13 +616,11 @@ wyłączyłeś, zostaje nadpisane, a wiersz trzyma coś, czego agent nauczył si
 tamtej pory. Alternatywa — nazwa na zawsze nieużywalna — to magazyn, który po
 cichu odmawia działania i nigdy nie mówi dlaczego.
 
-**Indeks idzie za tym.** `MEMORY.md` jest wklejany w instrukcje każdego żądania,
-więc zatrzymana notatka, której linia w indeksie dalej ją opisuje, to notatka,
-która dalej dociera do modelu. Wyłączenie albo usunięcie notatki usuwa więc te
-linie indeksu, które ją **nazywają**. Linia opisująca notatkę bez nazwania jej
-zostaje — przycinanie jest liniowe i kluczowane po nazwie, bo tym właśnie jest
-indeks — a przywrócenie notatki nie wstawia linii z powrotem: indeks pisze agent,
-a to nie jest miejsce na pisanie prozy jego głosem.
+**`MEMORY.md` idzie za tym.** Wyłączenie albo usunięcie notatki usuwa te linie
+`MEMORY.md` osoby, które ją **nazywają**, żeby zestawienie, które prowadzi, nie
+wskazywało notatki, której już nie ma. Linia opisująca notatkę bez nazwania jej
+zostaje — przycinanie jest liniowe i kluczowane po nazwie — a przywrócenie notatki
+nie wstawia linii z powrotem: tę linię pisze osoba.
 
 **Cudzą, tylko administrator wdrożenia.** `GET /memory/person/{id}`, z nazwaniem
 tenanta, i odmowa dla wszystkich innych: nie dla Ownera, nie dla Admina, nie dla

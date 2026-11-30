@@ -1,5 +1,5 @@
 ---
-source_sha: "e027da438382"
+source_sha: "7f32c2f4a4e0"
 ---
 
 # Governance { #governance }
@@ -1544,6 +1544,22 @@ i **Nigdy nie pytaj** dla capability; pojedyncze narzędzia mogą też dziedzicz
 Nowa capability dodana w Builderze zaczyna od **Zawsze pytaj**. Istniejące bindingi,
 w tym pominięte approval i zapisane `default`, zachowują wcześniejszą politykę.
 
+Niektóre narzędzia pytają, choć nikt tego nie wybrał:
+
+- **Agenci dostarczani z platformą.** Architekt i agent startowy pytają przed każdym
+  `web_fetch` i przed `execute` w swoim sandboxie. Agent startowy pyta też przed
+  narzędziami przeglądarki, które otwierają, nawigują, klikają, wpisują lub
+  zaznaczają, przed `computer_act` i przed `run_coding_agent`. Edytowana kopia
+  przejmuje to przez **Przejrzyj wbudowaną aktualizację**.
+- **To, co dodaje Architekt.** Capability dodana do wersji roboczej agenta przez
+  narzędzia platformy pyta przed każdym swoim narzędziem, chyba że zmiana określa
+  approval, tak jak robi to jej włączenie w Builderze. Wyjątkami są zadanie osobie
+  pytania i pokazanie wersji roboczej.
+- **Serwery MCP.** Binding, który nie określa approval, pyta przed zapisami serwera.
+  Zob. [które wywołania czekają na człowieka](mcp.md#which-calls-wait-for-a-person).
+- **Publikowanie na kanale czatu.** W runie czatu `send_chat_message` pyta. Rutyna
+  publikuje bez pytania, gdy jej przejrzany grant wymienia tę akcję.
+
 Wymagane akceptacje mogą wstrzymać routines i kanały tak samo jak chat. Dla pracy bez
 nadzoru świadomie wybierz akcje dozwolone bez pytania. Obowiązkowe akceptacje i bardziej
 rygorystyczna polityka organizacji nadal obowiązują. Narzędzia wykonywane przez providera
@@ -1680,6 +1696,13 @@ Pięć właściwości, które warto znać:
   przez binding je zachowuje. Nieudany albo zbyt wolny opis parkuje wywołanie bez
   niego, a wywołanie już rozstrzygnięte przez wznowiony run nie jest opisywane
   ponownie.
+- **Karta mówi, dokąd trafia wywołanie.** Przed szczegółami karta wymienia jako
+  dosłowny tekst argumenty, które wskazują miejsce docelowe - odbiorcę, kanał,
+  repozytorium, URL, host, ścieżkę albo konto. Nic w nich nie jest renderowane jako
+  Markdown, a znaki niewidoczne lub zmieniające kierunek tekstu są zapisywane jako
+  `\u{XXXX}`. `reason` podany przez model jest oznaczony jako słowa agenta i nigdy
+  nie służy za podsumowanie karty. Prośba w aplikacji czatu robi to samo za pomocą
+  fragmentów kodu, w linii **Where it goes**.
 - **Jeden krok modelu może zaparkować kilka wywołań.** Model, który odpowiada
   dwoma wywołaniami ze skutkami ubocznymi naraz — „wyślij e-mail do klienta i do
   opiekuna konta” — parkuje oba, każde jako własny wiersz zatwierdzenia

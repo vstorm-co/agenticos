@@ -1,5 +1,5 @@
 ---
-source_sha: "e027da438382"
+source_sha: "7f32c2f4a4e0"
 ---
 
 # Governance { #governance }
@@ -1637,6 +1637,24 @@ Ein gesperrtes Tool parkt den Run und wartet auf eine Person. Der Builder bietet
 der Capability folgen. Neue Capabilities im Builder beginnen mit **Immer fragen**.
 Bestehende Bindings, auch ohne Approval oder mit gespeichertem `default`, behalten ihre Politik.
 
+Manche Tools fragen, ohne dass jemand es gewählt hat:
+
+- **Die mitgelieferten Agents.** Der Architect und der Starter-Agent fragen vor
+  jedem `web_fetch` und vor `execute` in ihrer Sandbox. Der Starter-Agent fragt
+  außerdem vor den Browser-Tools, die öffnen, navigieren, klicken, tippen oder
+  auswählen, vor `computer_act` und vor `run_coding_agent`. Eine bearbeitete Kopie
+  übernimmt das über **Integriertes Update prüfen**.
+- **Was der Architect hinzufügt.** Eine Capability, die über die Plattform-Tools
+  einem Agent-Entwurf hinzugefügt wird, fragt vor jedem ihrer Tools, sofern die
+  Änderung keine Freigabe angibt - so wie beim Einschalten im Builder. Ausnahmen
+  sind, der Person eine Frage zu stellen und einen Entwurf zu zeigen.
+- **MCP-Server.** Ein Binding, das keine Freigabe angibt, fragt vor den
+  Schreibzugriffen des Servers. Siehe [welche Aufrufe auf eine Person
+  warten](mcp.md#which-calls-wait-for-a-person).
+- **In einem Chat-Kanal posten.** In einem Chat-Run fragt `send_chat_message`. Eine
+  Routine postet ohne Rückfrage, wenn ihre geprüfte Werkzeugfreigabe diese Aktion
+  nennt.
+
 Erforderliche Freigaben können Routinen und Kanäle ebenso wie Chats anhalten. Wähle für
 unbeaufsichtigte Arbeit bewusst die Aktionen, die ohne Rückfrage laufen dürfen.
 Verbindliche Freigaben und strengere Organisationsregeln gelten weiter. Vom Provider
@@ -1782,6 +1800,14 @@ Fünf Eigenschaften, die man kennen sollte:
   ein Binding umbenannt hat, ihn behält. Eine fehlgeschlagene oder langsame
   Beschreibung parkt den Aufruf ohne sie, und ein Aufruf, den ein fortgesetzter
   Run bereits entschieden hat, wird nicht erneut beschrieben.
+- **Die Karte sagt, wohin ein Aufruf geht.** Vor ihren Details listet die Karte
+  die Argumente, die ein Ziel nennen - einen Empfänger, einen Kanal, ein
+  Repository, eine URL, einen Host, einen Pfad oder ein Konto -, als wörtlichen
+  Text. Nichts darin wird als Markdown gerendert, und unsichtbare oder
+  richtungsändernde Zeichen werden als `\u{XXXX}` ausgeschrieben. Ein `reason`, den
+  das Modell angibt, ist als Worte des Agents gekennzeichnet und wird nie als
+  Zusammenfassung der Karte verwendet. Ein Prompt in einer Chat-App tut dasselbe
+  mit Code-Spans, in einer Zeile **Where it goes**.
 - **Ein Modellschritt kann mehrere Aufrufe parken.** Ein Modell, das mit zwei
   nebenwirkungsbehafteten Aufrufen zugleich antwortet — „mail den Kunden und den
   Kundenbetreuer an" — parkt beide, jeder mit einer eigenen Freigabe-Zeile, die

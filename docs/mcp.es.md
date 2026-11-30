@@ -1,5 +1,5 @@
 ---
-source_sha: "a14beaed20c4"
+source_sha: "bf640d1d5f6f"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -241,6 +241,15 @@ El servidor propio de AgenticOS marca con `destructiveHint: true` cada llamada q
 AgenticOS siempre pregunta a una persona, cada escritura de tareas o registros de
 tabla que puede iniciar trabajo de un agente, y cada delete, discard, end o publish, y sus
 instrucciones piden al cliente confirmarlas antes con su persona.
+
+Una vinculación que no indica `approval` pregunta antes de las escrituras. El
+Builder escribe `writes` para un servidor que vincula, y un spec de la versión 16
+que omite la clave lo lee como `writes`. Un spec guardado en la versión 15 o anterior
+conserva `none` para una vinculación que no indicaba nada, así que un agent
+almacenado se ejecuta como antes. En el Builder, la tarjeta de un servidor muestra
+**Changes run unasked** mientras su vinculación es `none` y una herramienta permitida
+cambia algo sin preguntar. Revisa esas vinculaciones y elige **Ask first** donde un
+cambio deba esperar a una persona.
 
 La vinculación de la plataforma impone al menos `writes`. Sus valores de confianza
 permiten lecturas autorizadas, preparación de borradores, cambios normales de tareas

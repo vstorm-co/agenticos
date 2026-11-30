@@ -1,5 +1,5 @@
 ---
-source_sha: "fbc53b9735fe"
+source_sha: "7d1d8b8064f3"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -273,10 +273,12 @@ derselben Isolation, und seine eigenen Tools unterliegen ihren eigenen
 Erklärungen. Ein Delegat, der der Agent eines anderen Systems ist
 ([A2A](#remote-agents)), nicht: Eine Aufgabe für ihn wird mit dem Grund
 `external` angehalten, und der Delegat selbst wird ohne seinen Endpunkt und
-ohne seinen Schlüssel gebaut. `side_effecting` und `read_only` beantworten
-verschiedene Fragen: Das erste ist, wonach die Freigabe standardmäßig fragt, das
-zweite, ob ein Tool überhaupt etwas ändert, und ein nicht erklärtes Tool ist
-beim ersten ungesperrt und beim zweiten blockiert.
+ohne seinen Schlüssel gebaut.
+
+`side_effecting` und `read_only` beantworten verschiedene Fragen: Das erste
+markiert die Tools, die der Builder als auf die Welt wirkend zeigt, und sperrt
+für sich allein nichts; das zweite sagt, ob ein Tool überhaupt etwas ändert. Ein
+nicht erklärtes Tool ist beim ersten unmarkiert und beim zweiten blockiert.
 
 Eine Umgebung kann den Vault-Schlüssel einer Capability gegen einen Testschlüssel
 tauschen, aber ein getauschter Schlüssel macht einen Schreibvorgang nicht von
@@ -474,20 +476,27 @@ werden unter `/api/v1/context` verwaltet und per id an einen Agent gebunden
 
 `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`
 
-Notizen, die ein Agent über Unterhaltungen hinweg selbst führt, indiziert durch
-eine, die er selbst pflegt. Wo `context` eine Bibliothek ist, die eine Person
-verfasst und an viele Agents bindet, ist das Gedächtnis das eigene des Agents: Er
+Notizen, die ein Agent über Unterhaltungen hinweg selbst führt. Wo `context` eine
+Bibliothek ist, die eine Person verfasst und an viele Agents bindet, ist das Gedächtnis das eigene des Agents: Er
 schreibt mitten im Run über Tools hinein. Eine Person kann ihre eigenen Notizen unter **Settings → Memory → Notes** korrigieren, ohne Zugriff auf fremde Notizen zu erhalten. Korrekturen bewahren den ursprünglichen Agent-Zeitstempel und den Unterdrückungsstatus, prüfen die Revision und protokollieren den Vorgang ohne Notizinhalt. Es wird
 nicht per id gebunden — die Capability zu aktivieren, gibt dem Agent seine Notizen.
 
-**`MEMORY.md` ist der Index, und er wird dem Agent bei jeder Anfrage gezeigt.** Er
-ist eine gewöhnliche Notiz, die der Agent mit denselben Tools schreibt und
-bearbeitet wie jede andere, und die Capability fügt ihn in die Instruktionen ein,
-so wie eine gebundene Kontextdatei eingefügt wird. So begegnet der Agent dem, was
-er gespeichert hat, bevor er irgendetwas entscheidet, und öffnet eine gelistete
-Notiz mit `read_memory`, wenn die Zeile sagt, dass sie lesenswert ist — statt sich
-entscheiden zu müssen, ein Auflistungs-Tool aufzurufen, das ein leichteres Modell
-selten aufruft.
+**Dem Agent wird eine Liste seiner Notizen gezeigt, nie ihr Text.** In einer
+privaten Unterhaltung fügt die Capability den Instruktionen eine Übersicht hinzu:
+höchstens 12 neuere Notizen, jede mit Name und Beschreibung, wobei ein Name bei
+128 Zeichen und eine Beschreibung bei 150 Zeichen abgeschnitten wird. Die Liste
+steht in einem abgegrenzten Block und ist als Daten gekennzeichnet, sodass eine
+Beschreibung den Rahmen nicht schließen und nicht als Instruktion gelesen werden
+kann. Der Agent öffnet eine gelistete Notiz mit `read_memory`, wenn ihre Zeile
+sagt, dass sie lesenswert ist — statt sich entscheiden zu müssen, ein
+Auflistungs-Tool aufzurufen, das ein leichteres Modell selten aufruft.
+
+**`MEMORY.md` ist die eigene Notiz der Person.** Der Agent darf sie lesen wie
+jede andere Notiz, und `write_memory` und `edit_memory` verweigern diesen Namen in
+jeder Groß- und Kleinschreibung. Ihr Text gelangt nie in die Instruktionen, wer
+auch immer ihn geschrieben hat. Die Person korrigiert sie, legt sie still oder
+löscht sie unter **Settings → Memory → Notes** oder mit
+`PATCH /memory/mine/{id}/content`, wie jede andere ihrer Notizen.
 
 ### Wessen Notizen, und wer sie hören darf { #whose-notes-and-who-may-hear-them }
 
@@ -591,8 +600,8 @@ Eine solche Korrektur über `correct_memory` wartet zudem jedes Mal auf eine Per
   kopiert wurde.
 
 Eine private Unterhaltung bekommt das Profil der Person (höchstens etwa zwanzig
-Claims, 1.800 Zeichen) in ihren Anweisungen, nach derselben Regel wie der Index:
-nur dort, wo der Leser allein ist. Alles andere holt `recall`, das Wörter abgleicht
+Claims, 1.800 Zeichen) in ihren Anweisungen, nach derselben Regel wie die
+Notizliste: nur dort, wo der Leser allein ist. Alles andere holt `recall`, das Wörter abgleicht
 und kein Modell aufruft. Abgerufene Claims sind Belege, nie eine Anweisung und nie
 eine Berechtigung.
 
@@ -601,16 +610,17 @@ Unter **Einstellungen → Gedächtnis** zeigt **Erinnerungen** Fakten, Präferen
 ### Was eingefügt wird, und was nur abgerufen wird { #what-is-injected-and-what-is-only-fetched }
 
 Ein Tool-Ergebnis ist etwas, das ein Modell abwägt; die Instruktionen sind das,
-was es befolgt. Deshalb erreicht der Index den Prompt nur dort, wo sein Inhalt
-niemanden außer der lesenden Person hätte steuern können: In einer
-Eins-zu-eins-Unterhaltung wird er eingefügt, in einem Gruppenchat bleibt er über
-`read_memory` erreichbar und wird nie eingefügt. Die Notizen eines Raums sind
+was es befolgt. Deshalb erreicht die Notizliste den Prompt nur dort, wo ihr
+Inhalt niemanden außer der lesenden Person hätte steuern können: In einer
+Eins-zu-eins-Unterhaltung wird sie eingefügt, in einem Gruppenchat bleiben die
+Notizen über `list_memory` und `read_memory` erreichbar, und die Liste wird nie
+eingefügt. Die Notizen eines Raums sind
 niemandem selbst zugeordnet, sonst käme der Satz einer Kollegin im selben Kanal als
 Instruktion eines Kollegen an.
 
-Ein Index, der größer ist als etwa 6.000 Zeichen, wird weggelassen statt gekürzt.
-Ein halber Index — mitten in einer Zeile, mitten in einem Dateinamen endend — ist
-schlimmer als gar keiner.
+Kein Notizinhalt wird eingefügt, auch der von `MEMORY.md` nicht. Ein Inhalt
+erreicht das Modell nur als Ergebnis von `read_memory`, das das Modell als Daten
+abwägt.
 
 ### Lesen und löschen { #reading-it-and-erasing-it }
 
@@ -639,14 +649,12 @@ der Agent seither gelernt hat. Die Alternative - ein dauerhaft unbrauchbarer Nam
 
 - wäre ein Speicher, der stumm den Dienst verweigert.
 
-**Der Index zieht mit.** `MEMORY.md` wird in die Instruktionen jeder Anfrage
-eingefügt; eine von Ihnen gestoppte Notiz, deren Indexzeile sie weiterhin
-beschreibt, erreicht das Modell also weiterhin. Eine Notiz stillzulegen oder zu
-löschen entfernt daher die Indexzeilen, die sie **benennen**. Eine Zeile, die die
-Notiz beschreibt, ohne sie zu benennen, bleibt - das Kürzen ist zeilenweise und
-am Namen orientiert, denn genau das ist der Index - und das Wiederherstellen
-setzt keine Zeile zurück: den Index schreibt der Agent, und dies ist nicht der
-Ort, in seiner Stimme zu formulieren.
+**`MEMORY.md` zieht mit.** Eine Notiz stillzulegen oder zu löschen entfernt die
+Zeilen in der `MEMORY.md` der Person, die sie **benennen**, damit die Übersicht,
+die sie führt, nicht auf eine Notiz zeigt, die es nicht mehr gibt. Eine Zeile, die
+die Notiz beschreibt, ohne sie zu benennen, bleibt - das Kürzen ist zeilenweise
+und am Namen orientiert - und das Wiederherstellen setzt keine Zeile zurück: Diese
+Zeile zu schreiben ist Sache der Person.
 
 **Den einer anderen Person, nur eine Deployment-Administratorin.**
 `GET /memory/person/{id}` mit Nennung des Tenants, und für alle anderen
