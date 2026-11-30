@@ -285,6 +285,27 @@ async def _run(
     )
 
 
+@pytest.mark.security
+async def test_what_the_person_typed_reaches_preparation_even_without_its_row():
+    """A page it names may be fetched unasked although writing the prompt failed."""
+    prepared = _prepared()
+    with _runner(prepared) as runner:
+        await ChatAgentRunner(_db()).run(
+            user=_user(),
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            user_input="read https://example.com/pricing\n\n[briefing]",
+            said="read https://example.com/pricing",
+            message_history=[],
+            conversation_id=uuid.uuid4(),
+            prompt_message_id=None,
+            ask_user=AsyncMock(return_value=[]),
+            stream=_nothing,
+        )
+
+    assert runner.prepare.await_args.kwargs["said"] == "read https://example.com/pricing"
+
+
 class TestKeepingASummary:
     """A summary is a model request over a history that is by definition long.
     Bought once, it has to leave the run it was bought in, or the next turn buys
