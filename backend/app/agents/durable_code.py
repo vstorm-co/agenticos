@@ -241,8 +241,8 @@ class DurableCodeToolset(CodeModeToolset[AgentDeps]):
             )
         except (MontySyntaxError, MontyTypingError, MontyRuntimeError) as error:
             state.has_executed_feed = True
-            if execution.usage_limit_exceeded is not None:
-                raise execution.usage_limit_exceeded from error
+            if execution.run_ending_error is not None:
+                raise execution.run_ending_error from error
             raise ModelRetry(error.display()) from error
         finally:
             await driver.close()
@@ -384,8 +384,8 @@ class _Feed:
         return ExternalReturnValue(return_value=_unpack(call.value))
 
     def _save(self, progress: AsyncFunctionSnapshot | AsyncFutureSnapshot, code: str) -> None:
-        if self.execution.usage_limit_exceeded is not None:
-            raise self.execution.usage_limit_exceeded
+        if self.execution.run_ending_error is not None:
+            raise self.execution.run_ending_error
         snapshot = progress.dump()
         if len(snapshot) > _MAX_SNAPSHOT:
             raise ToolFailed(
@@ -609,6 +609,6 @@ class _Feed:
                     await self._settle(list(self.calls))
                     self._save(progress, code)
                 progress = await progress.resume({cid: self._answer(cid) for cid in ids})
-        if self.execution.usage_limit_exceeded is not None:
-            raise self.execution.usage_limit_exceeded
+        if self.execution.run_ending_error is not None:
+            raise self.execution.run_ending_error
         return progress.output

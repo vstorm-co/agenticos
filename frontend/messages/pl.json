@@ -7996,7 +7996,7 @@
       },
       "workflow-python-actions": {
         "title": "Wywołuj narzędzia z Pythona",
-        "body": "Wybierz Python z akcjami, aby wywoływać narzędzia MCP, korzystać z tabel lub przeszukiwać wiedzę. Nadaj każdej akcji nazwę funkcji, a następnie wstaw jej wywołanie do skryptu z menu pod edytorem. Każde wywołanie ma własne zatwierdzenia i wpis w historii wykonania."
+        "body": "Wybierz Python z akcjami, aby wywoływać dostępne narzędzia MCP i akcje przepływu bezpośrednio przez przestrzeń nazw. Każde wywołanie ma własne zatwierdzenia i wpis w historii wykonania."
       },
       "improvement-check": {
         "title": "Sprawdzenie",
@@ -12814,23 +12814,17 @@
       "badMethod": "Krok HTTP wysyła GET, POST, PUT, PATCH albo DELETE.",
       "unclosedQuote": "Cudzysłów w poleceniu nie został zamknięty."
     },
-    "pythonActions": "Dostępne funkcje",
-    "pythonActionsHint": "Przypisz akcję raz, a potem wywołuj jej funkcję w skrypcie z argumentami nazwanymi.",
+    "pythonActions": "Zapisane powiązania funkcji",
+    "pythonWorkflowToolsHint": "Wywołuj dostępne narzędzia przez przestrzeń nazw, np. mcp__github__search_issues(query=...). Dostępne nazwy zostaną zapisane przy publikacji.",
     "pythonInputGuide": "Wejście · Odczytaj powiązane wartości z args: {keys}",
     "pythonInputUnbound": "nie powiązano jeszcze pól wejściowych",
     "pythonFunctionsGuide": "Funkcje · Wywołuj {names}, podając argumenty po nazwie.",
-    "pythonFunctionsEmpty": "Funkcje · Dodaj działanie poniżej, aby udostępnić jego funkcję w skrypcie.",
     "pythonOutputGuide": "Wyjście · Ostatnie wyrażenie staje się wynikiem tego kroku.",
     "pythonExampleGuide": "Jak napisać ten krok",
     "pythonCallGuide": "Używaj args dla danych wejściowych i wywołuj powiązane funkcje po nazwie. Funkcja zwraca wynik działania; zakończ wartością, którą ma otrzymać następny krok.",
     "pythonExamplePlaceholders": "Zastąp każde ... wartością wejściową lub stałą. Dodanie funkcji ani edycja skryptu nie uruchamia działania.",
-    "pythonActionsEmpty": "Nie powiązano działań. Wybierz działanie, nadaj mu nazwę w Pythonie, a potem wstaw wywołanie do skryptu. Możesz też obliczać wynik z args bez wywoływania działań.",
-    "pythonActionsDiscover": "Aby wywoływać narzędzia MCP, korzystać z tabel lub przeszukiwać wiedzę, dodaj krok Python z akcjami i nadaj każdej akcji nazwę funkcji.",
-    "pythonSelectAction": "Wybierz akcję",
-    "pythonInsertCall": "Wstaw wywołanie funkcji",
-    "pythonInvalidName": "Użyj unikatowego identyfikatora Pythona, który nie jest słowem kluczowym ani nazwą wbudowaną.",
-    "pythonFunctionName": "Nazwa funkcji Pythona",
-    "pythonBindAction": "Przypisz akcję",
+    "pythonActionsDiscover": "Dodaj krok Python z akcjami, aby wywoływać narzędzia MCP i akcje przepływu.",
+    "pythonInsertCall": "Wstaw wywołanie funkcji w miejscu kursora",
     "pythonActionUnavailable": "Akcja niedostępna",
     "pythonRemoveAction": "Usuń {name}",
     "pythonToolArguments": "Schemat argumentów narzędzia",
@@ -19369,7 +19363,7 @@
       },
       "code_python_actions": {
         "name": "Python z akcjami",
-        "description": "Pisz kod w Pythonie wywołujący akcje przepływu przypisane do nazw."
+        "description": "Pisz kod w Pythonie, który wywołuje akcje przepływu i narzędzia MCP według nazwy."
       },
       "code_python_simple": {
         "name": "Skrypt w Pythonie",

@@ -6339,7 +6339,7 @@
       },
       "workflow-python-actions": {
         "title": "Call tools from Python",
-        "body": "Choose Python with actions to call MCP tools, use tables or search knowledge. Bind each action under a function name, then use Insert function call to add it to your script. Each call has its own approvals and execution record."
+        "body": "Choose Python with actions to call available MCP tools and workflow actions directly by namespace. Each call has its own approvals and execution record."
       },
       "improvement-check": {
         "title": "Check",
@@ -12634,23 +12634,17 @@
       "badMethod": "An HTTP step sends GET, POST, PUT, PATCH or DELETE.",
       "unclosedQuote": "A quote in the command is never closed."
     },
-    "pythonActions": "Available functions",
-    "pythonActionsHint": "Bind an action once, then call its function in your script with keyword arguments.",
+    "pythonActions": "Saved function bindings",
+    "pythonWorkflowToolsHint": "Call available tools by namespace, for example mcp__github__search_issues(query=...). The available names are saved when you publish.",
     "pythonInputGuide": "Input · Read mapped values from args: {keys}",
     "pythonInputUnbound": "no input fields mapped yet",
     "pythonFunctionsGuide": "Functions · Call {names} with named arguments.",
-    "pythonFunctionsEmpty": "Functions · Add an action below to make its function available here.",
     "pythonOutputGuide": "Output · The last expression becomes this step’s result.",
     "pythonExampleGuide": "How to write this step",
     "pythonCallGuide": "Use args for incoming values and call bound functions by name. A function returns its action’s result; finish with the value you want the next step to receive.",
     "pythonExamplePlaceholders": "Replace each ... with an input value or a literal. Adding a function or editing this script does not run an action.",
-    "pythonActionsEmpty": "No actions bound yet. Choose an action, give it a Python name, then insert its call into the script. You can also compute from args without calling an action.",
-    "pythonActionsDiscover": "To call MCP tools, use tables or search knowledge, add a Python with actions step and bind each action under a function name.",
-    "pythonSelectAction": "Select an action",
-    "pythonInsertCall": "Insert function call",
-    "pythonInvalidName": "Use a unique Python identifier, not a keyword or built-in name.",
-    "pythonFunctionName": "Python function name",
-    "pythonBindAction": "Bind action",
+    "pythonActionsDiscover": "Add a Python with actions step to call MCP tools and workflow actions.",
+    "pythonInsertCall": "Insert function call at cursor",
     "pythonActionUnavailable": "Action unavailable",
     "pythonRemoveAction": "Remove {name}",
     "pythonToolArguments": "Tool argument schema",
@@ -19596,7 +19590,7 @@
       },
       "code_python_actions": {
         "name": "Python with actions",
-        "description": "Write Python that calls the workflow actions you bind by name."
+        "description": "Write Python that calls workflow actions and MCP tools by name."
       },
       "code_python_simple": {
         "name": "Python script",
