@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel
 
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import BadRequestError, ExternalServiceError
 from app.core.secret_kinds import SecretKind, StorableSecret
 from app.services.rag.remote_names import destination_within
 
@@ -93,6 +93,15 @@ class SourceCredentialRefused(BadRequestError):
         super().__init__(message=message, details={"code": "credential_refused"})
 
 
+class SourceChangedDuringSync(ExternalServiceError):
+    """The source itself changed under the run, so every file still to read would fail the same way.
+
+    Not a per-file failure: the sync stops at the first one, with one sentence,
+    removes nothing and stores no state, so the next run reads the source as it is
+    then. `message` is a sentence this repository wrote.
+    """
+
+
 class ConfigRefusal(BaseModel):
     """Why a connector will not accept a config, and which of its fields.
 
@@ -124,10 +133,14 @@ class ConnectionCheck(BaseModel):
 
     `findings` are sentences this repository wrote (an `AppException.message`),
     never a vendor's text, so they can be shown to the person filling the wizard.
+    `notes` are sentences of the same origin that are not problems: what the
+    person should know about the source as it was found (where their own folder
+    sits, that a choice reads the same content as another).
     """
 
     ok: bool
     findings: list[str] = []
+    notes: list[str] = []
 
 
 class BaseSyncConnector(ABC):

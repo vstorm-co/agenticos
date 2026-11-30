@@ -27,7 +27,9 @@ from app.services.rag.connectors.dropbox import DropboxConfig, DropboxConnector
 from tests.dropbox_fake import (
     APP_KEY,
     APP_SECRET,
+    HOME_NAMESPACE,
     REFRESH_TOKEN,
+    TEAM_ROOT_NAMESPACE,
     DropboxAccount,
     conflict,
     expired_access_token,
@@ -1198,3 +1200,448 @@ class TestCheck:
         await _names(connector)
         await connector.aclose()
         await connector.aclose()
+
+
+TEAM_CONFIG = {"folders": ["/Team dir", "/Dawid W/Handbook"], "space": "team"}
+_PATH_ROOT = json.dumps({".tag": "root", "root": TEAM_ROOT_NAMESPACE})
+_A_PAGE_WITH_A_SUBFOLDER = {
+    "entries": [{".tag": "folder", "name": "Sub", "id": "id:teamsub", "path_lower": "/x"}],
+    "cursor": "c",
+    "has_more": False,
+}
+
+
+@pytest.fixture
+def team(account: DropboxAccount) -> DropboxAccount:
+    """A team member as the live probes found one (factbase 6.12).
+
+    The member's home (holding /Handbook) is the folder `Dawid W` in the team root, next
+    to a team folder they can open and one whose access was removed.
+    """
+    account.team_space()
+    account.add_team_folder("teamdir", "Team dir")
+    account.add("plan", "Plan.pdf", parent="teamdir", content=b"The plan.")
+    account.add_paper("minutes", "Minutes.paper", "# Minutes\n", parent="teamdir")
+    account.add_team_folder("scoped", "Scoped dir", hidden=True)
+    account.add("secret", "Secret.pdf", parent="scoped", content=b"Not for this member.")
+    return account
+
+
+def _files_requests(account: DropboxAccount) -> list[httpx.Request]:
+    return [r for r in account.requests if r.url.path.startswith("/2/files/")]
+
+
+class TestSpaceConfig:
+    def test_space_defaults_to_personal(self) -> None:
+        assert DropboxConfig.model_validate(CONFIG).space == "personal"
+
+    async def test_an_unknown_space_is_refused_on_its_field(self) -> None:
+        refusal = await DropboxConnector().validate_config({**CONFIG, "space": "admin"})
+
+        assert refusal is not None
+        assert refusal.field == "space"
+
+    def test_the_form_draws_space_with_its_labels(self) -> None:
+        space = DropboxConfig.model_json_schema()["properties"]["space"]
+
+        assert space["enum"] == ["personal", "team"]
+        assert space["default"] == "personal"
+        assert space["x-enum-labels"] == {"personal": "Personal", "team": "Team space"}
+
+
+class TestPersonalSpaceIsUnchanged:
+    async def test_a_personal_sync_asks_nothing_new_and_sends_no_path_root(
+        self, team: DropboxAccount, tmp_path: Path
+    ) -> None:
+        """A team member's personal source still reads their home, exactly as before."""
+        connector = _connector(team)
+        for config in (CONFIG, {**CONFIG, "space": "personal"}):
+            version = await connector.remote_version(config, CREDENTIAL, None)
+            listing = await connector.list_files(config, CREDENTIAL)
+            for file in listing.files:
+                await connector.download_file(file, tmp_path, config=config, credential=CREDENTIAL)
+            assert (await connector.check(config, CREDENTIAL)).notes == []
+
+            assert version.startswith("dropbox/1 ")
+            assert len(version.split(" ")) == 2
+            assert "Guide.pdf" in {f.name for f in listing.files}
+            assert {f.source_path for f in listing.files} >= {"dropbox://id:guide"}
+        assert not any(p.startswith("users/") for p in team.paths())
+        assert not any("dropbox-api-path-root" in r.headers for r in team.requests)
+
+    async def test_a_personal_check_on_a_credential_without_account_info_passes(
+        self, team: DropboxAccount
+    ) -> None:
+        team.granted_scopes = ("files.metadata.read", "files.content.read")
+
+        assert await _connector(team).check(CONFIG, CREDENTIAL) == ConnectionCheck(ok=True)
+
+
+class TestTeamSpace:
+    @pytest.mark.security
+    async def test_a_credential_without_account_info_is_refused_before_any_file_request(
+        self, team: DropboxAccount
+    ) -> None:
+        team.granted_scopes = ("files.metadata.read", "files.content.read")
+        message = (
+            "The Dropbox app is missing the account_info.read permission. Add it on the "
+            "app's Permissions tab, submit, then authorize the app again from the Vault."
+        )
+
+        with pytest.raises(SourceCredentialRefused) as remote:
+            await _connector(team).remote_version(TEAM_CONFIG, CREDENTIAL, None)
+        with pytest.raises(SourceCredentialRefused) as listed:
+            await _connector(team).list_files(TEAM_CONFIG, CREDENTIAL)
+        checked = await _connector(team).check(TEAM_CONFIG, CREDENTIAL)
+
+        assert remote.value.message == listed.value.message == message
+        assert checked == ConnectionCheck(ok=False, findings=[message])
+        assert _files_requests(team) == []
+
+    @pytest.mark.security
+    async def test_a_root_that_changed_during_the_run_is_our_sentence_and_ends_the_listing(
+        self, team: DropboxAccount, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        connector = _connector(team)
+        await connector.remote_version(TEAM_CONFIG, CREDENTIAL, None)
+        team.root_namespace_id = "3170150555"
+
+        with caplog.at_level(logging.WARNING), pytest.raises(ExternalServiceError) as caught:
+            await connector.list_files(TEAM_CONFIG, CREDENTIAL)
+
+        assert caught.value.message == (
+            "The Dropbox account's team space changed while this source was read. "
+            "The next sync reads it again."
+        )
+        assert "req-0123456789abcdef" in caplog.text
+        for vendor in ("home_namespace_id", "Dawid W", "3170150555", HOME_NAMESPACE):
+            assert vendor not in caught.value.message
+            assert vendor not in caplog.text
+
+    async def test_a_root_that_changed_inside_a_subfolder_listing_is_not_a_partial_listing(
+        self, team: DropboxAccount
+    ) -> None:
+        """One refusal for the whole root, never a listing that removes nothing forever."""
+        connector = _connector(team)
+        await connector.remote_version(TEAM_CONFIG, CREDENTIAL, None)
+        team.queue("files/list_folder", httpx.Response(200, json=_A_PAGE_WITH_A_SUBFOLDER))
+        team.root_namespace_id = "3170150555"
+
+        with pytest.raises(ExternalServiceError, match="team space changed"):
+            await connector.list_files({"folders": ["/Team dir"], "space": "team"}, CREDENTIAL)
+
+    async def test_an_account_answer_this_connector_cannot_read_is_refused(
+        self, team: DropboxAccount
+    ) -> None:
+        team.queue(
+            "users/get_current_account",
+            httpx.Response(
+                200,
+                json={
+                    "root_info": {
+                        ".tag": "team",
+                        "root_namespace_id": "not-digits",
+                        "home_namespace_id": HOME_NAMESPACE,
+                    }
+                },
+            ),
+        )
+
+        with pytest.raises(ExternalServiceError, match="could not read"):
+            await _connector(team).remote_version(TEAM_CONFIG, CREDENTIAL, None)
+        assert _files_requests(team) == []
+
+    @pytest.mark.parametrize("folder", ["/Nope", "/Scoped dir"])
+    async def test_a_missing_team_folder_is_named_in_team_space_words(
+        self, team: DropboxAccount, folder: str
+    ) -> None:
+        with pytest.raises(BadRequestError) as caught:
+            await _connector(team).list_files({"folders": [folder], "space": "team"}, CREDENTIAL)
+
+        assert caught.value.message == (
+            f"There is no folder {folder} in the team space, or the Dropbox account this "
+            "source reads cannot open it. Name a folder from the top of the team space, "
+            "e.g. /Marketing."
+        )
+
+    async def test_folders_the_member_cannot_open_are_not_entered_and_the_listing_is_complete(
+        self, team: DropboxAccount
+    ) -> None:
+        team.add_team_folder("locked", "Locked", no_access=True)
+        team.add("inside", "Inside.pdf", parent="locked", content=b"x")
+
+        listing = await _connector(team).list_files({"folders": ["/"], "space": "team"}, CREDENTIAL)
+
+        assert listing.complete is True
+        assert listing.problems == []
+        names = {f.name for f in listing.files}
+        assert {"Plan.pdf", "Minutes.md", "Guide.pdf", "Leave.docx"} <= names
+        assert names.isdisjoint({"Secret.pdf", "Inside.pdf"})
+        assert not any(
+            json.loads(r.content).get("path") == "id:locked"
+            for r in team.requests
+            if r.url.path == "/2/files/list_folder"
+        )
+
+    async def test_a_traverse_only_folder_is_entered(self, account: DropboxAccount) -> None:
+        """It leads to children the account may open, so it is walked like any folder."""
+        folder = {".tag": "folder", "name": "Policies", "id": "id:sub", "path_lower": "/x"}
+        page = {
+            "entries": [{**folder, "sharing_info": {"traverse_only": True, "no_access": False}}],
+            "cursor": "c",
+            "has_more": False,
+        }
+        account.queue("files/list_folder", httpx.Response(200, json=page))
+
+        listing = await _connector(account).list_files(CONFIG, CREDENTIAL)
+
+        assert listing.complete is True
+        assert [f.name for f in listing.files] == ["Leave.docx"]
+
+    async def test_a_no_access_folder_is_skipped_in_a_personal_space_too(
+        self, account: DropboxAccount
+    ) -> None:
+        team_meta = {".tag": "folder", "name": "Locked", "id": "id:locked", "path_lower": "/x"}
+        page = {
+            "entries": [{**team_meta, "sharing_info": {"no_access": True}}],
+            "cursor": "c",
+            "has_more": False,
+        }
+        account.queue("files/list_folder", httpx.Response(200, json=page))
+
+        listing = await _connector(account).list_files(CONFIG, CREDENTIAL)
+
+        assert listing.complete is True
+        assert listing.files == []
+
+    @pytest.mark.parametrize(
+        "previous",
+        [
+            "dropbox/1 {c1} {c2}",
+            "dropbox-team/1 3170150555 {c1} {c2}",
+            "dropbox-team/1 notdigits {c1} {c2}",
+            f"dropbox-team/1 {TEAM_ROOT_NAMESPACE} {{c1}}",
+            f"dropbox-team/2 {TEAM_ROOT_NAMESPACE} {{c1}} {{c2}}",
+        ],
+    )
+    async def test_a_version_from_another_space_or_root_is_never_sent_to_dropbox(
+        self, team: DropboxAccount, previous: str
+    ) -> None:
+        cursor = "AAAAAAAAAAAAAAAA"
+
+        version = await _connector(team).remote_version(
+            TEAM_CONFIG, CREDENTIAL, previous.format(c1=cursor, c2=cursor)
+        )
+
+        assert version.startswith(f"dropbox-team/1 {TEAM_ROOT_NAMESPACE} ")
+        assert "files/list_folder/continue" not in team.paths()
+
+    async def test_a_team_version_under_a_personal_config_is_never_sent_to_dropbox(
+        self, team: DropboxAccount
+    ) -> None:
+        stored = await _connector(team).remote_version(TEAM_CONFIG, CREDENTIAL, None)
+        team.requests.clear()
+        config = {"folders": ["/Handbook", "/Policies"]}
+        team.add("policies", "Policies")
+
+        version = await _connector(team).remote_version(config, CREDENTIAL, stored)
+
+        assert version.startswith("dropbox/1 ")
+        assert "files/list_folder/continue" not in team.paths()
+
+    async def test_a_team_sync_asks_for_the_account_once_and_roots_every_file_request(
+        self, team: DropboxAccount, tmp_path: Path
+    ) -> None:
+        connector = _connector(team)
+
+        version = await connector.remote_version(TEAM_CONFIG, CREDENTIAL, None)
+        listing = await connector.list_files(TEAM_CONFIG, CREDENTIAL)
+        fetched = {
+            file.name: (
+                await connector.download_file(
+                    file, tmp_path, config=TEAM_CONFIG, credential=CREDENTIAL
+                )
+            ).read_bytes()
+            for file in listing.files
+        }
+
+        parts = version.split(" ")
+        assert parts[:2] == ["dropbox-team/1", TEAM_ROOT_NAMESPACE]
+        assert len(parts) == 4
+        assert team.paths().count("users/get_current_account") == 1
+        files = _files_requests(team)
+        assert {r.url.path.removeprefix("/2/") for r in files} == {
+            "files/list_folder/get_latest_cursor",
+            "files/list_folder",
+            "files/download",
+            "files/export",
+        }
+        assert all(r.headers["dropbox-api-path-root"] == _PATH_ROOT for r in files)
+        assert fetched["Plan.pdf"] == b"The plan."
+        assert fetched["Minutes.md"] == b"# Minutes\n"
+        assert fetched["Guide.pdf"] == b"The guide."
+
+    async def test_team_pages_continue_under_the_same_root(self, team: DropboxAccount) -> None:
+        team.page_size = 1
+
+        listing = await _connector(team).list_files(TEAM_CONFIG, CREDENTIAL)
+
+        assert "files/list_folder/continue" in team.paths()
+        assert all(r.headers["dropbox-api-path-root"] == _PATH_ROOT for r in _files_requests(team))
+        assert {"Plan.pdf", "Guide.pdf"} <= {f.name for f in listing.files}
+
+    async def test_quiet_team_cursors_answer_the_previous_version_back(
+        self, team: DropboxAccount
+    ) -> None:
+        version = await _connector(team).remote_version(TEAM_CONFIG, CREDENTIAL, None)
+        team.requests.clear()
+
+        again = await _connector(team).remote_version(TEAM_CONFIG, CREDENTIAL, version)
+
+        assert again == version
+        assert team.paths("api.dropboxapi.com") == [
+            "oauth2/token",
+            "users/get_current_account",
+            "files/list_folder/continue",
+            "files/list_folder/continue",
+        ]
+
+    @pytest.mark.parametrize("change", ["team folder", "member folder", "paper"])
+    async def test_a_change_in_a_team_or_member_folder_gives_a_fresh_version(
+        self, team: DropboxAccount, change: str
+    ) -> None:
+        version = await _connector(team).remote_version(TEAM_CONFIG, CREDENTIAL, None)
+        {
+            "team folder": lambda: team.add("new", "New.pdf", parent="teamdir", content=b"n"),
+            "member folder": lambda: team.edit("faq", b"Edited."),
+            "paper": lambda: (team.edit_paper("minutes", "new"), team.save_paper("minutes")),
+        }[change]()
+
+        assert await _connector(team).remote_version(TEAM_CONFIG, CREDENTIAL, version) != version
+
+    async def test_team_folders_and_the_member_folder_are_read_by_path_from_the_root(
+        self, team: DropboxAccount
+    ) -> None:
+        personal = await _connector(team).list_files(CONFIG, CREDENTIAL)
+        team.requests.clear()
+
+        listing = await _connector(team).list_files(TEAM_CONFIG, CREDENTIAL)
+
+        bodies = [
+            json.loads(r.content)["path"]
+            for r in team.requests
+            if r.url.path == "/2/files/list_folder"
+        ]
+        assert bodies[:1] == ["/Team dir"]
+        assert "/Dawid W/Handbook" in bodies
+        paths = {f.name: f.source_path for f in listing.files}
+        assert paths["Plan.pdf"] == "dropbox://id:plan"
+        assert paths["Guide.pdf"] == "dropbox://id:guide"
+        assert {f.source_path for f in personal.files} <= set(paths.values())
+
+    async def test_the_check_says_where_the_members_own_folder_is(
+        self, team: DropboxAccount
+    ) -> None:
+        result = await _connector(team).check(TEAM_CONFIG, CREDENTIAL)
+
+        assert result == ConnectionCheck(
+            ok=True,
+            notes=[
+                "Team space shows your team's shared folders. Your own Dropbox folder is "
+                "/Dawid W in it, so a folder called Reports in your own Dropbox is "
+                "/Dawid W/Reports here. Team folders sit next to /Dawid W."
+            ],
+        )
+        assert all(r.headers["dropbox-api-path-root"] == _PATH_ROOT for r in _files_requests(team))
+
+    async def test_the_check_leaves_out_a_home_path_with_a_control_character(
+        self, team: DropboxAccount
+    ) -> None:
+        team.home_path = "/Dawid\x1b[31m W"
+
+        result = await _connector(team).check(TEAM_CONFIG, CREDENTIAL)
+
+        assert result.notes == [
+            "Team space shows your team's shared folders. Your own Dropbox folder is in it "
+            "under your name, and team folders sit next to it."
+        ]
+
+    async def test_the_check_says_team_space_reads_as_personal_without_a_separate_root(
+        self, account: DropboxAccount
+    ) -> None:
+        result = await _connector(account).check({**CONFIG, "space": "team"}, CREDENTIAL)
+
+        assert result == ConnectionCheck(
+            ok=True,
+            notes=[
+                "This Dropbox account has no separate team space, so Team space shows the "
+                "same folders as Personal."
+            ],
+        )
+        root = json.dumps({".tag": "root", "root": HOME_NAMESPACE})
+        assert all(r.headers["dropbox-api-path-root"] == root for r in _files_requests(account))
+
+    async def test_a_missing_team_folder_comes_with_where_the_members_folder_is(
+        self, team: DropboxAccount
+    ) -> None:
+        """A source moved to the team space keeps /Handbook; the note says /Dawid W/Handbook."""
+        result = await _connector(team).check(
+            {"folders": ["/Handbook"], "space": "team"}, CREDENTIAL
+        )
+
+        assert result.ok is False
+        assert result.findings[0].startswith("There is no folder /Handbook in the team space")
+        assert result.notes == [
+            "Team space shows your team's shared folders. Your own Dropbox folder is "
+            "/Dawid W in it, so a folder called Reports in your own Dropbox is "
+            "/Dawid W/Reports here. Team folders sit next to /Dawid W."
+        ]
+
+    async def test_a_missing_personal_folder_has_no_notes(self, team: DropboxAccount) -> None:
+        result = await _connector(team).check({"folders": ["/Nope"]}, CREDENTIAL)
+
+        assert result.ok is False
+        assert result.notes == []
+        assert "users/get_current_account" not in team.paths()
+
+    async def test_a_team_check_refused_before_the_account_answered_has_no_notes(
+        self, team: DropboxAccount
+    ) -> None:
+        team.granted_scopes = ("files.metadata.read", "files.content.read")
+
+        result = await _connector(team).check(TEAM_CONFIG, CREDENTIAL)
+
+        assert result.ok is False
+        assert result.notes == []
+
+    async def test_one_connector_never_carries_the_team_root_into_a_personal_call(
+        self, team: DropboxAccount
+    ) -> None:
+        connector = _connector(team)
+        await connector.list_files(TEAM_CONFIG, CREDENTIAL)
+        team.requests.clear()
+
+        await connector.list_files(CONFIG, CREDENTIAL)
+
+        assert _files_requests(team)
+        assert not any("dropbox-api-path-root" in r.headers for r in team.requests)
+        team.requests.clear()
+
+        await connector.list_files(TEAM_CONFIG, CREDENTIAL)
+
+        assert "users/get_current_account" not in team.paths()
+        assert all(r.headers["dropbox-api-path-root"] == _PATH_ROOT for r in _files_requests(team))
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("control", ["\u202e", "\u2066", "\u200b"])
+    async def test_the_check_leaves_out_a_home_path_with_a_unicode_format_character(
+        self, team: DropboxAccount, control: str
+    ) -> None:
+        team.home_path = f"/Dawid{control} W"
+
+        result = await _connector(team).check(TEAM_CONFIG, CREDENTIAL)
+
+        assert result.notes == [
+            "Team space shows your team's shared folders. Your own Dropbox folder is in it "
+            "under your name, and team folders sit next to it."
+        ]

@@ -237,7 +237,7 @@ async def test_a_new_credential_starts_with_the_exact_authorize_parameters() -> 
     assert query["response_type"] == ["code"]
     assert query["token_access_type"] == ["offline"]
     assert query["code_challenge_method"] == ["S256"]
-    assert query["scope"] == ["files.metadata.read files.content.read"]
+    assert query["scope"] == ["files.metadata.read files.content.read account_info.read"]
     assert query["redirect_uri"] == [DropboxAuthorizationService.redirect_uri().uri]
     assert len(query["state"][0]) == 43
 

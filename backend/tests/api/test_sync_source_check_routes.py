@@ -35,7 +35,11 @@ class _Fakes:
         self.kb_service.get_for_write = AsyncMock(return_value=MagicMock())
         self.sources = MagicMock()
         self.sources.check_connection = AsyncMock(
-            return_value=ConnectionCheck(ok=False, findings=["The library has no folder 'X'."])
+            return_value=ConnectionCheck(
+                ok=False,
+                findings=["The library has no folder 'X'."],
+                notes=["Paths start at the library's root."],
+            )
         )
         self.role = OrgRoleName.OWNER
 
@@ -70,7 +74,11 @@ async def test_the_kb_route_answers_the_findings_of_a_base_the_caller_may_write(
         )
 
     assert response.status_code == 200
-    assert response.json() == {"ok": False, "findings": ["The library has no folder 'X'."]}
+    assert response.json() == {
+        "ok": False,
+        "findings": ["The library has no folder 'X'."],
+        "notes": ["Paths start at the library's root."],
+    }
     fakes.sources.check_connection.assert_awaited_once()
 
 

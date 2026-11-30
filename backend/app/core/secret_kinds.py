@@ -558,7 +558,10 @@ class DropboxAppSecret(_SecretBase):
     revoked; the access token is minted per sync and never stored. The app's
     access type (App folder or Full Dropbox, fixed when the app is created)
     decides the reach, not anything a source's editor types
-    (`docs/howto/configure-sync-sources.md#dropbox-setup`).
+    (`docs/howto/configure-sync-sources.md#dropbox-setup`). A team member's
+    credential on a Full Dropbox app also reads the team space when a source asks
+    for it; nothing about the team is stored here, since the team root is read per
+    sync and changes when the member's team does.
     """
 
     kind: Literal[SecretKind.DROPBOX_APP] = SecretKind.DROPBOX_APP

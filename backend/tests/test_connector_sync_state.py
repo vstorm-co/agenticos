@@ -37,6 +37,7 @@ from app.services.rag.connectors import (
     ConnectorConfig,
     RemoteFile,
     RemoteListing,
+    SourceChangedDuringSync,
     SourceCredentialRefused,
 )
 from app.services.rag.models import DocumentInfo, IngestionStatus
@@ -1011,3 +1012,19 @@ class TestARefusedCredentialIsRecordedOnTheSource:
         run = await self._refused(connector)
 
         assert self.REFUSED.message in run.complete.await_args.kwargs["error_message"]
+
+
+class TestASourceThatChangedUnderTheRunStopsOnce:
+    CHANGED = SourceChangedDuringSync(message="The source changed while it was read.")
+
+    async def test_the_first_such_failure_ends_the_run_and_removes_nothing(self) -> None:
+        connector = _Connector(files=["a.md", "b.md", "c.md"], fetch_error=self.CHANGED)
+
+        run = await _sync(connector)
+
+        assert connector.downloaded == ["a.md"]
+        assert run.after.await_args.kwargs["status"] == "error"
+        assert run.store.removed == []
+        run.documents.unlisted_by_source.assert_not_called()
+        message = run.complete.await_args.kwargs["error_message"]
+        assert message.count(self.CHANGED.message) == 1

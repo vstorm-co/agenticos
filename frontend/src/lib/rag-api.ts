@@ -236,7 +236,10 @@ export interface SyncSourceCheck {
 /** What testing found: plain sentences, never the credential. */
 export interface SyncSourceCheckResult {
   ok: boolean;
+  /** What is wrong. */
   findings: string[];
+  /** What the person should know even when nothing is wrong. */
+  notes: string[];
 }
 
 export interface ConnectorList {

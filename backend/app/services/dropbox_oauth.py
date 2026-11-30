@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 AUTHORIZE_URL = "https://www.dropbox.com/oauth2/authorize"
 TOKEN_URL = "https://api.dropboxapi.com/oauth2/token"
-SCOPES = ("files.metadata.read", "files.content.read")
+SCOPES = ("files.metadata.read", "files.content.read", "account_info.read")
 REVOKE_URL = "https://api.dropboxapi.com/2/auth/token/revoke"
 RETIRE_TIMEOUT_SECONDS = 15
 _TIMEOUT = httpx.Timeout(30.0)

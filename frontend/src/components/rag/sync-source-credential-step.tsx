@@ -202,8 +202,15 @@ function ConnectionTest({ onTest }: { onTest: () => Promise<SyncSourceCheckResul
       )}
       {result !== null && typeof result !== "string" && !result.ok && (
         <ul className="text-destructive list-disc space-y-1 pl-4 text-xs">
-          {result.findings.map((finding) => (
-            <li key={finding}>{finding}</li>
+          {result.findings.map((finding, index) => (
+            <li key={index}>{finding}</li>
+          ))}
+        </ul>
+      )}
+      {result !== null && typeof result !== "string" && result.notes.length > 0 && (
+        <ul className="text-muted-foreground list-disc space-y-1 pl-4 text-xs">
+          {result.notes.map((note, index) => (
+            <li key={index}>{note}</li>
           ))}
         </ul>
       )}

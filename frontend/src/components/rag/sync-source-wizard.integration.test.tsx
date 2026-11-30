@@ -483,6 +483,69 @@ async function pickTheCredential() {
   await userEvent.click(await screen.findByRole("option", { name: /Drive service account/ }));
 }
 
+/** The Dropbox source's config as the backend describes it: Space, with its labels. */
+const DROPBOX_SPACE: ConnectorInfo = {
+  type: "dropbox",
+  name: "Dropbox",
+  enabled: true,
+  config_schema: {
+    type: "object",
+    properties: {
+      space: {
+        type: "string",
+        enum: ["personal", "team"],
+        default: "personal",
+        title: "Space",
+        "x-enum-labels": { personal: "Personal", team: "Team space" },
+      },
+    },
+  },
+  secret_kind: "none",
+};
+
+/** Walk a Dropbox source to its configure step, choose a Space if asked, then create it. */
+async function createDropboxSource(space?: string) {
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  withQuery(
+    <SyncSourceWizard
+      open
+      onOpenChange={vi.fn()}
+      connectors={[DROPBOX_SPACE]}
+      collections={[{ name: "handbook", scope: "org" }]}
+      defaultCollection="handbook"
+      onSubmit={onSubmit}
+    />,
+  );
+  await userEvent.type(screen.getByLabelText("Source name"), "Team docs");
+  await userEvent.click(screen.getByRole("button", { name: /Dropbox/ }));
+  await userEvent.click(screen.getByRole("button", { name: /Continue/ }));
+  expect(screen.getByLabelText("Space")).toHaveTextContent("Personal");
+  if (space) {
+    await userEvent.click(screen.getByLabelText("Space"));
+    await userEvent.click(await screen.findByRole("option", { name: space }));
+  }
+  await userEvent.click(screen.getByRole("button", { name: /Continue/ }));
+  await userEvent.click(screen.getByRole("button", { name: /Continue/ }));
+  await userEvent.click(screen.getByRole("button", { name: /Create source/ }));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+  const [[created]] = onSubmit.mock.calls as [[SyncSourceCreate]];
+  return created;
+}
+
+describe("a Dropbox source's space", () => {
+  it("is drawn with the backend's labels and sent when chosen", async () => {
+    const created = await createDropboxSource("Team space");
+
+    expect(created.config).toEqual({ space: "team" });
+  });
+
+  it("is left out when untouched, so the stored config keeps its shape", async () => {
+    const created = await createDropboxSource();
+
+    expect(created.config).not.toHaveProperty("space");
+  });
+});
+
 describe("a config the connector refuses", () => {
   it("marks the input the server named, on the step that holds it", async () => {
     const onSubmit = vi.fn().mockRejectedValue(
@@ -865,7 +928,7 @@ describe("testing the connection from the credential step", () => {
   it("posts the connector, the config and the credential's id, and lists what it found", async () => {
     const onCheck = vi
       .fn()
-      .mockResolvedValue({ ok: false, findings: ["The library has no folder."] });
+      .mockResolvedValue({ ok: false, findings: ["The library has no folder."], notes: [] });
     await openCredentialStepWith(CHECKABLE, onCheck);
     await pickTheCredential();
 
@@ -879,13 +942,56 @@ describe("testing the connection from the credential step", () => {
     });
   });
 
-  it("says when the connection works", async () => {
-    await openCredentialStepWith(CHECKABLE, vi.fn().mockResolvedValue({ ok: true, findings: [] }));
+  it("says when the connection works, with no notes when there are none", async () => {
+    await openCredentialStepWith(
+      CHECKABLE,
+      vi.fn().mockResolvedValue({ ok: true, findings: [], notes: [] }),
+    );
     await pickTheCredential();
 
     await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
 
-    expect(await screen.findByText("The connection works.")).toBeVisible();
+    const works = await screen.findByText("The connection works.");
+    expect(works).toBeVisible();
+    expect(works.parentElement?.querySelectorAll("li")).toHaveLength(0);
+  });
+
+  it("shows the check's notes under the line saying it works", async () => {
+    await openCredentialStepWith(
+      CHECKABLE,
+      vi.fn().mockResolvedValue({
+        ok: true,
+        findings: [],
+        notes: ["Your own folder is /Dawid W there."],
+      }),
+    );
+    await pickTheCredential();
+
+    await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
+
+    const works = await screen.findByText("The connection works.");
+    const note = screen.getByText("Your own folder is /Dawid W there.");
+    expect(note).toBeVisible();
+    expect(note.tagName).toBe("LI");
+    expect(works.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows the check's notes beside what it found wrong", async () => {
+    await openCredentialStepWith(
+      CHECKABLE,
+      vi.fn().mockResolvedValue({
+        ok: false,
+        findings: ["The library has no folder."],
+        notes: ["Paths start at the team's root."],
+      }),
+    );
+    await pickTheCredential();
+
+    await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
+
+    expect(await screen.findByText("The library has no folder.")).toBeVisible();
+    expect(screen.getByText("Paths start at the team's root.")).toBeVisible();
+    expect(screen.queryByText("The connection works.")).toBeNull();
   });
 
   it("says so when the check itself could not run", async () => {

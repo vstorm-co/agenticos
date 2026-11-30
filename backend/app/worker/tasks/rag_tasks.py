@@ -51,6 +51,7 @@ from app.services.rag.config import DocumentExtensions
 from app.services.rag.connectors import (
     CONNECTOR_REGISTRY,
     RemoteListing,
+    SourceChangedDuringSync,
     SourceCredentialRefused,
     WithdrawnFile,
 )
@@ -1953,8 +1954,9 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 ingested += 1
                         else:
                             failed += 1
-                    except SourceCredentialRefused:
-                        # Not a per-file problem: the outer handler records it.
+                    except SourceCredentialRefused, SourceChangedDuringSync:
+                        # Not a per-file problem: every later file would fail the same
+                        # way. The outer handler records it once and removes nothing.
                         raise
                     except WithdrawnFile as e:
                         logger.info("Not syncing %s: %s", remote_file.name, e.message)

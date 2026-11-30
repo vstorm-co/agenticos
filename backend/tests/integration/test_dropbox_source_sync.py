@@ -109,7 +109,7 @@ def _base(organization_id: uuid.UUID) -> KnowledgeBase:
     )
 
 
-async def _source(engine: AsyncEngine) -> str:
+async def _source(engine: AsyncEngine, config: dict[str, Any] = CONFIG) -> str:
     async with async_sessionmaker(engine, expire_on_commit=False)() as db:
         user = User(email=f"{uuid.uuid4()}@example.com", hashed_password="x", full_name="Ada")
         db.add(user)
@@ -126,7 +126,7 @@ async def _source(engine: AsyncEngine) -> str:
             db,
             name="Handbook",
             connector_type="dropbox",
-            config=CONFIG,
+            config=config,
             organization_id=organization.id,
             collection_name=COLLECTION,
             knowledge_base_id=base.id,
@@ -394,3 +394,137 @@ async def test_a_paper_edit_is_picked_up_by_the_first_run_after_dropbox_saves_th
     quiet = await _sync(engine, source_id)
 
     assert (quiet.status, quiet.total_files) == ("done", 0)
+
+
+TEAM_CONFIG: dict[str, Any] = {"folders": ["/Team dir", "/Dawid W/Handbook"], "space": "team"}
+
+
+def _team(account: DropboxAccount) -> None:
+    """The member's home (holding /Handbook) becomes `Dawid W` in a team root (factbase 6.12)."""
+    account.team_space()
+    account.add_team_folder("teamdir", "Team dir")
+    account.add("plan", "plan.md", parent="teamdir", content=b"The roadmap plan ships quarterly.")
+
+
+def _rooted(account: DropboxAccount) -> bool:
+    return any("dropbox-api-path-root" in r.headers for r in account.requests)
+
+
+async def _set_config(engine: AsyncEngine, source_id: str, config: dict[str, Any]) -> None:
+    async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+        source = await session.get(SyncSource, uuid.UUID(source_id))
+        assert source is not None
+        source.config = config
+        await session.commit()
+
+
+async def test_a_personal_source_on_a_team_account_still_stops_after_one_request_per_folder(
+    engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
+) -> None:
+    """A source stored before Space existed reads and stops exactly as it did."""
+    _team(account)
+    source_id = await _source(engine)
+    await _sync(engine, source_id)
+    account.requests.clear()
+
+    again = await _sync(engine, source_id)
+
+    assert (again.status, again.total_files) == ("done", 0)
+    assert account.paths("api.dropboxapi.com") == ["oauth2/token", "files/list_folder/continue"]
+    assert not _rooted(account)
+    source = await db.get(SyncSource, uuid.UUID(source_id))
+    assert source is not None and source.sync_state is not None
+    assert source.sync_state["version"].startswith("dropbox/1 ")
+    assert await _tracked(db) == ALL
+
+
+async def test_writing_personal_explicitly_relists_once_and_downloads_nothing(
+    engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
+) -> None:
+    source_id = await _source(engine)
+    await _sync(engine, source_id)
+    await _set_config(engine, source_id, {**CONFIG, "space": "personal"})
+    account.requests.clear()
+
+    again = await _sync(engine, source_id)
+
+    assert (again.status, again.removed, again.skipped) == ("done", 0, 4)
+    assert _listings(account) > 0 and _downloads(account) == 0
+    assert not any(p.startswith("users/") for p in account.paths())
+    assert await _tracked(db) == ALL
+
+
+async def test_a_team_source_reads_a_team_folder_and_the_member_folder_and_then_stops_early(
+    engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
+) -> None:
+    _team(account)
+    source_id = await _source(engine, TEAM_CONFIG)
+
+    first = await _sync(engine, source_id)
+
+    assert (first.status, first.ingested, first.failed) == ("done", 5, 0)
+    assert await _tracked(db) == ALL | {_address("plan")}
+    assert await _found(engine, "roadmap quarterly") == [_address("plan")]
+    assert await _found(engine, "paper onboarding steps") == [_address("intro")]
+    account.requests.clear()
+
+    again = await _sync(engine, source_id)
+
+    assert (again.status, again.total_files) == ("done", 0)
+    assert account.paths("api.dropboxapi.com") == [
+        "oauth2/token",
+        "users/get_current_account",
+        "files/list_folder/continue",
+        "files/list_folder/continue",
+    ]
+    source = await db.get(SyncSource, uuid.UUID(source_id))
+    assert source is not None and source.sync_state is not None
+    assert source.sync_state["version"].startswith("dropbox-team/1 ")
+
+    account.add("new", "new.md", parent="teamdir", content=b"A new team note about budgets.")
+    changed = await _sync(engine, source_id)
+
+    assert (changed.status, changed.ingested, changed.skipped) == ("done", 1, 5)
+
+
+async def test_switching_a_source_to_the_team_space_keeps_every_document_by_id(
+    engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
+) -> None:
+    _team(account)
+    source_id = await _source(engine)
+    await _sync(engine, source_id)
+    await _set_config(engine, source_id, {"folders": ["/Dawid W/Handbook"], "space": "team"})
+    account.requests.clear()
+
+    switched = await _sync(engine, source_id)
+
+    assert (switched.status, switched.removed, switched.failed, switched.skipped) == (
+        "done",
+        0,
+        0,
+        4,
+    )
+    assert "files/list_folder/continue" not in account.paths(), "a personal cursor was continued"
+    assert _listings(account) > 0 and _downloads(account) == 0
+    assert await _tracked(db) == ALL
+
+
+@pytest.mark.security
+async def test_a_team_source_without_account_info_is_flagged_and_removes_nothing(
+    engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
+) -> None:
+    _team(account)
+    source_id = await _source(engine, TEAM_CONFIG)
+    await _sync(engine, source_id)
+    account.granted_scopes = ("files.metadata.read", "files.content.read")
+    account.requests.clear()
+
+    refused = await _sync(engine, source_id)
+
+    assert refused.status == "error"
+    assert refused.error_message is not None
+    assert "account_info.read" in refused.error_message
+    assert not any(p.startswith("files/") for p in account.paths())
+    source = await db.get(SyncSource, uuid.UUID(source_id))
+    assert source is not None and source.credential_refused_at is not None
+    assert await _tracked(db) == ALL | {_address("plan")}

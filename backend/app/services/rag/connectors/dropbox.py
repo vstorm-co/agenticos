@@ -31,20 +31,30 @@ metadata calls and issues tokens, `content.dropboxapi.com` serves bytes. Neither
 typed by a source's editor, so there is no address for a tenant to aim inside the
 deployment's network and no `PinnedAsyncClient` is needed. Redirects are not followed.
 
-Dropbox team spaces are not read: a source reads the personal space of the account
-that authorized it.
+**A source reads one space: Personal or Team space.** Personal (the default, and every
+source configured before the choice existed) reads the authorizing account's own
+Dropbox exactly as described above. Team space reads the team's shared root: each
+`files/*` request carries `Dropbox-API-Path-Root` naming the account's root namespace,
+read from `users/get_current_account` once per sync, so team folders sit at the top
+and the member's own folder appears there under their name. Nothing else changes:
+paths are typed from that root, files keep their ids (and so their documents), and the
+reach is still the member's - a folder they cannot open is not read. Cursors are bound
+to the header they were issued under, so a team version names its root
+(`dropbox-team/1 <root> <cursor> ...`) and is never continued under another one. A
+team-linked admin app, which would read the whole team, is not supported.
 """
 
 import json
 import logging
 import re
 import time
+import unicodedata
 from collections import deque
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from datetime import datetime
 from functools import partial
 from pathlib import Path, PurePosixPath
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -65,6 +75,7 @@ from app.services.rag.connectors import (
     ConnectorConfig,
     RemoteFile,
     RemoteListing,
+    SourceChangedDuringSync,
     SourceCredentialRefused,
     WithdrawnFile,
 )
@@ -83,6 +94,9 @@ DEFAULT_INCLUDE = ("*.pdf", "*.docx", "*.md", "*.txt", "*.paper")
 MAX_FOLDERS = 20
 MAX_PATTERNS = 100
 _VERSION_PREFIX = "dropbox/1"
+_TEAM_PREFIX = "dropbox-team/1"
+# Namespace ids are digits (the `ns:<digits>` path form); they go into a header and a version.
+_NAMESPACE = r"^\d{1,20}$"
 _TIMEOUT = httpx.Timeout(30.0)
 _ATTEMPTS = 4
 _MAX_RETRY_AFTER = 300.0
@@ -114,10 +128,23 @@ class DropboxConfig(BaseModel):
     folders: list[str] = Field(
         title="Folders",
         description=(
-            "One Dropbox folder per line, starting with /, e.g. /Handbook. / is the whole "
-            "Dropbox - or, for an app with App folder access, the app's own folder."
+            "One folder per line, starting with /, e.g. /Handbook. / is the whole space - "
+            "or, for an app with App folder access, the app's own folder. In Team space, / is "
+            "the top of the team space, where your own folder and the team's folders sit side "
+            "by side."
         ),
         json_schema_extra={"x-textarea": True},
+    )
+    space: Literal["personal", "team"] = Field(
+        default="personal",
+        title="Space",
+        description=(
+            "Personal reads the authorizing account's own Dropbox. Team space reads the "
+            "team's shared root: team folders sit at its top (/Marketing), and the "
+            "account's own folder appears there under the member's name. A source sees "
+            "only what that account can open."
+        ),
+        json_schema_extra={"x-enum-labels": {"personal": "Personal", "team": "Team space"}},
     )
     include_subfolders: bool = Field(
         default=True,
@@ -216,6 +243,10 @@ class _ExportInfo(BaseModel):
     export_options: list[str] = []
 
 
+class _SharingInfo(BaseModel):
+    no_access: bool = False
+
+
 class _Entry(BaseModel):
     """A file or folder in a listing - the fields of each this connector reads."""
 
@@ -228,6 +259,7 @@ class _Entry(BaseModel):
     is_downloadable: bool = True
     export_info: _ExportInfo | None = None
     symlink_info: dict[str, object] | None = None
+    sharing_info: _SharingInfo | None = None
 
 
 class _Page(BaseModel):
@@ -240,8 +272,24 @@ class _Cursor(BaseModel):
     cursor: str
 
 
+class _RootInfo(BaseModel):
+    """Where the account's namespaces are. Its `.tag` is not read: updated teams report `user`."""
+
+    root_namespace_id: str = Field(pattern=_NAMESPACE)
+    home_namespace_id: str = Field(pattern=_NAMESPACE)
+    home_path: str | None = None
+
+
+class _Account(BaseModel):
+    root_info: _RootInfo
+
+
 class _Rejected(ExternalServiceError):
     """Dropbox answered HTTP 400. The body is never read into the message: it can quote the cursor."""
+
+
+class _RootChanged(SourceChangedDuringSync):
+    """Dropbox answered 422 `invalid_root`: the root this sync read is no longer the account's."""
 
 
 class _Conflict(ExternalServiceError):
@@ -268,16 +316,23 @@ def _cursor(value: str) -> str:
     return value
 
 
-def _parse_version(previous: str, count: int) -> list[str] | None:
+def _version_head(root: str | None) -> list[str]:
+    return [_VERSION_PREFIX] if root is None else [_TEAM_PREFIX, root]
+
+
+def _parse_version(previous: str, count: int, root: str | None) -> list[str] | None:
     """The cursors in a stored version, or `None` when it is not one this connector wrote.
 
-    Anything else - another format, the wrong number of folders - counts as no
-    previous run, and is never sent to Dropbox.
+    `root` is the team root this run reads, `None` for the personal space. Anything
+    else - another format, the wrong number of folders, the other space, another root -
+    counts as no previous run, and is never sent to Dropbox: a cursor continued under
+    another path root is not one Dropbox issued for it.
     """
+    head = _version_head(root)
     parts = previous.split(" ")
-    if len(parts) != count + 1 or parts[0] != _VERSION_PREFIX:
+    if len(parts) != count + len(head) or parts[: len(head)] != head:
         return None
-    cursors = parts[1:]
+    cursors = parts[len(head) :]
     return cursors if all(_CURSOR.fullmatch(cursor) for cursor in cursors) else None
 
 
@@ -312,9 +367,19 @@ def _retry_wait(response: httpx.Response) -> float | None:
     return min(float(body), _MAX_RETRY_AFTER) if isinstance(body, int) and body >= 0 else None
 
 
-def _folder_refusal(exc: _Conflict, folder: str) -> BadRequestError | None:
+def _folder_refusal(exc: _Conflict, folder: str, space: str) -> BadRequestError | None:
     """The named refusal for a configured folder Dropbox cannot list, or `None`."""
     shown = folder or "/"
+    if exc.tags == ("path", "not_found") and space == "team":
+        # A team folder the member cannot open is not listed at all: Dropbox answers it
+        # as missing, so the sentence names both.
+        return BadRequestError(
+            message=(
+                f"There is no folder {shown} in the team space, or the Dropbox account this "
+                "source reads cannot open it. Name a folder from the top of the team space, "
+                "e.g. /Marketing."
+            )
+        )
     if exc.tags == ("path", "not_found"):
         return BadRequestError(
             message=(
@@ -355,6 +420,9 @@ class _Dropbox:
         self._backoff = backoff
         self._token: str | None = None
         self._token_expires_at = 0.0
+        # The team root every `files/*` request is read under; `None` reads the home.
+        self.path_root: str | None = None
+        self.account: _Account | None = None
 
     async def aclose(self) -> None:
         await self._client.aclose()
@@ -385,6 +453,12 @@ class _Dropbox:
         )
         return _cursor(answer.cursor)
 
+    async def current_account(self) -> _Account:
+        """The account's namespaces. Never sent under a path root: it is not a file call."""
+        return await self._rpc(
+            "users/get_current_account", None, _Account, what="the account's team space"
+        )
+
     async def download(
         self, endpoint: str, arg: dict[str, str], dest: Path, *, what: str, limit: int
     ) -> None:
@@ -392,8 +466,9 @@ class _Dropbox:
         await self._send(f"{CONTENT}/{endpoint}", what=what, arg=arg, dest=dest, limit=limit)
 
     async def _rpc[M: BaseModel](
-        self, endpoint: str, body: dict[str, object], model: type[M], *, what: str
+        self, endpoint: str, body: dict[str, object] | None, model: type[M], *, what: str
     ) -> M:
+        """POST `body` (none at all when `None`) and read the answer as `model`."""
         response = await self._send(f"{API}/{endpoint}", what=what, body=body)
         try:
             return model.model_validate_json(response.content)
@@ -434,6 +509,10 @@ class _Dropbox:
         what: str,
     ) -> httpx.Response | Retry:
         headers = {"Authorization": f"Bearer {await self._bearer()}"}
+        if self.path_root is not None and url.startswith((f"{API}/files/", f"{CONTENT}/files/")):
+            # Every file call, the first and each continue, carries the same root: a
+            # cursor issued under one is `reset` under another.
+            headers["Dropbox-API-Path-Root"] = json.dumps({".tag": "root", "root": self.path_root})
         if arg is not None:
             headers["Dropbox-API-Arg"] = json.dumps(arg)
         async with self._client.stream("POST", url, headers=headers, json=body) as response:
@@ -455,6 +534,7 @@ class _Dropbox:
             SourceCredentialRefused: HTTP 401, the credential is not accepted.
             BadRequestError: HTTP 403.
             _Conflict: HTTP 409, with the tags Dropbox named.
+            _RootChanged: HTTP 422 `invalid_root`.
             ExternalServiceError: any other status.
         """
         status = response.status_code
@@ -499,6 +579,15 @@ class _Dropbox:
             raise BadRequestError(
                 message=f"Dropbox denied access to {what} ({tags[0] if tags else 'HTTP 403'})."
             )
+        if status == 422 and tags[:1] == ("invalid_root",):
+            # The body names the account's namespaces and home path; none of it is repeated.
+            raise _RootChanged(
+                message=(
+                    "The Dropbox account's team space changed while this source was read. "
+                    "The next sync reads it again."
+                ),
+                details={"status": status},
+            )
         raise ExternalServiceError(
             message=f"Dropbox answered HTTP {status} when {what}.", details={"status": status}
         )
@@ -535,6 +624,34 @@ class _Dropbox:
         self._token = token.value.get_secret_value()
         self._token_expires_at = time.monotonic() + max(token.expires_in - _TOKEN_MARGIN, 0.0)
         return self._token
+
+
+def _team_note(info: _RootInfo) -> str:
+    """Where the account's own folder sits in the team space, in our words."""
+    if info.root_namespace_id == info.home_namespace_id:
+        return (
+            "This Dropbox account has no separate team space, so Team space shows the same "
+            "folders as Personal."
+        )
+    home = info.home_path
+    if (
+        home
+        and home.startswith("/")
+        and len(home) <= 1000
+        and not _CONTROL.search(home)
+        # Format characters (bidi overrides, zero-width marks) would let the name
+        # rewrite how the sentence around it reads.
+        and not any(unicodedata.category(c) == "Cf" for c in home)
+    ):
+        return (
+            "Team space shows your team's shared folders. Your own Dropbox folder is "
+            f"{home} in it, so a folder called Reports in your own Dropbox is {home}/Reports "
+            f"here. Team folders sit next to {home}."
+        )
+    return (
+        "Team space shows your team's shared folders. Your own Dropbox folder is in it under "
+        "your name, and team folders sit next to it."
+    )
 
 
 def _sign_in_refusal(code: str) -> SourceCredentialRefused:
@@ -590,10 +707,33 @@ class DropboxConnector(BaseSyncConnector):
             )
         return None
 
+    async def _root(self, session: _Dropbox, parsed: DropboxConfig) -> str | None:
+        """The team root this sync reads under, or `None` for the personal space.
+
+        The personal space asks Dropbox nothing. The team space asks for the account's
+        root once per session and roots every later file request in it.
+
+        Raises:
+            SourceCredentialRefused: the credential lacks `account_info.read`.
+        """
+        if parsed.space == "personal":
+            # Set on every call, not once: a session that read the team space must
+            # never root a personal request.
+            session.path_root = None
+            return None
+        if session.account is None:
+            session.account = await session.current_account()
+        session.path_root = session.account.root_info.root_namespace_id
+        return session.path_root
+
     async def remote_version(
         self, config: ConnectorConfig, credential: StorableSecret | None, previous: str | None
     ) -> str:
         """`dropbox/1 <cursor> ...`: one change-feed cursor per folder, as this run began.
+
+        In the team space it is `dropbox-team/1 <root> <cursor> ...`, the root being the
+        namespace the cursors were issued under; a version of the other space or of
+        another root is no previous run.
 
         `previous` is answered back unchanged when no folder has anything new, which is
         what lets the sync stop early; the fresh cursor each quiet check returns is
@@ -605,9 +745,10 @@ class DropboxConnector(BaseSyncConnector):
         """
         parsed = DropboxConfig.model_validate(config)
         session = self._session(credential)
+        root = await self._root(session, parsed)
         if (
             previous is not None
-            and (cursors := _parse_version(previous, len(parsed.folders))) is not None
+            and (cursors := _parse_version(previous, len(parsed.folders), root)) is not None
             and not await self._changed(session, cursors)
         ):
             return previous
@@ -618,11 +759,11 @@ class DropboxConnector(BaseSyncConnector):
                     await session.latest_cursor(folder, recursive=parsed.include_subfolders)
                 )
             except _Conflict as exc:
-                refusal = _folder_refusal(exc, folder)
+                refusal = _folder_refusal(exc, folder, parsed.space)
                 if refusal is None:
                     raise
                 raise refusal from None
-        return " ".join([_VERSION_PREFIX, *latest])
+        return " ".join([*_version_head(root), *latest])
 
     async def _changed(self, session: _Dropbox, cursors: list[str]) -> bool:
         """Whether any folder reports a change since its cursor.
@@ -661,9 +802,12 @@ class DropboxConnector(BaseSyncConnector):
 
         Configured folders that overlap (/A and /A/B) walk the shared subtree twice, and a
         path pattern applies relative to whichever configured folder lists the file first.
+        A team root that changed mid-walk ends the listing: every later folder would
+        fail the same way.
         """
         parsed = DropboxConfig.model_validate(config)
         session = self._session(credential)
+        await self._root(session, parsed)
         files: list[RemoteFile] = []
         problems: list[str] = []
         seen: set[str] = set()
@@ -673,10 +817,12 @@ class DropboxConnector(BaseSyncConnector):
             while queue:
                 target, relative, configured = queue.popleft()
                 try:
-                    first = await self._first_page(session, target, folder, configured)
+                    first = await self._first_page(
+                        session, target, folder, configured, parsed.space
+                    )
                     async for entry in self._entries(session, first):
                         self._take(entry, relative, parsed, queue, files, seen)
-                except SourceCredentialRefused:
+                except SourceCredentialRefused, SourceChangedDuringSync:
                     raise
                 except AppException as exc:
                     if configured:
@@ -690,6 +836,7 @@ class DropboxConnector(BaseSyncConnector):
         target: str,
         folder: str,
         configured: bool,
+        space: str,
         *,
         limit: int = _PAGE_SIZE,
     ) -> _Page:
@@ -697,7 +844,7 @@ class DropboxConnector(BaseSyncConnector):
         try:
             return await session.list_folder(target, limit=limit)
         except _Conflict as exc:
-            refusal = _folder_refusal(exc, folder) if configured else None
+            refusal = _folder_refusal(exc, folder, space) if configured else None
             if refusal is None:
                 raise
             raise refusal from None
@@ -723,6 +870,10 @@ class DropboxConnector(BaseSyncConnector):
         """Queue a folder, or add a file the patterns select, to what the listing answers."""
         path = f"{relative}/{entry.name}".lstrip("/")
         if entry.tag == "folder":
+            # A folder the account cannot open would fail to list on every run, and
+            # that would keep the listing incomplete, so nothing would ever be removed.
+            if entry.sharing_info is not None and entry.sharing_info.no_access:
+                return
             if parsed.include_subfolders and not any(
                 _glob(pattern, path, entry.name) for pattern in parsed.exclude
             ):
@@ -778,6 +929,8 @@ class DropboxConnector(BaseSyncConnector):
         if file.id in self._cloud_only:
             raise self._cloud_document(file.name)
         session = self._session(credential)
+        # A Paper export in a team folder needs the root; downloads carry it too.
+        await self._root(session, DropboxConfig.model_validate(config))
         limit = settings.MAX_UPLOAD_SIZE_MB * _MIB
         if file.size is not None and file.size > limit:
             raise BadRequestError(
@@ -824,16 +977,24 @@ class DropboxConnector(BaseSyncConnector):
         """Sign in, then ask for the first entry of each folder, as a sync would.
 
         The first refusal is the finding, so the person sees why before saving rather
-        than in a sync log.
+        than in a sync log. A team space check also notes where the account's own
+        folder sits, or that the account has no separate team space.
         """
         parsed = DropboxConfig.model_validate(config)
+        session: _Dropbox | None = None
+        findings: list[str] = []
         try:
             session = self._session(credential)
+            await self._root(session, parsed)
             for folder in parsed.folders:
-                await self._first_page(session, folder, folder, True, limit=1)
+                await self._first_page(session, folder, folder, True, parsed.space, limit=1)
         except AppException as exc:
-            return ConnectionCheck(ok=False, findings=[exc.message])
-        return ConnectionCheck(ok=True)
+            findings.append(exc.message)
+        # Beside a missing folder too: that is when where the account's own folder
+        # sits is the fix (/Handbook became /<member>/Handbook).
+        account = session.account if session is not None and parsed.space == "team" else None
+        notes = [] if account is None else [_team_note(account.root_info)]
+        return ConnectionCheck(ok=not findings, findings=findings, notes=notes)
 
     async def aclose(self) -> None:
         """End the Dropbox session. Safe to call twice, and before one was opened."""

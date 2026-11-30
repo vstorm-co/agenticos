@@ -57,6 +57,8 @@ class _Checkable(BaseSyncConnector):
         type(self).seen.append(credential)
         if self.behaviour == "slow":
             await asyncio.sleep(5)
+        if self.behaviour == "notes":
+            return ConnectionCheck(ok=True, notes=["Paths start at the team's root."])
         return ConnectionCheck(ok=True)
 
     async def aclose(self) -> None:
@@ -189,7 +191,20 @@ class TestWhatACheckDoes:
 
         assert result.ok is False
         assert "did not finish" in result.findings[0]
+        assert result.notes == []
         assert _Checkable.events[-2:] == ["check", "close"]
+
+    async def test_it_answers_the_connectors_notes_beside_an_ok(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        service, _ = _service(monkeypatch)
+        _Checkable.behaviour = "notes"
+
+        result = await service.check_connection(_body(), ctx=_ctx())
+
+        assert result.ok is True
+        assert result.findings == []
+        assert result.notes == ["Paths start at the team's root."]
 
 
 class TestWhichConnectorsCanCheck:
