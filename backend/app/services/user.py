@@ -181,13 +181,19 @@ class UserService:
     async def _is_first_user(self) -> bool:
         return await user_repo.claim_first_account(self.db)
 
-    async def get_by_id(self, user_id: UUID) -> User:
-        user = await user_repo.get_by_id(self.db, user_id)
+    async def get_by_id(self, user_id: UUID, *, for_update: bool = False) -> User:
+        user = (
+            await user_repo.get_by_id_for_update(self.db, user_id)
+            if for_update
+            else await user_repo.get_by_id(self.db, user_id)
+        )
         if not user:
             raise NotFoundError(
                 message="User not found",
                 details={"user_id": user_id},
             )
+        if for_update:
+            await self.db.refresh(user)
         return user
 
     async def get_by_email(self, email: str) -> User | None:
@@ -1569,7 +1575,12 @@ class UserService:
         if (
             not isinstance(nonce, str)
             or payload.get("cv") != user.credential_version
-            or not await user_repo.claim_magic_link(self.db, user_id=user.id, nonce=nonce)
+            or not await user_repo.claim_magic_link(
+                self.db,
+                user_id=user.id,
+                nonce=nonce,
+                credential_version=user.credential_version,
+            )
         ):
             raise AuthenticationError(message="Magic link is invalid or has expired")
         cleared = False

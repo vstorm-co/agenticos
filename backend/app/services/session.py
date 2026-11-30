@@ -352,9 +352,11 @@ class SessionService:
             raise AuthenticationError(message="Session has ended")
         await session_repo.mark_authenticated(self.db, row, at=datetime.now(UTC))
 
-    async def is_live_sign_in(self, session_id: UUID, user_id: UUID) -> bool:
+    async def is_live_sign_in(
+        self, session_id: UUID, user_id: UUID, *, for_update: bool = False
+    ) -> bool:
         """Whether `session_id` is a live, ordinary session of `user_id`'s own."""
-        row = await session_repo.get_by_id(self.db, session_id)
+        row = await session_repo.get_by_id(self.db, session_id, for_update=for_update)
         return bool(
             row is not None
             and row.is_active

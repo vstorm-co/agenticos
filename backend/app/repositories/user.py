@@ -344,11 +344,22 @@ async def set_desktop_install_snooze(
     return user
 
 
-async def claim_magic_link(db: AsyncSession, *, user_id: UUID, nonce: str) -> bool:
-    """Spend the sign-in link named by `nonce`, once: of two uses racing, one wins."""
+async def claim_magic_link(
+    db: AsyncSession, *, user_id: UUID, nonce: str, credential_version: int
+) -> bool:
+    """Spend a current sign-in link once, serialized with account recovery.
+
+    The version and account state belong in the write predicate: a password
+    reset may have committed after the caller read the account.
+    """
     result = await db.execute(
         sql_update(User)
-        .where(User.id == user_id, User.magic_link_nonce == nonce)
+        .where(
+            User.id == user_id,
+            User.magic_link_nonce == nonce,
+            User.credential_version == credential_version,
+            User.is_active.is_(True),
+        )
         .values(magic_link_nonce=None)
         .returning(User.id)
     )
