@@ -17,6 +17,7 @@ const agentCardSchema = z.object({
     "coverage",
   ]),
   current_version_id: z.string().nullable(),
+  current_version: z.number().int().positive().nullable(),
   can_edit: z.boolean(),
   can_publish: z.boolean(),
   status: z.enum(["draft", "published", "archived"]),
