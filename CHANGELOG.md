@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep chunks from different document pages separate during knowledge retrieval and rank fusion, including pages that restart their chunk numbering. Repeated hits for the same chunk are still combined, and duplicates within one ranked list cannot inflate its fusion score. Existing indexed documents need no re-ingestion. (#3509)
+
 ## [1.100.0] - 2026-11-30
 
 ### Added
