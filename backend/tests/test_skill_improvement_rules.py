@@ -93,7 +93,7 @@ class TestFilter:
         [
             (
                 "# Skill\nStep one.\nStep two.\nStep three.\nStep four.\n",
-                "# Skill\nStep one.\n\nStep two.\nStep three.\n\nStep four.\n",
+                "# Skill\nStep one.\nCheck it.\nStep two.\nStep three.\nCheck it.\nStep four.\n",
             ),
             (
                 "# Skill\n- Be concise.\nStep two.\n- Be concise.\nStep four.\n",

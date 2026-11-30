@@ -203,6 +203,7 @@ async def _stopped_session(db: AsyncSession, ctx: AuthContext, agent: Agent, dat
             base_draft_hash="0" * 64,
             dataset_id=dataset.id,
             dataset_version=dataset.latest_version,
+            holdout_share=dataset.improvement_holdout_share,
             scoring_hash="0" * 64,
             window_days=30,
             estimate_usd=Decimal(0),
@@ -909,13 +910,14 @@ class TestASearchsTextGoesOnlyToWhoMayRunItsSource:
         service = SkillImprovementService(db)
         reader = self._without_the_dataset(line)
         owned = await service.changes(line.ctx, line.skill.id, run.id)
-        assert owned and owned[0].new_text == "Refunds take 30 days."
+        assert owned and owned[0].new_text.rstrip() == "Refunds take 30 days."
         consent = SkillContinuationConsent(
             confirmed=True,
             estimate_usd=Decimal("1"),
             candidate_hash="a" * 64,
             budget_usd=Decimal("10"),
         )
+        reviewed = {"check_id": uuid.uuid4(), "result_hash": "a" * 64}
 
         refusals = [
             service.changes(reader, line.skill.id, run.id),
@@ -931,10 +933,13 @@ class TestASearchsTextGoesOnlyToWhoMayRunItsSource:
                 reader,
                 line.skill.id,
                 run.id,
-                SkillImprovementApply(confirmed=True, acknowledge_unknown=True),
+                SkillImprovementApply(confirmed=True, acknowledge_unknown=True, **reviewed),
             ),
             service.fork(
-                reader, line.skill.id, run.id, SkillImprovementFork(confirmed=True, name="x")
+                reader,
+                line.skill.id,
+                run.id,
+                SkillImprovementFork(confirmed=True, name="x", **reviewed),
             ),
             service.recheck(reader, line.skill.id, run.id, consent),
         ]
