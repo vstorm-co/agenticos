@@ -1,5 +1,5 @@
 ---
-source_sha: "1b7c73e09d28"
+source_sha: "bd8c2f68cde3"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1455,11 +1455,29 @@ Sandbox-Ausgaben werden auch beim Streaming vom Host begrenzt. Eine nach der Mes
 
 ## Python { #python }
 
-**Python mit Aktionen** (`code.python.actions`) führt dein Skript ohne Modell aus. Binde jede Aktion einmal unter einem Python-Namen ein und konfiguriere ihre Ressourcen. Übergib die Eingabefelder als Schlüsselwortargumente. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche. Auch bindbare Datenfelder wie Dateiname oder URL kannst du übergeben. Ein bindbares Pflichtfeld wie die HTTP-URL kannst du beim Einbinden leer lassen. Übergib es dann bei jedem Aufruf. Zugangsdaten und Berechtigungen bleiben unverändert.
+**Python mit Aktionen** (`code.python.actions`) führt dein Skript ohne Modell aus. Verfügbare Tools kannst du direkt mit Schlüsselwortargumenten aufrufen.
 
-Bindest du beispielsweise den Textvergleich als `compare` ein, gibt `compare(a=args["expected"], b=args["actual"])["score"]` nur den Ähnlichkeitswert als `result` an den nächsten Schritt weiter.
+- `mcp__github__search_issues(query="repo:org/project is:open")` ruft ein Tool der Verbindung `github` auf. Der Workflow verwendet die zuletzt ermittelte Tool-Liste der aktivierten Verbindungen, auf die die veröffentlichende Person zugreifen kann. Die Liste erlaubter Tools je Verbindung gilt weiterhin. Teste die Verbindung, um ihre Tools zu ermitteln oder die Liste zu aktualisieren.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` und `workflow__agent_run(agent={...}, prompt="Summarize this")` rufen Katalogaktionen auf. Übergib Einstellungen wie die Tabellen- oder Agent-Referenz zusammen mit den Eingaben. Unter **Funktionsaufruf an Cursorposition einfügen** findest du die Signatur der Aktion.
+- `step__save_customer(values={...})` ruft einen geeigneten Schritt namens **Save customer** mit seinen festen Einstellungen auf.
 
-Für einen MCP-Aufruf wählst du Verbindung und Tool einmal aus. Heißt die Funktion `lookup`, rufst du `lookup(arguments={"hostname": "leaf-01"})` auf und liest das Feld `structured` oder `text`. Schlägt eine Aktion fehl, gilt die Fehlerbehandlung des Workflow-Schritts, nicht eine Python-`except`-Klausel. Für erwartete Verzweigungen verwendest du ein Ergebnis wie die Freigabeentscheidung.
+Die Namen verwenden Kleinbuchstaben, Ziffern und Unterstriche. Bei Namenskonflikten ergänzt der Workflow einen Suffix. Beim Veröffentlichen werden die aufrufbaren Namen und Aktionen festgeschrieben. Entwurfstests verwenden den aktuellen Katalog. Jeder Aufruf prüft die aktuellen Berechtigungen und folgt den Freigabe-, Budget- und Wiederholungsregeln der Aktion. Wählt das Skript eine Ressource aus, prüft der Aufruf den Zugriff für die ausführende und die veröffentlichende Person. Direkte MCP-Aufrufe behalten die Freigabepflicht für Schreibvorgänge bei.
+
+So fragst du einen Tabelleneintrag ohne manuelle Bindung ab:
+
+```python
+record = workflow__table_record_get(
+    table={"table_id": args["table_id"], "schema_version": 1},
+    external_id="ticket-42",
+)
+record["found"]
+```
+
+Gespeicherte Funktionsbindungen bleiben nutzbar. Du kannst ihre festen Einstellungen im Editor ändern oder die Bindungen entfernen. Übergib Eingabefelder und bindbare Datenfelder wie Dateiname oder URL als Schlüsselwortargumente. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche.
+
+Wenn du den Textvergleich als `compare` gespeichert hast, gibt `compare(a=args["expected"], b=args["actual"])["score"]` nur den Ähnlichkeitswert als `result` an den nächsten Schritt weiter.
+
+Wenn du eine MCP-Tool-Bindung als `lookup` gespeichert hast, rufst du `lookup(arguments={"hostname": "leaf-01"})` auf und liest das Feld `structured` oder `text`. Schlägt eine Aktion fehl, gilt die Fehlerbehandlung des Workflow-Schritts, nicht eine Python-`except`-Klausel. Für erwartete Verzweigungen verwendest du ein Ergebnis wie die Freigabeentscheidung.
 
 Ein Skript führt bis zu 100 Aufrufe nacheinander aus. Vor jedem Aufruf speichert der Interpreter seine Position (bis zu 512 KiB Zustand). Eine Freigabe gilt nur für diesen Aufruf. Bei einem Schreibvorgang mit ungewissem Ausgang gelten die Wiederherstellungsregeln der Aktion. Beim erneuten Versuch nutzt der Lauf abgeschlossene Aufrufe mit denselben Argumenten und wiederholt einen unbestätigten Schreibvorgang nicht stillschweigend. Auslöser, Verzweigungen und beide Abschlussschritte bleiben auf der Arbeitsfläche.
 

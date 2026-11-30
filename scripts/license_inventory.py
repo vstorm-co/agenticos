@@ -120,6 +120,8 @@ PERMISSIVE_LICENSES = frozenset(
         "MIT-CMU",
         "PSF-2.0",
         "Python-2.0",
+        # CPython licence bundle: Monty ships its complete text and change notices.
+        "Python-2.0.1",
         "Unlicense",
         "Zlib",
     }

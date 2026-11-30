@@ -390,6 +390,9 @@ class NodeCatalogEntry(BaseSchema):
     python_callable: bool = Field(
         default=False, description="Whether an authored Python step can bind and call this action"
     )
+    python_name: str | None = Field(
+        default=None, description="The function name for direct calls from Python with actions"
+    )
     loop_body_only: bool = Field(
         default=False, description="Whether the node exists only inside a for-each loop's body"
     )

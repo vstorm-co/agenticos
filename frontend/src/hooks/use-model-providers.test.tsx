@@ -458,6 +458,23 @@ describe("useProviderModels", () => {
     return waitFor(() => expect(result.current.source).toBe("curated"));
   });
 
+  it("asks for the region's list, and lists again when the region changes (#3526)", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0, source: "live" });
+
+    const { result, rerender } = renderHook(
+      ({ region }: { region: "eu" | "global" }) =>
+        useProviderModels("stav", undefined, undefined, false, region),
+      { wrapper, initialProps: { region: "eu" } },
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(apiClient.get).toHaveBeenLastCalledWith("/providers/stav/models?region=eu");
+
+    rerender({ region: "global" });
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenLastCalledWith("/providers/stav/models?region=global"),
+    );
+  });
+
   it("does not fetch before a provider is chosen", () => {
     renderHook(() => useProviderModels(""), { wrapper });
 
