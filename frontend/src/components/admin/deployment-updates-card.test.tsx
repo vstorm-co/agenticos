@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { version as installed } from "../../../package.json";
 import { DeploymentUpdatesCard } from "./deployment-updates-card";
 
 const mocks = vi.hoisted(() => ({
+  advertised: "",
   mutate: vi.fn(),
   status: {
     data: {
@@ -33,13 +35,19 @@ vi.mock("@/hooks/use-release-update", () => ({
   useReleaseUpdate: () => ({
     data: {
       latest: {
-        version: "1.99.0",
-        url: "https://github.com/vstorm-co/agenticos/releases/tag/v1.99.0",
+        version: mocks.advertised,
+        url: `https://github.com/vstorm-co/agenticos/releases/tag/v${mocks.advertised}`,
       },
     },
     refetch: vi.fn(),
   }),
 }));
+// The release on offer is always one past the build under test, so a version cut
+// never turns it into the installed one.
+const [major, minor, patch] = installed.split(".").map(Number);
+const ADVERTISED = `${major}.${minor}.${patch! + 1}`;
+mocks.advertised = ADVERTISED;
+
 beforeEach(() => {
   mocks.mutate.mockReset();
   mocks.status.data.configured = true;
@@ -52,15 +60,15 @@ it("prepares the advertised release but never applies it automatically", () => {
   fireEvent.click(screen.getByRole("button", { name: "prepare" }));
   expect(mocks.mutate).toHaveBeenCalledExactlyOnceWith({
     kind: "prepare",
-    payload: { version: "1.99.0" },
+    payload: { version: ADVERTISED },
   });
   expect(screen.getByRole("link", { name: "changelog" })).toHaveAttribute(
     "href",
-    expect.stringContaining("v1.99.0"),
+    expect.stringContaining(`v${ADVERTISED}`),
   );
 });
 it("requires confirmation before applying a ready operation", () => {
-  mocks.status.data.operation = { id: "a".repeat(32), version: "1.99.0", phase: "ready" };
+  mocks.status.data.operation = { id: "a".repeat(32), version: ADVERTISED, phase: "ready" };
   render(<DeploymentUpdatesCard />);
   fireEvent.click(screen.getByRole("button", { name: "updateNow" }));
   expect(mocks.mutate).not.toHaveBeenCalled();
@@ -72,7 +80,7 @@ it("requires confirmation before applying a ready operation", () => {
   });
 });
 it("only permits a future schedule and can cancel a scheduled operation", () => {
-  mocks.status.data.operation = { id: "b".repeat(32), version: "1.99.0", phase: "ready" };
+  mocks.status.data.operation = { id: "b".repeat(32), version: ADVERTISED, phase: "ready" };
   const view = render(<DeploymentUpdatesCard />);
   expect(screen.getByRole("button", { name: "schedule" })).toBeDisabled();
   fireEvent.change(screen.getByLabelText("scheduleTime"), {
@@ -99,7 +107,7 @@ it("shows setup when disconnected and exposes the configured pipeline alternativ
 it("keeps migration failure and recovery instructions visible", () => {
   mocks.status.data.operation = {
     id: "c".repeat(32),
-    version: "1.99.0",
+    version: ADVERTISED,
     phase: "failed",
     reason: "health_failed",
     backup_id: "c".repeat(32) + "/final",
