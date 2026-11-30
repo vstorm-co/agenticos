@@ -253,8 +253,7 @@
       "strengthWeak": "Słabe",
       "submit": "Zaktualizuj hasło",
       "submitting": "Aktualizuję…",
-      "successToast": "Hasło zaktualizowane. Zaloguj się aby kontynuować.",
-      "revokeCredentials": "Odetnij też wszystko, co działa w moim imieniu: klucze API, połączone aplikacje, konta czatu i sekrety podpisu rutyn"
+      "successToast": "Hasło zaktualizowane. Zaloguj się aby kontynuować."
     },
     "sendResetLink": "Wyślij link do resetu",
     "sending": "Wysyłam…",
@@ -3934,8 +3933,7 @@
       "notificationClearSearch": "Wyczyść wyszukiwanie",
       "notificationEventCount": "{count, plural, one {# zdarzenie} few {# zdarzenia} many {# zdarzeń} other {# zdarzenia}}",
       "mobileAccountHint": "Korzystaj z AgenticOS na telefonie z tym samym kontem.",
-      "openMobileApp": "Skonfiguruj aplikację mobilną",
-      "revokeCredentialsOnChange": "Odetnij też wszystko, co działa w moim imieniu: klucze API, połączone aplikacje, konta czatu i sekrety podpisu rutyn"
+      "openMobileApp": "Skonfiguruj aplikację mobilną"
     },
     "tables": {
       "title": "Tabele",

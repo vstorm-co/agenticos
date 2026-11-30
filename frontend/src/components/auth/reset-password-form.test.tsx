@@ -22,34 +22,16 @@ async function reset() {
 }
 
 describe("resetting a forgotten password", () => {
-  it("also revokes what acts as the person, unless they say otherwise", async () => {
+  it("updates the password without disconnecting integrations", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({});
     render(<ResetPasswordForm token="a-reset-token" />);
 
-    expect(
-      screen.getByRole("checkbox", { name: /Also revoke everything that acts as me/ }),
-    ).toBeChecked();
+    expect(screen.queryByRole("checkbox")).toBeNull();
     await reset();
 
     expect(apiClient.post).toHaveBeenCalledWith("/auth/password-reset/confirm", {
       token: "a-reset-token",
       new_password: "a-new-password",
-      revoke_credentials: true,
     });
-  });
-
-  it("keeps them when the person unticks it", async () => {
-    vi.mocked(apiClient.post).mockResolvedValue({});
-    render(<ResetPasswordForm token="a-reset-token" />);
-
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: /Also revoke everything that acts as me/ }),
-    );
-    await reset();
-
-    expect(apiClient.post).toHaveBeenCalledWith(
-      "/auth/password-reset/confirm",
-      expect.objectContaining({ revoke_credentials: false }),
-    );
   });
 });

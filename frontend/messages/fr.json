@@ -1290,8 +1290,7 @@
       "strengthWeak": "Faible",
       "submit": "Mettre à jour le mot de passe",
       "submitting": "Mise à jour…",
-      "successToast": "Mot de passe mis à jour. Connectez-vous pour continuer.",
-      "revokeCredentials": "Révoquer aussi tout ce qui agit en mon nom : clés API, applications connectées, comptes de chat et secrets de signature des routines"
+      "successToast": "Mot de passe mis à jour. Connectez-vous pour continuer."
     },
     "sendResetLink": "Envoyer le lien de réinitialisation",
     "sending": "Envoi…",
@@ -8652,8 +8651,7 @@
       "notificationClearSearch": "Effacer la recherche",
       "notificationEventCount": "{count, plural, =1 {1 événement} other {# événements}}",
       "mobileAccountHint": "Utilisez AgenticOS sur votre téléphone avec le même compte.",
-      "openMobileApp": "Configurer l’application mobile",
-      "revokeCredentialsOnChange": "Révoquer aussi tout ce qui agit en mon nom : clés API, applications connectées, comptes de chat et secrets de signature des routines"
+      "openMobileApp": "Configurer l’application mobile"
     },
     "skills": {
       "allCategories": "Toutes les catégories",

@@ -1,5 +1,5 @@
 ---
-source_sha: "3009639aa778"
+source_sha: "720bf6ae85d7"
 ---
 
 # API HTTP { #the-http-api }
@@ -183,9 +183,9 @@ Wylogowanie się wszędzie kończy sesje i nic więcej. Klucze API wydane przez
 osobę, połączone przez nią aplikacje, powiązane z nią konta czatu i sekrety
 podpisu rutyn zdarzeniowych działających jako ona dalej działają.
 `GET /api/v1/users/me/credentials` wypisuje je ze wszystkich organizacji, a
-`POST /api/v1/users/me/credentials/revoke` kończy je razem. Zmiana hasła
-(`POST /auth/password/change`) albo jego reset (`POST /auth/password-reset/confirm`)
-też je kończą, chyba że żądanie wysyła `"revoke_credentials": false`.
+`POST /api/v1/users/me/credentials/revoke` kończy je razem wyłącznie na jawne
+żądanie. Zmiana hasła (`POST /auth/password/change`) albo jego reset
+(`POST /auth/password-reset/confirm`) kończy istniejące sesje, zachowując integracje.
 
 Wymieniony
 sekret rutyny nie jest nikomu pokazywany: zrotuj go jeszcze raz, żeby odczytać
@@ -194,7 +194,7 @@ nowy sekret w ten sam sposób, źródła zdarzeń, których jest właścicielem,
 przyjmować dostawy, a jej rutyny i workflow zasilane ze źródła należącego do kogoś
 innego zostają wstrzymane.
 
-Zbiorcze odzyskanie zapisuje podsumowania `user.credentials_revoked` dla zmienionych
+Jawne zbiorcze unieważnienie zapisuje podsumowania `user.credentials_revoked` dla zmienionych
 poświadczeń organizacji i dla konta, dopiero po zakończeniu wszystkich zmian. Nie
 emituje osobnych wpisów rotacji, odłączenia kont ani synchronizacji Discorda z tej
 operacji. Ręczne operacje zachowują swój zwykły audyt; podsumowania zawierają

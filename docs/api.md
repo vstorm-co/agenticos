@@ -174,9 +174,9 @@ Signing out everywhere ends sessions and nothing else. API keys a person issued,
 applications they connected, chat accounts linked to them and the signing secrets
 of event routines that run as them keep working. `GET /api/v1/users/me/credentials`
 lists them across every organization, and `POST /api/v1/users/me/credentials/revoke`
-ends them together. Changing the password (`POST /auth/password/change`) or
-resetting it (`POST /auth/password-reset/confirm`) ends them too, unless the
-request sends `"revoke_credentials": false`.
+ends them together only when you explicitly request it. Changing the password
+(`POST /auth/password/change`) or resetting it (`POST /auth/password-reset/confirm`)
+ends existing sessions while preserving these integrations.
 
 A routine's replaced secret is shown to
 nobody: rotate it again to read one to paste into the sender. Workflow webhooks
@@ -184,7 +184,7 @@ that run as the person get a new secret the same way, event sources they own sto
 admitting deliveries, and their routines and workflows fed by a source somebody
 else owns are paused.
 
-The recovery batch records `user.credentials_revoked` summaries for changed
+The explicit revocation batch records `user.credentials_revoked` summaries for changed
 organization credentials and for the account, after all changes finish. It does
 not emit separate rotation, unlink or Discord sync entries from that batch.
 Manual operations keep their normal audit entries; summaries contain counts,

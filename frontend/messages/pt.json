@@ -1284,8 +1284,7 @@
       "strengthWeak": "Fraca",
       "submit": "Atualizar senha",
       "submitting": "Atualizando…",
-      "successToast": "Senha atualizada. Entre para continuar.",
-      "revokeCredentials": "Revogar também tudo o que age em meu nome: chaves de API, aplicativos conectados, contas de chat e segredos de assinatura de rotinas"
+      "successToast": "Senha atualizada. Entre para continuar."
     },
     "sendResetLink": "Enviar link de redefinição",
     "sending": "Enviando…",
@@ -8770,8 +8769,7 @@
       "notificationClearSearch": "Limpar busca",
       "notificationEventCount": "{count, plural, =1 {1 evento} other {# eventos}}",
       "mobileAccountHint": "Use o AgenticOS no seu celular com a mesma conta.",
-      "openMobileApp": "Configurar aplicativo móvel",
-      "revokeCredentialsOnChange": "Revogar também tudo o que age em meu nome: chaves de API, aplicativos conectados, contas de chat e segredos de assinatura de rotinas"
+      "openMobileApp": "Configurar aplicativo móvel"
     },
     "skills": {
       "allCategories": "Todas as categorias",

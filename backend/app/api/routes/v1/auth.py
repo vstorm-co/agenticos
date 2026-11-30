@@ -8,7 +8,6 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.deps import (
     AccessPayload,
-    CredentialRevocationSvc,
     CurrentSessionId,
     CurrentUser,
     DeploymentSettingsSvc,
@@ -260,7 +259,6 @@ async def change_password(
     current_user: CurrentUser,
     user_service: UserSvc,
     session_service: SessionSvc,
-    credentials: CredentialRevocationSvc,
 ) -> Any:
     """Change the signed-in user's password and open this device a fresh session.
 
@@ -271,9 +269,8 @@ async def change_password(
     the new version and returned, keeping the one who made the change signed in
     while every other device, an impersonation among them, is logged out (#1439).
 
-    Unless `revoke_credentials` is false, it also revokes what acts as the person
-    without a session - API keys, connected applications, chat accounts, routine
-    signing secrets - which whoever held one of their sessions could have set up.
+    Connected applications, API keys, chat accounts and automations remain configured.
+    Revoking those credentials is a separate, explicit account-settings action.
     """
     # Identified by the account, not only the caller's address: a stolen access
     # token spread across source IPs would otherwise get a fresh guess budget per
@@ -286,10 +283,6 @@ async def change_password(
         current_password=body.current_password,
         new_password=body.new_password,
     )
-    if body.revoke_credentials:
-        await credentials.revoke_all(
-            updated.id, reason="password_changed", actor_user_id=updated.id
-        )
     refresh_token = create_refresh_token(
         subject=str(updated.id), credential_version=updated.credential_version
     )
@@ -396,18 +389,15 @@ async def confirm_password_reset(
     body: PasswordResetConfirm,
     user_service: UserSvc,
     branding: DeploymentSettingsSvc,
-    credentials: CredentialRevocationSvc,
 ) -> Any:
     """Set a new password using a token from the reset email.
 
-    Unless `revoke_credentials` is false, it also revokes what acts as the person
-    without a session, as changing the password does.
+    Existing sessions are revoked, while connected applications, API keys, chat
+    accounts and automations remain configured. Credential revocation is explicit.
     """
     await enforce_auth_limit(request, surface="auth_password_reset_confirm")
     await branding.require_password_sign_in()
-    user = await user_service.confirm_password_reset(body.token, body.new_password)
-    if body.revoke_credentials:
-        await credentials.revoke_all(user.id, reason="password_reset", actor_user_id=user.id)
+    await user_service.confirm_password_reset(body.token, body.new_password)
     return PasswordResetConfirmResponse()
 
 

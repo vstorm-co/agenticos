@@ -4,9 +4,9 @@ Signing out ends sessions. What a person set up to act for them outlives that: A
 keys they issued, applications they connected over OAuth, chat accounts linked to
 them, the signing secrets of routines and workflow webhooks that run as them, and
 the event sources they own, whose credentials they chose. Whoever held one of their
-sessions could have set any of these up, so the recovery actions - changing or
-resetting the password, or asking for it outright - end them together, in every
-organization the person belongs to.
+sessions could have set any of these up. The separate, explicitly requested
+revocation ends them together in every organization the person belongs to.
+Changing or resetting the password preserves them and only ends sessions.
 
 The platform's own short-lived run keys are left alone: nobody holds them, and a
 run in flight would fail for nothing.
@@ -278,7 +278,7 @@ class CredentialRevocationService:
                 by_org.setdefault(organization_id, Counter())[kind] += 1
         for organization_id in discord_orgs if discord_unlinked else []:
             by_org.setdefault(organization_id, Counter())["chat_accounts"] += discord_unlinked
-        # All mutations precede any audit lock. Overlapping account recoveries
+        # All mutations precede any audit lock. Overlapping explicit revocations
         # then take organization chains in the same order, deployment last.
         for organization_id in sorted(by_org):
             counts = by_org[organization_id]

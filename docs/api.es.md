@@ -1,5 +1,5 @@
 ---
-source_sha: "3009639aa778"
+source_sha: "720bf6ae85d7"
 ---
 
 # La API HTTP { #the-http-api }
@@ -192,9 +192,9 @@ emitió una persona, las aplicaciones que conectó, las cuentas de chat vinculad
 ella y los secretos de firma de las rutinas de eventos que se ejecutan como ella
 siguen funcionando. `GET /api/v1/users/me/credentials` las enumera en todas las
 organizaciones, y `POST /api/v1/users/me/credentials/revoke` las termina juntas.
-Cambiar la contraseña (`POST /auth/password/change`) o restablecerla
-(`POST /auth/password-reset/confirm`) también las termina, salvo que la petición
-envíe `"revoke_credentials": false`.
+Solo se revocan mediante esa acción explícita. Cambiar la contraseña
+(`POST /auth/password/change`) o restablecerla (`POST /auth/password-reset/confirm`)
+termina las sesiones existentes y conserva estas integraciones.
 
 El secreto reemplazado de una rutina no se
 muestra a nadie: rótalo otra vez para leer uno que pegar en el emisor. Los webhooks
@@ -202,7 +202,7 @@ de workflow que se ejecutan como la persona reciben un secreto nuevo de la misma
 forma, las fuentes de eventos que le pertenecen dejan de admitir entregas, y sus
 rutinas y workflows alimentados por una fuente de otra persona se pausan.
 
-La recuperación conjunta registra resúmenes `user.credentials_revoked` de las
+La revocación conjunta explícita registra resúmenes `user.credentials_revoked` de las
 credenciales de organización modificadas y de la cuenta, una vez terminados todos
 los cambios. No emite entradas separadas de rotación, desvinculación o
 sincronización de Discord desde ese lote. Las operaciones manuales conservan su
