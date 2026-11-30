@@ -38,6 +38,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Project run instructions describe live `PROJECT_DIR` access for private skill
   scripts instead of asking for a transfer or second upload.
 
+- Repair Ukrainian console copy, including broken quotation marks, literal ICU braces and mixed English sentences. Use naturally inflected Ukrainian terms for agents, runs, skills, providers, datasets, budgets, the secrets vault, Routines and Evals while preserving code and identifiers. (#3521)
+
 ## [1.100.0] - 2026-11-30
 
 ### Added
