@@ -11,8 +11,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.session import Session, SessionRefreshHistory
 
 
-async def get_by_id(db: AsyncSession, session_id: UUID) -> Session | None:
+async def get_by_id(
+    db: AsyncSession, session_id: UUID, *, for_update: bool = False
+) -> Session | None:
     """Get session by ID."""
+    if for_update:
+        result = await db.execute(
+            select(Session)
+            .where(Session.id == session_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
     return await db.get(Session, session_id)
 
 
