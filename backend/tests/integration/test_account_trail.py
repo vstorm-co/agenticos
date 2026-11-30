@@ -485,7 +485,7 @@ class TestWhoReadsTheTrail:
         assert all(item.ip_address is None for item in listed.items)
         assert "api_keys" not in listed.model_dump_json()
 
-    async def test_an_owner_sees_a_personal_mcp_connection_added_but_not_its_name(
+    async def test_an_owner_sees_a_personal_mcp_connection_removed_but_not_its_name(
         self, db: AsyncSession
     ):
         owner, member, org = await self._history(db)
