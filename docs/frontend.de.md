@@ -1,5 +1,5 @@
 ---
-source_sha: "0d25941ea6b9"
+source_sha: "72aa22060690"
 ---
 
 # Der Code der Konsole { #the-consoles-code }
@@ -91,7 +91,7 @@ einem anderen Tab wird erst erkannt, wenn dieser Tab sie beobachtet.
 
 Alle BFF-Aufrufe, die Sitzungscookies ändern, und alle Wiederholungen verwenden dieselbe HTTP-Authentifizierungssperre. Anfragen zum Ersetzen oder Löschen einer Sitzung machen ältere Vorgänge beim Eintritt in diese Sperre ungültig, bevor ihre Antwort-Cookies eintreffen; Sitzungsabrufe und Erneuerungen behalten die aktuelle Generation. Auch fehlgeschlagene Ersetzungsversuche können daher frühere Vorgänge abbrechen. Ohne Web Locks erhält eine Warteschlange die Reihenfolge im selben Tab; zwischen Tabs sind Web Locks in einem sicheren Kontext erforderlich. Ein Abbruch wegen Sitzungswechsels schützt beim Abmelden das neuere Konto; gewöhnliche Netzwerkfehler und Transportabbrüche löschen die aktuelle Sitzung weiterhin lokal.
 
-Die Anmeldefrist umfasst auch das Warten auf die Authentifizierungssperre. Wird eine wartende Anfrage abgebrochen, wird ihr Abbruch-Listener entfernt; ihr späterer Aufruf darf kein HTTP senden. Ein abgebrochener Sitzungsabruf ist nicht aussagekräftig: Die Zugriffssperre bietet einen erneuten Versuch an und zeigt geschützte Inhalte nicht allein aufgrund des gespeicherten Anmeldestatus.
+Die Anmeldefrist umfasst auch das Warten auf die Authentifizierungssperre. Wird eine wartende Anfrage abgebrochen, wird ihr Abbruch-Listener entfernt; ihr späterer Aufruf darf kein HTTP senden. Nach einem abgebrochenen Sitzungsabruf führt die Zugriffssperre genau eine maßgebliche erneute Prüfung durch, bevor sie einen weiteren Versuch anbietet. Geschützte Inhalte bleiben während dieser Prüfung unabhängig vom gespeicherten Anmeldestatus verborgen.
 
 Liefert eine Erneuerung Sitzungshinweise, die der weiterhin aktuellen Ansicht widersprechen, verwirft der Client nur diese lokale Ansicht und das Token. Er übernimmt weder den im Token behaupteten Kontoinhaber noch sendet er eine Abmeldung oder löscht gemeinsam genutzte native Zugangsdaten. Die Zugriffssperre verbirgt geschützte Inhalte, bis ein maßgeblicher Abruf von `/auth/me` den aktuellen Kontoinhaber feststellt.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { SessionChangedError } from "@/lib/api-error";
 import { useAuthStore } from "@/stores";
@@ -30,7 +30,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [unavailable, setUnavailable] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [offlineAccepted, setOfflineAccepted] = useState(false);
-  const [cancelledAccount, setCancelledAccount] = useState<{ id: string | null } | null>(null);
+  const [needsProof, setNeedsProof] = useState(false);
+  const currentCheck = useRef<{ active: boolean } | null>(null);
   // The invitation token whose staging failed, kept so the retry has it. The URL
   // still carries it too: the guard does not leave the link until the exchange has
   // succeeded, because the token is the only credential the invitee holds.
@@ -72,25 +73,45 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
   }, [router, stageAndGo]);
 
+  useEffect(
+    () => () => {
+      if (currentCheck.current) currentCheck.current.active = false;
+    },
+    [],
+  );
+
   useEffect(() => {
     if (isAuthenticated && attempt === 0) return;
+    if (currentCheck.current) currentCheck.current.active = false;
+    const check = { active: true };
+    currentCheck.current = check;
 
     const verify = async () => {
       try {
-        const { access_token, ...user } = await readSession();
+        let answer: Awaited<ReturnType<typeof readSession>>;
+        try {
+          answer = await readSession();
+        } catch (error) {
+          if (!check.active) return;
+          if (!(error instanceof SessionChangedError)) throw error;
+          setNeedsProof(true);
+          setChecking(true);
+          // One authoritative recheck, never an inference from hydrated state.
+          answer = await readSession();
+        }
+        if (!check.active) return;
+        const { access_token, ...user } = answer;
         adoptSession(user as User, access_token ?? null);
-        setCancelledAccount(null);
+        setNeedsProof(false);
         setAttempt(0);
       } catch (error) {
+        if (!check.active) return;
         if (error instanceof SessionChangedError) {
-          setCancelledAccount({ id: useAuthStore.getState().user?.id ?? null });
+          setNeedsProof(true);
           setUnavailable(true);
           return;
         }
-        // The apps opened without a network: the account they kept stays
-        // signed in, and reads its copy on the device (#2097). This check runs
-        // even then, because the first render is the hydration's, before the
-        // persisted account is read.
+        // The apps keep their own cached account readable without a network.
         if (stayOffline(error)) {
           setOfflineAccepted(true);
           return;
@@ -101,11 +122,13 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         }
         await signInAgain();
       } finally {
-        setChecking(false);
+        if (check.active) setChecking(false);
       }
     };
 
-    verify();
+    // isAuthenticated may change from hydration or another observer while this
+    // check is pending. Only a new check or unmount invalidates this scope.
+    void verify();
   }, [isAuthenticated, adoptSession, signInAgain, attempt]);
 
   const retryStaging = async (token: string) => {
@@ -117,13 +140,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const cancellationStillCurrent =
-    cancelledAccount !== null && (!isAuthenticated || user?.id === cancelledAccount.id);
-
   const hasOfflineView = offlineAccepted && user !== null;
   if (
     (!isAuthenticated && !hasOfflineView && !unavailable && !unstagedToken) ||
-    (checking && cancellationStillCurrent)
+    (checking && needsProof)
   ) {
     return (
       <div className="flex h-dvh items-center justify-center" role="status" aria-live="polite">
@@ -133,7 +153,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if ((unavailable && !isAuthenticated) || cancellationStillCurrent) {
+  if ((unavailable && !isAuthenticated) || needsProof) {
     return (
       <div className="flex min-h-dvh items-center justify-center p-4">
         <ErrorState

@@ -97,6 +97,7 @@ it("retains ordinary refresh for the same owner after a profile update", async (
     is_active: true,
     created_at: "",
   });
+  useAuthStore.getState().setSessionOwnerId("A");
   first.release(unauthorized());
   await expect(result).resolves.toEqual({ access_token: "refreshed-token" });
   expect(fetchMock).toHaveBeenCalledTimes(3);
@@ -461,5 +462,49 @@ it.each(["internal", "manual"])(
       accessToken: null,
       sessionOwnerId: null,
     });
+  },
+);
+
+it("does not deliver A's delayed refusal details to a newer B context", async () => {
+  let release: (value: unknown) => void = () => {};
+  const body = new Promise<unknown>((resolve) => {
+    release = resolve;
+  });
+  const response = new Response("{}", { status: 403 });
+  const json = vi.spyOn(response, "json").mockReturnValue(body);
+  const fetchMock = vi.fn().mockResolvedValue(response);
+  vi.stubGlobal("fetch", fetchMock);
+  const result = apiClient.post("/agents/synthetic", {}).catch((error: unknown) => error);
+  await vi.waitFor(() => expect(json).toHaveBeenCalledOnce());
+  useAuthStore.getState().logout();
+  signedIn("B");
+  release({ error: { code: "AUTHORIZATION_ERROR", message: "A-only refusal" } });
+  expect(await result).toBeInstanceOf(SessionChangedError);
+  expect(useAuthStore.getState().user?.id).toBe("B");
+  expect(fetchMock).toHaveBeenCalledOnce();
+});
+
+it.each([false, true])(
+  "preserves body transport failures only for the current context: changed=%s",
+  async (changed) => {
+    let reject: (error: unknown) => void = () => {};
+    const body = new Promise<string>((_resolve, refuse) => {
+      reject = refuse;
+    });
+    const response = new Response("{}");
+    const text = vi.spyOn(response, "text").mockReturnValue(body);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+    const result = apiClient.post("/agents/synthetic", {}).catch((error: unknown) => error);
+    await vi.waitFor(() => expect(text).toHaveBeenCalledOnce());
+    if (changed) {
+      useAuthStore.getState().logout();
+      signedIn("B");
+    }
+    const failure = new TypeError("Connection closed during response body");
+    reject(failure);
+    const outcome = await result;
+    if (changed) expect(outcome).toBeInstanceOf(SessionChangedError);
+    else expect(outcome).toBe(failure);
+    expect(useAuthStore.getState().user?.id).toBe(changed ? "B" : "A");
   },
 );

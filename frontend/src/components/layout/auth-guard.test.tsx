@@ -230,44 +230,63 @@ it("gives a globally restricted session access to MFA setup before opening the c
   expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
 });
 
-it.each(["retry", "adopt-B"])(
-  "keeps a cancelled check closed despite persisted auth, then recovers through %s",
+function proof(id: string): User & { access_token: string } {
+  return {
+    id,
+    email: `${id}@example.test`,
+    is_active: true,
+    created_at: "",
+    access_token: `confirmed-${id}`,
+  };
+}
+
+it.each(["retry", "reproof-B"])(
+  "keeps persisted auth closed while the authoritative recheck is pending, then recovers through %s",
   async (recovery) => {
     let reject: (error: unknown) => void = () => {};
-    vi.mocked(apiClient.get).mockReturnValueOnce(
-      new Promise<never>((_resolve, refuse) => {
-        reject = refuse;
-      }),
-    );
+    let resolveProof: (value: ReturnType<typeof proof>) => void = () => {};
+    let rejectProof: (error: unknown) => void = () => {};
+    vi.mocked(apiClient.get)
+      .mockReset()
+      .mockReturnValueOnce(
+        new Promise<never>((_resolve, refuse) => {
+          reject = refuse;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise<ReturnType<typeof proof>>((resolve, refuse) => {
+          resolveProof = resolve;
+          rejectProof = refuse;
+        }),
+      );
     renderGuard();
     await act(async () => {
-      useAuthStore.setState({
-        user: { id: "A", email: "A@example.test", is_active: true, created_at: "" },
-        isAuthenticated: true,
-      });
+      useAuthStore.setState({ user: proof("A"), isAuthenticated: true });
       reject(new SessionChangedError());
     });
-    expect(await screen.findByText("Your session could not be checked")).toBeInTheDocument();
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
     expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
     if (recovery === "retry") {
-      vi.mocked(apiClient.get).mockResolvedValueOnce({
-        id: "A",
-        email: "A@example.test",
-        is_active: true,
-        created_at: "",
-        access_token: "confirmed-token",
+      await act(async () => {
+        rejectProof(new SessionChangedError());
       });
+      expect(await screen.findByText("Your session could not be checked")).toBeInTheDocument();
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+      vi.mocked(apiClient.get).mockResolvedValueOnce(proof("A"));
       await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-      await waitFor(() => expect(adoptSession).toHaveBeenCalled());
     } else {
-      act(() => {
-        useAuthStore
-          .getState()
-          .setUser({ id: "B", email: "B@example.test", is_active: true, created_at: "" });
+      await act(async () => {
+        resolveProof(proof("B"));
       });
     }
     expect(await screen.findByText("the dashboard")).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledTimes(recovery === "retry" ? 3 : 2);
     expect(replace).not.toHaveBeenCalled();
   },
 );
@@ -306,3 +325,70 @@ it("hides a previously verified view immediately when local proof is isolated, t
   expect(useAuthStore.getState().user?.id).toBe("B");
   expect(replace).not.toHaveBeenCalled();
 });
+
+it("rechecks B authoritatively when B was adopted before the older cancellation handler", async () => {
+  let reject: (error: unknown) => void = () => {};
+  let resolveProof: (value: ReturnType<typeof proof>) => void = () => {};
+  vi.mocked(apiClient.get)
+    .mockReset()
+    .mockReturnValueOnce(
+      new Promise<never>((_resolve, refuse) => {
+        reject = refuse;
+      }),
+    )
+    .mockReturnValueOnce(
+      new Promise<ReturnType<typeof proof>>((resolve) => {
+        resolveProof = resolve;
+      }),
+    );
+  renderGuard();
+  act(() => {
+    adoptSession(proof("B"), "confirmed-B-token");
+  });
+  expect(screen.getByText("the dashboard")).toBeInTheDocument();
+  await act(async () => {
+    reject(new SessionChangedError());
+  });
+  await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+  await act(async () => {
+    resolveProof(proof("B"));
+  });
+  expect(await screen.findByText("the dashboard")).toBeInTheDocument();
+  expect(useAuthStore.getState().user?.id).toBe("B");
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it("does not adopt a late recheck after the guard unmounts", async () => {
+  let resolveProof: (value: ReturnType<typeof proof>) => void = () => {};
+  const pending = new Promise<ReturnType<typeof proof>>((resolve) => {
+    resolveProof = resolve;
+  });
+  vi.mocked(apiClient.get)
+    .mockReset()
+    .mockRejectedValueOnce(new SessionChangedError())
+    .mockReturnValueOnce(pending);
+  const view = renderGuard();
+  await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+  view.unmount();
+  await act(async () => {
+    resolveProof(proof("B"));
+    await pending;
+  });
+  expect(adoptSession).not.toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it.each([false, true])(
+  "keeps an actual 401 on the sign-in flow, including after cancellation recheck=%s",
+  async (recheck) => {
+    vi.mocked(apiClient.get).mockReset();
+    if (recheck) vi.mocked(apiClient.get).mockRejectedValueOnce(new SessionChangedError());
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new ApiError(401, "Expired"));
+    renderGuard();
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(apiClient.get).toHaveBeenCalledTimes(recheck ? 2 : 1);
+    expect(adoptSession).not.toHaveBeenCalled();
+    expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+  },
+);

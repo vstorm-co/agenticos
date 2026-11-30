@@ -95,3 +95,15 @@ it("serializes same-tab cookie work without Web Locks and releases a failed hold
   await Promise.all([first, second]);
   expect(order).toEqual(["first", "second"]);
 });
+
+it("does not acquire a lock or start work after its caller already cancelled", async () => {
+  const controller = new AbortController();
+  const reason = new DOMException("Sign-in deadline expired", "TimeoutError");
+  controller.abort(reason);
+  const request = vi.fn();
+  const work = vi.fn(async () => "unsafe");
+  vi.stubGlobal("navigator", { locks: { request } });
+  await expect(withAuthLock(work, controller.signal)).rejects.toBe(reason);
+  expect(request).not.toHaveBeenCalled();
+  expect(work).not.toHaveBeenCalled();
+});

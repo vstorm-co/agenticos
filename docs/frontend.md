@@ -81,7 +81,7 @@ or browser, or detect a cookie change in another tab before this tab observes it
 
 All session-cookie-changing BFF calls and retries share the HTTP auth lock. Replacement or clearing requests invalidate older work when admitted under that lock, before their response cookies can land; session reads and refreshes retain the current generation. Even failed replacement attempts may therefore cancel earlier work. Without Web Locks, a same-tab queue preserves ordering; ordering across tabs requires Web Locks in a secure context. Session-change cancellation preserves the newer account during sign-out; ordinary network failures and transport aborts still clear the current session locally.
 
-The sign-in deadline includes waiting for the auth lock. Cancelling a queued request removes its abort listener and its eventual callback cannot send HTTP. A cancelled session check is inconclusive: the guard offers a retry and does not render a protected view based only on persisted sign-in state.
+The sign-in deadline includes waiting for the auth lock. Cancelling a queued request removes its abort listener and its eventual callback cannot send HTTP. After a cancelled session check, the guard makes one authoritative recheck before offering Retry. Protected content stays hidden while that recheck is pending, regardless of persisted sign-in state.
 
 If a refresh returns session hints inconsistent with the still-current view, the client drops only that local view and token. It neither adopts the token’s claimed owner nor sends logout or clears shared native credentials. The guard hides protected content until an authoritative `/auth/me` read establishes the current owner.
 
