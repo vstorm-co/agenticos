@@ -363,14 +363,16 @@ async def resolve_workflow_tools(
                 )
             )
 
-    reserved = {name for script in scripts.values() for name in script.actions}
     resolved_tools = {
-        alias: binding.model_dump(mode="json")
-        for alias, binding in _unique_names(candidates, reserved).items()
+        node_id: {
+            alias: binding.model_dump(mode="json")
+            for alias, binding in _unique_names(candidates, set(script.actions)).items()
+        }
+        for node_id, script in scripts.items()
     }
     try:
         json_byte_size(
-            resolved_tools, limit=settings.WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES // len(scripts)
+            list(resolved_tools.values()), limit=settings.WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES
         )
     except PayloadTooLarge:
         raise GraphValidationError(
@@ -378,7 +380,9 @@ async def resolve_workflow_tools(
         ) from None
 
     nodes = tuple(
-        node.model_copy(update={"config": {**node.config, "resolved_tools": resolved_tools}})
+        node.model_copy(
+            update={"config": {**node.config, "resolved_tools": resolved_tools[node.id]}}
+        )
         if node.id in scripts
         else node
         for node in graph.nodes

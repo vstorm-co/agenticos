@@ -113,6 +113,40 @@ async def test_automatic_tools_freeze_catalog_connections_and_configured_steps(
     assert portable(frozen) == portable(graph)
 
 
+async def test_a_saved_alias_only_renames_catalog_functions_in_its_own_script(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession
+) -> None:
+    monkeypatch.setattr(McpConnectionService, "list_usable", AsyncMock(return_value=[]))
+    graph = _script({})
+    plain = graph.nodes[0]
+    legacy = plain.model_copy(
+        update={
+            "id": uuid4(),
+            "config": {
+                "code": "args",
+                "actions": {
+                    "workflow__debug_echo": {"type": "flow.wait", "config": {"seconds": 5}}
+                },
+            },
+        }
+    )
+    frozen = await resolve_workflow_tools(
+        mock_db_session, _ctx(), graph.model_copy(update={"nodes": (plain, legacy)})
+    )
+    plain_config = PythonActionsConfig.model_validate(frozen.node_by_id[plain.id].config)
+    legacy_config = PythonActionsConfig.model_validate(frozen.node_by_id[legacy.id].config)
+    assert plain_config.action("workflow__debug_echo") == ActionBinding(
+        type="debug.echo", direct=True
+    )
+    assert legacy_config.action("workflow__debug_echo") == ActionBinding(
+        type="flow.wait", config={"seconds": 5}
+    )
+    assert any(
+        name.startswith("workflow__debug_echo__") and binding.type == "debug.echo"
+        for name, binding in legacy_config.resolved_tools.items()
+    )
+
+
 @pytest.mark.parametrize("legacy_opt_out", [False, True])
 async def test_tools_resolve_automatically_and_keep_saved_bindings(
     monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession, legacy_opt_out: bool
