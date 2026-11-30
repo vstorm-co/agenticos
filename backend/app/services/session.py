@@ -54,9 +54,17 @@ def successor_refresh_token(
     )
 
 
-def refresh_expiry() -> datetime:
-    """When a refresh token minted now stops refreshing."""
-    return datetime.now(UTC) + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)
+def refresh_expiry(created_at: datetime | None = None) -> datetime:
+    """When a refresh token minted now stops refreshing: a week on, but never past the
+    session's own end, `SESSION_MAX_LIFETIME_DAYS` after the sign-in that opened it."""
+    now = datetime.now(UTC)
+    end = (created_at or now) + timedelta(days=settings.SESSION_MAX_LIFETIME_DAYS)
+    return min(now + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES), end)
+
+
+def _outlived(session: Session, now: datetime) -> bool:
+    """Whether a session is past the longest any session may live, however recently used."""
+    return session.created_at + timedelta(days=settings.SESSION_MAX_LIFETIME_DAYS) <= now
 
 
 def _parse_user_agent(user_agent: str | None) -> tuple[str | None, str | None]:
@@ -128,7 +136,7 @@ class SessionService:
         """
         device_name, device_type = _parse_user_agent(user_agent)
         now = datetime.now(UTC)
-        expires_at = now + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)
+        expires_at = refresh_expiry()
 
         return await session_repo.create(
             self.db,
@@ -186,7 +194,7 @@ class SessionService:
         rebuild a different token than the row holds.
         """
         if expires_at is None:
-            expires_at = refresh_expiry()
+            expires_at = refresh_expiry(session.created_at)
         device_name, device_type = _parse_user_agent(user_agent)
         return await session_repo.rotate(
             self.db,
@@ -310,6 +318,27 @@ class SessionService:
             raise AuthenticationError(message="Session has ended")
         await session_repo.mark_authenticated(self.db, row, at=datetime.now(UTC))
 
+    async def is_live_sign_in(self, session_id: UUID, user_id: UUID) -> bool:
+        """Whether `session_id` is a live, ordinary session of `user_id`'s own."""
+        row = await session_repo.get_by_id(self.db, session_id)
+        return bool(
+            row is not None
+            and row.is_active
+            and row.expires_at > datetime.now(UTC)
+            and row.impersonator_user_id is None
+            and row.user_id == user_id
+        )
+
+    async def record_pairing(self, user_id: UUID, *, action: str, session_id: UUID) -> None:
+        """Put a device pairing step on the person's trail, naming the session it concerns."""
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action=action,
+            target_type="session",
+            target_id=str(session_id),
+        )
+
     async def validate_refresh_token(self, refresh_token: str) -> Session | None:
         """The session a refresh token belongs to, or None for one that cannot refresh.
 
@@ -326,10 +355,12 @@ class SessionService:
         # rather than both rotating the row (#1501 review).
         session = await session_repo.get_by_refresh_token_hash(self.db, token_hash, for_update=True)
 
+        now = datetime.now(UTC)
         if (
             session
             and session.impersonator_user_id is None
-            and session.expires_at > datetime.now(UTC)
+            and session.expires_at > now
+            and not _outlived(session, now)
         ):
             await session_repo.update_last_used(self.db, session.id)
             return session
@@ -370,6 +401,7 @@ class SessionService:
             session is None
             or session.impersonator_user_id is not None
             or session.expires_at <= now
+            or _outlived(session, now)
             or session.rotated_at is None
             # Not in the future either: a clock set back after the rotation
             # would otherwise keep the spent token inside the window for as long
@@ -437,11 +469,19 @@ class SessionService:
             The session that was ended, or `None` when the token was invalid for
             any of the ordinary reasons.
         """
+        token_hash = hash_token(refresh_token)
         session = await session_repo.get_by_previous_refresh_token_hash(
-            self.db, hash_token(refresh_token), for_update=True
+            self.db, token_hash, for_update=True
         )
         if session is None:
-            return None
+            # A token from any earlier rotation. The window is counted from when
+            # this very token was spent, not from the latest rotation, so a holder
+            # rotating every few seconds cannot keep it open.
+            spent = await session_repo.get_live_by_spent_hash(self.db, token_hash, for_update=True)
+            grace = timedelta(seconds=settings.REFRESH_REUSE_GRACE_SECONDS)
+            if spent is None or datetime.now(UTC) - spent[1] <= grace:
+                return None
+            session = spent[0]
 
         await session_repo.deactivate(self.db, session.id)
         await record_audit(
@@ -530,8 +570,17 @@ class SessionService:
         return await session_repo.deactivate_all_user_sessions(self.db, user_id)
 
     async def logout_by_refresh_token(self, refresh_token: str) -> Session | None:
+        """End the session this refresh token belongs to, the token it holds now or any
+        it rotated away - the one in a browser that another refresh has overtaken
+        signs that session out all the same."""
         token_hash = hash_token(refresh_token)
-        return await session_repo.deactivate_by_refresh_token_hash(self.db, token_hash)
+        session = await session_repo.deactivate_by_refresh_token_hash(self.db, token_hash)
+        if session is not None:
+            return session
+        spent = await session_repo.get_live_by_spent_hash(self.db, token_hash)
+        if spent is None:
+            return None
+        return await session_repo.deactivate(self.db, spent[0].id)
 
     async def record_app(
         self, session_id: UUID | None, user_id: UUID, app: SessionAppUpdate

@@ -142,3 +142,26 @@ class Session(Base):
 
     def __repr__(self) -> str:
         return f"<Session(id={self.id}, user_id={self.user_id}, device={self.device_name})>"
+
+
+class SessionRefreshHistory(Base):
+    """A refresh token a session has already rotated away, by its hash.
+
+    A spent token presented again is a replay whichever generation it is from, so
+    the chain keeps every hash it spent, not only the last. Kept for the longest a
+    session can live, then swept.
+    """
+
+    __tablename__ = "session_refresh_history"
+
+    token_hash: Mapped[str] = mapped_column(String(255), primary_key=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    spent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+
+    def __repr__(self) -> str:
+        return f"<SessionRefreshHistory(session_id={self.session_id}, spent_at={self.spent_at})>"

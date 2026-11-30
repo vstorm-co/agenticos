@@ -173,7 +173,7 @@ async def test_refresh_keeps_the_session_and_rebinds_the_new_token(
     """Refresh rotates the row in place: the new access token carries the *same*
     `sid`, and no second row is created, so a live socket is not cut off (#1501)."""
     session_id = uuid4()
-    session = MagicMock(id=session_id, user_id=mock_user.id)
+    session = MagicMock(id=session_id, user_id=mock_user.id, created_at=datetime.now(UTC))
     session_service = MagicMock()
     session_service.validate_refresh_token = ServiceMock(return_value=session)
     session_service.rotate_session = ServiceMock(return_value=session)
@@ -239,7 +239,7 @@ async def test_refresh_refuses_a_token_behind_the_credential_version(
     user_service.get_by_id = AsyncMock(return_value=user)
     session_service = MagicMock()
     session_service.validate_refresh_token = AsyncMock(
-        return_value=SimpleNamespace(id=uuid4(), user_id=user.id)
+        return_value=SimpleNamespace(id=uuid4(), user_id=user.id, created_at=datetime.now(UTC))
     )
     session_service.rotate_session = AsyncMock()
     stale = create_refresh_token(subject=str(user.id), credential_version=4)
@@ -272,7 +272,7 @@ async def test_refresh_at_the_current_version_mints_a_token_carrying_it(
     user_service.get_by_id = AsyncMock(return_value=user)
     session_service = MagicMock()
     session_service.validate_refresh_token = AsyncMock(
-        return_value=SimpleNamespace(id=uuid4(), user_id=user.id)
+        return_value=SimpleNamespace(id=uuid4(), user_id=user.id, created_at=datetime.now(UTC))
     )
     session_service.rotate_session = AsyncMock(return_value=SimpleNamespace(id=uuid4()))
     current = create_refresh_token(subject=str(user.id), credential_version=5)

@@ -15,6 +15,7 @@ from app.api.deps import (
     DevicePairingSvc,
     ImpersonationSvc,
     InvitationStagingSvc,
+    RecentSignIn,
     SessionSvc,
     UserSvc,
     enforce_auth_limit,
@@ -88,17 +89,26 @@ async def login(
     return Token(access_token=access_token, refresh_token=refresh_token)
 
 
-@router.post("/pairing-codes", response_model=PairingCodeRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/pairing-codes",
+    response_model=PairingCodeRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[RecentSignIn],
+)
 async def create_pairing_code(
-    request: Request, current_user: CurrentUser, pairing: DevicePairingSvc
+    request: Request,
+    current_user: CurrentUser,
+    session_id: CurrentSessionId,
+    pairing: DevicePairingSvc,
 ) -> Any:
     """A single-use code that signs a phone in as the caller, drawn as a QR (#2097).
 
     Valid for a minute and redeemed once; the session is created at redemption,
-    under the phone's address and user agent.
+    under the phone's address and user agent. Needs a recent sign-in, or the
+    password typed again, and stops working if this session ends first.
     """
     await enforce_auth_limit(request, surface="auth_pairing", identifier=str(current_user.id))
-    issued = await pairing.issue(current_user)
+    issued = await pairing.issue(current_user, issuer_session_id=session_id)
     return PairingCodeRead(code=issued.code, expires_in=issued.expires_in)
 
 
@@ -212,7 +222,7 @@ async def refresh_token(
         # old refresh token's hash is replaced, which is what makes it unusable.
         # The successor is derived from the spent token, so a grace-window reissue
         # can rebuild it byte for byte.
-        expires_at = refresh_expiry()
+        expires_at = refresh_expiry(session.created_at)
         new_refresh_token = successor_refresh_token(
             body.refresh_token,
             subject=str(user.id),
