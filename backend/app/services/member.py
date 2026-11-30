@@ -91,6 +91,7 @@ class MemberService:
                 str | None,
                 str | None,
                 int | None,
+                bool,
                 datetime | None,
                 datetime | None,
                 bool,
@@ -122,22 +123,26 @@ class MemberService:
         activity = await audit_log_repo.latest_member_actions(
             self.db, organization_id=organization_id, user_ids=[row[0].user_id for row in rows]
         )
-        account_completion = {
-            user.id: user.onboarding_completed_at
+        accounts = {
+            user.id: user
             for user in await user_repo.get_by_ids(self.db, [row[0].user_id for row in rows])
         }
-        rows_with_flag = [
-            (
-                *row,
-                onboarding_repo.effective_completed_at(
-                    row[0], account_completion.get(row[0].user_id)
-                ),
-                activity.get(row[0].user_id),
-                may_manage and row[0].role in assignable,
+        members = []
+        for row in rows:
+            member = row[0]
+            account = accounts.get(member.user_id)
+            members.append(
+                (
+                    *row,
+                    account.is_app_admin if account else False,
+                    onboarding_repo.effective_completed_at(
+                        member, account.onboarding_completed_at if account else None
+                    ),
+                    activity.get(member.user_id),
+                    may_manage and member.role in assignable,
+                )
             )
-            for row in rows
-        ]
-        return rows_with_flag, total
+        return members, total
 
     async def change_role(
         self,
@@ -145,7 +150,7 @@ class MemberService:
         target_user_id: UUID,
         new_role: str,
         requester_id: UUID,
-    ) -> tuple[OrganizationMember, str, str | None, str | None, int | None, datetime | None]:
+    ) -> tuple[OrganizationMember, str, str | None, str | None, int | None, bool, datetime | None]:
         """Change a member's role.
 
         Rules:
@@ -224,10 +229,11 @@ class MemberService:
         full_name = user.full_name if user else None
         avatar_url = user.avatar_url if user else None
         avatar_color = user.avatar_color if user else None
+        is_app_admin = user.is_app_admin if user else False
         completed_at = onboarding_repo.effective_completed_at(
             updated, user.onboarding_completed_at if user else None
         )
-        return updated, email, full_name, avatar_url, avatar_color, completed_at
+        return updated, email, full_name, avatar_url, avatar_color, is_app_admin, completed_at
 
     async def remove(
         self,

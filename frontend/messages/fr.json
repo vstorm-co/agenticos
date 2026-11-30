@@ -20,7 +20,7 @@
     "active": "Actif",
     "all": "Tous",
     "allAgents": "Tous les agents",
-    "appAdmin": "Admin de l’application",
+    "appAdmin": "Administrateur du déploiement",
     "archived": "Archivé",
     "cancel": "Annuler",
     "conversations": "Conversations",
@@ -80,7 +80,7 @@
     "suspendSignsThemOutImmediately": "L’utilisateur est déconnecté immédiatement et ne peut plus se reconnecter tant que quelqu’un n’a pas réactivé le compte.",
     "suspendUser": "Suspendre",
     "demoteUserNamed": "Retirer l’administration du déploiement à {email} ?",
-    "demoteLosesEveryAdminSurface": "L’utilisateur perd l’accès à toutes les pages /admin et aux lectures inter-tenants qui en dépendent. Seul un autre administrateur de l’application, ou la CLI, peut le lui rendre.",
+    "demoteLosesEveryAdminSurface": "L’utilisateur perd l’accès à toutes les pages /admin et aux lectures inter-tenants qui en dépendent. Seul un autre administrateur du déploiement, ou la CLI, peut le lui rendre.",
     "demoteUser": "Retirer l’admin",
     "emailCopied": "E-mail copié",
     "promoteUserNamed": "Donner l’administration du déploiement à {email} ?",
@@ -174,7 +174,7 @@
     "askingService": "Interrogation du service…",
     "atLeast16Characters": "Au moins 16 caractères",
     "audienceAdmins": "Administrateurs",
-    "audienceAdminsHint": "Les propriétaires et administrateurs de cette organisation, ainsi que les administrateurs de l’application du déploiement.",
+    "audienceAdminsHint": "Les propriétaires et les administrateurs de cette organisation, ainsi que les administrateurs du déploiement.",
     "audienceChosen": "Personnes précises",
     "audienceChosenHint": "Une liste permanente, quelle que soit la personne qui a lancé le run.",
     "audienceInitiator": "La personne qui a lancé le run",
@@ -788,7 +788,7 @@
     "moreOptions": "Plus d’options",
     "botsReady": "{count, plural, =1 {1 bot prêt} other {# bots prêts}}",
     "connectABot": "Connecter un bot",
-    "noBotAskAdmin": "Aucun bot pour l’instant - un administrateur en ajoute un",
+    "noBotAskAdmin": "Aucun bot pour l’instant. Demandez à un administrateur de l’organisation d’en ajouter un.",
     "registerPlatformBot": "Connecter un bot {platform}",
     "addOnPlatform": "Ajouter sur {platform}",
     "registerAnotherBot": "Connecter un autre bot",
@@ -1682,7 +1682,7 @@
         },
         "micInsecure": {
           "title": "Cette page ne peut pas utiliser le microphone",
-          "body": "Les navigateurs n’ouvrent le microphone que sur HTTPS ou sur localhost. Demandez à votre administrateur de servir la console en HTTPS."
+          "body": "Les navigateurs autorisent le microphone uniquement en HTTPS ou sur localhost. Demandez à l’administrateur du déploiement de rendre la console accessible en HTTPS."
         },
         "micNotFound": {
           "title": "Aucun microphone trouvé",
@@ -1690,7 +1690,7 @@
         },
         "unavailable": {
           "title": "La reconnaissance vocale de votre navigateur n’est pas disponible",
-          "body": "Cet agent n’a pas de provider de reconnaissance vocale pour la dictée ; le navigateur transcrit donc, et son service a refusé. Demandez à un administrateur de configurer la Dictée pour cet agent, ou essayez un autre navigateur."
+          "body": "Cet agent n’a pas de provider de reconnaissance vocale pour la dictée ; le navigateur transcrit donc, et son service a refusé. Demandez à un administrateur de l’organisation de configurer la Dictée pour cet agent, ou essayez un autre navigateur."
         },
         "network": {
           "title": "Impossible de joindre le service vocal",
@@ -2428,7 +2428,7 @@
       "retryCountdown": "Réessayer dans {seconds} s",
       "tryAgain": "Réessayer",
       "recordAgain": "Enregistrer à nouveau",
-      "askAdmin": "Demandez à un administrateur de la configurer.",
+      "askAdmin": "Demandez à un administrateur de l’organisation de configurer la dictée.",
       "openVoiceSettings": "Ouvrir les paramètres Voix",
       "setForAgent": "En définir un pour cet agent",
       "announceRecording": "Enregistrement",
@@ -2438,7 +2438,7 @@
       "hint": {
         "requesting": "<strong>Autorisez le microphone</strong> dans l’invite de votre navigateur pour démarrer l’enregistrement.",
         "micDenied": "<strong>Microphone bloqué pour ce site.</strong> Cliquez sur l’icône à gauche de la barre d’adresse, réglez Microphone sur Autoriser, puis réessayez.",
-        "micInsecure": "<strong>Cette page ne peut pas utiliser le microphone.</strong> Les navigateurs n’ouvrent le microphone que sur HTTPS ou sur localhost. Demandez à votre administrateur de servir la console en HTTPS.",
+        "micInsecure": "<strong>Cette page ne peut pas utiliser le microphone.</strong> Les navigateurs autorisent le microphone uniquement en HTTPS ou sur localhost. Demandez à l’administrateur du déploiement de rendre la console accessible en HTTPS.",
         "micNotFound": "<strong>Aucun microphone trouvé.</strong> Le navigateur ne voit aucun périphérique d’entrée ; il ne peut donc pas en demander un. Branchez un microphone, ou vérifiez que votre système autorise le navigateur à l’utiliser (sous Windows : Paramètres → Confidentialité et sécurité → Microphone), puis réessayez.",
         "micBusy": "<strong>Le microphone ne s’est pas lancé.</strong> Une autre application l’utilise peut-être, ou votre système bloque le navigateur. Fermez l’autre application ou vérifiez les paramètres de microphone de votre système, puis réessayez.",
         "nearLimit": "<strong>{remaining} restantes.</strong> À {limit}, l’enregistrement s’arrête et est transcrit.",
@@ -2449,7 +2449,7 @@
         "empty": "<strong>Aucune parole dans cet enregistrement.</strong> Vérifiez que le microphone n’est pas coupé, puis enregistrez à nouveau.",
         "tooLarge": "<strong>Enregistrement trop volumineux pour être transcrit.</strong> Faites des dictées plus courtes, et joignez les longs audios sous forme de fichier.",
         "signedOut": "<strong>Vous êtes déconnecté.</strong> Reconnectez-vous, puis enregistrez à nouveau.",
-        "forbidden": "<strong>Vous n’avez pas le droit de dicter à cet agent.</strong> Demandez l’accès à un administrateur.",
+        "forbidden": "<strong>Vous n’avez pas le droit de dicter à cet agent.</strong> Demandez l’accès à un administrateur de l’organisation.",
         "unsupported": "<strong>L’enregistrement de ce navigateur n’est pas dans un format que le serveur accepte.</strong> Mettez le navigateur à jour, ou essayez Chrome ou Firefox.",
         "failedTitle": "La transcription ne s’est pas terminée.",
         "providerErrorBody": "Le provider de reconnaissance vocale a répondu par une erreur.",
@@ -2560,7 +2560,7 @@
         "unavailable": "Cet assistant ne peut pas prendre d’appels pour le moment. Veuillez plutôt saisir votre message."
       },
       "failure": {
-        "micInsecure": "<strong>Cette page ne peut pas utiliser le microphone.</strong> Les navigateurs n’ouvrent le microphone que sur HTTPS ou sur localhost. Demandez à votre administrateur de servir la console en HTTPS.",
+        "micInsecure": "<strong>Cette page ne peut pas utiliser le microphone.</strong> Les navigateurs autorisent le microphone uniquement en HTTPS ou sur localhost. Demandez à l’administrateur du déploiement de rendre la console accessible en HTTPS.",
         "micDenied": "<strong>Microphone bloqué pour ce site.</strong> Cliquez sur l’icône à gauche de la barre d’adresse, réglez Microphone sur Autoriser, puis réessayez. Rien n’a été enregistré et aucune minute n’a été utilisée.",
         "micNotFound": "<strong>Aucun microphone trouvé.</strong> Branchez-en un, ou vérifiez que votre système autorise le navigateur à l’utiliser, puis réessayez.",
         "micBusy": "<strong>Le microphone ne s’est pas lancé.</strong> Une autre application l’utilise peut-être. Fermez-la ou vérifiez les paramètres de microphone de votre système, puis réessayez.",
@@ -2796,7 +2796,7 @@
     },
     "approvalOthersWait": "Votre réponse ne concerne que vos propres appels à la plateforme. Les autres attendent une personne habilitée à décider des approbations.",
     "approvalNeedsItsPerson": "Seule la personne pour qui ce run agit peut approuver ceci. Vous pouvez le rejeter.",
-    "approvalNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur de l’application, peut approuver. Vous pouvez refuser.",
+    "approvalNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser.",
     "workspace": {
       "title": "Workspace",
       "visuals": "Visuels",
@@ -5328,7 +5328,7 @@
       },
       "flow-agent-model-none": {
         "title": "Aucun modèle dans cette organisation pour l’instant",
-        "body": "Un agent a besoin d’un modèle pour s’exécuter, et cette organisation n’en a aucun. En ajouter un nécessite la permission de connexions que vous n’avez pas : demandez à un administrateur d’ajouter un modèle, et cet agent pourra l’utiliser. Choisissez Suivant pour voir le reste pour l’instant."
+        "body": "Un agent a besoin d’un modèle pour s’exécuter, et cette organisation n’en a aucun. En ajouter un nécessite la permission de connexions que vous n’avez pas : demandez à un administrateur de l’organisation d’ajouter un modèle, et cet agent pourra l’utiliser. Choisissez Suivant pour voir le reste pour l’instant."
       },
       "flow-agent-model-pick": {
         "title": "Choisissez son modèle",
@@ -5504,7 +5504,7 @@
       },
       "notification-bell": {
         "title": "Restez informé",
-        "body": "Un run en échec, une approbation qui vous attend, un budget sur le point d’être épuisé, un message d’un administrateur de l’app : tout arrive ici, avec un interrupteur dans l’app et par e-mail pour les types que vous pouvez désactiver dans Paramètres."
+        "body": "Un run en échec, une approbation qui vous attend, un budget sur le point d’être épuisé, un message d’un administrateur du déploiement : tout arrive ici, avec un interrupteur dans l’app et par e-mail pour les types que vous pouvez désactiver dans Paramètres."
       },
       "org-assistant": {
         "title": "L’AI Architect",
@@ -7264,7 +7264,7 @@
       "agents2": "Agents",
       "all": "Tous",
       "allAgents": "Tous les agents",
-      "app": "Administration du déploiement",
+      "app": "Administrateur du déploiement",
       "archived": "Archivés",
       "autoRefreshOff": "Actualisation auto désactivée",
       "autoRefreshOn": "Actualisation auto activée",
@@ -7520,7 +7520,7 @@
       "noLimit": "Aucune limite",
       "noMcpServersAttached": "Aucun serveur MCP rattaché",
       "noModel": "Aucun modèle",
-      "noModelNeedsConnections": "Votre organisation n’a pas encore de modèle, et un agent en a besoin pour être publié. Ajouter un modèle demande la permission « Gérer les connexions » - demandez à un administrateur d’en ajouter un.",
+      "noModelNeedsConnections": "Votre organisation n’a pas encore de modèle, et un agent en a besoin pour être publié. Ajouter un modèle demande la permission « Gérer les connexions » - demandez à un administrateur de l’organisation d’en ajouter un.",
       "noSkillsAttached": "Aucune skill rattachée",
       "nobodyHasSharedAgent": "Personne n’a encore partagé d’agent avec vous.",
       "nothingMatches": "Aucun résultat",
@@ -7991,7 +7991,7 @@
       "permissionMatrix": "Matrice des permissions",
       "permissionMatrix2": "Matrice des permissions",
       "personal": "Personnel",
-      "platformSuperadmin": " (superadmin de la plateforme - tout est permis)",
+      "platformSuperadmin": " (administrateur du déploiement avec toutes les autorisations dans cette organisation)",
       "revoke": "Révoquer",
       "role2": "Rôle",
       "roleFor": "Rôle pour {email}",
@@ -8030,7 +8030,8 @@
       "assistantServices": "Assistant et conversations",
       "assistantServicesHint": "Choisissez comment les personnes obtiennent de l’aide, reçoivent des mises à jour et utilisent la voix.",
       "backgroundServices": "Services en arrière-plan",
-      "backgroundServicesHint": "Modèles et budgets pour le travail interne de la plateforme."
+      "backgroundServicesHint": "Modèles et budgets pour le travail interne de la plateforme.",
+      "deploymentAdminHint": "Dispose de toutes les autorisations dans cette organisation, quel que soit le rôle attribué."
     },
     "rag": {
       "active": "Actif",
@@ -8418,7 +8419,7 @@
       "inputTokenCacheWrite": "Écriture du cache",
       "inputTokenHint": "Totaux sur les requêtes au modèle consignées. Les tokens de cache sont inclus dans l’entrée, pas ajoutés en plus.",
       "systemRoleChannelDecision": "Décision de participation au canal (système)",
-      "approveNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur de l’application, peut approuver. Vous pouvez refuser."
+      "approveNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser."
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
@@ -8440,7 +8441,7 @@
     "settings": {
       "absencesWorthStatingBecause": "Des absences qui méritent d’être dites, car une page de paramètres laisse entendre le contraire.",
       "accountDeleted": "Compte supprimé",
-      "admin": "Admin · ",
+      "admin": "Administrateur du déploiement · ",
       "agentActivity": "Activité des agents",
       "allConversationsKnowledgeBase": "Toutes les conversations, tout le contenu des bases de connaissances, les clés API et les données personnelles seront définitivement supprimés. Les abonnements actifs seront résiliés.",
       "alwaysSent": "Toujours envoyé",
@@ -8503,7 +8504,7 @@
       "prefAgentUsageReport": "Rapport d’utilisation par agent",
       "prefAgentUsageReportTrigger": "La dépense hebdomadaire ou mensuelle d’un agent, s’il a demandé son propre rapport sous Limites.",
       "prefAnnouncement": "Annonces",
-      "prefAnnouncementTrigger": "Un administrateur de l’application envoie un message à un public choisi sur l’ensemble du déploiement.",
+      "prefAnnouncementTrigger": "Un administrateur du déploiement envoie un message à des destinataires sélectionnés dans le déploiement.",
       "prefWorkflowNotification": "Notifications de workflow",
       "prefWorkflowNotificationTrigger": "Un workflow que vous pouvez voir vous envoie un message depuis l’une de ses étapes.",
       "prefWorkflowLogAlert": "Alertes de journal de workflow",
@@ -11358,8 +11359,8 @@
       "description": "Ce qui est prêt sur cet ordinateur et pour votre compte sur ce serveur. Activez uniquement ce que vous voulez utiliser.",
       "refresh": "Vérifier à nouveau",
       "requestFailed": "Impossible de modifier la permission système. Ouvrez les Réglages Système et vérifiez à nouveau.",
-      "askAdmin": "Demandez à un administrateur de configurer un modèle pour cette organisation.",
-      "askAgentAdmin": "Demandez à un administrateur de publier ou de partager un agent que vous pouvez utiliser.",
+      "askAdmin": "Demandez à un administrateur de l’organisation de configurer un modèle pour cette organisation.",
+      "askAgentAdmin": "Demandez à un administrateur de l’organisation de publier ou de partager un agent que vous pouvez utiliser.",
       "permissionNote": "Ces vérifications ne capturent ni écran, ni audio, ni presse-papiers. Les permissions sont facultatives et demandées uniquement lorsque vous cliquez.",
       "screenCaptureDenied": "macOS n’a pas accordé l’accès à l’écran à cette application en cours d’exécution. Si AgenticOS est déjà activé dans les Réglages Système, quittez puis rouvrez cette copie de l’application, puis actualisez. Une autre copie installée peut avoir des permissions différentes.",
       "retryScreenshot": "Réessayer la capture d’écran",
@@ -13675,7 +13676,7 @@
     "emptyTitle": "Aucune application connectée",
     "emptyWhy": "Ajoutez AgenticOS à Claude Code ou à un autre client MCP et connectez-vous ; il apparaît ici.",
     "deploymentAdminTitle": "Administrer toute l’installation",
-    "deploymentAdminHint": "Autorise les paramètres et les mises à jour du déploiement au-delà de l’organisation sélectionnée. Seul un administrateur de l’application peut accorder deployment:admin ; il n’est jamais inclus dans un préréglage d’organisation.",
+    "deploymentAdminHint": "Autorise les paramètres et les mises à jour du déploiement au-delà de l’organisation sélectionnée. Seul un administrateur du déploiement peut accorder deployment:admin ; il n’est jamais inclus dans un préréglage d’organisation.",
     "loadFailed": "Impossible de lire la demande de connexion."
   },
   "liveUpdates": {
@@ -15579,7 +15580,7 @@
       "aiOff": {
         "body": "L’assistance IA est désactivée dans cette organisation, donc le juge et la comparaison avec la référence sont ignorés et seuls les évaluateurs à base de règles notent.",
         "enable": "Activer l’assistance IA",
-        "askAdmin": "Demandez à un administrateur d’activer l’assistance IA."
+        "askAdmin": "Demandez à un administrateur de l’organisation d’activer l’assistance IA."
       },
       "findDataset": "Trouver un dataset",
       "question": "Question",
@@ -16158,7 +16159,7 @@
     "draftUnverified": "{count, plural, =1 {Une source citée n’a pas pu être vérifiée et a été écartée.} other {# sources citées n’ont pas pu être vérifiées et ont été écartées.}}",
     "aiOff": "L’assistance IA est désactivée dans cette organisation : aucune ébauche ne peut être rédigée. La détection et le regroupement des lacunes fonctionnent toujours.",
     "enableAi": "Activer l’assistance IA",
-    "askAdmin": "Demandez à un administrateur de l’activer.",
+    "askAdmin": "Demandez à un administrateur de l’organisation d’activer l’assistance IA.",
     "statusCovered": "Couvert",
     "emptyCovered": "Aucun sujet couvert",
     "emptyCoveredBody": "Les sujets dont le contenu a été ajouté à la base de connaissances apparaissent ici, jusqu’à la suppression de ce document.",
@@ -16993,7 +16994,7 @@
     "aiOff": {
       "body": "L’assistance IA est désactivée pour cette organisation, l’assistant ne peut donc pas s’exécuter.",
       "enable": "L’activer",
-      "askAdmin": "Demandez à un administrateur de l’activer."
+      "askAdmin": "Demandez à un administrateur de l’organisation d’activer l’assistance IA."
     },
     "skill": {
       "check": "Vérifier avec les évals"
@@ -18325,7 +18326,7 @@
     "administration": {
       "title": "Préparez votre organisation pour votre équipe",
       "intro": "Créez une organisation d’entreprise, invitez des personnes et configurez l’installation. Vous pourrez revenir sur chaque paramètre plus tard.",
-      "applicationAdmin": "Administrateur de l’application",
+      "applicationAdmin": "Administrateur du déploiement",
       "organizationAdmin": "Administrateur de l’organisation",
       "openApp": "Ouvrir l’application",
       "steps": "Configuration de l’organisation",
@@ -18497,7 +18498,7 @@
     "repeat": "Configurer une tâche récurrente",
     "team": "Préparer votre équipe",
     "teamHint": "Avant d’inviter : vérifiez qu’un membre peut exécuter l’agent partagé et que l’adresse de votre serveur est accessible depuis son ordinateur. Une adresse localhost ne fonctionne que sur votre ordinateur.",
-    "localTeamWarning": "Ce lien utilise une adresse locale. Vos collègues sur d’autres ordinateurs ne peuvent pas l’utiliser. Demandez à l’administrateur de votre déploiement une adresse de serveur accessible avant de partager.",
+    "localTeamWarning": "Ce lien utilise une adresse locale. Vos collègues sur d’autres ordinateurs ne peuvent pas l’utiliser. Demandez à l’administrateur du déploiement une adresse de serveur accessible avant de partager.",
     "optionalHint": "Les tâches textuelles ne nécessitent ni accès à l’écran, ni micro, ni notifications, ni raccourcis. Vous pouvez activer ces fonctions facultatives au besoin.",
     "invitationFailure": "Impossible d’accepter cette invitation. Elle a peut-être expiré, été révoquée, déjà été acceptée ou appartenir à une autre adresse e-mail. Vérifiez le compte avec lequel vous êtes connecté et demandez un nouveau lien à l’expéditeur si nécessaire.",
     "examples": {
@@ -18661,7 +18662,7 @@
       "loadFailed": "Impossible de charger la configuration",
       "deployment": {
         "title": "Configurer le déploiement",
-        "hint": "Partagé par tout ce déploiement. Un administrateur de l’application termine cette étape une seule fois.",
+        "hint": "Partagé par tout ce déploiement. Un administrateur du déploiement termine cette étape une seule fois.",
         "short": "Déploiement"
       },
       "organization": {
@@ -18686,6 +18687,9 @@
       "continueShort": "Continuer",
       "skipShort": "Ignorer",
       "finishShort": "Terminer"
+    },
+    "modelSetup": {
+      "noExistingModels": "Aucun modèle n’est encore disponible dans cet espace de travail. Demandez à un administrateur de l’organisation d’en connecter un ou utilisez votre propre abonnement à l’étape précédente."
     }
   },
   "skillImprovement": {
@@ -22331,6 +22335,9 @@
   },
   "subscriptionAccounts": {
     "disabledTitle": "Les abonnements ne sont pas activés ici",
-    "disabledDescription": "Cette installation ne dispose pas de passerelle d’abonnement configurée. Demandez à l’administrateur de l’activer avant de connecter un abonnement personnel."
+    "disabledDescription": "Cette installation ne dispose pas de passerelle d’abonnement configurée. Demandez à l’administrateur du déploiement de l’activer avant de connecter un abonnement personnel."
+  },
+  "modelSources": {
+    "unavailable": "La connexion par abonnement est désactivée sur ce déploiement. Demandez à un administrateur du déploiement de l’activer."
   }
 }

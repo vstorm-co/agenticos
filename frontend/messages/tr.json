@@ -2551,7 +2551,7 @@
     "emptyTitle": "Bağlı uygulama yok",
     "emptyWhy": "AgenticOS'u Claude Code'a veya başka bir MCP client'a ekleyip oturum açın; burada görünür.",
     "deploymentAdminTitle": "Tüm kurulumu yönet",
-    "deploymentAdminHint": "Seçilen kuruluşun ötesindeki kurulum ayarlarına ve güncellemelere izin verir. deployment:admin kapsamını yalnızca uygulama yöneticisi verebilir; kuruluş profillerine dahil edilmez.",
+    "deploymentAdminHint": "Seçilen kuruluşun ötesindeki kurulum ayarlarına ve güncellemelere izin verir. deployment:admin kapsamını yalnızca dağıtım yöneticisi verebilir; kuruluş profillerine dahil edilmez.",
     "loadFailed": "Erişim isteği okunamadı."
   },
   "pages": {
@@ -3029,7 +3029,7 @@
       "permissionMatrix": "İzin matrisi",
       "permissionMatrix2": "İzin matrisi",
       "personal": "Kişisel",
-      "platformSuperadmin": " (platform süper yöneticisi; tüm işlemlere izin verilir)",
+      "platformSuperadmin": " (bu kuruluştaki tüm izinlere sahip dağıtım yöneticisi)",
       "revoke": "İptal et",
       "role2": "Rol",
       "roleFor": "{email} için rol",
@@ -3068,7 +3068,8 @@
       "assistantServices": "Asistan ve konuşmalar",
       "assistantServicesHint": "Kullanıcı yardımı, güncellemeler ve sesli konuşmaları ayarlayın.",
       "backgroundServices": "Arka plan hizmetleri",
-      "backgroundServicesHint": "Platformun dahili işleri için modeller ve bütçeler."
+      "backgroundServicesHint": "Platformun dahili işleri için modeller ve bütçeler.",
+      "deploymentAdminHint": "Atanan rol ne olursa olsun bu kuruluştaki tüm izinlere sahiptir."
     },
     "admin": {
       "activeSessions": "Etkin oturumlar",
@@ -3087,7 +3088,7 @@
       "agents2": "Agentlar",
       "all": "Tümü",
       "allAgents": "Tüm agentlar",
-      "app": "Dağıtım yönetimi",
+      "app": "Dağıtım yöneticisi",
       "archived": "Arşivlendi",
       "autoRefreshOff": "Otomatik yenileme kapalı",
       "autoRefreshOn": "Otomatik yenileme açık",
@@ -3497,7 +3498,7 @@
       "noLimit": "Sınır yok",
       "noMcpServersAttached": "Bağlı MCP sunucusu yok",
       "noModel": "Model yok",
-      "noModelNeedsConnections": "Kuruluşunuzda henüz model yok; yayımlamak için agenta model gerekir. Model eklemek için \"Manage connections\" izni gerekir. Bir yöneticiden model eklemesini isteyin.",
+      "noModelNeedsConnections": "Kuruluşunuzda henüz model yok; yayımlamak için agenta model gerekir. Model eklemek için \"Manage connections\" izni gerekir. Bir kuruluş yöneticisinden model eklemesini isteyin.",
       "noSkillsAttached": "Bağlı skill yok",
       "nobodyHasSharedAgent": "Henüz kimse sizinle agent paylaşmadı.",
       "nothingMatches": "Eşleşme yok",
@@ -3721,7 +3722,7 @@
     "settings": {
       "absencesWorthStatingBecause": "Nelerin yapılmadığını belirtmek gerekir; çünkü ayarlar sayfası aksi izlenimi verebilir.",
       "accountDeleted": "Hesap silindi",
-      "admin": "Yönetici · ",
+      "admin": "Dağıtım yöneticisi · ",
       "agentActivity": "Agent etkinliği",
       "allConversationsKnowledgeBase": "Tüm konuşmalar, bilgi tabanı içerikleri, API anahtarları ve kişisel veriler kalıcı olarak silinir. Etkin abonelikler iptal edilir.",
       "alwaysSent": "Her zaman gönderilir",
@@ -3784,7 +3785,7 @@
       "prefAgentUsageReport": "Agent başına kullanım raporu",
       "prefAgentUsageReportTrigger": "Agentın Limits bölümünde kendi raporunu istemiş olması hâlinde, haftalık veya aylık harcaması.",
       "prefAnnouncement": "Duyurular",
-      "prefAnnouncementTrigger": "Uygulama yöneticisi, dağıtım genelinde seçilen kitleye mesaj gönderir.",
+      "prefAnnouncementTrigger": "Bir dağıtım yöneticisi, dağıtım genelinde seçilen kitleye mesaj gönderir.",
       "prefWorkflowNotification": "Workflow bildirimleri",
       "prefWorkflowNotificationTrigger": "Görebildiğiniz bir workflow, adımlarından biri aracılığıyla size mesaj gönderir.",
       "prefWorkflowLogAlert": "Workflow log uyarıları",
@@ -4970,7 +4971,7 @@
       "inputTokenCacheWrite": "Önbelleğe yazılan",
       "inputTokenHint": "Kaydedilen model isteklerinin toplamı. Önbellek tokenları girdiye dahildir, ayrıca eklenmez.",
       "systemRoleChannelDecision": "Kanala katılım kararı (sistem)",
-      "approveNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, uygulama yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz."
+      "approveNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz."
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -6444,7 +6445,7 @@
     "askingService": "Service'e soruluyor…",
     "atLeast16Characters": "En az 16 karakter",
     "audienceAdmins": "Yöneticiler",
-    "audienceAdminsHint": "Bu kuruluşun sahipleri ve yöneticileri ile deployment'ın app yöneticileri.",
+    "audienceAdminsHint": "Bu kuruluşun sahipleri ve kuruluş yöneticileri ile dağıtım yöneticileri.",
     "audienceChosen": "Belirli kişiler",
     "audienceChosenHint": "Run'ı kimin başlattığından bağımsız, kalıcı bir liste.",
     "audienceInitiator": "Run'ı başlatan kişi",
@@ -7059,7 +7060,7 @@
     "moreOptions": "Diğer seçenekler",
     "botsReady": "{count, plural, =1 {1 bot hazır} other {# bot hazır}}",
     "connectABot": "Bot bağla",
-    "noBotAskAdmin": "Henüz bot yok - yönetici ekleyebilir",
+    "noBotAskAdmin": "Henüz bot yok. Bir kuruluş yöneticisinden bot eklemesini isteyin.",
     "registerPlatformBot": "Bir {platform} botu bağla",
     "addOnPlatform": "{platform} üzerinde ekle",
     "registerAnotherBot": "Başka bir bot bağla",
@@ -8639,7 +8640,7 @@
       },
       "flow-agent-model-none": {
         "title": "Kuruluşta henüz model yok",
-        "body": "Agent’ın çalışması için model gerekir; bu kuruluşta henüz model yok. Model eklemek, sizde olmayan connections iznini gerektirir. Yöneticiden model eklemesini isteyin; ardından bu agent onu kullanabilir. Şimdilik diğer adımlara bakmak için İleri’yi seçin."
+        "body": "Agent’ın çalışması için model gerekir; bu kuruluşta henüz model yok. Model eklemek, sizde olmayan connections iznini gerektirir. Bir kuruluş yöneticisinden model eklemesini isteyin; ardından bu agent onu kullanabilir. Şimdilik diğer adımlara bakmak için İleri’yi seçin."
       },
       "flow-agent-model-pick": {
         "title": "Agent’ın modelini seçin",
@@ -8815,7 +8816,7 @@
       },
       "notification-bell": {
         "title": "Gelişmelerden haberdar olun",
-        "body": "Başarısız bir run, onayınızı bekleyen bir işlem, tükenmek üzere olan budget veya uygulama yöneticisinden gelen bir mesaj burada görünür. Ayarlar’da kapatabildiğiniz bildirim türleri için uygulama içi ve e-posta seçenekleri bulunur."
+        "body": "Başarısız bir run, onayınızı bekleyen bir işlem, tükenmek üzere olan budget veya dağıtım yöneticisinden gelen bir mesaj burada görünür. Ayarlar’da kapatabildiğiniz bildirim türleri için uygulama içi ve e-posta seçenekleri bulunur."
       },
       "org-assistant": {
         "title": "AI Architect",
@@ -9732,7 +9733,7 @@
         },
         "micInsecure": {
           "title": "Bu sayfa mikrofonu kullanamıyor",
-          "body": "Browser'lar mikrofonu yalnızca HTTPS veya localhost üzerinden açar. Yöneticinizden console'u HTTPS üzerinden sunmasını isteyin."
+          "body": "Tarayıcılar mikrofona yalnızca HTTPS veya localhost üzerinden erişim verir. Dağıtım yöneticinizden konsolu HTTPS üzerinden sunmasını isteyin."
         },
         "micNotFound": {
           "title": "Mikrofon bulunamadı",
@@ -9740,7 +9741,7 @@
         },
         "unavailable": {
           "title": "Browser'ın konuşma tanıması kullanılamıyor",
-          "body": "Bu Agent'ın dikte için speech-to-text provider'ı yok, bu nedenle metne browser çeviriyor ve hizmeti reddetti. Bir yöneticiden bu Agent için dikteyi ayarlamasını isteyin veya başka bir browser deneyin."
+          "body": "Bu Agent'ın dikte için speech-to-text provider'ı yok, bu nedenle metne browser çeviriyor ve hizmeti reddetti. Bir kuruluş yöneticisinden bu Agent için dikteyi ayarlamasını isteyin veya başka bir browser deneyin."
         },
         "network": {
           "title": "Konuşma tanıma hizmetine ulaşılamadı",
@@ -10473,7 +10474,7 @@
       "retryCountdown": "{seconds} sn. sonra yeniden dene",
       "tryAgain": "Yeniden dene",
       "recordAgain": "Yeniden kaydet",
-      "askAdmin": "Ayarlaması için yöneticiden yardım isteyin.",
+      "askAdmin": "Bir kuruluş yöneticisinden dikteyi ayarlamasını isteyin.",
       "openVoiceSettings": "Voice ayarlarını aç",
       "setForAgent": "Bu Agent için ayarla",
       "announceRecording": "Kaydediliyor",
@@ -10483,7 +10484,7 @@
       "hint": {
         "requesting": "Kayda başlamak için browser isteminde <strong>Mikrofona izin verin</strong>.",
         "micDenied": "<strong>Bu site için mikrofon engellenmiş.</strong> Adres çubuğunun solundaki simgeye tıklayın, Mikrofon'u İzin ver olarak ayarlayıp yeniden deneyin.",
-        "micInsecure": "<strong>Bu sayfa mikrofonu kullanamıyor.</strong> Browser'lar mikrofonu yalnızca HTTPS veya localhost üzerinden açar. Yöneticinizden console'u HTTPS üzerinden sunmasını isteyin.",
+        "micInsecure": "<strong>Bu sayfa mikrofonu kullanamıyor.</strong> Tarayıcılar mikrofona yalnızca HTTPS veya localhost üzerinden erişim verir. Dağıtım yöneticinizden konsolu HTTPS üzerinden sunmasını isteyin.",
         "micNotFound": "<strong>Mikrofon bulunamadı.</strong> Browser giriş aygıtı görmediğinden izin isteyemiyor. Mikrofon bağlayın veya sisteminizin browser'a izin verdiğini denetleyin (Windows: Ayarlar → Gizlilik ve güvenlik → Mikrofon); sonra yeniden deneyin.",
         "micBusy": "<strong>Mikrofon başlamadı.</strong> Başka bir app kullanıyor veya sisteminiz browser'ı engelliyor olabilir. Diğer app'i kapatın ya da sisteminizin mikrofon ayarlarını denetleyip yeniden deneyin.",
         "nearLimit": "<strong>{remaining} kaldı.</strong> {limit} olduğunda kayıt durur ve transkripsiyon yapılır.",
@@ -10494,7 +10495,7 @@
         "empty": "<strong>Bu kayıtta konuşma yok.</strong> Mikrofonun kapalı olmadığını denetleyip yeniden kayıt yapın.",
         "tooLarge": "<strong>Kayıt transkripsiyon için fazla büyük.</strong> Daha kısa dikte edin; uzun ses kayıtlarını dosya olarak ekleyin.",
         "signedOut": "<strong>Oturumunuz kapalı.</strong> Yeniden oturum açıp tekrar kayıt yapın.",
-        "forbidden": "<strong>Bu Agent'a dikte etme izniniz yok.</strong> Erişim için yöneticiden istekte bulunun.",
+        "forbidden": "<strong>Bu Agent'a dikte etme izniniz yok.</strong> Erişim için bir kuruluş yöneticisine başvurun.",
         "unsupported": "<strong>Bu browser'ın kayıt biçimini server kabul etmiyor.</strong> Browser'ı güncelleyin veya Chrome ya da Firefox deneyin.",
         "failedTitle": "Transkripsiyon tamamlanamadı.",
         "providerErrorBody": "Speech-to-text provider'ı hata yanıtı verdi.",
@@ -10605,7 +10606,7 @@
         "unavailable": "Bu asistan şu anda çağrı alamıyor. Lütfen mesajınızı yazarak gönderin."
       },
       "failure": {
-        "micInsecure": "<strong>Bu sayfa mikrofonu kullanamıyor.</strong> Browser'lar mikrofonu yalnızca HTTPS veya localhost üzerinden açar. Yöneticinizden console'u HTTPS üzerinden sunmasını isteyin.",
+        "micInsecure": "<strong>Bu sayfa mikrofonu kullanamıyor.</strong> Tarayıcılar mikrofona yalnızca HTTPS veya localhost üzerinden erişim verir. Dağıtım yöneticinizden konsolu HTTPS üzerinden sunmasını isteyin.",
         "micDenied": "<strong>Bu site için mikrofon engellenmiş.</strong> Adres çubuğunun solundaki simgeye tıklayın, Mikrofon'u İzin ver olarak ayarlayıp yeniden deneyin. Hiçbir şey kaydedilmedi ve dakika kullanılmadı.",
         "micNotFound": "<strong>Mikrofon bulunamadı.</strong> Bir mikrofon bağlayın veya sisteminizin browser'a izin verdiğini denetleyip yeniden deneyin.",
         "micBusy": "<strong>Mikrofon başlamadı.</strong> Başka bir app kullanıyor olabilir. Kapatın veya sistem mikrofon ayarlarını denetleyip yeniden deneyin.",
@@ -10839,7 +10840,7 @@
     "resumeQueue": "Kuyruğu sürdür",
     "routineHistoryReadOnly": "Bu rutin geçmişi salt okunurdur. Yeni bir sohbette devam etmek için yanıtı dallandır.",
     "routineContinueChat": "Yeni sohbette devam et",
-    "approvalNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, uygulama yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
+    "approvalNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
     "environmentView": {
       "agentDriving": "Ajan bu ortamı kullanıyor. Kontrol kullanılabilir olana kadar bekleyin.",
       "humanDriving": "Bu ortamı bir kişi kontrol ediyor.",
@@ -10915,7 +10916,7 @@
     "active": "Etkin",
     "all": "Tümü",
     "allAgents": "Tüm agentlar",
-    "appAdmin": "Uygulama yöneticisi",
+    "appAdmin": "Dağıtım yöneticisi",
     "archived": "Arşivlendi",
     "cancel": "İptal",
     "conversations": "Konuşmalar",
@@ -10975,7 +10976,7 @@
     "suspendSignsThemOutImmediately": "Oturumu hemen kapatılır ve biri hesabı yeniden etkinleştirene kadar tekrar giriş yapamaz.",
     "suspendUser": "Askıya al",
     "demoteUserNamed": "{email} kullanıcısının dağıtım yöneticisi yetkisi kaldırılsın mı?",
-    "demoteLosesEveryAdminSurface": "Tüm /admin sayfalarına ve bunların arkasındaki kiracılar arası okumalara erişimini kaybeder. Yetkiyi yalnızca başka bir uygulama yöneticisi veya CLI geri verebilir.",
+    "demoteLosesEveryAdminSurface": "Tüm /admin sayfalarına ve bunların arkasındaki kiracılar arası okumalara erişimini kaybeder. Yetkiyi yalnızca başka bir dağıtım yöneticisi veya CLI geri verebilir.",
     "demoteUser": "Yönetici yetkisini kaldır",
     "emailCopied": "E-posta kopyalandı",
     "promoteUserNamed": "{email} kullanıcısına dağıtım yöneticisi yetkisi verilsin mi?",
@@ -12915,8 +12916,8 @@
       "description": "Bu bilgisayarda ve bu server'daki hesabınız için hazır olanlar. Yalnızca kullanmak istediklerinizi etkinleştirin.",
       "refresh": "Yeniden denetle",
       "requestFailed": "Sistem izni değiştirilemedi. Sistem Ayarları'nı açıp yeniden denetleyin.",
-      "askAdmin": "Yöneticiden bu kuruluş için model ayarlamasını isteyin.",
-      "askAgentAdmin": "Kullanabileceğiniz bir Agent'ı yayınlaması veya paylaşması için yöneticiden istekte bulunun.",
+      "askAdmin": "Bir kuruluş yöneticisinden bu kuruluş için model ayarlamasını isteyin.",
+      "askAgentAdmin": "Bir kuruluş yöneticisinden kullanabileceğiniz bir ajanı yayımlamasını veya sizinle paylaşmasını isteyin.",
       "permissionNote": "Bu denetimler ekran, ses veya panoyu kaydetmez. İzinler isteğe bağlıdır ve yalnızca tıkladığınızda istenir.",
       "screenCaptureDenied": "macOS, çalışmakta olan bu app'e ekran erişimi vermedi. AgenticOS Sistem Ayarları'nda zaten etkinse bu app kopyasından çıkıp yeniden açın ve yenileyin. Yüklü başka bir kopyanın izinleri farklı olabilir.",
       "retryScreenshot": "Ekran görüntüsünü yeniden dene",
@@ -14441,7 +14442,7 @@
     "disconnect": "Bağlantıyı kes",
     "loadFailed": "Abonelik hesaplarınız yüklenemedi",
     "disabledTitle": "Abonelikler burada etkin değil",
-    "disabledDescription": "Bu kurulumda abonelik ağ geçidi yapılandırılmamış. Kişisel aboneliğinizi bağlamadan önce kurulum yöneticinizden etkinleştirmesini isteyin.",
+    "disabledDescription": "Bu kurulumda abonelik ağ geçidi yapılandırılmamış. Kişisel aboneliğinizi bağlamadan önce dağıtım yöneticinizden etkinleştirmesini isteyin.",
     "retry": "Yeniden dene",
     "dialogTitle": "{name} bağla",
     "deviceHelp": "Oturum açma sayfasını açın, bu kodu girin ve onaylayın. Bu pencere kendiliğinden tamamlanır.",
@@ -14482,8 +14483,8 @@
     "administration": {
       "title": "Organizasyonu ekibiniz için hazırlayın",
       "intro": "Şirket organizasyonu oluşturun, kişileri davet edin ve kurulumu yapılandırın. Her ayara daha sonra dönebilirsiniz.",
-      "applicationAdmin": "Uygulama yöneticisi",
-      "organizationAdmin": "Organizasyon yöneticisi",
+      "applicationAdmin": "Dağıtım yöneticisi",
+      "organizationAdmin": "Kuruluş yöneticisi",
       "openApp": "Uygulamayı aç",
       "steps": "Organizasyon kurulumu",
       "workspace": "Organizasyon",
@@ -14654,7 +14655,7 @@
     "repeat": "Yinelenen görev oluşturun",
     "team": "Ekibiniz için hazırlayın",
     "teamHint": "Davet etmeden önce bir üyenin ajanı çalıştırabildiğini ve sunucu adresine kendi bilgisayarından erişebildiğini kontrol edin. localhost yalnızca sizin bilgisayarınızda çalışır.",
-    "localTeamWarning": "Bu bağlantı yerel adres kullanır. Diğer bilgisayarlarda çalışmaz. Paylaşmadan önce yöneticinizden erişilebilir bir sunucu adresi isteyin.",
+    "localTeamWarning": "Bu bağlantı yerel adres kullanır. Diğer bilgisayarlarda çalışmaz. Paylaşmadan önce dağıtım yöneticinizden erişilebilir bir sunucu adresi isteyin.",
     "optionalHint": "Metin görevleri ekran, mikrofon, bildirim veya kısayol izni gerektirmez. Bu isteğe bağlı özellikleri gerektiğinde açabilirsiniz.",
     "invitationFailure": "Davet kabul edilemedi. Süresi dolmuş, geri alınmış, zaten kabul edilmiş veya başka bir e-posta adresine ait olabilir. Hesabınızı kontrol edin ve gerekirse yeni bağlantı isteyin.",
     "examples": {
@@ -14802,7 +14803,7 @@
       "loadFailed": "Kullanılabilir sağlayıcıları yükleyemedik. Tekrar deneyin.",
       "noProviders": "Bu kurulumda kullanılabilir model sağlayıcısı yok.",
       "existingModels": "Çalışma alanınıza zaten bağlı bir model seçin.",
-      "noExistingModels": "Henüz kullanıma hazır çalışma alanı modeli yok. Bir yöneticiden model bağlamasını isteyin veya önceki adımda kendi aboneliğinizi kullanın."
+      "noExistingModels": "Henüz kullanıma hazır çalışma alanı modeli yok. Bir kuruluş yöneticisinden model bağlamasını isteyin veya önceki adımda kendi aboneliğinizi kullanın."
     },
     "configurationGuide": {
       "title": "İsteğe bağlı ayarları keşfedin",
@@ -14832,7 +14833,7 @@
       "loadFailed": "Kurulum yüklenemedi",
       "deployment": {
         "title": "Dağıtımı yapılandır",
-        "hint": "Bu dağıtımın tamamında paylaşılır. Bir uygulama yöneticisi bu aşamayı bir kez tamamlar.",
+        "hint": "Bu dağıtımın tamamında paylaşılır. Bir dağıtım yöneticisi bu aşamayı bir kez tamamlar.",
         "short": "Dağıtım"
       },
       "organization": {
@@ -18754,7 +18755,7 @@
     "aiOff": {
       "body": "Bu kuruluş için yapay zeka desteği kapalı, bu yüzden asistan çalışamaz.",
       "enable": "Aç",
-      "askAdmin": "Açması için bir yöneticiye başvurun."
+      "askAdmin": "Bir kuruluş yöneticisinden yapay zekâ desteğini etkinleştirmesini isteyin."
     },
     "skill": {
       "check": "Eval'lerle kontrol et"
@@ -19777,7 +19778,8 @@
       "edit": "Belgeyi düzenle",
       "searchDetails": "Bu soru neden işaretlendi?"
     },
-    "draftCreated": "Taslak oluşturuldu: {time}"
+    "draftCreated": "Taslak oluşturuldu: {time}",
+    "askAdmin": "Bir kuruluş yöneticisinden yapay zekâ desteğini etkinleştirmesini isteyin."
   },
   "skillImprovement": {
     "title": "{name} öğesini iyileştir",
@@ -20186,6 +20188,9 @@
       "maskedConversation": "Kaynak kullanılamıyor veya kökeni doğrulanmamış",
       "reason": {
         "scriptCallsNotKept": "Kod modundaki bir betik, run'ın sakladığından daha fazla çağrı yaptı; bu yüzden araç çağrıları değerlendirilmedi."
+      },
+      "aiOff": {
+        "askAdmin": "Bir kuruluş yöneticisinden yapay zekâ desteğini etkinleştirmesini isteyin."
       }
     }
   },
@@ -20243,5 +20248,8 @@
   "phone": {
     "daily_budget_usd": "Günlük telefon bütçesi ({currency})",
     "price_per_minute_usd": "Bölüm ve dakika başına temkinli ücret"
+  },
+  "modelSources": {
+    "unavailable": "Bu dağıtımda abonelikle oturum açma etkin değil. Bir dağıtım yöneticisinden bunu etkinleştirmesini isteyin."
   }
 }
