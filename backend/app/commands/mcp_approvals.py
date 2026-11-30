@@ -30,12 +30,21 @@ from app.services.mcp_approval_upgrade import AgentChange, McpApprovalUpgradeSer
     multiple=True,
     help="Leave this agent as it is; repeat for several",
 )
+@click.option("--yes", is_flag=True, help="Change agents without asking for confirmation")
 def mcp_approvals(
     org_id: UUID | None,
     dry_run: bool,
     published_before: datetime | None,
     skip_agents: tuple[UUID, ...],
+    yes: bool,
 ) -> None:
+    if not dry_run and not yes:
+        where = "this organization" if org_id is not None else "every organization"
+        click.confirm(
+            f"Publish new versions of the agents in {where} whose MCP bindings run changes"
+            " unasked? Run with --dry-run first to see them.",
+            abort=True,
+        )
     asyncio.run(
         _run(
             org_id,

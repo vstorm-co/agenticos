@@ -1,5 +1,5 @@
 ---
-source_sha: "060237a42b51"
+source_sha: "3a6d66d8f2fa"
 ---
 
 # Befehle { #commands }
@@ -751,7 +751,8 @@ uv run agenticos cmd mcp-approvals --org <org-id>
 uv run agenticos cmd mcp-approvals --published-before 2026-12-01 --skip-agent <agent-id>
 ```
 
-Nichts ändert sich, bevor er läuft, und `--dry-run` schreibt nichts. Ohne `--org`
+Nichts ändert sich, bevor er läuft, und `--dry-run` schreibt nichts. Ohne `--dry-run`
+fragt er vor dem Schreiben nach; `--yes` antwortet für ein Skript. Ohne `--org`
 werden alle Organisationen verarbeitet.
 
 Ein Binding wird umgestellt, wenn es auf `none` steht und eines seiner erlaubten Tools
@@ -766,7 +767,10 @@ wird. Sein Entwurf erhält dieselbe Änderung und behält seine übrigen unferti
 Bearbeitungen. Bei einem Agenten, der nie veröffentlicht wurde, wird der Entwurf
 geändert. Umgebungen, die Veröffentlichungen folgen, wechseln auf die neue Version;
 eine festgelegte Umgebung bleibt auf ihrer Version, bis jemand sie promotet. Private
-Agenten anderer Mitglieder werden ebenfalls geändert.
+Agenten anderer Mitglieder werden ebenfalls geändert. Jede neue Version gilt als vom
+ersten Owner der Organisation veröffentlicht, in der Version und in ihrem
+Audit-Eintrag `agent.published`; ihre Notiz sagt, dass der Befehl des Betreibers sie
+erstellt hat.
 
 Der Bericht listet jeden Agenten mit den umgestellten Bindings, die aktiven Routinen,
 die nun auf eine Freigabe warten, die festgelegten Umgebungen und wie viele private

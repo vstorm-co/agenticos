@@ -54,15 +54,15 @@ async def _user(db: AsyncSession) -> User:
 async def _member(db: AsyncSession, world: World, role: OrgRoleName) -> AuthContext:
     user = await _user(db)
     db.add(
-        OrganizationMember(
-            organization_id=world.organization.id, user_id=user.id, role=role.value
-        )
+        OrganizationMember(organization_id=world.organization.id, user_id=user.id, role=role.value)
     )
     await db.flush()
     return AuthContext(user_id=user.id, organization_id=world.organization.id, role=role.value)
 
 
-async def _connection(db: AsyncSession, world_org: Organization, user: uuid.UUID, tools) -> McpConnection:
+async def _connection(
+    db: AsyncSession, world_org: Organization, user: uuid.UUID, tools
+) -> McpConnection:
     connection = McpConnection(
         id=uuid.uuid4(),
         created_by_user_id=user,
@@ -117,7 +117,12 @@ async def world(db: AsyncSession) -> World:
 
 
 async def _agent(
-    db: AsyncSession, world: World, bindings, *, publish: bool = True, ctx: AuthContext | None = None
+    db: AsyncSession,
+    world: World,
+    bindings,
+    *,
+    publish: bool = True,
+    ctx: AuthContext | None = None,
 ) -> Agent:
     ctx = ctx or world.owner
     registry = AgentRegistryService(db)

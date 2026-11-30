@@ -118,7 +118,28 @@ def test_the_command_reads_its_options():
 
 def test_the_command_runs_without_a_date():
     with patch(f"{PATH}._run", AsyncMock()) as run:
-        result = CliRunner().invoke(mcp_approvals, [])
+        result = CliRunner().invoke(mcp_approvals, ["--yes"])
 
     assert result.exit_code == 0, result.output
     assert run.call_args.kwargs["published_before"] is None
+
+
+@pytest.mark.parametrize(
+    ("options", "where"),
+    [([], "every organization"), (["--org", str(uuid4())], "this organization")],
+)
+def test_writing_asks_first_and_a_no_changes_nothing(options, where):
+    with patch(f"{PATH}._run", AsyncMock()) as run:
+        result = CliRunner().invoke(mcp_approvals, options, input="n\n")
+
+    assert result.exit_code == 1 and "Aborted" in result.output
+    assert f"agents in {where}" in result.output
+    run.assert_not_called()
+
+
+def test_a_yes_at_the_prompt_runs_it():
+    with patch(f"{PATH}._run", AsyncMock()) as run:
+        result = CliRunner().invoke(mcp_approvals, [], input="y\n")
+
+    assert result.exit_code == 0, result.output
+    run.assert_called_once()

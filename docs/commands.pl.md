@@ -1,5 +1,5 @@
 ---
-source_sha: "060237a42b51"
+source_sha: "3a6d66d8f2fa"
 ---
 
 # Polecenia { #commands }
@@ -741,7 +741,8 @@ uv run agenticos cmd mcp-approvals --published-before 2026-12-01 --skip-agent <a
 ```
 
 Nic się nie zmienia, dopóki komenda nie zostanie uruchomiona, a `--dry-run` niczego
-nie zapisuje. Bez `--org` komenda obejmuje wszystkie organizacje.
+nie zapisuje. Bez `--dry-run` komenda pyta przed zapisem; `--yes` odpowiada za skrypt.
+Bez `--org` komenda obejmuje wszystkie organizacje.
 
 Powiązanie zostaje przełączone, gdy ma ustawione `none`, a jedno z jego dozwolonych
 narzędzi pytałoby wtedy o zgodę: narzędzie, którego serwer nie oznacza jako tylko do
@@ -756,6 +757,9 @@ otrzymuje tę samą zmianę i zachowuje pozostałe niedokończone edycje. W agen
 nigdy nie był opublikowany, zmienia się wersja robocza. Środowiska podążające za
 publikacjami przechodzą na nową wersję; przypięte środowisko pozostaje przy swojej
 wersji, dopóki ktoś go nie wypromuje. Zmieniane są też prywatne agenty innych członków.
+Każda nowa wersja jest zapisana jako opublikowana przez pierwszego Ownera organizacji,
+w samej wersji i w jej wpisie audytu `agent.published`; notatka wersji mówi, że
+utworzyła ją komenda operatora.
 
 Raport wymienia każdego agenta z przełączonymi powiązaniami, aktywne rutyny, które
 zaczną czekać na zatwierdzenie, przypięte środowiska oraz liczbę zmienionych
