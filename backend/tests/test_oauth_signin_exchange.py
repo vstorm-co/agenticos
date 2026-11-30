@@ -80,7 +80,9 @@ async def test_the_callback_redirect_carries_a_code_not_the_tokens(
         UserService,
         "get_or_create_oauth_account",
         AsyncMock(
-            return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True), is_new_user)
+            return_value=OAuthAccount(
+                SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), is_new_user
+            )
         ),
     )
 
@@ -96,6 +98,39 @@ async def test_the_callback_redirect_carries_a_code_not_the_tokens(
     tokens = await OAuthExchangeService(fake).redeem(code)
     assert tokens is not None
     assert tokens.is_new_user is is_new_user
+
+
+@pytest.mark.security
+async def test_the_callback_refresh_token_carries_the_accounts_credential_version(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The refresh route refuses a token whose version is not the account's, so a
+    provider sign-in after a password change must mint the current one."""
+    fake = _FakeRedis()
+    app.dependency_overrides[get_redis] = lambda: fake
+    monkeypatch.setattr(
+        oauth.google,
+        "authorize_access_token",
+        AsyncMock(
+            return_value={
+                "userinfo": {"sub": "s", "email": "u@e.com", "name": "U", "email_verified": True}
+            }
+        ),
+    )
+    user = SimpleNamespace(id=uuid4(), is_active=True, credential_version=3)
+    monkeypatch.setattr(
+        UserService,
+        "get_or_create_oauth_account",
+        AsyncMock(return_value=OAuthAccount(user, False)),
+    )
+
+    resp = await client.get(_CALLBACK)
+
+    code = parse_qs(urlparse(resp.headers["location"]).query)["code"][0]
+    tokens = await OAuthExchangeService(fake).redeem(code)
+    assert tokens is not None
+    payload = verify_token(tokens.refresh_token)
+    assert payload is not None and payload["cv"] == 3
 
 
 async def test_exchange_returns_the_pair_for_a_valid_code(client: AsyncClient) -> None:
@@ -141,7 +176,11 @@ async def test_the_oauth_login_binds_its_access_token_to_a_session(
     monkeypatch.setattr(
         UserService,
         "get_or_create_oauth_account",
-        AsyncMock(return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True), False)),
+        AsyncMock(
+            return_value=OAuthAccount(
+                SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), False
+            )
+        ),
     )
 
     redirect = await client.get(_CALLBACK)
@@ -176,7 +215,11 @@ async def test_a_failed_code_issue_leaves_no_session_row(
     monkeypatch.setattr(
         UserService,
         "get_or_create_oauth_account",
-        AsyncMock(return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True), False)),
+        AsyncMock(
+            return_value=OAuthAccount(
+                SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), False
+            )
+        ),
     )
     monkeypatch.setattr(
         OAuthExchangeService, "issue", AsyncMock(side_effect=RuntimeError("exchange store down"))
@@ -209,7 +252,11 @@ async def test_a_desktop_sign_in_returns_through_the_deep_link(
     monkeypatch.setattr(
         UserService,
         "get_or_create_oauth_account",
-        AsyncMock(return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True), False)),
+        AsyncMock(
+            return_value=OAuthAccount(
+                SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), False
+            )
+        ),
     )
     started = AsyncMock(return_value=Response(status_code=302))
     monkeypatch.setattr(oauth.google, "authorize_redirect", started)
@@ -253,7 +300,11 @@ async def test_a_second_sign_in_does_not_steal_the_first_ones_destination(
     monkeypatch.setattr(
         UserService,
         "get_or_create_oauth_account",
-        AsyncMock(return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True), False)),
+        AsyncMock(
+            return_value=OAuthAccount(
+                SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), False
+            )
+        ),
     )
     started = AsyncMock(return_value=Response(status_code=302))
     monkeypatch.setattr(oauth.google, "authorize_redirect", started)
@@ -288,7 +339,11 @@ async def test_a_callback_with_no_state_goes_to_the_console(
     monkeypatch.setattr(
         UserService,
         "get_or_create_oauth_account",
-        AsyncMock(return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True), False)),
+        AsyncMock(
+            return_value=OAuthAccount(
+                SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), False
+            )
+        ),
     )
     monkeypatch.setattr(
         oauth.google, "authorize_redirect", AsyncMock(return_value=Response(status_code=302))
@@ -312,7 +367,11 @@ async def test_an_ordinary_sign_in_still_returns_to_the_console(
     monkeypatch.setattr(
         UserService,
         "get_or_create_oauth_account",
-        AsyncMock(return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True), False)),
+        AsyncMock(
+            return_value=OAuthAccount(
+                SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), False
+            )
+        ),
     )
 
     redirect = await client.get(_CALLBACK)
@@ -335,7 +394,11 @@ async def test_the_return_scheme_is_the_deployments_not_the_callers(
     monkeypatch.setattr(
         UserService,
         "get_or_create_oauth_account",
-        AsyncMock(return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True), False)),
+        AsyncMock(
+            return_value=OAuthAccount(
+                SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), False
+            )
+        ),
     )
 
     redirect = await client.get(f"{_CALLBACK}?client=desktop&scheme=evil")

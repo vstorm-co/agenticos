@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep a session started through Google or OIDC sign-in refreshing after the account's password was changed or reset. Its refresh token now carries the account's current credential version, as every other sign-in's does.
+
 ## [1.100.0] - 2026-11-30
 
 ### Added

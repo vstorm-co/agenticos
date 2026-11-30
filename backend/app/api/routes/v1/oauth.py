@@ -247,7 +247,9 @@ async def provider_callback(
         if groups is not None:
             await directory_sync.apply(user.id, groups, provider=provider)
 
-        refresh_token = create_refresh_token(subject=str(user.id))
+        refresh_token = create_refresh_token(
+            subject=str(user.id), credential_version=user.credential_version
+        )
 
         # An OAuth sign-in is an ordinary session, so the access token names its
         # session row in `sid` - otherwise signing out everywhere could not revoke

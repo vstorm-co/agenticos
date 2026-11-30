@@ -131,7 +131,7 @@ class TestTheCallback:
             "authorize_access_token",
             AsyncMock(return_value={"userinfo": {**_CLAIMS, "groups": ["Finance"]}}),
         )
-        user = SimpleNamespace(id=uuid4(), is_active=True)
+        user = SimpleNamespace(id=uuid4(), is_active=True, credential_version=0)
         created = AsyncMock(return_value=OAuthAccount(user, False))
         monkeypatch.setattr(UserService, "get_or_create_oauth_account", created)
         admits = AsyncMock(return_value=True)
@@ -202,7 +202,9 @@ class TestTheCallback:
             AsyncMock(return_value={"userinfo": {**_CLAIMS, "groups": ["Finance"]}}),
         )
         created = AsyncMock(
-            return_value=OAuthAccount(SimpleNamespace(id=uuid4(), is_active=True), False)
+            return_value=OAuthAccount(
+                SimpleNamespace(id=uuid4(), is_active=True, credential_version=0), False
+            )
         )
         monkeypatch.setattr(UserService, "get_or_create_oauth_account", created)
         apply = AsyncMock()
