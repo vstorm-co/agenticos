@@ -7,6 +7,7 @@ import { accessTokenIdentity } from "@/lib/access-token-identity";
 import type { User } from "@/types";
 import { clearNativeAccount } from "@/lib/desktop/account-cleanup";
 import { reportShellFailure } from "@/lib/desktop/shell";
+import { useStepUpStore } from "./step-up-store";
 
 function clearNativeIdentity(): void {
   void clearNativeAccount().catch((error: unknown) => reportShellFailure("session loss", error));
@@ -63,7 +64,8 @@ export const useAuthStore = create<AuthState>()(
       sessionGeneration: 0,
       impersonationRevoked: false,
 
-      dropLocalSessionView: () =>
+      dropLocalSessionView: () => {
+        useStepUpStore.getState().settle(false);
         set((state) => ({
           user: null,
           isAuthenticated: false,
@@ -72,9 +74,11 @@ export const useAuthStore = create<AuthState>()(
           sessionOwnerId: null,
           impersonationRevoked: false,
           sessionGeneration: state.sessionGeneration + 1,
-        })),
+        }));
+      },
 
       invalidateSessionWork: () => {
+        useStepUpStore.getState().settle(false);
         const generation = get().sessionGeneration + 1;
         set({ sessionGeneration: generation });
         return generation;
@@ -87,6 +91,8 @@ export const useAuthStore = create<AuthState>()(
           get().sessionOwnerId !== null ||
           get().accessToken !== null ||
           get().isAuthenticated;
+        const identityChanged = user === null ? hadView : previous?.id !== user.id;
+        if (identityChanged) useStepUpStore.getState().settle(false);
         // Profile writes return account fields, not session proof. Keep proof
         // only for the same identity and address; /auth/me supplies it explicitly.
         const next =
@@ -101,7 +107,7 @@ export const useAuthStore = create<AuthState>()(
               }
             : user;
         set({
-          sessionGeneration: (user === null ? hadView : previous?.id !== user.id)
+          sessionGeneration: identityChanged
             ? get().sessionGeneration + 1
             : get().sessionGeneration,
           user: next,
@@ -111,18 +117,22 @@ export const useAuthStore = create<AuthState>()(
         if (user === null && hadView) clearNativeIdentity();
       },
 
-      setSessionOwnerId: (id) =>
+      setSessionOwnerId: (id) => {
+        if (get().sessionOwnerId !== id) useStepUpStore.getState().settle(false);
         set((state) => ({
           sessionOwnerId: id,
           sessionGeneration: state.sessionGeneration + (state.sessionOwnerId === id ? 0 : 1),
-        })),
+        }));
+      },
 
-      setImpersonationRevoked: (revoked) =>
+      setImpersonationRevoked: (revoked) => {
+        if (revoked && !get().impersonationRevoked) useStepUpStore.getState().settle(false);
         set((state) => ({
           impersonationRevoked: revoked,
           sessionGeneration:
             state.sessionGeneration + (revoked && !state.impersonationRevoked ? 1 : 0),
-        })),
+        }));
+      },
 
       setLoading: (loading) => set({ isLoading: loading }),
 
@@ -133,6 +143,7 @@ export const useAuthStore = create<AuthState>()(
           const changed =
             (previous.sid !== null && previous.sid !== next.sid) ||
             (previous.sub !== null && previous.sub !== next.sub);
+          if (changed) useStepUpStore.getState().settle(false);
           return {
             accessToken: token,
             sessionGeneration: state.sessionGeneration + (changed ? 1 : 0),
@@ -162,6 +173,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
+        useStepUpStore.getState().settle(false);
         set({
           user: null,
           isAuthenticated: false,

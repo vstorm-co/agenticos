@@ -10,6 +10,7 @@ from app.api.deps import (
     OrganizationSvc,
     OrganizationTeardownSvc,
     PathOrgAuth,
+    RecentSignIn,
     RetentionSvc,
     require_in_path_org,
 )
@@ -131,14 +132,22 @@ async def set_organization_retention(
     return await service.update(org_id, data, actor_user_id=ctx.subject_id)
 
 
-@router.delete("/{org_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+@router.delete(
+    "/{org_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    dependencies=[RecentSignIn],
+)
 async def delete_organization(
     request: Request,
     org_id: UUID,
     service: OrganizationTeardownSvc,
     user: CurrentUser,
 ) -> None:
-    """Delete an organization. Requires Owner role. Personal orgs cannot be deleted."""
+    """Delete an organization after owner authorization, recent sign-in and MFA policy checks.
+
+    Personal organizations cannot be deleted.
+    """
     await service.delete(
         org_id, requester_id=user.id, mfa_verified=getattr(request.state, "mfa_verified", False)
     )

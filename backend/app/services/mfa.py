@@ -449,6 +449,7 @@ class MfaService:
             user_agent=user_agent,
             proved_email=proved_email,
             mfa_method=mfa_method,
+            signed_in=True,
         )
         return Token(
             access_token=create_access_token(subject=str(user.id), sid=str(session.id)),

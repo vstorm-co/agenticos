@@ -110,6 +110,7 @@ async def issue_sign_in_code(
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
         session_id=session_id,
+        signed_in=True,
     )
     return code
 

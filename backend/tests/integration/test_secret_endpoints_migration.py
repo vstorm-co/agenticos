@@ -519,6 +519,79 @@ def _columns() -> set[str]:
         engine.dispose()
 
 
+def _account_package_round_trip(keys: dict[str, uuid.UUID]) -> None:
+    """New account tables preserve prior MFA proof, budgets, grants and stored specs."""
+    session_id = uuid.uuid4()
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with engine.begin() as conn:
+            user = conn.execute(
+                text("SELECT id FROM users WHERE email = 'owner@example.com'")
+            ).scalar_one()
+            conn.execute(
+                text(
+                    "UPDATE users SET totp_secret = 'existing-sealed-totp', totp_secret_key_version = 1, "
+                    "totp_last_step = 123, totp_recovery_hashes = CAST(:recovery AS jsonb), "
+                    "oidc_mfa_verified_at = '2026-11-30T00:00:00+00:00' WHERE id = :id"
+                ),
+                {"id": user, "recovery": json.dumps(["a" * 64, "b" * 64])},
+            )
+            before_user = conn.execute(
+                text("SELECT to_jsonb(u)::text FROM users u WHERE id = :id"), {"id": user}
+            ).scalar_one()
+            conn.execute(
+                text(
+                    "INSERT INTO sessions (id, user_id, refresh_token_hash, expires_at, mfa_method, "
+                    "is_active, created_at, last_used_at) "
+                    "VALUES (:id, :user, 'existing-refresh-hash', now() + interval '1 day', 'totp', true, now(), now())"
+                ),
+                {"id": session_id, "user": user},
+            )
+            before_session = conn.execute(
+                text("SELECT to_jsonb(s)::text FROM sessions s WHERE id = :id"), {"id": session_id}
+            ).scalar_one()
+        protected = _preserved_state()
+        endpoints = _stored(keys)
+        for target in ("0399_account_sessions", "0397_secret_endpoints", "0399_account_sessions"):
+            command = "downgrade" if target == "0397_secret_endpoints" else "upgrade"
+            _alembic(command, target)
+            assert _preserved_state() == protected
+            assert _stored(keys) == endpoints
+            with engine.connect() as conn:
+                current = conn.execute(
+                    text(
+                        "SELECT (to_jsonb(s) - 'authenticated_at')::text FROM sessions s WHERE id = :id"
+                    ),
+                    {"id": session_id},
+                ).scalar_one()
+                assert json.loads(current) == json.loads(before_session)
+                stored_user = conn.execute(
+                    text(
+                        "SELECT (to_jsonb(u) - 'email_change_nonce' - 'magic_link_nonce')::text "
+                        "FROM users u WHERE id = :id"
+                    ),
+                    {"id": user},
+                ).scalar_one()
+                assert json.loads(stored_user) == json.loads(before_user)
+                if target == "0399_account_sessions":
+                    assert (
+                        conn.execute(
+                            text("SELECT authenticated_at FROM sessions WHERE id = :id"),
+                            {"id": session_id},
+                        ).scalar_one()
+                        is None
+                    )
+                    assert (
+                        conn.execute(
+                            text("SELECT count(*) FROM session_refresh_history")
+                        ).scalar_one()
+                        == 0
+                    )
+        _alembic("check")
+    finally:
+        engine.dispose()
+
+
 def test_every_key_keeps_the_addresses_it_was_already_sent_to() -> None:
     _alembic("upgrade", _BEFORE)
     keys = _write_pairings()
@@ -571,3 +644,5 @@ def test_every_key_keeps_the_addresses_it_was_already_sent_to() -> None:
         "https://published-15.example.com/api",
         "https://published-16.example.com/api",
     ]
+
+    _account_package_round_trip(keys)

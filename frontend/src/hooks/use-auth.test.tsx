@@ -625,6 +625,19 @@ describe("signing out", () => {
     expect(push).toHaveBeenCalledWith(ROUTES.LOGIN);
   });
 
+  it("comes back to the page that asked when signing in again", async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(true));
+
+    await act(async () => {
+      await result.current.logout("/settings/api-keys?new=1");
+    });
+
+    expect(push).toHaveBeenCalledWith(
+      `${ROUTES.LOGIN}?returnTo=${encodeURIComponent("/settings/api-keys?new=1")}`,
+    );
+  });
+
   it("clears the session, says so, and goes to the login page", async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(true));

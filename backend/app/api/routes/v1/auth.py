@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.deps import (
+    AccessPayload,
     CurrentSessionId,
     CurrentUser,
     DeploymentSettingsSvc,
@@ -14,11 +15,11 @@ from app.api.deps import (
     ImpersonationSvc,
     InvitationStagingSvc,
     MfaSvc,
+    RecentSignIn,
     SessionSvc,
     UserSvc,
     enforce_auth_limit,
 )
-from app.core.config import settings
 from app.core.exceptions import AuthenticationError
 from app.core.security import (
     create_access_token,
@@ -28,6 +29,8 @@ from app.core.security import (
 )
 from app.schemas.mfa import MfaRequired
 from app.schemas.password_reset import (
+    EmailChangeCancel,
+    EmailChangeCancelResponse,
     EmailChangeConfirm,
     EmailChangeConfirmResponse,
     MagicLinkRequest,
@@ -37,6 +40,7 @@ from app.schemas.password_reset import (
     PasswordResetConfirmResponse,
     PasswordResetRequest,
     PasswordResetResponse,
+    StepUpRequest,
 )
 from app.schemas.token import (
     MagicLinkToken,
@@ -80,7 +84,12 @@ async def login(
     )
 
 
-@router.post("/pairing-codes", response_model=PairingCodeRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/pairing-codes",
+    response_model=PairingCodeRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[RecentSignIn],
+)
 async def create_pairing_code(
     request: Request,
     current_user: CurrentUser,
@@ -91,19 +100,18 @@ async def create_pairing_code(
     """A single-use code that signs a phone in as the caller, drawn as a QR (#2097).
 
     Valid for a minute and redeemed once; the session is created at redemption,
-    under the phone's address and user agent.
+    under the phone's address and user agent. Needs a recent sign-in, or the
+    password typed again, and stops working if this session ends first.
     """
     await enforce_auth_limit(request, surface="auth_pairing", identifier=str(current_user.id))
-    # Enrollment retires every preceding session. Recheck that the source
-    # session is still live after taking the same account lock as enrollment.
+    # Enrollment retires preceding sessions. Recheck under the account lock before pairing.
     if current_user.totp_secret is not None:
         current_user = await mfa.lock_sign_in(current_user)
         await mfa.require_personal_session(current_user, session_id)
-    method = getattr(request.state, "mfa_method", None)
-    issued = (
-        await pairing.issue(current_user, mfa_method=method)
-        if method is not None
-        else await pairing.issue(current_user)
+    issued = await pairing.issue(
+        current_user,
+        issuer_session_id=session_id,
+        mfa_method=getattr(request.state, "mfa_method", None),
     )
     return PairingCodeRead(code=issued.code, expires_in=issued.expires_in)
 
@@ -218,7 +226,7 @@ async def refresh_token(
         # old refresh token's hash is replaced, which is what makes it unusable.
         # The successor is derived from the spent token, so a grace-window reissue
         # can rebuild it byte for byte.
-        expires_at = refresh_expiry()
+        expires_at = refresh_expiry(session.created_at)
         new_refresh_token = successor_refresh_token(
             body.refresh_token,
             subject=str(user.id),
@@ -266,6 +274,9 @@ async def change_password(
     refresh token cannot rotate past the change - and a fresh session is minted at
     the new version and returned, keeping the one who made the change signed in
     while every other device, an impersonation among them, is logged out (#1439).
+
+    Connected applications, API keys, chat accounts and automations remain configured.
+    Revoking those credentials is a separate, explicit account-settings action.
     """
     # Identified by the account, not only the caller's address: a stolen access
     # token spread across source IPs would otherwise get a fresh guess budget per
@@ -287,9 +298,32 @@ async def change_password(
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
         mfa_method=getattr(request.state, "mfa_method", None),
+        signed_in=True,
     )
     access_token = create_access_token(subject=str(updated.id), sid=str(session.id))
     return Token(access_token=access_token, refresh_token=refresh_token)
+
+
+@router.post("/step-up", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+async def step_up(
+    request: Request,
+    body: StepUpRequest,
+    current_user: CurrentUser,
+    payload: AccessPayload,
+    user_service: UserSvc,
+    session_service: SessionSvc,
+) -> None:
+    """Confirm it's you by typing your password again.
+
+    Changing the account's email, handing over or deleting an organization,
+    inviting people, issuing an API key and connecting an application are
+    allowed only for a few minutes after signing in, or after this. The proof
+    belongs to the session that gave it. An account with no password here
+    confirms by signing in again instead.
+    """
+    await enforce_auth_limit(request, surface="auth_step_up", identifier=str(current_user.id))
+    await user_service.prove_password(current_user, body.password)
+    await session_service.confirm_identity(payload=payload, user=current_user)
 
 
 @router.get("/me", response_model=MeRead)
@@ -366,7 +400,11 @@ async def confirm_password_reset(
     user_service: UserSvc,
     branding: DeploymentSettingsSvc,
 ) -> Any:
-    """Set a new password using a token from the reset email."""
+    """Set a new password using a token from the reset email.
+
+    Existing sessions are revoked, while connected applications, API keys, chat
+    accounts and automations remain configured. Credential revocation is explicit.
+    """
     await enforce_auth_limit(request, surface="auth_password_reset_confirm")
     await branding.require_password_sign_in()
     await user_service.confirm_password_reset(body.token, body.new_password)
@@ -378,6 +416,7 @@ async def confirm_email_change(
     request: Request,
     body: EmailChangeConfirm,
     user_service: UserSvc,
+    branding: DeploymentSettingsSvc,
 ) -> Any:
     """Move a staged address across, using the token mailed to it.
 
@@ -386,10 +425,39 @@ async def confirm_email_change(
     that asked for the change. The token is the whole of the proof, and it is
     refused unless the address it names is still the one staged on that account
     (#1772).
+
+    Every other session of the account is signed out once the address moves, and
+    the address it moved away from is told it did.
     """
     await enforce_auth_limit(request, surface="auth_email_change_confirm")
-    await user_service.confirm_email_change(body.token)
+    moved, previous = await user_service.confirm_email_change(body.token)
+    try:
+        await get_email_service().send_email_change_completed(
+            to=previous,
+            name=moved.full_name or moved.email,
+            new_email=moved.email,
+            app_name=await branding.effective_app_name(),
+        )
+    except Exception:
+        logger.exception("email_change_completed_mail_failed", extra={"user_id": str(moved.id)})
     return EmailChangeConfirmResponse()
+
+
+@router.post("/email-change/cancel", response_model=EmailChangeCancelResponse)
+async def cancel_email_change(
+    request: Request,
+    body: EmailChangeCancel,
+    user_service: UserSvc,
+) -> Any:
+    """Cancel a requested address change, from the link the current address was sent.
+
+    Unauthenticated: whoever asked for the change may be holding the session, and
+    the person reading the account's current address must still be able to stop
+    it. The link works once, for that one request.
+    """
+    await enforce_auth_limit(request, surface="auth_email_change_cancel")
+    await user_service.cancel_email_change(body.token)
+    return EmailChangeCancelResponse()
 
 
 @router.post("/magic-link/request", response_model=PasswordResetResponse)
@@ -405,19 +473,9 @@ async def request_magic_link(
     """
     await enforce_auth_limit(request, surface="auth_magic_link", identifier=body.email)
     await branding.require_password_sign_in()
-    issued = await user_service.issue_magic_link_token(body.email, return_to=body.return_to)
-    if issued is not None:
-        link_user, token = issued
-        try:
-            login_url = f"{settings.FRONTEND_URL.rstrip('/')}/auth/magic-link?token={token}"
-            await get_email_service().send_welcome(
-                to=body.email,
-                name=link_user.full_name or body.email,
-                login_url=login_url,
-                app_name=await branding.effective_app_name(),
-            )
-        except Exception:
-            logger.exception("magic_link_email_failed", extra={"email": body.email})
+    await user_service.mail_magic_link(
+        body.email, return_to=body.return_to, app_name=await branding.effective_app_name()
+    )
     return PasswordResetResponse(message="Check your email for a sign-in link.")
 
 

@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, nowMatching, submitDialog } from "./helpers";
+import { AUTH_STATE, confirmItIsYou, nowMatching, submitDialog } from "./helpers";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
@@ -275,6 +275,7 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   await expect(inviteSubmit).toBeVisible();
   await invitation.getByRole("button", { name: "Cancel", exact: true }).click();
   await switchOrg(page, "Personal");
+  await confirmItIsYou(page);
   expect((await page.request.delete(`/api/orgs/${org.id}`)).ok()).toBe(true);
 });
 

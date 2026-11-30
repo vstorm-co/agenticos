@@ -1355,7 +1355,19 @@
     "nativeLogoutFailed": "Você saiu, mas o app não conseguiu limpar o acesso local.",
     "providerSignInOnly": "Entre pelo provedor de identidade da sua organização. Senhas locais e links de acesso por e-mail estão desativados.",
     "providerSignInUnavailable": "Nenhum provedor de identidade está disponível. Entre em contato com o administrador da implantação.",
-    "chooseSignInMethod": "Escolher outro método de acesso"
+    "chooseSignInMethod": "Escolher outro método de acesso",
+    "emailChangeCancel": {
+      "cancelling": "Cancelando a alteração…",
+      "errorHeading": "Não foi possível cancelar a alteração",
+      "errorInvalid": "Este link é inválido, expirou ou já foi usado.",
+      "errorMissingToken": "Não há token neste link.",
+      "signIn": "Ir para o login",
+      "success": "Alteração cancelada",
+      "successHint": "Sua conta mantém este endereço. Se você não pediu a alteração, mude sua senha agora.",
+      "confirmHeading": "Cancelar a alteração do endereço de e-mail?",
+      "confirmHint": "A sua conta mantém este endereço. A ligação funciona uma vez.",
+      "confirm": "Cancelar a alteração"
+    }
   },
   "billing": {
     "description": "Gerencie sua assinatura de {org}.",
@@ -22904,5 +22916,38 @@
     "eventPreset": "Eventos desta rotina",
     "currentFilters": "Filtros atuais ou padrão",
     "presetError": "Não foi possível carregar as predefinições de eventos."
+  },
+  "stepUp": {
+    "title": "Confirme que é você",
+    "passwordDescription": "Esta alteração dura mais do que a sua sessão, por isso digite sua senha novamente para fazê-la.",
+    "signInDescription": "Esta alteração dura mais do que a sua sessão. Entre novamente e faça-a mais uma vez.",
+    "password": "Senha",
+    "wrongPassword": "Essa senha não está correta.",
+    "failed": "Não foi possível confirmar que é você. Tente novamente.",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "signInAgain": "Entrar novamente"
+  },
+  "actingCredentials": {
+    "title": "O que age em seu nome",
+    "description": "Chaves de API, aplicativos conectados, contas de chat vinculadas e rotinas que rodam como você continuam funcionando depois que você sai de todos os lugares.",
+    "none": "Nada age em seu nome fora das suas sessões.",
+    "kind": {
+      "api_key": "Chave de API",
+      "connected_app": "Aplicativo conectado",
+      "chat_account": "Conta de chat",
+      "routine_secret": "Segredo de assinatura de rotina",
+      "workflow_secret": "Segredo de assinatura de workflow",
+      "event_source": "Fonte de eventos",
+      "source_subscription": "Rotina em uma fonte compartilhada"
+    },
+    "inOrganization": "em {organization}",
+    "revokeAll": "Revogar tudo",
+    "confirmTitle": "Revogar tudo o que age em seu nome?",
+    "confirmDescription": "Chaves e aplicativos param de funcionar, contas de chat são desconectadas e cada rotina recebe um novo segredo de assinatura, que você lê ao girá-lo novamente. Tudo o que você configurou com eles precisa ser configurado de novo.",
+    "cancel": "Cancelar",
+    "revoked": "{count, plural, =0 {Nada para revogar} =1 {1 credencial revogada} other {# credenciais revogadas}}",
+    "failedRevoke": "Não foi possível revogá-las. Tente novamente.",
+    "failedLoad": "Não foi possível carregar o que age em seu nome."
   }
 }

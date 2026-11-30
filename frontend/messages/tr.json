@@ -159,7 +159,19 @@
     "nativeLogoutFailed": "Oturum kapatıldı ancak uygulama yerel erişimi temizleyemedi.",
     "providerSignInOnly": "Kuruluşunuzun kimlik sağlayıcısıyla oturum açın. Yerel parolalar ve e-posta oturum açma bağlantıları devre dışıdır.",
     "providerSignInUnavailable": "Kullanılabilir kimlik sağlayıcısı yok. Dağıtım yöneticinizle iletişime geçin.",
-    "chooseSignInMethod": "Başka bir oturum açma yöntemi seçin"
+    "chooseSignInMethod": "Başka bir oturum açma yöntemi seçin",
+    "emailChangeCancel": {
+      "cancelling": "Değişiklik iptal ediliyor…",
+      "errorHeading": "Değişiklik iptal edilemedi",
+      "errorInvalid": "Bu bağlantı geçersiz, süresi dolmuş ya da zaten kullanılmış.",
+      "errorMissingToken": "Bu bağlantıda token yok.",
+      "signIn": "Oturum açmaya git",
+      "success": "Değişiklik iptal edildi",
+      "successHint": "Hesabınız bu adresi korur. Değişikliği siz istemediyseniz şifrenizi şimdi değiştirin.",
+      "confirmHeading": "E-posta adresi değişikliği iptal edilsin mi?",
+      "confirmHint": "Hesabınız bu adresi korur. Bağlantı yalnızca bir kez çalışır.",
+      "confirm": "Değişikliği iptal et"
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Zaten onaylandı: {action}",
@@ -20308,5 +20320,38 @@
   },
   "modelSources": {
     "unavailable": "Bu dağıtımda abonelikle oturum açma etkin değil. Bir dağıtım yöneticisinden bunu etkinleştirmesini isteyin."
+  },
+  "stepUp": {
+    "title": "Siz olduğunuzu onaylayın",
+    "passwordDescription": "Bu değişiklik oturumunuzdan uzun sürer; yapmak için şifrenizi yeniden girin.",
+    "signInDescription": "Bu değişiklik oturumunuzdan uzun sürer. Yeniden oturum açın, ardından değişikliği tekrar yapın.",
+    "password": "Şifre",
+    "wrongPassword": "Bu şifre doğru değil.",
+    "failed": "Siz olduğunuz onaylanamadı. Yeniden deneyin.",
+    "cancel": "İptal",
+    "confirm": "Onayla",
+    "signInAgain": "Yeniden oturum aç"
+  },
+  "actingCredentials": {
+    "title": "Sizin adınıza işlem yapanlar",
+    "description": "API anahtarları, bağlı uygulamalar, bağlı sohbet hesapları ve sizin adınıza çalışan rutinler, her yerden çıkış yaptıktan sonra da çalışmaya devam eder.",
+    "none": "Oturumlarınız dışında hiçbir şey sizin adınıza işlem yapmıyor.",
+    "kind": {
+      "api_key": "API anahtarı",
+      "connected_app": "Bağlı uygulama",
+      "chat_account": "Sohbet hesabı",
+      "routine_secret": "Rutin imza sırrı",
+      "workflow_secret": "Workflow imza sırrı",
+      "event_source": "Olay kaynağı",
+      "source_subscription": "Paylaşılan kaynaktaki rutin"
+    },
+    "inOrganization": "{organization} içinde",
+    "revokeAll": "Tümünü iptal et",
+    "confirmTitle": "Sizin adınıza işlem yapan her şey iptal edilsin mi?",
+    "confirmDescription": "Anahtarlar ve uygulamalar çalışmayı bırakır, sohbet hesaplarının bağlantısı kesilir ve her rutin yeni bir imza sırrı alır; bunu yeniden döndürerek okursunuz. Bunlarla kurduğunuz her şeyin yeniden kurulması gerekir.",
+    "cancel": "İptal",
+    "revoked": "{count, plural, =0 {İptal edilecek bir şey yok} =1 {1 kimlik bilgisi iptal edildi} other {# kimlik bilgisi iptal edildi}}",
+    "failedRevoke": "İptal edilemedi. Yeniden deneyin.",
+    "failedLoad": "Sizin adınıza işlem yapanlar yüklenemedi."
   }
 }

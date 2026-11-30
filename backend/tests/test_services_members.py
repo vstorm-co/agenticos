@@ -959,6 +959,7 @@ class TestRevokingAnInvitationByItsId:
                 new=AsyncMock(return_value=MagicMock(role="admin")),
             ),
             patch("app.services.invitation.invitation_repo.revoke", new=revoke),
+            patch("app.services.invitation.record_audit", new=AsyncMock()) as audit,
         ):
             revoked = await service.revoke_by_id(
                 organization_id, invite.id, requester_id=uuid.uuid4()
@@ -966,6 +967,7 @@ class TestRevokingAnInvitationByItsId:
 
         assert revoked is invite
         revoke.assert_awaited_once_with(service.db, invite)
+        assert audit.await_args.kwargs["action"] == "invitation.revoked"
 
 
 def _pending_invite(*, organization_id=None, email="invitee@example.com"):

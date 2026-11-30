@@ -56,8 +56,17 @@ def _service(
     users = MagicMock(
         get_by_id=AsyncMock(return_value=user), lock_for_sign_in=AsyncMock(return_value=user)
     )
-    sessions = MagicMock(create_session=AsyncMock(return_value=SimpleNamespace(id=uuid4())))
+    sessions = _sessions()
     return DevicePairingService(redis or _FakeRedis(), users, sessions), sessions
+
+
+def _sessions() -> MagicMock:
+    """Sessions that open one, find the issuing session still signed in, and audit."""
+    return MagicMock(
+        create_session=AsyncMock(return_value=SimpleNamespace(id=uuid4())),
+        is_live_sign_in=AsyncMock(return_value=True),
+        record_pairing=AsyncMock(),
+    )
 
 
 async def test_a_code_lives_a_minute_and_carries_no_tokens() -> None:
@@ -65,7 +74,7 @@ async def test_a_code_lives_a_minute_and_carries_no_tokens() -> None:
     user = _user()
     service, _ = _service(user, redis)
 
-    issued = await service.issue(user)
+    issued = await service.issue(user, issuer_session_id=uuid4())
 
     assert issued.expires_in == PAIRING_TTL_SECONDS == 60
     (key,) = redis.store
@@ -77,7 +86,7 @@ async def test_a_code_lives_a_minute_and_carries_no_tokens() -> None:
 async def test_redeeming_opens_the_phones_own_session_once() -> None:
     user = _user()
     service, sessions = _service(user)
-    issued = await service.issue(user)
+    issued = await service.issue(user, issuer_session_id=uuid4())
 
     paired = await service.redeem(issued.code, ip_address="10.0.0.9", user_agent="AgenticOS iOS")
 
@@ -114,7 +123,9 @@ async def test_a_code_shown_before_the_account_changed_is_refused(changed: dict)
     )
     redis = _FakeRedis()
     service, sessions = _service(now, redis)
-    issued = await DevicePairingService(redis, MagicMock(), MagicMock()).issue(shown)
+    issued = await DevicePairingService(redis, MagicMock(), _sessions()).issue(
+        shown, issuer_session_id=uuid4()
+    )
 
     with pytest.raises(AuthenticationError):
         await service.redeem(issued.code, ip_address=None, user_agent=None)
@@ -131,6 +142,7 @@ async def test_the_routes_issue_for_the_caller_and_redeem_for_the_phone(
     )
     app.dependency_overrides[deps.get_current_user] = lambda: caller
     app.dependency_overrides[deps.get_device_pairing_service] = lambda: pairing
+    app.dependency_overrides[deps.require_recent_sign_in] = lambda: None
 
     issued = await client.post(_ISSUE)
     redeemed = await client.post(
@@ -139,7 +151,7 @@ async def test_the_routes_issue_for_the_caller_and_redeem_for_the_phone(
 
     assert issued.status_code == 201
     assert issued.json() == {"code": "c0de", "expires_in": 60}
-    pairing.issue.assert_awaited_once_with(caller)
+    pairing.issue.assert_awaited_once_with(caller, issuer_session_id=None, mfa_method=None)
     assert redeemed.status_code == 200
     assert redeemed.json()["access_token"] == "acc"
     assert pairing.redeem.await_args.kwargs["user_agent"] == "AgenticOS iOS"
@@ -163,7 +175,7 @@ def test_the_service_is_wired_over_redis_and_the_request_session() -> None:
 async def test_preview_preserves_the_code_and_never_creates_a_session() -> None:
     user = _user()
     service, sessions = _service(user)
-    issued = await service.issue(user)
+    issued = await service.issue(user, issuer_session_id=uuid4())
     assert await service.preview(issued.code) is user
     assert await service.preview(issued.code) is user
     sessions.create_session.assert_not_awaited()
@@ -177,7 +189,7 @@ async def test_preview_refuses_missing_and_revoked_codes() -> None:
     service, sessions = _service(user)
     with pytest.raises(AuthenticationError):
         await service.preview("unknown")
-    issued = await service.issue(user)
+    issued = await service.issue(user, issuer_session_id=uuid4())
     user.credential_version += 1
     with pytest.raises(AuthenticationError):
         await service.preview(issued.code)

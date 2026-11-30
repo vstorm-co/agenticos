@@ -25,6 +25,7 @@ import {
 } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
+import { ActingCredentialsSection } from "@/components/settings/acting-credentials";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -149,6 +150,7 @@ export default function AccountSettingsPage() {
       </SectionCard>
 
       <ActiveSessions />
+      <ActingCredentialsSection />
       <SectionCard
         icon={Smartphone}
         title={nav("mobileApp")}

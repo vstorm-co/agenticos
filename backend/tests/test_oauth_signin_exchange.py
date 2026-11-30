@@ -469,6 +469,8 @@ async def test_oidc_mfa_requires_the_configured_id_token_context(
     monkeypatch.setattr(UserService, "get_or_create_oauth_account", account)
     fake = _FakeRedis()
     app.dependency_overrides[get_redis] = lambda: fake
+    sessions = MagicMock(create_session=AsyncMock())
+    app.dependency_overrides[get_session_service] = lambda: sessions
 
     await client.get(f"{settings.API_V1_STR}/oauth/oidc/login")
     assert (
@@ -481,6 +483,9 @@ async def test_oidc_mfa_requires_the_configured_id_token_context(
     if acr == "urn:example:mfa":
         assert "code=" in location
         account.assert_awaited_once()
+        sessions.create_session.assert_awaited_once()
+        assert sessions.create_session.await_args.kwargs["signed_in"] is True
+        assert sessions.create_session.await_args.kwargs["mfa_method"] == "oidc"
     else:
         assert "error=" in location
         assert "code=" not in location

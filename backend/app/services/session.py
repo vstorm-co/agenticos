@@ -12,15 +12,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.config import settings
-from app.core.exceptions import AuthenticationError, NotFoundError
+from app.core.exceptions import (
+    AuthenticationError,
+    AuthorizationError,
+    NotFoundError,
+    StepUpRequiredError,
+)
 from app.core.security import create_refresh_token, read_uuid_claim
 from app.db.models.session import Session
+from app.db.models.user import User
 from app.repositories import push_subscription as push_repo
-from app.repositories import session_repo
+from app.repositories import session_repo, user_repo
 from app.schemas.mfa import MfaMethod
 from app.schemas.session import SessionAppUpdate, SessionListResponse, SessionRead
 
 logger = logging.getLogger(__name__)
+
+STEP_UP_WINDOW = timedelta(minutes=10)
+"""How long proving who you are lasts for the sensitive account actions."""
 
 
 def hash_token(token: str) -> str:
@@ -46,9 +55,17 @@ def successor_refresh_token(
     )
 
 
-def refresh_expiry() -> datetime:
-    """When a refresh token minted now stops refreshing."""
-    return datetime.now(UTC) + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)
+def refresh_expiry(created_at: datetime | None = None) -> datetime:
+    """When a refresh token minted now stops refreshing: a week on, but never past the
+    session's own end, `SESSION_MAX_LIFETIME_DAYS` after the sign-in that opened it."""
+    now = datetime.now(UTC)
+    end = (created_at or now) + timedelta(days=settings.SESSION_MAX_LIFETIME_DAYS)
+    return min(now + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES), end)
+
+
+def _outlived(session: Session, now: datetime) -> bool:
+    """Whether a session is past the longest any session may live, however recently used."""
+    return session.created_at + timedelta(days=settings.SESSION_MAX_LIFETIME_DAYS) <= now
 
 
 def _parse_user_agent(user_agent: str | None) -> tuple[str | None, str | None]:
@@ -78,6 +95,17 @@ def _parse_user_agent(user_agent: str | None) -> tuple[str | None, str | None]:
     return device_name, device_type
 
 
+def step_up_required(user: User) -> StepUpRequiredError:
+    """The refusal asking `user` to prove who they are, the way their account can."""
+    return StepUpRequiredError(
+        message="Confirm it's you to continue",
+        details={
+            "method": "password" if user.hashed_password else "sign_in",
+            "within_minutes": int(STEP_UP_WINDOW.total_seconds() // 60),
+        },
+    )
+
+
 class SessionService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -92,6 +120,7 @@ class SessionService:
         session_id: UUID | None = None,
         proved_email: str | None = None,
         mfa_method: MfaMethod | None = None,
+        signed_in: bool = False,
     ) -> Session:
         """The row a sign-in is tracked by, whose id the access token names in `sid`.
 
@@ -101,9 +130,15 @@ class SessionService:
         failure issuing the code leaves no phantom session behind. Left `None`, the
         row's own default assigns the id (login and magic-link read it back off the
         returned row).
+
+        `signed_in` says the person proved who they are to open it, which starts
+        the window for sensitive actions (:meth:`require_recent_sign_in`). A
+        session opened on another one's word - a paired device - leaves it unset
+        and confirms the password itself before such an action.
         """
         device_name, device_type = _parse_user_agent(user_agent)
-        expires_at = datetime.now(UTC) + timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)
+        now = datetime.now(UTC)
+        expires_at = refresh_expiry()
 
         return await session_repo.create(
             self.db,
@@ -117,6 +152,7 @@ class SessionService:
             session_id=session_id,
             proved_email=proved_email,
             mfa_method=mfa_method,
+            authenticated_at=now if signed_in else None,
         )
 
     async def is_personal_session(self, user_id: UUID, session_id: UUID) -> bool:
@@ -172,7 +208,7 @@ class SessionService:
         rebuild a different token than the row holds.
         """
         if expires_at is None:
-            expires_at = refresh_expiry()
+            expires_at = refresh_expiry(session.created_at)
         device_name, device_type = _parse_user_agent(user_agent)
         return await session_repo.rotate(
             self.db,
@@ -235,6 +271,98 @@ class SessionService:
             raise AuthenticationError(message="Session has ended")
         return row.mfa_method
 
+    async def _own_session(self, payload: dict[str, Any] | None, user: User) -> Session | None:
+        """The live, ordinary session the token names, if it is `user`'s own."""
+        session_id = None if payload is None else read_uuid_claim(payload, "sid")
+        if session_id is None:
+            return None
+        row = await session_repo.get_by_id(self.db, session_id)
+        if row is not None:
+            await self.db.refresh(row)
+        if (
+            row is None
+            or not row.is_active
+            or row.expires_at <= datetime.now(UTC)
+            or row.impersonator_user_id is not None
+            or row.user_id != user.id
+        ):
+            return None
+        return row
+
+    async def require_recent_sign_in(self, *, payload: dict[str, Any] | None, user: User) -> None:
+        """Refuse a sensitive account action unless this session proved who it is lately.
+
+        Proof is a sign-in or the password typed again (:meth:`confirm_identity`),
+        within :data:`STEP_UP_WINDOW`. A token for no session of the person's own -
+        one minted before tokens named their session - proves nothing.
+
+        Raises:
+            AuthenticationError: The account was removed or disabled before admission.
+            AuthorizationError: The token is an impersonation. These actions are the
+                person's own to take, and an administrator acting as them cannot.
+            StepUpRequiredError: The session has no recent proof; `details` says
+                how to give it.
+
+        Sensitive session actions for the same person serialize until commit.
+        Ordinary requests and the general credential-issuance lock are unchanged.
+        """
+        if payload is not None and read_uuid_claim(payload, "act") is not None:
+            raise AuthorizationError(
+                message="Only the person themselves can do this, not while impersonating them"
+            )
+        # Sensitive actions may write this same account row. Serialize them
+        # before checking proof, rather than upgrading concurrent SHARE locks.
+        # NO KEY UPDATE still admits unrelated foreign-key KEY SHARE locks.
+        locked = await user_repo.get_by_id_for_no_key_update(self.db, user.id)
+        if locked is None or not locked.is_active:
+            raise AuthenticationError(message="Session has ended")
+        row = await self._own_session(payload, locked)
+        if (
+            row is None
+            or row.authenticated_at is None
+            or row.authenticated_at < datetime.now(UTC) - STEP_UP_WINDOW
+        ):
+            raise step_up_required(locked)
+
+    async def confirm_identity(self, *, payload: dict[str, Any] | None, user: User) -> None:
+        """Start the window for sensitive actions in this session, once the password is proved.
+
+        Raises:
+            AuthorizationError: The token is an impersonation.
+            AuthenticationError: The token names no live session of the person's own.
+        """
+        if payload is not None and read_uuid_claim(payload, "act") is not None:
+            raise AuthorizationError(
+                message="Only the person themselves can do this, not while impersonating them"
+            )
+        row = await self._own_session(payload, user)
+        if row is None:
+            raise AuthenticationError(message="Session has ended")
+        await session_repo.mark_authenticated(self.db, row, at=datetime.now(UTC))
+
+    async def is_live_sign_in(
+        self, session_id: UUID, user_id: UUID, *, for_update: bool = False
+    ) -> bool:
+        """Whether `session_id` is a live, ordinary session of `user_id`'s own."""
+        row = await session_repo.get_by_id(self.db, session_id, for_update=for_update)
+        return bool(
+            row is not None
+            and row.is_active
+            and row.expires_at > datetime.now(UTC)
+            and row.impersonator_user_id is None
+            and row.user_id == user_id
+        )
+
+    async def record_pairing(self, user_id: UUID, *, action: str, session_id: UUID) -> None:
+        """Put a device pairing step on the person's trail, naming the session it concerns."""
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action=action,
+            target_type="session",
+            target_id=str(session_id),
+        )
+
     async def validate_refresh_token(self, refresh_token: str) -> Session | None:
         """The session a refresh token belongs to, or None for one that cannot refresh.
 
@@ -251,10 +379,12 @@ class SessionService:
         # rather than both rotating the row (#1501 review).
         session = await session_repo.get_by_refresh_token_hash(self.db, token_hash, for_update=True)
 
+        now = datetime.now(UTC)
         if (
             session
             and session.impersonator_user_id is None
-            and session.expires_at > datetime.now(UTC)
+            and session.expires_at > now
+            and not _outlived(session, now)
         ):
             await session_repo.update_last_used(self.db, session.id)
             return session
@@ -295,6 +425,7 @@ class SessionService:
             session is None
             or session.impersonator_user_id is not None
             or session.expires_at <= now
+            or _outlived(session, now)
             or session.rotated_at is None
             # Not in the future either: a clock set back after the rotation
             # would otherwise keep the spent token inside the window for as long
@@ -362,11 +493,19 @@ class SessionService:
             The session that was ended, or `None` when the token was invalid for
             any of the ordinary reasons.
         """
+        token_hash = hash_token(refresh_token)
         session = await session_repo.get_by_previous_refresh_token_hash(
-            self.db, hash_token(refresh_token), for_update=True
+            self.db, token_hash, for_update=True
         )
         if session is None:
-            return None
+            # A token from any earlier rotation. The window is counted from when
+            # this very token was spent, not from the latest rotation, so a holder
+            # rotating every few seconds cannot keep it open.
+            spent = await session_repo.get_live_by_spent_hash(self.db, token_hash, for_update=True)
+            grace = timedelta(seconds=settings.REFRESH_REUSE_GRACE_SECONDS)
+            if spent is None or datetime.now(UTC) - spent[1] <= grace:
+                return None
+            session = spent[0]
 
         await session_repo.deactivate(self.db, session.id)
         await record_audit(
@@ -455,8 +594,17 @@ class SessionService:
         return await session_repo.deactivate_all_user_sessions(self.db, user_id)
 
     async def logout_by_refresh_token(self, refresh_token: str) -> Session | None:
+        """End the session this refresh token belongs to, the token it holds now or any
+        it rotated away - the one in a browser that another refresh has overtaken
+        signs that session out all the same."""
         token_hash = hash_token(refresh_token)
-        return await session_repo.deactivate_by_refresh_token_hash(self.db, token_hash)
+        session = await session_repo.deactivate_by_refresh_token_hash(self.db, token_hash)
+        if session is not None:
+            return session
+        spent = await session_repo.get_live_by_spent_hash(self.db, token_hash)
+        if spent is None:
+            return None
+        return await session_repo.deactivate(self.db, spent[0].id)
 
     async def record_app(
         self, session_id: UUID | None, user_id: UUID, app: SessionAppUpdate

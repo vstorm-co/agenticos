@@ -220,7 +220,9 @@ not. Two consequences, and both are the point:
 - **Nobody assigns `owner`**, because no role outranks it. Ownership moves
   through `POST /orgs/{id}/transfer-ownership`, which demotes the outgoing owner
   in the same breath; a role change that only promotes would leave two owners
-  and an audit entry reading `member.role_changed` (#672).
+  and an audit entry reading `member.role_changed` (#672). The transfer needs a
+  [recent sign-in](api.md#confirming-its-you), as deleting the organization and
+  inviting people do, and is recorded as `organization.ownership_transferred`.
 - **Nobody assigns their own level.** An Admin may make a Builder or a Viewer,
   never a second Admin - promoting a peer to your own level is an ownership
   decision.

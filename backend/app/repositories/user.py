@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -72,7 +73,10 @@ async def get_by_id_for_no_key_update(
     `get_by_id_for_update`.
     """
     result = await db.execute(
-        select(User).where(User.id == user_id).with_for_update(key_share=True, nowait=nowait)
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update(key_share=True, nowait=nowait)
+        .execution_options(populate_existing=True)
     )
     return result.scalar_one_or_none()
 
@@ -95,6 +99,16 @@ async def lock_mfa_attempts(db: AsyncSession, user_id: UUID) -> UserMfaAttempts:
         select(UserMfaAttempts).where(UserMfaAttempts.user_id == user_id).with_for_update()
     )
     return result.scalar_one()
+
+
+async def hold_credential_issuance(db: AsyncSession, user_id: UUID) -> None:
+    """Serialize new durable credentials with non-key account recovery writes.
+
+    SHARE conflicts with NO KEY UPDATE, unlike a foreign key's KEY SHARE.
+    Keeping FK locks compatible lets an ordinary edit finish its audit while
+    recovery waits for the edited row.
+    """
+    await db.execute(select(User.id).where(User.id == user_id).with_for_update(read=True))
 
 
 async def hold_key_share(db: AsyncSession, user_ids: Sequence[UUID]) -> None:
@@ -360,3 +374,26 @@ async def set_desktop_install_snooze(
     await db.flush()
     await db.refresh(user)
     return user
+
+
+async def claim_magic_link(
+    db: AsyncSession, *, user_id: UUID, nonce: str, credential_version: int
+) -> bool:
+    """Spend a current sign-in link once, serialized with account recovery.
+
+    The version and account state belong in the write predicate: a password
+    reset may have committed after the caller read the account.
+    """
+    result = await db.execute(
+        sql_update(User)
+        .where(
+            User.id == user_id,
+            User.magic_link_nonce == nonce,
+            User.credential_version == credential_version,
+            User.is_active.is_(True),
+        )
+        .values(magic_link_nonce=None)
+        .returning(User.id)
+    )
+    await db.flush()
+    return result.scalar_one_or_none() is not None

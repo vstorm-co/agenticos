@@ -1355,7 +1355,19 @@
     "nativeLogoutFailed": "Abgemeldet, aber die App konnte den lokalen Zugriff nicht löschen.",
     "providerSignInOnly": "Melden Sie sich über den Identitätsanbieter Ihrer Organisation an. Lokale Passwörter und Anmeldelinks per E-Mail sind deaktiviert.",
     "providerSignInUnavailable": "Kein Identitätsanbieter ist verfügbar. Wenden Sie sich an Ihren Deployment-Admin.",
-    "chooseSignInMethod": "Andere Anmeldemethode wählen"
+    "chooseSignInMethod": "Andere Anmeldemethode wählen",
+    "emailChangeCancel": {
+      "cancelling": "Änderung wird abgebrochen…",
+      "errorHeading": "Die Änderung konnte nicht abgebrochen werden",
+      "errorInvalid": "Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet.",
+      "errorMissingToken": "Dieser Link enthält keinen Token.",
+      "signIn": "Zur Anmeldung",
+      "success": "Änderung abgebrochen",
+      "successHint": "Ihr Konto behält diese Adresse. Wenn Sie die Änderung nicht angefordert haben, ändern Sie jetzt Ihr Passwort.",
+      "confirmHeading": "Änderung der E-Mail-Adresse abbrechen?",
+      "confirmHint": "Ihr Konto behält diese Adresse. Der Link gilt einmal.",
+      "confirm": "Änderung abbrechen"
+    }
   },
   "billing": {
     "description": "Verwalten Sie das Abonnement von {org}.",
@@ -22706,5 +22718,38 @@
       "stalled": "Der Assistent wurde angehalten, bevor er fertig war. Versuchen Sie es erneut.",
       "withdrawn": "Die Anfrage wurde abgebrochen, bevor sie begann. Versuchen Sie es erneut."
     }
+  },
+  "stepUp": {
+    "title": "Bestätigen Sie, dass Sie es sind",
+    "passwordDescription": "Diese Änderung überdauert Ihre Sitzung. Geben Sie Ihr Passwort erneut ein, um sie vorzunehmen.",
+    "signInDescription": "Diese Änderung überdauert Ihre Sitzung. Melden Sie sich erneut an und nehmen Sie sie dann noch einmal vor.",
+    "password": "Passwort",
+    "wrongPassword": "Dieses Passwort ist nicht richtig.",
+    "failed": "Ihre Identität konnte nicht bestätigt werden. Versuchen Sie es erneut.",
+    "cancel": "Abbrechen",
+    "confirm": "Bestätigen",
+    "signInAgain": "Erneut anmelden"
+  },
+  "actingCredentials": {
+    "title": "Was in Ihrem Namen handelt",
+    "description": "API-Schlüssel, verbundene Anwendungen, verknüpfte Chat-Konten und Routinen, die als Sie laufen, funktionieren weiter, nachdem Sie sich überall abgemeldet haben.",
+    "none": "Außerhalb Ihrer Sitzungen handelt nichts in Ihrem Namen.",
+    "kind": {
+      "api_key": "API-Schlüssel",
+      "connected_app": "Verbundene Anwendung",
+      "chat_account": "Chat-Konto",
+      "routine_secret": "Signaturgeheimnis einer Routine",
+      "workflow_secret": "Signaturgeheimnis eines Workflows",
+      "event_source": "Ereignisquelle",
+      "source_subscription": "Routine an einer geteilten Quelle"
+    },
+    "inOrganization": "in {organization}",
+    "revokeAll": "Alles widerrufen",
+    "confirmTitle": "Alles widerrufen, was in Ihrem Namen handelt?",
+    "confirmDescription": "Schlüssel und Anwendungen funktionieren nicht mehr, Chat-Konten werden getrennt und jede Routine erhält ein neues Signaturgeheimnis, das Sie durch erneutes Rotieren lesen. Was Sie damit eingerichtet haben, muss neu eingerichtet werden.",
+    "cancel": "Abbrechen",
+    "revoked": "{count, plural, =0 {Nichts zu widerrufen} =1 {1 Zugangsdaten widerrufen} other {# Zugangsdaten widerrufen}}",
+    "failedRevoke": "Widerrufen fehlgeschlagen. Versuchen Sie es erneut.",
+    "failedLoad": "Konnte nicht laden, was in Ihrem Namen handelt."
   }
 }

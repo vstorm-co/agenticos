@@ -903,6 +903,17 @@ class OrganizationService:
 
         if org.require_mfa is True:
             require_policy_session(verified=mfa_verified, organization_id=org.id)
+        # Written before the purge and kept after it: the trail is not one of the
+        # organization's rows, so the deletion stays on record once nothing else is.
+        await record_audit(
+            self.db,
+            actor_user_id=requester_id,
+            organization_id=org.id,
+            action="organization.deleted",
+            target_type="organization",
+            target_id=str(org.id),
+            details={"name": org.name, "slug": org.slug},
+        )
         await self.purge(org)
 
     async def purge(self, org: Organization) -> None:

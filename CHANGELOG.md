@@ -65,6 +65,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Security
 
+- Ask for a sign-in within the last ten minutes, or the password typed again, before changing the account's email address, transferring an organization's ownership, deleting an organization, inviting people, issuing an API key or approving an application. The console asks in a dialog and then completes the action; an API client answered `STEP_UP_REQUIRED` sends the password to `POST /auth/step-up` and repeats the request.
+- List the API keys, connected applications, linked chat accounts and automation credentials acting as a person across their organizations. The separate **Revoke all** action ends them explicitly, rotates routine and workflow signing secrets, stops owned event sources and pauses their routines and workflows on other people's sources. Changing or resetting a password ends sessions while preserving these integrations.
+- Send the current address a link that cancels a requested email change without signing in, sign out every other session once a change goes through and tell the old address. Signing in with a provider no longer re-links an account that is linked to a different identity there.
+- Record ownership transfers, organization deletion and invitations - created, revoked and accepted - in the audit trail.
+- Refuse invitations from a key the platform minted for a run; a key a person issued, or an application they connected, may still invite.
+- End a session when a refresh token it already rotated away is presented again, whichever rotation spent it, and sign out with any token of the session's chain. A session lasts at most `SESSION_MAX_LIFETIME_DAYS` from its sign-in however often it refreshes.
+- A sign-in link works once, the newest replaces any earlier one, and a password change revokes one already sent.
+- Showing a pairing code asks for a recent sign-in, the code works only while the session that showed it is still signed in, and showing and redeeming it are recorded in the audit trail.
+- An event source stopped because its owner's credentials were revoked resumes only with new credentials.
+
 - A vault key is sent to an address a member types - a model profile's endpoint, a model listing, a collection's embedding endpoint, a service connection, a sandbox service, a remote agent, the coding agent's gateway, a browser's hosted service or proxy, a `computerd` daemon - only when the key is stored for that address. The addresses are entered with the key's value, when it is added or its value is replaced, for every role, and the vault lists them.
 - Saving, editing or testing a sandbox connection needs a key the caller can see, and naming a collection's LlamaParse key does too.
 - Moving an MCP connection or a self-hosted channel bot to another host needs its token again in the same save. An update to a member's own MCP connection is now audited.
@@ -80,6 +90,12 @@ Two things are versioned separately from this file and worth knowing about:
 - Keep `MEMORY.md` the person's own note. The model may read it and its tools refuse to write it, and its text no longer joins a run's instructions. A private conversation is shown at most 12 notes by name and description, and the facts, preferences and decisions on record about the person, each fenced as data.
 
 ### Upgrading
+
+- Migration `backend/alembic/versions/0398_account_step_up.py` adds `sessions.authenticated_at` and `users.email_change_nonce`. Sessions signed in before the upgrade are asked to confirm the password before their first sensitive action.
+- **BREAKING:** Transferring ownership and deleting an organization now refuse API keys, and issuing a key, approving an application, inviting people and changing the email address answer `403` with `STEP_UP_REQUIRED` for a session that signed in more than ten minutes ago. An organization API key may still invite people.
+- Migration `backend/alembic/versions/0399_account_sessions.py` adds `session_refresh_history`, `users.magic_link_nonce` and `event_sources.stopped_at`. Sign-in links sent before the upgrade stop working.
+- Sessions end `SESSION_MAX_LIFETIME_DAYS` (default `30`) after their sign-in: the console, the desktop app and the phone sign in again that often, and a session already older than that ends at its next refresh.
+- **BREAKING:** `POST /auth/pairing-codes` answers `403` with `STEP_UP_REQUIRED` for a session that signed in more than ten minutes ago, and `PATCH /event-sources/{source_id}` refuses `is_active: true` for a source stopped by a credential revocation unless the request also sends new credentials.
 
 - Migration `backend/alembic/versions/0397_secret_endpoints.py` adds the addresses each vault key may be sent to, and stores every pairing of a key with an address that exists today, so current models, collections, service connections, sandboxes, remote agents and agents keep running. It takes those pairings as they are: review keys stored for a host outside your providers', and replace the value of any that should not reach it.
 - Pairing an existing key with a new address is now refused until the address is added to the key in the vault, which asks for the key's value again. A key added from the form beside the address is stored for it. API clients: a new endpoint, base URL or card may answer 400 on its field; moving an MCP connection without `auth_token`, or a self-hosted bot without `token`, answers 400.

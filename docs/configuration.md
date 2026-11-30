@@ -137,6 +137,7 @@ Portable ZIP uploads have a separate 512 MiB allowance on both hosts. The consol
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Access token lifetime |
 | `REFRESH_TOKEN_EXPIRE_MINUTES` | `10080` | Refresh token lifetime (7 days) |
 | `REFRESH_REUSE_GRACE_SECONDS` | `60` | How long after a rotation the spent refresh token is still answered, with the same successor token each time, so a lost response or a burst of refreshes does not end the session; `0` turns it off |
+| `SESSION_MAX_LIFETIME_DAYS` | `30` | The longest a session lives from its sign-in, however often it refreshes; the device then signs in again |
 | `ALGORITHM` | `HS256` | JWT signing algorithm |
 
 Production validation: `SECRET_KEY` must be at least 32 characters and cannot

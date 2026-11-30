@@ -122,10 +122,13 @@ class TestConfirming:
         _, token = await service.update_current(user, UserUpdate(email="new@example.com"))
         assert token is not None
 
-        confirmed = await service.confirm_email_change(token)
+        original = user.email
+
+        confirmed, previous = await service.confirm_email_change(token)
 
         assert confirmed.email == "new@example.com"
         assert confirmed.pending_email is None
+        assert previous == original
 
     async def test_the_same_link_twice_is_refused(self, db):
         """Single-use without a second table: the move clears the staging, so a

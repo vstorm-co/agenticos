@@ -1,5 +1,5 @@
 ---
-source_sha: "f355745c3691"
+source_sha: "4de24c558792"
 ---
 
 # Configuración { #configuration }
@@ -145,6 +145,7 @@ Las cargas de ZIP portables tienen un límite independiente de 512 MiB en ambos 
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Vida del access token |
 | `REFRESH_TOKEN_EXPIRE_MINUTES` | `10080` | Vida del refresh token (7 días) |
 | `REFRESH_REUSE_GRACE_SECONDS` | `60` | Cuánto tiempo tras una rotación el refresh token gastado sigue recibiendo respuesta, siempre con el mismo sucesor, para que una respuesta perdida o una ráfaga de refrescos no terminen la sesión; `0` lo desactiva |
+| `SESSION_MAX_LIFETIME_DAYS` | `30` | Lo máximo que dura una sesión desde su inicio de sesión, por mucho que se renueve; después el dispositivo vuelve a iniciar sesión |
 | `ALGORITHM` | `HS256` | Algoritmo de firma de los JWT |
 
 Validación en producción: `SECRET_KEY` tiene que tener al menos 32 caracteres y no

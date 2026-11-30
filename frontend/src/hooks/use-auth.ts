@@ -403,55 +403,60 @@ export function useAuth() {
     return response;
   }, []);
 
-  const handleLogout = useCallback(async () => {
-    const starting = useAuthStore.getState();
-    const token = accessTokenIdentity(starting.accessToken);
-    let changed = false;
-    const unsubscribe = useAuthStore.subscribe((state) => {
-      const current = accessTokenIdentity(state.accessToken);
-      if (
-        state.sessionOwnerId !== starting.sessionOwnerId ||
-        (state.user !== null && state.user.id !== starting.user?.id) ||
-        (state.user === null && starting.sessionOwnerId === null && starting.user !== null) ||
-        (token.sid !== null && token.sid !== current.sid) ||
-        (token.sub !== null && token.sub !== current.sub) ||
-        (!starting.impersonationRevoked && state.impersonationRevoked)
-      )
-        changed = true;
-    });
-    try {
-      await apiClient.post("/auth/logout");
-    } catch (error) {
-      if (error instanceof SessionChangedError) changed = true;
-      // Offline sign-out still clears this session locally.
-    } finally {
-      unsubscribe();
-    }
-    if (changed) return;
+  const handleLogout = useCallback(
+    async (returnTo?: string) => {
+      const starting = useAuthStore.getState();
+      const token = accessTokenIdentity(starting.accessToken);
+      let changed = false;
+      const unsubscribe = useAuthStore.subscribe((state) => {
+        const current = accessTokenIdentity(state.accessToken);
+        if (
+          state.sessionOwnerId !== starting.sessionOwnerId ||
+          (state.user !== null && state.user.id !== starting.user?.id) ||
+          (state.user === null && starting.sessionOwnerId === null && starting.user !== null) ||
+          (token.sid !== null && token.sid !== current.sid) ||
+          (token.sub !== null && token.sub !== current.sub) ||
+          (!starting.impersonationRevoked && state.impersonationRevoked)
+        )
+          changed = true;
+      });
+      try {
+        await apiClient.post("/auth/logout");
+      } catch (error) {
+        if (error instanceof SessionChangedError) changed = true;
+        // Offline sign-out still clears this session locally.
+      } finally {
+        unsubscribe();
+      }
+      if (changed) return;
 
-    // A read that set out before this sign-out must not land after it and
-    // sign the person who just left back in.
-    identityEpoch += 1;
-    authChecked = false; // re-check on next login
-    authCheckPromise = null;
-    sessionRead = null;
-    stopTokenRefresh();
-    // The cache and the stores belong to a session, not to the browser tab.
-    // Emptied here as well as on the next sign-in, so nothing of somebody's
-    // account is left sitting in memory after they have asked to leave.
-    queryClient.clear();
-    resetSessionState();
-    logout();
-    let cleanupFailed = false;
-    try {
-      await clearNativeAccount();
-    } catch {
-      cleanupFailed = true;
-      toast.error(t("nativeLogoutFailed"));
-    }
-    if (!cleanupFailed) toast.success(t("loggedOut"));
-    router.push(ROUTES.LOGIN);
-  }, [logout, router, queryClient, t]);
+      // A read that set out before this sign-out must not land after it and
+      // sign the person who just left back in.
+      identityEpoch += 1;
+      authChecked = false; // re-check on next login
+      authCheckPromise = null;
+      sessionRead = null;
+      stopTokenRefresh();
+      // The cache and the stores belong to a session, not to the browser tab.
+      // Emptied here as well as on the next sign-in, so nothing of somebody's
+      // account is left sitting in memory after they have asked to leave.
+      queryClient.clear();
+      resetSessionState();
+      logout();
+      let cleanupFailed = false;
+      try {
+        await clearNativeAccount();
+      } catch {
+        cleanupFailed = true;
+        toast.error(t("nativeLogoutFailed"));
+      }
+      if (!cleanupFailed) toast.success(t("loggedOut"));
+      router.push(
+        returnTo ? `${ROUTES.LOGIN}?returnTo=${encodeURIComponent(returnTo)}` : ROUTES.LOGIN,
+      );
+    },
+    [logout, router, queryClient, t],
+  );
 
   const refreshToken = useCallback(async () => {
     try {

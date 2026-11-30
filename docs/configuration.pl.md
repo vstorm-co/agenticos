@@ -1,5 +1,5 @@
 ---
-source_sha: "f355745c3691"
+source_sha: "4de24c558792"
 ---
 
 # Konfiguracja { #configuration }
@@ -141,6 +141,7 @@ Uploady przenośnych pakietów ZIP mają osobny limit 512 MiB na obu hostach. Ko
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Czas życia access tokena |
 | `REFRESH_TOKEN_EXPIRE_MINUTES` | `10080` | Czas życia refresh tokena (7 dni) |
 | `REFRESH_REUSE_GRACE_SECONDS` | `60` | Jak długo po rotacji zużyty refresh token nadal dostaje odpowiedź - za każdym razem z tym samym następcą - żeby utracona odpowiedź albo seria odświeżeń nie kończyły sesji; `0` to wyłącza |
+| `SESSION_MAX_LIFETIME_DAYS` | `30` | Najdłuższy czas życia sesji od logowania, niezależnie od liczby odświeżeń; potem urządzenie loguje się ponownie |
 | `ALGORITHM` | `HS256` | Algorytm podpisu JWT |
 
 Walidacja produkcyjna: `SECRET_KEY` musi mieć co najmniej 32 znaki i nie może

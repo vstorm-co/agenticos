@@ -2169,6 +2169,11 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # the whole of the proof, and it is refused unless the address it names
         # is still the one staged on that account.
         ("POST", f"{V1}/auth/email-change/confirm"),
+        # Cancelling a staged email change from the link mailed to the current
+        # address. Whoever asked for the change may hold the sessions, so the
+        # person reading that mailbox must be able to stop it without signing
+        # in; the single-use token names the one request it cancels.
+        ("POST", f"{V1}/auth/email-change/cancel"),
         # Signing in with a directory account (#1773): an LDAP password, checked
         # by binding as the account, and a domain-joined browser's Kerberos
         # ticket. Both are the request made *before* there is a session, and both

@@ -1355,7 +1355,19 @@
     "nativeLogoutFailed": "Signed out, but the app could not clear local access.",
     "providerSignInOnly": "Sign in through your organization’s identity provider. Local passwords and email sign-in links are disabled.",
     "providerSignInUnavailable": "No identity provider is available. Contact your deployment admin.",
-    "chooseSignInMethod": "Choose another sign-in method"
+    "chooseSignInMethod": "Choose another sign-in method",
+    "emailChangeCancel": {
+      "cancelling": "Cancelling the change…",
+      "errorHeading": "Couldn't cancel the change",
+      "errorInvalid": "This link is invalid, has expired, or has already been used.",
+      "errorMissingToken": "No token in this link.",
+      "signIn": "Go to sign in",
+      "success": "Change cancelled",
+      "successHint": "Your account keeps this address. If you didn't ask for the change, change your password now.",
+      "confirmHeading": "Cancel the email address change?",
+      "confirmHint": "Your account keeps this address. The link works once.",
+      "confirm": "Cancel the change"
+    }
   },
   "billing": {
     "description": "Manage your subscription for {org}.",
@@ -23020,5 +23032,38 @@
       "stalled": "The assistant stopped without finishing. Try again.",
       "withdrawn": "The request was cancelled before it started. Try again."
     }
+  },
+  "stepUp": {
+    "title": "Confirm it's you",
+    "passwordDescription": "This change outlasts your session, so type your password again to make it.",
+    "signInDescription": "This change outlasts your session. Sign in again, then make it once more.",
+    "password": "Password",
+    "wrongPassword": "That password is not right.",
+    "failed": "Couldn't confirm it's you. Try again.",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "signInAgain": "Sign in again"
+  },
+  "actingCredentials": {
+    "title": "What acts as you",
+    "description": "API keys, connected applications, linked chat accounts and routines that run as you keep working after you sign out everywhere.",
+    "none": "Nothing acts as you outside your sessions.",
+    "kind": {
+      "api_key": "API key",
+      "connected_app": "Connected application",
+      "chat_account": "Chat account",
+      "routine_secret": "Routine signing secret",
+      "workflow_secret": "Workflow signing secret",
+      "event_source": "Event source",
+      "source_subscription": "Routine on a shared source"
+    },
+    "inOrganization": "in {organization}",
+    "revokeAll": "Revoke all",
+    "confirmTitle": "Revoke everything that acts as you?",
+    "confirmDescription": "Keys and applications stop working, chat accounts are disconnected and each routine gets a new signing secret, which you rotate again to read. Anything you set up with them has to be set up again.",
+    "cancel": "Cancel",
+    "revoked": "{count, plural, =0 {Nothing to revoke} =1 {Revoked 1 credential} other {Revoked # credentials}}",
+    "failedRevoke": "Couldn't revoke them. Try again.",
+    "failedLoad": "Couldn't load what acts as you."
   }
 }

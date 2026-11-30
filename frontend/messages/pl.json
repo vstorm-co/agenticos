@@ -322,7 +322,19 @@
     "nativeLogoutFailed": "Wylogowano, ale aplikacja nie mogła wyczyścić dostępu lokalnego.",
     "providerSignInOnly": "Zaloguj się przez dostawcę tożsamości organizacji. Lokalne hasła i linki logowania przez e-mail są wyłączone.",
     "providerSignInUnavailable": "Żaden dostawca logowania nie jest dostępny. Skontaktuj się z administratorem wdrożenia.",
-    "chooseSignInMethod": "Wybierz inną metodę logowania"
+    "chooseSignInMethod": "Wybierz inną metodę logowania",
+    "emailChangeCancel": {
+      "cancelling": "Anulowanie zmiany…",
+      "errorHeading": "Nie udało się anulować zmiany",
+      "errorInvalid": "Ten link jest nieprawidłowy, wygasł albo został już użyty.",
+      "errorMissingToken": "W tym linku nie ma tokenu.",
+      "signIn": "Przejdź do logowania",
+      "success": "Zmiana anulowana",
+      "successHint": "Twoje konto zachowuje ten adres. Jeśli to nie Ty prosiłeś o zmianę, zmień teraz hasło.",
+      "confirmHeading": "Anulować zmianę adresu e-mail?",
+      "confirmHint": "Twoje konto zachowa ten adres. Link działa raz.",
+      "confirm": "Anuluj zmianę"
+    }
   },
   "profile": {
     "title": "Profil",
@@ -22793,5 +22805,38 @@
       "stalled": "Asystent zatrzymał się, zanim skończył. Spróbuj ponownie.",
       "withdrawn": "Prośbę anulowano, zanim się zaczęła. Spróbuj ponownie."
     }
+  },
+  "stepUp": {
+    "title": "Potwierdź, że to Ty",
+    "passwordDescription": "Ta zmiana przetrwa Twoją sesję, więc wpisz hasło jeszcze raz, aby ją wprowadzić.",
+    "signInDescription": "Ta zmiana przetrwa Twoją sesję. Zaloguj się ponownie i wprowadź ją jeszcze raz.",
+    "password": "Hasło",
+    "wrongPassword": "To hasło jest nieprawidłowe.",
+    "failed": "Nie udało się potwierdzić, że to Ty. Spróbuj ponownie.",
+    "cancel": "Anuluj",
+    "confirm": "Potwierdź",
+    "signInAgain": "Zaloguj się ponownie"
+  },
+  "actingCredentials": {
+    "title": "Co działa w Twoim imieniu",
+    "description": "Klucze API, połączone aplikacje, powiązane konta czatu i rutyny działające jako Ty działają dalej po wylogowaniu ze wszystkich urządzeń.",
+    "none": "Poza Twoimi sesjami nic nie działa w Twoim imieniu.",
+    "kind": {
+      "api_key": "Klucz API",
+      "connected_app": "Połączona aplikacja",
+      "chat_account": "Konto czatu",
+      "routine_secret": "Sekret podpisu rutyny",
+      "workflow_secret": "Sekret podpisu workflow",
+      "event_source": "Źródło zdarzeń",
+      "source_subscription": "Rutyna na współdzielonym źródle"
+    },
+    "inOrganization": "w {organization}",
+    "revokeAll": "Odetnij wszystko",
+    "confirmTitle": "Odciąć wszystko, co działa w Twoim imieniu?",
+    "confirmDescription": "Klucze i aplikacje przestaną działać, konta czatu zostaną odłączone, a każda rutyna dostanie nowy sekret podpisu, który odczytasz po ponownej rotacji. Wszystko, co z nich korzystało, trzeba skonfigurować od nowa.",
+    "cancel": "Anuluj",
+    "revoked": "{count, plural, =0 {Nie było czego odciąć} one {Odcięto 1 poświadczenie} few {Odcięto # poświadczenia} many {Odcięto # poświadczeń} other {Odcięto # poświadczenia}}",
+    "failedRevoke": "Nie udało się ich odciąć. Spróbuj ponownie.",
+    "failedLoad": "Nie udało się wczytać tego, co działa w Twoim imieniu."
   }
 }

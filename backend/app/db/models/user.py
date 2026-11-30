@@ -80,6 +80,11 @@ class User(Base, TimestampMixin):
     # mid-change to an address, and strands the winner behind the loser's
     # abandoned staging.
     pending_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Both links mailed for one staging of `pending_email` carry it, so neither
+    # works for a later staging, even of the same address.
+    email_change_nonce: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # The one sign-in link that may still be used; issuing another replaces it.
+    magic_link_nonce: Mapped[str | None] = mapped_column(String(32), nullable=True)
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Bumped on every password change; a refresh token carries the version it was
     # minted with, and the refresh path refuses one that is behind. That is what

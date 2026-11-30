@@ -15,7 +15,7 @@ is why every write in this API used to be acknowledged before it was durable
 
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends
 from fastapi import Header
@@ -94,6 +94,7 @@ from app.services.mfa import (
     require_organization_session,
     require_policy_session,
 )
+from app.services.credential_revocation import CredentialRevocationService
 from app.services.session import SessionService
 from app.services.web_push import WebPushService
 from app.services.apns import ApnsService
@@ -131,6 +132,10 @@ def get_session_service(db: DBSession) -> SessionService:
     return SessionService(db)
 
 
+def get_credential_revocation_service(db: DBSession) -> CredentialRevocationService:
+    return CredentialRevocationService(db)
+
+
 def get_impersonation_service(db: DBSession) -> ImpersonationService:
     """Create ImpersonationService instance with database session."""
     return ImpersonationService(db)
@@ -149,6 +154,9 @@ def get_device_pairing_service(redis: Redis, db: DBSession) -> DevicePairingServ
 UserSvc = Annotated[UserService, Depends(get_user_service)]
 PersonalDataSvc = Annotated[PersonalDataService, Depends(get_personal_data_service)]
 SessionSvc = Annotated[SessionService, Depends(get_session_service)]
+CredentialRevocationSvc = Annotated[
+    CredentialRevocationService, Depends(get_credential_revocation_service)
+]
 ImpersonationSvc = Annotated[ImpersonationService, Depends(get_impersonation_service)]
 OAuthExchangeSvc = Annotated[OAuthExchangeService, Depends(get_oauth_exchange_service)]
 DevicePairingSvc = Annotated[DevicePairingService, Depends(get_device_pairing_service)]
@@ -764,6 +772,59 @@ async def get_current_session_id(
 
 
 CurrentSessionId = Annotated[UUID | None, Depends(get_current_session_id)]
+
+
+async def get_access_payload(
+    token: Annotated[str | None, Depends(oauth2_scheme_optional)],
+) -> dict[str, Any] | None:
+    """The claims of the caller's access token, or None for an API key or no token.
+
+    Read beside `CurrentUser`, which has already refused a token that does not
+    verify, so this only re-reads what that dependency accepted.
+    """
+    if token is None or is_api_key(token):
+        return None
+    return verify_token(token)
+
+
+AccessPayload = Annotated[dict[str, Any] | None, Depends(get_access_payload)]
+
+
+async def require_recent_sign_in(
+    user: CurrentUser, payload: AccessPayload, sessions: SessionSvc
+) -> None:
+    """Refuse a sensitive account action unless the caller signed in, or confirmed it is them, lately.
+
+    An API key has no session to prove anything in, so it is refused as well.
+
+    Raises:
+        AuthorizationError: An API key, or an impersonation.
+        StepUpRequiredError: The session has no recent proof of who it is.
+    """
+    if payload is None:
+        raise AuthorizationError(message="Sign in to do this; an API key cannot")
+    await sessions.require_recent_sign_in(payload=payload, user=user)
+
+
+async def require_recent_sign_in_unless_key(
+    request: Request, user: CurrentUser, payload: AccessPayload, sessions: SessionSvc
+) -> None:
+    """:func:`require_recent_sign_in`, except that a key a person issued, or an
+    application they connected, passes.
+
+    For inviting people only: issuing that key and connecting that application
+    both needed the person to confirm it was them, and provisioning members is
+    what scripts use one for. A key the platform minted for a run passes nothing:
+    it carries whatever session started the run.
+    """
+    caller = _key_caller(request)
+    if caller is not None and not caller.context.key_internal:
+        return
+    await require_recent_sign_in(user, payload, sessions)
+
+
+RecentSignIn = Depends(require_recent_sign_in)
+RecentSignInUnlessKey = Depends(require_recent_sign_in_unless_key)
 from app.db.models.organization import Organization, OrganizationMember, OrgRole
 
 # Module-level alias so tests can patch via `app.api.deps._member_repo`.

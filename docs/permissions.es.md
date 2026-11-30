@@ -1,5 +1,5 @@
 ---
-source_sha: "aa35a271d908"
+source_sha: "6c58413513b4"
 ---
 
 # Permisos { #permissions }
@@ -240,7 +240,10 @@ asigna tiene y el otro no. Dos consecuencias, y las dos son el objetivo:
 - **Nadie asigna `owner`**, porque ningún rol lo supera. La propiedad se mueve
   por `POST /orgs/{id}/transfer-ownership`, que degrada al owner saliente en el
   mismo movimiento; un cambio de rol que solo promoviera dejaría dos owners y una
-  entrada de auditoría que diría `member.role_changed` (#672).
+  entrada de auditoría que diría `member.role_changed` (#672). La transferencia
+  requiere un [inicio de sesión reciente](api.md#confirming-its-you), como
+  eliminar la organización e invitar a personas, y se audita como
+  `organization.ownership_transferred`.
 - **Nadie asigna su propio nivel.** Un Admin puede hacer un Builder o un Viewer,
   nunca un segundo Admin - promover a un igual a tu propio nivel es una decisión
   de propiedad.

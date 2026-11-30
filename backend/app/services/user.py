@@ -26,11 +26,14 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
+from app.core.field_errors import refused_field
 from app.core.security import (
+    create_email_change_cancel_token,
     create_email_change_token,
     create_magic_link_token,
     create_password_reset_token,
     get_password_hash,
+    read_uuid_claim,
     verify_password,
     verify_special_token,
 )
@@ -124,6 +127,17 @@ async def _welcome_email(
         logger.exception("welcome_email_failed", extra={"user_id": str(user_id)})
 
 
+async def _sign_in_link_email(
+    user_id: UUID, email: str, name: str, login_url: str, app_name: str
+) -> None:
+    try:
+        await get_email_service().send_welcome(
+            to=email, name=name, login_url=login_url, app_name=app_name
+        )
+    except Exception:
+        logger.exception("magic_link_email_failed", extra={"user_id": str(user_id)})
+
+
 @dataclass(frozen=True)
 class OAuthAccount:
     """The authenticated account and whether this request created it."""
@@ -162,8 +176,12 @@ class UserService:
     async def _is_first_user(self) -> bool:
         return await user_repo.claim_first_account(self.db)
 
-    async def get_by_id(self, user_id: UUID) -> User:
-        user = await user_repo.get_by_id(self.db, user_id)
+    async def get_by_id(self, user_id: UUID, *, for_update: bool = False) -> User:
+        user = (
+            await user_repo.get_by_id_for_no_key_update(self.db, user_id)
+            if for_update
+            else await user_repo.get_by_id(self.db, user_id)
+        )
         if not user:
             raise NotFoundError(
                 message="User not found",
@@ -384,6 +402,15 @@ class UserService:
 
         by_email = await user_repo.get_by_email(self.db, email)
         if by_email is not None:
+            if by_email.oauth_provider == provider and by_email.oauth_id not in (None, provider_id):
+                # A shared address does not make another identity at this provider
+                # the account's own: the link it already has stays.
+                raise AuthorizationError(
+                    message=(
+                        "This account is linked to a different account at this provider. "
+                        "Sign in with that one, or with your password."
+                    )
+                )
             await user_repo.update(
                 self.db,
                 db_user=by_email,
@@ -478,6 +505,7 @@ class UserService:
         # only here, because it bumps no version (#1772).
         if password_changed or update_data.get("email") is not None:
             update_data["pending_email"] = None
+            update_data["email_change_nonce"] = None
         updated = await user_repo.update(self.db, db_user=user, update_data=update_data)
         if password_changed:
             # A changed password revokes the account's other sessions so a stolen
@@ -535,9 +563,11 @@ class UserService:
             user_in.model_copy(update={"email": None}),
             current_session_id=current_session_id,
         )
-        return await self.request_email_change(updated, email)
+        return await self.request_email_change(updated, email, session_id=current_session_id)
 
-    async def request_email_change(self, user: User, new_email: str) -> tuple[User, str | None]:
+    async def request_email_change(
+        self, user: User, new_email: str, *, session_id: UUID | None = None
+    ) -> tuple[User, str | None]:
         """Stage an address change and mint the proof it waits for.
 
         Returns the user and the token to mail to the new address, or a `None`
@@ -571,7 +601,9 @@ class UserService:
         """
         if new_email == user.email:
             return await user_repo.update(
-                self.db, db_user=user, update_data={"pending_email": None}
+                self.db,
+                db_user=user,
+                update_data={"pending_email": None, "email_change_nonce": None},
             ), None
         if new_email == user.pending_email:
             # Already staged, and the link for it is already in that inbox. A
@@ -593,8 +625,11 @@ class UserService:
                 message="Too many email change requests. Try again shortly.",
                 details={"retry_after_seconds": decision.retry_after_seconds},
             )
+        nonce = secrets.token_urlsafe(16)
         updated = await user_repo.update(
-            self.db, db_user=user, update_data={"pending_email": new_email}
+            self.db,
+            db_user=user,
+            update_data={"pending_email": new_email, "email_change_nonce": nonce},
         )
         await record_audit(
             self.db,
@@ -608,10 +643,62 @@ class UserService:
             subject=str(user.id),
             new_email=new_email,
             credential_version=user.credential_version,
+            nonce=nonce,
+            session_id=None if session_id is None else str(session_id),
         )
 
-    async def confirm_email_change(self, token: str) -> User:
+    @staticmethod
+    def email_change_cancel_token(user: User) -> str | None:
+        """The link the current address is sent to cancel the change staged on `user`."""
+        if user.pending_email is None or user.email_change_nonce is None:
+            return None
+        return create_email_change_cancel_token(
+            subject=str(user.id), pending_email=user.pending_email, nonce=user.email_change_nonce
+        )
+
+    async def cancel_email_change(self, token: str) -> User:
+        """Drop a staged address change, from the link mailed to the current address.
+
+        Raises:
+            AuthenticationError: the link is invalid, expired, used, or for a
+                staging that is no longer the one on the account.
+        """
+        refused = AuthenticationError(message="This link is invalid or has expired")
+        payload = verify_special_token(token, expected_type="email_change_cancel")
+        if payload is None:
+            raise refused
+        try:
+            user_id = UUID(str(payload.get("sub")))
+        except ValueError as exc:
+            raise refused from exc
+        user = await user_repo.get_by_id_for_update(self.db, user_id)
+        if (
+            user is None
+            or user.pending_email is None
+            or user.email_change_nonce is None
+            or payload.get("new") != user.pending_email
+            or not secrets.compare_digest(str(payload.get("n", "")), user.email_change_nonce)
+        ):
+            raise refused
+        cancelled = user.pending_email
+        updated = await user_repo.update(
+            self.db, db_user=user, update_data={"pending_email": None, "email_change_nonce": None}
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=None,
+            action="user.email_change_cancelled",
+            target_type="user",
+            target_id=str(user.id),
+            details={"pending_email": cancelled},
+        )
+        return updated
+
+    async def confirm_email_change(self, token: str) -> tuple[User, str]:
         """Move a staged address across, once its own link comes back.
+
+        Returns the account and the address it moved away from, which the route
+        tells the change happened.
 
         Single-use without a second table: the move clears `pending_email`, so a
         replayed token finds nothing staged and is refused by the same branch a
@@ -638,14 +725,16 @@ class UserService:
         except (TypeError, ValueError) as exc:
             raise AuthenticationError(message="This link is invalid or has expired") from exc
 
-        # Locked for the whole move: two confirmations of the same staging must
-        # not both read a pending address and both write it.
-        user = await user_repo.get_by_id_for_update(self.db, user_id)
+        # Serialize confirmations without blocking a session writer's user FK.
+        # Sessions are closed before the unique email write upgrades this lock.
+        user = await user_repo.get_by_id_for_no_key_update(self.db, user_id)
         if user is None:
             raise AuthenticationError(message="This link is invalid or has expired")
         if user.pending_email is None or user.pending_email != payload["new"]:
             raise AuthenticationError(message="This link is invalid or has expired")
         if payload["cv"] != user.credential_version:
+            raise AuthenticationError(message="This link is invalid or has expired")
+        if payload.get("n") != user.email_change_nonce:
             raise AuthenticationError(message="This link is invalid or has expired")
 
         taken = await user_repo.get_by_email(self.db, user.pending_email)
@@ -662,10 +751,17 @@ class UserService:
         # 500 - and so the outer transaction survives to report it.
         try:
             async with self.db.begin_nested():
+                await session_repo.deactivate_all_user_sessions(
+                    self.db, user.id, except_session_id=read_uuid_claim(payload, "sid")
+                )
                 updated = await user_repo.update(
                     self.db,
                     db_user=user,
-                    update_data={"email": claimed, "pending_email": None},
+                    update_data={
+                        "email": claimed,
+                        "pending_email": None,
+                        "email_change_nonce": None,
+                    },
                 )
         except IntegrityError as exc:
             raise AlreadyExistsError(
@@ -679,7 +775,7 @@ class UserService:
             target_id=str(user.id),
             details={"previous_email": previous, "email": updated.email},
         )
-        return updated
+        return updated, previous
 
     async def change_password(
         self, user: User, *, current_password: str, new_password: str
@@ -708,7 +804,7 @@ class UserService:
                 signs in through OAuth alone and has no password to change.
             NotFoundError: the account no longer exists.
         """
-        locked = await user_repo.get_by_id_for_update(self.db, user.id)
+        locked = await user_repo.get_by_id_for_no_key_update(self.db, user.id)
         if locked is None:
             raise NotFoundError(message="User not found", details={"user_id": user.id})
         stored = locked.hashed_password
@@ -718,6 +814,21 @@ class UserService:
         if not ok:
             raise AuthenticationError(message="Current password is incorrect")
         return await self.update(locked.id, UserUpdate(password=new_password))
+
+    async def prove_password(self, user: User, password: str) -> None:
+        """Check `user`'s own password, to confirm it is them before a sensitive action.
+
+        Raises:
+            BadRequestError: The account has no password here - it confirms by
+                signing in again - or the password is wrong, named on `password`.
+        """
+        if not user.hashed_password:
+            raise BadRequestError(
+                message="This account has no password here. Sign in again to confirm it's you.",
+                details={"method": "sign_in"},
+            )
+        if not await asyncio.to_thread(verify_password, password, user.hashed_password):
+            raise refused_field("password", "That password is not right")
 
     async def update_avatar(self, user_id: UUID, file_data: bytes, content_type: str) -> User:
         ALLOWED_AVATAR_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
@@ -1269,7 +1380,7 @@ class UserService:
         except (TypeError, ValueError) as exc:
             raise AuthenticationError(message="Reset link is invalid or has expired") from exc
 
-        user = await user_repo.get_by_id_for_update(self.db, user_id)
+        user = await user_repo.get_by_id_for_no_key_update(self.db, user_id)
         if user is None or payload.get("cv") != user.credential_version:
             raise AuthenticationError(message="Reset link is invalid or has expired")
         if not user.is_active:
@@ -1289,6 +1400,7 @@ class UserService:
                 # And the staging itself goes, so the console stops showing an
                 # address the recovered account is no longer moving to.
                 "pending_email": None,
+                "email_change_nonce": None,
             },
         )
         # Revoke any active sessions so a previously-issued refresh token cannot
@@ -1303,8 +1415,40 @@ class UserService:
         user = await user_repo.get_by_email(self.db, email)
         if user is None or not user.is_active:
             return None
-        token = create_magic_link_token(subject=str(user.id), return_to=return_to, email=user.email)
+        nonce = secrets.token_urlsafe(16)
+        user = await user_repo.update(
+            self.db, db_user=user, update_data={"magic_link_nonce": nonce}
+        )
+        token = create_magic_link_token(
+            subject=str(user.id),
+            return_to=return_to,
+            email=user.email,
+            nonce=nonce,
+            credential_version=user.credential_version,
+        )
         return user, token
+
+    async def mail_magic_link(self, email: str, *, return_to: str | None, app_name: str) -> None:
+        """Mail a sign-in link to an active account at `email`, once its nonce has committed.
+
+        Sent after the commit, so a link never reaches an inbox before the nonce
+        that makes it valid is stored. Says nothing either way about the address.
+        """
+        issued = await self.issue_magic_link_token(email, return_to=return_to)
+        if issued is None:
+            return
+        user, token = issued
+        spawn_after_commit(
+            self.db,
+            _sign_in_link_email(
+                user.id,
+                user.email,
+                user.full_name or user.email,
+                f"{settings.FRONTEND_URL.rstrip('/')}/auth/magic-link?token={token}",
+                app_name,
+            ),
+            name="sign-in-link-email",
+        )
 
     async def consume_magic_link_token(self, token: str) -> tuple[User, str | None]:
         """The account the link is for, and where it was headed.
@@ -1314,6 +1458,9 @@ class UserService:
         the client that navigates, and `postSignInDestination` on that side is
         the one place deciding whether a path is safe to honour - the same
         judgement for a password login, an OAuth callback and this (#1214).
+
+        The link signs in once: it is spent here, and refused if a newer link was
+        sent since, or the password changed since it was.
         """
         payload = verify_special_token(token, expected_type="magic_link")
         if payload is None or "sub" not in payload:
@@ -1326,5 +1473,17 @@ class UserService:
         user = await self.get_by_id(user_id)
         if not user.is_active:
             raise AuthenticationError(message="Account is disabled")
+        nonce = payload.get("n")
+        if (
+            not isinstance(nonce, str)
+            or payload.get("cv") != user.credential_version
+            or not await user_repo.claim_magic_link(
+                self.db,
+                user_id=user.id,
+                nonce=nonce,
+                credential_version=user.credential_version,
+            )
+        ):
+            raise AuthenticationError(message="Magic link is invalid or has expired")
         claimed = payload.get("rt")
         return user, claimed if isinstance(claimed, str) else None

@@ -130,6 +130,19 @@ class AccessRequestableError(AuthorizationError):
     code = "ACCESS_REQUESTABLE"
 
 
+class StepUpRequiredError(AuthorizationError):
+    """The action needs the person to prove who they are again first (403).
+
+    `details["method"]` says how: `password` - type it again, through
+    `POST /auth/step-up` - or `sign_in` - sign in again, for an account with no
+    password of its own here. `details["within_minutes"]` is how long the proof
+    lasts.
+    """
+
+    message = "Confirm it's you to continue"
+    code = "STEP_UP_REQUIRED"
+
+
 class RateLimitError(AppException):
     """Rate limit exceeded (429)."""
 

@@ -298,6 +298,7 @@ async def provider_callback(
             session_id=session_id,
             proved_email=email,
             mfa_method="oidc" if mfa_subject is not None else None,
+            signed_in=True,
         )
         if mfa_subject is not None:
             await user_service.record_oidc_mfa(user)
