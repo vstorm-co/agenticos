@@ -51,7 +51,6 @@ async def test_published_namespaced_mcp_call_keeps_native_approval_and_current_a
                 "code": "message = workflow__debug_echo(message='hello')['echoed']\n"
                 "answer = mcp__local_tools__slow_write(delay_seconds=0)['structured']\n"
                 "[message, answer]",
-                "use_workflow_tools": True,
                 "resolved_tools": {"client_injected": {"type": "debug.echo"}},
             },
         )

@@ -1,8 +1,8 @@
 # Python with actions
 
 A script reads `args`, calls workflow actions, and hands its last expression
-to the next step as `result`. With **Use all workflow tools** enabled, the
-workflow makes eligible native actions, configured canvas steps, and discovered
+to the next step as `result`. The workflow makes eligible native actions,
+configured canvas steps, and discovered
 MCP tools available as `workflow__action`, `step__name`, and
 `mcp__connection__tool`. Publishing records the names in the version. A direct
 MCP call takes the tool's own keyword arguments.

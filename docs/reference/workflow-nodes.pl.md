@@ -1,5 +1,5 @@
 ---
-source_sha: "fe569970c32f"
+source_sha: "bd8c2f68cde3"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1387,10 +1387,10 @@ Wyniki sandboxa są ograniczane także podczas strumieniowego pobierania z hosta
 
 ## Python { #python }
 
-**Python z akcjami** (`code.python.actions`) uruchamia skrypt bez modelu. Włącz opcję **Użyj wszystkich narzędzi przepływu**, aby wywoływać narzędzia bezpośrednio z argumentami nazwanymi. Edytor domyślnie włącza tę opcję dla nowych kroków Python z akcjami.
+**Python z akcjami** (`code.python.actions`) uruchamia skrypt bez modelu. Dostępne narzędzia możesz wywoływać bezpośrednio z argumentami nazwanymi.
 
 - `mcp__github__search_issues(query="repo:org/project is:open")` wywołuje narzędzie z połączenia `github`. Przepływ korzysta z ostatniej wykrytej listy narzędzi z włączonych połączeń dostępnych dla osoby publikującej. Obowiązuje lista narzędzi dozwolonych dla każdego połączenia. Przetestuj połączenie, aby wykryć narzędzia lub odświeżyć listę.
-- `workflow__table_record_get(table={...}, external_id="ticket-42")` i `workflow__agent_run(agent={...}, prompt="Summarize this")` wywołują akcje z katalogu. Przekaż ustawienia, takie jak odwołanie do tabeli lub agenta, razem z danymi wejściowymi. Opcja **Wstaw wywołanie funkcji** pozwala zacząć od sygnatury akcji.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` i `workflow__agent_run(agent={...}, prompt="Summarize this")` wywołują akcje z katalogu. Przekaż ustawienia, takie jak odwołanie do tabeli lub agenta, razem z danymi wejściowymi. Opcja **Wstaw wywołanie funkcji w miejscu kursora** pozwala zacząć od sygnatury akcji.
 - `step__save_customer(values={...})` wywołuje dostępny krok o nazwie **Save customer** z jego stałymi ustawieniami.
 
 Nazwy zawierają małe litery, cyfry i podkreślenia. Jeśli nazwy się pokrywają, przepływ dodaje przyrostek. Publikacja utrwala nazwy i akcje dostępne do wywołania. Testy wersji roboczej korzystają z bieżącego katalogu. Każde wywołanie sprawdza bieżące uprawnienia oraz podlega zasadom zatwierdzania, budżetu i ponawiania danej akcji. Jeśli zasób wybiera skrypt, wywołanie sprawdza dostęp osoby uruchamiającej i osoby publikującej przepływ. Bezpośrednie wywołania MCP nadal wymagają zatwierdzenia zapisu.
@@ -1405,11 +1405,11 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Możesz też ręcznie powiązać akcję, aby wybrać nazwę funkcji i jej stałe ustawienia. Przekaż pola wejściowe i pola danych, które można wiązać, np. nazwę pliku lub adres URL, jako argumenty nazwane. Funkcja zwraca taki sam obiekt wyjściowy jak krok na kanwie.
+Zapisane powiązania funkcji nadal działają. W edytorze możesz zmieniać ich stałe ustawienia lub usuwać powiązania. Przekaż pola wejściowe i pola danych, które można wiązać, np. nazwę pliku lub adres URL, jako argumenty nazwane. Funkcja zwraca taki sam obiekt wyjściowy jak krok na kanwie.
 
-Jeśli na przykład powiążesz porównywanie tekstów z nazwą `compare`, wyrażenie `compare(a=args["expected"], b=args["actual"])["score"]` przekaże do następnego kroku tylko wynik podobieństwa jako `result`.
+Jeśli porównywanie tekstów zapisano pod nazwą `compare`, wyrażenie `compare(a=args["expected"], b=args["actual"])["score"]` przekaże do następnego kroku tylko wynik podobieństwa jako `result`.
 
-Aby wywołać narzędzie MCP, wybierz raz połączenie i narzędzie. Jeśli funkcja ma nazwę `lookup`, wywołaj `lookup(arguments={"hostname": "leaf-01"})` i odczytaj pole `structured` lub `text`. Jeśli akcja się nie powiedzie, obowiązują zasady obsługi błędów kroku Pythona, a nie klauzula `except` w skrypcie. Do przewidzianych rozgałęzień użyj wyniku, na przykład decyzji o zatwierdzeniu.
+Jeśli zapisano powiązanie z narzędziem MCP pod nazwą `lookup`, wywołaj `lookup(arguments={"hostname": "leaf-01"})` i odczytaj pole `structured` lub `text`. Jeśli akcja się nie powiedzie, obowiązują zasady obsługi błędów kroku Pythona, a nie klauzula `except` w skrypcie. Do przewidzianych rozgałęzień użyj wyniku, na przykład decyzji o zatwierdzeniu.
 
 Skrypt wykonuje kolejno do 100 wywołań. Przed każdym wywołaniem interpreter zapisuje swoją pozycję (do 512 KiB stanu). Zatwierdzenie dotyczy tylko tego wywołania. Jeśli nie wiadomo, czy zapis się powiódł, obowiązują reguły odzyskiwania danej akcji. Ponowienie nieudanego runa wykorzystuje wyniki zakończonych wywołań z tymi samymi argumentami i nie powtarza automatycznie niepotwierdzonego zapisu. Wyzwalacze, rozgałęzienia i oba kroki końcowe pozostają na kanwie.
 

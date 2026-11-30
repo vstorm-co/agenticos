@@ -6,7 +6,6 @@ import { useMoney } from "@/components/providers/currency-provider";
 
 import { SourceSelector } from "@/components/event-sources/source-selector";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
-import { Switch } from "@/components/ui/switch";
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
@@ -170,7 +169,7 @@ const FILTER_ONLY_TABLE_STEPS: ReadonlySet<string> = new Set([
 
 /** Optional in the API does not mean secondary in a person's task. */
 const PRIMARY_CONFIG: Readonly<Record<string, readonly string[]>> = {
-  "code.python.actions": ["use_workflow_tools", "actions"],
+  "code.python.actions": ["actions"],
   "http.request": ["method", "auth", "headers"],
   "http.upload": ["method", "auth", "headers"],
   "http.download": ["auth", "headers"],
@@ -744,7 +743,6 @@ function ConfigCode({
           catalog={ctx.catalog}
           value={record(ctx.node.config.actions)}
           argKeys={argKeys}
-          useWorkflowTools={ctx.node.config.use_workflow_tools === true}
         />
       )}
       <CodeEditor
@@ -758,11 +756,7 @@ function ConfigCode({
         compact={pythonActions}
         actionCalls={
           ctx.node.definition_id === "code.python.actions"
-            ? pythonCallOptions(
-                ctx.catalog,
-                record(ctx.node.config.actions),
-                ctx.node.config.use_workflow_tools === true,
-              )
+            ? pythonCallOptions(ctx.catalog, record(ctx.node.config.actions))
             : undefined
         }
         argKeys={argKeys}
@@ -1463,7 +1457,11 @@ function NodeFields({
     configSchema === null
       ? []
       : objectFields(configSchema, defsOf(configSchema)).filter(
-          (entry) => entry.schema["x-internal"] !== true,
+          (entry) =>
+            entry.schema["x-internal"] !== true &&
+            (definition.id !== "code.python.actions" ||
+              (entry.name !== "use_workflow_tools" &&
+                (entry.name !== "actions" || Object.keys(record(node.config.actions)).length > 0))),
         );
   // An MCP tool's arguments, once its schema is known, are one field per
   // argument - each bound on its own as `arguments/<name>` - not one object.
@@ -1638,27 +1636,9 @@ function NodeFields({
             key={`config:${entry.name}`}
             data-field={actionAlias ? `actions/${actionAlias}/config/${entry.name}` : entry.name}
           >
-            {definition.id === "code.python.actions" && entry.name === "use_workflow_tools" ? (
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <Switch
-                    id={`workflow-python-tools-${node.id}`}
-                    checked={node.config.use_workflow_tools === true}
-                    disabled={disabled}
-                    onCheckedChange={(use_workflow_tools) =>
-                      updateNodeConfig(node.id, { ...node.config, use_workflow_tools })
-                    }
-                  />
-                  <Label htmlFor={`workflow-python-tools-${node.id}`}>
-                    {t("pythonWorkflowTools")}
-                  </Label>
-                </div>
-                <p className="text-muted-foreground text-xs">{t("pythonWorkflowToolsHint")}</p>
-              </div>
-            ) : definition.id === "code.python.actions" && entry.name === "actions" ? (
+            {definition.id === "code.python.actions" && entry.name === "actions" ? (
               <PythonActions
                 editingAction={editingAction}
-                schema={entry.schema}
                 catalog={catalog}
                 value={record(node.config.actions)}
                 disabled={disabled}

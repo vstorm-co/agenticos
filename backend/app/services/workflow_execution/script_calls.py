@@ -91,9 +91,7 @@ def configured_step(
 
 def _action_maps(node: NodeInstance) -> list[dict[str, JsonValue]]:
     authored = node.config.get("actions")
-    resolved = (
-        node.config.get("resolved_tools") if node.config.get("use_workflow_tools") is True else None
-    )
+    resolved = node.config.get("resolved_tools")
     return [value for value in (authored, resolved) if isinstance(value, dict)]
 
 

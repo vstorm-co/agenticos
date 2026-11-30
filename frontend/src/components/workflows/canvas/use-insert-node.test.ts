@@ -71,23 +71,6 @@ it("adds a step already configured when it is given a config, as an app's action
   );
 });
 
-it("enables automatic tools on a newly added Python with actions step", () => {
-  const script = makeDefinition({ id: "code.python.actions", ports: STEP.ports });
-  const insertNode = vi.fn();
-  useWorkflowEditorStore.setState({
-    insertNode,
-    graph: { entry_node_id: "", nodes: [], edges: [], bindings: [], scopes: [] },
-  });
-  const { result } = renderHook(() => useInsertNode([script]));
-
-  result.current(script);
-  expect(insertNode).toHaveBeenCalledWith(
-    expect.objectContaining({
-      node: expect.objectContaining({ config: { use_workflow_tools: true } }),
-    }),
-  );
-});
-
 const GMAIL = makeDefinition({
   id: "trigger.gmail",
   ports: [port("out", "output", null)],

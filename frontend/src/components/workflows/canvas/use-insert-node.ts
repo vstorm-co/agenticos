@@ -161,12 +161,7 @@ export function useInsertNode(catalog: NodeDefinition[], readOnly = false): Inse
         ...(loopSteps !== undefined ? { loopSteps } : {}),
         ...options,
       });
-      const initialConfig =
-        definition.id === "code.python.actions" ? { use_workflow_tools: true, ...config } : config;
-      const configured =
-        initialConfig === undefined
-          ? plan
-          : { ...plan, node: { ...plan.node, config: initialConfig } };
+      const configured = config === undefined ? plan : { ...plan, node: { ...plan.node, config } };
       const after = graphAfter(graph, configured);
       const upstream = availableSourceNodes(
         after,

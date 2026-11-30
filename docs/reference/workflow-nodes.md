@@ -1344,10 +1344,10 @@ Sandbox output is also capped while streaming it from the host. A file that grow
 
 ## Python { #python }
 
-**Python with actions** (`code.python.actions`) runs your script without a model. With **Use all workflow tools** enabled, you can call tools directly with keyword arguments. The workflow editor enables this for new Python with actions steps.
+**Python with actions** (`code.python.actions`) runs your script without a model. Available tools can be called directly with keyword arguments.
 
 - `mcp__github__search_issues(query="repo:org/project is:open")` calls a tool on the `github` connection. The workflow uses the latest discovered tool list from enabled connections the publisher can use, filtered by each connection's allowed tools. Test a connection to discover or refresh its tools.
-- `workflow__table_record_get(table={...}, external_id="ticket-42")` and `workflow__agent_run(agent={...}, prompt="Summarize this")` call catalog actions. Pass settings such as the table or agent reference alongside the action inputs. Use **Insert function call** to start from the action's signature.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` and `workflow__agent_run(agent={...}, prompt="Summarize this")` call catalog actions. Pass settings such as the table or agent reference alongside the action inputs. Use **Insert function call at cursor** to start from the action's signature.
 - `step__save_customer(values={...})` calls an eligible canvas step named **Save customer** with its fixed settings.
 
 Names use lowercase letters, digits and underscores. The workflow adds a suffix when names would otherwise collide. Publishing freezes the callable names and actions. Draft tests use the current catalog. Each call still checks the current permissions and follows the action's approval, budget and retry rules. For a resource selected in the script, the call checks access for the run's principal and the workflow publisher. Direct MCP calls keep write approval enabled.
@@ -1362,11 +1362,11 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-You can also bind an action manually to choose its function name and fixed settings. Pass the action's input fields and bindable data fields, such as a filename or URL, as keyword arguments. The function returns the same output object as its canvas step.
+Saved function bindings still work. You can edit their fixed settings or remove them in the editor. Pass the action's input fields and bindable data fields, such as a filename or URL, as keyword arguments. The function returns the same output object as its canvas step.
 
-For example, bind **Compare texts** as `compare`. The expression `compare(a=args["expected"], b=args["actual"])["score"]` passes just the similarity score to the next step as `result`.
+If you saved **Compare texts** as `compare`, `compare(a=args["expected"], b=args["actual"])["score"]` passes just the similarity score to the next step as `result`.
 
-For **Call an MCP tool**, select the connection and tool once. If the function name is `lookup`, call `lookup(arguments={"hostname": "leaf-01"})` and read its `structured` or `text` field. An action failure follows the Python step's workflow error policy, not a Python `except` clause. Use a normal result, such as an approval decision, for branches you expect.
+If you saved an MCP tool binding as `lookup`, call `lookup(arguments={"hostname": "leaf-01"})` and read its `structured` or `text` field. An action failure follows the Python step's workflow error policy, not a Python `except` clause. Use a normal result, such as an approval decision, for branches you expect.
 
 Calls run in order, up to 100 per script. The interpreter saves its place before each call (up to 512 KiB of interpreter state). An approval belongs to that call, not the entire script. A write whose outcome is unknown follows the action's own recovery rules. Retrying a failed run reuses completed calls with matching arguments; it does not silently repeat an unconfirmed write. Triggers, graph routing and both Finish steps stay on the canvas.
 

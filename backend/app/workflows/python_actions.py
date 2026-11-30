@@ -207,8 +207,8 @@ class PythonActionsConfig(PythonSimpleConfig):
     use_workflow_tools: bool = Field(
         default=False,
         strict=True,
-        title="Use all workflow tools",
-        description="Call available workflow and MCP tools by namespace without binding them individually.",
+        description="Accepted for older workflows. Draft tests and publishing always include tools.",
+        json_schema_extra={"x-internal": True, "deprecated": True},
     )
     actions: dict[ActionAlias, ActionBinding] = Field(
         default_factory=dict,
@@ -239,9 +239,7 @@ class PythonActionsConfig(PythonSimpleConfig):
         return actions
 
     def action(self, alias: str) -> ActionBinding | None:
-        return self.actions.get(alias) or (
-            self.resolved_tools.get(alias) if self.use_workflow_tools else None
-        )
+        return self.actions.get(alias) or self.resolved_tools.get(alias)
 
 
 def without_resolved_tools(graph: WorkflowGraph) -> WorkflowGraph:
@@ -301,9 +299,7 @@ async def resolve_workflow_tools(
     scripts = {
         node.id: PythonActionsConfig.model_validate(node.config)
         for node in graph.nodes
-        if node.definition_id == PYTHON_ACTIONS
-        and not node.disabled
-        and node.config.get("use_workflow_tools") is True
+        if node.definition_id == PYTHON_ACTIONS and not node.disabled
     }
     if not scripts:
         return graph

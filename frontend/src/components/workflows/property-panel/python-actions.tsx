@@ -4,14 +4,12 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDownRight, Braces, Code2, Trash2 } from "lucide-react";
 
-import { Button, Input, Label } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { JsonView } from "@/components/ui/json-view";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { HIDDEN_CATEGORIES } from "@/components/workflows/node-visuals";
 import { useMcpToolSchema } from "@/components/workflows/pickers/mcp-tool-picker";
-import { NativeSelect } from "@/components/ui/native-select";
 import type { NodeCatalog, NodeDefinition } from "@/lib/workflows/types";
-import { nodeCopyKey } from "@/lib/workflows/node-copy";
 import { NodeTile } from "@/components/workflows/node-tile";
 
 import { isPythonConfigInput, isRecord } from "./schema-model";
@@ -88,7 +86,7 @@ function McpArguments({ bound, option = false }: { bound: BoundFunction; option?
   );
 }
 
-export function pythonCallOptions(catalog: NodeCatalog, value: Config, useWorkflowTools = false) {
+export function pythonCallOptions(catalog: NodeCatalog, value: Config) {
   const manual = boundPythonActions(catalog, value)
     .filter((bound) => bound.action)
     .map((bound) =>
@@ -100,7 +98,6 @@ export function pythonCallOptions(catalog: NodeCatalog, value: Config, useWorkfl
         </option>
       ),
     );
-  if (!useWorkflowTools) return manual;
   const direct = catalog.items.flatMap((action) => {
     const name = action.python_name;
     if (!name || Object.hasOwn(value, name) || HIDDEN_CATEGORIES.has(action.category)) return [];
@@ -135,18 +132,19 @@ export function PythonActionsGuide({
   catalog,
   value,
   argKeys,
-  useWorkflowTools = false,
 }: {
   catalog: NodeCatalog;
   value: Config;
   argKeys: readonly string[];
-  useWorkflowTools?: boolean;
 }) {
   const t = useTranslations("workflows");
   const functions = boundPythonActions(catalog, value).filter((bound) => bound.action);
   const firstFunction = functions[0];
   return (
-    <div className="bg-muted/30 space-y-2 rounded-md border p-3 text-xs">
+    <div
+      className="bg-muted/30 space-y-2 rounded-md border p-3 text-xs"
+      data-tour="workflow-python-actions"
+    >
       <div className="flex items-start gap-2">
         <Braces className="text-muted-foreground mt-0.5 size-3.5 shrink-0" aria-hidden />
         <p className="min-w-0 break-words">
@@ -160,7 +158,7 @@ export function PythonActionsGuide({
         <p className="min-w-0 break-words">
           {functions.length
             ? t("pythonFunctionsGuide", { names: functions.map((bound) => bound.name).join(", ") })
-            : t(useWorkflowTools ? "pythonWorkflowToolsHint" : "pythonFunctionsEmpty")}
+            : t("pythonWorkflowToolsHint")}
         </p>
       </div>
       <div className="flex items-start gap-2">
@@ -187,7 +185,7 @@ export function PythonActionsGuide({
   );
 }
 
-/** Bind a published action contract once. Its input values belong in Python, not the form. */
+/** Edit the actions already saved on this step. */
 export function PythonActions({
   catalog,
   value,
@@ -195,11 +193,9 @@ export function PythonActions({
   onChange,
   renderConfig,
   editingAction,
-  schema,
 }: {
   catalog: NodeCatalog;
   editingAction?: ActionEditorSelection;
-  schema: Config;
   value: Config;
   disabled?: boolean;
   onChange: (value: Config) => void;
@@ -211,100 +207,11 @@ export function PythonActions({
   ) => ReactNode;
 }) {
   const t = useTranslations("workflows");
-  const [selection, setSelection] = useState("");
-  const [alias, setAlias] = useState("");
   const ownSelection = useState<string | null>(null);
   const [editing, setEditing] = editingAction ?? ownSelection;
-  const available = catalog.items.filter(
-    (action) => action.python_callable && !HIDDEN_CATEGORIES.has(action.category),
-  );
-  const keyOf = (action: NodeDefinition) => `${action.id}@${action.version}`;
-  const selected = available.find((action) => keyOf(action) === selection);
-  const names = isRecord(schema.propertyNames) ? schema.propertyNames : {};
-  const forbidden = isRecord(names.not) ? names.not.enum : null;
-  const valid =
-    /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(alias) &&
-    !(Array.isArray(forbidden) && forbidden.includes(alias)) &&
-    !Object.hasOwn(value, alias);
-
-  function select(key: string) {
-    setSelection(key);
-    const base = nodeCopyKey(key.replace(/@\d+$/, ""));
-    let candidate = base;
-    for (let n = 2; Object.hasOwn(value, candidate); n++) candidate = `${base}_${n}`;
-    setAlias(candidate);
-  }
-
   return (
     <div className="space-y-3">
-      <div className="space-y-2" data-tour="workflow-python-actions">
-        <Label htmlFor="python-action-source">{t("pythonActions")}</Label>
-        <p className="text-muted-foreground text-xs">{t("pythonActionsHint")}</p>
-      </div>
-      <NativeSelect
-        id="python-action-source"
-        value={selection}
-        disabled={
-          disabled ||
-          (typeof schema.maxProperties === "number" &&
-            Object.keys(value).length >= schema.maxProperties)
-        }
-        onChange={(event) => select(event.target.value)}
-      >
-        <option value="">{t("pythonSelectAction")}</option>
-        {available.map((action) => (
-          <option key={keyOf(action)} value={keyOf(action)}>
-            {action.name} · {keyOf(action)}
-          </option>
-        ))}
-      </NativeSelect>
-      {selected && (
-        <div className="space-y-2">
-          <div className="flex items-start gap-2 rounded-md border p-2">
-            <NodeTile
-              definitionId={selected.id}
-              category={selected.category}
-              className="size-7 rounded-md"
-              iconClassName="size-4"
-            />
-            <div className="min-w-0 space-y-1">
-              <p className="text-xs font-medium">{selected.name}</p>
-              <p className="text-muted-foreground text-xs leading-relaxed">
-                {selected.description}
-              </p>
-            </div>
-          </div>
-          <Label htmlFor="python-action-name">{t("pythonFunctionName")}</Label>
-          <Input
-            id="python-action-name"
-            value={alias}
-            disabled={disabled}
-            onChange={(event) => setAlias(event.target.value)}
-          />
-          {alias && !valid && <p className="text-destructive text-xs">{t("pythonInvalidName")}</p>}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={disabled || !valid}
-            onClick={() => {
-              onChange({
-                ...value,
-                [alias]: { type: selected.id, version: selected.version, config: {} },
-              });
-              setEditing(alias);
-              setSelection("");
-            }}
-          >
-            {t("pythonBindAction")}
-          </Button>
-        </div>
-      )}
-      {Object.keys(value).length === 0 && !selected && (
-        <p className="text-muted-foreground rounded-md border border-dashed p-3 text-xs leading-relaxed">
-          {t("pythonActionsEmpty")}
-        </p>
-      )}
+      <p className="text-xs font-medium">{t("pythonActions")}</p>
       {boundPythonActions(catalog, value).map((bound) => {
         const { name, binding, action, signature } = bound;
         const outputKeys = properties(action?.output_schema ?? null);

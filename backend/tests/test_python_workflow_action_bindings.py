@@ -113,14 +113,22 @@ async def test_automatic_tools_freeze_catalog_connections_and_configured_steps(
     assert portable(frozen) == portable(graph)
 
 
-async def test_manually_bound_scripts_keep_their_existing_toolset(
-    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession
+@pytest.mark.parametrize("legacy_opt_out", [False, True])
+async def test_tools_resolve_automatically_and_keep_saved_bindings(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession, legacy_opt_out: bool
 ) -> None:
-    usable = AsyncMock()
-    monkeypatch.setattr(McpConnectionService, "list_usable", usable)
-    graph = _script({})
-    assert await resolve_workflow_tools(mock_db_session, _ctx(), graph) == graph
-    usable.assert_not_awaited()
+    monkeypatch.setattr(McpConnectionService, "list_usable", AsyncMock(return_value=[]))
+    graph = _script({"echo": {"type": "debug.echo"}})
+    if legacy_opt_out:
+        step = graph.nodes[0]
+        step = step.model_copy(update={"config": {**step.config, "use_workflow_tools": False}})
+        graph = graph.model_copy(update={"nodes": (step,)})
+    frozen = await resolve_workflow_tools(mock_db_session, _ctx(), graph)
+    config = PythonActionsConfig.model_validate(frozen.nodes[0].config)
+    assert config.action("workflow__table_record_get") == ActionBinding(
+        type="table.record.get", direct=True
+    )
+    assert config.action("echo") == ActionBinding(type="debug.echo")
 
 
 async def test_catalog_offers_callable_actions_and_decisions_but_not_graph_wiring(

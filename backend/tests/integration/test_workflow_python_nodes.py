@@ -173,7 +173,6 @@ class TestPythonWithActions:
         step = _node(
             "code.python.actions",
             {
-                "use_workflow_tools": True,
                 "code": (
                     "table = workflow__table_create(name='Requests', columns=[{'label': 'Title', 'type': 'text'}])\n"
                     "record = workflow__table_record_get("
