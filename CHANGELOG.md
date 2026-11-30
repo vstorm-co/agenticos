@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- An exact version change of the backend's `sandboxd` service (`ghcr.io/vstorm-co/sandboxd:x.y.z`) no longer makes the host Compose updater refuse a release with `infrastructure_change_requires_pipeline`.
+
+### Upgrading
+
+- The installed updater is a copy. To get this change, run `deploy/updater/install.py` again as root with the same arguments from a checkout that has it, then `systemctl restart agenticos-updater` while no update is in progress.
+
 ## [1.99.0] - 2026-11-29
 
 ### Added
