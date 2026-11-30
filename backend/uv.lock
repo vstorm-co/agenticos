@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.15"
 
 [manifest]
@@ -54,7 +54,7 @@ dependencies = [
     { name = "psycopg2-binary" },
     { name = "pydantic", extra = ["email"] },
     { name = "pydantic-ai-backend", extra = ["browser", "console", "daytona", "desktop", "remote", "workspaces"] },
-    { name = "pydantic-ai-harness", extra = ["e2b", "opensandbox", "repair-tool-arguments"] },
+    { name = "pydantic-ai-harness", extra = ["code-mode", "e2b", "opensandbox", "repair-tool-arguments"] },
     { name = "pydantic-ai-otari" },
     { name = "pydantic-ai-skills" },
     { name = "pydantic-ai-slim", extra = ["anthropic", "cohere", "duckduckgo", "elevenlabs-realtime", "google", "google-realtime", "groq", "huggingface", "mcp", "mistral", "openai-realtime", "openrouter", "typesafe", "web-fetch", "xai", "xai-realtime"] },
@@ -164,7 +164,7 @@ requires-dist = [
     { name = "psycopg2-binary", specifier = ">=2.9.13" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.14.4" },
     { name = "pydantic-ai-backend", extras = ["browser", "console", "daytona", "desktop", "remote", "workspaces"], specifier = ">=0.3.0" },
-    { name = "pydantic-ai-harness", extras = ["e2b", "opensandbox", "repair-tool-arguments"], specifier = ">=0.76.0" },
+    { name = "pydantic-ai-harness", extras = ["code-mode", "e2b", "opensandbox", "repair-tool-arguments"], specifier = ">=0.76.0" },
     { name = "pydantic-ai-otari", specifier = ">=0.1.0,<0.2" },
     { name = "pydantic-ai-skills", specifier = ">=2.1.2" },
     { name = "pydantic-ai-slim", extras = ["mcp"], specifier = ">=2.71.0" },
@@ -3737,6 +3737,10 @@ wheels = [
 ]
 
 [package.optional-dependencies]
+code-mode = [
+    { name = "pydantic-ai-slim", extra = ["duckduckgo"] },
+    { name = "pydantic-monty" },
+]
 e2b = [
     { name = "e2b" },
 ]
