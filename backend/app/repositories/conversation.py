@@ -8,6 +8,7 @@ from typing import Any, Literal, NamedTuple, overload
 from uuid import UUID, uuid5
 
 from pydantic import JsonValue
+from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
 from sqlalchemy import (
     BigInteger,
     ColumnElement,
@@ -53,6 +54,8 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories._search import contains_ci
 from app.schemas.conversation import HistoryCheckpointFrontier
+
+_PERSON_WRITTEN = {"ask_user": "answer", "steer": "text"}
 
 # What `MessageFileRead` serializes, plus the key selectin groups rows by. A
 # transcript never needs `parsed_content`, the upload's whole extracted text. It is
@@ -1617,9 +1620,7 @@ async def fork_conversation(
                     presentation_kind=call.presentation_kind,
                     args=call.args,
                     result=scrubbed(call.result)
-                    if call.result is not None
-                    and call.mcp_connection_id is None
-                    and (call.tool_id or call.tool_name) == "ask_user_question"
+                    if call.result is not None and holds_person_answer(call)
                     else call.result,
                     status=call.status,
                     started_at=call.started_at,
@@ -1664,23 +1665,27 @@ def _forked_parts(
     parts: list[dict[str, object]] | None, source_id: UUID
 ) -> list[dict[str, object]] | None:
     """A fork is a new write: clear legacy human answers while retaining model/tool evidence."""
-    kept = _without_source_workspace(parts, source_id)
-    if kept is None:
+    return cleared_parts(_without_source_workspace(parts, source_id))
+
+
+def cleared_parts(parts: list[dict[str, object]] | None) -> list[dict[str, object]] | None:
+    """A message's parts with the words a person wrote into them - an answer to the agent's
+    question, a steer - cleared of credentials, and every other part as it is."""
+    if parts is None:
         return None
     copied: list[dict[str, object]] = []
-    for part in kept:
-        field = (
-            "answer"
-            if part.get("type") == "ask_user"
-            else "text"
-            if part.get("type") == "steer"
-            else None
-        )
+    for part in parts:
+        field = _PERSON_WRITTEN.get(str(part.get("type")))
         value = part.get(field) if field else None
         copied.append(
             {**part, field: scrubbed(value)} if field and isinstance(value, str) else part
         )
     return copied
+
+
+def holds_person_answer(call: ToolCall) -> bool:
+    """Whether a tool call's result is what a person typed: the platform's own question card."""
+    return call.mcp_connection_id is None and (call.tool_id or call.tool_name) == ASK_USER_TOOL
 
 
 def _without_source_workspace(

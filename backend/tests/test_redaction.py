@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.redaction import holds_credential, redact_secrets
+from app.core.redaction import holds_credential, redact_secrets, scrubbed_json
 from app.services.dataset import redact_json
 
 pytestmark = pytest.mark.security
@@ -95,6 +95,15 @@ def test_a_credential_in_a_key_is_found_and_redacted() -> None:
     assert redacted == {
         "files": {"notes postgres://[redacted:url_credentials]@db/app": "Refunds take 30 days."}
     }
+
+
+def test_a_json_document_is_cleared_in_its_strings_and_keeps_its_shape() -> None:
+    key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+
+    cleared = scrubbed_json({"messages": [{"content": f"use {key}", "n": 2}], "done": None})
+
+    assert cleared["messages"][0]["n"] == 2 and cleared["done"] is None
+    assert str(cleared["messages"][0]["content"]).startswith("use [redacted:")
 
 
 def test_only_the_platform_detector_is_built_from_the_harness_secret_patterns() -> None:

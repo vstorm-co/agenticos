@@ -6,7 +6,7 @@ carries a prefix of a provider the harness does not list, so these patterns are
 added to its own and every caller uses this detector rather than the harness's.
 """
 
-from typing import Any
+from typing import Any, cast
 
 from pydantic_ai_harness.guardrails.detectors import secret_data
 
@@ -50,6 +50,17 @@ def without_secrets(prompt: str | list[Any]) -> str | list[Any]:
     if isinstance(prompt, str):
         return scrubbed(prompt)
     return [scrubbed(part) if isinstance(part, str) else part for part in prompt]
+
+
+def scrubbed_json[T](value: T) -> T:
+    """`value` with every string in it scrubbed, its keys and its shape as they were."""
+    if isinstance(value, str):
+        return cast(T, scrubbed(value))
+    if isinstance(value, list):
+        return cast(T, [scrubbed_json(item) for item in value])
+    if isinstance(value, dict):
+        return cast(T, {key: scrubbed_json(item) for key, item in value.items()})
+    return value
 
 
 def holds_credential(value: object) -> bool:
