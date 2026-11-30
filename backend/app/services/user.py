@@ -555,9 +555,10 @@ class UserService:
         Until this moment anybody could have registered the address and set the
         password, so unless `keeps_access` says the proof came from the person
         holding that password, the earlier password (unless just reset), sessions
-        and listed acting credentials end. Stored configuration and scheduled
-        routines remain; this is not a complete cleanup of a pre-registered account.
-        The address is told.
+        and listed acting credentials end, everything that runs on its own as the
+        account is paused, and what it set up before waits for its owner's review
+        (`app/services/pre_confirmation.py`). Nothing is deleted. The address is
+        told.
 
         Returns:
             Whether what came before the proof was ended.
@@ -601,11 +602,16 @@ class UserService:
         )
 
     async def _end_earlier_access(self, user: User, *, clear_password: bool) -> None:
+        # Revoking reaches the change feed, whose socket auth imports this module.
+        from app.services.pre_confirmation import PreConfirmationService
+
         update_data: dict[str, object] = {"credential_version": user.credential_version + 1}
         if clear_password:
             update_data["hashed_password"] = None
         await user_repo.update(self.db, db_user=user, update_data=update_data)
         await session_repo.deactivate_all_user_sessions(self.db, user.id)
+        # Before revocation, which audits last and holds the chain lock from then on.
+        await PreConfirmationService(self.db).hold(user)
         await self._revoke_credentials(user, reason="address_confirmed")
         await queue_security_notice(self.db, user_id=user.id, event="earlier_access_ended")
 

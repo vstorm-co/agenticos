@@ -3,7 +3,11 @@
 `deployment_settings.email_confirmation_required`: off by default and for every
 existing deployment, so an upgrade refuses nobody. An administrator turns it on.
 
-Downgrade drops the added column.
+`users.pre_confirmation_cutoff`: when a first confirmation of the address ended
+what came before it. What the account set up earlier is listed for its owner
+until they close the review. Existing accounts have none.
+
+Downgrade drops the added columns.
 """
 
 from collections.abc import Sequence
@@ -28,7 +32,12 @@ def upgrade() -> None:
             server_default=sa.text("false"),
         ),
     )
+    op.add_column(
+        "users",
+        sa.Column("pre_confirmation_cutoff", sa.DateTime(timezone=True), nullable=True),
+    )
 
 
 def downgrade() -> None:
+    op.drop_column("users", "pre_confirmation_cutoff")
     op.drop_column("deployment_settings", "email_confirmation_required")

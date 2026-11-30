@@ -1156,6 +1156,10 @@ include = [
     "app/services/credential_revocation.py",
     # Whether an account with an unconfirmed address may use the deployment.
     "app/services/email_confirmation.py",
+    # What an account set up before its address was confirmed, paused for its owner.
+    "app/repositories/pre_confirmation.py",
+    "app/schemas/pre_confirmation.py",
+    "app/services/pre_confirmation.py",
     # A phone signed in from a QR the console shows: single-use, a minute, and the
     # session opened only when the phone redeems it (#2097).
     "app/services/device_pairing.py",
@@ -2209,6 +2213,10 @@ include = [
     "app/services/credential_revocation.py",
     # Whether an account with an unconfirmed address may use the deployment.
     "app/services/email_confirmation.py",
+    # What an account set up before its address was confirmed, paused for its owner.
+    "app/repositories/pre_confirmation.py",
+    "app/schemas/pre_confirmation.py",
+    "app/services/pre_confirmation.py",
     # A phone signed in from a QR the console shows: single-use, a minute, and the
     # session opened only when the phone redeems it (#2097).
     "app/services/device_pairing.py",

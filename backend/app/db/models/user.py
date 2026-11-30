@@ -50,8 +50,9 @@ class User(Base, TimestampMixin):
     # The one sign-in link that may still be used; issuing another replaces it.
     magic_link_nonce: Mapped[str | None] = mapped_column(String(32), nullable=True)
     # When whoever holds `email` showed it. Until then a provider or the directory
-    # matching the address does not reach this account, nor does the address join
-    # an organization by default or by its domain.
+    # matching the address does not reach this account, nor does the address pass
+    # an invitation limited to its domain. See `app/services/email_confirmation.py`
+    # for the deployment that requires it.
     email_verified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -65,6 +66,12 @@ class User(Base, TimestampMixin):
     # The deployment's default organization is joined once the address is confirmed.
     joins_default_on_confirmation: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    # When a first confirmation of the address ended what came before it. What the
+    # account set up earlier waits for its owner's review until they close it
+    # (`app/services/pre_confirmation.py`).
+    pre_confirmation_cutoff: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Bumped on every password change; a refresh token carries the version it was
