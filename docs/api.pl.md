@@ -1,5 +1,5 @@
 ---
-source_sha: "720bf6ae85d7"
+source_sha: "76a4a2422a81"
 ---
 
 # API HTTP { #the-http-api }
@@ -201,6 +201,8 @@ operacji. Ręczne operacje zachowują swój zwykły audyt; podsumowania zawieraj
 liczniki, nigdy wartości poświadczeń.
 
 ### Potwierdzanie, że to Ty { #confirming-its-you }
+
+Wrażliwe akcje tej samej osoby czekają na siebie do zatwierdzenia transakcji żądania. Zwykły chat, uruchomienia agentów i żądania z kluczami API zachowują dotychczasową współbieżność.
 
 Zmiana adresu e-mail konta, przekazanie własności organizacji, usunięcie
 organizacji, zapraszanie ludzi, wydanie klucza API i zatwierdzenie aplikacji

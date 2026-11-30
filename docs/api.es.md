@@ -1,5 +1,5 @@
 ---
-source_sha: "720bf6ae85d7"
+source_sha: "76a4a2422a81"
 ---
 
 # La API HTTP { #the-http-api }
@@ -209,6 +209,8 @@ sincronización de Discord desde ese lote. Las operaciones manuales conservan su
 auditoría habitual; los resúmenes contienen cantidades, nunca credenciales.
 
 ### Confirmar que eres tú { #confirming-its-you }
+
+Las acciones sensibles de una misma cuenta se serializan hasta que se confirma cada solicitud. El chat normal, las ejecuciones de agentes y las solicitudes con claves API mantienen su concurrencia habitual.
 
 Cambiar el correo de la cuenta, transferir la propiedad de una organización,
 eliminar una organización, invitar a personas, emitir una clave API y aprobar una

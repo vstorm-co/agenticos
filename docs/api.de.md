@@ -1,5 +1,5 @@
 ---
-source_sha: "720bf6ae85d7"
+source_sha: "76a4a2422a81"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -219,6 +219,8 @@ ihre üblichen Audit-Einträge; Zusammenfassungen enthalten Anzahlen, niemals
 Zugangsdaten.
 
 ### Bestätigen, dass Sie es sind { #confirming-its-you }
+
+Sensible Aktionen desselben Kontos warten bis zum Commit der jeweils laufenden Anfrage aufeinander. Normale Chats, Agentenausführungen und Anfragen mit API-Schlüsseln behalten ihre bisherige Parallelität.
 
 Die E-Mail-Adresse des Kontos ändern, die Eigentümerschaft einer Organisation
 übertragen, eine Organisation löschen, Personen einladen, einen API-Schlüssel

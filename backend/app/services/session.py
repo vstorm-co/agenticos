@@ -282,27 +282,32 @@ class SessionService:
         one minted before tokens named their session - proves nothing.
 
         Raises:
+            AuthenticationError: The account was removed or disabled before admission.
             AuthorizationError: The token is an impersonation. These actions are the
                 person's own to take, and an administrator acting as them cannot.
             StepUpRequiredError: The session has no recent proof; `details` says
                 how to give it.
+
+        Sensitive session actions for the same person serialize until commit.
+        Ordinary requests and the general credential-issuance lock are unchanged.
         """
         if payload is not None and read_uuid_claim(payload, "act") is not None:
             raise AuthorizationError(
                 message="Only the person themselves can do this, not while impersonating them"
             )
-        # Held to the end of the request: an account recovery locks the person's
-        # row before it ends their sessions and revokes what acts as them, so a
-        # credential minted under this check either waits and then finds its
-        # session ended, or lands first and is revoked with the rest.
-        await user_repo.hold_credential_issuance(self.db, user.id)
-        row = await self._own_session(payload, user)
+        # Sensitive actions may write this same account row. Serialize them
+        # before checking proof, rather than upgrading concurrent SHARE locks.
+        # NO KEY UPDATE still admits unrelated foreign-key KEY SHARE locks.
+        locked = await user_repo.get_by_id_for_no_key_update(self.db, user.id)
+        if locked is None or not locked.is_active:
+            raise AuthenticationError(message="Session has ended")
+        row = await self._own_session(payload, locked)
         if (
             row is None
             or row.authenticated_at is None
             or row.authenticated_at < datetime.now(UTC) - STEP_UP_WINDOW
         ):
-            raise step_up_required(user)
+            raise step_up_required(locked)
 
     async def confirm_identity(self, *, payload: dict[str, Any] | None, user: User) -> None:
         """Start the window for sensitive actions in this session, once the password is proved.

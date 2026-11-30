@@ -192,6 +192,8 @@ never credential values.
 
 ### Confirming it's you { #confirming-its-you }
 
+Sensitive actions from the same account wait for each other until the request commits. Ordinary chat, agent runs and API-key requests keep their existing concurrency.
+
 Changing the account's email, transferring an organization's ownership, deleting
 an organization, inviting people, issuing an API key and approving an application
 need a session that signed in within the last ten minutes. Older sessions are

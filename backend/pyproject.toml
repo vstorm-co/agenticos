@@ -1150,8 +1150,8 @@ include = [
     "app/schemas/oauth_server.py",
     "app/repositories/oauth.py",
     "app/services/oauth_server.py",
-    # What acts as a person besides their sessions, ended together when they recover
-    # the account.
+    # What acts as a person besides their sessions, revoked only by an explicit
+    # account-settings action, independently of password recovery.
     "app/schemas/credential_revocation.py",
     "app/services/credential_revocation.py",
     # A phone signed in from a QR the console shows: single-use, a minute, and the
@@ -2201,8 +2201,8 @@ include = [
     "app/schemas/oauth_server.py",
     "app/repositories/oauth.py",
     "app/services/oauth_server.py",
-    # What acts as a person besides their sessions, ended together when they recover
-    # the account.
+    # What acts as a person besides their sessions, revoked only by an explicit
+    # account-settings action, independently of password recovery.
     "app/schemas/credential_revocation.py",
     "app/services/credential_revocation.py",
     # A phone signed in from a QR the console shows: single-use, a minute, and the
