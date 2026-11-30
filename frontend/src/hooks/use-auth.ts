@@ -7,6 +7,8 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { resetSessionState, useAuthStore } from "@/stores";
+import { accessTokenIdentity } from "@/lib/access-token-identity";
+import { SessionChangedError } from "@/lib/api-error";
 import { apiClient, ApiError } from "@/lib/api-client";
 import type { MfaChallenge } from "@/lib/mfa-api";
 import type { DirectoryLoginRequest, User, LoginRequest, RegisterRequest } from "@/types";
@@ -231,6 +233,10 @@ function runAuthCheck(setUser: (u: User | null) => void): Promise<void> {
       answer = await readSession();
     } catch (error) {
       if (epoch !== identityEpoch) return;
+      if (error instanceof SessionChangedError) {
+        authCheckPromise = null;
+        return;
+      }
       if (stayOffline(error)) {
         useAuthStore.getState().setLoading(false);
         authCheckPromise = null;
@@ -398,34 +404,53 @@ export function useAuth() {
   }, []);
 
   const handleLogout = useCallback(async () => {
+    const starting = useAuthStore.getState();
+    const token = accessTokenIdentity(starting.accessToken);
+    let changed = false;
+    const unsubscribe = useAuthStore.subscribe((state) => {
+      const current = accessTokenIdentity(state.accessToken);
+      if (
+        state.sessionOwnerId !== starting.sessionOwnerId ||
+        (state.user !== null && state.user.id !== starting.user?.id) ||
+        (state.user === null && starting.sessionOwnerId === null && starting.user !== null) ||
+        (token.sid !== null && token.sid !== current.sid) ||
+        (token.sub !== null && token.sub !== current.sub) ||
+        (!starting.impersonationRevoked && state.impersonationRevoked)
+      )
+        changed = true;
+    });
     try {
       await apiClient.post("/auth/logout");
-    } catch {
-      // Ignore logout errors
+    } catch (error) {
+      if (error instanceof SessionChangedError) changed = true;
+      // Offline sign-out still clears this session locally.
     } finally {
-      // A read that set out before this sign-out must not land after it and
-      // sign the person who just left back in.
-      identityEpoch += 1;
-      authChecked = false; // re-check on next login
-      authCheckPromise = null;
-      sessionRead = null;
-      stopTokenRefresh();
-      // The cache and the stores belong to a session, not to the browser tab.
-      // Emptied here as well as on the next sign-in, so nothing of somebody's
-      // account is left sitting in memory after they have asked to leave.
-      queryClient.clear();
-      resetSessionState();
-      logout();
-      let cleanupFailed = false;
-      try {
-        await clearNativeAccount();
-      } catch {
-        cleanupFailed = true;
-        toast.error(t("nativeLogoutFailed"));
-      }
-      if (!cleanupFailed) toast.success(t("loggedOut"));
-      router.push(ROUTES.LOGIN);
+      unsubscribe();
     }
+    if (changed) return;
+
+    // A read that set out before this sign-out must not land after it and
+    // sign the person who just left back in.
+    identityEpoch += 1;
+    authChecked = false; // re-check on next login
+    authCheckPromise = null;
+    sessionRead = null;
+    stopTokenRefresh();
+    // The cache and the stores belong to a session, not to the browser tab.
+    // Emptied here as well as on the next sign-in, so nothing of somebody's
+    // account is left sitting in memory after they have asked to leave.
+    queryClient.clear();
+    resetSessionState();
+    logout();
+    let cleanupFailed = false;
+    try {
+      await clearNativeAccount();
+    } catch {
+      cleanupFailed = true;
+      toast.error(t("nativeLogoutFailed"));
+    }
+    if (!cleanupFailed) toast.success(t("loggedOut"));
+    router.push(ROUTES.LOGIN);
   }, [logout, router, queryClient, t]);
 
   const refreshToken = useCallback(async () => {

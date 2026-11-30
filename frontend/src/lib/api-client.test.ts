@@ -485,7 +485,17 @@ describe("refreshing alongside other tabs", () => {
   // so a second tab spending it a moment after the first used to end the session.
 
   function withLocks() {
-    const request = vi.fn((_name: string, fn: () => Promise<unknown>) => fn());
+    const request = vi.fn(
+      (
+        _name: string,
+        option: LockOptions | (() => Promise<unknown>),
+        callback?: () => Promise<unknown>,
+      ) => {
+        const fn = typeof option === "function" ? option : callback;
+        if (!fn) throw new Error("Missing lock callback");
+        return fn();
+      },
+    );
     vi.stubGlobal("navigator", { ...navigator, locks: { request } });
     return request;
   }
@@ -542,15 +552,23 @@ describe("refreshing alongside other tabs", () => {
 
   it("recovers a session read's 401 outside the lock, which would otherwise wait on itself", async () => {
     let held = false;
-    const request = vi.fn(async (_name: string, fn: () => Promise<unknown>) => {
-      expect(held).toBe(false);
-      held = true;
-      try {
-        return await fn();
-      } finally {
-        held = false;
-      }
-    });
+    const request = vi.fn(
+      async (
+        _name: string,
+        option: LockOptions | (() => Promise<unknown>),
+        callback?: () => Promise<unknown>,
+      ) => {
+        const fn = typeof option === "function" ? option : callback;
+        if (!fn) throw new Error("Missing lock callback");
+        expect(held).toBe(false);
+        held = true;
+        try {
+          return await fn();
+        } finally {
+          held = false;
+        }
+      },
+    );
     vi.stubGlobal("navigator", { ...navigator, locks: { request } });
     fetchMock
       .mockResolvedValueOnce(refused(401, {}))
@@ -558,7 +576,7 @@ describe("refreshing alongside other tabs", () => {
       .mockResolvedValueOnce(ok({ id: 1 }));
 
     await expect(apiClient.get("/auth/me")).resolves.toEqual({ id: 1 });
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(3);
   });
 });
 

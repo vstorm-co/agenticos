@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthGuard } from "./auth-guard";
+import { SessionChangedError } from "@/lib/api-error";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
+import type { User } from "@/types";
 import { useAuthStore } from "@/stores";
 
 /**
@@ -50,6 +52,11 @@ const PENDING_FOR_FLOW = `${ROUTES.INVITATION_PENDING}?flow=${FLOW}`;
 beforeEach(() => {
   vi.clearAllMocks();
   offline.stays = false;
+  adoptSession.mockImplementation((user: User, token: string | null) => {
+    useAuthStore.getState().setSessionOwnerId(user.id);
+    useAuthStore.getState().setUser(user);
+    useAuthStore.getState().setAccessToken(token);
+  });
   useAuthStore.getState().logout();
 });
 
@@ -64,6 +71,10 @@ function renderGuard() {
 describe("the dashboard guard, offline in the apps (#2097)", () => {
   it("leaves the kept account on its page rather than sending it to sign in", async () => {
     offline.stays = true;
+    useAuthStore.setState({
+      user: { id: "kept", email: "kept@example.test", is_active: true, created_at: "" },
+      isAuthenticated: false,
+    });
     vi.mocked(apiClient.get).mockRejectedValue(new TypeError("Failed to fetch"));
 
     renderGuard();
@@ -217,4 +228,81 @@ it("gives a globally restricted session access to MFA setup before opening the c
 
   expect(screen.getByText("Set up MFA for a-1")).toBeInTheDocument();
   expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+});
+
+it.each(["retry", "adopt-B"])(
+  "keeps a cancelled check closed despite persisted auth, then recovers through %s",
+  async (recovery) => {
+    let reject: (error: unknown) => void = () => {};
+    vi.mocked(apiClient.get).mockReturnValueOnce(
+      new Promise<never>((_resolve, refuse) => {
+        reject = refuse;
+      }),
+    );
+    renderGuard();
+    await act(async () => {
+      useAuthStore.setState({
+        user: { id: "A", email: "A@example.test", is_active: true, created_at: "" },
+        isAuthenticated: true,
+      });
+      reject(new SessionChangedError());
+    });
+    expect(await screen.findByText("Your session could not be checked")).toBeInTheDocument();
+    expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    if (recovery === "retry") {
+      vi.mocked(apiClient.get).mockResolvedValueOnce({
+        id: "A",
+        email: "A@example.test",
+        is_active: true,
+        created_at: "",
+        access_token: "confirmed-token",
+      });
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await waitFor(() => expect(adoptSession).toHaveBeenCalled());
+    } else {
+      act(() => {
+        useAuthStore
+          .getState()
+          .setUser({ id: "B", email: "B@example.test", is_active: true, created_at: "" });
+      });
+    }
+    expect(await screen.findByText("the dashboard")).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  },
+);
+
+it("hides a previously verified view immediately when local proof is isolated, then adopts the authoritative owner", async () => {
+  vi.mocked(apiClient.get).mockResolvedValueOnce({
+    id: "A",
+    email: "A@example.test",
+    is_active: true,
+    created_at: "",
+    access_token: "token-A",
+  });
+  renderGuard();
+  expect(await screen.findByText("the dashboard")).toBeInTheDocument();
+  let confirm: (value: User & { access_token: string }) => void = () => {};
+  vi.mocked(apiClient.get).mockReturnValueOnce(
+    new Promise<User & { access_token: string }>((resolve) => {
+      confirm = resolve;
+    }),
+  );
+  act(() => {
+    useAuthStore.getState().dropLocalSessionView();
+  });
+  expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+  await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+  await act(async () => {
+    confirm({
+      id: "B",
+      email: "B@example.test",
+      is_active: true,
+      created_at: "",
+      access_token: "token-B",
+    });
+  });
+  expect(await screen.findByText("the dashboard")).toBeInTheDocument();
+  expect(useAuthStore.getState().user?.id).toBe("B");
+  expect(replace).not.toHaveBeenCalled();
 });

@@ -1,5 +1,5 @@
 ---
-source_sha: "8893d5c7fe0b"
+source_sha: "0d25941ea6b9"
 ---
 
 # Kod konsoli { #the-consoles-code }
@@ -66,6 +66,29 @@ hooka.** Żadnego `fetch` w komponencie.
 Dane serwerowe mieszkają w warstwie zapytań; **store'y trzymają wyłącznie stan
 UI i stan ulotny**. Zarejestruj każdy klucz zapytania w `query-keys.ts`, żeby
 unieważnianie po zapisie pozostawało spójne.
+
+## Ponawianie w granicach sesji { #session-bound-retries }
+
+Klient API wiąże ponowienie po 401 z zaobserwowanym kontem i lokalną generacją
+sesji. Wylogowanie, zmiana tożsamości albo zastąpienie znanego identyfikatora sesji
+w tokenie dostępu unieważnia starsze operacje; aktualizacja profilu lub odnowienie
+tokenu z tym samym identyfikatorem sesji tego nie robi. Pola `sid` i `sub` tokenu
+są niezweryfikowanymi wskazówkami do odrzucania nieaktualnych operacji, nigdy
+dowodem uprawnień. Pierwszy odczyt sesji może nadal odświeżyć token, zanim zostanie
+załadowany użytkownik lub identyfikator sesji.
+
+Odświeżenia są współdzielone wyłącznie w tym kontekście. Zmiana kontekstu przerywa
+lokalną próbę odświeżenia, a kontrole po blokadzie uwierzytelniania i odczycie
+odpowiedzi zapobiegają zapisaniu tokenu, wylogowaniu nowszego konta lub ponowieniu
+starszego zapisu przez spóźniony wynik. Nie cofa to żądania ani pliku cookie już
+przyjętego przez serwer lub przeglądarkę ani nie wykrywa zmiany cookie w innej
+karcie, zanim ta karta ją zaobserwuje.
+
+Wszystkie wywołania BFF zmieniające cookie sesji oraz ponowienia korzystają ze wspólnej blokady HTTP. Żądania zastępujące lub usuwające sesję unieważniają starsze operacje przy dopuszczeniu pod tą blokadą, zanim przeglądarka przyjmie ich cookie; odczyt i odświeżanie sesji zachowują bieżącą generację. Także nieudana próba zastąpienia sesji może więc anulować wcześniejsze operacje. Bez Web Locks kolejka zachowuje kolejność w tej samej karcie; kolejność między kartami wymaga Web Locks w bezpiecznym kontekście. Anulowanie z powodu zmiany sesji chroni nowsze konto podczas wylogowania; zwykły błąd sieci lub przerwanie transportu nadal czyści lokalnie bieżącą sesję.
+
+Limit czasu logowania obejmuje także oczekiwanie na blokadę uwierzytelniania. Anulowanie żądania w kolejce usuwa jego nasłuchiwanie przerwania, a późniejsze wywołanie nie może wysłać HTTP. Anulowany odczyt sesji nie rozstrzyga o uwierzytelnieniu: bramka oferuje ponowienie i nie pokazuje chronionego widoku wyłącznie na podstawie zapisanego stanu logowania.
+
+Jeśli odświeżenie zwróci wskazówki sesji sprzeczne z nadal aktualnym widokiem, klient usuwa wyłącznie ten lokalny widok i token. Nie przyjmuje właściciela wskazanego przez token, nie wysyła wylogowania ani nie usuwa współdzielonych natywnych poświadczeń. Bramka ukrywa chronioną zawartość, dopóki autorytatywny odczyt `/auth/me` nie ustali bieżącego właściciela.
 
 ## Historia czatu i aktualizacje streamu { #chat-history-and-streamed-updates }
 

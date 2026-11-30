@@ -2,6 +2,8 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { withAuthLock } from "@/lib/auth-lock";
+import { accessTokenIdentity } from "@/lib/access-token-identity";
 import type { User } from "@/types";
 import { clearNativeAccount } from "@/lib/desktop/account-cleanup";
 import { reportShellFailure } from "@/lib/desktop/shell";
@@ -26,6 +28,8 @@ interface AuthState {
    * adopted, and cleared only by a deliberate sign-out.
    */
   sessionOwnerId: string | null;
+  /** Invalidates work admitted before a sign-out, including same-account re-entry. Never persisted. */
+  sessionGeneration: number;
   /**
    * A refresh was refused because the browser's cookie was an impersonation
    * that has ended. Set by the API client, which cannot end it itself; read by
@@ -34,6 +38,9 @@ interface AuthState {
    */
   impersonationRevoked: boolean;
 
+  /** Hide an untrusted local view without revoking cookies or native credentials. */
+  dropLocalSessionView: () => void;
+  invalidateSessionWork: () => number;
   setUser: (user: User | null) => void;
   setSessionOwnerId: (id: string | null) => void;
   setImpersonationRevoked: (revoked: boolean) => void;
@@ -53,7 +60,25 @@ export const useAuthStore = create<AuthState>()(
       accessToken: null,
       avatarVersion: 0,
       sessionOwnerId: null,
+      sessionGeneration: 0,
       impersonationRevoked: false,
+
+      dropLocalSessionView: () =>
+        set((state) => ({
+          user: null,
+          isAuthenticated: false,
+          isLoading: false,
+          accessToken: null,
+          sessionOwnerId: null,
+          impersonationRevoked: false,
+          sessionGeneration: state.sessionGeneration + 1,
+        })),
+
+      invalidateSessionWork: () => {
+        const generation = get().sessionGeneration + 1;
+        set({ sessionGeneration: generation });
+        return generation;
+      },
 
       setUser: (user) => {
         const previous = get().user;
@@ -71,6 +96,10 @@ export const useAuthStore = create<AuthState>()(
               }
             : user;
         set({
+          sessionGeneration:
+            user === null || previous?.id !== user.id
+              ? get().sessionGeneration + 1
+              : get().sessionGeneration,
           user: next,
           isAuthenticated: user !== null,
           isLoading: false,
@@ -78,28 +107,53 @@ export const useAuthStore = create<AuthState>()(
         if (user === null) clearNativeIdentity();
       },
 
-      setSessionOwnerId: (id) => set({ sessionOwnerId: id }),
+      setSessionOwnerId: (id) =>
+        set((state) => ({
+          sessionOwnerId: id,
+          sessionGeneration: state.sessionGeneration + (state.sessionOwnerId === id ? 0 : 1),
+        })),
 
-      setImpersonationRevoked: (revoked) => set({ impersonationRevoked: revoked }),
+      setImpersonationRevoked: (revoked) =>
+        set((state) => ({
+          impersonationRevoked: revoked,
+          sessionGeneration:
+            state.sessionGeneration + (revoked && !state.impersonationRevoked ? 1 : 0),
+        })),
 
       setLoading: (loading) => set({ isLoading: loading }),
 
-      setAccessToken: (token) => set({ accessToken: token }),
+      setAccessToken: (token) =>
+        set((state) => {
+          const previous = accessTokenIdentity(state.accessToken);
+          const next = accessTokenIdentity(token);
+          const changed =
+            (previous.sid !== null && previous.sid !== next.sid) ||
+            (previous.sub !== null && previous.sub !== next.sub);
+          return {
+            accessToken: token,
+            sessionGeneration: state.sessionGeneration + (changed ? 1 : 0),
+          };
+        }),
 
       bumpAvatarVersion: () => set((s) => ({ avatarVersion: s.avatarVersion + 1 })),
 
       checkAuth: async () => {
+        const generation = get().sessionGeneration;
         try {
           set({ isLoading: true });
-          const response = await fetch("/api/auth/me");
-          if (response.ok) {
-            const user = await response.json();
-            set({ user, isAuthenticated: true, isLoading: false });
-          } else {
-            get().setUser(null);
-          }
+          await withAuthLock(async () => {
+            if (generation !== get().sessionGeneration) return;
+            const response = await fetch("/api/auth/me");
+            if (generation !== get().sessionGeneration) return;
+            if (response.ok) {
+              const user = await response.json();
+              if (generation === get().sessionGeneration) get().setUser(user);
+            } else {
+              get().setUser(null);
+            }
+          });
         } catch {
-          get().setUser(null);
+          if (generation === get().sessionGeneration) get().setUser(null);
         }
       },
 
@@ -110,6 +164,7 @@ export const useAuthStore = create<AuthState>()(
           isLoading: false,
           accessToken: null,
           sessionOwnerId: null,
+          sessionGeneration: get().sessionGeneration + 1,
           impersonationRevoked: false,
         });
         clearNativeIdentity();

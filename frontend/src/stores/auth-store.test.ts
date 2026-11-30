@@ -146,6 +146,7 @@ describe("the rest of the session state", () => {
 
     expect(persisted).toHaveProperty("isAuthenticated");
     expect(persisted).not.toHaveProperty("accessToken");
+    expect(persisted).not.toHaveProperty("sessionGeneration");
     // And the owner id, which has to survive a reload or the mount-time
     // adoption reads the same account as a new one and empties the persisted
     // organization and agent selection on every refresh.
@@ -185,4 +186,71 @@ describe("mailbox proof belongs to the session and current address", () => {
     useAuthStore.getState().setUser(createMockUser({ email_verified: false }));
     expect(useAuthStore.getState().user?.email_verified).toBe(false);
   });
+});
+
+it.each([200, 401])(
+  "does not apply an old checkAuth %s after another account signs in",
+  async (status) => {
+    useAuthStore.getState().setUser(createMockUser({ id: "A" }));
+    let release = (_response: Response) => {};
+    const response = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(response));
+    try {
+      const check = useAuthStore.getState().checkAuth();
+      useAuthStore.getState().logout();
+      useAuthStore.getState().setSessionOwnerId("B");
+      useAuthStore.getState().setUser(createMockUser({ id: "B" }));
+      release(new Response(JSON.stringify(createMockUser({ id: "A" })), { status }));
+      await check;
+      expect(useAuthStore.getState().user?.id).toBe("B");
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);
+
+it("ignores a stale checkAuth body even when headers arrived before sign-out", async () => {
+  let release = (_body: unknown) => {};
+  const body = new Promise<unknown>((resolve) => {
+    release = resolve;
+  });
+  const response = new Response("{}");
+  const json = vi.spyOn(response, "json").mockReturnValue(body);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+  try {
+    const check = useAuthStore.getState().checkAuth();
+    await vi.waitFor(() => expect(json).toHaveBeenCalledOnce());
+    useAuthStore.getState().logout();
+    useAuthStore.getState().setUser(createMockUser({ id: "B" }));
+    release(createMockUser({ id: "A" }));
+    await check;
+    expect(useAuthStore.getState().user?.id).toBe("B");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("drops only the local view without clearing another session's native credentials", async () => {
+  const cleanup = await import("@/lib/desktop/account-cleanup");
+  const clear = vi.spyOn(cleanup, "clearNativeAccount").mockResolvedValue(undefined);
+  try {
+    useAuthStore.getState().setSessionOwnerId("A");
+    useAuthStore.getState().setUser(createMockUser({ id: "A" }));
+    useAuthStore.getState().setAccessToken("local-A-token");
+    const generation = useAuthStore.getState().sessionGeneration;
+    useAuthStore.getState().dropLocalSessionView();
+    expect(useAuthStore.getState()).toMatchObject({
+      user: null,
+      isAuthenticated: false,
+      accessToken: null,
+      sessionOwnerId: null,
+    });
+    expect(useAuthStore.getState().sessionGeneration).toBe(generation + 1);
+    expect(clear).not.toHaveBeenCalled();
+  } finally {
+    clear.mockRestore();
+  }
 });
