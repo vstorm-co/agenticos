@@ -1243,6 +1243,7 @@
       "retry": "Opnieuw proberen",
       "expired": "Dit verzoek is verlopen. Begin opnieuw.",
       "invalidCode": "Deze code is ongeldig of al gebruikt.",
+      "factorLocked": "{factor, select, totp {Pogingen met authenticatorcodes voor dit account zijn geblokkeerd. Gebruik een herstelcode of vraag de beheerder van je installatie om de pogingen te ontgrendelen.} recovery {Pogingen met herstelcodes voor dit account zijn geblokkeerd. Gebruik je authenticator-app of vraag de beheerder van je installatie om de pogingen te ontgrendelen.} other {Verificatiepogingen voor dit account zijn geblokkeerd. Gebruik een andere beschikbare methode of vraag de beheerder van je installatie om de pogingen te ontgrendelen.}}",
       "wrongPassword": "Het huidige wachtwoord is onjuist."
     },
     "agreeToTerms": "Door een account aan te maken, ga je akkoord met onze <terms>Voorwaarden</terms> en ons <privacy>Privacybeleid</privacy>.",

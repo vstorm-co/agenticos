@@ -6,11 +6,12 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.locks import LockScope, hold_name
 from app.db.models.conversation import Conversation
-from app.db.models.user import User
+from app.db.models.user import User, UserMfaAttempts
 from app.repositories._search import contains_ci
 
 
@@ -85,6 +86,15 @@ async def lock_for_authentication(db: AsyncSession, user_id: UUID) -> User | Non
         .execution_options(populate_existing=True)
     )
     return result.scalar_one_or_none()
+
+
+async def lock_mfa_attempts(db: AsyncSession, user_id: UUID) -> UserMfaAttempts:
+    """Serialize independent security writes without updating the request's locked user row."""
+    await db.execute(pg_insert(UserMfaAttempts).values(user_id=user_id).on_conflict_do_nothing())
+    result = await db.execute(
+        select(UserMfaAttempts).where(UserMfaAttempts.user_id == user_id).with_for_update()
+    )
+    return result.scalar_one()
 
 
 async def hold_key_share(db: AsyncSession, user_ids: Sequence[UUID]) -> None:

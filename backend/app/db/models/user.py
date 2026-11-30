@@ -4,7 +4,18 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Integer, SmallInteger, String, Text, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    SmallInteger,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +32,31 @@ NotificationPreference = Literal[
     "notify_approval_requests",
     "notify_usage_reports",
 ]
+
+
+class UserMfaAttempts(Base):
+    """Account-bound second-factor failures, independent of challenge and seed rotation."""
+
+    __tablename__ = "user_mfa_attempts"
+    __table_args__ = (
+        CheckConstraint("totp_failures BETWEEN 0 AND 100", name="ck_mfa_totp_failures"),
+        CheckConstraint("recovery_failures BETWEEN 0 AND 100", name="ck_mfa_recovery_failures"),
+        CheckConstraint(
+            "(totp_failures = 100) = (totp_locked_at IS NOT NULL)", name="ck_mfa_totp_lock"
+        ),
+        CheckConstraint(
+            "(recovery_failures = 100) = (recovery_locked_at IS NOT NULL)",
+            name="ck_mfa_recovery_lock",
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    totp_failures: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    recovery_failures: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    totp_locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    recovery_locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class User(Base, TimestampMixin):

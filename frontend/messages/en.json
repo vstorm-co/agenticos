@@ -1243,6 +1243,7 @@
       "retry": "Try again",
       "expired": "This request expired. Start again.",
       "invalidCode": "This code is invalid or has already been used.",
+      "factorLocked": "{factor, select, totp {Authenticator code attempts for this account are locked. Use a recovery code or ask your deployment operator to unlock attempts.} recovery {Recovery code attempts for this account are locked. Use your authenticator app or ask your deployment operator to unlock attempts.} other {Verification attempts for this account are locked. Try another available factor or ask your deployment operator to unlock attempts.}}",
       "wrongPassword": "The current password is incorrect."
     },
     "agreeToTerms": "By creating an account, you agree to our <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",

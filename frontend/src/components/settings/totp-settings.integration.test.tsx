@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
+import { ApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/stores";
 import type { User } from "@/types";
@@ -97,3 +98,53 @@ it("clears the current session's verified state after disabling the authenticato
     useAuthStore.setState({ user: null, accessToken: null });
   }
 });
+
+it.each(["totp", "recovery"])(
+  "does not disable MFA when %s attempts are locked and permits an alternate factor",
+  async (factor) => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ available: true, enabled: true });
+    vi.mocked(apiClient.post)
+      .mockRejectedValueOnce(
+        new ApiError(401, "Locked", {
+          error: {
+            code: "AUTHENTICATION_ERROR",
+            message: "Locked",
+            details: { reason: "mfa_factor_locked", factor },
+          },
+        }),
+      )
+      .mockResolvedValueOnce({ access_token: "replacement" });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <TotpSettings userId="u-1" />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Disable two-step verification" }),
+    );
+    const password = screen.getByLabelText("Current password");
+    const code = screen.getByLabelText("Authenticator code or recovery code");
+    await userEvent.type(password, "my-password");
+    await userEvent.type(code, factor === "totp" ? "123456" : "a".repeat(32));
+    await userEvent.click(screen.getByRole("button", { name: "Disable two-step verification" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      factor === "totp" ? "Use a recovery code" : "Use your authenticator app",
+    );
+    expect(password).toHaveValue("my-password");
+    expect(
+      screen.queryByRole("button", { name: "Enable two-step verification" }),
+    ).not.toBeInTheDocument();
+    await userEvent.clear(code);
+    const alternative = factor === "totp" ? "b".repeat(32) : "654321";
+    await userEvent.type(code, alternative);
+    await userEvent.click(screen.getByRole("button", { name: "Disable two-step verification" }));
+    expect(
+      await screen.findByRole("button", { name: "Enable two-step verification" }),
+    ).toBeVisible();
+    expect(apiClient.post).toHaveBeenLastCalledWith("/auth/mfa/totp/disable", {
+      password: "my-password",
+      code: alternative,
+    });
+  },
+);

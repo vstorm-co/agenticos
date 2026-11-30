@@ -204,6 +204,8 @@ Channel admission also commits before run preparation: `ChannelMessageRouter._ro
 
 Personal coding sessions also cross external-effect boundaries: `PersonalCodingSessionFactory` commits private workspace ownership before opening credential-bearing work, then commits the initial source and admission audit before the native task. Shielded terminal cleanup commits retention or queued remote teardown even when a task raises or is cancelled. Account consent changes and owner deletion queue container cleanup in their own transaction before account/workspace rows cascade. A rollback retains both the session metadata and its remote-cleanup obligation.
 
+MFA failure budgets use `get_independent_db_context()` and a separate account-bound row. Their five-second transaction commits only security counters and lock-transition audit entries before a verification refusal is raised. It never commits the caller's pending or flushed writes. The existing user `NO KEY UPDATE` lock serializes factor consumption; the independent NullPool connection avoids starvation when the request holds the application pool's last connection. Cancellation or a failed security write refuses verification and closes that owned connection.
+
 ### The run path's two commits
 
 One path deliberately commits earlier than "on the way out": **an agent run.**

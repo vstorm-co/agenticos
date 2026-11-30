@@ -1243,6 +1243,7 @@
       "retry": "Erneut versuchen",
       "expired": "Die Anfrage ist abgelaufen. Beginnen Sie erneut.",
       "invalidCode": "Dieser Code ist ungültig oder wurde bereits verwendet.",
+      "factorLocked": "{factor, select, totp {Versuche mit Authenticator-Codes für dieses Konto sind gesperrt. Verwende einen Wiederherstellungscode oder bitte den Betreiber deiner Bereitstellung, die Versuche freizugeben.} recovery {Versuche mit Wiederherstellungscodes für dieses Konto sind gesperrt. Verwende deine Authenticator-App oder bitte den Betreiber deiner Bereitstellung, die Versuche freizugeben.} other {Verifizierungsversuche für dieses Konto sind gesperrt. Verwende eine andere verfügbare Methode oder bitte den Betreiber deiner Bereitstellung, die Versuche freizugeben.}}",
       "wrongPassword": "Das aktuelle Passwort ist falsch."
     },
     "agreeToTerms": "Mit dem Anlegen eines Kontos stimmen Sie unseren <terms>AGB</terms> und der <privacy>Datenschutzerklärung</privacy> zu.",

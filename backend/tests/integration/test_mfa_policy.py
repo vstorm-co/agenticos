@@ -67,7 +67,7 @@ async def test_live_mfa_policy_denies_an_existing_unverified_session_only_in_its
             OrganizationMember(organization_id=required.id, user_id=member.id, role=OrgRole.MEMBER)
         )
         member_session = await _session(db, member, "totp")
-        password = await _session(db, user)
+        unverified_session_token = await _session(db, user)
         totp = await _session(db, user, "totp")
         oidc = await _session(db, user, "oidc")
         public_id = uuid4()
@@ -79,12 +79,18 @@ async def test_live_mfa_policy_denies_an_existing_unverified_session_only_in_its
         return result
 
     base = settings.API_V1_STR
-    allowed = await client.get(f"{base}/orgs/{optional.id}", headers=headers(password))
+    allowed = await client.get(
+        f"{base}/orgs/{optional.id}", headers=headers(unverified_session_token)
+    )
     assert allowed.status_code == 200, allowed.text
-    assert (await client.get(f"{base}/orgs", headers=headers(password))).status_code == 200
+    assert (
+        await client.get(f"{base}/orgs", headers=headers(unverified_session_token))
+    ).status_code == 200
 
     for path, org_header in [(f"/orgs/{required.id}", None), ("/me/permissions", required.id)]:
-        response = await client.get(f"{base}{path}", headers=headers(password, org_header))
+        response = await client.get(
+            f"{base}{path}", headers=headers(unverified_session_token, org_header)
+        )
         assert response.status_code == 403, response.text
         assert response.json()["error"]["code"] == "MFA_REQUIRED"
         assert response.json()["error"]["details"] == {
@@ -97,7 +103,7 @@ async def test_live_mfa_policy_denies_an_existing_unverified_session_only_in_its
             ).status_code == 200
 
     assert (
-        await client.get(f"{base}/orgs/{public_id}", headers=headers(password))
+        await client.get(f"{base}/orgs/{public_id}", headers=headers(unverified_session_token))
     ).status_code == 404
     members_path = f"{base}/orgs/{required.id}/members"
     for proof, visible in ((totp, True), (member_session, False)):
@@ -113,14 +119,18 @@ async def test_live_mfa_policy_denies_an_existing_unverified_session_only_in_its
         assert denied_editor.status_code == 403
 
     refused_change = await client.patch(
-        f"{base}/orgs/{optional.id}", headers=headers(password), json={"require_mfa": True}
+        f"{base}/orgs/{optional.id}",
+        headers=headers(unverified_session_token),
+        json={"require_mfa": True},
     )
     assert refused_change.status_code == 403
-    delete = await client.delete(f"{base}/orgs/{required.id}", headers=headers(password))
+    delete = await client.delete(
+        f"{base}/orgs/{required.id}", headers=headers(unverified_session_token)
+    )
     assert delete.status_code == 403 and delete.json()["error"]["code"] == "MFA_REQUIRED"
     avatar = await client.post(
         f"{base}/orgs/{required.id}/avatar",
-        headers=headers(password),
+        headers=headers(unverified_session_token),
         files={"file": ("avatar.png", b"image bytes", "image/png")},
     )
     assert avatar.status_code == 403 and avatar.json()["error"]["code"] == "MFA_REQUIRED"
@@ -133,13 +143,17 @@ async def test_live_mfa_policy_denies_an_existing_unverified_session_only_in_its
 
     async with sessions.begin() as db:
         with pytest.raises(MfaPolicyError):
-            await authenticate_socket_token(db, password, organization_id=required.id)
+            await authenticate_socket_token(
+                db, unverified_session_token, organization_id=required.id
+            )
         assert (
             await authenticate_socket_token(db, totp, organization_id=required.id)
         ).id == user.id
 
     unverified_update = await client.patch(
-        f"{base}/admin/settings", headers=headers(password), json={"require_mfa": True}
+        f"{base}/admin/settings",
+        headers=headers(unverified_session_token),
+        json={"require_mfa": True},
     )
     assert unverified_update.status_code == 403
     verified_update = await client.patch(
@@ -148,15 +162,15 @@ async def test_live_mfa_policy_denies_an_existing_unverified_session_only_in_its
     assert verified_update.status_code == 200, verified_update.text
     assert verified_update.json()["require_mfa"] is True
 
-    response = await client.get(f"{base}/orgs", headers=headers(password))
+    response = await client.get(f"{base}/orgs", headers=headers(unverified_session_token))
     assert response.status_code == 403 and response.json()["error"]["details"] == {
         "scope": "deployment"
     }
-    me = await client.get(f"{base}/auth/me", headers=headers(password))
+    me = await client.get(f"{base}/auth/me", headers=headers(unverified_session_token))
     assert me.status_code == 200 and me.json()["mfa_required"] and not me.json()["mfa_verified"]
-    status = await client.get(f"{base}/auth/mfa", headers=headers(password))
+    status = await client.get(f"{base}/auth/mfa", headers=headers(unverified_session_token))
     assert status.status_code == 200 and status.json()["available"]
     assert (await client.get(f"{base}/orgs", headers=headers(oidc))).status_code == 200
     async with sessions() as db:
         with pytest.raises(MfaPolicyError):
-            await authenticate_socket_token(db, password)
+            await authenticate_socket_token(db, unverified_session_token)

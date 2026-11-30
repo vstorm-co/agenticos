@@ -91,13 +91,20 @@ export function TotpSettings({
     } catch (failure) {
       const reason = failure instanceof ApiError ? failure.details?.reason : null;
       setError(
-        reason === "mfa_expired"
-          ? t("expired")
-          : reason === "mfa_invalid_code"
-            ? t("invalidCode")
-            : reason === "mfa_wrong_password"
-              ? t("wrongPassword")
-              : getErrorMessage(failure, tErrors),
+        reason === "mfa_factor_locked" && step.kind === "disable"
+          ? t("factorLocked", {
+              factor:
+                failure instanceof ApiError && typeof failure.details?.factor === "string"
+                  ? failure.details.factor
+                  : "other",
+            })
+          : reason === "mfa_expired"
+            ? t("expired")
+            : reason === "mfa_invalid_code"
+              ? t("invalidCode")
+              : reason === "mfa_wrong_password"
+                ? t("wrongPassword")
+                : getErrorMessage(failure, tErrors),
       );
     } finally {
       setBusy(false);

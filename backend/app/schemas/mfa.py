@@ -8,6 +8,7 @@ from app.schemas.base import BaseSchema
 from app.schemas.token import Token
 
 MfaMethod = Literal["totp", "oidc"]
+MfaFactor = Literal["totp", "recovery"]
 MFA_METHODS: frozenset[str] = frozenset({"totp", "oidc"})
 
 Handle = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43}$")]

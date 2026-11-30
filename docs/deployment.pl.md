@@ -1,5 +1,5 @@
 ---
-source_sha: "f10e43948d46"
+source_sha: "55cacc0d151c"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -166,6 +166,10 @@ wymuszenie i ponownie uruchom repliki. Sama flaga nie nadaje konta, roli ani ses
 Wybierz **Ustawienia → Profil → Weryfikacja dwuetapowa** i podaj obecne hasło. Zeskanuj kod QR w aplikacji uwierzytelniającej lub wpisz klucz ręcznie. Podaj pierwszy sześciocyfrowy kod i zapisz dziesięć kodów odzyskiwania w bezpiecznym miejscu. Każdy kod odzyskiwania działa raz.
 
 Po włączeniu funkcji zarówno hasło, jak i link z e-maila wymagają drugiego kroku. Aby wyłączyć funkcję, podaj obecne hasło i kod z aplikacji lub kod odzyskiwania. Zmiana i reset hasła zachowują ustawienie. Włączenie lub wyłączenie funkcji wylogowuje pozostałe urządzenia i unieważnia wydane kody parowania.
+
+Każde konto ma dwa niezależne, trwałe limity: 100 błędnych prób kodu z aplikacji i 100 błędnych prób kodu odzyskiwania. Po wyczerpaniu limitu metoda zostaje zablokowana przed sprawdzeniem kolejnego kodu. Nowy link logowania, upływ czasu, inny adres IP ani wymiana aplikacji uwierzytelniającej nie zerują licznika. Poprawna weryfikacja drugą, niezablokowaną metodą zeruje oba liczniki. Błędne hasło nie zużywa prób drugiego składnika.
+
+Jeśli obie metody są zablokowane, operator wdrożenia musi zweryfikować właściciela odpowiednią procedurą odzyskiwania, a następnie uruchomić w katalogu backendu `uv run agenticos cmd mfa-unlock --user ACCOUNT_UUID --reason "Owner identity verified"`. Powód odzyskiwania nie może zawierać poświadczeń. Polecenie zapisuje odzyskiwanie w audycie i zeruje wyłącznie liczniki. Nie usuwa aplikacji uwierzytelniającej, nie wymienia kodów odzyskiwania ani nie łagodzi wymogu MFA.
 
 Konto z lokalną weryfikacją może też zalogować się przez OIDC, jeśli wdrożenie sprawdza zaakceptowany kontekst MFA. Pozostali dostawcy kierują takie konto do lokalnego logowania. Zachowaj kod odzyskiwania na wypadek utraty dostępu do aplikacji.
 

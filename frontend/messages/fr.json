@@ -1249,6 +1249,7 @@
       "retry": "Réessayer",
       "expired": "La demande a expiré. Recommencez.",
       "invalidCode": "Ce code est invalide ou a déjà été utilisé.",
+      "factorLocked": "{factor, select, totp {Les tentatives de codes de l’application d’authentification sont bloquées pour ce compte. Utilisez un code de récupération ou demandez à l’opérateur du déploiement de débloquer les tentatives.} recovery {Les tentatives de codes de récupération sont bloquées pour ce compte. Utilisez votre application d’authentification ou demandez à l’opérateur du déploiement de débloquer les tentatives.} other {Les tentatives de vérification sont bloquées pour ce compte. Utilisez une autre méthode disponible ou demandez à l’opérateur du déploiement de débloquer les tentatives.}}",
       "wrongPassword": "Le mot de passe actuel est incorrect."
     },
     "agreeToTerms": "En créant un compte, vous acceptez nos <terms>Conditions d’utilisation</terms> et notre <privacy>Politique de confidentialité</privacy>.",

@@ -1,5 +1,5 @@
 ---
-source_sha: "f10e43948d46"
+source_sha: "55cacc0d151c"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -178,6 +178,10 @@ und keine Sitzung.
 Öffnen Sie **Einstellungen → Profil → Zwei-Schritt-Verifizierung** und geben Sie Ihr aktuelles Passwort ein. Scannen Sie den QR-Code mit einer Authenticator-App oder geben Sie den Schlüssel von Hand ein. Geben Sie den ersten sechsstelligen Code ein und bewahren Sie die zehn Wiederherstellungscodes sicher auf. Jeder Code ist einmal gültig.
 
 Nach der Einrichtung ist der zweite Schritt sowohl beim Passwort als auch beim E-Mail-Anmeldelink erforderlich. Zum Deaktivieren benötigen Sie Ihr aktuelles Passwort und einen Authenticator- oder Wiederherstellungscode. Eine Passwortänderung oder -rücksetzung erhält die Verifizierung. Beim Aktivieren oder Deaktivieren werden andere Geräte abgemeldet und bereits ausgestellte Kopplungscodes ungültig.
+
+Jedes Konto hat zwei getrennte, dauerhaft gespeicherte Budgets: 100 fehlgeschlagene Authenticator-Versuche und 100 fehlgeschlagene Wiederherstellungscode-Versuche. Nach Ausschöpfung wird die Methode vor der nächsten Codeprüfung gesperrt. Ein neuer Anmeldelink, ein neues Zeitfenster, eine andere IP-Adresse oder ein Austausch des Authenticators setzen die Zähler nicht zurück. Eine erfolgreiche Prüfung mit der anderen, nicht gesperrten Methode setzt beide Budgets zurück. Falsche Passwörter verbrauchen keine Versuche des zweiten Faktors.
+
+Sind beide Methoden gesperrt, muss ein Installationsbetreiber die Identität des Kontoinhabers mit einem geeigneten Wiederherstellungsverfahren prüfen und danach im Backend-Verzeichnis `uv run agenticos cmd mfa-unlock --user ACCOUNT_UUID --reason "Owner identity verified"` ausführen. Die Begründung darf keine Zugangsdaten enthalten. Der Befehl protokolliert die Wiederherstellung und setzt nur die Zähler zurück. Er entfernt keinen Authenticator, ersetzt keine Wiederherstellungscodes und lockert keine MFA-Richtlinie.
 
 Ein Konto mit lokalem Authenticator kann sich über OIDC anmelden, wenn die Installation einen akzeptierten MFA-Kontext prüft. Andere Anbieter verweisen dieses Konto auf die lokale Anmeldung. Bewahren Sie einen Wiederherstellungscode für den Fall auf, dass Sie den Authenticator verlieren.
 

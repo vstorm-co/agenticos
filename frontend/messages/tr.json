@@ -49,6 +49,7 @@
       "retry": "Tekrar dene",
       "expired": "Bu isteğin süresi doldu. Baştan başlayın.",
       "invalidCode": "Bu kod geçersiz veya daha önce kullanıldı.",
+      "factorLocked": "{factor, select, totp {Bu hesap için kimlik doğrulayıcı kodu denemeleri kilitlendi. Bir kurtarma kodu kullanın veya kurulum operatörünüzden denemelerin kilidini açmasını isteyin.} recovery {Bu hesap için kurtarma kodu denemeleri kilitlendi. Kimlik doğrulayıcı uygulamanızı kullanın veya kurulum operatörünüzden denemelerin kilidini açmasını isteyin.} other {Bu hesap için doğrulama denemeleri kilitlendi. Kullanılabilir başka bir yöntem kullanın veya kurulum operatörünüzden denemelerin kilidini açmasını isteyin.}}",
       "wrongPassword": "Mevcut parola yanlış."
     },
     "agreeToTerms": "Hesap oluşturarak <terms>Kullanım Koşulları</terms> ve <privacy>Gizlilik Politikası</privacy> metinlerimizi kabul etmiş olursunuz.",

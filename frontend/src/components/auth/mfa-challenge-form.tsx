@@ -35,7 +35,12 @@ export function MfaChallengeForm({
     } catch (failure) {
       setError(
         failure instanceof ApiError && failure.status === 401
-          ? t(failure.details?.reason === "mfa_expired" ? "expired" : "invalidCode")
+          ? failure.details?.reason === "mfa_factor_locked"
+            ? t("factorLocked", {
+                factor:
+                  typeof failure.details.factor === "string" ? failure.details.factor : "other",
+              })
+            : t(failure.details?.reason === "mfa_expired" ? "expired" : "invalidCode")
           : getErrorMessage(failure, tErrors),
       );
       setBusy(false);

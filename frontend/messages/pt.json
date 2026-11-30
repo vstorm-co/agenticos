@@ -1243,6 +1243,7 @@
       "retry": "Tentar novamente",
       "expired": "O pedido expirou. Comece de novo.",
       "invalidCode": "Este código é inválido ou já foi usado.",
+      "factorLocked": "{factor, select, totp {As tentativas com códigos do autenticador estão bloqueadas para esta conta. Use um código de recuperação ou peça ao operador da instalação para desbloquear as tentativas.} recovery {As tentativas com códigos de recuperação estão bloqueadas para esta conta. Use a aplicação de autenticação ou peça ao operador da instalação para desbloquear as tentativas.} other {As tentativas de verificação estão bloqueadas para esta conta. Use outro método disponível ou peça ao operador da instalação para desbloquear as tentativas.}}",
       "wrongPassword": "A palavra-passe atual está incorreta."
     },
     "agreeToTerms": "Ao criar uma conta, você concorda com nossos <terms>Termos</terms> e com nossa <privacy>Política de Privacidade</privacy>.",

@@ -136,7 +136,8 @@ async function rejectedMfaSubmission(endpoint: string, response: Response): Prom
       error.code === "AUTHENTICATION_ERROR" &&
       (error.details?.reason === "mfa_invalid_code" ||
         error.details?.reason === "mfa_wrong_password" ||
-        error.details?.reason === "mfa_expired")
+        error.details?.reason === "mfa_expired" ||
+        error.details?.reason === "mfa_factor_locked")
     );
   } catch {
     return false;

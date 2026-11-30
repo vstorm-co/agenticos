@@ -1,5 +1,5 @@
 ---
-source_sha: "f10e43948d46"
+source_sha: "55cacc0d151c"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -171,6 +171,10 @@ no concede ninguna cuenta, rol ni sesión.
 Ve a **Ajustes → Perfil → Verificación en dos pasos** e introduce tu contraseña actual. Escanea el código QR con la aplicación de autenticación o introduce la clave manualmente. Introduce el primer código de seis dígitos y guarda los diez códigos de recuperación en un lugar seguro. Cada código funciona una sola vez.
 
 Después de activarla, tanto la contraseña como el enlace de correo requieren el segundo paso. Para desactivarla, introduce tu contraseña actual y un código de autenticación o de recuperación. Cambiar o restablecer la contraseña conserva la verificación. Activarla o desactivarla cierra la sesión de los demás dispositivos e invalida los códigos de emparejamiento emitidos.
+
+Cada cuenta tiene dos límites duraderos e independientes: 100 intentos fallidos del autenticador y 100 intentos fallidos de códigos de recuperación. Al agotarse un límite, ese método se bloquea antes de comprobar otro código. Un enlace nuevo, otra ventana de tiempo, otra dirección IP o sustituir el autenticador no reinician el contador. Una verificación correcta con el otro método desbloqueado reinicia ambos límites. Las contraseñas incorrectas no consumen intentos del segundo factor.
+
+Si ambos métodos están bloqueados, el operador del despliegue debe verificar al titular mediante un proceso de recuperación adecuado y ejecutar desde el directorio backend `uv run agenticos cmd mfa-unlock --user ACCOUNT_UUID --reason "Owner identity verified"`. El motivo no debe incluir credenciales. El comando registra la recuperación en la auditoría y solo reinicia los contadores: no elimina el autenticador, no sustituye los códigos de recuperación ni relaja la política de MFA.
 
 Una cuenta con autenticador local también puede iniciar sesión por OIDC si el despliegue comprueba un contexto de MFA aceptado. Los demás proveedores remiten esa cuenta al acceso local. Guarda un código de recuperación por si pierdes el autenticador.
 

@@ -206,19 +206,31 @@ describe("recovering from an expired token", () => {
     },
   );
 
-  it.each(["mfa_invalid_code", "mfa_wrong_password", "mfa_expired"])(
-    "does not refresh or end the session for %s, including after token recovery",
-    async (reason) => {
+  it.each([
+    { reason: "mfa_invalid_code", factor: "totp" },
+    { reason: "mfa_wrong_password", factor: "totp" },
+    { reason: "mfa_expired", factor: "totp" },
+    { reason: "mfa_factor_locked", factor: "totp" },
+    { reason: "mfa_factor_locked", factor: "recovery" },
+  ])(
+    "does not refresh or end the session for $reason ($factor), including after token recovery",
+    async ({ reason, factor }) => {
+      const endpoint =
+        reason === "mfa_factor_locked" ? "/auth/mfa/totp/disable" : "/auth/mfa/totp/confirm";
       const refusal = () =>
         new Response(
           JSON.stringify({
-            error: { code: "AUTHENTICATION_ERROR", message: "Factor refused", details: { reason } },
+            error: {
+              code: "AUTHENTICATION_ERROR",
+              message: "Factor refused",
+              details: { reason, factor },
+            },
           }),
           { status: 401 },
         );
       useAuthStore.setState({ isAuthenticated: true });
       fetchMock.mockResolvedValueOnce(refusal());
-      await expect(apiClient.post("/auth/mfa/totp/confirm", {})).rejects.toMatchObject({
+      await expect(apiClient.post(endpoint, {})).rejects.toMatchObject({
         status: 401,
       });
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -229,7 +241,7 @@ describe("recovering from an expired token", () => {
         .mockResolvedValueOnce(new Response("{}", { status: 401 }))
         .mockResolvedValueOnce(ok({ access_token: "fresh" }))
         .mockResolvedValueOnce(refusal());
-      await expect(apiClient.post("/auth/mfa/totp/confirm", {})).rejects.toMatchObject({
+      await expect(apiClient.post(endpoint, {})).rejects.toMatchObject({
         status: 401,
       });
       expect(fetchMock).toHaveBeenCalledTimes(3);

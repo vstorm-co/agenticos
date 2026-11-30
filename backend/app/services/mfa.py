@@ -2,6 +2,8 @@
 
 import asyncio
 import secrets
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from hashlib import sha256
 from uuid import UUID
@@ -16,20 +18,26 @@ from app.core.exceptions import (
     AuthenticationError,
     BadRequestError,
     ConfigurationError,
+    DatabaseError,
     MfaPolicyError,
+    NotFoundError,
 )
+from app.core.redaction import holds_credential
 from app.core.security import create_access_token, create_refresh_token, verify_password
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.user import User
+from app.db.session import get_independent_db_context
 from app.repositories import deployment_settings_repo, organization_repo
 from app.repositories import user as user_repo
-from app.schemas.mfa import MfaMethod, MfaRequired, MfaStatus, TotpEnrollment
+from app.schemas.mfa import MfaFactor, MfaMethod, MfaRequired, MfaStatus, TotpEnrollment
 from app.schemas.token import Token
 from app.services.session import SessionService
 
 _LOGIN_TTL = 300
 _ENROLLMENT_TTL = 600
 _RECOVERY_COUNT = 10
+_FACTOR_FAILURE_LIMIT = 100
+_ATTEMPT_WRITE_SECONDS = 5
 
 
 class FirstFactorProof(BaseModel):
@@ -65,6 +73,16 @@ def _invalid_code() -> AuthenticationError:
     )
 
 
+def _locked_factor(factor: MfaFactor) -> AuthenticationError:
+    return AuthenticationError(
+        message=(
+            "This verification method is locked after too many failed attempts. "
+            "Use your other method or ask the deployment operator to unlock it."
+        ),
+        details={"reason": "mfa_factor_locked", "factor": factor},
+    )
+
+
 def _matching_step(seed: str, code: str, *, after: int | None = None) -> int:
     totp = pyotp.TOTP(seed)
     current = totp.timecode(datetime.now(UTC))
@@ -79,6 +97,40 @@ def _matching_step(seed: str, code: str, *, after: int | None = None) -> int:
 
 def _recovery_hash(code: str) -> str:
     return sha256(code.strip().lower().replace("-", "").encode()).hexdigest()
+
+
+@asynccontextmanager
+async def _attempt_transaction() -> AsyncGenerator[AsyncSession]:
+    try:
+        async with asyncio.timeout(_ATTEMPT_WRITE_SECONDS), get_independent_db_context() as db:
+            yield db
+    except TimeoutError as failure:
+        raise DatabaseError(
+            message="MFA verification state is unavailable. Try again later."
+        ) from failure
+
+
+async def unlock_factor_attempts(user_id: UUID, *, reason: str) -> None:
+    """A local operator resets counters only; no HTTP endpoint exposes this recovery."""
+    if not reason.strip() or len(reason) > 500:
+        raise BadRequestError(message="Provide an operator recovery reason of 1-500 characters.")
+    if holds_credential(reason):
+        raise BadRequestError(message="Remove credentials from the operator recovery reason.")
+    async with _attempt_transaction() as db:
+        if await user_repo.get_by_id(db, user_id) is None:
+            raise NotFoundError(message="Account not found.")
+        attempts = await user_repo.lock_mfa_attempts(db, user_id)
+        attempts.totp_failures = attempts.recovery_failures = 0
+        attempts.totp_locked_at = attempts.recovery_locked_at = None
+        await db.flush()
+        await record_audit(
+            db,
+            actor_user_id=None,
+            action="user.mfa_factor_unlocked",
+            target_type="user",
+            target_id=str(user_id),
+            details={"via": "operator_command", "reason": reason.strip()},
+        )
 
 
 def require_external_sign_in(user: User, *, verified_mfa: bool = False) -> None:
@@ -273,14 +325,81 @@ class MfaService:
         )
 
     async def _consume_factor(self, user: User, code: str) -> None:
-        if user.totp_secret is None:
+        """Persist failed attempts independently of a refused request's rollback.
+
+        The caller holds the user's NO KEY UPDATE lock through factor consumption.
+        A separate row permits independently committed security writes without
+        committing anything in that request. NullPool avoids waiting for the
+        connection already held by the request when the application pool is full.
+        Denials are raised only after this owned transaction commits.
+        """
+        secret = user.totp_secret
+        if secret is None:
             raise _invalid_code()
         candidate = code.strip()
-        if len(candidate) == 6 and candidate.isascii() and candidate.isdecimal():
+        factor: MfaFactor = (
+            "totp"
+            if len(candidate) == 6 and candidate.isascii() and candidate.isdecimal()
+            else "recovery"
+        )
+        failure: AuthenticationError | None = None
+        async with _attempt_transaction() as security_db:
+            attempts = await user_repo.lock_mfa_attempts(security_db, user.id)
+            locked_at = attempts.totp_locked_at if factor == "totp" else attempts.recovery_locked_at
+            if locked_at is not None:
+                failure = _locked_factor(factor)
+            else:
+                try:
+                    await self._consume_unlocked_factor(user, candidate, factor, secret=secret)
+                except AuthenticationError as invalid:
+                    failures = (
+                        attempts.totp_failures if factor == "totp" else attempts.recovery_failures
+                    ) + 1
+                    locked = failures == _FACTOR_FAILURE_LIMIT
+                    if factor == "totp":
+                        attempts.totp_failures = failures
+                        attempts.totp_locked_at = datetime.now(UTC) if locked else None
+                    else:
+                        attempts.recovery_failures = failures
+                        attempts.recovery_locked_at = datetime.now(UTC) if locked else None
+                    failure = _locked_factor(factor) if locked else invalid
+                    if locked:
+                        await record_audit(
+                            security_db,
+                            actor_user_id=None,
+                            action="user.mfa_factor_locked",
+                            target_type="user",
+                            target_id=str(user.id),
+                            details={"factor": factor},
+                        )
+                else:
+                    was_locked = (
+                        attempts.totp_locked_at is not None
+                        or attempts.recovery_locked_at is not None
+                    )
+                    attempts.totp_failures = attempts.recovery_failures = 0
+                    attempts.totp_locked_at = attempts.recovery_locked_at = None
+                    if was_locked:
+                        await record_audit(
+                            security_db,
+                            actor_user_id=user.id,
+                            action="user.mfa_factor_unlocked",
+                            target_type="user",
+                            target_id=str(user.id),
+                            details={"via_factor": factor},
+                        )
+            await security_db.flush()
+        if failure is not None:
+            raise failure
+
+    async def _consume_unlocked_factor(
+        self, user: User, candidate: str, factor: MfaFactor, *, secret: str
+    ) -> None:
+        if factor == "totp":
             version = user.totp_secret_key_version
             if version is None:
                 raise ConfigurationError(message="The authenticator has no vault key version.")
-            seed = unseal(user.totp_secret, scope=VaultScope.user(user.id), key_version=version)
+            seed = unseal(secret, scope=VaultScope.user(user.id), key_version=version)
             step = _matching_step(seed, candidate, after=user.totp_last_step)
             await user_repo.update(self.db, db_user=user, update_data={"totp_last_step": step})
             return

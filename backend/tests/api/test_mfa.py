@@ -1,5 +1,7 @@
 """A first factor cannot create a session for a member with an authenticator."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -8,11 +10,12 @@ from uuid import uuid4
 import pyotp
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
 from app.core import security
 from app.core.vault import VaultScope, unseal
-from app.db.models.user import User
+from app.db.models.user import User, UserMfaAttempts
 from app.main import app
 from app.repositories import deployment_settings_repo
 from app.repositories import session as session_repo
@@ -80,12 +83,25 @@ def member(client: AsyncClient, monkeypatch: pytest.MonkeyPatch):
     revoked = AsyncMock(return_value=2)
     monkeypatch.setattr(session_repo, "deactivate_all_user_sessions", revoked)
     monkeypatch.setattr("app.services.mfa.record_audit", AsyncMock())
+    attempts = UserMfaAttempts(user_id=user.id, totp_failures=0, recovery_failures=0)
+
+    @asynccontextmanager
+    async def security_transaction() -> AsyncIterator[AsyncSession]:
+        yield AsyncMock()
+
+    monkeypatch.setattr("app.services.mfa.get_independent_db_context", security_transaction)
+    monkeypatch.setattr(user_repo, "lock_mfa_attempts", AsyncMock(return_value=attempts))
     app.dependency_overrides[deps.get_redis] = lambda: store
     app.dependency_overrides[deps.get_user_service] = lambda: users
     app.dependency_overrides[deps.get_current_user] = lambda: user
     app.dependency_overrides[deps.get_current_session_id] = lambda: session.id
     return SimpleNamespace(
-        user=user, store=store, created=created, revoked=revoked, session=session
+        user=user,
+        store=store,
+        created=created,
+        revoked=revoked,
+        session=session,
+        attempts=attempts,
     )
 
 
@@ -193,6 +209,7 @@ async def test_another_session_cannot_confirm_enrollment_and_disabling_requires_
     recovery = await _enable(client, enrollment)
     body = {"password": "wrong-password", "code": recovery[0]}
     assert (await client.post(f"{_AUTH}/mfa/totp/disable", json=body)).status_code == 401
+    assert member.attempts.totp_failures == member.attempts.recovery_failures == 0
     body["password"] = _PASSWORD
     assert (await client.post(f"{_AUTH}/mfa/totp/disable", json=body)).status_code == 200
     assert member.user.totp_secret is None
