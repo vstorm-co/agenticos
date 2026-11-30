@@ -79,7 +79,7 @@ describe("CodeEditor", () => {
     render(<Harness initial="row = old" withActionCalls />);
     editor().focus();
     editor().setSelectionRange(6, 9);
-    const calls = screen.getByRole("combobox", { name: "Insert function call" });
+    const calls = screen.getByRole("combobox", { name: "Insert function call at cursor" });
 
     fireEvent.change(calls, { target: { value: "" } });
     expect(editor()).toHaveValue("row = old");

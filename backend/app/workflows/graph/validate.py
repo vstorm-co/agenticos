@@ -111,7 +111,11 @@ from app.workflows.graph.model import Edge, NodeInstance, ScopeBoundary, Workflo
 from app.workflows.graph.quick_log import references, refused_reference
 from app.workflows.nodes._port_names import clash_message
 from app.workflows.nodes.control_foreach._handler import DONE_PORT
-from app.workflows.python_actions import PYTHON_ACTIONS
+from app.workflows.python_actions import (
+    PYTHON_ACTIONS,
+    resolve_workflow_tools,
+    without_resolved_tools,
+)
 from app.workflows.triggers import UNATTENDED, WEBHOOK, answers_webhook, entry_graph, entry_nodes
 
 Problems = list[tuple[str, str]]
@@ -167,7 +171,7 @@ async def validate_graph(db: AsyncSession, ctx: AuthContext, graph: WorkflowGrap
     size_problems = graph_size_problems(graph)
     if size_problems:
         raise GraphValidationError(size_problems)
-    graph = derive_scopes(graph)
+    graph = derive_scopes(without_resolved_tools(graph))
     definitions = _resolve_definitions(graph)
 
     problems: Problems = _dangling_reference_problems(graph)
@@ -205,7 +209,7 @@ async def validate_graph(db: AsyncSession, ctx: AuthContext, graph: WorkflowGrap
 
     if problems:
         raise GraphValidationError(problems)
-    return graph
+    return await resolve_workflow_tools(db, ctx, graph)
 
 
 def _structure_problems(graph: WorkflowGraph, definitions: DefinitionMap) -> Problems:

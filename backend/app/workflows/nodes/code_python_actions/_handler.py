@@ -111,7 +111,7 @@ async def _segment(
             not isinstance(progress, AsyncFunctionSnapshot)
             or progress.is_os_function
             or progress.function_name != saved.alias
-            or saved.alias not in config.actions
+            or config.action(saved.alias) is None
         ):
             return _failed(
                 "PYTHON_CHECKPOINT_INVALID",
@@ -132,7 +132,7 @@ async def _segment(
             progress = await progress.resume_auto()
             continue
         alias = progress.function_name
-        if alias not in config.actions or progress.object_id is not None:
+        if config.action(alias) is None or progress.object_id is not None:
             return _failed("PYTHON_ACTION_UNKNOWN", f"No action is bound as {alias!r}")
         if progress.args:
             return _failed(
@@ -144,6 +144,8 @@ async def _segment(
             )
         try:
             kwargs = progress.kwargs
+            if alias.startswith("mcp__") and alias not in config.actions:
+                kwargs = {"arguments": kwargs}
             json_byte_size(kwargs, limit=settings.WORKFLOW_NODE_MAX_OUTPUT_BYTES)
             inputs = _KWARGS.validate_python(kwargs, strict=True)
             jsonb_value_fits(inputs)
