@@ -1,5 +1,5 @@
 ---
-source_sha: "bc9c19558ff5"
+source_sha: "646a58fe836d"
 ---
 
 # Governance { #governance }
@@ -1555,6 +1555,24 @@ individuales también pueden seguir su política. Las capabilities nuevas del Bu
 empiezan con **Preguntar siempre**. Los bindings existentes, incluso sin approval o con
 `default` almacenado, conservan su política anterior.
 
+Algunas herramientas preguntan sin que nadie lo elija:
+
+- **Los agents incluidos.** El Architect y el agent inicial preguntan antes de cada
+  `web_fetch` y antes de `execute` en su sandbox. El agent inicial también pregunta
+  antes de las herramientas del navegador que abren, navegan, hacen clic, escriben o
+  seleccionan, antes de `computer_act` y antes de `run_coding_agent`. Una copia
+  editada lo recibe mediante **Review built-in update**.
+- **Lo que añade el Architect.** Una capability añadida al borrador de un agent
+  mediante las herramientas de la plataforma pregunta antes de cada una de sus
+  herramientas, salvo que el cambio indique una aprobación, igual que al activarla en
+  el Builder. Hacer una pregunta a la persona y mostrar un borrador son las
+  excepciones.
+- **Servidores MCP.** Un binding que no indica aprobación pregunta antes de las
+  escrituras del servidor. Consulta
+  [qué llamadas esperan a una persona](mcp.md#which-calls-wait-for-a-person).
+- **Publicar en un canal de chat.** En un run de chat, `send_chat_message` pregunta.
+  Una rutina publica sin preguntar cuando su concesión revisada nombra esa acción.
+
 Las aprobaciones requeridas pueden detener rutinas y canales igual que un chat. Para
 trabajo desatendido, elige expresamente qué acciones pueden ejecutarse sin preguntar.
 Las aprobaciones obligatorias y las políticas más estrictas de la organización siguen
@@ -1693,6 +1711,14 @@ Cinco propiedades que conviene conocer:
   herramienta que un binding renombró la conserva. Una descripción que falla o
   tarda aparca la llamada sin ella, y una llamada que un run reanudado ya decidió
   no se vuelve a describir.
+- **La tarjeta dice adónde va una llamada.** Antes de sus detalles, la tarjeta
+  enumera como texto literal los argumentos que nombran un destino - un
+  destinatario, un canal, un repositorio, una URL, un host, una ruta o una cuenta.
+  Nada en ellos se representa como Markdown, y los caracteres invisibles o que
+  cambian la dirección del texto se escriben como `\u{XXXX}`. Un `reason` que da el
+  modelo se etiqueta como palabras del agent y nunca se usa como resumen de la
+  tarjeta. Un prompt en una aplicación de chat hace lo mismo con fragmentos de
+  código, en una línea **Where it goes**.
 - **Un solo paso de modelo puede aparcar varias llamadas.** Un modelo que responde con
   dos llamadas con efectos externos a la vez — "escribe al cliente y al gestor de
   cuenta" — aparca ambas, cada una con su propia fila de aprobación decidida por

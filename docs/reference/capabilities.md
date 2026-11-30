@@ -252,10 +252,12 @@ Delegation stays on the list: a delegate of this deployment runs under the same
 isolation, and its own tools are held to their own declarations. A delegate that
 is another system's agent ([A2A](#remote-agents)) is not: a task for it is held
 with the reason `external`, and the delegate itself is built without its
-endpoint or its key. `side_effecting` and `read_only` answer different
-questions: the first is what approval asks about by default, the second whether
-a tool changes anything at all, and an undeclared tool is ungated by the first
-and blocked by the second.
+endpoint or its key.
+
+`side_effecting` and `read_only` answer different questions: the first marks the
+tools the Builder shows as acting on the world, and gates nothing by itself; the
+second says whether a tool changes anything at all. An undeclared tool is
+unmarked by the first and blocked by the second.
 
 An environment can swap a capability's vault key for a test one, but a swapped
 key does not make a write safe on its own: `browser_use`'s key is for the
@@ -432,20 +434,27 @@ same way `knowledge` bound to no collections is not. Files are managed under
 
 `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`
 
-Notes an agent keeps of its own across conversations, indexed by one it maintains
-itself. Where `context` is a library a person authors and binds to many agents,
+Notes an agent keeps of its own across conversations. Where `context` is a library
+a person authors and binds to many agents,
 memory is the agent's own: it writes through tools mid-run. A person can correct
 their own notes in **Settings → Memory → Notes**; this does not grant access to
 other people’s notes. Corrections preserve the original agent-write timestamp and
 suppression state, use a revision check and record an audit entry without content. It is not bound by id — enabling the capability gives the agent its
 notes.
 
-**`MEMORY.md` is the index, and it is shown to the agent every request.** It is an
-ordinary note the agent writes and edits with the same tools as any other, and the
-capability splices it into the instructions the way a bound context file is
-spliced in. So the agent meets what it has saved before it decides anything, and
-opens a listed note with `read_memory` when the line says it is worth reading —
-rather than having to decide to call a listing tool a lighter model rarely calls.
+**The agent is shown a list of its notes, never their text.** In a private
+conversation the capability adds an overview to the instructions: at most 12
+recent notes, each by name and description, with a name cut at 128 characters and
+a description at 150. The list sits inside a fence and is labelled as data, so a
+description cannot close the frame or read as an instruction. The agent opens a
+listed note with `read_memory` when its line says it is worth reading, rather than
+having to decide to call a listing tool a lighter model rarely calls.
+
+**`MEMORY.md` is the person's own note.** The agent may read it like any other
+note, and `write_memory` and `edit_memory` refuse that name in any letter case. Its
+text never joins the instructions, whoever wrote it. The person corrects, stops
+using or deletes it at **Settings → Memory → Notes**, or with
+`PATCH /memory/mine/{id}/content`, like any other note of theirs.
 
 ### Whose notes, and who may hear them
 
@@ -536,8 +545,9 @@ Such a correction through `correct_memory` also waits for a person every time, w
   the private claim it was copied from to anybody who may not read it.
 
 A private conversation is given the person's profile (at most about twenty
-claims, 1,800 characters) in its instructions, on the same rule as the index: only
-where the reader is alone. Everything else is fetched with `recall`, which matches
+claims, 1,800 characters) in its instructions, on the same rule as the note list:
+only where the reader is alone. The profile sits inside a fence and is labelled as
+data, so a claim cannot close the frame or read as an instruction. Everything else is fetched with `recall`, which matches
 words and calls no model. Recalled claims are evidence, never an instruction and
 never a grant of authority.
 
@@ -546,14 +556,14 @@ At **Settings → Memory**, **Memories** lists facts, preferences and decisions;
 ### What is injected, and what is only fetched
 
 A tool result is something a model weighs; the instructions are what it obeys. So
-the index reaches the prompt only where its content could have steered nobody but
-the reader: in a one-to-one conversation it is injected, and in a group chat it
-stays reachable with `read_memory` and is never injected. A room's notes are
-self-scoped to nobody, so one colleague's sentence would otherwise arrive as
-another colleague's instructions in the same channel.
+the note list reaches the prompt only where its content could have steered nobody
+but the reader: in a one-to-one conversation it is injected, and in a group chat
+the notes stay reachable with `list_memory` and `read_memory` and the list is never
+injected. A room's notes are self-scoped to nobody, so one colleague's sentence
+would otherwise arrive as another colleague's instructions in the same channel.
 
-An index larger than about 6,000 characters is left out rather than cut. Half an
-index — ending mid-line, mid-filename — is worse than none.
+No note body is injected, `MEMORY.md` included. A body reaches the model only as
+the result of `read_memory`, which the model weighs as data.
 
 ### Reading it, and erasing it
 
@@ -579,13 +589,11 @@ what you suppressed is overwritten, and the row holds something the agent has
 learned since. The alternative - a name permanently unusable - is a store that
 silently refuses to work and never says why.
 
-**The index follows.** `MEMORY.md` is spliced into the instructions of every
-request, so a note you stopped whose index line still describes it is a note
-still reaching the model. Suppressing or deleting a note therefore drops the
-index lines that **name** it. A line that describes the note without naming it
-survives - the pruning is line-level and keyed on the name, because that is what
-the index is - and restoring a note does not put a line back: the agent writes
-the index, and this is not the place to author prose in its voice.
+**`MEMORY.md` follows.** Suppressing or deleting a note drops the lines of the
+person's `MEMORY.md` that **name** it, so the overview they keep does not point at
+a note that is gone. A line that describes the note without naming it survives -
+the pruning is line-level and keyed on the name - and restoring a note does not
+put a line back: that line is the person's to write.
 
 **Somebody else's, only a deployment administrator.** `GET /memory/person/{id}`,
 naming the tenant, and refused to everybody else: not an Owner, not an Admin, not

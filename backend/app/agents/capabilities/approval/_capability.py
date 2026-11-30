@@ -1,10 +1,11 @@
-"""Holding a side-effecting tool call until a human says yes.
+"""Holding a gated tool call until a human says yes.
 
 The gate wraps *tool execution* rather than living inside a tool, for the same
 reason the budget guard wraps model requests: enforcement that a tool has to
 remember to call is enforcement that a new tool will forget. Wrapping means a
-capability marked side-effecting is gated whether or not its author thought
-about approval.
+tool the spec gates is held whether or not its author thought about approval.
+Which tools those are is the spec's decision, read by `_policy`: a capability
+marked side-effecting is not gated for being so.
 
 Three rules the rest of the design follows from:
 

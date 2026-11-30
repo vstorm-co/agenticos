@@ -357,7 +357,7 @@ export interface OrgMcpServerRef {
   allowed_tools: string[] | null;
   /**
    * Which tools wait for a person: those not marked read-only, all, or none.
-   * Required, as the API always returns it (`none` when unset): a binding built
+   * Required, as the API always returns it (`writes` when unset): a binding built
    * without it never compares equal to the stored draft, so autosave never settles.
    */
   approval: McpApproval;
