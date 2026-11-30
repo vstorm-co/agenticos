@@ -47,6 +47,7 @@ const card: AgentCard = {
   kind: "agent",
   status: "published",
   current_version_id: "version-1",
+  current_version: 1,
   can_run: true,
   can_edit: false,
   can_publish: false,

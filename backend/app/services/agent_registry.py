@@ -1416,6 +1416,13 @@ class AgentRegistryService:
         starters = await agent_repo.published_starters(
             self.db, version_ids=[agent.current_version_id] if agent.current_version_id else []
         )
+        version = (
+            await agent_repo.get_version(
+                self.db, agent.current_version_id, organization_id=ctx.organization_id
+            )
+            if agent.current_version_id is not None
+            else None
+        )
         return AgentCard(
             id=agent.id,
             slug=agent.slug,
@@ -1424,6 +1431,7 @@ class AgentRegistryService:
             status=agent.status,
             kind=AgentKind(agent.kind),
             current_version_id=agent.current_version_id,
+            current_version=version.version if version is not None else None,
             has_avatar=agent.has_avatar,
             avatar_color=agent.avatar_color,
             categories=agent.categories,

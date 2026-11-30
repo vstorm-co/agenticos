@@ -375,6 +375,7 @@ class AgentCard(BaseSchema):
     status: str
     kind: AgentKind = AgentKind.AGENT
     current_version_id: UUID | None = None
+    current_version: int | None = None
     has_avatar: bool = False
     avatar_color: int | None = None
     categories: list[str]

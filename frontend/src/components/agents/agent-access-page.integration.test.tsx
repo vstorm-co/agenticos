@@ -21,6 +21,7 @@ const card: AgentCard = {
   description: "Answers customer questions",
   kind: "agent",
   current_version_id: "version-1",
+  current_version: 1,
   can_edit: false,
   can_publish: false,
   status: "published",
