@@ -1,5 +1,5 @@
 ---
-source_sha: "55cacc0d151c"
+source_sha: "c6adb8be09ca"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -175,7 +175,9 @@ Konto z lokalną weryfikacją może też zalogować się przez OIDC, jeśli wdro
 
 Administrator wdrożenia może wymagać weryfikacji dwuetapowej w **Administracja → Wdrożenie → Dostęp i konta**. Właściciele i administratorzy organizacji mogą ją wymusić w zakładce **Zabezpieczenia** organizacji. Zaloguj się z potwierdzonym drugim składnikiem, aby zmienić politykę. Polityka wdrożenia obowiązuje wszędzie. Polityka organizacji dotyczy wyłącznie tej organizacji.
 
-Istniejąca sesja bez potwierdzenia MFA daje dostęp do konfiguracji aplikacji uwierzytelniającej. Dostęp wraca po jej skonfigurowaniu lub ponownym logowaniu z MFA. Dla OIDC AgenticOS sprawdza akceptowany kontekst w tokenie ID. Istniejące klucze API i tożsamości usług zachowują swoje uprawnienia.
+Administracja i udostępnianie w sesji osobistej podlegają polityce organizacji będącej właścicielem zasobu, nawet gdy wybrano inną organizację. Własne zaproszenie można nadal odrzucić, gdy MFA wymaga tylko organizacja; wymóg MFA całego wdrożenia nadal obowiązuje. Eksport własnych danych zawierający jakiekolwiek treści chronionej organizacji wymaga zweryfikowanej sesji i jest bez niej odrzucany w całości. Eksport zawierający wyłącznie metadane konta, samo członkostwo lub treści organizacji bez tego wymogu pozostaje dostępny.
+
+Istniejąca sesja bez potwierdzenia MFA daje dostęp do konfiguracji aplikacji uwierzytelniającej. Dostęp wraca po jej skonfigurowaniu lub ponownym logowaniu z MFA. Dla OIDC AgenticOS sprawdza akceptowany kontekst w tokenie ID. Istniejące klucze API i tożsamości usług zachowują swoje uprawnienia. Linki publiczne celowo dostępne anonimowo pozostają publiczne.
 
 Lista użytkowników wdrożenia oraz lista członków widoczna dla administratorów organizacji pokazują aktywację lokalnej aplikacji i wcześniejsze potwierdzenie MFA przez OIDC. Odznaka OIDC wskazuje ostatnie potwierdzenie. Kontrola dostępu opiera się na bieżącej sesji.
 

@@ -27,6 +27,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Enforce required organization MFA on personal-session directory mappings, membership actions and avatar reads, administrative invitation revocation, and conversation sharing using the resource’s organization. Self-exports containing protected organization content require a verified session; exports containing only personal metadata or optional-organization content remain available, as does declining one’s own invitation under an organization-only policy. Existing session and resource permissions remain required.
+
 - Separate an agent's public chat profile from its configuration. Chat-only users can discover and use published agents without reading instructions, tool bindings, exports or version history; archived agents are hidden unless configuration access is allowed. (#3514)
 
 ### Upgrading

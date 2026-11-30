@@ -11,6 +11,7 @@ from app.api.deps import (
     OrganizationTeardownSvc,
     PathOrgAuth,
     RetentionSvc,
+    get_path_org_context,
     require_in_path_org,
 )
 from app.api.public_api import PUBLIC
@@ -164,7 +165,7 @@ async def upload_organization_avatar(
     return await service.read_for_user(updated.id, user.id)
 
 
-@router.get("/{org_id}/avatar", response_model=None)
+@router.get("/{org_id}/avatar", response_model=None, dependencies=[Depends(get_path_org_context)])
 async def get_organization_avatar(
     org_id: UUID,
     service: OrganizationSvc,

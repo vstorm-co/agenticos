@@ -167,7 +167,9 @@ An account with a local authenticator can also sign in through generic OIDC when
 
 Deployment administrators can require two-step verification in **Admin → Deployment → Access & accounts**. Organization owners and administrators can require it in **Organization → Security**. Sign in with a verified second factor before changing either policy. The deployment policy applies everywhere. An organization policy restricts that organization only.
 
-An existing session without verified MFA can still reach authenticator setup. Access resumes after enrolling an authenticator or signing in with verified MFA. With OIDC, AgenticOS uses the accepted context in the ID token. Existing API keys and service identities keep their existing authorization.
+Personal-session administration and sharing use the organization that owns the resource, even when another organization is selected. Declining your own invitation remains available under an organization-only MFA policy; a deployment-wide MFA requirement still applies. A self-export containing any protected organization content requires a verified session and is refused as a whole without it. An export containing only account metadata, bare memberships or content from organizations without the requirement remains available.
+
+An existing session without verified MFA can still reach authenticator setup. Access resumes after enrolling an authenticator or signing in with verified MFA. With OIDC, AgenticOS uses the accepted context in the ID token. Existing API keys and service identities keep their existing authorization. Intentionally anonymous public links remain public.
 
 The deployment user list and the organization member list for administrators show whether a local authenticator is enabled and whether OIDC MFA has previously been verified. The OIDC badge records the latest verification. Access checks use the current session.
 

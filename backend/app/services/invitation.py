@@ -20,6 +20,7 @@ from app.schemas.organization import ReceivedInvitation
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.invitation_admission import admits_anyone
+from app.services.mfa import require_organization_session
 from app.services.proactive import ProactiveService
 from app.services.session import SessionService
 
@@ -441,7 +442,9 @@ class InvitationService:
         )
         return invite
 
-    async def revoke(self, token: str, requester_id: UUID):
+    async def revoke(
+        self, token: str, requester_id: UUID, *, mfa_verified: bool = False
+    ) -> Invitation:
         """Revoke by token, which is all an invitee has.
 
         Invitees can revoke their own invitation - not just OWNER/ADMIN. The
@@ -468,6 +471,11 @@ class InvitationService:
             not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE)
         ):
             raise AuthorizationError(message="Only Owner or Admin can revoke invitations")
+
+        if not is_own_invite:
+            await require_organization_session(
+                self.db, invite.organization_id, verified=mfa_verified
+            )
 
         await invitation_repo.revoke(self.db, invite)
         return invite
