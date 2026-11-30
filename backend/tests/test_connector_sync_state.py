@@ -167,6 +167,7 @@ class _Run:
     store: _Store
     vector_store: MagicMock
     forgotten: list[str] = field(default_factory=list)
+    notifications: MagicMock = field(default_factory=lambda: MagicMock(sync_failed=AsyncMock()))
 
     @property
     def stored_state(self) -> dict[str, str] | None:
@@ -201,6 +202,8 @@ async def _sync(
     generations: tuple[uuid.UUID | None, ...] = (),
     rebound_to: uuid.UUID | None = None,
     active: bool = True,
+    rename_error: Exception | None = None,
+    row_rename_error: Exception | None = None,
 ) -> _Run:
     source = MagicMock(
         id=SOURCE_ID,
@@ -221,6 +224,7 @@ async def _sync(
     vector_store = MagicMock(
         find_existing_document=AsyncMock(return_value=stored),
         set_source_revision=AsyncMock(),
+        set_filenames=AsyncMock(side_effect=rename_error),
     )
     ingest = AsyncMock(
         return_value=MagicMock(
@@ -260,7 +264,7 @@ async def _sync(
         forget_document=AsyncMock(side_effect=forget),
         claimants=AsyncMock(return_value=claimants or set()),
         claim_listed=AsyncMock(),
-        refresh_names=AsyncMock(),
+        refresh_names=AsyncMock(side_effect=row_rename_error),
         add_claims=AsyncMock(),
     )
 
@@ -293,9 +297,7 @@ async def _sync(
         patch.object(rag_tasks, "get_worker_db_context", new=_db),
         patch.object(rag_tasks, "_exclusive_source_run", new=_lock),
         patch.object(rag_tasks, "_record_embedding_spend", new=AsyncMock()),
-        patch.object(
-            rag_tasks, "NotificationService", return_value=MagicMock(sync_failed=AsyncMock())
-        ),
+        patch.object(rag_tasks, "NotificationService", return_value=run.notifications),
         patch.object(rag_tasks, "assert_organization_within_budget", new=AsyncMock()),
         patch.object(rag_tasks, "_connector_credential", new=AsyncMock(return_value=None)),
         patch.object(
@@ -465,9 +467,12 @@ class TestAFileThatFailsBeforeItIsReadSaysWhy:
         assert summary.index("could not be listed completely") < summary.index("a.md:")
 
 
-def _stored(*, revision: str | None, content: str = "contents of a.md") -> DocumentInfo:
+def _stored(
+    *, revision: str | None, content: str = "contents of a.md", filename: str | None = None
+) -> DocumentInfo:
     return DocumentInfo(
         document_id="vector-a",
+        filename=filename or "",
         additional_info={
             "content_hash": hashlib.sha256(content.encode()).hexdigest(),
             "source_revision": revision or "",
@@ -559,6 +564,97 @@ class TestASkippedFileShowsItsCurrentName:
         run = await _sync(connector, stored=_stored(revision="r1", content="older text"))
 
         assert run.documents.refresh_names.await_args.kwargs["names"] == {}
+
+
+class TestABadRemoteNameDoesNotFailTheSync:
+    async def test_a_row_rename_the_database_refuses_leaves_the_run_done(self) -> None:
+        """Postgres text refuses a NUL byte; a name is cosmetic, the run is not."""
+        connector = _Connector(files=["a\x00b.md"], revisions={"a\x00b.md": "r1"})
+
+        run = await _sync(
+            connector,
+            stored=_stored(revision="r1"),
+            row_rename_error=RuntimeError("invalid byte sequence 0x00"),
+        )
+
+        assert run.answer["status"] == "done"
+        assert (run.answer["skipped"], run.answer["failed"]) == (1, 0)
+        assert run.complete.await_args.kwargs["status"] == "done"
+        assert run.after.await_args.kwargs["error"] is None
+
+    async def test_a_new_file_whose_name_cannot_be_stored_fails_alone(self) -> None:
+        """The note naming it reaches `sync_logs`, whose text column refuses a NUL too."""
+        run = await _sync(_Connector(files=["a\x00b.md", "c.md"]))
+
+        assert (run.answer["failed"], run.answer["ingested"]) == (1, 1)
+        summary = run.complete.await_args.kwargs["error_message"]
+        assert summary.startswith("1 files failed. ab.md: ")
+        assert "\x00" not in run.after.await_args.kwargs["error"]
+
+
+class TestAFileIsIndexedUnderTheNameItsSourceGivesIt:
+    async def test_the_ingest_is_told_the_name_the_source_reports(self) -> None:
+        run = await _sync(_Connector(files=["a.md"]))
+
+        assert run.ingest.await_args.kwargs["display_name"] == "a.md"
+
+    async def test_a_revision_skip_renames_the_chunks_when_the_name_moved(self) -> None:
+        connector = _Connector(files=["renamed.md"], revisions={"renamed.md": "r1"})
+
+        run = await _sync(connector, stored=_stored(revision="r1", filename="old.md"))
+
+        assert connector.downloaded == []
+        run.vector_store.set_filenames.assert_awaited_once()
+        assert run.vector_store.set_filenames.await_args.kwargs["names"] == {
+            "vector-a": "renamed.md"
+        }
+
+    async def test_a_hash_skip_renames_the_chunks_too(self) -> None:
+        run = await _sync(
+            _Connector(files=["a.md"]), stored=_stored(revision=None, filename="old.md")
+        )
+
+        assert run.vector_store.set_filenames.await_args.kwargs["names"] == {"vector-a": "a.md"}
+
+    async def test_every_skipped_file_is_renamed_in_one_update(self) -> None:
+        files = ["a.md", "b.md", "c.md"]
+        connector = _Connector(files=files, revisions=dict.fromkeys(files, "r1"))
+
+        run = await _sync(connector, stored=_stored(revision="r1", filename="old.md"))
+
+        assert run.answer["skipped"] == 3
+        run.vector_store.set_filenames.assert_awaited_once()
+
+    async def test_a_name_longer_than_the_column_is_left_off_the_chunks(self) -> None:
+        long_name = "x" * 256 + ".md"
+        connector = _Connector(files=[long_name], revisions={long_name: "r1"})
+
+        run = await _sync(connector, stored=_stored(revision="r1", filename="old.md"))
+
+        assert run.answer["skipped"] == 1
+        run.vector_store.set_filenames.assert_not_awaited()
+
+    async def test_a_file_that_was_ingested_is_not_renamed_separately(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r2"})
+
+        run = await _sync(
+            connector, stored=_stored(revision="r1", content="older text", filename="old.md")
+        )
+
+        run.vector_store.set_filenames.assert_not_awaited()
+
+    async def test_a_failed_rename_changes_nothing_the_run_reports(self) -> None:
+        connector = _Connector(files=["a.md"], revisions={"a.md": "r1"})
+        run = await _sync(
+            connector,
+            stored=_stored(revision="r1", filename="old.md"),
+            rename_error=RuntimeError("lock timeout on a.md"),
+        )
+
+        assert run.answer["status"] == "done"
+        assert (run.answer["skipped"], run.answer["failed"]) == (1, 0)
+        assert run.complete.await_args.kwargs["error_message"] is None
+        run.notifications.sync_failed.assert_not_awaited()
 
 
 class TestWhatADeadRunLeftIsSettledFirst:

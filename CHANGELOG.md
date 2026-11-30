@@ -351,6 +351,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Keep Docling Test results bound to the address, credentials and ownership actually tested, including when a form changes while the request is still running.
 
+- A synced file whose name the database cannot store, such as one with a NUL byte, no longer fails or strands the whole sync: a rename of an unchanged file is skipped, and a new one fails on its own.
 - Naming a keyed service connection for a knowledge base, a move or a Test needs `connections:view`, so a Member cannot spend a connection key that was never shared with them.
 
 - An upload or retry into an app-scoped knowledge base checks its Docling connection as the collection, so an organization's private connection cannot be reached through an upload override.
@@ -359,6 +360,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - An app-scoped knowledge base is checked as itself when it is created or edited: its parser connection and OCR server must be deployment-wide and it cannot use a LlamaParse key, because its syncs resolve them with no organization. Before, a connection only the creator's organization could see was accepted and every sync then failed to find it.
 - A synced file that fails before it is read, for example one over the size limit, now names its reason on the sync log.
+- A synced file is indexed and searched under its own name, not its id, and follows a rename at the source; files indexed earlier take their name the next time a sync skips them as unchanged.
 
 ### Upgrading
 

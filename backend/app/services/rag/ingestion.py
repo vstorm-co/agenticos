@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
@@ -39,6 +39,7 @@ class StoredDocument:
     document_id: str | None = None
     content_hash: str | None = None
     source_revision: str | None = None
+    filename: str | None = None
 
 
 def _stored(doc: DocumentInfo) -> StoredDocument:
@@ -47,6 +48,7 @@ def _stored(doc: DocumentInfo) -> StoredDocument:
         document_id=doc.document_id,
         content_hash=meta.get("content_hash") or None,
         source_revision=meta.get("source_revision") or None,
+        filename=doc.filename or None,
     )
 
 
@@ -130,6 +132,15 @@ class IngestionService:
             collection_name, document_id=document_id, revision=revision, scope=self._scope
         )
 
+    async def record_filenames(self, collection_name: str, names: Mapping[str, str]) -> None:
+        """Show documents' chunks under the names their source reports now.
+
+        `names` maps a stored document id to its current name. For files skipped as
+        unchanged whose name moved: the stored name is part of what search shows and
+        what a document is listed as, and nothing else rewrites it without a re-ingest.
+        """
+        await self.store.set_filenames(collection_name, names=names, scope=self._scope)
+
     async def document_ids_at(self, collection_name: str, source_path: str) -> list[str]:
         """Every stored document at exactly this address, in the ingester's scope.
 
@@ -155,8 +166,15 @@ class IngestionService:
         organizational_unit: str | None = None,
         doc_date: str | None = None,
         source_revision: str = "",
+        display_name: str | None = None,
     ) -> IngestionResult:
         """`source_path` accepts URI schemes like gdrive://id or s3://bucket/key.
+
+        `display_name` is the name the document is shown under, when the address is
+        not one a person reads: `dropbox://id:...` ends in the file's id, and the
+        last segment of the address is what the chunks would otherwise carry. The
+        address still decides which stored document this is; the name decides only
+        what it is called.
 
         Parsing and indexing are caught separately so that the failure this
         returns can say which of the two gave up. It is the one thing the
@@ -209,7 +227,7 @@ class IngestionService:
         try:
             if source_path:
                 document.metadata.source_path = source_path
-                document.metadata.filename = Path(source_path).name
+                document.metadata.filename = display_name or Path(source_path).name
 
             # Trusted, security-bearing tenant plus the business dimensions. Set
             # before insert_document so _build_chunk_metadata carries them. Mirrors

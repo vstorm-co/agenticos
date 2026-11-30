@@ -690,6 +690,11 @@ async def claim_listed(
     await db.flush()
 
 
+def storable_filename(name: str) -> bool:
+    """Whether `name` fits the filename column: no longer than it, and no NUL byte Postgres text refuses."""
+    return len(name) <= FILENAME_LENGTH and "\x00" not in name
+
+
 async def refresh_names(
     db: AsyncSession,
     *,
@@ -703,9 +708,10 @@ async def refresh_names(
     knowledge base holds and the source claims are touched, and only when the
     name differs, so an unchanged folder writes nothing. A name longer than the
     column is left out: renaming a row to it would fail the statement, and the
-    sync's own ingest path refuses such a file for the same reason.
+    sync's own ingest path refuses such a file for the same reason. So is a name
+    with a NUL byte, which Postgres text cannot hold (`storable_filename`).
     """
-    pairs = sorted((doc, name) for doc, name in names.items() if len(name) <= FILENAME_LENGTH)
+    pairs = sorted((doc, name) for doc, name in names.items() if storable_filename(name))
     for start in range(0, len(pairs), CLAIM_BATCH):
         renamed = values(column("doc", String), column("name", String), name="renamed").data(
             pairs[start : start + CLAIM_BATCH]

@@ -343,6 +343,83 @@ async def test_a_renamed_file_shows_its_new_name_without_being_downloaded(
     assert await _filenames(db) == {"leave.md"}
 
 
+async def _chunk_names(db: AsyncSession) -> set[str]:
+    # The table name is this module's own constant.
+    query = f"SELECT DISTINCT metadata->>'filename' FROM rag_{COLLECTION}"  # noqa: S608
+    rows = await db.execute(text(query))
+    return set(rows.scalars().all())
+
+
+async def test_the_chunks_carry_the_sources_name_and_follow_a_rename(
+    engine: AsyncEngine, db: AsyncSession, connector: _Revisioned
+) -> None:
+    """The address is what a source's file is called by here, like Dropbox's id; the name
+    the source reports is what search shows, and it moves when the file is renamed."""
+    connector.put("id-1", "r1", "Annual leave is twenty days.")
+    connector.names["id-1"] = "leave.md"
+    source_id = await _source(engine)
+    await _sync(engine, source_id)
+    assert await _chunk_names(db) == {"leave.md"}
+
+    connector.names["id-1"] = "holidays.md"
+    renamed = await _sync(engine, source_id)
+
+    assert (renamed.skipped, renamed.updated) == (1, 0)
+    assert await _chunk_names(db) == {"holidays.md"}
+    assert await _filenames(db) == {"holidays.md"}
+
+
+async def test_every_renamed_file_follows_in_the_one_batched_update(
+    engine: AsyncEngine, db: AsyncSession, connector: _Revisioned
+) -> None:
+    for n in range(3):
+        connector.put(f"id-{n}", "r1", f"Policy number {n}.")
+        connector.names[f"id-{n}"] = f"old-{n}.md"
+    source_id = await _source(engine)
+    await _sync(engine, source_id)
+
+    for n in range(3):
+        connector.names[f"id-{n}"] = f"new-{n}.md"
+    connector.names["id-2"] = "o'brien.md"
+    renamed = await _sync(engine, source_id)
+
+    assert (renamed.skipped, renamed.failed) == (3, 0)
+    assert await _chunk_names(db) == {"new-0.md", "new-1.md", "o'brien.md"}
+
+
+@pytest.mark.security
+async def test_chunks_are_renamed_in_the_documents_own_base_only(engine: AsyncEngine) -> None:
+    store = _scoped_store(engine)
+    mine = _kb(KBScope.ORG, uuid.uuid4())
+    theirs = _kb(KBScope.ORG, uuid.uuid4())
+    with patch.object(knowledge_base_repo, "hold_key_share", AsyncMock(return_value=True)):
+        document_id = await _ingest(store, mine, "Annual leave is twenty days.")
+    try:
+        await store.set_filenames(
+            "handbook", names={document_id: "stolen.md"}, scope=theirs.vector_scope
+        )
+        assert await _name_of(document_id, engine) != "stolen.md"
+
+        await store.set_filenames(
+            "handbook", names={document_id: "leave.md"}, scope=mine.vector_scope
+        )
+        assert await _name_of(document_id, engine) == "leave.md"
+    finally:
+        async with engine.begin() as conn:
+            await conn.execute(text("DROP TABLE IF EXISTS rag_handbook"))
+
+
+async def _name_of(document_id: str, engine: AsyncEngine) -> str | None:
+    async with engine.begin() as conn:
+        row = await conn.execute(
+            text(
+                "SELECT DISTINCT metadata->>'filename' FROM rag_handbook WHERE parent_doc_id = :doc"
+            ),
+            {"doc": document_id},
+        )
+        return row.scalar_one()
+
+
 class TestRefreshingNames:
     async def test_a_claimed_row_takes_the_name_and_nothing_else_does(
         self, db: AsyncSession

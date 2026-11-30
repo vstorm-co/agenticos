@@ -35,7 +35,7 @@ from app.repositories import (
 )
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
-from app.repositories.rag_document import CollectionScope
+from app.repositories.rag_document import CollectionScope, storable_filename
 from app.services import rag_scratch
 from app.services.embedding_resolution import (
     ResolvedEmbeddings,
@@ -1215,6 +1215,30 @@ async def _notify_sync_start_failure(
 _NAMED_PROBLEMS = 3
 
 
+async def _rename_skipped(
+    ingester: IngestionService, collection_name: str, names: dict[str, str]
+) -> None:
+    """Rename skipped documents' chunks to what their source calls them now, best effort.
+
+    A file skipped as unchanged is not read again, so nothing else would rewrite the
+    name its chunks carry - and a document indexed under an address's last segment
+    (an id) is corrected the same way, with no re-ingest. One update for the run, after
+    its files are counted: a name is cosmetic, so a failure is logged and nothing
+    more - it never counts a file as failed, notes the sync log or changes the run's
+    status. A name longer than the document column is left out here as
+    `refresh_names` leaves it out there, so a chunk and its row agree; a name
+    Postgres cannot store (a NUL byte) is left out of both.
+    """
+    fitting = {doc: name for doc, name in names.items() if storable_filename(name)}
+    if not fitting:
+        return
+    try:
+        await ingester.record_filenames(collection_name, fitting)
+    except Exception:
+        # A fixed message: the names and the driver's text stay out of the logs.
+        logger.warning("Could not rename the chunks of files skipped by a sync")
+
+
 async def _remove_unlisted(
     ingester: IngestionService,
     *,
@@ -1398,7 +1422,9 @@ def _sync_summary(failed: int, notes: list[str]) -> str | None:
     parts = ([f"{failed} files failed."] if failed else []) + named
     if rest:
         parts.append(f"And {rest} more.")
-    return " ".join(parts) or None
+    # A note can quote a remote file's name, and Postgres text refuses a NUL
+    # byte: kept, it would fail the write that records the whole run.
+    return " ".join(parts).replace("\x00", "") or None
 
 
 OVERLAPPING_RUN = "Another sync of this source is still running, so this one did not start."
@@ -1859,6 +1885,9 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 # go, or the collection grows a copy.
                                 replace=True,
                                 source_path=remote_file.source_path,
+                                # What the source calls it: an id-addressed file's address
+                                # ends in its id, which is no name for a chunk to carry.
+                                display_name=remote_file.name,
                                 # The trusted tenant already rides `ingester`'s own
                                 # bound `self._scope`, resolved from the source's
                                 # collection when it was built above; `source` is
@@ -1940,6 +1969,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                         if isinstance(e, EmbeddingBudgetError):
                             raise
 
+            await _rename_skipped(ingester, collection_name, skipped_names)
             if kept:
                 from app.services.rag_document import RAGDocumentService
 
@@ -1950,11 +1980,18 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                         scope=document_scope,
                         documents=kept,
                     )
-                    await listed_documents.refresh_names(
-                        sync_source_id=UUID(source_id),
-                        scope=document_scope,
-                        names=skipped_names,
-                    )
+                # After the claims, in a boundary of its own: a name is cosmetic,
+                # so a rename the database refuses must not fail the sync.
+                try:
+                    async with get_worker_db_context() as db:
+                        await RAGDocumentService(db).refresh_names(
+                            sync_source_id=UUID(source_id),
+                            scope=document_scope,
+                            names=skipped_names,
+                        )
+                except Exception:
+                    # A fixed message: the names and the driver's text stay out of the logs.
+                    logger.warning("Could not rename the rows of files skipped by a sync")
             # An early stop listed nothing, which is no evidence anything went.
             if not unchanged:
                 removed, unremoved = await _remove_unlisted(
