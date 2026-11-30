@@ -312,6 +312,66 @@ class TestStartersAndAvatars:
         assert template.avatar is None
 
 
+_OUTBOUND = {
+    "web_fetch",
+    "browse_web",
+    "browser_open",
+    "browser_new_tab",
+    "browser_click",
+    "browser_type",
+    "browser_select",
+    "execute",
+    "computer_act",
+    "run_coding_agent",
+}
+"""The tools that reach a host the model chose, or act on a machine, on the shipped agents."""
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "key",
+    [agent_templates.ARCHITECT_KEY, agent_templates.STARTER_TEMPLATE],
+    ids=["architect", "starter"],
+)
+def test_the_shipped_agents_ask_before_fetching_browsing_or_running_commands(key: str):
+    """What they read can carry instructions, so each call that sends a request to a host
+    the model chose or runs a command waits for the person; reading what is open does not."""
+    from app.agents.capabilities import load_builtins
+    from app.agents.capabilities.approval import approval_required_tools
+    from app.agents.spec import AgentSpec
+
+    load_builtins()
+    template = agent_templates.get(key)
+    assert template is not None
+    spec = AgentSpec.model_validate({"name": "x", "capabilities": list(template.capabilities)})
+    bound = {tool.id for binding in spec.capabilities for tool in _tools_of(binding.id)}
+
+    required = approval_required_tools(spec)
+
+    assert _OUTBOUND & bound <= required
+    assert {"browser_read", "browser_scroll", "web_search"}.isdisjoint(required)
+    for helper in _inline_helpers(spec):
+        for binding in helper.get("capabilities", []):
+            if binding["id"] == "web_fetch":
+                assert binding.get("approval") == "required", helper["name"]
+
+
+def _tools_of(capability_id: str):
+    from app.agents.capabilities import get as get_capability
+
+    definition = get_capability(capability_id)
+    return () if definition is None else definition.tools
+
+
+def _inline_helpers(spec):
+    return [
+        helper
+        for binding in spec.capabilities
+        if binding.id == "subagents"
+        for helper in binding.config.get("inline", [])
+    ]
+
+
 class TestTheShippedAgenticOSAgent:
     @pytest.mark.security
     def test_it_reaches_the_platform_with_writes_held_for_approval(self):

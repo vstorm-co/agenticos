@@ -431,7 +431,7 @@ CALLS: list[tuple[str, dict[str, Any], tuple[Any, ...]]] = [
                         "capabilities": [
                             {"id": "ask_user"},
                             {"id": "drafts"},
-                            {"id": "web_research"},
+                            {"id": "web_research", "approval": "required"},
                         ],
                     }
                 }
@@ -1302,8 +1302,11 @@ class TestEditingADraft:
             "instructions": "New",
             "description": "Answers refunds",
             "model_profile_id": str(KB),
-            # A binding already there keeps its config; a new one takes defaults.
-            "capabilities": [{"id": "clock", "config": {"timezone": "UTC"}}, {"id": "knowledge"}],
+            # A binding already there keeps its config; a new one asks before its tools.
+            "capabilities": [
+                {"id": "clock", "config": {"timezone": "UTC"}},
+                {"id": "knowledge", "approval": "required"},
+            ],
             "skill_ids": [str(skill)],
             "collection_ids": [str(KB)],
             "context_ids": [str(KB)],
@@ -1682,6 +1685,31 @@ class TestConfiguredDrafts:
         ]
         assert spec["mcp_servers"][0]["catalog_key"] == "github"
         assert spec["skill_ids"] == spec["collection_ids"] == [str(KB)]
+
+    @pytest.mark.security
+    async def test_a_capability_the_architect_adds_asks_like_the_builders(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        """A drafted agent asks before the tools of each capability the Architect switched on,
+        as one switched on in the Builder does, unless the Architect chose otherwise."""
+        api.request.return_value = {"id": str(AGENT)}
+
+        await server.call_tool(
+            "create_agent_draft",
+            {
+                "name": "Reader",
+                "instructions": "Read pages.",
+                "capabilities": ["web_fetch", {"id": "clock", "approval": "never"}],
+            },
+        )
+
+        spec = api.request.await_args.kwargs["json"]["spec"]
+        assert spec["capabilities"] == [
+            {"id": "ask_user"},
+            {"id": "drafts"},
+            {"id": "web_fetch", "approval": "required"},
+            {"id": "clock", "approval": "never"},
+        ]
 
     async def test_configuring_an_existing_binding_preserves_other_settings(
         self, server: FastMCP, api: MagicMock

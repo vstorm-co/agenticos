@@ -12,6 +12,8 @@ capabilities:
     backend: service
     runtime: desktop
     include_execute: true
+  tool_approval:
+    execute: required
 - id: subagents
   config:
     mode: auto
@@ -44,6 +46,7 @@ capabilities:
       capabilities:
       - id: web_research
       - id: web_fetch
+        approval: required
       - id: clock
       instructions: 'You answer one research question from sources, not from memory.
 
@@ -77,18 +80,28 @@ capabilities:
     allow_any_agent: true
     allow_dynamic: false
 - web_research
-- web_fetch
+- id: web_fetch
+  approval: required
 - id: browser_use
   config:
     connection: built_in
     max_steps: 100
     session_lifetime: conversation
     session_idle_seconds: 900
+  tool_approval:
+    browse_web: required
+    browser_open: required
+    browser_new_tab: required
+    browser_click: required
+    browser_type: required
+    browser_select: required
 - id: computer_use
   config:
     desktop: sandbox
     session_lifetime: conversation
     session_idle_seconds: 900
+  tool_approval:
+    computer_act: required
 - skills
 - context
 - memory_files
@@ -116,6 +129,8 @@ capabilities:
   config:
     runs_on: personal_sandbox
     harness: claude_code
+  tool_approval:
+    run_coding_agent: required
 skills:
 - artifact-pages
 - visual-design

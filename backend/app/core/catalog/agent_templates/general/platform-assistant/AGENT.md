@@ -17,7 +17,8 @@ capabilities:
 - clock
 - memory_files
 - web_research
-- web_fetch
+- id: web_fetch
+  approval: required
 - skills
 - visuals
 - artifacts
@@ -55,6 +56,7 @@ capabilities:
       capabilities:
       - id: web_research
       - id: web_fetch
+        approval: required
       - id: clock
       instructions: 'You answer one research question from sources, not from memory.
 
@@ -90,6 +92,8 @@ capabilities:
   config:
     backend: service
     include_execute: true
+  tool_approval:
+    execute: required
 - monitor
 - background_tasks
 - background_tools
