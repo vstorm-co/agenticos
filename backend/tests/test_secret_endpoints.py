@@ -713,7 +713,7 @@ class TestCapabilityAddresses:
         from app.agents.spec import AgentSpec, CapabilityBindingSpec
         from app.services.agent_runner import _secret_addresses
 
-        coding, browser, search = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        coding, browser, search, daemon = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
         spec = AgentSpec.model_validate(
             {
                 "name": "Coder",
@@ -733,6 +733,11 @@ class TestCapabilityAddresses:
                         },
                     ).model_dump(),
                     CapabilityBindingSpec(id="image_generation", secret_id=search).model_dump(),
+                    CapabilityBindingSpec(
+                        id="computer_use",
+                        secret_id=daemon,
+                        config={"desktop": "daemon", "daemon_url": "http://desk.example:7000"},
+                    ).model_dump(),
                 ],
             }
         )
@@ -740,7 +745,14 @@ class TestCapabilityAddresses:
         assert _secret_addresses(spec) == {
             coding: ["https://openrouter.ai/api"],
             browser: ["wss://connect.browserbase.com"],
+            daemon: ["http://desk.example:7000"],
         }
+
+    def test_a_desktop_other_than_a_daemon_sends_its_key_to_no_typed_address(self) -> None:
+        from app.agents.capabilities import get as capability_def
+
+        config = {"desktop": "e2b", "daemon_url": "http://left.over:7000"}
+        assert capability_def("computer_use").secret_addresses(config) == []
 
 
 class TestServiceConnectionsAtRunTime:

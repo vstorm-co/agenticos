@@ -190,8 +190,8 @@ the floor also catches a truncated paste while the form is still open.
 A provider's own API is a fixed address, and a key stored for that provider may
 go there. Several forms instead take an address beside a key, typed by whoever
 edits them: a model profile's endpoint, a collection's embedding endpoint, a
-service connection, a sandbox service, a remote agent, the coding agent's gateway, and a browser's
-hosted service or proxy. Seeing a key is not reading it, so an address typed
+service connection, a sandbox service, a remote agent, the coding agent's gateway, a browser's
+hosted service or proxy, and a `computerd` daemon. Seeing a key is not reading it, so an address typed
 beside a key must be one stored with the key's value.
 
 Those addresses are the key's **endpoints**: base URLs entered with the value,

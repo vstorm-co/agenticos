@@ -1,5 +1,5 @@
 ---
-source_sha: "36e2760a8794"
+source_sha: "b3ef9ac0b920"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1197,13 +1197,15 @@ publicar y de nuevo cada vez que un run abre el daemon, así que quitar un host 
 ella detiene a los agents ya publicados. Cualquier organización puede nombrar un
 host permitido, así que es el token, y no la lista, lo que mantiene a una
 organización fuera del escritorio de otra: da a cada escritorio su propio token.
+Además, el token solo va a una `daemon_url` [guardada con él](../secrets.md#where-a-key-may-be-sent), así que
+no llega a ningún otro daemon permitido.
 `daemon_url` es solo la dirección del daemon, y se rechaza una con query,
 fragmento o credenciales.
 
 | Ajuste | Por defecto | Rango |
 | --- | --- | --- |
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | vacío, rechazado al publicar con `daemon` | un host permitido, sin query, fragmento ni credenciales |
+| `daemon_url` | vacío, rechazado al publicar con `daemon` | un host permitido para el que el token está [guardado](../secrets.md#where-a-key-may-be-sent), sin query, fragmento ni credenciales |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, no más que `max_actions` |
 | `max_actions` | 200 | 1–2000 por run |

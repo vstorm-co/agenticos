@@ -52,9 +52,11 @@ _PAIRS = """
 _SPECS = """
     SELECT draft_spec FROM agents
      WHERE draft_spec::text LIKE '%coding_agent%' OR draft_spec::text LIKE '%browser_use%'
+        OR draft_spec::text LIKE '%computer_use%'
     UNION ALL
     SELECT spec FROM agent_versions
      WHERE spec::text LIKE '%coding_agent%' OR spec::text LIKE '%browser_use%'
+        OR spec::text LIKE '%computer_use%'
 """
 
 
@@ -92,8 +94,9 @@ def _spec_addresses(node: Any) -> list[tuple[str, str]]:
     """Each (secret id, address) a spec's capability bindings send a key to.
 
     Walked whole, because an inline delegate carries capability bindings of its own.
-    The coding agent sends its key to `base_url`, and the browser to its hosted
-    address or its proxy, whichever its connection uses.
+    The coding agent sends its key to `base_url`, the browser to its hosted
+    address or its proxy, whichever its connection uses, and computer use to its
+    daemon when it drives one.
     """
     found: list[tuple[str, str]] = []
     if isinstance(node, list):
@@ -110,6 +113,8 @@ def _spec_addresses(node: Any) -> list[tuple[str, str]]:
                 address = (
                     config.get(f"{connection}_url") if connection in ("hosted", "proxy") else None
                 )
+            elif node.get("id") == "computer_use" and config.get("desktop") == "daemon":
+                address = config.get("daemon_url")
             else:
                 address = None
             if isinstance(address, str) and address.strip():

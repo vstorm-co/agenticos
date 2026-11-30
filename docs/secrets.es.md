@@ -1,5 +1,5 @@
 ---
-source_sha: "611ac2496718"
+source_sha: "2fc96804ba4b"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -204,7 +204,8 @@ provider puede ir allí. Varios formularios toman en cambio una dirección junto
 una clave, escrita por quien los edita: el endpoint de un perfil de modelo, el
 endpoint de embeddings de una colección, una conexión de servicio, un servicio de
 sandbox, un agente remoto,
-el gateway del agente de código y el servicio alojado o el proxy de un navegador.
+el gateway del agente de código, el servicio alojado o el proxy de un navegador y
+un daemon `computerd`.
 Ver una clave no es leerla, así que una dirección escrita junto a una clave debe
 ser una guardada con el valor de la clave.
 

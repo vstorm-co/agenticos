@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Security
 
-- A vault key is sent to an address a member types - a model profile's endpoint, a model listing, a collection's embedding endpoint, a service connection, a sandbox service, a remote agent, the coding agent's gateway, a browser's hosted service or proxy - only when the key is stored for that address. The addresses are entered with the key's value, when it is added or its value is replaced, for every role, and the vault lists them.
+- A vault key is sent to an address a member types - a model profile's endpoint, a model listing, a collection's embedding endpoint, a service connection, a sandbox service, a remote agent, the coding agent's gateway, a browser's hosted service or proxy, a `computerd` daemon - only when the key is stored for that address. The addresses are entered with the key's value, when it is added or its value is replaced, for every role, and the vault lists them.
 - Saving, editing or testing a sandbox connection needs a key the caller can see, and naming a collection's LlamaParse key does too.
 - Moving an MCP connection or a self-hosted channel bot to another host needs its token again in the same save. An update to a member's own MCP connection is now audited.
 

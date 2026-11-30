@@ -1127,14 +1127,16 @@ without one. `COMPUTER_DAEMON_ALLOWED_HOSTS` is the deployment's list of where a
 run may send that token. It is checked at publish and again each time a run
 opens the daemon, so taking a host off it stops agents already published. Every
 organization can name an allowed host, so the token, not the list, keeps one
-organization off another's desktop: give each desktop its own token.
+organization off another's desktop: give each desktop its own token. The token
+also goes only to a `daemon_url` [stored with it](../secrets.md#where-a-key-may-be-sent), so it
+reaches no other allowed daemon.
 `daemon_url` is the daemon's address alone, and one with a query, a fragment or
 credentials is refused.
 
 | Config | Default | Range |
 |---|---|---|
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | empty, refused at publish for `daemon` | an allowed host, no query, fragment or credentials |
+| `daemon_url` | empty, refused at publish for `daemon` | an allowed host the token is [stored for](../secrets.md#where-a-key-may-be-sent), no query, fragment or credentials |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, not above `max_actions` |
 | `max_actions` | 200 | 1–2000 per run |

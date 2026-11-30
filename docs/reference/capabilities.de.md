@@ -1,5 +1,5 @@
 ---
-source_sha: "36e2760a8794"
+source_sha: "b3ef9ac0b920"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1247,14 +1247,16 @@ dieses Token senden darf. Sie wird beim Veröffentlichen geprüft und erneut
 jedes Mal, wenn ein Run den Daemon öffnet, sodass ein von ihr gestrichener Host
 auch bereits veröffentlichte Agents stoppt. Jede Organisation kann einen
 erlaubten Host nennen, also hält das Token, nicht die Liste, eine Organisation
-vom Desktop einer anderen fern: Geben Sie jedem Desktop ein eigenes Token.
+vom Desktop einer anderen fern: Geben Sie jedem Desktop ein eigenes Token. Das
+Token geht außerdem nur an eine `daemon_url`, die [mit ihm gespeichert](../secrets.md#where-a-key-may-be-sent)
+ist, und erreicht so keinen anderen erlaubten Daemon.
 `daemon_url` ist allein die Adresse des Daemons, und eine mit Query, Fragment
 oder Zugangsdaten wird verweigert.
 
 | Einstellung | Standard | Bereich |
 | --- | --- | --- |
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | leer, bei `daemon` beim Veröffentlichen verweigert | ein erlaubter Host, ohne Query, Fragment oder Zugangsdaten |
+| `daemon_url` | leer, bei `daemon` beim Veröffentlichen verweigert | ein erlaubter Host, für den das Token [gespeichert](../secrets.md#where-a-key-may-be-sent) ist, ohne Query, Fragment oder Zugangsdaten |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, nicht über `max_actions` |
 | `max_actions` | 200 | 1–2000 pro Run |

@@ -1,5 +1,5 @@
 ---
-source_sha: "36e2760a8794"
+source_sha: "b3ef9ac0b920"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1175,13 +1175,14 @@ token. Jest sprawdzana przy publikacji i ponownie za każdym razem, gdy run
 otwiera daemona, więc zdjęcie z niej hosta zatrzymuje agentów już opublikowanych.
 Każda organizacja może wskazać dozwolony host, więc to token, a nie lista,
 trzyma jedną organizację z dala od pulpitu innej: daj każdemu pulpitowi własny
-token. `daemon_url` to wyłącznie adres daemona, a adres z zapytaniem (query),
+token. Token trafia też wyłącznie pod `daemon_url` [zapisany razem z nim](../secrets.md#where-a-key-may-be-sent),
+więc nie dociera do żadnego innego dozwolonego daemona. `daemon_url` to wyłącznie adres daemona, a adres z zapytaniem (query),
 fragmentem albo danymi logowania jest odrzucany.
 
 | Ustawienie | Domyślnie | Zakres |
 | --- | --- | --- |
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | puste, odrzucane przy publikacji dla `daemon` | dozwolony host, bez query, fragmentu ani danych logowania |
+| `daemon_url` | puste, odrzucane przy publikacji dla `daemon` | dozwolony host, dla którego token jest [zapisany](../secrets.md#where-a-key-may-be-sent), bez query, fragmentu ani danych logowania |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, nie więcej niż `max_actions` |
 | `max_actions` | 200 | 1–2000 na run |

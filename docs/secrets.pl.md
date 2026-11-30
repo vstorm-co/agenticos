@@ -1,5 +1,5 @@
 ---
-source_sha: "611ac2496718"
+source_sha: "2fc96804ba4b"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -200,8 +200,8 @@ jest jeszcze otwarty.
 Własne API providera to stały adres i klucz zapisany dla tego providera może tam
 trafić. Kilka formularzy przyjmuje zamiast tego adres obok klucza, wpisywany przez
 tego, kto je edytuje: endpoint profilu modelu, endpoint embeddingów kolekcji,
-połączenie z usługą, usługę sandboxa, zdalnego agenta, gateway agenta kodującego oraz hostowaną
-usługę albo proxy przeglądarki. Widzieć klucz to nie to samo co go odczytać,
+połączenie z usługą, usługę sandboxa, zdalnego agenta, gateway agenta kodującego, hostowaną
+usługę albo proxy przeglądarki oraz daemona `computerd`. Widzieć klucz to nie to samo co go odczytać,
 więc adres wpisany obok klucza musi być zapisany razem z jego wartością.
 
 Te adresy to **endpointy** klucza: bazowe URL-e podawane razem z wartością, przy

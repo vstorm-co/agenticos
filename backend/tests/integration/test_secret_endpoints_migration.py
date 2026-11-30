@@ -128,6 +128,8 @@ def _write_pairings() -> dict[str, uuid.UUID]:
                     "agent",
                     "coding",
                     "browser",
+                    "desktop",
+                    "e2b",
                     "connection",
                     "unpaired",
                 )
@@ -189,8 +191,9 @@ def _write_pairings() -> dict[str, uuid.UUID]:
                 ),
                 {"id": uuid.uuid4(), "org": org, "key": keys["connection"]},
             )
-            # A draft binding the coding agent to a gateway, and an inline delegate
-            # whose browser reaches a hosted service: both send a key to an address.
+            # A draft binding the coding agent to a gateway and computer use to a
+            # daemon, and an inline delegate whose browser reaches a hosted service.
+            # An E2B desktop sends its key to E2B, never to a leftover daemon_url.
             draft = {
                 "name": "Coder",
                 "capabilities": [
@@ -201,7 +204,17 @@ def _write_pairings() -> dict[str, uuid.UUID]:
                             "harness": "claude_code",
                             "base_url": "https://gw.example.com/api",
                         },
-                    }
+                    },
+                    {
+                        "id": "computer_use",
+                        "secret_id": str(keys["desktop"]),
+                        "config": {"desktop": "daemon", "daemon_url": "http://desk.example:7000"},
+                    },
+                    {
+                        "id": "computer_use",
+                        "secret_id": str(keys["e2b"]),
+                        "config": {"desktop": "e2b", "daemon_url": "http://left.over:7000"},
+                    },
                 ],
                 "subagents": [
                     {
@@ -274,6 +287,8 @@ def test_every_key_keeps_the_addresses_it_was_already_sent_to() -> None:
         "agent": ["https://partner.example.com/a2a"],
         "coding": ["https://gw.example.com/api"],
         "browser": ["wss://browser.example.com"],
+        "desktop": ["http://desk.example:7000"],
+        "e2b": [],
         "connection": ["https://embed.example.com/v1"],
         "unpaired": [],
     }
