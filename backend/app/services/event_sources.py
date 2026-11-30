@@ -414,8 +414,9 @@ class EventSourceService:
         credential.sealed_secret = sealed.ciphertext
         credential.secret_key_version = sealed.key_version
         await repo.save(self.db, credential)
-        source.stopped_at = None
-        await repo.save(self.db, source)
+        if source.stopped_at is not None:
+            source.stopped_at = None
+            await repo.save(self.db, source)
         await self._audit(ctx, source.id, "credentials_replaced")
 
     async def usage(self, ctx: AuthContext, source_id: UUID) -> SourceUsageList:
