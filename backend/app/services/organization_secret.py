@@ -209,6 +209,7 @@ class OrganizationSecretService:
                     description=secret.description,
                     kind=SecretKind(secret.kind),
                     hint=secret.hint,
+                    endpoints=secret.endpoints,
                     purpose=secret.purpose,
                     visibility=as_visibility(secret.visibility),
                     owner_user_id=secret.owner_user_id,
