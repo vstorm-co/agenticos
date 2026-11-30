@@ -376,36 +376,41 @@ export function useAuth() {
     return response;
   }, []);
 
-  const handleLogout = useCallback(async () => {
-    try {
-      await apiClient.post("/auth/logout");
-    } catch {
-      // Ignore logout errors
-    } finally {
-      // A read that set out before this sign-out must not land after it and
-      // sign the person who just left back in.
-      identityEpoch += 1;
-      authChecked = false; // re-check on next login
-      authCheckPromise = null;
-      sessionRead = null;
-      stopTokenRefresh();
-      // The cache and the stores belong to a session, not to the browser tab.
-      // Emptied here as well as on the next sign-in, so nothing of somebody's
-      // account is left sitting in memory after they have asked to leave.
-      queryClient.clear();
-      resetSessionState();
-      logout();
-      let cleanupFailed = false;
+  const handleLogout = useCallback(
+    async (returnTo?: string) => {
       try {
-        await clearNativeAccount();
+        await apiClient.post("/auth/logout");
       } catch {
-        cleanupFailed = true;
-        toast.error(t("nativeLogoutFailed"));
+        // Ignore logout errors
+      } finally {
+        // A read that set out before this sign-out must not land after it and
+        // sign the person who just left back in.
+        identityEpoch += 1;
+        authChecked = false; // re-check on next login
+        authCheckPromise = null;
+        sessionRead = null;
+        stopTokenRefresh();
+        // The cache and the stores belong to a session, not to the browser tab.
+        // Emptied here as well as on the next sign-in, so nothing of somebody's
+        // account is left sitting in memory after they have asked to leave.
+        queryClient.clear();
+        resetSessionState();
+        logout();
+        let cleanupFailed = false;
+        try {
+          await clearNativeAccount();
+        } catch {
+          cleanupFailed = true;
+          toast.error(t("nativeLogoutFailed"));
+        }
+        if (!cleanupFailed) toast.success(t("loggedOut"));
+        router.push(
+          returnTo ? `${ROUTES.LOGIN}?returnTo=${encodeURIComponent(returnTo)}` : ROUTES.LOGIN,
+        );
       }
-      if (!cleanupFailed) toast.success(t("loggedOut"));
-      router.push(ROUTES.LOGIN);
-    }
-  }, [logout, router, queryClient, t]);
+    },
+    [logout, router, queryClient, t],
+  );
 
   const refreshToken = useCallback(async () => {
     try {

@@ -118,6 +118,6 @@ describe("StepUpDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in again" }));
 
     await expect(answer).resolves.toBe(false);
-    expect(logout).toHaveBeenCalled();
+    expect(logout).toHaveBeenCalledWith(`${window.location.pathname}${window.location.search}`);
   });
 });

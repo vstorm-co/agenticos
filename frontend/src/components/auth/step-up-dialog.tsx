@@ -20,7 +20,10 @@ import { fieldProblems } from "@/lib/api-error";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { useStepUpStore } from "@/stores";
 
-/** Signs this session out for the person to sign in again; mounted only when asked. */
+/**
+ * Signs this session out for the person to sign in again, and brings them back to
+ * the page that asked, where they make the change once more; mounted only when asked.
+ */
 function SignInAgain({ onLeave }: { onLeave: () => void }) {
   const t = useTranslations("stepUp");
   const { logout } = useAuth();
@@ -28,7 +31,7 @@ function SignInAgain({ onLeave }: { onLeave: () => void }) {
     <Button
       onClick={() => {
         onLeave();
-        void logout();
+        void logout(`${window.location.pathname}${window.location.search}`);
       }}
     >
       {t("signInAgain")}
