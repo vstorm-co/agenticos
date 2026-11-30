@@ -301,8 +301,7 @@ def _passes(stored_spec: Mapping[str, object], text: str) -> bool:
     """
     try:
         screen = input_screen_for(AgentSpec.model_validate(stored_spec))
-        if screen is not None:
-            screen(text)
+        screen(text)
     except GuardrailBlocked:
         return False
     except ValidationError:
