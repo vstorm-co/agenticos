@@ -5216,7 +5216,11 @@
       "openSandboxTest": "Sunucuyu ve imajı test et",
       "openSandboxTesting": "Sunucu ve imaj test ediliyor…",
       "openSandboxTestSuccess": "Sunucu, anahtar ve imaj çalışma alanı testini geçti.",
-      "secretNameE2b": "E2B API key"
+      "secretNameE2b": "E2B API key",
+      "kindBoxd": "boxd - hesabınızdaki izole makineler",
+      "boxdKeyHint": "boxd organizasyonunuza ait bir API key. Makineler bu organizasyonda çalışır ve ücretlendirilir.",
+      "boxdSnapshotWhat": "Bir boxd snapshot adı; boş bırakırsanız boxd'nin varsayılan image'ından başlar.",
+      "secretNameBoxd": "boxd API key"
     },
     "daytonaSnapshotImageWhat": "Bir Daytona snapshot'ı veya image'ı. İzin verdiği şey karşı taraftaki hesap ayarlarına bağlıdır; bu nedenle sunulacak bir liste yoktur.",
     "default": "Varsayılan",
@@ -5350,7 +5354,8 @@
       "serviceSOwn": "service'in kendi",
       "whatAllows": "Neler yapabilir",
       "whatNamedAllows": "{name} neler yapabilir",
-      "e2bCloud": "E2B cloud"
+      "e2bCloud": "E2B cloud",
+      "boxdCloud": "boxd cloud"
     },
     "turningOffRefusesNew": "Kapatmak burada yeni sandbox'ları engeller; Agent'ların orada yaptıklarının kaydını silmez.",
     "whatAgentAuthorsWill": "Agent yazarlarının host seçerken göreceği açıklama.",
@@ -5762,7 +5767,7 @@
       },
       "runtime": {
         "title": "Runtime",
-        "description": "En fazla 64 karakterlik isteğe bağlı sağlayıcı çalışma ortamı: sandboxd takma adı, E2B şablonu, Daytona anlık görüntüsü veya OpenSandbox imajı. Boşsa bağlantının varsayılanı kullanılır; daha uzun OpenSandbox imaj referanslarını bağlantıda yapılandırın."
+        "description": "En fazla 64 karakterlik isteğe bağlı sağlayıcı çalışma ortamı: sandboxd takma adı, E2B şablonu, Daytona anlık görüntüsü, OpenSandbox imajı veya boxd anlık görüntüsü. Boşsa bağlantının varsayılanı kullanılır; daha uzun OpenSandbox imaj referanslarını bağlantıda yapılandırın."
       },
       "include_execute": {
         "title": "Shell komutlarına izin ver",

@@ -829,3 +829,42 @@ it("requires an explicit remote key instead of silently binding the deployment t
   );
   expect(state.storeCredential).not.toHaveBeenCalled();
 });
+
+describe("boxd connections", () => {
+  it("saves a key and a snapshot, and asks for no address", async () => {
+    const { onSubmit } = mount();
+
+    await userEvent.click(screen.getByLabelText("Kind"));
+    await userEvent.click(screen.getByRole("option", { name: /^boxd/ }));
+
+    expect(screen.queryByLabelText("Address")).toBeNull();
+    expect(screen.getByText(/An API key for your boxd organization/)).toBeVisible();
+    expect(screen.getByText(/A boxd snapshot name/)).toBeVisible();
+
+    await userEvent.click(screen.getByLabelText("Credential"));
+    await userEvent.click(await screen.findByRole("option", { name: /Sandbox token/ }));
+    await userEvent.type(screen.getByLabelText("Default runtime"), "data-tools");
+    await userEvent.click(screen.getByRole("button", { name: "Add connection" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "boxd",
+        base_url: null,
+        secret_id: "s-1",
+        default_runtime: "data-tools",
+      }),
+    );
+  });
+
+  it("drops a credential chosen for another kind of service", async () => {
+    const { onSubmit } = mount(connection());
+
+    await userEvent.click(screen.getByLabelText("Kind"));
+    await userEvent.click(screen.getByRole("option", { name: /^boxd/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "boxd", base_url: null, secret_id: null }),
+    );
+  });
+});

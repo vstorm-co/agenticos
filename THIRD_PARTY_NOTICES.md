@@ -23,7 +23,7 @@ names no author is in the evidence column below.
 
 | Licence | Backend | Frontend |
 |---|---:|---:|
-| MIT | 101 | 254 |
+| MIT | 102 | 254 |
 | Apache-2.0 | 71 | 24 |
 | BSD-3-Clause | 22 | 4 |
 | ISC | 3 | 21 |
@@ -51,7 +51,7 @@ names no author is in the evidence column below.
 
 ## Backend image (Python)
 
-227 distributions.
+228 distributions.
 
 | Component | Version | Licence | Source | Evidence |
 |---|---|---|---|---|
@@ -78,6 +78,7 @@ names no author is in the evidence column below.
 | bidict | 0.24.1 | MPL-2.0 | https://github.com/jab/bidict | License-Expression; review accepted |
 | boto3 | 1.44.12 | Apache-2.0 | https://github.com/boto/boto3 | License field |
 | botocore | 1.44.13 | Apache-2.0 | https://github.com/boto/botocore | License field |
+| boxd | 0.3.7 | MIT | https://github.com/boxd-sh/sdk | License-Expression |
 | bracex | 3.2.4 | MIT | https://github.com/facelessuser/bracex | License-Expression |
 | cachetools | 8.0.2 | MIT | https://github.com/tkem/cachetools/ | License-Expression |
 | caio | 0.12.10 | Apache-2.0 | https://github.com/mosquito/caio/ | License-Expression |

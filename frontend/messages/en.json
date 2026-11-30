@@ -9529,7 +9529,11 @@
       "openSandboxTest": "Test server and image",
       "openSandboxTesting": "Testing server and image…",
       "openSandboxTestSuccess": "The server, key and image passed the workspace check.",
-      "secretNameE2b": "E2B API key"
+      "secretNameE2b": "E2B API key",
+      "kindBoxd": "boxd - isolated machines on your account",
+      "boxdKeyHint": "An API key for your boxd organization. Machines run, and are billed, in that organization.",
+      "boxdSnapshotWhat": "A boxd snapshot name; empty starts from boxd's default image.",
+      "secretNameBoxd": "boxd API key"
     },
     "daytonaSnapshotImageWhat": "A Daytona snapshot or image. What it allows is an account setting on their side, so there is no list to offer.",
     "default": "Default",
@@ -9663,7 +9667,8 @@
       "serviceSOwn": "the service's own",
       "whatAllows": "What it allows",
       "whatNamedAllows": "What {name} allows",
-      "e2bCloud": "E2B cloud"
+      "e2bCloud": "E2B cloud",
+      "boxdCloud": "boxd cloud"
     },
     "turningOffRefusesNew": "Turning it off refuses new sandboxes here without deleting the record of what agents did on it.",
     "whatAgentAuthorsWill": "What agent authors will see when they pick a host.",
@@ -14821,7 +14826,7 @@
       },
       "runtime": {
         "title": "Runtime",
-        "description": "Optional provider-specific runtime override, up to 64 characters: a sandboxd alias, E2B template, Daytona snapshot or OpenSandbox image. Empty uses the connection's default; configure longer OpenSandbox image references on the connection."
+        "description": "Optional provider-specific runtime override, up to 64 characters: a sandboxd alias, E2B template, Daytona snapshot, OpenSandbox image or boxd snapshot. Empty uses the connection's default; configure longer OpenSandbox image references on the connection."
       },
       "include_execute": {
         "title": "Allow shell commands",

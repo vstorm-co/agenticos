@@ -9413,7 +9413,11 @@
       "openSandboxTest": "Testar servidor e imagem",
       "openSandboxTesting": "Testando servidor e imagem…",
       "openSandboxTestSuccess": "O servidor, a chave e a imagem passaram na verificação do workspace.",
-      "secretNameE2b": "Chave de API do E2B"
+      "secretNameE2b": "Chave de API do E2B",
+      "kindBoxd": "boxd - máquinas isoladas na sua conta",
+      "boxdKeyHint": "Uma chave de API da sua organização boxd. As máquinas são executadas e cobradas nessa organização.",
+      "boxdSnapshotWhat": "Um nome de snapshot do boxd; vazio inicia a partir da imagem padrão do boxd.",
+      "secretNameBoxd": "Chave de API do boxd"
     },
     "daytonaSnapshotImageWhat": "Um snapshot ou imagem do Daytona. O que ele permite é uma configuração da conta no lado deles, então não há lista para oferecer.",
     "default": "Padrão",
@@ -9547,7 +9551,8 @@
       "serviceSOwn": "o próprio do serviço",
       "whatAllows": "O que permite",
       "whatNamedAllows": "O que {name} permite",
-      "e2bCloud": "Nuvem E2B"
+      "e2bCloud": "Nuvem E2B",
+      "boxdCloud": "Nuvem boxd"
     },
     "turningOffRefusesNew": "Desligar recusa novos sandboxes aqui, sem apagar o registro do que os agentes fizeram nele.",
     "whatAgentAuthorsWill": "O que os autores de agentes verão ao escolher um host.",
@@ -14699,7 +14704,7 @@
       },
       "runtime": {
         "title": "Runtime",
-        "description": "Substituição opcional do runtime específica do provedor, com até 64 caracteres: um alias do sandboxd, um template E2B, um snapshot Daytona ou uma imagem OpenSandbox. Vazio usa o padrão da conexão; configure referências de imagem OpenSandbox mais longas na conexão."
+        "description": "Substituição opcional do runtime específica do provedor, com até 64 caracteres: um alias do sandboxd, um template E2B, um snapshot Daytona, uma imagem OpenSandbox ou um snapshot boxd. Vazio usa o padrão da conexão; configure referências de imagem OpenSandbox mais longas na conexão."
       },
       "include_execute": {
         "title": "Permitir comandos de shell",

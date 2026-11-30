@@ -1,5 +1,5 @@
 ---
-source_sha: "761bdeb95ee6"
+source_sha: "bf9a9558743f"
 ---
 
 # Sandbox { #the-sandbox }
@@ -54,8 +54,8 @@ flowchart LR
 
 `sandboxd` to serwer z [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend),
 dostarczany jako `ghcr.io/vstorm-co/sandboxd`; backend rozmawia z nim po HTTP,
-z tokenem w `SANDBOXD_TOKEN`. Pozostałe backendy sandboksa — połączenia `daytona`
-i `e2b` oraz `state` — to usługi hostowane i dokument w Postgresie i żaden z nich
+z tokenem w `SANDBOXD_TOKEN`. Pozostałe backendy sandboksa — połączenia `daytona`,
+`e2b` i `boxd` oraz `state` — to usługi hostowane i dokument w Postgresie i żaden z nich
 nie ma nic wspólnego z powyższym; własny komputer osoby też nie (zobacz
 [Poza sandboxd](#beyond-sandboxd)).
 
@@ -809,6 +809,39 @@ Walidacja objęła cykl życia na Dockerze, trwałość plików, ponowne połąc
 Lokalna walidacja OpenShift 5.0.0 objęła również Kubernetes BatchSandbox, Secure Access, próbę powłoki i trwałość plików na server/controller/execd/gateway 1.2.1. Usuwanie rozmowy wymaga poprawki kolejności sprzątania opisanej w [przewodniku Kubernetes](kubernetes.md#oidc-and-sandbox-configuration); wydana wersja 1.80.0 zostawia zdalne workspace. Narzędzia agenta odczytują i zapisują pliki, ale API archiwum workspace konsoli nie przegląda ani nie pobiera plików OpenSandbox.
 
  Cofnięcie migracji `0317_opensandbox_connections.py` jest odrzucane, dopóki istnieją połączenia OpenSandbox lub nazwy runtime dłuższe niż 64 znaki.
+
+**Połączenie boxd.** Połączenie sandboksa rodzaju `boxd` uruchamia każdą
+przestrzeń roboczą we własnej maszynie [boxd](https://boxd.sh/?ref=agenticos),
+maszynie wirtualnej z Linuksem i własnym dyskiem, na własnym koncie boxd
+organizacji. Utwórz klucz API dla organizacji boxd, zapisz go w sejfie i wybierz
+`boxd` w **Ustawienia → Sandboksy → Połączenia**. Domyślne środowisko połączenia
+wskazuje snapshot boxd, z którego startują nowe maszyny; puste oznacza domyślny
+obraz boxd. Każde utworzenie, podłączenie i usunięcie odbywa się tym kluczem,
+nigdy kluczem `BOXD_API_KEY` z procesu wdrożenia ani poświadczeniem maszyny boxd,
+w której działa samo wdrożenie, więc maszyny każdej organizacji działają i są
+rozliczane w jej własnej organizacji boxd.
+
+Każda maszyna powstaje jako izolowana: nie ma drogi do innych maszyn boxd
+organizacji i nie przechowuje żadnego poświadczenia boxd. AgenticOS odmawia
+podłączenia się do maszyny, która nie jest izolowana, i jej usunięcia, więc
+zmieniony identyfikator nie skieruje agenta na inną maszynę. Maszyny mają nazwy
+`agenticos-` z losowym sufiksem. Domyślny snapshot zapisz z maszyny, która nie
+należy do żadnej nazwanej sieci boxd: maszyna utworzona ze snapshotu zachowuje
+sieci maszyny, z której go zapisano, a AgenticOS odrzuca maszynę w sieci, więc
+każda tura na tym połączeniu kończy się błędem.
+
+Maszyna zachowuje pliki między turami; gdy jest bezczynna, ustawienia
+organizacji boxd usypiają ją lub hibernują, a następne polecenie ją budzi.
+Kolejna tura łączy się z zapisaną maszyną. Tak jak w OpenSandbox brakująca
+maszyna jest odrzucana, a jej identyfikator zostaje, zamiast zastąpienia go pustą
+maszyną; zatrzymana maszyna jest uruchamiana ponownie. Maszyna przestrzeni o
+zakresie `run` jest usuwana po zakończeniu przebiegu, a usunięcie rozmowy usuwa
+jej maszynę przez opisaną wyżej kolejkę usuwania.
+
+Pulpit sandboksa dla obsługi komputera nie jest dostępny na tym połączeniu,
+ponieważ jego środowisko wskazuje snapshot, a nie środowisko `desktop`. Narzędzia
+agenta czytają i zapisują pliki; panel Pliki w konsoli i panele sesji sandboxd
+nie opisują tego dostawcy.
 
 **Własny komputer osoby.** W [aplikacji desktopowej](desktop.md#work-on-this-computer)
 czat może pracować w folderze na komputerze, na którym działa. Narzędzia sięgają

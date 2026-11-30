@@ -1896,7 +1896,7 @@ async def test_remote_credential_detach_and_other_providers_remain_allowed(monke
     await service._validate_credential_host(_ctx(), "e2b", None, None, require_remote_key=True)
 
 
-@pytest.mark.parametrize("kind", ["opensandbox", "e2b", "daytona"])
+@pytest.mark.parametrize("kind", ["opensandbox", "e2b", "daytona", "boxd"])
 async def test_reserved_deployment_key_cannot_bypass_host_binding_by_changing_provider(
     monkeypatch, kind
 ):

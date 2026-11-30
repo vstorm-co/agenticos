@@ -1,5 +1,5 @@
 ---
-source_sha: "761bdeb95ee6"
+source_sha: "bf9a9558743f"
 ---
 
 # La sandbox { #the-sandbox }
@@ -56,7 +56,7 @@ flowchart LR
 `sandboxd` es el servidor de [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend),
 distribuido como `ghcr.io/vstorm-co/sandboxd`; el backend habla con él por HTTP
 con el token que hay en `SANDBOXD_TOKEN`. Los demás backends de sandbox -las
-conexiones `daytona` y `e2b`, y `state`- son servicios alojados y un documento en
+conexiones `daytona`, `e2b` y `boxd`, y `state`- son servicios alojados y un documento en
 Postgres, y ninguno implica nada de lo anterior; tampoco el ordenador propio de la
 persona (ver [Más allá de sandboxd](#beyond-sandboxd)).
 
@@ -831,6 +831,42 @@ Se validaron ciclo de vida Docker, persistencia de archivos, reconexión, rechaz
 La validación local de OpenShift 5.0.0 también probó Kubernetes BatchSandbox, Secure Access, comprobación de shell y persistencia de archivos en server/controller/execd/gateway 1.2.1. Borrar conversaciones requiere la corrección del orden de limpieza descrita en la [guía Kubernetes](kubernetes.md#oidc-and-sandbox-configuration); la versión publicada 1.80.0 deja workspaces remotos activos. Las herramientas del agente leen/escriben archivos, pero la API de archivo del workspace de la consola no explora ni descarga archivos OpenSandbox.
 
  Se rechaza revertir `0317_opensandbox_connections.py` mientras existan conexiones OpenSandbox o nombres de runtime de más de 64 caracteres.
+
+**Una conexión boxd.** Una conexión de sandbox de tipo `boxd` ejecuta cada espacio
+de trabajo en su propia máquina [boxd](https://boxd.sh/?ref=agenticos), una
+máquina virtual Linux con su propio disco, en la cuenta propia de boxd de la
+organización. Crea una clave de API para la organización de boxd, guárdala en la
+bóveda y selecciona `boxd` en **Ajustes → Sandboxes → Conexiones**. El runtime
+por defecto de la conexión nombra un snapshot de boxd desde el que arrancan las
+máquinas nuevas; vacío arranca desde la imagen por defecto de boxd. Cada
+creación, conexión y borrado se hace con esa clave, nunca con un `BOXD_API_KEY`
+que tenga el proceso del despliegue ni con la credencial de una máquina boxd en
+la que corra el propio despliegue, así que las máquinas de cada organización
+corren, y se facturan, en su propia organización de boxd.
+
+Cada máquina se crea aislada: no tiene ruta hacia las demás máquinas boxd de la
+organización y no guarda ninguna credencial de boxd. AgenticOS se niega a
+conectarse a una máquina que no esté aislada y a borrarla, así que una
+referencia manipulada no puede llevar a un agente a otra máquina. Las máquinas
+se llaman `agenticos-` con un sufijo aleatorio. Guarda el snapshot por defecto
+desde una máquina que no esté en ninguna red de boxd con nombre: una máquina
+creada desde un snapshot conserva las redes de la máquina desde la que se
+guardó, y AgenticOS rechaza una máquina en una red, así que cada turno en esa
+conexión falla.
+
+Una máquina conserva sus archivos entre turnos; cuando está inactiva, los
+ajustes de la organización de boxd la suspenden o la hibernan, y el siguiente
+comando la despierta. Un turno posterior se conecta a la máquina registrada.
+Como con OpenSandbox, una máquina que falta se rechaza y su referencia se
+conserva en lugar de sustituirla por una máquina vacía; una máquina detenida se
+vuelve a arrancar. La máquina de un espacio con alcance `run` se borra al
+terminar la ejecución, y borrar una conversación borra su máquina mediante la
+cola de borrado descrita arriba.
+
+El escritorio de sandbox de computer use no se ofrece en esta conexión, porque
+su runtime nombra un snapshot y no el runtime `desktop`. Las herramientas del
+agente leen y escriben los archivos; el panel Archivos de la consola y los
+paneles de sesiones de sandboxd no describen este proveedor.
 
 **El ordenador propio de la persona.** En la
 [app de escritorio](desktop.md#work-on-this-computer) un chat puede trabajar en una

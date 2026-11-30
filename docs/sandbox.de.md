@@ -1,5 +1,5 @@
 ---
-source_sha: "761bdeb95ee6"
+source_sha: "bf9a9558743f"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -57,7 +57,7 @@ flowchart LR
 `sandboxd` ist der Server aus [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend),
 ausgeliefert als `ghcr.io/vstorm-co/sandboxd`; das Backend spricht über HTTP mit
 ihm, mit dem Token in `SANDBOXD_TOKEN`. Die anderen Sandbox-Backends -
-`daytona`- und `e2b`-Verbindungen sowie `state` - sind gehostete Dienste und ein
+`daytona`-, `e2b`- und `boxd`-Verbindungen sowie `state` - sind gehostete Dienste und ein
 Dokument in Postgres, und keines davon hat mit dem oben Genannten zu tun; der
 eigene Computer der Person auch nicht (siehe [Jenseits von sandboxd](#beyond-sandboxd)).
 
@@ -851,6 +851,45 @@ Validiert wurden Docker-Lebenszyklus, Dateierhalt, Wiederverbindung, Ablehnung f
 Die lokale OpenShift-5.0.0-Validierung prüfte außerdem Kubernetes BatchSandbox, Secure Access, Shell-Verbindungsprüfung und Dateierhalt auf server/controller/execd/gateway 1.2.1. Die Konversationslöschung benötigt die im [Kubernetes-Leitfaden](kubernetes.md#oidc-and-sandbox-configuration) beschriebene Korrektur der Bereinigungsreihenfolge; Release 1.80.0 lässt Remote-Workspaces zurück. Agentenwerkzeuge lesen/schreiben Dateien, die Workspace-Archiv-API der Konsole unterstützt jedoch kein Browsen oder Herunterladen von OpenSandbox-Dateien.
 
  Das Downgrade von `0317_opensandbox_connections.py` wird verweigert, solange OpenSandbox-Verbindungen oder Runtime-Namen mit mehr als 64 Zeichen existieren.
+
+**Eine boxd-Verbindung.** Eine Sandbox-Verbindung der Art `boxd` betreibt jeden
+Arbeitsbereich in einer eigenen [boxd](https://boxd.sh/?ref=agenticos)-Maschine,
+einer Linux-VM mit eigener Festplatte, auf dem eigenen boxd-Konto der
+Organisation. Erstelle einen API-Schlüssel für die boxd-Organisation, lege ihn im
+Tresor ab und wähle `boxd` unter **Einstellungen → Sandboxes → Verbindungen**.
+Die Standardlaufzeit der Verbindung nennt einen boxd-Snapshot, von dem neue
+Maschinen starten; leer startet vom Standard-Image von boxd. Jedes Erstellen,
+Anhängen und Löschen geschieht mit diesem Schlüssel, nie mit einem
+`BOXD_API_KEY` aus dem Prozess der Installation oder dem Zugang einer
+boxd-Maschine, in der die Installation selbst läuft. So laufen die Maschinen
+jeder Organisation in ihrer eigenen boxd-Organisation und werden dort
+abgerechnet.
+
+Jede Maschine wird isoliert erstellt: Sie hat keinen Weg zu den anderen
+boxd-Maschinen der Organisation und enthält keinen boxd-Zugang. AgenticOS
+verweigert das Anhängen an und das Löschen einer Maschine, die nicht isoliert
+ist, sodass eine manipulierte Referenz einen Agenten nicht auf eine andere
+Maschine lenken kann. Maschinen heißen `agenticos-` mit einem zufälligen Suffix.
+Speichere einen Standard-Snapshot von einer Maschine, die in keinem benannten
+boxd-Netzwerk ist: Eine Maschine aus einem Snapshot behält die Netzwerke der
+Maschine, von der er gespeichert wurde, und AgenticOS lehnt eine Maschine in
+einem Netzwerk ab, sodass jede Runde auf dieser Verbindung fehlschlägt.
+
+Eine Maschine behält ihre Dateien zwischen den Runden; ist sie untätig, wird sie
+nach den Einstellungen der boxd-Organisation angehalten oder in den Ruhezustand
+versetzt, und der nächste Befehl weckt sie. Eine spätere Runde hängt sich an die
+gespeicherte Maschine. Wie bei OpenSandbox wird eine fehlende Maschine
+abgelehnt und ihre Referenz behalten, statt sie durch eine leere Maschine zu
+ersetzen; eine gestoppte Maschine wird wieder gestartet. Die Maschine eines
+Arbeitsbereichs mit Geltungsbereich `run` wird am Ende des Laufs gelöscht, und
+das Löschen einer Unterhaltung löscht ihre Maschine über die oben beschriebene
+Löschwarteschlange.
+
+Der Sandbox-Desktop für die Computersteuerung wird auf dieser Verbindung nicht
+angeboten, weil ihre Laufzeit einen Snapshot nennt und nicht die Laufzeit
+`desktop`. Die Werkzeuge des Agenten lesen und schreiben die Dateien; das
+Dateien-Panel der Konsole und die sandboxd-Sitzungspanels beschreiben diesen
+Anbieter nicht.
 
 **Der eigene Computer der Person.** In der [Desktop-App](desktop.md#work-on-this-computer)
 kann ein Chat in einem Ordner auf dem Computer arbeiten, auf dem sie läuft. Die
