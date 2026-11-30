@@ -6551,7 +6551,7 @@
       },
       "workflow-python-actions": {
         "title": "Tools aanroepen vanuit Python",
-        "body": "Kies Python met acties om MCP-tools aan te roepen, tabellen te gebruiken of kennis te doorzoeken. Geef elke actie een functienaam en voeg de aanroep toe via het menu onder de editor. Elke aanroep heeft eigen goedkeuringen en een eigen uitvoeringsrecord."
+        "body": "Kies Python met acties om beschikbare MCP-tools en workflowacties direct via hun naamruimte aan te roepen. Elke aanroep heeft eigen goedkeuringen en een eigen uitvoeringsrecord."
       },
       "project-resources": {
         "title": "Houd gerelateerde bronnen bij elkaar",
@@ -12820,23 +12820,17 @@
     "problemTableSchemaChanged": "Het tabelschema is gewijzigd. Controleer de kolomnamen, typen en waarden die deze stap gebruikt voordat je de tabelverwijzing bijwerkt.",
     "problemTableDependenciesChanged": "Verwijder of vervang gewijzigde filter-, sorteer- en waardekoppelingen in deze stap voordat je het tabelschema ervan bijwerkt.",
     "webhookSourceAudience": "Wie de runs van deze workflow kan bekijken, kan de gegevens zien die de gebeurtenisbron heeft geleverd. Als je de workflow later deelt, geldt dat ook voor eerdere runs. Een run bekijken geeft geen toegang tot de bron.",
-    "pythonActions": "Beschikbare functies",
-    "pythonActionsHint": "Koppel een actie één keer en roep de functie daarna in je script aan met benoemde argumenten.",
+    "pythonActions": "Opgeslagen functiekoppelingen",
+    "pythonWorkflowToolsHint": "Roep beschikbare tools aan via hun naamruimte, bijvoorbeeld mcp__github__search_issues(query=...). De beschikbare namen worden opgeslagen bij publicatie.",
     "pythonInputGuide": "Invoer · Lees gekoppelde waarden uit args: {keys}",
     "pythonInputUnbound": "nog geen invoervelden gekoppeld",
     "pythonFunctionsGuide": "Functies · Roep {names} aan met benoemde argumenten.",
-    "pythonFunctionsEmpty": "Functies · Voeg hieronder een actie toe om de functie in je script te gebruiken.",
     "pythonOutputGuide": "Uitvoer · De laatste expressie wordt het resultaat van deze stap.",
     "pythonExampleGuide": "Deze stap schrijven",
     "pythonCallGuide": "Gebruik args voor invoerwaarden en roep gekoppelde functies op naam aan. Een functie geeft het resultaat van de actie terug; eindig met de waarde voor de volgende stap.",
     "pythonExamplePlaceholders": "Vervang elke ... door een invoerwaarde of letterlijke waarde. Een functie toevoegen of het script bewerken voert geen actie uit.",
-    "pythonActionsEmpty": "Nog geen acties gekoppeld. Kies een actie, geef deze een Python-naam en voeg de aanroep in het script in. Je kunt ook met args rekenen zonder een actie aan te roepen.",
-    "pythonActionsDiscover": "Voeg een stap Python met acties toe om MCP-tools aan te roepen, tabellen te gebruiken of kennis te doorzoeken. Geef elke actie een functienaam.",
-    "pythonSelectAction": "Selecteer een actie",
-    "pythonInsertCall": "Functieaanroep invoegen",
-    "pythonInvalidName": "Gebruik een unieke Python-naam die geen sleutelwoord of ingebouwde naam is.",
-    "pythonFunctionName": "Naam van de Python-functie",
-    "pythonBindAction": "Actie koppelen",
+    "pythonActionsDiscover": "Voeg een stap Python met acties toe om MCP-tools en workflowacties aan te roepen.",
+    "pythonInsertCall": "Functieaanroep invoegen bij de cursor",
     "pythonActionUnavailable": "Actie niet beschikbaar",
     "pythonRemoveAction": "{name} verwijderen",
     "pythonToolArguments": "Schema van toolargumenten",
@@ -19836,7 +19830,7 @@
       },
       "code_python_actions": {
         "name": "Python met acties",
-        "description": "Schrijf Python-code die de aan namen gekoppelde workflowacties aanroept."
+        "description": "Schrijf Python-code die workflowacties en MCP-tools bij naam aanroept."
       }
     },
     "port": {

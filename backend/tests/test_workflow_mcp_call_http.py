@@ -137,10 +137,34 @@ async def test_a_shorter_deadline_still_stops_the_real_http_read(endpoint: _Endp
     assert "timeout" in result.error.message.lower() or "timed out" in result.error.message.lower()
 
 
-async def test_a_timed_out_unkeyed_write_is_uncertain_without_replay(endpoint: _Endpoint) -> None:
-    result = await _call(endpoint, timeout=1, write=True)
-    assert isinstance(result, Uncertain)
-    assert endpoint.attempts == 1
+async def test_a_timed_out_unkeyed_write_is_uncertain_without_replay(
+    endpoint: _Endpoint,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    deadline = asyncio.timeout(None)
+
+    class CallClock:
+        @staticmethod
+        def timeout(_seconds: float | None) -> asyncio.Timeout:
+            return deadline
+
+    # Initialization must finish before this test expires the write's deadline.
+    # Replace only this handler's clock, leaving the real HTTP transport and the
+    # fixture server's own asyncio clocks intact.
+    monkeypatch.setattr(node, "asyncio", CallClock)
+    call = asyncio.create_task(_call(endpoint, timeout=90, write=True))
+    try:
+        await asyncio.wait_for(endpoint.entered.wait(), timeout=5)
+        deadline.reschedule(asyncio.get_running_loop().time())
+        result = await asyncio.wait_for(call, timeout=5)
+        assert deadline.expired()
+        assert isinstance(result, Uncertain)
+        assert endpoint.attempts == 1
+    finally:
+        if not call.done():
+            call.cancel()
+            with suppress(asyncio.CancelledError):
+                await call
 
 
 async def test_cancelling_a_real_http_call_propagates_instead_of_becoming_a_tool_failure(

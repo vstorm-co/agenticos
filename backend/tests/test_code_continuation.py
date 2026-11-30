@@ -758,7 +758,7 @@ async def test_a_concurrent_quota_stop_outweighs_an_approval_pause(
 
     async def observed(feed: _Feed, host_call: CodeHostCall) -> None:
         await call(feed, host_call)
-        if feed.execution.usage_limit_exceeded is not None:
+        if feed.execution.run_ending_error is not None:
             quota_stopped.set()
 
     async def delayed(request: ApprovalRequest) -> ApprovalDecision:

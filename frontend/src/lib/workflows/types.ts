@@ -65,6 +65,8 @@ export interface NodeDefinition {
   scopes: string[];
   /** Whether this version can be bound as a function in a Python actions step. */
   python_callable?: boolean;
+  /** Its default function name when all workflow tools are enabled. */
+  python_name?: string | null;
   /** Whether the node exists only inside a `control.foreach` body (`loop.item`, `loop.yield`). */
   loop_body_only?: boolean;
   /** Whether the node leaves by exactly one output port per run, so a merge may rejoin its branches. */
