@@ -31,6 +31,7 @@ from pydantic_ai.messages import BinaryContent
 from pydantic_ai.workspaces import Workspace, WorkspaceError
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
+from app.agents.untrusted_text import as_data
 from app.core.blocking import run_blocking
 from app.core.config import settings
 from app.core.exceptions import ExternalServiceError
@@ -211,7 +212,7 @@ def _pasted(chat_file: ChatFile) -> str:
     exists in the file (#1591, §7 finding 9).
     """
     body = cap_text(chat_file.parsed_content, settings.CHAT_PROMPT_TEXT_MAX_CHARS)
-    return f"\n---\nAttached file: {chat_file.filename}\n```\n{body}\n```"
+    return f"\n---\nAttached file: {chat_file.filename}\n{as_data('Its text', body or '')}"
 
 
 def _shown_once(filename: str) -> str:
@@ -278,7 +279,7 @@ def _referenced(chat_file: ChatFile, path: str, *, sibling: str | None) -> str:
     if sibling is not None:
         parts.append(f"\nIts text, extracted for you, is beside it at {sibling}")
     if chat_file.parsed_content:
-        parts.append(f"\nFirst {HEAD_LINES} lines:\n```\n{_head(chat_file.parsed_content)}\n```")
+        parts.append("\n" + as_data(f"First {HEAD_LINES} lines", _head(chat_file.parsed_content)))
     return "".join(parts)
 
 
@@ -322,7 +323,7 @@ def _unstored(chat_file: ChatFile) -> str:
         "your workspace, so there is no file to open. Do not guess at why"
     ]
     if chat_file.parsed_content:
-        parts.append(f"\nFirst {HEAD_LINES} lines:\n```\n{_head(chat_file.parsed_content)}\n```")
+        parts.append("\n" + as_data(f"First {HEAD_LINES} lines", _head(chat_file.parsed_content)))
     return "".join(parts)
 
 
