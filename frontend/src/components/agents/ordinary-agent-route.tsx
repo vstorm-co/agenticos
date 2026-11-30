@@ -5,7 +5,7 @@ import { Cpu } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/states";
-import { useAgent } from "@/hooks/use-agents";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import { ROUTES } from "@/lib/constants";
 import { isSystemAgent } from "@/lib/system-agents";
 
@@ -26,7 +26,7 @@ export function OrdinaryAgentRoute({
   children: ReactNode;
 }) {
   const t = useTranslations("agents");
-  const { agent } = useAgent(agentId);
+  const { data: agent } = useAgentCard(agentId);
   if (!agent || !isSystemAgent(agent.kind)) return <>{children}</>;
   return (
     <EmptyState

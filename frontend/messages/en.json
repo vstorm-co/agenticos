@@ -5370,6 +5370,10 @@
         "title": "Test connections",
         "body": "A named environment can answer the agent's MCP servers and vault keys with test ones - a sandbox CRM, a test mailbox. Evals run there, and a tool that writes with no test connection is held and recorded instead of run."
       },
+      "agent-chat-profile": {
+        "title": "Chat with this agent",
+        "body": "This public profile introduces the agent. Open a chat to use it; your team controls access to its configuration."
+      },
       "agent-instructions": {
         "title": "Instructions are the behaviour",
         "body": "Open an agent and you land in the Builder, where it's assembled tab by tab. Build comes first: the instructions are its behaviour, written in plain Markdown rather than code."
@@ -8367,6 +8371,7 @@
       "lastDays": "Last {days} days.",
       "lastRequestContext": "What the model saw last",
       "loosenAFilterAbove": "Loosen a filter above and the history comes back.",
+      "configurationPrivate": "You can inspect this run’s timing and usage. Reading its prompts, tool configuration and model context requires access to the agent’s configuration.",
       "manifestCouldNotBeRead": "What went in could not be read",
       "messagesCount": "{count, plural, =1 {1 message} other {# messages}}",
       "milliseconds": "{ms} ms",
@@ -9782,6 +9787,8 @@
     "editDataConfirmGroup": "Anyone in {name}, now or later, can change the data everyone sees on this page, including new tables and columns, without asking you. This also covers their API runs.",
     "editDataConfirmAction": "Give access",
     "levelRead": "Can view",
+    "levelReadConfiguration": "Can view configuration",
+    "levelReadConfigurationOnly": "Can view configuration only",
     "levelUse": "Can use",
     "levelUseNoEffect": "Can use - no effect: running evals needs permission to read runs",
     "notSharedWithAnyone": "Not shared with anyone yet.",

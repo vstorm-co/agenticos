@@ -5254,6 +5254,10 @@
         "title": "Conexões de teste",
         "body": "Um ambiente nomeado pode responder aos servidores MCP e às chaves do cofre do agente com versões de teste - um CRM de sandbox, uma caixa de e-mail de teste. As avaliações rodam ali, e uma ferramenta que escreve sem conexão de teste é retida e registrada em vez de executada."
       },
+      "agent-chat-profile": {
+        "title": "Conversar com este agent",
+        "body": "Este perfil público apresenta o agent. Abra um chat para o utilizar; a sua equipa gere o acesso à configuração."
+      },
       "agent-instructions": {
         "title": "As instruções são o comportamento",
         "body": "Ao abrir um agente, você cai no Builder, onde ele é montado aba por aba. Build vem primeiro: as instruções são o comportamento dele, escritas em Markdown simples, e não em código."
@@ -8251,6 +8255,7 @@
       "lastDays": "Últimos {days} dias.",
       "lastRequestContext": "O que o modelo viu por último",
       "loosenAFilterAbove": "Remova um filtro acima e o histórico volta.",
+      "configurationPrivate": "Pode consultar a duração e o consumo deste run. Os prompts, a configuração das ferramentas e o contexto do modelo exigem acesso à configuração do agent.",
       "manifestCouldNotBeRead": "Não foi possível ler o que foi enviado",
       "messagesCount": "{count, plural, =1 {1 mensagem} other {# mensagens}}",
       "milliseconds": "{ms} ms",
@@ -9666,6 +9671,8 @@
     "editDataConfirmGroup": "Qualquer pessoa em {name}, agora ou no futuro, pode alterar os dados que todos veem nesta página, incluindo novas tabelas e colunas, sem perguntar a você. Isso também vale para as execuções de API delas.",
     "editDataConfirmAction": "Conceder acesso",
     "levelRead": "Pode visualizar",
+    "levelReadConfiguration": "Pode ver a configuração",
+    "levelReadConfigurationOnly": "Pode apenas ver a configuração",
     "levelUse": "Pode usar",
     "levelUseNoEffect": "Pode usar - sem efeito: executar avaliações exige permissão para ler execuções",
     "notSharedWithAnyone": "Ainda não compartilhado com ninguém.",

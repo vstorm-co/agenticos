@@ -60,6 +60,8 @@ export function RunManifest({ runId }: { runId: string }) {
     );
   }
 
+  if (manifest.configuration_redacted) return <RunModelInput manifest={manifest} />;
+
   return (
     <div className="space-y-5">
       {manifest.truncated && (

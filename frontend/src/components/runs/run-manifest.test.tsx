@@ -253,3 +253,37 @@ describe("a run with nothing recorded", () => {
     expect(screen.queryByText("Nothing was recorded for this run")).toBeNull();
   });
 });
+
+it("shows operational timing without rendering configuration from a redacted record", () => {
+  serve({
+    manifest: record({
+      configuration_redacted: true,
+      instructions: "PRIVATE CONFIG",
+      messages: [{ private: "PRIVATE CONFIG" }],
+      reviews: [{ reviewer: "PRIVATE CONFIG", after_request: 1, steer: "PRIVATE CONFIG" }],
+      requests: [
+        {
+          index: 0,
+          started_at: null,
+          duration_ms: 42,
+          model: null,
+          message_count: 1,
+          input_tokens: 10,
+          output_tokens: 3,
+          cache_read_tokens: 0,
+          cache_write_tokens: 0,
+          cache_missed_tokens: 0,
+          tool_calls: [],
+          finish_reason: null,
+          failed: null,
+        },
+      ],
+    }),
+  });
+  renderManifest();
+  expect(screen.getByText(messages.pages.runs.configurationPrivate)).toBeVisible();
+  expect(screen.getByRole("listitem")).toHaveTextContent("42 ms");
+  expect(screen.queryByText(/PRIVATE CONFIG/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("tab", { name: /Prompt/ })).not.toBeInTheDocument();
+  expect(screen.queryByText(messages.pages.runs.nothingRecordedForThisRun)).not.toBeInTheDocument();
+});
