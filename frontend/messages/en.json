@@ -1244,7 +1244,8 @@
       "success": "Signed in",
       "successHint": "Redirecting to your workspace…",
       "verifying": "Signing you in…",
-      "verifyingHint": "Hold tight while we verify your magic link."
+      "verifyingHint": "Hold tight while we verify your magic link.",
+      "passwordCleared": "Your email address is confirmed. A password set on this account before it no longer works, and other sessions and keys were ended: set a new password by resetting it."
     },
     "n8Chars": "8+ chars",
     "n8Chars2": "8+ chars",

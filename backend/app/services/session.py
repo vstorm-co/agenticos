@@ -158,6 +158,7 @@ class SessionService:
             session_id=session_id,
             proved_email=proved_email,
             authenticated_at=now if signed_in else None,
+            sign_in_method=method,
         )
         if method is not None:
             await record_audit(
@@ -170,6 +171,20 @@ class SessionService:
                 ip_address=ip_address,
             )
         return session
+
+    async def opened_with_password(self, user_id: UUID, refresh_token: str | None) -> bool:
+        """Whether `refresh_token` belongs to a live session of `user_id` signed in with its password."""
+        if refresh_token is None:
+            return False
+        session = await session_repo.get_by_refresh_token_hash(self.db, hash_token(refresh_token))
+        return bool(
+            session is not None
+            and session.user_id == user_id
+            and session.is_active
+            and session.expires_at > datetime.now(UTC)
+            and session.impersonator_user_id is None
+            and session.sign_in_method == "password"
+        )
 
     async def has_mailbox_proof(self, user_id: UUID, email: str, session_id: UUID | None) -> bool:
         """Proof belongs to a live sign-in and its exact address, never just an account."""

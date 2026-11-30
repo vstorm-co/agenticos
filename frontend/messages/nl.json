@@ -1244,7 +1244,8 @@
       "success": "Ingelogd",
       "successHint": "Doorsturen naar je workspace…",
       "verifying": "Je wordt ingelogd…",
-      "verifyingHint": "Even geduld terwijl we je inloglink controleren."
+      "verifyingHint": "Even geduld terwijl we je inloglink controleren.",
+      "passwordCleared": "Je e-mailadres is bevestigd. Een wachtwoord dat eerder op dit account was ingesteld werkt niet meer, en andere sessies en sleutels zijn beëindigd: stel een nieuw wachtwoord in door het opnieuw in te stellen."
     },
     "n8Chars": "8+ tekens",
     "n8Chars2": "8+ tekens",

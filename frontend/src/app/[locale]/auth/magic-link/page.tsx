@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { getErrorMessage } from "@/lib/api-error";
@@ -16,6 +17,7 @@ import { ROUTES } from "@/lib/constants";
 
 interface MagicLinkVerified {
   return_to?: string | null;
+  password_cleared?: boolean;
 }
 
 /**
@@ -54,6 +56,7 @@ export default function MagicLinkVerifyPage() {
         await reauthenticate();
         if (!active) return;
         setState("success");
+        if (verified?.password_cleared) toast.warning(t("passwordCleared"));
         // The path travels in the token rather than in `sessionStorage`, which
         // is what the OAuth round trip uses and which is empty here: a magic
         // link is followed from an email, in another tab and often another

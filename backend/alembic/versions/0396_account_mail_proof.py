@@ -13,7 +13,14 @@ address showed it:
 - it completed a change to this exact address.
 
 A completed password reset leaves no record, so those accounts confirm the
-address with their next sign-in link or reset. Downgrade drops the column.
+address with their next sign-in link or reset.
+
+`sessions.sign_in_method`: how the person signed in to open a session. A
+sign-in link that confirms an address keeps the account's password only when it
+is opened beside a session signed in with that password. Existing sessions have
+none recorded.
+
+Downgrade drops both columns.
 """
 
 from collections.abc import Sequence
@@ -32,6 +39,7 @@ def upgrade() -> None:
     op.add_column(
         "users", sa.Column("email_verified_at", sa.DateTime(timezone=True), nullable=True)
     )
+    op.add_column("sessions", sa.Column("sign_in_method", sa.String(length=20), nullable=True))
     op.execute(
         """
         UPDATE users SET email_verified_at = now()
@@ -56,4 +64,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_column("sessions", "sign_in_method")
     op.drop_column("users", "email_verified_at")

@@ -5,7 +5,7 @@ import secrets
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, NamedTuple
 from uuid import UUID
 
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -73,6 +73,7 @@ from app.services.generated_media import GeneratedMediaService
 from app.services.organization import OrganizationService
 from app.services.personal_data import PersonalDataService
 from app.services.security_notice import queue_security_notice
+from app.services.session import SessionService
 from app.services.signup_policy import check_may_register
 from app.worker import jobs
 
@@ -89,6 +90,15 @@ _DEADLOCK_DETECTED = "40P01"
 
 ProofMethod = Literal["sign_in_link", "password_reset", "operator"]
 """How whoever holds an account's address showed it."""
+
+
+class SignInLinkUse(NamedTuple):
+    """A spent sign-in link: whose it was, where it was headed, and whether confirming
+    the address with it ended what came before - the password among it."""
+
+    user: User
+    return_to: str | None
+    password_cleared: bool = False
 
 
 @dataclass(frozen=True)
@@ -485,24 +495,53 @@ class UserService:
             return None
         return await self.issue_magic_link_token(user.email)
 
-    async def prove_address(self, user: User, *, email: str, method: ProofMethod) -> None:
+    async def prove_address(
+        self, user: User, *, email: str, method: ProofMethod, keeps_access: bool = True
+    ) -> bool:
         """Record that whoever holds `email` showed it, and finish what waited for that.
 
         Nothing happens unless `email` is still the account's address and it was
         not confirmed before. `operator` is the deployment's operator vouching
         for an account they created, which the audit entry says.
+
+        Until this moment anybody could have registered the address and set the
+        password, so unless `keeps_access` says the proof came from the person
+        holding that password, everything from before ends: the password (a reset
+        has just replaced it), every session, and what acts as the account. The
+        address is told.
+
+        Returns:
+            Whether what came before the proof was ended.
         """
         if not await user_repo.mark_address_proved(self.db, user_id=user.id, email=email):
-            return
+            return False
+        ended = not keeps_access and user.hashed_password is not None
         await record_audit(
             self.db,
             actor_user_id=user.id,
             action="user.email_verified",
             target_type="user",
             target_id=str(user.id),
-            details={"method": method},
+            details={"method": method, "ended_earlier_access": ended},
         )
+        if ended:
+            await self._end_earlier_access(user, clear_password=method == "sign_in_link")
         await OrganizationService(self.db).settle_proved_account(user.id, email)
+        return ended
+
+    async def _end_earlier_access(self, user: User, *, clear_password: bool) -> None:
+        # Revoking reaches the change feed, whose socket auth imports this module.
+        from app.services.credential_revocation import CredentialRevocationService
+
+        update_data: dict[str, object] = {"credential_version": user.credential_version + 1}
+        if clear_password:
+            update_data["hashed_password"] = None
+        await user_repo.update(self.db, db_user=user, update_data=update_data)
+        await session_repo.deactivate_all_user_sessions(self.db, user.id)
+        await CredentialRevocationService(self.db).revoke_all(
+            user.id, reason="address_confirmed", actor_user_id=user.id
+        )
+        await queue_security_notice(self.db, user_id=user.id, event="earlier_access_ended")
 
     async def authenticate(self, email: str, password: str) -> User:
         user = await user_repo.get_by_email(self.db, email)
@@ -1467,7 +1506,9 @@ class UserService:
         # outlive a password reset. The current request returns no tokens - the
         # user must log in again.
         await session_repo.deactivate_all_user_sessions(self.db, user.id)
-        await self.prove_address(user, email=user.email, method="password_reset")
+        await self.prove_address(
+            user, email=user.email, method="password_reset", keeps_access=False
+        )
         await record_audit(
             self.db,
             actor_user_id=user.id,
@@ -1497,7 +1538,9 @@ class UserService:
         )
         return user, token
 
-    async def consume_magic_link_token(self, token: str) -> tuple[User, str | None]:
+    async def consume_magic_link_token(
+        self, token: str, *, current_refresh_token: str | None = None
+    ) -> SignInLinkUse:
         """The account the link is for, and where it was headed.
 
         Caller is responsible for minting access/refresh tokens for the returned
@@ -1507,7 +1550,9 @@ class UserService:
         judgement for a password login, an OAuth callback and this (#1214).
 
         The link signs in once: it is spent here, and refused if a newer link was
-        sent since, or the password changed since it was.
+        sent since, or the password changed since it was. A link that confirms the
+        address keeps the password only when `current_refresh_token` names a live
+        session of this account signed in with it (:meth:`prove_address`).
         """
         payload = verify_special_token(token, expected_type="magic_link")
         if payload is None or "sub" not in payload:
@@ -1527,8 +1572,16 @@ class UserService:
             or not await user_repo.claim_magic_link(self.db, user_id=user.id, nonce=nonce)
         ):
             raise AuthenticationError(message="Magic link is invalid or has expired")
+        cleared = False
         sent_to = payload.get("email")
         if isinstance(sent_to, str):
-            await self.prove_address(user, email=sent_to, method="sign_in_link")
+            cleared = await self.prove_address(
+                user,
+                email=sent_to,
+                method="sign_in_link",
+                keeps_access=await SessionService(self.db).opened_with_password(
+                    user.id, current_refresh_token
+                ),
+            )
         claimed = payload.get("rt")
-        return user, claimed if isinstance(claimed, str) else None
+        return SignInLinkUse(user, claimed if isinstance(claimed, str) else None, cleared)

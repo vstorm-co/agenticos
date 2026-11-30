@@ -1244,7 +1244,8 @@
       "success": "Angemeldet",
       "successHint": "Weiterleitung zu Ihrem Workspace …",
       "verifying": "Sie werden angemeldet …",
-      "verifyingHint": "Einen Moment, wir prüfen Ihren Magic Link."
+      "verifyingHint": "Einen Moment, wir prüfen Ihren Magic Link.",
+      "passwordCleared": "Ihre E-Mail-Adresse ist bestätigt. Ein vorher für dieses Konto gesetztes Passwort funktioniert nicht mehr, und andere Sitzungen und Schlüssel wurden beendet: Setzen Sie ein neues Passwort, indem Sie es zurücksetzen."
     },
     "n8Chars": "8+ Zeichen",
     "n8Chars2": "8+ Zeichen",

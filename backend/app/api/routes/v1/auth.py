@@ -507,7 +507,10 @@ async def verify_magic_link(
     """
     await enforce_auth_limit(request, surface="auth_magic_link_verify")
     await branding.require_password_sign_in()
-    user, return_to = await user_service.consume_magic_link_token(body.token)
+    used = await user_service.consume_magic_link_token(
+        body.token, current_refresh_token=body.current_refresh_token
+    )
+    user = used.user
     proof = verify_special_token(body.token, expected_type="magic_link")
     proved_email = user.email if proof is not None and proof.get("email") == user.email else None
     refresh_token = create_refresh_token(
@@ -524,5 +527,8 @@ async def verify_magic_link(
     )
     access_token = create_access_token(subject=str(user.id), sid=str(session.id))
     return MagicLinkToken(
-        access_token=access_token, refresh_token=refresh_token, return_to=return_to
+        access_token=access_token,
+        refresh_token=refresh_token,
+        return_to=used.return_to,
+        password_cleared=used.password_cleared,
     )

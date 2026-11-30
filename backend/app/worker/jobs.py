@@ -159,6 +159,7 @@ SecurityEvent = Literal[
     "application_approved",
     "device_paired",
     "credentials_revoked",
+    "earlier_access_ended",
 ]
 """Something lasting that changed on an account, which its address is told about."""
 

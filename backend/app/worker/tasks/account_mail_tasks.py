@@ -50,6 +50,13 @@ _NOTICES: dict[SecurityEvent, tuple[str, str]] = {
         "A device was paired",
         "A device was paired with your account and is now signed in as you.",
     ),
+    "earlier_access_ended": (
+        "Earlier access to your account was ended",
+        "Your email address was confirmed for this account, so what was signed in or acting "
+        "as it before - other sessions, API keys, connected applications, chat accounts - was "
+        "ended, and a password set before the confirmation no longer works. Set one by "
+        "resetting your password.",
+    ),
     "credentials_revoked": (
         "Everything acting as you was revoked",
         "The API keys, connected applications, chat accounts and signing secrets that acted "

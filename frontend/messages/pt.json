@@ -1244,7 +1244,8 @@
       "success": "Sessão iniciada",
       "successHint": "Redirecionando para o seu workspace…",
       "verifying": "Entrando na sua conta…",
-      "verifyingHint": "Aguarde enquanto verificamos seu link mágico."
+      "verifyingHint": "Aguarde enquanto verificamos seu link mágico.",
+      "passwordCleared": "O seu endereço de e-mail está confirmado. Uma palavra-passe definida nesta conta antes disso já não funciona, e outras sessões e chaves foram terminadas: defina uma nova palavra-passe ao repô-la."
     },
     "n8Chars": "8+ caracteres",
     "n8Chars2": "8+ caracteres",

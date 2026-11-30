@@ -18,15 +18,24 @@ interface TokenResponse {
       have been edited between the email and here; still judged again by
       `postSignInDestination` at the landing (#1214). */
   return_to?: string | null;
+  /** The link confirmed the account's address and ended what came before it,
+      the password among it. */
+  password_cleared?: boolean;
 }
 
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
+    // The session this browser already holds, if any: a link that confirms the
+    // account's address keeps its password only beside a session signed in with it.
+    const current = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
     const data = await backendFetch<TokenResponse>("/api/v1/auth/magic-link/verify", {
       method: "POST",
       headers: { ...forwardedFor(request) },
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        token: body.token,
+        ...(current ? { current_refresh_token: current } : {}),
+      }),
     });
 
     const user = await backendFetch("/api/v1/auth/me", {
@@ -37,6 +46,7 @@ export async function POST(request: NextRequest) {
       user,
       access_token: data.access_token,
       return_to: data.return_to ?? null,
+      password_cleared: data.password_cleared ?? false,
     });
     response.cookies.set(ACCESS_TOKEN_COOKIE, data.access_token, {
       httpOnly: true,

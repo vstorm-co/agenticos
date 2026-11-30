@@ -138,6 +138,7 @@ class TestWhatTheTrailRecords:
 
     async def test_a_password_change_and_a_reset_are_recorded_and_mailed(self, db: AsyncSession):
         user = await _person(db)
+        user.email_verified_at = datetime.now(UTC)
         service = UserService(db)
 
         changed = await service.change_password(

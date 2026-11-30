@@ -641,6 +641,34 @@ describe("signing in without a password", () => {
     expect(cookie(response, "agenticos_refresh_token")).toMatchObject({ value: "rt" });
   });
 
+  it("names the session this browser already holds, and says when the password was cleared", async () => {
+    vi.mocked(backendFetch)
+      .mockResolvedValueOnce({ access_token: "at", refresh_token: "rt", password_cleared: true })
+      .mockResolvedValueOnce({ id: "u-1" });
+
+    const response = await magicLinkVerify(
+      request({ agenticos_refresh_token: "earlier" }, { token: "one-time" }),
+    );
+
+    expect(vi.mocked(backendFetch).mock.calls[0]![1]).toMatchObject({
+      body: JSON.stringify({ token: "one-time", current_refresh_token: "earlier" }),
+    });
+    await expect(response.json()).resolves.toMatchObject({ password_cleared: true });
+  });
+
+  it("names no session when the browser holds none", async () => {
+    vi.mocked(backendFetch)
+      .mockResolvedValueOnce({ access_token: "at", refresh_token: "rt" })
+      .mockResolvedValueOnce({ id: "u-1" });
+
+    const response = await magicLinkVerify(request({}, { token: "one-time" }));
+
+    expect(vi.mocked(backendFetch).mock.calls[0]![1]).toMatchObject({
+      body: JSON.stringify({ token: "one-time" }),
+    });
+    await expect(response.json()).resolves.toMatchObject({ password_cleared: false });
+  });
+
   it("passes on the path the link was minted for", async () => {
     // The path travels in the token because a magic link is followed from an
     // email, where the tab-local store the OAuth round trip uses is empty. This

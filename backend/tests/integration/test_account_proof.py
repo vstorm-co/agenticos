@@ -19,7 +19,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthenticationError, AuthorizationError
+from app.core.permissions import Perm
 from app.core.security import create_password_reset_token, get_password_hash
+from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
 from app.db.models.organization import Organization
@@ -31,14 +33,18 @@ from app.repositories import (
     organization_repo,
     user_repo,
 )
+from app.schemas.api_key import ApiKeyCreate
 from app.schemas.user import UserCreate
 from app.services import rate_limit
 from app.services import user as user_module
+from app.services.api_key import ApiKeyService
 from app.services.directory.sign_in import DIRECTORY_PROVIDER
 from app.services.invitation import InvitationService
+from app.services.session import SessionService
 from app.services.user import UserService
 from app.worker import jobs
 from app.worker.tasks import account_mail_tasks
+from tests.integration.test_workflow_exposures import _ctx, _org
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -165,7 +171,9 @@ class TestAProviderReachingAnAddressNobodyConfirmed:
                 select(AppAdminAuditLog).where(AppAdminAuditLog.action == "user.email_verified")
             )
         ).scalars()
-        assert [entry.details for entry in trail] == [{"method": "sign_in_link"}]
+        assert [entry.details for entry in trail] == [
+            {"method": "sign_in_link", "ended_earlier_access": True}
+        ]
 
     async def test_a_confirmed_address_mails_no_link(self, db: AsyncSession):
         person = await _person(db, email_verified_at=datetime.now(UTC))
@@ -297,3 +305,87 @@ class TestAnInvitationLinkLimitedToADomain:
         invite = await InvitationService(db).accept(token, person.id)
 
         assert invite.organization_id is not None
+
+
+@pytest.mark.usefixtures("one_transaction")
+class TestWhatTheFirstConfirmationEnds:
+    """Until the address is confirmed anybody could have registered it and set the password."""
+
+    async def _registered_and_in_use(self, db: AsyncSession) -> tuple[User, str, uuid.UUID]:
+        """A password account, signed in with it, holding a key: returns it, its refresh token
+        and the key's id."""
+        user = await UserService(db).register(
+            UserCreate(email=f"{uuid.uuid4().hex}@acme.com", password=_PASSWORD)
+        )
+        refresh_token = uuid.uuid4().hex
+        await SessionService(db).create_session(
+            user.id, refresh_token, signed_in=True, method="password"
+        )
+        org = await _org(db, owner=user)
+        key = await ApiKeyService(db).create(
+            _ctx(user, org), ApiKeyCreate(name="deploy", scopes=[Perm.AGENTS_VIEW])
+        )
+        return user, refresh_token, key.id
+
+    async def test_a_link_opened_away_from_that_password_ends_everything_before_it(
+        self, db: AsyncSession
+    ):
+        user, earlier, key_id = await self._registered_and_in_use(db)
+        service = UserService(db)
+
+        used = await service.consume_magic_link_token(await _mailed_link(db, user))
+
+        assert used.user.id == user.id and used.password_cleared is True
+        with pytest.raises(AuthenticationError):
+            await service.authenticate(user.email, _PASSWORD)
+        assert await SessionService(db).validate_refresh_token(earlier) is None
+        key = await db.get(ApiKey, key_id)
+        assert key is not None and key.revoked_at is not None
+        notices = await db.execute(
+            select(BackgroundJob).where(BackgroundJob.kind == jobs.SEND_SECURITY_NOTICE.kind)
+        )
+        assert "earlier_access_ended" in {job.payload["event"] for job in notices.scalars()}
+        account = await service.get_or_create_oauth_account(
+            provider="google", provider_id="the-mailbox-owner", email=user.email
+        )
+        assert account.user.id == user.id
+
+    async def test_a_link_opened_beside_that_password_keeps_it(self, db: AsyncSession):
+        user, earlier, key_id = await self._registered_and_in_use(db)
+        service = UserService(db)
+
+        used = await service.consume_magic_link_token(
+            await _mailed_link(db, user), current_refresh_token=earlier
+        )
+
+        assert used.password_cleared is False
+        assert (await service.authenticate(user.email, _PASSWORD)).id == user.id
+        assert await SessionService(db).validate_refresh_token(earlier) is not None
+        key = await db.get(ApiKey, key_id)
+        assert key is not None and key.revoked_at is None
+
+    async def test_a_session_of_another_account_or_another_kind_keeps_nothing(
+        self, db: AsyncSession
+    ):
+        user, _earlier, _key = await self._registered_and_in_use(db)
+        other = await _person(db)
+        elsewhere = uuid.uuid4().hex
+        await SessionService(db).create_session(
+            other.id, elsewhere, signed_in=True, method="password"
+        )
+
+        used = await UserService(db).consume_magic_link_token(
+            await _mailed_link(db, user), current_refresh_token=elsewhere
+        )
+
+        assert used.password_cleared is True
+
+    async def test_a_reset_that_confirms_it_revokes_the_keys_too(self, db: AsyncSession):
+        user, _earlier, key_id = await self._registered_and_in_use(db)
+        token = create_password_reset_token(subject=str(user.id), credential_version=0)
+
+        await UserService(db).confirm_password_reset(token, "a-new-password-1")
+
+        key = await db.get(ApiKey, key_id)
+        assert key is not None and key.revoked_at is not None
+        assert (await UserService(db).authenticate(user.email, "a-new-password-1")).id == user.id

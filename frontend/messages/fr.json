@@ -1250,7 +1250,8 @@
       "success": "Connecté",
       "successHint": "Redirection vers votre workspace…",
       "verifying": "Connexion en cours…",
-      "verifyingHint": "Patientez pendant que nous vérifions votre lien magique."
+      "verifyingHint": "Patientez pendant que nous vérifions votre lien magique.",
+      "passwordCleared": "Votre adresse e-mail est confirmée. Un mot de passe défini sur ce compte avant cela ne fonctionne plus, et les autres sessions et clés ont été arrêtées : définissez un nouveau mot de passe en le réinitialisant."
     },
     "n8Chars": "8+ car.",
     "n8Chars2": "8+ car.",

@@ -213,7 +213,8 @@
       "success": "Zalogowano",
       "successHint": "Przekierowujemy do Twojego workspace…",
       "verifying": "Logujemy Cię…",
-      "verifyingHint": "Chwilę cierpliwości, weryfikujemy magiczny link."
+      "verifyingHint": "Chwilę cierpliwości, weryfikujemy magiczny link.",
+      "passwordCleared": "Twój adres e-mail jest potwierdzony. Hasło ustawione na tym koncie wcześniej już nie działa, a inne sesje i klucze zostały zakończone: ustaw nowe hasło przez jego reset."
     },
     "n8Chars": "8+ znaków",
     "n8Chars2": "8+ znaków",

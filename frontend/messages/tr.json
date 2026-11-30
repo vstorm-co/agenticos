@@ -50,7 +50,8 @@
       "success": "Oturum açıldı",
       "successHint": "Workspace’inize yönlendiriliyorsunuz…",
       "verifying": "Oturumunuz açılıyor…",
-      "verifyingHint": "Sihirli bağlantınız doğrulanırken lütfen bekleyin."
+      "verifyingHint": "Sihirli bağlantınız doğrulanırken lütfen bekleyin.",
+      "passwordCleared": "E-posta adresiniz doğrulandı. Bu hesapta daha önce belirlenen parola artık çalışmıyor; diğer oturumlar ve anahtarlar sonlandırıldı: parolanızı sıfırlayarak yeni bir parola belirleyin."
     },
     "n8Chars": "8+ karakter",
     "n8Chars2": "8+ karakter",
