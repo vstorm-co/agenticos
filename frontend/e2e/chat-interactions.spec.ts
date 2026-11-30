@@ -13,6 +13,14 @@ function idFrom(value: unknown): string {
 /** Every visible composer control must fit its row without covering a neighbour. */
 async function expectComposerControlsFit(composer: Locator) {
   const actions = composer.locator(".chat-input-actions");
+  // Named actions keep this check non-vacuous after Workspace moved into the floating strip.
+  for (const control of [
+    actions.getByRole("button", { name: "Add to message", exact: true }),
+    actions.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
+    actions.getByRole("button", { name: "Voice input", exact: true }),
+  ]) {
+    await expect(control).toBeVisible();
+  }
   const layout = () =>
     actions.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
@@ -37,13 +45,11 @@ async function expectComposerControlsFit(composer: Locator) {
           ),
       );
       return {
-        count: controls.length,
         outside: outside.map((control) => control.name),
         overlaps,
       };
     });
   await expect.poll(layout).toMatchObject({ outside: [], overlaps: [] });
-  await expect.poll(async () => (await layout()).count).toBeGreaterThanOrEqual(4);
 }
 
 // Persist real messages through the authenticated backend. Only the model's socket
@@ -112,7 +118,7 @@ for (const theme of ["light", "dark"] as const) {
           const requiredControls = [
             actions.getByRole("button", { name: "Add to message", exact: true }),
             actions.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-            actions.getByRole("button", { name: "Open workspace", exact: true }),
+            floating.getByRole("button", { name: "Open workspace", exact: true }),
             controls,
           ];
           // Resolve each required control through hydration rather than taking a
@@ -126,6 +132,7 @@ for (const theme of ["light", "dark"] as const) {
               .poll(async () => (await control.boundingBox())?.height ?? 0)
               .toBeGreaterThanOrEqual(43.5);
           }
+          await expect(composer.locator('[data-tour="chat-workspace-open"]')).toHaveCount(0);
           await expect(actions.locator("[data-chat-model]")).toBeHidden();
           await controls.click();
           const settings = page.locator("[data-chat-settings-panel]");
