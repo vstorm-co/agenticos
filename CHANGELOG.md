@@ -29,7 +29,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Migration `0380_account_step_up` adds `sessions.authenticated_at` and `users.email_change_nonce`. Sessions signed in before the upgrade are asked to confirm the password before their first sensitive action.
+- Migration `0394_account_step_up` adds `sessions.authenticated_at` and `users.email_change_nonce`. Sessions signed in before the upgrade are asked to confirm the password before their first sensitive action.
 - **BREAKING:** `POST /auth/password/change` and `POST /auth/password-reset/confirm` revoke the person's API keys, connected applications, chat account links, routine and workflow webhook signing secrets, stop the event sources they own and pause their routines and workflows on other people's sources, unless the request sends `"revoke_credentials": false`. A script that changes a password and must keep its keys sends that field. Signing out everywhere still ends sessions only.
 - **BREAKING:** Transferring ownership and deleting an organization now refuse API keys, and issuing a key, approving an application, inviting people and changing the email address answer `403` with `STEP_UP_REQUIRED` for a session that signed in more than ten minutes ago. An organization API key may still invite people.
 

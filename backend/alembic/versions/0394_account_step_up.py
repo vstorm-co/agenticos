@@ -23,8 +23,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0380_account_step_up"
-down_revision: str | None = "0374_case_from_conversation"
+revision: str = "0394_account_step_up"
+down_revision: str | None = "0392_mcp_app_approvals"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
