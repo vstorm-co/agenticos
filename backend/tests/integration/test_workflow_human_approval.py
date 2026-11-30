@@ -599,6 +599,19 @@ class TestAnEditableStep:
         assert output["edited"] is False
         assert stored.edit_ratio == 0.0
 
+    async def test_a_key_swapped_for_another_is_an_edit_and_is_cleared(
+        self, engine: AsyncEngine, wakes
+    ):
+        proposal = "Deploy with sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        swapped = "Deploy with sk-ant-api03-ZYXWVUTSRQPONMLKJIHG"
+        seeded, request, decided = await self._decided_step(
+            engine, wakes, proposal=proposal, final=swapped, editable=True
+        )
+        output = await _step_output(seeded, request.node_run_id)
+
+        assert decided.final == output["final"] == "Deploy with [redacted:anthropic_key]"
+        assert output["edited"] is True
+
     async def test_the_audit_holds_lengths_and_never_the_text(self, engine: AsyncEngine, wakes):
         proposal, final = "PROPOSAL-MARKER-7f3", "FINAL-MARKER-91c plus more"
         seeded, _request_row, _decided = await self._decided_step(
