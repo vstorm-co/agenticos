@@ -627,12 +627,20 @@ class SessionService:
         signs that session out all the same."""
         token_hash = hash_token(refresh_token)
         session = await session_repo.deactivate_by_refresh_token_hash(self.db, token_hash)
-        if session is not None:
-            return session
-        spent = await session_repo.get_live_by_spent_hash(self.db, token_hash)
-        if spent is None:
-            return None
-        return await session_repo.deactivate(self.db, spent[0].id)
+        if session is None:
+            spent = await session_repo.get_live_by_spent_hash(self.db, token_hash)
+            if spent is None:
+                return None
+            session = spent[0]
+            await session_repo.deactivate(self.db, session.id)
+        await record_audit(
+            self.db,
+            actor_user_id=session.user_id,
+            action="session.revoked",
+            target_type="session",
+            target_id=str(session.id),
+        )
+        return session
 
     async def record_app(
         self, session_id: UUID | None, user_id: UUID, app: SessionAppUpdate

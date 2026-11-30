@@ -22706,7 +22706,9 @@
         "account_unlinked": "Ein Chat-Konto getrennt"
       },
       "mcp_connection": {
-        "updated": "Eine persönliche MCP-Verbindung geändert"
+        "updated": "Eine persönliche MCP-Verbindung geändert",
+        "created": "Eine persönliche MCP-Verbindung hinzugefügt",
+        "deleted": "Eine persönliche MCP-Verbindung entfernt"
       }
     },
     "method": {

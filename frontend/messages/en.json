@@ -23020,7 +23020,9 @@
         "account_unlinked": "Unlinked a chat account"
       },
       "mcp_connection": {
-        "updated": "Changed a personal MCP connection"
+        "updated": "Changed a personal MCP connection",
+        "created": "Added a personal MCP connection",
+        "deleted": "Removed a personal MCP connection"
       }
     },
     "method": {

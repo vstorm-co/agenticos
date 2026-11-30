@@ -22793,7 +22793,9 @@
         "account_unlinked": "Odłączono konto czatu"
       },
       "mcp_connection": {
-        "updated": "Zmieniono osobiste połączenie MCP"
+        "updated": "Zmieniono osobiste połączenie MCP",
+        "created": "Dodano osobiste połączenie MCP",
+        "deleted": "Usunięto osobiste połączenie MCP"
       }
     },
     "method": {

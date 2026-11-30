@@ -22390,7 +22390,9 @@
         "account_unlinked": "Compte de chat délié"
       },
       "mcp_connection": {
-        "updated": "Connexion MCP personnelle modifiée"
+        "updated": "Connexion MCP personnelle modifiée",
+        "created": "Connexion MCP personnelle ajoutée",
+        "deleted": "Connexion MCP personnelle supprimée"
       }
     },
     "method": {
