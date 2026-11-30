@@ -158,6 +158,14 @@ class TestTheRule:
             stored_endpoint(url)
         assert not may_send([GATEWAY], url)
 
+    @pytest.mark.parametrize(
+        "url", ["https://gateway.example.com:invalid/v1", "https://[broken/v1"]
+    )
+    def test_a_malformed_authority_is_refused_without_opening_a_key(self, url: str) -> None:
+        with pytest.raises(ValueError, match="valid http"):
+            stored_endpoint(url)
+        assert not may_send([GATEWAY], url)
+
     def test_a_stored_entry_that_no_longer_parses_lends_nothing(self) -> None:
         assert not may_send(["not a url"], GATEWAY)
 
