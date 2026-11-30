@@ -327,7 +327,10 @@ describe("reconnecting", () => {
     expect(sockets()).toHaveLength(3);
   });
 
-  it("gives up after the attempt limit", () => {
+  it("keeps retrying past the attempt limit rather than giving up", () => {
+    // A socket whose server stays down used to stop after the attempt limit and
+    // strand the console on "reconnecting" until a full reload. The ramp now caps
+    // the interval at maxReconnectAttempts, not the number of tries.
     const { result } = renderHook(() =>
       useWebSocket({ url: "wss://api/chat", reconnectInterval: 1, maxReconnectAttempts: 2 }),
     );
@@ -335,16 +338,153 @@ describe("reconnecting", () => {
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       act(() => latest().drop(1006));
-      act(() => vi.advanceTimersByTime(1000));
+      const delay = [1, 2, 4, 4, 4][attempt]!;
+      act(() => vi.advanceTimersByTime(delay - 1));
+      expect(sockets()).toHaveLength(attempt + 1);
+      act(() => vi.advanceTimersByTime(1));
     }
 
-    expect(sockets()).toHaveLength(3);
+    // One initial socket plus one per drop: it never stopped trying.
+    expect(sockets()).toHaveLength(6);
+  });
+
+  it("reconnects at once when the browser comes back online", () => {
+    // A refused handshake reaches the browser as a generic 1006, so the backoff
+    // cannot tell a dead session from a server that was briefly down. When the OS
+    // says the network is back, reconnect without waiting the backoff out.
+    const { result } = renderHook(() =>
+      useWebSocket({ url: "wss://api/chat", reconnectInterval: 10_000 }),
+    );
+    act(() => result.current.connect());
+    act(() => latest().drop(1006));
+    expect(sockets()).toHaveLength(1);
+
+    act(() => window.dispatchEvent(new Event("online")));
+
+    expect(sockets()).toHaveLength(2);
+  });
+
+  it("reconnects when the window becomes visible again", () => {
+    const { result } = renderHook(() =>
+      useWebSocket({ url: "wss://api/chat", reconnectInterval: 10_000 }),
+    );
+    act(() => result.current.connect());
+    act(() => latest().drop(1006));
+
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+
+    expect(sockets()).toHaveLength(2);
+  });
+
+  it("leaves a live socket alone on a connectivity signal", () => {
+    const { result } = renderHook(() => useWebSocket({ url: "wss://api/chat" }));
+    act(() => result.current.connect());
+    act(() => latest().open());
+
+    act(() => window.dispatchEvent(new Event("online")));
+
+    expect(sockets()).toHaveLength(1);
+  });
+
+  it("leaves a still-connecting socket alone on a connectivity signal", () => {
+    const { result } = renderHook(() => useWebSocket({ url: "wss://api/chat" }));
+    act(() => result.current.connect());
+    latest().readyState = FakeSocket.CONNECTING;
+
+    act(() => window.dispatchEvent(new Event("focus")));
+
+    expect(sockets()).toHaveLength(1);
+  });
+
+  it("ignores a connectivity signal after a deliberate disconnect", () => {
+    const { result } = renderHook(() => useWebSocket({ url: "wss://api/chat" }));
+    act(() => result.current.connect());
+    act(() => result.current.disconnect());
+
+    act(() => window.dispatchEvent(new Event("online")));
+
+    expect(sockets()).toHaveLength(1);
+  });
+
+  it("does not reconnect on a signal while the browser is offline", () => {
+    const { result } = renderHook(() =>
+      useWebSocket({ url: "wss://api/chat", reconnectInterval: 10_000 }),
+    );
+    act(() => result.current.connect());
+    act(() => latest().drop(1006));
+    // Shadow navigator.onLine on the instance, then remove the shadow so the
+    // prototype getter is restored for the tests that follow.
+    Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(sockets()).toHaveLength(1);
+
+    Reflect.deleteProperty(navigator, "onLine");
+  });
+
+  it.each([1000, 1001, 1005, 1008, 4001, 4003, 4401, 4403, 4404])(
+    "does not resume a terminal close (%s) on browser signals",
+    (code) => {
+      const { result } = renderHook(() => useWebSocket({ url: "wss://api/chat" }));
+      act(() => result.current.connect());
+      act(() => latest().drop(code));
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+        window.dispatchEvent(new Event("focus"));
+        document.dispatchEvent(new Event("visibilitychange"));
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(sockets()).toHaveLength(1);
+      // The consumer can explicitly reconnect after refreshing its credential.
+      act(() => result.current.connect());
+      expect(sockets()).toHaveLength(2);
+    },
+  );
+
+  it("does not schedule another retry when onClose disconnects", () => {
+    const { result } = renderHook(() =>
+      useWebSocket({
+        url: "wss://api/chat",
+        onClose: () => result.current.disconnect(),
+        reconnectInterval: 100,
+      }),
+    );
+    act(() => result.current.connect());
+    act(() => latest().drop(1006));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(sockets()).toHaveLength(1);
+  });
+
+  it("ignores hiding the tab and resumes when it becomes visible", () => {
+    const { result } = renderHook(() => useWebSocket({ url: "wss://api/chat" }));
+    act(() => result.current.connect());
+    act(() => latest().drop(1006));
+    const visibility = vi.spyOn(document, "visibilityState", "get");
+    visibility.mockReturnValue("hidden");
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(sockets()).toHaveLength(1);
+    visibility.mockReturnValue("visible");
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(sockets()).toHaveLength(2);
+    visibility.mockRestore();
+  });
+
+  it("cancels old backoff when explicitly reopened before a terminal close", () => {
+    const { result } = renderHook(() =>
+      useWebSocket({ url: "wss://api/chat", reconnectInterval: 100 }),
+    );
+    act(() => result.current.connect());
+    act(() => latest().drop(1006));
+    act(() => result.current.reopen());
+    act(() => latest().drop(4403));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(sockets()).toHaveLength(2);
   });
 
   it("never retries an auth close, however retryable the rest are", () => {
     // The credential has already been refused; retrying it is a loop the server
     // pays for.
-    for (const code of [1000, 1001, 1005, 1008, 4001, 4401, 4403]) {
+    for (const code of [1000, 1001, 1005, 1008, 4001, 4003, 4401, 4403, 4404]) {
       FakeSocket.instances = [];
       const { result } = renderHook(() =>
         useWebSocket({ url: "wss://api/chat", reconnectInterval: 1 }),

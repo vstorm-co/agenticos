@@ -113,6 +113,7 @@ from app.workflows.graph.validate import (
     validate_graph,
 )
 from app.workflows.nodes.core_input._handler import TriggerInputConfig, input_problems
+from app.workflows.python_actions import without_resolved_tools
 from app.workflows.triggers import (
     BY_HAND,
     CHAT,
@@ -1184,7 +1185,7 @@ class WorkflowExecutionService:
         """
         run = await self._load(ctx, run_id, Perm.WORKFLOWS_VIEW)
         graph = await dispatcher.resolve_graph(self.db, run)
-        return WorkflowRunGraph(graph=graph.model_dump(mode="json"))
+        return WorkflowRunGraph(graph=without_resolved_tools(graph).model_dump(mode="json"))
 
     async def node_runs(
         self,
