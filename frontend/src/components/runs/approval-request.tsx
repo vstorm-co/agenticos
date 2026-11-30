@@ -175,6 +175,7 @@ export function ApprovalDetails({
   args,
   fallback,
   platformCall,
+  folded = false,
 }: {
   toolName: string;
   args: Record<string, unknown>;
@@ -182,13 +183,15 @@ export function ApprovalDetails({
   fallback?: ReactNode;
   /** One of the platform's own tools, as the server marked it; only such a call shows a quote. */
   platformCall?: boolean;
+  /** A decided record: where the call went stays under Details with the rest of its arguments. */
+  folded?: boolean;
 }) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   const money = useMoney();
   const [open, setOpen] = useState(false);
   const fields = spokenArgs(args);
-  const destinations = destinationArgs(fields);
+  const destinations = folded ? [] : destinationArgs(fields);
   const price = quotedPrice(toolName, args, platformCall);
   return (
     <div className="space-y-2">
