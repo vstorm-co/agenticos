@@ -166,7 +166,7 @@ class UserService:
 
     async def get_by_id(self, user_id: UUID, *, for_update: bool = False) -> User:
         user = (
-            await user_repo.get_by_id_for_update(self.db, user_id)
+            await user_repo.get_by_id_for_no_key_update(self.db, user_id)
             if for_update
             else await user_repo.get_by_id(self.db, user_id)
         )
@@ -175,8 +175,6 @@ class UserService:
                 message="User not found",
                 details={"user_id": user_id},
             )
-        if for_update:
-            await self.db.refresh(user)
         return user
 
     async def get_by_email(self, email: str) -> User | None:
@@ -703,9 +701,9 @@ class UserService:
         except (TypeError, ValueError) as exc:
             raise AuthenticationError(message="This link is invalid or has expired") from exc
 
-        # Locked for the whole move: two confirmations of the same staging must
-        # not both read a pending address and both write it.
-        user = await user_repo.get_by_id_for_update(self.db, user_id)
+        # Serialize confirmations without blocking a session writer's user FK.
+        # Sessions are closed before the unique email write upgrades this lock.
+        user = await user_repo.get_by_id_for_no_key_update(self.db, user_id)
         if user is None:
             raise AuthenticationError(message="This link is invalid or has expired")
         if user.pending_email is None or user.pending_email != payload["new"]:
@@ -729,6 +727,9 @@ class UserService:
         # 500 - and so the outer transaction survives to report it.
         try:
             async with self.db.begin_nested():
+                await session_repo.deactivate_all_user_sessions(
+                    self.db, user.id, except_session_id=read_uuid_claim(payload, "sid")
+                )
                 updated = await user_repo.update(
                     self.db,
                     db_user=user,
@@ -749,11 +750,6 @@ class UserService:
             target_type="user",
             target_id=str(user.id),
             details={"previous_email": previous, "email": updated.email},
-        )
-        # Every other sign-in ends with the move: one that was not the person's own
-        # would otherwise keep acting on an account that now answers elsewhere.
-        await session_repo.deactivate_all_user_sessions(
-            self.db, user.id, except_session_id=read_uuid_claim(payload, "sid")
         )
         return updated, previous
 
@@ -784,7 +780,7 @@ class UserService:
                 signs in through OAuth alone and has no password to change.
             NotFoundError: the account no longer exists.
         """
-        locked = await user_repo.get_by_id_for_update(self.db, user.id)
+        locked = await user_repo.get_by_id_for_no_key_update(self.db, user.id)
         if locked is None:
             raise NotFoundError(message="User not found", details={"user_id": user.id})
         stored = locked.hashed_password
@@ -1360,7 +1356,7 @@ class UserService:
         except (TypeError, ValueError) as exc:
             raise AuthenticationError(message="Reset link is invalid or has expired") from exc
 
-        user = await user_repo.get_by_id_for_update(self.db, user_id)
+        user = await user_repo.get_by_id_for_no_key_update(self.db, user_id)
         if user is None or payload.get("cv") != user.credential_version:
             raise AuthenticationError(message="Reset link is invalid or has expired")
         if not user.is_active:

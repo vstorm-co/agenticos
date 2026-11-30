@@ -120,4 +120,34 @@ describe("StepUpDialog", () => {
     await expect(answer).resolves.toBe(false);
     expect(logout).toHaveBeenCalledWith(`${window.location.pathname}${window.location.search}`);
   });
+  it("a late password check cannot confirm a newer action or retain the previous password", async () => {
+    let finishOld!: () => void;
+    post.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishOld = resolve;
+        }),
+    );
+    render(<StepUpDialog />);
+    const first = ask("password");
+    await userEvent.type(await screen.findByLabelText("Password"), "old-secret{Enter}");
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+
+    act(() => useStepUpStore.getState().settle(false));
+    await expect(first).resolves.toBe(false);
+    const second = ask("password");
+    let secondSettled = false;
+    void second.then(() => {
+      secondSettled = true;
+    });
+    expect(await screen.findByLabelText("Password")).toHaveValue("");
+    await act(async () => finishOld());
+
+    expect(secondSettled).toBe(false);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Password"), "new-secret");
+    post.mockResolvedValueOnce({ confirmed: true });
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await expect(second).resolves.toBe(true);
+  });
 });

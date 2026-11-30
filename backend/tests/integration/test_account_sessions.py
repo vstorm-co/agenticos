@@ -334,6 +334,34 @@ async def _impersonating(db: AsyncSession, target: User) -> dict[str, str]:
 
 
 class TestPairingADevice:
+    async def test_pairing_allows_user_foreign_keys_but_excludes_account_recovery(
+        self, db: AsyncSession, engine: AsyncEngine
+    ) -> None:
+        user = await _person(db)
+        issuer, _ = await _signed_in(db, user, proved=timedelta(seconds=5))
+        pairing = DevicePairingService(_Redis(), UserService(db), SessionService(db))
+        code = await pairing.issue(user, issuer_session_id=issuer)
+        await db.commit()
+        await pairing.redeem(code.code, ip_address=None, user_agent=None)
+
+        async with async_sessionmaker(engine)() as writer:
+            assert (
+                await writer.scalar(
+                    select(User.id)
+                    .where(User.id == user.id)
+                    .with_for_update(read=True, key_share=True, nowait=True)
+                )
+                == user.id
+            )
+        async with async_sessionmaker(engine)() as recovery:
+            with pytest.raises(DBAPIError) as blocked:
+                await recovery.execute(
+                    select(User.id)
+                    .where(User.id == user.id)
+                    .with_for_update(key_share=True, nowait=True)
+                )
+            assert getattr(blocked.value.orig, "sqlstate", None) == "55P03"
+
     async def test_pairing_keeps_its_issuer_live_until_the_new_session_commits(
         self, db: AsyncSession, engine: AsyncEngine
     ) -> None:

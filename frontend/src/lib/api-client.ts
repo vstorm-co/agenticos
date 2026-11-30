@@ -216,6 +216,8 @@ class ApiClient {
     }
 
     const activeOrgId = useOrgStore.getState().activeOrgId;
+    const { sessionOwnerId, user } = useAuthStore.getState();
+    const generation = useStepUpStore.getState().cancellationGeneration;
 
     // A FormData body carries its own multipart content type, boundary and all,
     // and is sent as-is. Anything else is JSON.
@@ -274,8 +276,18 @@ class ApiClient {
       }
     }
 
+    const sameContext = () =>
+      useStepUpStore.getState().cancellationGeneration === generation &&
+      useAuthStore.getState().sessionOwnerId === sessionOwnerId &&
+      useAuthStore.getState().user?.id === user?.id &&
+      useOrgStore.getState().activeOrgId === activeOrgId;
     const method = await stepUpMethod(response);
-    if (method !== null && (await useStepUpStore.getState().ask(method))) {
+    if (
+      method !== null &&
+      sameContext() &&
+      (await useStepUpStore.getState().ask(method)) &&
+      sameContext()
+    ) {
       response = await doFetch();
     }
 
