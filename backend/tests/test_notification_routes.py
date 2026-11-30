@@ -271,7 +271,7 @@ async def test_explicit_bot_authorization_changes_invalidate_notification_consen
     fields = (
         {"token": "t" * 24}
         if change == "token"
-        else {"api_base_url": "https://other.example.com"}
+        else {"api_base_url": "https://other.example.com", "token": "t" * 24}
         if change == "server"
         else {"api_base_url": bot.api_base_url}
         if change == "same_server"

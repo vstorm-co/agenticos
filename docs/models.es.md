@@ -1,5 +1,5 @@
 ---
-source_sha: "b30aa403f07d"
+source_sha: "4c177ac13838"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -377,6 +377,10 @@ Los providers estándar usan la inferencia de modelos y providers de Pydantic AI
     Es un campo del **perfil**, no de la clave. Una clave dice qué autentica, un
     endpoint dice adónde va la petición — así que la misma clave puede estar
     delante de un proxy de staging y de uno de producción como dos perfiles.
+
+    Una clave se envía solo a un endpoint para el que está guardada. Añade el
+    endpoint a la clave en el vault, o añade la clave desde este formulario, que la
+    guarda para el endpoint escrito aquí ([Adónde se puede enviar una clave](secrets.md#where-a-key-may-be-sent)).
 
     Configúralo en **Agents → add a model → Endpoint**, que aparece solo para los
     providers marcados abajo. Guardar uno para un provider que no tiene ninguno

@@ -200,6 +200,16 @@ class ProviderSpec:
             return base_url
         return trimmed[: -len(prefix)] or base_url
 
+    def sent_to(self, endpoint: str) -> str:
+        """Where requests on a stored endpoint go: with the prefix the SDK adds.
+
+        What a key's stored base URL is compared with, so a key stored for
+        `https://api.example.com/v1` still covers a profile whose endpoint was
+        trimmed to `https://api.example.com` on the way in.
+        """
+        prefix = self.api_prefix
+        return f"{endpoint.rstrip('/')}{prefix}" if prefix else endpoint
+
     @property
     def apis(self) -> tuple[ModelApi, ...]:
         """The APIs a profile may choose between; empty where there is no choice."""

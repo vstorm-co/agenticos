@@ -36,7 +36,9 @@ The settings ask `desktop` first: `sandbox` or `daemon`.
   tenant control; this works the same way as `BROWSER_CDP_ALLOWED_HOSTS`. The
   allowlist is the deployment's, so any organization can name an allowed
   host; the token is what keeps one organization off another's desktop, which
-  is why it is not a deployment setting.
+  is why it is not a deployment setting. The token is also sent only to a
+  `daemon_url` stored with it in the vault (`sent_to`), so it reaches no other
+  allowed daemon.
   One daemon is one desktop: every run holding its token shares the machine.
   The container runs computerd and the desktop as two accounts, so an agent
   with a terminal on that desktop cannot read the token.

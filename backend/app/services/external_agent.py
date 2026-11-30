@@ -23,7 +23,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm, Scope
-from app.core.secret_kinds import SecretKind
+from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.models.external_agent import ExternalAgent
 from app.repositories import external_agent_repo
 from app.schemas.a2a import AgentCard
@@ -108,10 +108,14 @@ class ExternalAgentService:
                 details={"slug": slug},
             )
         if data.secret_id is not None:
-            await OrganizationSecretService(self.db).get_usable(
+            secret = await OrganizationSecretService(self.db).get_usable(
                 ctx, data.secret_id, kind=SecretKind.API_KEY
             )
             _refuse_cleartext(card, field="card_url")
+            if not may_send(secret.endpoints, card.url):
+                raise refused_field(
+                    "card_url", f"This agent answers at {_host(card.url)}. {NOT_STORED_FOR_ADDRESS}"
+                )
         try:
             # A savepoint, so a registration that lost the race for the handle
             # rolls back its own insert rather than the caller's whole session.
@@ -154,18 +158,33 @@ class ExternalAgentService:
         """Read the card again - a remote agent changes on its own side.
 
         A card that moves the agent to another host is audited as registering
-        was: that host now receives the organization's requests and its key.
+        was: that host now receives the organization's requests and its key. A
+        move to an address the key is not stored for is refused, and the agent
+        keeps its endpoint.
         """
         agent = await self._changeable(ctx, agent_id)
         # A refresh decides where the bound key is sent next, so whoever does it
         # must still be able to use that key - as registering it required.
-        if agent.secret_id is not None:
+        secret = (
             await OrganizationSecretService(self.db).get_usable(
                 ctx, agent.secret_id, kind=SecretKind.API_KEY
             )
+            if agent.secret_id is not None
+            else None
+        )
         card = await self._card(agent.card_url, typed=False)
-        if agent.secret_id is not None:
+        if secret is not None:
             _refuse_cleartext(card, field=None)
+            # The card is the remote side's to change; the key goes nowhere it
+            # was not stored for, so the agent stays where it was.
+            if not may_send(secret.endpoints, card.url):
+                raise BadRequestError(
+                    message=(
+                        f"The card now sends requests to {_host(card.url)}, an address "
+                        f"its key is not stored for. {NOT_STORED_FOR_ADDRESS}"
+                    ),
+                    details={"external_agent_id": agent_id},
+                )
         moved_from = _host(agent.endpoint_url)
         updated = await external_agent_repo.update(
             self.db,

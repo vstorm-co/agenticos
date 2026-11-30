@@ -35,6 +35,7 @@ import {
   SEEDED_SKILL_CONTENT,
   SEEDED_SKILL_DESCRIPTION,
   SEEDED_SKILL_NAME,
+  STUB_MODEL_ENDPOINT,
   chooseEmbeddingKey,
   json,
   nowListed,
@@ -210,7 +211,13 @@ setup("a draft agent exists", async ({ page }) => {
  */
 async function storeSecret(
   page: Page,
-  { group, service, name, value }: { group: string; service?: string; name: string; value: string },
+  {
+    group,
+    service,
+    name,
+    value,
+    endpoints = [],
+  }: { group: string; service?: string; name: string; value: string; endpoints?: string[] },
 ) {
   await page.goto("/vault");
   await expect(pageHeading(page, "Vault")).toBeVisible();
@@ -233,6 +240,9 @@ async function storeSecret(
   // match has to be loose at both ends. Scoped to the textbox because the
   // reveal button beside it is named "Show API key" and matches too.
   await dialog.getByRole("textbox", { name: /API key/i }).fill(value);
+  if (endpoints.length > 0) {
+    await dialog.getByLabel("Addresses this key may be sent to").fill(endpoints.join("\n"));
+  }
   await submitDialog(page, {
     dialog,
     submit: dialog.getByRole("button", { name: "Store key" }),
@@ -246,12 +256,15 @@ setup("a provider key is stored", async ({ page }) => {
   if (await alreadyThere(page.request, "/api/secrets", "name", FAKE_KEY_LABEL)) return;
 
   // OpenAI specifically: the specs assert this key is a model provider's, and
-  // which provider decides what `add-model` offers.
+  // which provider decides what `add-model` offers. Stored for the stub model,
+  // because a key is sent only to an address stored with it and the specs point
+  // their model profiles there.
   await storeSecret(page, {
     group: "Model provider",
     service: "OpenAI",
     name: FAKE_KEY_LABEL,
     value: FAKE_KEY_SECRET,
+    endpoints: [STUB_MODEL_ENDPOINT],
   });
 });
 

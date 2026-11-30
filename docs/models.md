@@ -356,6 +356,10 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
     authenticates, an endpoint says where the request goes — so the same key can
     front a staging proxy and a production one as two profiles.
 
+    A key is sent only to an endpoint it is stored for. Add the endpoint to the key
+    in the vault, or add the key from this form, which stores it for the endpoint
+    typed here ([Where a key may be sent](secrets.md#where-a-key-may-be-sent)).
+
     Set it under **Agents → add a model → Endpoint**, which appears only for the
     providers marked below. Storing one for a provider that has none is refused,
     rather than accepted and dropped.

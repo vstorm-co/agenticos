@@ -227,6 +227,7 @@ class TestWriting:
             "name": "Weather",
             "description": None,
             "value": None,
+            "endpoints": None,
         }
 
     async def test_deleting_answers_with_no_content(self, client, service) -> None:

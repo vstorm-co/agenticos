@@ -1,5 +1,5 @@
 ---
-source_sha: "b8804e074e5b"
+source_sha: "136b96c9bfe0"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -984,8 +984,8 @@ strumieniu czatu.
 | `preview_width` | 1024 | 320–1920; szerokość widoku, a więc i klatek |
 | `step_model_profile_id` | puste | profil modelu, o który `browse_web` pyta w każdym kroku zamiast modelu agenta - tańszy model obniża koszt długiego browse, a przyspiesza go tylko tam, gdzie jego dostawca odpowiada szybko (Claude Haiku przez OpenRouter był na krok tak samo wolny jak Sonnet); puste to model agenta, a własne narzędzia przeglądarki agenta zawsze go używają |
 | `connection` | `built_in` | `built_in`, `proxy`, `hosted` albo `local`: jak przeglądarka wychodzi do sieci |
-| `proxy_url` | puste | przy `proxy`: `http://`, `https://` albo `socks5://` z hostem i portem; sekret bindingu, jeśli jest, to jego `username:password` |
-| `hosted_url` | puste | przy `hosted`: adres CDP usługi, `wss://`; sekret bindingu to jej klucz i jest wymagany |
+| `proxy_url` | puste | przy `proxy`: `http://`, `https://` albo `socks5://` z hostem i portem; sekret bindingu, jeśli jest, to jego `username:password` i musi być [zapisany dla tego adresu](../secrets.md#where-a-key-may-be-sent) |
+| `hosted_url` | puste | przy `hosted`: adres CDP usługi, `wss://`; sekret bindingu to jej klucz, jest wymagany i musi być [zapisany dla tego adresu](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | jak hostowana przeglądarka nazywa swój klucz w zapytaniu adresu |
 | `timezone` | puste | strefa IANA, którą podaje przeglądarka - ustaw ją na region proxy |
 | `locale` | puste | tag języka, np. `pl-PL`, wysyłany jako `Accept-Language` i `navigator.language` |
@@ -1184,13 +1184,14 @@ token. Jest sprawdzana przy publikacji i ponownie za każdym razem, gdy run
 otwiera daemona, więc zdjęcie z niej hosta zatrzymuje agentów już opublikowanych.
 Każda organizacja może wskazać dozwolony host, więc to token, a nie lista,
 trzyma jedną organizację z dala od pulpitu innej: daj każdemu pulpitowi własny
-token. `daemon_url` to wyłącznie adres daemona, a adres z zapytaniem (query),
+token. Token trafia też wyłącznie pod `daemon_url` [zapisany razem z nim](../secrets.md#where-a-key-may-be-sent),
+więc nie dociera do żadnego innego dozwolonego daemona. `daemon_url` to wyłącznie adres daemona, a adres z zapytaniem (query),
 fragmentem albo danymi logowania jest odrzucany.
 
 | Ustawienie | Domyślnie | Zakres |
 | --- | --- | --- |
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | puste, odrzucane przy publikacji dla `daemon` | dozwolony host, bez query, fragmentu ani danych logowania |
+| `daemon_url` | puste, odrzucane przy publikacji dla `daemon` | dozwolony host, dla którego token jest [zapisany](../secrets.md#where-a-key-may-be-sent), bez query, fragmentu ani danych logowania |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, nie więcej niż `max_actions` |
 | `max_actions` | 200 | 1–2000 na run |
@@ -1790,7 +1791,7 @@ a czat pokazuje jego pracę. Inny agent sięga do coding agenta zwykłą
 | `harness` | `claude_code` | `claude_code` (klucz API Anthropic albo token subskrypcji Claude), `codex` (klucz API OpenAI albo logowanie ChatGPT) |
 | `access` | `edit` | `edit` zmienia pliki i uruchamia polecenia; `read_only` czyta kod i odpowiada (Claude Code lub Codex na tym komputerze) |
 | `model` | domyślny dla harnessu | Claude Opus, Sonnet albo Haiku 5.5 dla Claude Code; GPT-5.6 Sol, Terra, Luna albo GPT-5.3 Codex dla Codexa |
-| `base_url` | bezpośrednio Anthropic | Tylko Claude Code: bramka obsługująca API Anthropic, np. `https://openrouter.ai/api`, której klucz trzyma wtedy vault. Usuwany po wyborze Codexa |
+| `base_url` | bezpośrednio Anthropic | Tylko Claude Code: bramka obsługująca API Anthropic, np. `https://openrouter.ai/api`, której klucz trzyma wtedy vault, [zapisany dla tego adresu](../secrets.md#where-a-key-may-be-sent). Usuwany po wyborze Codexa |
 | `timeout_minutes` | 15 | 1–60, na jedno zadanie |
 | `runs_on` | `sandbox` | `sandbox` uruchamia zadanie w sandboxie agenta na kluczu; `this_computer` uruchamia je w folderze wybranym przez osobę na jej komputerze w aplikacji desktopowej, na logowaniu, które agent już ma, bez klucza |
 

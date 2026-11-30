@@ -119,6 +119,10 @@ def _service(monkeypatch, *, secret: Any = None) -> SandboxConnectionService:
     resolved = {} if secret is None else {secret[0]: secret[1]}
     service.secrets = MagicMock()
     service.secrets.resolve_for_bindings = AsyncMock(return_value=resolved)
+    service.secrets.check_sendable = AsyncMock()
+    service.secrets.open_for_address = AsyncMock(
+        side_effect=lambda _ctx, secret_id, _url: resolved.get(secret_id)
+    )
     monkeypatch.setattr(project_repo, "active_moves_for_connection", AsyncMock(return_value=False))
     monkeypatch.setattr(sandbox_connection_repo, "clear_default", AsyncMock())
     # This file is about the connection and the audit entry `record_audit`

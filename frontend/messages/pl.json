@@ -9390,7 +9390,12 @@
     "chatgptDeviceOpen": "Otwórz ChatGPT",
     "chatgptDeviceWaiting": "Czekam na zatwierdzenie…",
     "chatgptDeviceApproved": "Zatwierdzono.",
-    "chatgptPasteInstead": "Wklej adres zamiast tego"
+    "chatgptPasteInstead": "Wklej adres zamiast tego",
+    "endpointsLabel": "Adresy, pod które wolno wysłać ten klucz",
+    "endpointsHelp": "Tylko dla adresu, który ktoś wpisuje obok klucza: bramki, własnego serwera, usługi sandboxa. Jeden w wierszu, razem ze ścieżką. Własne API dostawcy nie wymaga wpisu.",
+    "endpointsLine": "Wiersz {line}: {message}",
+    "sentTo": "Wysyłany do {endpoints}",
+    "storedForEndpoint": "Zapisany dla {endpoint}, adresu, pod który ten formularz go wysyła."
   },
   "context": {
     "created": "Utworzono {name}",

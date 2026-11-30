@@ -626,6 +626,22 @@ def _output_screen(spec: AgentSpec) -> ScreenedStream | None:
     return None
 
 
+def _secret_addresses(spec: AgentSpec) -> dict[UUID, list[str]]:
+    """Where each capability binding's configuration sends its key.
+
+    Read from the same requirement publish checks, so a pairing that reached a
+    spec without passing publish still sends nothing.
+    """
+    addresses: dict[UUID, list[str]] = {}
+    for binding in spec.capabilities:
+        if not binding.enabled or binding.secret_id is None:
+            continue
+        urls = capability_def(binding.id).secret_addresses(binding.config)
+        if urls:
+            addresses.setdefault(binding.secret_id, []).extend(urls)
+    return addresses
+
+
 def _secret_ids(spec: AgentSpec) -> list[UUID]:
     """Every secret this spec's build has to unseal.
 
@@ -4806,7 +4822,9 @@ class AgentRunnerService:
         # the capability instances that declared them. They are kept out of
         # `resources` deliberately: a resource may end up in a log line and a
         # secret may not.
-        secrets = await self.secrets.resolve_for_bindings(ctx, _secret_ids(spec))
+        secrets = await self.secrets.resolve_for_bindings(
+            ctx, _secret_ids(spec), addresses=_secret_addresses(spec)
+        )
 
         # Whose own MCP connections a personal binding speaks through, and the
         # only place the answer is assembled. Not `ctx.user_id` alone: on a
@@ -6529,12 +6547,14 @@ class AgentRunnerService:
                 details={"external_agent_ids": missing},
             )
         held = delegation.isolation is not None
-        secret_ids = [row.secret_id for row in rows.values() if row.secret_id is not None]
-        secrets = {} if held else await self.secrets.resolve_for_bindings(ctx, secret_ids)
         resolved: list[ResolvedSubagent] = []
         for ref in refs:
             row = rows[ref.external_agent_id]
-            secret = secrets.get(row.secret_id) if row.secret_id is not None else None
+            secret = (
+                await self.secrets.open_for_address(ctx, row.secret_id, row.endpoint_url)
+                if row.secret_id is not None and not held
+                else None
+            )
             bearer = secret.api_key.get_secret_value() if isinstance(secret, ApiKeySecret) else None
             resolved.append(
                 ResolvedSubagent(
@@ -6659,7 +6679,9 @@ class AgentRunnerService:
                 agent_id=delegation.agent_id,
                 provider_session_scope=("inline", str(delegation.agent_id), specialist.name),
                 resources=own_resources,
-                secrets=await self.secrets.resolve_for_bindings(ctx, _secret_ids(spec)),
+                secrets=await self.secrets.resolve_for_bindings(
+                    ctx, _secret_ids(spec), addresses=_secret_addresses(spec)
+                ),
                 # A specialist has no MCP connections. They are
                 # organization-scoped configuration, and reaching one through a
                 # specialist nobody published is the wrong door - bind it on the
@@ -6883,7 +6905,9 @@ class AgentRunnerService:
             sender_present=delegation.sender_present,
         )
         runnable = _with_account_notes(runnable, resolved.accounts)
-        secrets = await self.secrets.resolve_for_bindings(ctx, _secret_ids(runnable))
+        secrets = await self.secrets.resolve_for_bindings(
+            ctx, _secret_ids(runnable), addresses=_secret_addresses(runnable)
+        )
         return ResolvedSubagent(
             name=delegate.slug,
             # What the parent's model reads before deciding to delegate. The name

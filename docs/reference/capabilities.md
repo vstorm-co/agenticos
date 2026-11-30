@@ -941,8 +941,8 @@ duplicate copy in the chat stream.
 | `preview_width` | 1024 | 320–1920; the viewport width, and so the width of the frames |
 | `step_model_profile_id` | empty | a model profile `browse_web` asks for each step instead of the agent's - a cheaper model makes a long browse cheaper, and quicker only where its provider answers quickly (Claude Haiku through OpenRouter took as long per step as Sonnet); empty uses the agent's model, and the agent's own browser tools always do |
 | `connection` | `built_in` | `built_in`, `proxy`, `hosted` or `local`: how the browser reaches the web |
-| `proxy_url` | empty | under `proxy`: `http://`, `https://` or `socks5://` with host and port; the binding's secret, when there is one, is its `username:password` |
-| `hosted_url` | empty | under `hosted`: the service's `wss://` CDP address; the binding's secret is its key and is required |
+| `proxy_url` | empty | under `proxy`: `http://`, `https://` or `socks5://` with host and port; the binding's secret, when there is one, is its `username:password` and must be [stored for this address](../secrets.md#where-a-key-may-be-sent) |
+| `hosted_url` | empty | under `hosted`: the service's `wss://` CDP address; the binding's secret is its key, is required, and must be [stored for this address](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | what the hosted browser calls its key in the address's query |
 | `timezone` | empty | an IANA time zone the browser reports - set it to the proxy's region |
 | `locale` | empty | a language tag such as `pl-PL`, sent as `Accept-Language` and `navigator.language` |
@@ -1135,14 +1135,16 @@ without one. `COMPUTER_DAEMON_ALLOWED_HOSTS` is the deployment's list of where a
 run may send that token. It is checked at publish and again each time a run
 opens the daemon, so taking a host off it stops agents already published. Every
 organization can name an allowed host, so the token, not the list, keeps one
-organization off another's desktop: give each desktop its own token.
+organization off another's desktop: give each desktop its own token. The token
+also goes only to a `daemon_url` [stored with it](../secrets.md#where-a-key-may-be-sent), so it
+reaches no other allowed daemon.
 `daemon_url` is the daemon's address alone, and one with a query, a fragment or
 credentials is refused.
 
 | Config | Default | Range |
 |---|---|---|
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | empty, refused at publish for `daemon` | an allowed host, no query, fragment or credentials |
+| `daemon_url` | empty, refused at publish for `daemon` | an allowed host the token is [stored for](../secrets.md#where-a-key-may-be-sent), no query, fragment or credentials |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, not above `max_actions` |
 | `max_actions` | 200 | 1–2000 per run |
@@ -1725,7 +1727,7 @@ chat shows it working. Another agent reaches a coding agent through ordinary
 | `harness` | `claude_code` | `claude_code` (an Anthropic API key or a Claude subscription token), `codex` (an OpenAI API key or a ChatGPT sign-in) |
 | `access` | `edit` | `edit` changes files and runs commands; `read_only` reads the code and answers (Claude Code, or Codex on this computer) |
 | `model` | the harness's default | Claude Opus, Sonnet or Haiku 5.5 for Claude Code; GPT-5.6 Sol, Terra, Luna or GPT-5.3 Codex for Codex |
-| `base_url` | Anthropic directly | Claude Code only: a gateway that speaks Anthropic's API, such as `https://openrouter.ai/api`, whose key the vault then holds. Dropped when Codex is chosen |
+| `base_url` | Anthropic directly | Claude Code only: a gateway that speaks Anthropic's API, such as `https://openrouter.ai/api`, whose key the vault then holds, [stored for this address](../secrets.md#where-a-key-may-be-sent). Dropped when Codex is chosen |
 | `timeout_minutes` | 15 | 1–60, for one task |
 | `runs_on` | `sandbox` | `sandbox` runs the task in the agent's sandbox on a key; `this_computer` runs it in the folder a person chose on their own computer in the desktop app, on the sign-in the agent already has, with no key |
 

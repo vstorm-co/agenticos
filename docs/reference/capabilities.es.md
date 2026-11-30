@@ -1,5 +1,5 @@
 ---
-source_sha: "b8804e074e5b"
+source_sha: "136b96c9bfe0"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1005,8 +1005,8 @@ socket de vista en directo, sin duplicarlas en el stream del chat.
 | `preview_width` | 1024 | 320–1920; el ancho de la vista y, por tanto, de los fotogramas |
 | `step_model_profile_id` | vacío | un perfil de modelo al que `browse_web` pregunta en cada paso en lugar del modelo del agent - un modelo más barato abarata un browse largo, y solo lo acelera donde su proveedor responde rápido (Claude Haiku por OpenRouter tardó por paso lo mismo que Sonnet); vacío usa el modelo del agent, que sus propias herramientas de navegador usan siempre |
 | `connection` | `built_in` | `built_in`, `proxy`, `hosted` o `local`: cómo sale el navegador a la red |
-| `proxy_url` | vacío | con `proxy`: `http://`, `https://` o `socks5://` con host y puerto; el secreto del binding, si lo hay, es su `username:password` |
-| `hosted_url` | vacío | con `hosted`: la dirección CDP `wss://` del servicio; el secreto del binding es su clave y es obligatorio |
+| `proxy_url` | vacío | con `proxy`: `http://`, `https://` o `socks5://` con host y puerto; el secreto del binding, si lo hay, es su `username:password` y debe estar [guardado para esta dirección](../secrets.md#where-a-key-may-be-sent) |
+| `hosted_url` | vacío | con `hosted`: la dirección CDP `wss://` del servicio; el secreto del binding es su clave, es obligatorio y debe estar [guardado para esta dirección](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | cómo llama el navegador alojado a su clave en la query de la dirección |
 | `timezone` | vacío | una zona horaria IANA que declara el navegador - ajústala a la región del proxy |
 | `locale` | vacío | una etiqueta de idioma como `pl-PL`, enviada como `Accept-Language` y `navigator.language` |
@@ -1207,13 +1207,15 @@ publicar y de nuevo cada vez que un run abre el daemon, así que quitar un host 
 ella detiene a los agents ya publicados. Cualquier organización puede nombrar un
 host permitido, así que es el token, y no la lista, lo que mantiene a una
 organización fuera del escritorio de otra: da a cada escritorio su propio token.
+Además, el token solo va a una `daemon_url` [guardada con él](../secrets.md#where-a-key-may-be-sent), así que
+no llega a ningún otro daemon permitido.
 `daemon_url` es solo la dirección del daemon, y se rechaza una con query,
 fragmento o credenciales.
 
 | Ajuste | Por defecto | Rango |
 | --- | --- | --- |
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | vacío, rechazado al publicar con `daemon` | un host permitido, sin query, fragmento ni credenciales |
+| `daemon_url` | vacío, rechazado al publicar con `daemon` | un host permitido para el que el token está [guardado](../secrets.md#where-a-key-may-be-sent), sin query, fragmento ni credenciales |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, no más que `max_actions` |
 | `max_actions` | 200 | 1–2000 por run |
@@ -1831,7 +1833,7 @@ especialista.
 | `harness` | `claude_code` | `claude_code` (una clave API de Anthropic o un token de suscripción de Claude), `codex` (una clave API de OpenAI o un inicio de sesión de ChatGPT) |
 | `access` | `edit` | `edit` cambia archivos y ejecuta comandos; `read_only` lee el código y responde (Claude Code o Codex en este ordenador) |
 | `model` | el del harness | Claude Opus, Sonnet o Haiku 5.5 para Claude Code; GPT-5.6 Sol, Terra, Luna o GPT-5.3 Codex para Codex |
-| `base_url` | Anthropic directamente | Solo Claude Code: una pasarela que habla la API de Anthropic, como `https://openrouter.ai/api`, cuya clave guarda entonces el vault. Se descarta al elegir Codex |
+| `base_url` | Anthropic directamente | Solo Claude Code: una pasarela que habla la API de Anthropic, como `https://openrouter.ai/api`, cuya clave guarda entonces el vault, [guardada para esta dirección](../secrets.md#where-a-key-may-be-sent). Se descarta al elegir Codex |
 | `timeout_minutes` | 15 | 1–60, por tarea |
 | `runs_on` | `sandbox` | `sandbox` ejecuta la tarea en el sandbox del agente con una clave; `this_computer` la ejecuta en la carpeta que una persona eligió en su propio ordenador en la aplicación de escritorio, con la sesión que el agente ya tiene, sin clave |
 

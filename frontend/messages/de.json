@@ -10623,7 +10623,12 @@
     "chatgptDeviceOpen": "ChatGPT öffnen",
     "chatgptDeviceWaiting": "Warte auf deine Bestätigung…",
     "chatgptDeviceApproved": "Bestätigt.",
-    "chatgptPasteInstead": "Stattdessen Adresse einfügen"
+    "chatgptPasteInstead": "Stattdessen Adresse einfügen",
+    "endpointsLabel": "Adressen, an die dieser Schlüssel gesendet werden darf",
+    "endpointsHelp": "Nur für eine Adresse, die jemand neben dem Schlüssel eingibt: ein Gateway, ein eigener Server, ein Sandbox-Dienst. Eine pro Zeile, mit Pfad. Die eigene API eines Anbieters braucht keine.",
+    "endpointsLine": "Zeile {line}: {message}",
+    "sentTo": "Gesendet an {endpoints}",
+    "storedForEndpoint": "Gespeichert für {endpoint}, die Adresse, an die dieses Formular ihn sendet."
   },
   "context": {
     "created": "{name} erstellt",

@@ -10486,7 +10486,12 @@
     "chatgptDeviceOpen": "Open ChatGPT",
     "chatgptDeviceWaiting": "Чекати на ваше схвалення...",
     "chatgptDeviceApproved": "Схвалено.",
-    "chatgptPasteInstead": "Замість цього вставити адресу"
+    "chatgptPasteInstead": "Замість цього вставити адресу",
+    "endpointsLabel": "Адреси, на які можна надсилати цей ключ",
+    "endpointsHelp": "Лише для адреси, яку хтось вводить поруч із ключем: шлюзу, власного сервера, сервісу sandbox. По одній у рядку, разом зі шляхом. Власний API провайдера адреси не потребує.",
+    "endpointsLine": "Рядок {line}: {message}",
+    "sentTo": "Надсилається на {endpoints}",
+    "storedForEndpoint": "Збережено для {endpoint} - адреси, на яку цей формуляр його надсилає."
   },
   "context": {
     "created": "Створено {name}",

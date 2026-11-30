@@ -454,6 +454,19 @@ class CapabilityDef:
         condition = self.secret.required_when
         return condition is None or condition.is_met(config)
 
+    def secret_addresses(self, raw: dict[str, Any]) -> list[str]:
+        """The addresses a binding with this configuration sends its key to.
+
+        What every path that unseals a binding's key passes the vault, so a key
+        goes only where it is stored for, whichever path opens it.
+
+        Raises:
+            BadRequestError: If the configuration does not match the schema.
+        """
+        if self.secret is None or not self.secret.sent_to:
+            return []
+        return self.secret.addresses(self.validate_config(raw))
+
     @property
     def tool_ids(self) -> frozenset[str]:
         """The stable ids this capability's tools are declared under."""

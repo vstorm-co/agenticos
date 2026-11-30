@@ -56,7 +56,10 @@ async def prepared(db: AsyncSession, monkeypatch: pytest.MonkeyPatch):
     org = await _org(db, owner=user)
     ctx = _ctx(user, org)
     secret = await OrganizationSecretService(db).create(
-        ctx, name="Test sandbox token", value=ApiKeySecret(api_key="test-project-fs-provider-token")
+        ctx,
+        name="Test sandbox token",
+        value=ApiKeySecret(api_key="test-project-fs-provider-token"),
+        endpoints=["http://sandbox.invalid"],
     )
     connection = SandboxConnection(
         organization_id=org.id,

@@ -185,12 +185,30 @@ must be at least eight characters. The listing shows the last four characters of
 credential as its hint, so a shorter value would be published whole by its own hint;
 the floor also catches a truncated paste while the form is still open.
 
+## Where a key may be sent
+
+A provider's own API is a fixed address, and a key stored for that provider may
+go there. Several forms instead take an address beside a key, typed by whoever
+edits them: a model profile's endpoint, a collection's embedding endpoint, a
+service connection, a sandbox service, a remote agent, the coding agent's gateway, a browser's
+hosted service or proxy, and a `computerd` daemon. Seeing a key is not reading it, so an address typed
+beside a key must be one stored with the key's value.
+
+Those addresses are the key's **endpoints**: base URLs entered with the value,
+when the key is added or its value is replaced, and listed in the vault. A
+request goes out with the key only under one of them, matched by scheme, host,
+port and whole path segments, so `https://gateway.example.com/v1/acct-1` does not
+cover `.../acct-2`. Changing them without the value is refused for every role,
+and the audit entry names their hosts. A key added from a form beside an address
+is stored for that address.
+
 ## Where they are used
 
 **Model providers.** Named by a [model profile](models.md). Spend is attributed to
 the secret the run resolved to, which is how "which key is costing the most" gets
 an answer. Keying a profile lends the key to everyone who runs on it, so creating
-or editing one - its key or its endpoint - needs `secrets:view` on that key. A
+or editing one - its key or its endpoint - needs `secrets:view` on that key, and
+an endpoint of its own must be [one the key is stored for](#where-a-key-may-be-sent). A
 deleted key leaves its profiles marked `missing_key` until they get another,
 including one in front of a gateway. Only a profile saved with no key on purpose
 keeps running without one ([A profile without a key](models.md#a-profile-without-a-key)).

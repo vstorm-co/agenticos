@@ -1529,6 +1529,10 @@ exists for. Instance-metadata addresses are the exception and are refused. The
 boundary that actually holds is the permission to manage channel bots, not this
 check.
 
+**A token stays with its server.** Moving a self-hosted bot - Mattermost, Matrix
+or iMessage - to another host needs its token again in the same save; a new path
+on the same host keeps it.
+
 Approvals and questions arrive as buttons. Mattermost calls each button back at
 `https://your-api.example.com/api/v1/mattermost/BOT_ID/actions`, so the
 Mattermost server has to reach the API; on a private network, add the API's host
