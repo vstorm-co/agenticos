@@ -61,8 +61,8 @@ export function asksFirst(
 /**
  * Whether a binding set to run freely lets a tool that changes something run
  * without asking: one of its tools the server does not mark read-only, or a server
- * whose tools are not listed yet. Only `none` says so; a tool set to never ask on
- * its own is a choice made for that tool.
+ * whose tools are not listed yet. Only `none` says so, and a binding that allows no
+ * tools says nothing; a tool set to never ask on its own is a choice made for that tool.
  */
 export function runsChangesUnasked(
   binding: {
@@ -72,9 +72,9 @@ export function runsChangesUnasked(
   },
   tools: McpToolInfo[] | null,
 ): boolean {
-  if (binding.approval !== "none") return false;
-  if (tools === null) return true;
   const allowed = binding.allowed_tools;
+  if (binding.approval !== "none" || allowed?.length === 0) return false;
+  if (tools === null) return true;
   return tools.some(
     (tool) =>
       (allowed === null || allowed.includes(tool.name)) &&

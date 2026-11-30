@@ -187,6 +187,21 @@ it("does not present a lookalike MCP service's argument as an enforced platform 
 });
 
 describe("destinationArgs", () => {
+  it("names a destination inside a wrapping object after the top-level ones", () => {
+    expect(
+      destinationArgs({
+        url: "https://a.example",
+        payload: { to: "a@example.com", subject: "Report" },
+        data: "not an object",
+        values: { channel: "C1" },
+      }),
+    ).toEqual([
+      ["url", "https://a.example"],
+      ["payload.to", "a@example.com"],
+      ["values.channel", "C1"],
+    ]);
+  });
+
   it("names where a call goes, in a fixed order, leaving out what says nothing", () => {
     expect(
       destinationArgs({

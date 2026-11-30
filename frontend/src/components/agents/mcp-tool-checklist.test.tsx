@@ -355,4 +355,9 @@ describe("runsChangesUnasked", () => {
     expect(runsChangesUnasked(binding("none", { delete: "required" }), [read, write])).toBe(false);
     expect(runsChangesUnasked(binding("none", {}, ["search"]), [read, write])).toBe(false);
   });
+
+  it("says nothing where the binding allows no tools, listed or not", () => {
+    expect(runsChangesUnasked(binding("none", {}, []), null)).toBe(false);
+    expect(runsChangesUnasked(binding("none", {}, []), [read, write])).toBe(false);
+  });
 });

@@ -205,7 +205,7 @@ export function ApprovalDetails({
           {destinations.map(([name, value]) => (
             <div key={name} className="grid gap-x-3 @sm:grid-cols-[7rem_minmax(0,1fr)]">
               <dt className="text-muted-foreground text-xs leading-5 font-medium">
-                {titleWords(name)}
+                {name.split(".").map(titleWords).join(" › ")}
               </dt>
               <dd className="min-w-0">
                 <Literal text={value} />

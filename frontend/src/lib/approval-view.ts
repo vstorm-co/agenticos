@@ -144,21 +144,37 @@ const DESTINATIONS = [
   "account",
 ];
 
-/** Each argument that says where a call goes, as `[name, value]`, in a fixed order. */
+/** The objects platform writes and many MCP tools wrap a call's subject in. */
+const WRAPPERS = ["task", "record", "data", "draft", "payload", "values"];
+
+/**
+ * Each argument that says where a call goes, as `[name, value]`, in a fixed order:
+ * top-level arguments first, then those inside a wrapping object (`payload.to`).
+ */
 export function destinationArgs(args: Record<string, unknown>): [string, string][] {
-  return DESTINATIONS.flatMap((name): [string, string][] => {
-    const value = args[name];
-    if (typeof value === "string") return value.trim() === "" ? [] : [[name, value]];
-    if (typeof value === "number") return [[name, String(value)]];
-    if (Array.isArray(value)) {
-      const items = value.filter(
-        (item): item is string | number =>
-          (typeof item === "string" && item.trim() !== "") || typeof item === "number",
-      );
-      return items.length > 0 ? [[name, items.map(String).join(", ")]] : [];
-    }
-    return [];
-  });
+  const scopes: [string, Record<string, unknown>][] = [
+    ["", args],
+    ...WRAPPERS.flatMap((key): [string, Record<string, unknown>][] => {
+      const nested = args[key];
+      return isRecord(nested) ? [[`${key}.`, nested]] : [];
+    }),
+  ];
+  return scopes.flatMap(([prefix, scope]) =>
+    DESTINATIONS.flatMap((name): [string, string][] => {
+      const value = scope[name];
+      const named = `${prefix}${name}`;
+      if (typeof value === "string") return value.trim() === "" ? [] : [[named, value]];
+      if (typeof value === "number") return [[named, String(value)]];
+      if (Array.isArray(value)) {
+        const items = value.filter(
+          (item): item is string | number =>
+            (typeof item === "string" && item.trim() !== "") || typeof item === "number",
+        );
+        return items.length > 0 ? [[named, items.map(String).join(", ")]] : [];
+      }
+      return [];
+    }),
+  );
 }
 
 /** How much of the telling argument the line shows before it stops. */
@@ -236,7 +252,7 @@ function summaryValue(
   // Platform writes wrap their subject in a typed payload. Prefer its title
   // over a top-level table UUID, and keep arbitrary nested schemas out of view.
   if (depth < 2) {
-    for (const key of ["task", "record", "data", "draft", "payload", "values"]) {
+    for (const key of WRAPPERS) {
       const nested = args[key];
       if (!isRecord(nested)) continue;
       const subject = summaryValue(nested, depth + 1, allowFallback, omitOpaqueIds);
