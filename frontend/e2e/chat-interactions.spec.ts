@@ -43,7 +43,9 @@ async function expectComposerControlsFit(composer: Locator) {
       };
     });
   await expect.poll(layout).toMatchObject({ outside: [], overlaps: [] });
-  await expect.poll(async () => (await layout()).count).toBeGreaterThanOrEqual(4);
+  // Files lives above the transcript; attachment, agent and send stay in the composer.
+  await expect(composer.locator("[data-chat-files]")).toHaveCount(0);
+  await expect.poll(async () => (await layout()).count).toBeGreaterThanOrEqual(3);
 }
 
 // Persist real messages through the authenticated backend. Only the model's socket
@@ -112,7 +114,7 @@ for (const theme of ["light", "dark"] as const) {
           const requiredControls = [
             actions.getByRole("button", { name: "Add to message", exact: true }),
             actions.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-            actions.getByRole("button", { name: "Open workspace", exact: true }),
+            floating.getByRole("button", { name: "Open workspace", exact: true }),
             controls,
           ];
           // Resolve each required control through hydration rather than taking a
