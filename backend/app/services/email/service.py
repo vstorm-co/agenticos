@@ -156,6 +156,21 @@ class EmailService:
             context={"name": name, "login_url": login_url, "app_name": app_name},
         )
 
+    async def send_email_verification(
+        self, *, to: str, name: str, verify_url: str, app_name: str
+    ) -> SendResult:
+        """A sign-in link whose use confirms the address it was sent to."""
+        return await self.send(
+            key=EmailKey.EMAIL_VERIFICATION,
+            to=to,
+            context={
+                "name": name,
+                "verify_url": verify_url,
+                "expires_in": "15 minutes",
+                "app_name": app_name,
+            },
+        )
+
     async def send_password_reset(
         self, *, to: str, name: str, reset_url: str, app_name: str
     ) -> SendResult:

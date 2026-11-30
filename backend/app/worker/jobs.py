@@ -148,6 +148,10 @@ class EmailDelivery(Payload):
     attachment_handles: list[str] = Field(default_factory=list, max_length=10)
 
 
+class AddressProof(Payload):
+    user_id: UUID
+
+
 class ChannelHandbackCall(Payload):
     tool_id: str | None = None
     presentation_kind: Literal["draft", "generic", "platform"] | None = None
@@ -613,6 +617,16 @@ SYNC_SOURCE = Task(
 # and a worker that died under it may already have paid for its model calls and
 # made its tools' side effects. The dead job waits on Admin -> Background jobs,
 # where somebody who knows what the run did can retry it.
+# One sign-in link to the account's own address. It is minted when the job runs, so a
+# link is valid only once the job, not the request that queued it, has committed.
+SEND_ADDRESS_PROOF = Task(
+    kind="send-address-proof",
+    payload_type=AddressProof,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
 WAKE_TASK = Task(
     kind="wake-task",
     payload_type=WakeTask,
@@ -1124,6 +1138,7 @@ ROUTINE_CHAT_ANSWER = Task(
 TASKS: dict[str, TaskKind] = {
     task.kind: task
     for task in (
+        SEND_ADDRESS_PROOF,
         PROCESS_CHANNEL_CONTROL,
         PROCESS_CHANNEL_MESSAGE,
         PROCESS_CHANNEL_DELIVERY,

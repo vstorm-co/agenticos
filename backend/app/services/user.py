@@ -4,6 +4,7 @@ import logging
 import secrets
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
@@ -45,6 +46,7 @@ from app.db.locks import (
 )
 from app.db.models.organization import Organization
 from app.db.models.user import User
+from app.db.session import get_db_context
 from app.db.updates import writable
 from app.repositories import (
     conversation_repo,
@@ -63,7 +65,7 @@ from app.schemas.user import (
     UserCreate,
     UserUpdate,
 )
-from app.services import rate_limit
+from app.services import background_jobs, rate_limit
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.file_storage import avatar_filename, delete_files_best_effort, get_file_storage
@@ -71,6 +73,7 @@ from app.services.generated_media import GeneratedMediaService
 from app.services.organization import OrganizationService
 from app.services.personal_data import PersonalDataService
 from app.services.signup_policy import check_may_register
+from app.worker import jobs
 
 if TYPE_CHECKING:
     from app.services.rag.vectorstore import BaseVectorStore
@@ -82,6 +85,9 @@ _ACCOUNT_LOCK_SECONDS = 10.0
 
 _DEADLOCK_DETECTED = "40P01"
 """The SQLSTATE of the statement Postgres aborts to break a deadlock."""
+
+ProofMethod = Literal["sign_in_link", "password_reset", "operator"]
+"""How whoever holds an account's address showed it."""
 
 
 @dataclass(frozen=True)
@@ -345,13 +351,21 @@ class UserService:
             full_name=user_in.full_name,
             is_app_admin=is_first_user,
         )
-        await OrganizationService(self.db).settle_new_account(
+        waits_for_proof = await OrganizationService(self.db).settle_new_account(
             user.id,
             user_in.email,
             invitation_token=user_in.invitation_token,
             admitted_by_policy=admission == "policy",
+            address_proved=False,
         )
         await self._queue_welcome(user)
+        if waits_for_proof:
+            await background_jobs.enqueue(
+                self.db,
+                jobs.SEND_ADDRESS_PROOF,
+                jobs.AddressProof(user_id=user.id),
+                dedupe_key=f"address-proof:{user.id}",
+            )
         return user
 
     async def get_or_create_oauth_account(
@@ -393,6 +407,15 @@ class UserService:
                         "Sign in with that one, or with your password."
                     )
                 )
+            if by_email.email_verified_at is None:
+                await self.offer_address_proof(by_email)
+                raise AuthorizationError(
+                    message=(
+                        "An account with this address exists, but the address has not been "
+                        "confirmed. We sent a sign-in link to it: open it, then sign in here again."
+                    ),
+                    details={"reason": "address_unconfirmed"},
+                )
             await user_repo.update(
                 self.db,
                 db_user=by_email,
@@ -421,6 +444,7 @@ class UserService:
             oauth_provider=provider,
             oauth_id=provider_id,
             is_app_admin=is_first_user,
+            email_verified_at=datetime.now(UTC),
         )
         await OrganizationService(self.db).settle_new_account(
             user.id,
@@ -430,6 +454,54 @@ class UserService:
         )
         await self._queue_welcome(user)
         return OAuthAccount(user, True)
+
+    async def offer_address_proof(self, user: User) -> None:
+        """Queue a sign-in link to the account's address while this request is being refused.
+
+        In a transaction of its own, because the refusal rolls the request's back.
+        Counted against the same per-address limit as the sign-in link form, and
+        one queued link per account is enough.
+        """
+        decision = await rate_limit.consume(
+            surface="auth_magic_link",
+            caller=f"id:{user.email.strip().lower()}",
+            limit=rate_limit.auth_limit(),
+        )
+        if not decision.allowed:
+            return
+        async with get_db_context() as db:
+            await background_jobs.enqueue(
+                db,
+                jobs.SEND_ADDRESS_PROOF,
+                jobs.AddressProof(user_id=user.id),
+                dedupe_key=f"address-proof:{user.id}",
+            )
+
+    async def issue_address_proof(self, user_id: UUID) -> tuple[User, str] | None:
+        """A sign-in link for an account whose address is not confirmed yet, else None."""
+        user = await user_repo.get_by_id(self.db, user_id)
+        if user is None or user.email_verified_at is not None:
+            return None
+        return await self.issue_magic_link_token(user.email)
+
+    async def prove_address(self, user: User, *, email: str, method: ProofMethod) -> None:
+        """Record that whoever holds `email` showed it, and finish what waited for that.
+
+        Nothing happens unless `email` is still the account's address and it was
+        not confirmed before. `operator` is the deployment's operator vouching
+        for an account they created, which the audit entry says.
+        """
+        if not await user_repo.mark_address_proved(self.db, user_id=user.id, email=email):
+            return
+        await record_audit(
+            self.db,
+            actor_user_id=user.id,
+            action="user.email_verified",
+            target_type="user",
+            target_id=str(user.id),
+            details={"method": method},
+        )
+        await OrganizationService(self.db).settle_proved_account(user.id, email)
 
     async def authenticate(self, email: str, password: str) -> User:
         user = await user_repo.get_by_email(self.db, email)
@@ -716,6 +788,7 @@ class UserService:
             )
         previous = user.email
         claimed = user.pending_email
+        waited_for_proof = user.email_verified_at is None
         # Two accounts can stage the same address and confirm at the same
         # moment: each locks its own row, so neither read above sees the other,
         # and the unique index decides. Inside a savepoint, so the loser is a
@@ -730,6 +803,7 @@ class UserService:
                         "email": claimed,
                         "pending_email": None,
                         "email_change_nonce": None,
+                        "email_verified_at": datetime.now(UTC),
                     },
                 )
         except IntegrityError as exc:
@@ -749,6 +823,8 @@ class UserService:
         await session_repo.deactivate_all_user_sessions(
             self.db, user.id, except_session_id=read_uuid_claim(payload, "sid")
         )
+        if waited_for_proof:
+            await OrganizationService(self.db).settle_proved_account(user.id, updated.email)
         return updated, previous
 
     async def change_password(
@@ -1381,6 +1457,7 @@ class UserService:
         # outlive a password reset. The current request returns no tokens - the
         # user must log in again.
         await session_repo.deactivate_all_user_sessions(self.db, user.id)
+        await self.prove_address(user, email=user.email, method="password_reset")
         return user
 
     async def issue_magic_link_token(
@@ -1432,5 +1509,8 @@ class UserService:
             or not await user_repo.claim_magic_link(self.db, user_id=user.id, nonce=nonce)
         ):
             raise AuthenticationError(message="Magic link is invalid or has expired")
+        sent_to = payload.get("email")
+        if isinstance(sent_to, str):
+            await self.prove_address(user, email=sent_to, method="sign_in_link")
         claimed = payload.get("rt")
         return user, claimed if isinstance(claimed, str) else None

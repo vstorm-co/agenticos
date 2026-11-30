@@ -963,7 +963,10 @@ async def test_a_password_bootstrap_contender_hashes_before_claiming_and_recheck
         patch("app.services.user.user_repo") as repo,
         patch("app.services.user.check_may_register", side_effect=policy) as checked,
         patch("app.services.user.get_password_hash", side_effect=hash_password),
-        patch("app.services.user.OrganizationService.settle_new_account", AsyncMock()),
+        patch(
+            "app.services.user.OrganizationService.settle_new_account",
+            AsyncMock(return_value=False),
+        ),
         patch.object(UserService, "_queue_welcome", AsyncMock()),
     ):
         repo.get_by_email = AsyncMock(return_value=None)

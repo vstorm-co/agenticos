@@ -49,6 +49,12 @@ class User(Base, TimestampMixin):
     email_change_nonce: Mapped[str | None] = mapped_column(String(32), nullable=True)
     # The one sign-in link that may still be used; issuing another replaces it.
     magic_link_nonce: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # When whoever holds `email` showed it. Until then a provider or the directory
+    # matching the address does not reach this account, nor does the address join
+    # an organization by default or by its domain.
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Bumped on every password change; a refresh token carries the version it was
     # minted with, and the refresh path refuses one that is behind. That is what

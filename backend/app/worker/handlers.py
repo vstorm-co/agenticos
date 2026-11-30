@@ -49,6 +49,7 @@ def production() -> Handlers:
     from app.services.sandbox_workspace import retry_pending_destroys
     from app.services.subscription_accounts import wipe_scopes
     from app.worker.tasks import (
+        account_mail_tasks,
         approval_tasks,
         authoring_tasks,
         case_generation_tasks,
@@ -167,6 +168,7 @@ def production() -> Handlers:
             Handler(jobs.SYNC_DISCORD_ROLES, _each_tick(channel_tasks.sync_discord_roles)),
             Handler(jobs.EXPIRE_APPROVALS, _each_tick(approval_tasks.expire_approvals)),
             Handler(jobs.EXPIRE_INVITATIONS, _each_tick(invitation_tasks.expire_invitations)),
+            Handler(jobs.SEND_ADDRESS_PROOF, account_mail_tasks.send_address_proof),
             Handler(jobs.SWEEP_REFRESH_HISTORY, _each_tick(session_tasks.sweep_refresh_history)),
             Handler(jobs.REAP_STALE_RUNS, _each_tick(run_tasks.reap_stale_runs)),
             Handler(

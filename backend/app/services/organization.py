@@ -47,6 +47,7 @@ from app.services.invitation_admission import admits
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
+from app.services.signup_policy import admitted_by_policy
 from app.services.skills import SkillService
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
@@ -341,7 +342,8 @@ class OrganizationService:
         *,
         invitation_token: str | None = None,
         admitted_by_policy: bool = True,
-    ) -> None:
+        address_proved: bool = True,
+    ) -> bool:
         """Give an account created just now the organizations the deployment says it starts in.
 
         Its own, unless the deployment has turned personal organizations off, and
@@ -354,18 +356,46 @@ class OrganizationService:
         directory mapping was vouched for by that organization's managers, and
         joining it to the default one would let them add people to an
         organization they cannot manage.
+
+        And only once whoever holds the address has shown it: an address anybody
+        can type joins nothing by default. `settle_proved_account` joins it then.
+
+        Returns:
+            Whether a default organization waits for the address to be shown.
         """
         placement = await DeploymentSettingsService(self.db).new_account_placement()
         if placement.personal:
             await self.create_personal_org(user_id, email)
-        if placement.default_organization_id is not None and admitted_by_policy:
-            await self._join_default(
-                user_id,
-                email,
-                placement.default_organization_id,
-                role=placement.role,
-                invitation_token=invitation_token,
-            )
+        if placement.default_organization_id is None or not admitted_by_policy:
+            return False
+        if not address_proved:
+            return True
+        await self._join_default(
+            user_id,
+            email,
+            placement.default_organization_id,
+            role=placement.role,
+            invitation_token=invitation_token,
+        )
+        return False
+
+    async def settle_proved_account(self, user_id: UUID, email: str) -> None:
+        """Join the default organization an account waited for until its address was shown.
+
+        The deployment's rule is read again rather than remembered: what it admits
+        now decides, as it would for an account created now.
+        """
+        placement = await DeploymentSettingsService(self.db).new_account_placement()
+        organization_id = placement.default_organization_id
+        if (
+            organization_id is None
+            or not await admitted_by_policy(self.db, email=email)
+            or await member_repo.get(self.db, organization_id=organization_id, user_id=user_id)
+        ):
+            return
+        await self._join_default(
+            user_id, email, organization_id, role=placement.role, invitation_token=None
+        )
 
     async def _join_default(
         self,

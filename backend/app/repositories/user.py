@@ -1,7 +1,7 @@
 """User repository."""
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -196,6 +196,7 @@ async def create(
     is_app_admin: bool = False,
     oauth_provider: str | None = None,
     oauth_id: str | None = None,
+    email_verified_at: datetime | None = None,
 ) -> User:
     """Create a new user.
 
@@ -215,6 +216,7 @@ async def create(
         is_app_admin=is_app_admin,
         oauth_provider=oauth_provider,
         oauth_id=oauth_id,
+        email_verified_at=email_verified_at,
     )
     db.add(user)
     await db.flush()
@@ -348,6 +350,18 @@ async def claim_magic_link(db: AsyncSession, *, user_id: UUID, nonce: str) -> bo
         sql_update(User)
         .where(User.id == user_id, User.magic_link_nonce == nonce)
         .values(magic_link_nonce=None)
+        .returning(User.id)
+    )
+    await db.flush()
+    return result.scalar_one_or_none() is not None
+
+
+async def mark_address_proved(db: AsyncSession, *, user_id: UUID, email: str) -> bool:
+    """Record that `email` was shown to be the account's, once: True only the first time."""
+    result = await db.execute(
+        sql_update(User)
+        .where(User.id == user_id, User.email == email, User.email_verified_at.is_(None))
+        .values(email_verified_at=datetime.now(UTC))
         .returning(User.id)
     )
     await db.flush()

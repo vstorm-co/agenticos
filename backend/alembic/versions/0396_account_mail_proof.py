@@ -1,0 +1,59 @@
+"""Record when an account's email address was shown to be its own.
+
+`users.email_verified_at`: until it is set, signing in through a provider or the
+directory with the same address does not reach the account, and the address
+does not join the default organization or an invitation limited to its domain.
+
+Backfilled only from evidence the database already holds that whoever holds the
+address showed it:
+
+- the account signs in through a provider or the directory;
+- one of its sign-ins proved this exact address (a sign-in link or a provider);
+- it accepted an invitation addressed to this exact address;
+- it completed a change to this exact address.
+
+A completed password reset leaves no record, so those accounts confirm the
+address with their next sign-in link or reset. Downgrade drops the column.
+"""
+
+from collections.abc import Sequence
+
+import sqlalchemy as sa
+
+from alembic import op
+
+revision: str = "0396_account_mail_proof"
+down_revision: str | None = "0394_account_sessions"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+
+def upgrade() -> None:
+    op.add_column(
+        "users", sa.Column("email_verified_at", sa.DateTime(timezone=True), nullable=True)
+    )
+    op.execute(
+        """
+        UPDATE users SET email_verified_at = now()
+        WHERE oauth_provider IS NOT NULL
+           OR EXISTS (
+                SELECT 1 FROM sessions s
+                WHERE s.user_id = users.id AND lower(s.proved_email) = lower(users.email)
+           )
+           OR EXISTS (
+                SELECT 1 FROM invitations i
+                WHERE i.accepted_by_user_id = users.id
+                  AND lower(i.email) = lower(users.email)
+           )
+           OR EXISTS (
+                SELECT 1 FROM app_admin_audit_logs a
+                WHERE a.action = 'user.email_changed'
+                  AND a.target_id = users.id::text
+                  AND lower(a.details ->> 'email') = lower(users.email)
+           )
+        """
+    )
+
+
+def downgrade() -> None:
+    op.drop_column("users", "email_verified_at")
