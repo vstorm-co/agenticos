@@ -4,7 +4,8 @@ The methods below are the tools, and their docstrings are the whole of what the
 model reads before calling them.
 
 Notes keep longer material. Short facts, preferences and decisions use the
-claims ledger. Existing MEMORY.md notes remain editable as ordinary notes.
+claims ledger. `MEMORY.md` is the person's own note: the agent may read it and
+never writes it.
 
 No tool takes a store. A run touches exactly one - the conversation's own, decided
 server-side from who is listening (`app.agents.memory_scope`) - so there is no
@@ -272,8 +273,7 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
         """Forget a note you saved, removing it entirely.
 
         Use it when a note is wrong or no longer wanted, or when the person asks
-        you to forget something. Take its line out of `MEMORY.md` too, or the index
-        will point at a note that is gone.
+        you to forget something. The overview stops listing it on its own.
 
         Args:
             name: The name of the note to remove.
