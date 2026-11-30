@@ -38,7 +38,7 @@ from sqlalchemy import (
 from sqlalchemy import case as sa_case
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import update as sql_update
-from sqlalchemy.dialects.postgresql import JSONPATH
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
@@ -64,7 +64,7 @@ from app.db.models.context_proposal import ContextProposal
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.dashboard_layout import DashboardLayout
 from app.db.models.dataset import DatasetCase
-from app.db.models.eval_run import EvalRun, EvalRunCase
+from app.db.models.eval_run import EvalRun, EvalRunArm, EvalRunCase
 from app.db.models.improvement import (
     ImprovementIteration,
     ImprovementRun,
@@ -1124,6 +1124,76 @@ async def clear_search_variant_text(db: AsyncSession, revision_ids: list[UUID]) 
         .returning(ImprovementSearchVariant.id)
     )
     cleared = len(result.scalars().all())
+    await db.flush()
+    return cleared
+
+
+async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID]) -> int:
+    """Clear what an agent's Improve search adopted over the datasets these revisions are in.
+
+    The winner of a search is copied twice before anybody decides on it: into the
+    attempt's edits for Changes and into the candidate spec its check ran. Both are
+    written from the dataset's training questions as the variant was, so both lose
+    their text; an edit keeps the passage it replaces and its place, and the check
+    its scores and verdict. What a person already took into the agent's draft or a
+    version is the agent's own and stays.
+
+    Returns:
+        How many edits and check arms were cleared.
+    """
+    if not revision_ids:
+        return 0
+    datasets = select(DatasetCase.dataset_id, DatasetCase.organization_id).where(
+        DatasetCase.id.in_(revision_ids)
+    )
+    sessions = select(ImprovementRun.id).where(
+        tuple_(ImprovementRun.dataset_id, ImprovementRun.organization_id).in_(datasets)
+    )
+    searched = (
+        await db.execute(
+            select(
+                ImprovementIteration.batch_id,
+                ImprovementIteration.eval_run_ids,
+                ImprovementIteration.previous_eval_run_ids,
+            ).where(
+                ImprovementIteration.run_id.in_(sessions),
+                ImprovementIteration.search.is_not(None),
+            )
+        )
+    ).all()
+    batches = {row.batch_id for row in searched if row.batch_id is not None}
+    checks = {
+        run_id for row in searched for run_id in (*row.eval_run_ids, *row.previous_eval_run_ids)
+    }
+    cleared = 0
+    if batches:
+        hunks = await db.execute(
+            sql_update(SpecProposalHunk)
+            .where(
+                SpecProposalHunk.batch_id.in_(batches),
+                or_(
+                    SpecProposalHunk.new_text != "",
+                    SpecProposalHunk.edited_text.is_not(None),
+                    SpecProposalHunk.rationale != "",
+                ),
+            )
+            .values(new_text="", edited_text=None, rationale="")
+            .returning(SpecProposalHunk.id)
+        )
+        cleared += len(hunks.scalars().all())
+    if checks:
+        arms = await db.execute(
+            sql_update(EvalRunArm)
+            .where(
+                EvalRunArm.eval_run_id.in_(checks),
+                EvalRunArm.role == "candidate",
+                EvalRunArm.spec.is_not(None),
+                EvalRunArm.spec["instructions"].astext != "",
+            )
+            .values(spec=EvalRunArm.spec.op("||")(cast(literal('{"instructions": ""}'), JSONB)))
+            .returning(EvalRunArm.id)
+        )
+        cleared += len(arms.scalars().all())
     await db.flush()
     return cleared
 

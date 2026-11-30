@@ -1228,6 +1228,137 @@ class TestWhatAnImproveSearchWrote:
         assert (purged.search_variants, purged.attempt_notes) == (1, 1)
 
 
+async def _adopted(
+    db: AsyncSession, attempt: ImprovementIteration, agent_id: UUID, *, searched: bool
+) -> SpecProposalHunk:
+    """The winner an attempt brought to Changes: one edit of the instructions."""
+    batch = SpecProposalBatch(
+        organization_id=attempt.organization_id,
+        agent_id=agent_id,
+        source_started_at=datetime.now(UTC),
+        status="candidate",
+    )
+    db.add(batch)
+    await db.flush()
+    hunk = SpecProposalHunk(
+        organization_id=attempt.organization_id,
+        batch_id=batch.id,
+        position=0,
+        kind="instructions",
+        origin="improve",
+        old_text="Refund within 14 days.",
+        new_text=f"When account {MARKER} is charged twice, refund one charge.",
+        edited_text=f"Refund account {MARKER} once.",
+        rationale=f"Account {MARKER} was charged twice.",
+    )
+    db.add(hunk)
+    attempt.batch_id = batch.id
+    attempt.search = {"settings": {}, "case_ids": []} if searched else None
+    await db.flush()
+    return hunk
+
+
+async def _checked_with(
+    db: AsyncSession, world: _World, attempt: ImprovementIteration, instructions: str
+) -> tuple[EvalRunArm, EvalRunArm]:
+    """The attempt's check: its candidate arm runs `instructions`, its baseline the draft."""
+    version = (
+        (
+            await db.execute(
+                select(DatasetVersion)
+                .where(DatasetVersion.dataset_id == world.dataset_id)
+                .order_by(DatasetVersion.number.desc())
+            )
+        )
+        .scalars()
+        .first()
+    )
+    assert version is not None
+    candidate = EvalRunArm(
+        role=ArmRole.CANDIDATE.value,
+        position=0,
+        source=ArmSource.EXPLICIT.value,
+        spec={"name": "Clerk", "instructions": instructions},
+        spec_hash="c",
+        model_label="m",
+    )
+    baseline = EvalRunArm(
+        role=ArmRole.BASELINE.value,
+        position=1,
+        source=ArmSource.DRAFT.value,
+        spec={"name": "Clerk", "instructions": "Refund within 14 days."},
+        spec_hash="b",
+        model_label="m",
+    )
+    run = await eval_run_repo.create(
+        db,
+        organization_id=attempt.organization_id,
+        run=EvalRun(
+            agent_id=world.agent.id,
+            dataset_id=world.dataset_id,
+            dataset_version_id=version.id,
+            status="completed",
+            scoring={},
+            scoring_hash="s",
+            estimate_usd=Decimal("1"),
+        ),
+        arms=[candidate, baseline],
+    )
+    attempt.eval_run_ids = [run.id]
+    await db.flush()
+    return candidate, baseline
+
+
+class TestTheWinnerAnImproveSearchAdopted:
+    @pytest.mark.security
+    async def test_its_edits_and_checked_spec_lose_their_text_and_keep_their_place(
+        self, db, world
+    ) -> None:
+        org = world.ctx.organization_id
+        winner = f"When account {MARKER} is charged twice, refund one charge."
+        _, searched, _ = await _search(
+            db, organization_id=org, agent_id=world.agent.id, dataset_id=world.dataset_id
+        )
+        adopted = await _adopted(db, searched, world.agent.id, searched=True)
+        candidate, baseline = await _checked_with(db, world, searched, winner)
+        _, stepped, _ = await _search(
+            db, organization_id=org, agent_id=world.agent.id, dataset_id=world.dataset_id
+        )
+        proposed = await _adopted(db, stepped, world.agent.id, searched=False)
+        stepped_candidate, _ = await _checked_with(db, world, stepped, winner)
+        _, elsewhere, _ = await _search(
+            db, organization_id=org, agent_id=world.agent.id, dataset_id=uuid4()
+        )
+        other_dataset = await _adopted(db, elsewhere, world.agent.id, searched=True)
+        other = Organization(id=uuid4(), name="Globex", slug=f"g-{uuid4().hex[:8]}")
+        other.created_by_user_id = world.colleague.id
+        db.add(other)
+        await db.flush()
+        stranger = Agent(organization_id=other.id, slug="clerk", name="Clerk", draft_spec={})
+        db.add(stranger)
+        await db.flush()
+        _, outside, _ = await _search(
+            db, organization_id=other.id, agent_id=stranger.id, dataset_id=world.dataset_id
+        )
+        other_org = await _adopted(db, outside, stranger.id, searched=True)
+
+        purged = await PersonalDataService(db).purge(world.person.id)
+        for row in (adopted, candidate, baseline, proposed, stepped_candidate):
+            await db.refresh(row)
+        for row in (other_dataset, other_org):
+            await db.refresh(row)
+
+        assert (adopted.new_text, adopted.edited_text, adopted.rationale) == ("", None, "")
+        assert adopted.old_text == "Refund within 14 days." and adopted.position == 0
+        assert candidate.spec == {"name": "Clerk", "instructions": ""}
+        assert baseline.spec == {"name": "Clerk", "instructions": "Refund within 14 days."}
+        for kept in (proposed, other_dataset, other_org):
+            assert MARKER in kept.new_text and kept.edited_text is not None
+        assert stepped_candidate.spec is not None
+        assert stepped_candidate.spec["instructions"] == winner
+        assert purged.search_winners == 2
+
+
 class TestTheirScoredAnswers:
     async def test_an_answer_a_chat_account_of_theirs_got_is_cleared_from_its_score(
         self, db, world
