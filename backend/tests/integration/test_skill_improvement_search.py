@@ -8,14 +8,18 @@ each unit costs and what reaches Changes.
 
 import asyncio
 import json
+import time
 import uuid
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pydantic_ai.exceptions import ModelHTTPError
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,7 +43,12 @@ from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
 from app.db.models.skill_check import SkillCheck
 from app.db.models.skill_improvement import SkillImprovementIteration, SkillImprovementRun
-from app.repositories import dataset_repo, improvement_repo, skill_improvement_repo
+from app.repositories import (
+    dataset_repo,
+    improvement_repo,
+    personal_data_repo,
+    skill_improvement_repo,
+)
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
 from app.schemas.eval_run import EvalRunRequest, ProposalCheckRecord
 from app.schemas.improvement import (
@@ -57,10 +66,11 @@ from app.schemas.skill_improvement import (
     SkillImprovementStart,
     SkillImprovementTarget,
 )
+from app.services import improvement_search as search_module
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.improvement_data import input_hash
-from app.services.improvement_search import ImprovementSearchService
+from app.services.improvement_search import MAX_PROPOSAL_ATTEMPTS, ImprovementSearchService
 from app.services.scoring import ScoringService
 from app.services.skill_agents import SkillAgentService
 from app.services.skill_check import SkillCheckService
@@ -99,8 +109,13 @@ class Searcher:
         variants: list[dict[str, Any]] | None = None,
         crash: str | None = None,
         cost: str = "0.01",
+        before: Callable[[str], Any] | None = None,
+        failing: list[Exception] | None = None,
     ) -> None:
         self.db = db
+        self.before = before
+        self.failing = list(failing or [])
+        """Errors the next rounds of proposals raise, each after its run is recorded."""
         self.variants = (
             variants
             if variants is not None
@@ -118,6 +133,8 @@ class Searcher:
 
     async def execute(self, runner: Any, ctx: AuthContext, agent_id: Any, prompt: str, **kw: Any):
         proposing = kw.get("output_schema") is not None
+        if not proposing and self.before is not None:
+            await self.before(prompt)
         if prompt == self.crash and not proposing:
             raise RuntimeError("the provider hung up")
         now = datetime.now(UTC)
@@ -134,6 +151,10 @@ class Searcher:
         )
         self.db.add(run)
         await self.db.flush()
+        if proposing and self.failing:
+            run.status = "failed"
+            await self.db.flush()
+            raise self.failing.pop(0)
         if proposing:
             self.proposals.append(prompt)
             answer = {"variants": self.variants}
@@ -1476,3 +1497,203 @@ class TestASearchsCostIsNeverLost:
         assert attempt.search is not None and attempt.search["stop_reason"] == "proposal"
         # The starting body's twelve answers at 0.01; the refused round adds nothing.
         assert attempt.search_cost_usd == Decimal("0.12")
+
+
+class TestASkillSearchTakesTheLoopsLimits:
+    """What the search loop does for an agent - a unit's deadline, the proposal attempts,
+    the per-unit access check, the longer-text surcharge, erasure - it does for a skill."""
+
+    @staticmethod
+    def _clock() -> tuple[Any, Callable[[str], Any]]:
+        now = [0.0]
+
+        async def tick(_prompt: str) -> None:
+            now[0] += 1
+
+        return SimpleNamespace(monotonic=lambda: now[0]), tick
+
+    async def test_a_variant_is_scored_over_units_with_each_question_asked_once(
+        self, db, monkeypatch
+    ):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        clock, tick = self._clock()
+        model = Searcher(db, before=tick)
+
+        with (
+            patch("app.services.improvement_search.UNIT_SECONDS", 5),
+            patch("app.services.improvement_search.time", clock),
+        ):
+            await _units(db, run, model)
+
+        attempt = await _attempt(db, run)
+        variants = await improvement_repo.list_variants(
+            db, organization_id=line.ctx.organization_id, skill_iteration_id=attempt.id
+        )
+        seed = next(v for v in variants if v.generation == 0)
+        scored = [v for v in variants if v.status == "scored"]
+        assert (seed.status, seed.cases_scored, seed.cost_usd) == ("scored", 12, Decimal("0.12"))
+        for number in range(12):
+            assert model.asked.count(f"Clerk train question {number}") == len(scored)
+        assert attempt.search is not None and attempt.search.get("partial") is None
+        assert attempt.search_cost_usd == Decimal("0.01") * len(model.asked) + Decimal(
+            "0.02"
+        ) * len(model.proposals)
+
+    async def test_an_answer_cut_at_the_stop_is_counted_at_its_cap(self, db, monkeypatch):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        attempt = await _attempt(db, run)
+        questions = [SimpleNamespace(case_id=uuid.uuid4()) for _ in range(2)]
+        done = search_module._Answered(share=1.0)
+
+        async def answer(_unit: object, question: SimpleNamespace) -> object:
+            if question is questions[0]:
+                await asyncio.sleep(30)
+            return done
+
+        worker = SkillSearchWorker(run.id, run.organization_id, sessions=_sessions(db))
+        with (
+            patch.object(worker, "_answer", answer),
+            patch.object(worker, "_still_searching", AsyncMock(return_value=True)),
+        ):
+            now = time.monotonic()
+            answered = await worker._answer_all(
+                SimpleNamespace(  # ty: ignore[invalid-argument-type]
+                    questions=questions, iteration_id=attempt.id, answer_cap=Decimal("0.05")
+                ),
+                now + 60,
+                now + 0.2,
+            )
+
+        assert answered[questions[0].case_id].deferred
+        assert answered[questions[1].case_id] == done
+        await db.refresh(attempt)
+        assert attempt.search_cost_usd == Decimal("0.05")
+
+    async def test_a_model_that_keeps_failing_ends_the_search_after_its_attempts(
+        self, db, monkeypatch
+    ):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        model = Searcher(db, failing=[ModelHTTPError(503, "gpt-test") for _ in range(5)])
+
+        await _units(db, run, model)
+
+        attempt = await _attempt(db, run)
+        assert attempt.search is not None and attempt.search["stop_reason"] == "proposal"
+        assert len(model.failing) == 5 - MAX_PROPOSAL_ATTEMPTS
+        assert attempt.search_cost_usd >= Decimal("0.12")
+
+    async def test_a_round_the_model_failed_once_is_asked_again(self, db, monkeypatch):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        model = Searcher(db, failing=[ModelHTTPError(429, "gpt-test")])
+
+        await _units(db, run, model)
+
+        search = (await _attempt(db, run)).search
+        assert search is not None and search["stop_reason"] != "proposal"
+        assert search["proposal_attempts"] == 0
+        assert model.failing == [] and model.proposals
+
+    async def test_a_note_given_with_try_again_reaches_every_round_of_proposals(
+        self, db, monkeypatch
+    ):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        attempt = await _attempt(db, run)
+        attempt.note = "Keep every answer under fifty words"
+        await db.flush()
+        model = Searcher(db)
+
+        await _units(db, run, model)
+
+        assert model.proposals
+        for prompt in model.proposals:
+            assert "<note>\nKeep every answer under fifty words\n</note>" in prompt
+            assert "<skill_body>" in prompt and "each version's skill body" in prompt
+
+    async def test_an_actor_who_loses_access_meanwhile_stops_it_for_permission(
+        self, db, monkeypatch
+    ):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        model = Searcher(db)
+
+        with patch("app.services.skill_search_access.runs_dataset", AsyncMock(return_value=False)):
+            with _answering(model), _priced():
+                await SkillSearchWorker(run.id, run.organization_id, sessions=_sessions(db)).run()
+            await SkillImprovementService(db).advance(run.id, line.ctx.organization_id)
+
+        assert model.asked == []
+        run = await _row(db, run.id)
+        assert (run.status, run.stop_reason) == ("stopped", "permission")
+        assert run.error is not None and "can no longer run" in run.error
+
+    async def test_a_longer_body_is_priced_at_the_answering_versions_model(self, db, monkeypatch):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        priced: list[tuple[str, str]] = []
+
+        async def surcharge(_db: object, _ctx: object, spec: Any, text: str) -> Decimal:
+            priced.append((spec.instructions, text))
+            return Decimal(0)
+
+        with patch("app.services.improvement_search._longer_instructions_usd", surcharge):
+            await _units(db, run, Searcher(db))
+
+        assert priced and all(base == _BODY for base, _ in priced)
+        assert {text for _, text in priced} >= {_BODY, _WINDOW}
+
+    async def test_erasing_a_person_in_its_dataset_clears_the_variants_edits_and_check(
+        self, db, monkeypatch
+    ):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        await _units(db, run, Searcher(db))
+        run = await _settled(db, line, run)
+        await _next_step(db, line.ctx, run)
+        attempt = await _attempt(db, run)
+        assert attempt.batch_id is not None and attempt.skill_check_id is not None
+        case = await db.scalar(
+            select(DatasetCase).where(DatasetCase.input == "Clerk train question 0")
+        )
+        assert case is not None
+
+        variants = await personal_data_repo.clear_search_variant_text(db, [case.id])
+        winners = await personal_data_repo.clear_skill_search_winners(db, [case.id])
+
+        assert variants > 0 and winners > 0
+        kept = await improvement_repo.list_variants(
+            db, organization_id=line.ctx.organization_id, skill_iteration_id=attempt.id
+        )
+        assert all(v.instructions == "" and v.rationale == "" for v in kept)
+        assert all(v.train_score is not None for v in kept if v.status == "scored")
+        hunks = list(
+            await db.scalars(
+                select(SpecProposalHunk).where(SpecProposalHunk.batch_id == attempt.batch_id)
+            )
+        )
+        assert hunks and all(h.new_text == "" and h.edited_text is None for h in hunks)
+        check = await db.get(SkillCheck, attempt.skill_check_id)
+        assert check is not None
+        await db.refresh(check)
+        assert check.candidate_content == ""
+
+
+async def test_a_search_start_keeps_its_budgets_monetary_terms(db, monkeypatch):
+    line = await _line(db, monkeypatch)
+    _checked(db, monkeypatch)
+
+    run = await _to_search(db, line)
+
+    assert {"budget_usd", "search.budget_usd"} <= set(run.monetary_terms)
