@@ -1,5 +1,5 @@
 ---
-source_sha: "a7dc8faf58b8"
+source_sha: "abd5a4981d1c"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -176,12 +176,44 @@ powtórzenia baseline'u, także użytego ponownie. Rzeczywisty koszt może się 
 Każde żądanie do modelu nadal podlega budżetom miesięcznym; wyczerpanie budżetu
 kończy run jako `budget_exceeded`.
 
-Start może odesłać `total_usd` z wyceny jako `quoted_usd` i wskazać jej
-`dataset_version`. Jeśli aktualny szacunek startu jest wyższy od tej kwoty,
-serwer zwraca `409`. Architekt przekazuje oba pola, a karta zatwierdzenia pokazuje
-wycenę. To porównanie szacunków, a nie twardy limit końcowego rachunku dostawcy.
-Sprawdzenia aktualizacji skilla, szkice wiedzy i strażnicy promocji też przyjmują
-`quoted_usd`; `GET .../gate/estimate` wycenia strażników oczekujących na start.
+Start może odesłać `at_most_usd` z wyceny (pierwsze odpowiedzi, ocenę i wszystkie
+powtórzenia) jako `quoted_usd`, a razem z nim `dataset_version` z wyceny. Start
+odmawia wtedy kodem `409`, gdy run mógłby kosztować więcej niż ta kwota. Dialog
+startu w konsoli i Architekt zawsze przekazują oba pola, a karta zatwierdzenia
+Architekta pokazuje tę cenę. To porównanie szacunków, a nie twardy limit końcowego
+rachunku dostawcy. Sprawdzenia aktualizacji skilla, szkice wiedzy i strażnicy
+bramki promocji przyjmują `quoted_usd` tak samo, a `GET .../gate/estimate` wycenia
+strażników, których uruchomiłby run bramki.
+
+Run zachowuje tę cenę i zamraża koszt jednej odpowiedzi każdej strony, także
+powtórek użytego ponownie baseline'u, oraz szacunek oceny. Pod blokadą organizacji
+worker dodaje zapisany wydatek, rezerwacje trwających odpowiedzi i następną
+odpowiedź z oceną. Trwająca odpowiedź rezerwuje cenę swojej strony albo swój
+rzeczywisty zapisany koszt, jeśli jest większy, oraz ocenę.
+
+Sędzia jest powiązany
+z próbą przed pierwszym wywołaniem modelu. Jego zapisany koszt podnosi rezerwację
+oceny ponad szacunek, gdy trzeba, i pozostaje kosztem runa również wtedy, gdy
+ocenianie kończy się błędem przed zapisaniem oceny. Gdy retencja usunie zapis
+kosztu sędziego, pozostała suma jest oznaczona jako częściowa.
+
+Próby mogą działać
+równolegle, dopóki suma rezerwacji mieści się w wycenie. Przed płatną oceną ta sama
+blokada i rezerwacje obejmują razem rubrykę, referencję i kryteria sędziego w
+przypadku. Powtórki potwierdzające muszą zmieścić się w całości. Zestaw używa tak
+samo swojego progu, a etap sprawdzenia skilla kwoty pozostałej po poprzednim etapie.
+
+Starsze runy z wyceną, ale bez zapisanych cen poszczególnych stron, kończą się
+błędem przed dalszą płatną pracą i proszą o nową ewaluację ze świeżą wyceną. Zbiorczy
+szacunek nie służy do wymyślania dokładnych cen stron. Starsze runy bez wyceny
+zachowują wcześniejsze działanie.
+
+Run zatrzymany na swojej wycenie kończy się jako `budget_exceeded`, zachowuje odpowiedzi i oceny,
+a błąd i powiadomienie podają zaakceptowaną cenę. Już dopuszczone odpowiedzi i
+oceny mogą kosztować więcej niż szacunek i zakończyć się ponad wyceną. Ograniczamy
+rozpoczynanie prób, nie każde żądanie do dostawcy: jedna odpowiedź agenta może
+zawierać kilka żądań do modelu lub narzędzi. Twardy limit pojedynczego żądania
+do dostawcy nie jest częścią tej zmiany.
 
 Szkic wiedzy w kolejce zachowuje uzgodnioną wycenę. Worker sprawdza ją ponownie
 przed pobieraniem danych lub pracą modelu i odmawia przy cenie wyższej albo
@@ -189,8 +221,9 @@ nieznanej. Istniejący klienci i zadania bez wyceny zachowują wcześniejsze dzi
 
 Próg szacowanego wydatku zestawu także obejmuje powtórzenia i obie strony
 porównania. Pierwszy szacunek publikacji uwzględnia istniejącą wersję jako
-baseline następnej publikacji, nawet gdy jest tylko jedna wersja. Ten próg
-wyłącznie decyduje o starcie; nie zatrzymuje trwającej ewaluacji. Każdy dodatni
+baseline następnej publikacji, nawet gdy jest tylko jedna wersja. Run zachowuje
+ten próg jako swoją cenę i trzyma się go w trakcie działania, tak jak run z
+wyceną. Każdy dodatni
 wzrost kosztu zaliczonego przypadku lub opóźnienia od zera przekracza każdy
 limit procentowy.
 
@@ -351,8 +384,9 @@ Każda próba kończy się na jeden z czterech sposobów (`state` w próbie):
   provider odrzucił żądanie - co od razu oblewa suitę, nawet gdy ponowne próby
   tego przypadku przejdą;
 - **niekompletna**, gdy provider zawiódł mimo ponowień (błąd 5xx, 408 albo 429,
-  albo brak odpowiedzi), oceniający rzucił wyjątek, run anulowano albo skończył
-  się budżet, albo próby wyszły na remis;
+  albo brak odpowiedzi), oceniający rzucił wyjątek, run anulowano, skończył się
+  budżet albo run doszedł do ceny, z którą go uruchomiono, albo próby wyszły na
+  remis;
 - ocenianie bez wymaganego mechanizmu, który może rozstrzygnąć choć jeden przypadek: dodaj regułę, oczekiwane narzędzie albo kryteria;
 
 Żaden z dwóch ostatnich stanów nie jest zaliczeniem; podsumowanie liczy je

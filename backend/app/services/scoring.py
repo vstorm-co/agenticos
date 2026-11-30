@@ -18,7 +18,7 @@ fixed.
 
 import asyncio
 import hashlib
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Iterable
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -102,6 +102,7 @@ from app.services.agent_runner import AgentRunnerService
 from app.services.collection_access import readable_kb
 from app.services.dataset import DatasetService
 from app.services.model_outputs import model_outputs
+from app.services.monetary import MonetaryService
 from app.services.scorers import (
     JUDGE_PROMPT_VERSION,
     CaseView,
@@ -378,6 +379,14 @@ class ScoringService:
             judge = await agent_repo.get(self.db, judge_id, organization_id=ctx.organization_id)
             if judge is None or judge.kind != AgentKind.JUDGE.value:
                 raise refused_field("judge.agent_id", "This organization has no such judge")
+        normalized_checks = await MonetaryService(self.db).checks(
+            ctx.organization_id,
+            data.checks.defaults,
+            previous=stored.checks.defaults,
+        )
+        data = data.model_copy(
+            update={"checks": data.checks.model_copy(update={"defaults": normalized_checks})}
+        )
         await dataset_repo.update(
             self.db,
             dataset=dataset,
@@ -564,6 +573,7 @@ class ScoringService:
         judge_version_id: UUID | None = None,
         judge_pinned: bool = False,
         improvement_run_id: UUID | None = None,
+        on_judge_open: Callable[[AgentRun], Awaitable[None]] | None = None,
     ) -> CaseScore:
         """Run every configured scorer on one answer to one case, and keep the score.
 
@@ -578,6 +588,10 @@ class ScoringService:
                 `False` and sends what a person chooses with
                 :meth:`request_reviews`.
             eval_run_id: The eval run scoring the answer, if one is.
+            on_judge_open: Persist correlation for each opened judge run before
+                model IO and the runner's opening commit. It uses this service's
+                database transaction and must not commit it. The callback also
+                sees delegated children, already included in their root's cost.
 
         Raises:
             NothingToScoreError: No configured scorer has anything to check on
@@ -595,6 +609,7 @@ class ScoringService:
             judge_version_id=judge_version_id,
             judge_pinned=judge_pinned,
             improvement_run_id=improvement_run_id,
+            on_judge_open=on_judge_open,
         )
         results = evaluation.results
         if not results:
@@ -853,6 +868,7 @@ class ScoringService:
         judge_version_id: UUID | None = None,
         judge_pinned: bool = False,
         improvement_run_id: UUID | None = None,
+        on_judge_open: Callable[[AgentRun], Awaitable[None]] | None = None,
     ) -> Evaluation:
         """Every configured scorer's result for one answer, without keeping them.
 
@@ -893,6 +909,7 @@ class ScoringService:
             judge_version_id=judge_version_id,
             judge_pinned=judge_pinned,
             improvement_run_id=improvement_run_id,
+            on_judge_open=on_judge_open,
         )
         return Evaluation([*results, *judging.results], judging.judge)
 
@@ -907,6 +924,7 @@ class ScoringService:
         judge_version_id: UUID | None = None,
         judge_pinned: bool = False,
         improvement_run_id: UUID | None = None,
+        on_judge_open: Callable[[AgentRun], Awaitable[None]] | None = None,
     ) -> Evaluation:
         if judge_pinned and judge_version_id is None:
             return Evaluation(
@@ -929,6 +947,7 @@ class ScoringService:
                 instructions=scoring.judge.instructions,
                 version_id=judge_version_id,
                 improvement_run_id=improvement_run_id,
+                on_run_open=on_judge_open,
                 knowledge_base_ids=await self._answering_bases(ctx, answer),
             )
         except NotFoundError as exc:

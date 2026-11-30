@@ -79,6 +79,12 @@ plainly because a review will find it:
   equality, not vault-sealed. Whoever holds the value can use it, so they are
   protected by expiry and single use rather than encryption. Session refresh
   tokens are the exception that is hashed at rest (`sessions.refresh_token_hash`).
+- **Embedding test tokens** - the proof that a Test passed, which a save presents - are signed
+  JWTs (HS256 with `SECRET_KEY`), valid for 10 minutes and bound to the exact values tested. They are
+  not credentials: access-token authentication refuses any token whose type is not `access`, so one
+  cannot sign anybody in. A connection row holds the id of a Vault secret, never its value, and the
+  audit entries for a connection or an embedding change hold no key, token or URL query string.
+
 - **Uploaded and chat files** sit wherever `FILE_STORAGE_BACKEND` puts them
   (`app/services/file_storage.py`). On `local`, the default, that is the API
   container's filesystem in the clear, protected only by volume encryption. On
@@ -116,6 +122,7 @@ colleague's account must not delete the agent the team depends on.
 | `chat_files` | Cascade; the bytes are unlinked after the commit | Not listed | The row cascades from the message and the file on disk does not, so the paths are collected before the delete and unlinked after it commits - otherwise the bytes outlive the request that asked for them to go, reachable by nothing and deleted by nobody. The transcript in the export names the attachment; the bytes are downloadable while the account exists, not packaged into it |
 | `message_ratings` | Cascade | Yes | An opinion they expressed |
 | `sessions` | Cascade | Device, address and times — never the credential, which is a hash | Where they signed in |
+| `browser_profiles` | Parent references become `NULL`; a retryable receipt remains until the encrypted remote profile is purged | No encryption key or browser authentication state | Private keys are bound to the original person and logical scope; owner deletion never transfers them to a team |
 | `api_keys`, `oauth_grants` | Cascade, with the codes and tokens a consent was exchanged for | Keys they issued and clients they let act as them: name, prefix, permissions and dates — never a key, a hash or a token | A credential acting as them is theirs to see; the platform's own per-run assistant keys are not listed |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Cascade | Layouts and shortcuts | Personal settings, meaningless to anybody else |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Purged explicitly**, under a lock a concurrent write takes too | Yes | A string key with no foreign key: nothing cascaded, so every note survived the account — and a run writing one mid-deletion would have recreated it |
@@ -123,7 +130,7 @@ colleague's account must not delete the agent the team depends on.
 | `organization_members` | Cascade | Which organizations, as what, since when | A row naming them directly, already visible to an administrator |
 | `channel_identities` | **Purged explicitly** | Yes | `SET NULL` left the row holding a Slack id, a username and a display name about somebody who is gone, linked to nobody |
 | `agent_runs` | `SET NULL` — retained | Runs they started, and what each cost | Spend is the organization's record; an anonymous run still counts against the month |
-| `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `local_services` | `SET NULL` — retained | No | Created *for the organization*. Removing them would take the team's work with the person |
+| `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `service_connections` | `SET NULL` — retained | No | Created *for the organization*. Removing them would take the team's work with the person |
 | `organization_secrets` | `SET NULL`, with a private secret promoted to the organization | No | A credential the organization runs on. The promotion is what keeps an ownerless private secret from blocking the deletion |
 | `organizations` | Personal org deleted; a shared one they created is reassigned to another owner | No | Nobody may be left with an organization that has no owner |
 | `resource_grants` | Cascade on the grantee; `SET NULL` on the granter | No | A grant *to* them is theirs; a grant they *made* is the organization's record of who may do what |
@@ -455,3 +462,19 @@ rather than a suggestion.
   [`SECURITY.md`](https://github.com/vstorm-co/agenticos/blob/main/SECURITY.md);
   read [Data protection](data-protection.md) and [Licences](licenses.md) beside
   this page.
+
+## Verifying published images
+
+The image publication workflow signs each published multi-platform manifest digest with keyless Cosign using GitHub Actions OIDC. New builds include BuildKit provenance; reusing an existing image preserves its original build provenance. A signature attests publication by this workflow, not that a reused image was rebuilt. Historical unsigned images remain unsigned until republished through the updated workflow.
+
+Verify the digest you intend to deploy, the GitHub issuer and the exact workflow identity. For a release run, replace `refs/heads/main` with its `refs/tags/vX.Y.Z`. Never accept an arbitrary certificate identity or verify only a mutable tag.
+
+```bash
+IMAGE_DIGEST=sha256:...
+cosign verify \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/vstorm-co/agenticos/.github/workflows/images.yml@refs/heads/main \
+  "ghcr.io/vstorm-co/agenticos-backend@$IMAGE_DIGEST"
+```
+
+Compose and the deployment script do not enforce signature verification automatically. Verification failure must stop your operator-controlled deployment. The existing release SBOMs remain separate inventory documents.

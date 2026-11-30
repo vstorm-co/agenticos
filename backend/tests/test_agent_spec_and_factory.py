@@ -539,12 +539,13 @@ class TestFactory:
     def test_every_provider_is_asked_to_cache_prompts_by_default(self, provider: str):
         """A long history re-sent uncached on every request is what drained an
         OpenRouter account mid-run. The setting is provider-neutral, so Bedrock and
-        OpenAI are cached too, and a provider that caches implicitly ignores it (#2169)."""
-        built = build_agent(
-            AgentSpec(name="x"),
-            replace(_model_spec(), provider=provider),
-            organization_id=uuid.uuid4(),
-        )
+        OpenAI are cached too, and a provider that caches implicitly ignores it (#2169).
+        On Bedrock that is Claude; its other models cache the prefix only, which
+        `test_model_settings.TestPromptCacheOnBedrock` pins."""
+        spec = replace(_model_spec(), provider=provider)
+        if provider == "bedrock":
+            spec = replace(spec, model="eu.anthropic.claude-sonnet-4-6")
+        built = build_agent(AgentSpec(name="x"), spec, organization_id=uuid.uuid4())
 
         assert built.agent.model_settings is not None
         assert built.agent.model_settings.get("cache") is True

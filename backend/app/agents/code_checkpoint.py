@@ -69,6 +69,7 @@ class CodeContinuations:
     native_tools: dict[str | None, frozenset[str]] = field(default_factory=dict)
     approval_calls: set[str] = field(default_factory=set)
     script_calls: dict[str, list[ScriptCall]] = field(default_factory=dict)
+    omitted_script_calls: dict[str, int] = field(default_factory=dict)
 
     @property
     def orphan_approvals(self) -> set[str]:

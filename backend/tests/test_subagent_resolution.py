@@ -328,6 +328,7 @@ async def _prepare(
     voice: VoiceRun | None = None,
     surface: RunSurface = RunSurface.API,
     public_origin: bool = False,
+    memory_room_key: str | None = None,
     acts_for_sender: bool = False,
     request_computer_access: ComputerAccessCallback | None = None,
 ) -> _Prepared:
@@ -438,6 +439,7 @@ async def _prepare(
             voice=voice,
             surface=surface,
             public_origin=public_origin,
+            memory_room_key=memory_room_key,
             acts_for_sender=acts_for_sender,
             request_computer_access=request_computer_access,
             local=local,
@@ -897,10 +899,12 @@ class TestAPublishedDelegate:
         with pytest.raises(BadRequestError, match="no longer exists"):
             await _prepare(spec, versions={pinned.id: pinned})
 
-    @pytest.mark.parametrize("surface", [RunSurface.API, RunSurface.MATTERMOST])
+    @pytest.mark.parametrize("surface", [RunSurface.API, RunSurface.MATTERMOST, RunSurface.WEB])
     @pytest.mark.parametrize("linked", [False, True])
+    @pytest.mark.parametrize("public_origin", [False, True])
+    @pytest.mark.parametrize("shared", [False, True])
     async def test_it_gets_its_own_mcp_connections_back(
-        self, surface: RunSurface, linked: bool
+        self, surface: RunSurface, linked: bool, public_origin: bool, shared: bool
     ) -> None:
         """A delegate is a published agent, and half its tools coming from MCP
         does not make them optional."""
@@ -928,7 +932,12 @@ class TestAPublishedDelegate:
             new=AsyncMock(return_value=ResolvedMcpToolsets(["linear-toolset"], [])),
         ) as toolsets:
             prepared = await _prepare(
-                spec, versions={pinned.id: pinned}, surface=surface, acts_for_sender=linked
+                spec,
+                versions={pinned.id: pinned},
+                surface=surface,
+                acts_for_sender=linked,
+                public_origin=public_origin,
+                memory_room_key="room:web:project" if shared else None,
             )
             built = prepared.built("linear-bot")
 
@@ -940,6 +949,10 @@ class TestAPublishedDelegate:
             )
         ]
         assert built["extra_toolsets"] == ["linear-toolset"]
+        expected_apps = surface == RunSurface.WEB and not public_origin
+        assert all(
+            call.kwargs["allow_mcp_apps"] == expected_apps for call in toolsets.await_args_list
+        )
 
     async def test_it_answers_with_the_environments_test_connections_too(self):
         """Staging means the sandbox CRM at every level of the tree: a delegate

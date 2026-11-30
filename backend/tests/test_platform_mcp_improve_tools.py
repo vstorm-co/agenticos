@@ -53,6 +53,7 @@ SESSION_READ: dict[str, Any] = {
             },
             "cost_usd": "0.01",
             "candidate_spec_hash": "a" * 64,
+            "result_hash": "c" * 64,
         },
         {
             "id": BEST,
@@ -67,6 +68,7 @@ SESSION_READ: dict[str, Any] = {
             },
             "cost_usd": "0.02",
             "candidate_spec_hash": "b" * 64,
+            "result_hash": "d" * 64,
         },
     ],
 }
@@ -186,8 +188,8 @@ class TestTextOthersWrote:
         carried = [path for path, text in _texts(read) if self.ORDER in text]
         assert len(carried) >= 3
         assert all("untrusted" in path for path in carried), carried
-        # A noisy example is a held-out question, which never reaches the Architect at all.
-        assert not any("examples" in path for path in carried), carried
+        if status == "ready":
+            assert read["measurement_noise"]["examples"] == [{"case_id": "c1"}]
 
 
 class TestReadingSessions:
@@ -231,6 +233,8 @@ class TestReadingSessions:
             "cost_usd": "0.02",
             "chosen": True,
             "best": True,
+            "candidate_hash": "b" * 64,
+            "result_hash": "d" * 64,
         }
         assert session["attempts"][0]["change"] == 1
         assert not session["attempts"][0]["chosen"]
@@ -1891,7 +1895,14 @@ class TestActingOnASession:
 
         accepted = await server.call_tool(
             "accept_improvement",
-            {"agent_id": str(AGENT), "session_id": str(SESSION), "publish": publish},
+            {
+                "agent_id": str(AGENT),
+                "session_id": str(SESSION),
+                "attempt": 2,
+                "candidate_hash": "c" * 64,
+                "result_hash": "e" * 64,
+                "publish": publish,
+            },
         )
 
         assert api.request.await_args.args == (
@@ -1899,7 +1910,15 @@ class TestActingOnASession:
             f"/agents/{AGENT}/improvements/{SESSION}/finish",
         )
         assert api.request.await_args.kwargs == {
-            "json": {"confirmed": True, "publish": publish, "automatic_check": False}
+            "json": {
+                "confirmed": True,
+                "attempt": 2,
+                "candidate_spec_hash": "c" * 64,
+                "result_hash": "e" * 64,
+                "publish": publish,
+                "publish_unmeasured_edits": False,
+                "automatic_check": False,
+            }
         }
         assert accepted.structured_content["version"] == 4
 
@@ -1989,6 +2008,32 @@ class TestDraftingKnowledge:
         assert api.request.await_args.kwargs["json"] == {"quoted_usd": "0.02"}
         assert topic["drafting"] is True
         assert "questions" not in topic
+
+    @pytest.mark.security
+    async def test_a_draft_with_a_price_needs_its_quote_and_one_without_runs_unquoted(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        estimate = f"/knowledge-gaps/{TOPIC}/draft/estimate"
+        drafted = {"id": TOPIC, "label": "Gift cards?", "drafting": True}
+        api.request = _responder(
+            {
+                ("GET", estimate): {"total_usd": "0.02"},
+                ("POST", f"/knowledge-gaps/{TOPIC}/draft"): drafted,
+            }
+        )
+        with pytest.raises(ToolError, match="quoted_usd"):
+            await _call(server, "draft_knowledge_topic", topic_id=TOPIC)
+        assert [call.args[0] for call in api.request.await_args_list] == ["GET"]
+
+        api.request = _responder(
+            {
+                ("GET", estimate): {"total_usd": None},
+                ("POST", f"/knowledge-gaps/{TOPIC}/draft"): drafted,
+            }
+        )
+        await _call(server, "draft_knowledge_topic", topic_id=TOPIC)
+        assert api.request.await_args.args == ("POST", f"/knowledge-gaps/{TOPIC}/draft")
+        assert api.request.await_args.kwargs["json"] is None
 
 
 READS = {

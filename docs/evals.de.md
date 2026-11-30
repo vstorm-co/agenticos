@@ -1,5 +1,5 @@
 ---
-source_sha: "a7dc8faf58b8"
+source_sha: "abd5a4981d1c"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -188,13 +188,45 @@ wiederverwendeten Baseline. Tatsächliche Kosten können abweichen. Jede
 Modellanfrage unterliegt weiterhin den Monatsbudgets; ein erschöpftes Budget
 beendet den Run als `budget_exceeded`.
 
-Ein Start kann `total_usd` als `quoted_usd` und die geschätzte
-`dataset_version` übergeben. Ist die aktuelle Startschätzung höher, lehnt der
-Server mit `409` ab. Der Architect übergibt beide Werte; die Freigabekarte zeigt
-das Angebot. Dies vergleicht Schätzungen und begrenzt nicht die endgültige
-Rechnung des Anbieters. Skill-Update-Prüfungen, Wissensentwürfe und Promotion-
-Wächter akzeptieren ebenfalls `quoted_usd`; `GET .../gate/estimate` bepreist die
-noch zu startenden Wächter.
+Ein Start kann `at_most_usd` aus der Schätzung (erste Antworten, Bewertung und alle
+Wiederholungen) als `quoted_usd` zurückgeben und `dataset_version` aus der Schätzung
+dazu. Der Start lehnt dann mit `409` ab, sobald der Run mehr als dieses Angebot
+kosten könnte. Der Startdialog der Konsole und der Architect übergeben immer beides,
+und die Freigabekarte des Architect zeigt diesen Preis. Dies vergleicht Schätzungen
+und begrenzt nicht die endgültige Rechnung des Anbieters. Skill-Update-Prüfungen,
+Wissensentwürfe und die Wächter einer Promotion-Schranke nehmen `quoted_usd` genauso,
+und `GET .../gate/estimate` bepreist die Wächter, die ein Lauf der Schranke starten würde.
+
+Der Run behält diesen Preis und friert einen Antwortpreis je Seite ein, auch für
+mögliche Wiederholungen einer wiederverwendeten Baseline, sowie die Bewertungsschätzung.
+Unter der Organisationssperre addiert der Worker erfasste Ausgaben, Reservierungen
+laufender Antworten und die nächste Antwort samt Bewertung. Eine laufende Antwort
+reserviert ihren Seitenpreis oder ihre höheren tatsächlich erfassten Kosten plus
+Bewertung.
+
+Der Richter wird vor seinem ersten Modellaufruf mit dem Versuch
+verknüpft. Seine erfassten Kosten erhöhen bei Bedarf die Bewertungsreservierung
+über die Schätzung hinaus und bleiben auch bei einem Fehler vor dem Speichern
+der Bewertung Teil der Run-Kosten. Löscht die Aufbewahrungsfrist den Kosteneintrag
+des Richters, wird die verbleibende Summe als unvollständig gekennzeichnet.
+
+Versuche dürfen parallel laufen, solange ihre gemeinsamen Reservierungen
+in das Angebot passen. Vor einer kostenpflichtigen Bewertung gelten dieselbe Sperre
+und Reservierungen für Rubrik, Referenz und fallspezifische Richterkriterien.
+Bestätigende Wiederholungen müssen vollständig passen. Eine Suite verwendet ihre
+Grenze ebenso; eine Skill-Prüfungsstufe den nach dem vorigen Schritt übrigen Höchstbetrag.
+
+Ältere Runs mit Angebot, aber unbekannten Seitenpreisen, scheitern vor weiterer
+kostenpflichtiger Arbeit und verlangen einen neuen Eval mit frischer Schätzung.
+Die Gesamtschätzung ersetzt niemals genaue Seitenpreise. Ältere Runs ohne Angebot
+behalten ihr bisheriges Verhalten.
+
+Ein an seinem Angebot gestoppter Run endet als `budget_exceeded`, behält Antworten und Bewertungen
+und nennt den akzeptierten Preis in Fehler und Benachrichtigung. Bereits zugelassene
+Antworten und Bewertungen können teurer als geschätzt sein und das Angebot übersteigen.
+Dies begrenzt den Start von Versuchen, nicht jede Anbieteranfrage: eine Antwort
+kann mehrere Modell- oder Werkzeuganfragen enthalten. Eine harte Grenze je
+Anbieteranfrage ist hier nicht implementiert.
 
 Ein eingereihter Wissensentwurf behält sein Angebot. Der Worker prüft die
 Schätzung vor Abruf oder Modellarbeit erneut und lehnt einen höheren oder
@@ -203,7 +235,8 @@ unbekannten Preis ab. Bestehende Clients und Jobs ohne Angebot bleiben unveränd
 Auch die geschätzte Ausgabengrenze einer Suite enthält Wiederholungen und bei
 Paaren beide Seiten. Die erste Veröffentlichungsschätzung enthält die bestehende
 Version als Baseline der nächsten Veröffentlichung, selbst bei nur einer Version.
-Diese Grenze entscheidet nur über den Start; sie stoppt keinen laufenden Test.
+Der Run behält die Grenze als seinen Preis und wird während des Laufs daran
+gehalten, wie ein Run mit Angebot.
 Jeder positive Kosten- oder Latenzanstieg von einer Baseline von null überschreitet
 jede Prozentgrenze.
 
@@ -374,8 +407,9 @@ Jeder Versuch geht auf eine von vier Arten aus (`state` am Versuch):
   durchfallen lässt, auch wenn die Wiederholungen des Falls bestehen;
 - **unvollständig**, wenn der Provider nach seinen Wiederholungen gescheitert
   ist (ein Fehler 5xx, 408 oder 429 oder gar keine Antwort), ein Bewerter eine
-  Ausnahme geworfen hat, der Run abgebrochen wurde oder das Budget ausging, oder
-  seine Versuche unentschieden ausgingen;
+  Ausnahme geworfen hat, der Run abgebrochen wurde, das Budget ausging oder der
+  Run den Preis erreichte, mit dem er gestartet wurde, oder seine Versuche
+  unentschieden ausgingen;
 - Bewertung ohne erforderlichen Scorer, der einen Fall entscheiden kann: ergänze eine Prüfung, einen erwarteten Werkzeugaufruf oder Bewertungskriterien;
 
 Keiner der letzten beiden ist je bestanden; die Zusammenfassung zählt sie

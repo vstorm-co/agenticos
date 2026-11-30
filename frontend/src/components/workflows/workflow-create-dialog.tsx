@@ -28,6 +28,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
+import { clientUuid } from "@/lib/ids";
 import { cn } from "@/lib/utils";
 import { ReplyDraftPicker } from "./reply-draft-picker";
 import { ReplyMailboxPicker } from "@/components/workflows/property-panel/reply-mailbox-picker";
@@ -68,7 +69,7 @@ const STARTS = [
 
 /** A draft of one trigger node - where every new workflow begins. */
 export function startingGraph(definitionId: string): WorkflowGraph {
-  const id = crypto.randomUUID();
+  const id = clientUuid();
   return {
     entry_node_id: id,
     nodes: [
@@ -120,7 +121,9 @@ export function WorkflowCreateDialog({
   const [replyDraft, setReplyDraft] = useState<WorkflowCreate["reply_draft"]>(initial?.reply_draft);
   const invalidDraft =
     replyDraft !== undefined &&
-    (!replyDraft.model_profile_id || replyDraft.max_cost_usd <= 0 || replyDraft.max_cost_usd > 5);
+    (!replyDraft.model_profile_id ||
+      Number(replyDraft.max_cost_usd) <= 0 ||
+      Number(replyDraft.max_cost_usd) > 5);
   const needsReplyMailbox = initial?.template_id === "awaitReply";
   const [start, setStart] = useState<string>(MANUAL_TRIGGER);
   const chosen = STARTS.find((entry) => entry.id === start)!;

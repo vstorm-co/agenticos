@@ -1120,6 +1120,7 @@ async def list_stale_approval_waits(db: AsyncSession, *, limit: int = 100) -> li
         select(ToolApproval.id)
         .where(
             ToolApproval.run_id == AgentRun.id,
+            ToolApproval.mcp_app_tool_call_id.is_(None),
             ToolApproval.status == ApprovalStatus.PENDING.value,
         )
         .exists()

@@ -21,6 +21,7 @@ from app.db.models.sync_source import SyncSource
 from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.browser_sign_in import BrowserSignIn
+from app.db.models.browser_profile import BrowserProfile
 from app.db.models.coding_account import CodingAccount
 from app.db.models.personal_model_key import PersonalModelKey
 from app.db.models.personal_model_generation import PersonalModelGeneration
@@ -33,7 +34,7 @@ from app.db.models.organization import Invitation, Organization, OrganizationMem
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.audit_checkpoint import AppAdminAuditCheckpoint
 from app.db.models.knowledge_base import KnowledgeBase
-from app.db.models.local_service import LocalService
+from app.db.models.service_connection import ServiceConnection
 from app.db.models.collection_teardown import CollectionTeardown
 from app.db.models.user_slash_command import UserSlashCommand
 from app.db.models.deployment_settings import DeploymentSettings
@@ -230,6 +231,8 @@ from app.db.models.virtual_table_trigger import (
 from app.db.models.artifact_share_request import ArtifactShareRequest
 
 __all__ = [
+    "ConversationEnvironment",
+    "ConversationEnvironmentDriver",
     "ProjectResource",
     "EventDelivery",
     "EventDispatch",
@@ -250,6 +253,7 @@ __all__ = [
     "Visual",
     "ApiKey",
     "BrowserSignIn",
+    "BrowserProfile",
     "CodingAccount",
     "PersonalModelKey",
     "PersonalModelGeneration",
@@ -329,7 +333,7 @@ __all__ = [
     "AgentEnvironmentConnection",
     "ConnectionKind",
     "AgentWorkspace",
-    "LocalService",
+    "ServiceConnection",
     "SandboxConnection",
     "SandboxOperation",
     "AgentExposure",
@@ -499,3 +503,8 @@ from app.db.models.event_source import (
 from app.db.models.chatgpt_registration import ChatGPTRegistration as ChatGPTRegistration
 
 from app.db.models.project_resource import ProjectResource
+
+from app.db.models.conversation_environment import (
+    ConversationEnvironment,
+    ConversationEnvironmentDriver,
+)

@@ -1,5 +1,5 @@
 ---
-source_sha: "7185c77c40e4"
+source_sha: "60cf31452744"
 ---
 
 # Bezpieczeństwo { #security }
@@ -84,6 +84,13 @@ wprost, bo przegląd i tak to znajdzie:
   wyszukiwane po równości, nie pieczętowane w vault. Kto ma wartość, ten może jej
   użyć, więc chroni je wygaśnięcie i jednorazowość, a nie szyfrowanie. Wyjątkiem
   są refresh tokeny sesji, haszowane w spoczynku (`sessions.refresh_token_hash`).
+- **Tokeny testu embeddingów** - dowód, że Test przeszedł, który przedstawia zapis - to podpisane
+  JWT (HS256 z `SECRET_KEY`), ważne 10 minut i związane z dokładnie przetestowanymi wartościami. To nie
+  są poświadczenia: uwierzytelnianie tokenem dostępu odrzuca każdy token, którego typ nie jest `access`,
+  więc żaden nie zaloguje nikogo. Wiersz połączenia trzyma identyfikator sekretu z vaultu, nigdy jego
+  wartość, a wpisy audytu dla połączenia albo zmiany embeddingów nie zawierają klucza, tokenu ani
+  zapytania w URL.
+
 - **Wgrane pliki i pliki z czatu** leżą tam, gdzie umieści je
   `FILE_STORAGE_BACKEND` (`app/services/file_storage.py`). Przy domyślnym
   `local` jest to system plików kontenera API otwartym tekstem, chroniony
@@ -123,6 +130,7 @@ dalej, bo usunięcie konta kolegi nie może usunąć agenta, od którego zależy
 | `chat_files` | Kaskada; bajty odpinane po commicie | Nie wypisywane | Wiersz kaskaduje od wiadomości, a plik na dysku nie, więc ścieżki są zbierane przed usunięciem i odpinane po jego commicie — inaczej bajty przeżywają żądanie, które kazało im zniknąć: nieosiągalne dla niczego i nieusuwane przez nikogo. Transkrypt w eksporcie nazywa załącznik; bajty są do pobrania dopóki konto istnieje, a nie pakowane do środka |
 | `message_ratings` | Kaskada | Tak | Wyrażona opinia |
 | `sessions` | Kaskada | Urządzenie, adres i czasy — nigdy poświadczenie, bo jest hashem | Gdzie się logowali |
+| `browser_profiles` | Odwołania do rodziców stają się `NULL`; potwierdzenie do ponowień pozostaje do usunięcia zaszyfrowanego profilu zdalnego | Bez klucza szyfrowania i stanu uwierzytelnienia przeglądarki | Prywatne klucze są związane z pierwotną osobą i zakresem logicznym; usunięcie właściciela nie przekazuje ich zespołowi |
 | `api_keys`, `oauth_grants` | Kaskada, razem z kodami i tokenami, na które wymieniono zgodę | Klucze, które wydali, i klienci, którym pozwolili działać w ich imieniu: nazwa, prefiks, uprawnienia i daty — nigdy klucz, hash ani token | Poświadczenie działające w ich imieniu to ich dane; własne klucze asystenta wydawane przez platformę na jeden przebieg nie są wymieniane |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Kaskada | Układy i skróty | Ustawienia osobiste, dla nikogo innego bez znaczenia |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Czyszczone jawnie**, pod blokadą, którą bierze też równoległy zapis | Tak | Klucz jako łańcuch znaków bez klucza obcego: nic nie kaskadowało, więc każda notatka przeżywała konto — a run zapisujący notatkę w trakcie usuwania odtworzyłby ją |
@@ -130,7 +138,7 @@ dalej, bo usunięcie konta kolegi nie może usunąć agenta, od którego zależy
 | `organization_members` | Kaskada | Do których organizacji, jako kto, od kiedy | Wiersz wskazujący wprost na tę osobę, widoczny już dla administratora |
 | `channel_identities` | **Czyszczone jawnie** | Tak | `SET NULL` zostawiał wiersz z id Slacka, nazwą i nazwą wyświetlaną osoby, której już nie ma, powiązany z nikim |
 | `agent_runs` | `SET NULL` — zachowywane | Runy, które uruchomili, i ile kosztowały | Wydatek jest zapisem organizacji; anonimowy run wciąż liczy się do miesiąca |
-| `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `local_services` | `SET NULL` — zachowywane | Nie | Stworzone *dla organizacji*. Usunięcie zabrałoby pracę zespołu razem z osobą |
+| `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `service_connections` | `SET NULL` — zachowywane | Nie | Stworzone *dla organizacji*. Usunięcie zabrałoby pracę zespołu razem z osobą |
 | `organization_secrets` | `SET NULL`, a sekret prywatny awansuje do organizacji | Nie | Poświadczenie, na którym działa organizacja. Awans jest tym, co nie pozwala bezpańskiemu sekretowi zablokować usunięcia |
 | `organizations` | Org osobista usuwana; współdzielona, którą stworzyli, przechodzi na innego właściciela | Nie | Nikt nie może zostać z organizacją bez właściciela |
 | `resource_grants` | Kaskada po obdarowanym; `SET NULL` po nadającym | Nie | Uprawnienie *dla* nich jest ich; uprawnienie, które *nadali*, jest zapisem organizacji, kto co może |
@@ -466,3 +474,19 @@ nie sugestią.
   [`SECURITY.md`](https://github.com/vstorm-co/agenticos/blob/main/SECURITY.md);
   obok tej strony czytaj [Ochronę danych](data-protection.md) i
   [Licencje](licenses.md).
+
+## Weryfikacja publikowanych obrazów { #verifying-published-images }
+
+Workflow publikacji podpisuje digest każdego wieloplatformowego manifestu bezkluczowym Cosign przez OIDC GitHub Actions. Nowe buildy zawierają provenance BuildKit; ponowne użycie obrazu zachowuje jego pierwotne provenance. Podpis potwierdza publikację przez ten workflow, a nie ponowne zbudowanie użytego obrazu. Historyczne obrazy bez podpisu wymagają ponownej publikacji przez zaktualizowany workflow.
+
+Zweryfikuj digest, który chcesz wdrożyć, wystawcę GitHub i dokładną tożsamość workflow. Dla wydania zastąp `refs/heads/main` jego `refs/tags/vX.Y.Z`. Nie akceptuj dowolnej tożsamości certyfikatu ani samego zmiennego tagu.
+
+```bash
+IMAGE_DIGEST=sha256:...
+cosign verify \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/vstorm-co/agenticos/.github/workflows/images.yml@refs/heads/main \
+  "ghcr.io/vstorm-co/agenticos-backend@$IMAGE_DIGEST"
+```
+
+Compose i skrypt wdrożenia nie wymuszają automatycznie weryfikacji podpisu. Błąd weryfikacji musi zatrzymać wdrożenie sterowane przez operatora. Dotychczasowe SBOM-y wydania pozostają osobnymi inwentarzami.

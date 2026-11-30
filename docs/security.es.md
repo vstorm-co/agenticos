@@ -1,5 +1,5 @@
 ---
-source_sha: "7185c77c40e4"
+source_sha: "60cf31452744"
 ---
 
 # Seguridad { #security }
@@ -88,6 +88,13 @@ sin rodeos porque una revisión lo va a encontrar:
   usarlo, así que los protege la caducidad y el uso único, no el cifrado. Los
   refresh tokens de sesión son la excepción que sí se hashea en reposo
   (`sessions.refresh_token_hash`).
+- **Los tokens de prueba de embeddings** - la prueba de que un Test pasó, que presenta un guardado - son
+  JWT firmados (HS256 con `SECRET_KEY`), válidos 10 minutos y ligados a los valores exactos probados. No
+  son credenciales: la autenticación con token de acceso rechaza cualquier token cuyo tipo no sea `access`,
+  así que ninguno puede iniciar sesión a nadie. Una fila de conexión guarda el id de un secreto del vault,
+  nunca su valor, y las entradas de auditoría de una conexión o de un cambio de embeddings no contienen
+  clave, token ni query string de URL.
+
 - **Los archivos subidos y los del chat** están donde los ponga
   `FILE_STORAGE_BACKEND` (`app/services/file_storage.py`). Con `local`, el valor
   por defecto, eso es en claro en el sistema de archivos del contenedor de la
@@ -128,6 +135,7 @@ agent del que depende el equipo.
 | `chat_files` | Cascada; los bytes se desvinculan tras el commit | No se enumera | La fila cascadea desde el mensaje y el fichero en disco no, así que las rutas se recogen antes del borrado y se desvinculan tras su commit; de otro modo los bytes sobreviven a la petición que pedía quitarlos: inalcanzables para nada y borrados por nadie. La transcripción del export nombra el adjunto; los bytes se descargan mientras la cuenta exista, no se empaquetan dentro |
 | `message_ratings` | Cascada | Sí | Una opinión que expresaron |
 | `sessions` | Cascada | Dispositivo, dirección y horas — nunca la credencial, que es un hash | Dónde iniciaron sesión |
+| `browser_profiles` | Las referencias a padres pasan a `NULL`; queda un registro reintentable hasta borrar el perfil remoto cifrado | Sin clave de cifrado ni estado de autenticación del navegador | Las claves privadas siguen ligadas a la persona y al ámbito lógico originales; borrar al propietario no las transfiere al equipo |
 | `api_keys`, `oauth_grants` | Cascada, junto con los códigos y tokens por los que se canjeó un consentimiento | Las claves que emitieron y los clientes a los que dejaron actuar en su nombre: nombre, prefijo, permisos y fechas — nunca una clave, un hash ni un token | Una credencial que actúa en su nombre es suya para verla; las claves propias del asistente que la plataforma emite por ejecución no se listan |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Cascada | Disposiciones y atajos | Ajustes personales, sin sentido para nadie más |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Purgado explícitamente**, bajo un bloqueo que también toma una escritura concurrente | Sí | Una clave de texto sin clave foránea: nada cascadeaba, así que cada nota sobrevivía a la cuenta — y una ejecución que escribiera durante el borrado la habría recreado |
@@ -135,7 +143,7 @@ agent del que depende el equipo.
 | `organization_members` | Cascada | A qué organizaciones pertenece, como qué y desde cuándo | Una fila que la nombra directamente y que un administrador ya ve |
 | `channel_identities` | **Purgado explícitamente** | Sí | `SET NULL` dejaba la fila con un id de Slack, un nombre de usuario y un nombre visible de alguien que ya no está, vinculada a nadie |
 | `agent_runs` | `SET NULL` — se conservan | Runs que iniciaron y lo que costó cada uno | El gasto es el registro de la organización; un run anónimo sigue contando para el mes |
-| `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `local_services` | `SET NULL` — se conservan | No | Creados *para la organización*. Quitarlos se llevaría el trabajo del equipo con la persona |
+| `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `service_connections` | `SET NULL` — se conservan | No | Creados *para la organización*. Quitarlos se llevaría el trabajo del equipo con la persona |
 | `organization_secrets` | `SET NULL`, y un secreto privado asciende a la organización | No | Una credencial sobre la que corre la organización. El ascenso es lo que impide que un secreto sin dueño bloquee el borrado |
 | `organizations` | La org personal se borra; una compartida que crearon pasa a otro propietario | No | Nadie puede quedarse con una organización sin propietario |
 | `resource_grants` | Cascada en quien lo recibe; `SET NULL` en quien lo concedió | No | Un permiso *para* ellos es suyo; uno que *concedieron* es el registro de la organización de quién puede qué |
@@ -475,3 +483,19 @@ perfil y no una sugerencia.
   [`SECURITY.md`](https://github.com/vstorm-co/agenticos/blob/main/SECURITY.md);
   lee [Protección de datos](data-protection.md) y [Licencias](licenses.md) junto a
   esta página.
+
+## Verificar imágenes publicadas { #verifying-published-images }
+
+El workflow de publicación firma cada digest de manifiesto multiplataforma con Cosign sin claves mediante OIDC de GitHub Actions. Los builds nuevos incluyen procedencia BuildKit; una imagen reutilizada conserva su procedencia original. La firma acredita la publicación mediante este workflow, no una nueva compilación. Las imágenes históricas sin firma requieren publicarse de nuevo mediante el workflow actualizado.
+
+Verifique el digest que va a desplegar, el emisor GitHub y la identidad exacta del workflow. En una ejecución de release, sustituya `refs/heads/main` por su `refs/tags/vX.Y.Z`. No acepte cualquier identidad de certificado ni verifique solo una etiqueta mutable.
+
+```bash
+IMAGE_DIGEST=sha256:...
+cosign verify \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/vstorm-co/agenticos/.github/workflows/images.yml@refs/heads/main \
+  "ghcr.io/vstorm-co/agenticos-backend@$IMAGE_DIGEST"
+```
+
+Compose y el script de despliegue no exigen automáticamente la verificación de firmas. Un fallo de verificación debe detener el despliegue controlado por el operador. Los SBOM de release siguen siendo inventarios separados.

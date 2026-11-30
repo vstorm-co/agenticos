@@ -159,12 +159,41 @@ reused baseline. Actual spending can differ from this estimate. Each model
 request still observes the monthly budgets; exhausting one ends the eval as
 `budget_exceeded`.
 
-A start may carry the estimate's `total_usd` back as `quoted_usd`, and the
-estimate's `dataset_version` with it. Starting refuses with `409` if the current
-start estimate is higher than that quote. The Architect passes both, and its
-approval card shows the quote. This compares estimates, not a hard cap on the
-provider's eventual bill. Skill update checks, knowledge drafts and promotion
-guards accept `quoted_usd` too; `GET .../gate/estimate` prices the due guards.
+A start may carry the estimate's `at_most_usd` - its first answers, the judge and
+every rerun - back as `quoted_usd`, and the estimate's `dataset_version` with it.
+Starting then refuses with `409` once the run could cost more than that quote. The
+console's start dialog and the Architect always pass both, and the Architect's
+approval card shows that price. This compares estimates, not a hard cap on the
+provider's eventual bill. Skill update checks, knowledge drafts and a promotion
+gate's guards take a `quoted_usd` the same way, and `GET .../gate/estimate` prices
+the guards a gate run would start.
+
+The run keeps that price and freezes one answer price per side, including a reused
+baseline's possible reruns, plus the grading estimate. Under the organization's
+claim lock, each admission adds finished spend, the reservations for answers
+already under way, and the next answer with grading. An in-flight answer reserves
+its side's price or its actual recorded spend, whichever is greater, plus grading.
+
+The judge is linked to its attempt before its first model call. Its recorded cost
+raises the grading reservation above the estimate when needed, and remains part
+of the run's cost even when scoring fails before a score is saved. If run retention
+deletes the judge's cost record, the remaining total is marked partial.
+
+This permits concurrent attempts only while their combined reservations fit.
+Before paid grading, the same lock and reservations cover rubric, reference and
+case-level judge criteria together. Confirmation reruns must fit as a whole.
+A suite uses its ceiling the same way, and a skill-check stage uses what the
+preceding stage left of the agent's accepted maximum.
+
+Older quoted runs with unknown per-side prices fail before further paid work and
+ask for a new eval with a fresh estimate. Their aggregate estimate is never used
+to invent exact side prices. Older runs without a quote retain their behavior.
+
+A run stopped at its price ends `budget_exceeded`, keeps its answers and grades, and names the
+accepted price in its error and notification. Already admitted answers and gradings can
+cost more than estimated and finish above the quote. This limits admission of
+attempts, not each provider request: an agent can make several model/tool requests
+within one answer. A hard per-provider-request cap is not implemented here.
 
 A queued knowledge draft retains its quote. Its worker checks the estimate
 again before retrieval or model work, and refuses a higher or unknown price.
@@ -172,8 +201,8 @@ Existing clients and jobs without a quote retain their previous behavior.
 
 A suite's estimated spend cap also includes confirming reruns and both sides
 when paired. Its first publish estimate includes the existing version as the
-next publication's baseline even when only one version exists. This estimate
-cap only decides whether to start; it never stops an eval already in progress.
+next publication's baseline even when only one version exists. The run keeps
+the cap as its price and is held to it while it runs, as a quoted run is.
 A cost-per-pass or latency percentage ceiling is exceeded by any positive
 increase from a zero baseline.
 
@@ -326,8 +355,8 @@ Every attempt comes out one of four ways (`state` on the attempt):
   limit, a loop, a guardrail, a request the provider refused - which fails a
   suite outright, even when the case's reruns pass;
 - **incomplete** when the provider failed after its retries (an error 5xx, 408
-  or 429, or no answer at all), a scorer raised, the run was cancelled or ran
-  out of budget, or its tries tied;
+  or 429, or no answer at all), a scorer raised, the run was cancelled, ran
+  out of budget or reached the price it was started at, or its tries tied;
 - **ungraded** when no required scorer applies to the answer.
 
 Neither of the last two is ever a pass; the summary counts them apart

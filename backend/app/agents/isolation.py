@@ -109,10 +109,12 @@ LIVE_IN_ISOLATION: frozenset[str] = frozenset(
         "capability:planning.update_task_status",
         "capability:planning.update_task_statuses",
         "capability:planning.write_plan",
-        "capability:projects.list_project_files",
-        "capability:projects.read_project_file",
         "capability:projects.search_projects",
         "capability:projects.select_project_context",
+        "capability:projects.list_project_files",
+        "capability:projects.read_project_file",
+        "capability:sandbox.select_project_workspace",
+        "capability:sandbox.select_execution_target",
         "capability:sandbox.glob",
         "capability:sandbox.grep",
         "capability:sandbox.ls",
@@ -289,6 +291,7 @@ class RecordedCall:
     args: str
     result: Any
     failed: bool = False
+    omitted_script_calls: int = 0
 
 
 @dataclass
@@ -322,6 +325,7 @@ class CallRow:
     args: Mapping[str, Any]
     result: str
     failed: bool = False
+    omitted_script_calls: int = 0
 
 
 def recorded_calls(
@@ -341,6 +345,7 @@ def recorded_calls(
             args=normalized_args(row.args),
             result=row.result,
             failed=row.failed,
+            omitted_script_calls=row.omitted_script_calls,
         )
         for row in rows
     ]
@@ -467,6 +472,10 @@ class IsolationGuard(AbstractCapability[AgentDeps]):
             recorded = recording.answer(tool.tool_id, call.args_as_dict())
             if recorded is not None:
                 self._intercept(call, tool, InterceptionOutcome.REPLAYED)
+                if recorded.omitted_script_calls:
+                    ctx.deps.code_continuations.omitted_script_calls[call.tool_call_id] = (
+                        recorded.omitted_script_calls
+                    )
                 if recorded.failed:
                     raise ToolFailed(recorded.result)
                 return recorded.result

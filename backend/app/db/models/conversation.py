@@ -405,7 +405,7 @@ class Message(Base, TimestampMixin):
     cache_write_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     """Of `input_tokens`, those written to the provider's cache (#2170)."""
 
-    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6), nullable=True)
+    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(38, 6), nullable=True)
     """Money, at the same scale as `agent_runs.cost_usd` and the organization's cap.
 
     Null on every message written before it was recorded, and on any turn whose cost
@@ -565,6 +565,12 @@ class ToolCall(Base):
         nullable=True,
         index=True,
     )
+    # The MCP Apps page this call is shown with, when its connection has pages on:
+    # the page's `ui://` address, the call's input and the server's whole result,
+    # and which connection to read the page from (`app.agents.mcp_apps.McpAppRecord`).
+    # `none_as_null`: a call without a page stores SQL NULL, not JSON `null`, which
+    # `IS NOT NULL` would read as a call with one.
+    mcp_app: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
 
     message: Mapped[Message] = relationship("Message", back_populates="tool_calls")
 

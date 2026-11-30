@@ -1,6 +1,7 @@
 """User repository."""
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -325,3 +326,16 @@ async def admin_list_with_counts(
     total = await db.scalar(count_query) or 0
     rows = (await db.execute(query)).all()
     return [(user, count) for user, count in rows], total
+
+
+async def set_desktop_install_snooze(
+    db: AsyncSession, *, user_id: UUID, until: datetime
+) -> User | None:
+    """Dismiss this person's desktop invitation across organizations and devices."""
+    user = await get_by_id_for_update(db, user_id)
+    if user is None:
+        return None
+    user.desktop_install_snoozed_until = until
+    await db.flush()
+    await db.refresh(user)
+    return user

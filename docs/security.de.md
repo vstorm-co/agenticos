@@ -1,5 +1,5 @@
 ---
-source_sha: "7185c77c40e4"
+source_sha: "60cf31452744"
 ---
 
 # Sicherheit { #security }
@@ -91,6 +91,13 @@ steht hier klar, weil eine Prüfung es findet:
   hat, kann ihn nutzen, sie sind also durch Ablauf und Einmalverwendung
   geschützt, nicht durch Verschlüsselung. Session-Refresh-Token sind die
   Ausnahme, die im Ruhezustand gehasht ist (`sessions.refresh_token_hash`).
+- **Embedding-Test-Tokens** - der Nachweis, dass ein Test bestanden wurde, den ein Speichern vorlegt - sind
+  signierte JWTs (HS256 mit `SECRET_KEY`), 10 Minuten gültig und an genau die getesteten Werte gebunden.
+  Sie sind keine Credentials: Die Authentifizierung per Access-Token lehnt jedes Token ab, dessen Typ nicht
+  `access` ist, sodass keines jemanden anmelden kann. Eine Verbindungszeile hält die ID eines
+  Vault-Secrets, nie dessen Wert, und die Audit-Einträge für eine Verbindung oder eine Embedding-Änderung
+  enthalten weder Schlüssel noch Token noch URL-Query-String.
+
 - **Hochgeladene Dateien und Chat-Dateien** liegen dort, wohin
   `FILE_STORAGE_BACKEND` sie legt (`app/services/file_storage.py`). Bei `local`,
   der Voreinstellung, ist das im Klartext das Dateisystem des API-Containers,
@@ -132,6 +139,7 @@ nicht den Agenten löschen, von dem das Team abhängt.
 | `chat_files` | Kaskade; die Bytes werden nach dem Commit gelöst | Nicht aufgeführt | Die Zeile kaskadiert von der Nachricht, die Datei auf der Platte nicht - also werden die Pfade vor dem Löschen eingesammelt und nach dessen Commit gelöst, sonst überleben die Bytes die Anfrage, die sie entfernen sollte: für nichts erreichbar und von niemandem gelöscht. Das Transkript im Export nennt den Anhang; die Bytes sind herunterladbar, solange das Konto besteht, und werden nicht mit eingepackt |
 | `message_ratings` | Kaskade | Ja | Eine geäußerte Meinung |
 | `sessions` | Kaskade | Gerät, Adresse und Zeiten — nie das Credential, das ein Hash ist | Wo sie sich angemeldet haben |
+| `browser_profiles` | Elternreferenzen werden `NULL`; ein wiederholbarer Beleg bleibt bis zur Löschung des verschlüsselten Remote-Profils | Kein Schlüssel und kein Browser-Anmeldestatus | Private Schlüssel bleiben an die ursprüngliche Person und den logischen Bereich gebunden; eine Eigentümerlöschung überträgt sie keinem Team |
 | `api_keys`, `oauth_grants` | Kaskade, samt den Codes und Tokens, gegen die eine Zustimmung eingetauscht wurde | Schlüssel, die sie ausgestellt haben, und Clients, die sie in ihrem Namen handeln ließen: Name, Präfix, Berechtigungen und Daten — nie ein Schlüssel, ein Hash oder ein Token | Ein Credential, das in ihrem Namen handelt, gehört zu ihren Daten; die eigenen Assistentenschlüssel der Plattform pro Durchlauf werden nicht aufgeführt |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Kaskade | Layouts und Kurzbefehle | Persönliche Einstellungen, für niemanden sonst bedeutsam |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Ausdrücklich bereinigt**, unter einer Sperre, die ein gleichzeitiger Schreibvorgang ebenfalls nimmt | Ja | Ein String-Schlüssel ohne Fremdschlüssel: nichts kaskadierte, jede Notiz überlebte das Konto — und ein Run, der währenddessen schreibt, hätte sie neu angelegt |
@@ -139,7 +147,7 @@ nicht den Agenten löschen, von dem das Team abhängt.
 | `organization_members` | Kaskade | Welche Organisationen, als was, seit wann | Eine Zeile, die sie direkt benennt und die eine Administratorin ohnehin sieht |
 | `channel_identities` | **Ausdrücklich bereinigt** | Ja | `SET NULL` ließ die Zeile mit einer Slack-ID, einem Benutzernamen und einem Anzeigenamen einer Person zurück, die es nicht mehr gibt, verknüpft mit niemandem |
 | `agent_runs` | `SET NULL` — behalten | Runs, die sie gestartet haben, und was jeder kostete | Ausgaben sind die Aufzeichnung der Organisation; ein anonymer Run zählt weiter für den Monat |
-| `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `local_services` | `SET NULL` — behalten | Nein | *Für die Organisation* erstellt. Sie zu entfernen nähme die Arbeit des Teams mit der Person mit |
+| `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `service_connections` | `SET NULL` — behalten | Nein | *Für die Organisation* erstellt. Sie zu entfernen nähme die Arbeit des Teams mit der Person mit |
 | `organization_secrets` | `SET NULL`, ein privates Secret steigt zur Organisation auf | Nein | Ein Credential, auf dem die Organisation läuft. Der Aufstieg ist, was ein herrenloses Secret daran hindert, die Löschung zu blockieren |
 | `organizations` | Persönliche Org gelöscht; eine geteilte, die sie erstellt haben, geht an einen anderen Owner | Nein | Niemand darf mit einer Organisation ohne Owner zurückbleiben |
 | `resource_grants` | Kaskade beim Empfänger; `SET NULL` beim Erteilenden | Nein | Eine Berechtigung *für* sie ist ihre; eine, die sie *erteilt* haben, ist die Aufzeichnung der Organisation darüber, wer was darf |
@@ -501,3 +509,19 @@ und kein Vorschlag.
   [`SECURITY.md`](https://github.com/vstorm-co/agenticos/blob/main/SECURITY.md);
   lies [Datenschutz](data-protection.md) und [Lizenzen](licenses.md) neben dieser
   Seite.
+
+## Veröffentlichte Images verifizieren { #verifying-published-images }
+
+Der Veröffentlichungs-Workflow signiert jeden Multi-Plattform-Manifest-Digest mit schlüssellosem Cosign über GitHub Actions OIDC. Neue Builds enthalten BuildKit-Provenienz; wiederverwendete Images behalten ihre ursprüngliche Build-Provenienz. Die Signatur bestätigt die Veröffentlichung durch diesen Workflow, keinen erneuten Build. Historische unsignierte Images benötigen eine erneute Veröffentlichung durch den aktualisierten Workflow.
+
+Prüfen Sie den vorgesehenen Digest, den GitHub-Aussteller und die genaue Workflow-Identität. Ersetzen Sie für einen Release-Lauf `refs/heads/main` durch dessen `refs/tags/vX.Y.Z`. Akzeptieren Sie keine beliebige Zertifikatsidentität und prüfen Sie nicht nur einen veränderlichen Tag.
+
+```bash
+IMAGE_DIGEST=sha256:...
+cosign verify \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/vstorm-co/agenticos/.github/workflows/images.yml@refs/heads/main \
+  "ghcr.io/vstorm-co/agenticos-backend@$IMAGE_DIGEST"
+```
+
+Compose und das Deployment-Skript erzwingen die Signaturprüfung nicht automatisch. Ein Verifikationsfehler muss die vom Betreiber gesteuerte Bereitstellung stoppen. Release-SBOMs bleiben separate Inventardokumente.

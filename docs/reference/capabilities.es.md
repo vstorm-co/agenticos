@@ -1,5 +1,5 @@
 ---
-source_sha: "f049cb244a94"
+source_sha: "fbc53b9735fe"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -137,10 +137,9 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `browser_use` | Navegador web | research | `browse_web`, `browser_open`, `browser_new_tab`, `browser_tabs`, `browser_switch_tab`, `browser_close_tab`, `browser_read`, `browser_click`, `browser_type`, `browser_select`, `browser_scroll`, `browser_back` | `web:browse` | mediante el extra `browser` | delegada |
 | `computer_use` | Computer use | research | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` | `computer:use` | para un daemon | delegada |
 | `code_execution` | Cálculos | analysis | `run_python` | `code:execute` | — | tal cual |
-| `sandbox` | Sandbox | analysis | `ls`, `read_file`, `glob`, `grep`, `write_file`, `edit_file`, `execute`, `select_project_workspace`, `select_execution_target` | `sandbox:execute` | para Daytona | delegada |
 | `mirage` | Terminal virtual | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | por carpeta, con el extra `mirage` | delegada |
 | `charts` | Gráficos | analysis | `create_chart` | — | — | tal cual |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual` | — | — | tal cual |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | tal cual |
 | `image_generation` | Generación de imágenes | analysis | `generate_image` | — | obligatoria | tal cual |
 | `text_to_speech` | Texto a voz | analysis | `generate_speech` | — | obligatoria | tal cual |
 | `video_generation` | Generación de vídeo | analysis | `generate_video` | — | obligatoria | delegada |
@@ -260,7 +259,6 @@ estas, registradas con el motivo `external`:
 | `artifacts` | `preview_artifact` |
 | `channel_actions` | `list_chat_connections`, `find_chat_channels`, `read_chat_messages` |
 | `channel_tools` | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` |
-| `sandbox` | `select_project_workspace`, `select_execution_target` |
 | `web_fetch` | `web_fetch`, sean cuales sean sus `allowed_domains` |
 | `web_research` | `web_search` |
 
@@ -1472,7 +1470,9 @@ montar.
 | Claves del vault | GitHub, Notion, Linear, Slack, Postgres, SSH, correo IMAP y el resto | Un secreto `api_key` por cada campo de credencial (`token`, `dsn`, `password`) |
 | Una app de Entra | OneDrive, SharePoint | Un secreto `entra_app`, como el que el run inicia sesión para obtener un token de Microsoft Graph |
 | Una cuenta de Google | Drive, Docs, Sheets, Slides, Gmail, Calendar | Una de las [cuentas conectadas](../secrets.md#connected-accounts) de la organización, o las propias de cada persona |
-| Ninguna | Espacio temporal (`ram`) | Nada |
+| Ninguna | Espacio temporal (`ram`), repositorios públicos de GitHub | Nada |
+
+Los montajes GitHub pueden omitir `token` para leer repositorios públicos de forma anónima; nunca toman las credenciales GitHub del host. El acceso privado sigue usando un token del vault. No se ofrecen credenciales de GitHub App: su clave privada anidada no debe guardarse en opciones sin cifrar del spec. SSH sigue admitiendo solo contraseñas del vault; no se ofrece autenticación con clave privada.
 
 **Las cuentas propias de cada persona se buscan cuando esa persona habla con el
 agent.** Quien tiene dos cuentas de Google recibe dos carpetas bajo el punto de
@@ -1985,11 +1985,25 @@ Antes de cada petición al modelo se leen las líneas nuevas, se filtran con las
 `draw` — _Dibuja en la conversación: un diagrama, un mapa, un flujo, una explicación, una escena 3D._
 `revise_visual` — _Cambia un visual con reemplazos exactos, sin dibujarlo de nuevo._
 `read_visual` — _Lee un visual de esta conversación tal como está, con las revisiones aplicadas._
+`preview_visual` — _Inspecciona un visual de esta conversación: captura de pantalla y diagnóstico de renderizado._
+
+**Comprobar antes de guardar.** `preview_visual(visual_id, width=1000, appearance="light")`
+renderiza el dibujo con sus revisiones e imágenes, sin publicarlo. La anchura
+va de 240 a 1600 píxeles y el tema es `light` o `dark`; 390 comprueba el móvil.
+Devuelve errores de renderizado, avisos de consola, bloqueos de políticas y
+solicitudes rechazadas, junto con una captura de hasta 2400 píxeles de altura.
+Indica si la página queda recortada o se agota el tiempo. Cada lista admite
+hasta diez diagnósticos.
+
+El despliegue necesita `ARTIFACT_RENDER_CDP_URL` y el extra `browser` del backend.
+Sin renderer, la herramienta explica por qué no hay captura. Usa
+`preview_screenshot: false` con un modelo que no lee imágenes; el informe sigue
+volviendo. Se renderiza una copia nueva del código, sin inspeccionar los datos
+que la persona haya introducido en la vista del chat.
 
 Dibuja en el propio chat. `kind` es `svg` para diagramas e ilustraciones, `mermaid`
 para diagramas de flujo, secuencias y diagramas ER, o `html` para todo lo
-interactivo - controles deslizantes, `<canvas>`, three.js, un mapa. Sin
-configuración; el skill incluido `visual-design` lleva el estilo y cinco plantillas,
+interactivo - controles deslizantes, `<canvas>`, three.js, un mapa. El skill incluido `visual-design` lleva el estilo y cinco plantillas,
 y el Builder lo vincula, junto con Charts, al activar Visuals.
 
 **Primero elige la forma.** No toda respuesta es un dibujo. El texto de la
@@ -3498,7 +3512,7 @@ mundo.
     quita la puerta calladamente, y una llamada con efectos secundarios queda entonces
     desatendida sin que nada lo informe. Un id que ninguna capability así expone
 
-se rechaza al publicar, y también un nombre que ningún modelo podría llamar, o uno que ya tiene otra herramienta del agent: la de otra capability, o una que la propia plataforma añade, como `request_capability`.
+se rechaza al publicar, y también un nombre que ningún modelo podría llamar, o uno que ya tiene otra herramienta del agent: la de otra capability, o una que la propia plataforma añade, como `request_capability`. Tampoco puede un nombre nuevo empezar por `agenticos_`, el prefijo de las herramientas propias de la plataforma. Quién puede aprobar una llamada nunca depende de su nombre: el binding de la plataforma marca sus propias herramientas, y la llamada guarda esa marca cuando espera aprobación.
 
 ## Scopes { #scopes }
 

@@ -188,6 +188,10 @@ _FEEDS = (
     _Feed("/datasets/{dataset_id}/cases/twins", None),
     _shared("/datasets", "dataset"),
     _Feed("/datasets", "dataset", "dataset_id"),
+    # Sharing or changing visibility must also reach a member whose last grant
+    # was just revoked. An organization hint names no private source or grantee.
+    _Feed("/event-sources/{source_id}/listen", None),
+    _Feed("/event-sources", "organization", creates=False),
     _shared("/secrets", "secret"),
     _Feed("/secrets", "secret", "secret_id"),
     # Starting an OAuth dance or probing a server changes no row.
@@ -533,9 +537,23 @@ async def _row(db: AsyncSession, event: ChangeEvent, row_id: UUID) -> OwnedResou
 
 def as_heard(ctx: AuthContext, event: ChangeEvent) -> ChangeEvent:
     """The frame as this subscriber may read it: who made the change is the member
-    directory, so a key without `members:view` hears the change without its actor."""
+    directory, so a key without `members:view` hears no actor or directory row.
+    Directory changes become anonymous organization access-refresh hints.
+    """
     if ctx.has(Perm.MEMBERS_VIEW):
         return event
+    if event.resource in ("member", "group"):
+        # Losing directory access must not suppress the access-change signal.
+        # Forward only a generic refresh hint, never the member or group ID.
+        return event.model_copy(
+            update={
+                "resource": "organization",
+                "id": None,
+                "action": "updated",
+                "actor_user_id": None,
+                "actor_name": None,
+            }
+        )
     return event.model_copy(update={"actor_user_id": None, "actor_name": None})
 
 
@@ -577,8 +595,8 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
     if event.resource == "invitation":
         return ctx.has(Perm.MEMBERS_MANAGE)
     if event.resource in ("member", "group"):
-        # Who joined, left or moved department is the member directory.
-        return ctx.has(Perm.MEMBERS_VIEW)
+        # as_heard removes directory details for members without directory access.
+        return True
     if event.resource == "channel":
         return ctx.has(Perm.CHANNELS_MANAGE)
     if event.resource == "notification":

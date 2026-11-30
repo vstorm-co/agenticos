@@ -14,7 +14,7 @@ just another client" true rather than aspirational.
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from functools import partial
 from typing import Any
@@ -95,7 +95,7 @@ from app.agents.deps import AgentDeps, ApprovalCallback
 from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
 from app.agents.loop_guard import LoopGuard
 from app.agents.manifest import RecordedToolSearch, RecordingModel, RunRecorder
-from app.agents.model_resolver import PROMPT_CACHE, ModelRequestSpec
+from app.agents.model_resolver import ModelRequestSpec, prompt_cache_for, provider_session
 from app.agents.native_model_spec import NativeContext, NativeModelSpec
 from app.agents.observability import instrument_agent, suppress_content
 from app.agents.routine_actions import RoutineToolCheck
@@ -240,6 +240,7 @@ def build_agent(
     agent_id: UUID | None = None,
     run_id: UUID | None = None,
     conversation_id: UUID | None = None,
+    provider_session_scope: tuple[str, ...] | None = None,
     user_id: str | None = None,
     user_name: str | None = None,
     audience: RunAudience | None = None,
@@ -272,6 +273,9 @@ def build_agent(
 
     Args:
         spec: The published (or draft, when previewing) agent definition.
+        provider_session_scope: A routing scope for inline/dynamic specialists
+            whose cost is attributed to the parent agent_id. Published agents
+            default to their stable database identity; this grants no authority.
         offer_setup_tools: Whether to offer implicit setup actions. Restricted
             automatic turns and answer-only turns cannot expand their setup.
         model_spec: Already-resolved model and credentials.
@@ -358,6 +362,10 @@ def build_agent(
             the organization no longer has, or an approval the gate could not
             enforce because the model provider executes the tool.
     """
+    session_key = conversation_id if conversation_id is not None else run_id
+    session_scope = provider_session_scope or (
+        ("agent", str(agent_id)) if agent_id is not None else ("inline", spec.name)
+    )
     routine_policy = None
     if routine_action_check is not None:
         if agent_id is None:
@@ -609,7 +617,9 @@ def build_agent(
             if spec.loop_guard.enabled
             else []
         ),
-        *_reviewers(spec, reviewer_models or {}, recorder),
+        *_reviewers(spec, reviewer_models or {}, recorder, session_key, session_scope),
+        # Off unless the spec asks, and never under a session that asks before
+        # every tool: nothing could be folded into a script there.
         *(
             [
                 code_mode(
@@ -649,13 +659,21 @@ def build_agent(
     # directions: it cannot blank out a value the model profile set, and it
     # cannot send `temperature: null` to a reasoning model, which rejects the
     # parameter however it is spelled. See `ModelSettingsSpec`.
-    model_settings = ModelSettings(
-        **{
-            **PROMPT_CACHE,
-            **model_spec.params,
-            **spec.model_settings.model_dump(),
-        }
+    model_settings = prompt_cache_for(
+        model_spec.provider,
+        model_spec.model,
+        model_spec.fallbacks,
+        settings=ModelSettings(**{**model_spec.params, **spec.model_settings.model_dump()}),
     )
+
+    # A provider that routes by conversation (OpenCode Go) sees one session per
+    # stable agent identity in it, across all runs and display-name changes.
+    # Inline/dynamic specialists use an explicit parent-and-name scope because
+    # their attribution agent_id remains the parent's; it must not be invented.
+    if session_key is not None:
+        model_spec = replace(
+            model_spec, provider_session=provider_session(session_key, *session_scope)
+        )
 
     if isinstance(model_spec, NativeModelSpec):
         capabilities.append(NativeContext())
@@ -714,7 +732,11 @@ def _remote_delegates(resources: Mapping[str, Any] | None) -> frozenset[str]:
 
 
 def _reviewers(
-    spec: AgentSpec, models: Mapping[UUID, ModelRequestSpec], recorder: RunRecorder
+    spec: AgentSpec,
+    models: Mapping[UUID, ModelRequestSpec],
+    recorder: RunRecorder,
+    session_key: UUID | None,
+    session_scope: tuple[str, ...],
 ) -> list[RunReviewer]:
     """The spec's run reviewers, each on the model the runner resolved for it (#2106).
 
@@ -743,7 +765,16 @@ def _reviewers(
         reviewers.append(
             RunReviewer(
                 name=reviewer.name,
-                model=model.build(),
+                model=(
+                    model
+                    if session_key is None
+                    else replace(
+                        model,
+                        provider_session=provider_session(
+                            session_key, *session_scope, "reviewer", reviewer.name
+                        ),
+                    )
+                ).build(),
                 model_settings=ModelSettings(**model.params),
                 instructions=reviewer.instructions,
                 every=reviewer.every,

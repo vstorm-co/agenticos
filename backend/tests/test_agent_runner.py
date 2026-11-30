@@ -62,6 +62,7 @@ from app.agents.capabilities.sandbox import WORKSPACE_RESOURCE, WORKSPACE_SHARED
 from app.agents.capabilities.sandbox._capability import build_workspace
 from app.agents.capabilities.sandbox._recording import RecordingWorkspace
 from app.agents.capabilities.skills import SkillBody
+from app.agents.code_checkpoint import CodeContinuations
 from app.agents.computer_on_use import RequestComputerOnUse
 from app.agents.connect_on_use import ConnectionRequest, ConnectOnUse
 from app.agents.deps import AgentDeps
@@ -297,6 +298,7 @@ def _prepared(
     built.model_label = "gpt-4.1"
     built.deps.tool_definitions = {}
     built.deps.tool_identities = {}
+    built.deps.code_continuations = CodeContinuations()
     # A real gauge: what a turn records against its conversation is read off
     # this, and a `MagicMock` answers "yes, summarised" to every turn.
     built.context = ContextGauge()
@@ -744,7 +746,7 @@ class TestPrepare:
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("linked", [False, True])
-    @pytest.mark.parametrize("resumed", [False, True])
+    @pytest.mark.parametrize("resumed", [False, True, "voice"])
     @pytest.mark.parametrize(
         "surface",
         [
@@ -758,7 +760,7 @@ class TestPrepare:
         ],
     )
     async def test_mcp_policy_reaches_the_agent_without_channel_overrides(
-        self, surface: RunSurface, linked: bool, resumed: bool
+        self, surface: RunSurface, linked: bool, resumed: bool | str
     ) -> None:
         """`mcp_servers` is part of the published contract, so it has to act.
 
@@ -812,6 +814,7 @@ class TestPrepare:
                         user_id=ctx.user_id,
                         initiated_by_publisher_fallback=not linked,
                         surface=surface.value,
+                        modality="voice" if resumed == "voice" else "text",
                     ),
                     surface=surface,
                     conversation_id=None,
@@ -846,6 +849,9 @@ class TestPrepare:
             "organization_sources": None,
             # What the run's other tools are called, which no MCP tool may be (#2890).
             "taken_names": taken_tool_names(spec),
+            # Whose binding each server is, for an MCP Apps page's later calls (#3450).
+            "agent_id": agent.id,
+            "allow_mcp_apps": surface == RunSurface.WEB and resumed != "voice",
         }
         # Alongside what the surface brought, not instead of it: the WebSocket
         # chat still attaches its own, and dropping either half would leave an
@@ -2515,7 +2521,12 @@ def _skill() -> SimpleNamespace:
         latest_version_id=uuid.uuid4(),
         description="Match the ledger",
         content="Run reconcile.py.",
-        resources=[SimpleNamespace(name="reconcile.py", description=None, content="print('ok')")],
+        manifest_metadata={},
+        resources=[
+            SimpleNamespace(
+                name="reconcile.py", description=None, content="print('ok')", encoding="utf8"
+            )
+        ],
     )
 
 
@@ -4079,9 +4090,11 @@ class TestApprovals:
         approval = MagicMock(
             id=uuid.uuid4(),
             run_id=uuid.uuid4(),
+            mcp_app_tool_call_id=None,
             tool_id="send_email",
             tool_args={"to": "customer@example.com"},
             status=ApprovalStatus.PENDING.value,
+            platform_call=False,
         )
 
         with (
@@ -4112,7 +4125,7 @@ class TestApprovals:
     @pytest.mark.anyio
     async def test_an_already_decided_request_cannot_be_decided_again(self):
         """Twice-decided would make the trail ambiguous about who authorised it."""
-        approval = MagicMock(status=ApprovalStatus.APPROVED.value)
+        approval = MagicMock(status=ApprovalStatus.APPROVED.value, mcp_app_tool_call_id=None)
         with (
             patch(
                 "app.services.approvals.agent_run_repo.get_approval",
@@ -4142,6 +4155,7 @@ class TestApprovals:
         approval = MagicMock(
             id=uuid.uuid4(),
             run_id=uuid.uuid4(),
+            mcp_app_tool_call_id=None,
             tool_id="refund",
             tool_args={},
             status=ApprovalStatus.PENDING.value,
@@ -4666,6 +4680,7 @@ class TestResume:
     def _built(self, output: str = "sent"):
         built = MagicMock()
         built.ledger = SpendLedger()
+        built.deps.code_continuations = CodeContinuations()
         # A real gauge: what a turn records against its conversation is read off
         # this, and a `MagicMock` answers "yes, summarised" to every turn.
         built.context = ContextGauge()
@@ -8334,6 +8349,63 @@ class TestARecordingOfAPastRun:
 
         assert recording.answer("tool:run_code", code) is not None
         assert recording.answer("tool:look_up_note", {"name": "a"}) is None
+
+    @pytest.mark.anyio
+    async def test_a_truncated_script_replay_remains_incomplete_for_grading(self):
+        from app.agents.isolation import RunIsolation
+        from app.services.run_stream import RunFrames
+        from app.services.scorers import every_call_kept, score_trajectory, scored_calls
+        from app.services.transcript import tool_calls_in
+        from tests.test_isolation import _isolated, _scripting, _World
+
+        turn = MagicMock(id=uuid.uuid4(), parts=None)
+        code = "await look_up_note(name='a')"
+        rows = [
+            _row(
+                "run_code",
+                {"code": code},
+                "A",
+                call_id="s",
+                at=self.START,
+                turn=turn,
+                script_calls=self._script(omitted=3),
+            )
+        ]
+        recording = await self._recording(rows, self._manifest("run_code"))
+        isolation = RunIsolation(recording=recording)
+        world = _World()
+        built = _isolated(
+            AgentSpec(name="Replay", code_mode={"enabled": True}),
+            isolation,
+            extra_toolsets=[world.toolset("crm_find", test=False, read_only=True)],
+        )
+        with built.agent.override(model=_scripting(code)):
+            result = await built.agent.run("go", deps=built.deps)
+        calls = tool_calls_in(
+            result.new_messages(),
+            scripts=built.deps.code_continuations.script_calls,
+            omitted_scripts=built.deps.code_continuations.omitted_script_calls,
+        )
+        assert not every_call_kept(calls)
+        assert calls[0].script_calls == {"calls": [], "omitted": 3}
+
+        frames = RunFrames(emit=AsyncMock())
+        frames._deps = built.deps
+        frames.tool_calls = [{"tool_call_id": "s", "tool_name": "run_code", "args": {"code": code}}]
+        frames._keep_script_calls()
+        assert frames.tool_calls[0]["script_calls"] == {"calls": [], "omitted": 3}
+        assert world.effects == []
+        assert "A" in result.output
+        grade = score_trajectory(
+            [{"tool": "look_up_note", "args": {}}],
+            list(scored_calls(calls, blocked=())),
+            order_mode="exact",
+            required=True,
+            complete=every_call_kept(calls),
+        )
+        assert grade is not None
+        assert grade.status == "skipped"
+        assert grade.reason_code == "script_calls_not_kept"
 
     @pytest.mark.anyio
     async def test_a_version_that_is_gone_leaves_plain_names(self):
@@ -12455,3 +12527,72 @@ async def test_mount_cleanup_failure_still_settles_run_and_spend(failure, caplog
     assert recorded["cost_usd"] == Decimal("2.00")
     assert "Project filesystem cleanup failed" in caplog.text
     prepared.project_workspace.close_agent.assert_awaited_once_with(keep_spills=True)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "named_parent,named_specialist", [(False, False), (False, True), (True, False)]
+)
+async def test_model_free_starter_inline_specialists_inherit_explicit_chat_model(
+    named_parent, named_specialist
+):
+    from app.services.agent_defaults import STARTER
+    from app.services.shipped_agents import ShippedAgentService
+
+    ctx = _ctx()
+    service = AgentRunnerService(_db())
+    agent = MagicMock(
+        id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+    )
+    template = ShippedAgentService(_db())._template(STARTER)
+    spec = AgentSpec.model_validate(
+        {
+            "name": template.name,
+            "capabilities": [
+                binding for binding in template.capabilities if binding["id"] == "subagents"
+            ],
+        }
+    )
+    selected, parent_profile, specialist_profile = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    if named_parent:
+        spec = spec.model_copy(update={"model_profile_id": parent_profile})
+    if named_specialist:
+        wire = spec.model_dump(mode="json")
+        wire["capabilities"][0]["config"]["inline"][0]["model_profile_id"] = str(specialist_profile)
+        spec = AgentSpec.model_validate(wire)
+    calls = []
+
+    async def resolve(_ctx, *, profile_id=None, decision=False):
+        if profile_id is None:
+            raise NotFoundError(message="This agent has no model selected")
+        calls.append(profile_id)
+        return _resolved_model()
+
+    with (
+        patch.object(
+            service.registry,
+            "get_runnable_spec",
+            AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+        ),
+        patch.object(service.registry, "accessible_delegates", AsyncMock(return_value=[])),
+        patch.object(service.models, "resolve", AsyncMock(side_effect=resolve)),
+        patch.object(service.skills, "resolve_for_agent", AsyncMock(return_value=[])),
+        patch(
+            "app.services.agent_runner.agent_run_repo.create_run",
+            AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+        ),
+        patch("app.services.agent_runner.build_agent", return_value=MagicMock()),
+    ):
+        prepared = await service.prepare(
+            ctx, agent.id, surface=RunSurface.WEB, model_profile_id=selected
+        )
+    inherited = parent_profile if named_parent else selected
+    assert calls == [
+        selected,
+        specialist_profile if named_specialist else inherited,
+        inherited,
+        inherited,
+    ]
+    assert prepared.spec.model_profile_id == inherited
+    assert spec.model_profile_id == (parent_profile if named_parent else None)
+    assert prepared.run is not None

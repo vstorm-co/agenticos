@@ -68,6 +68,7 @@ async def _tenant(db: AsyncSession) -> tuple[AuthContext, uuid.UUID]:
         kind=SecretKind.API_KEY.value,
         sealed_secret=sealed.ciphertext,
         hint=sealed.hint,
+        key_version=sealed.key_version,
     )
     db.add(secret)
     await db.flush()

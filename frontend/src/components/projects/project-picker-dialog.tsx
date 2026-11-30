@@ -1,5 +1,6 @@
 "use client";
 
+import { MENU_BUTTON_HOVER } from "@/components/ui/control-styles";
 import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import { useState } from "react";
@@ -149,7 +150,7 @@ function PickRow({
       aria-pressed={selected}
       className={cn(
         "focus-visible:ring-ring flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
-        selected ? "bg-control" : "hover:bg-muted",
+        selected ? "bg-control" : MENU_BUTTON_HOVER,
       )}
     >
       {projectName !== undefined ? (

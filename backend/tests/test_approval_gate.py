@@ -746,6 +746,10 @@ class TestApprovalQueue:
             "standing_consent_by": None,
             # An ordinary gated tool: a person may remember their answer to it.
             "always_asks": False,
+            # Not one of the platform's own tools, which only a binding's mark makes one.
+            "platform_call": False,
+            "mcp_app_tool_call_id": None,
+            "mcp_app_requester_id": None,
         }
 
     @pytest.mark.anyio

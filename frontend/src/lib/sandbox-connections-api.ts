@@ -91,6 +91,9 @@ export interface SandboxPolicy {
   idle_timeout: number | null;
   workspace_root: string | null;
   persist_containers: boolean | null;
+  interactive_environments?: boolean;
+  persist_browser_profiles?: boolean;
+  persist_desktop_home?: boolean;
 }
 
 /**

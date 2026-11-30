@@ -127,10 +127,9 @@ across the sandbox boundary.
 | `browser_use` | Web browser | research | `browse_web`, `browser_open`, `browser_new_tab`, `browser_tabs`, `browser_switch_tab`, `browser_close_tab`, `browser_read`, `browser_click`, `browser_type`, `browser_select`, `browser_scroll`, `browser_back` | `web:browse` | via the `browser` extra | handed off |
 | `computer_use` | Computer use | research | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` | `computer:use` | for a daemon | handed off |
 | `code_execution` | Calculations | analysis | `run_python` | `code:execute` | — | as-is |
-| `sandbox` | Sandbox | analysis | `ls`, `read_file`, `glob`, `grep`, `write_file`, `edit_file`, `execute`, `select_project_workspace`, `select_execution_target` | `sandbox:execute` | for Daytona | handed off |
 | `mirage` | Virtual terminal | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | per folder, via the `mirage` extra | handed off |
 | `charts` | Charts | analysis | `create_chart` | — | — | as-is |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual` | — | — | as-is |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | as-is |
 | `image_generation` | Image generation | analysis | `generate_image` | — | required | as-is |
 | `text_to_speech` | Text to speech | analysis | `generate_speech` | — | required | as-is |
 | `video_generation` | Video generation | analysis | `generate_video` | — | required | handed off |
@@ -241,7 +240,6 @@ these, recorded with the reason `external`:
 | `artifacts` | `preview_artifact` |
 | `channel_actions` | `list_chat_connections`, `find_chat_channels`, `read_chat_messages` |
 | `channel_tools` | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` |
-| `sandbox` | `select_project_workspace`, `select_execution_target` |
 | `web_fetch` | `web_fetch`, whatever its `allowed_domains` |
 | `web_research` | `web_search` |
 
@@ -1387,7 +1385,9 @@ deployment cannot mount.
 | Vault keys | GitHub, Notion, Linear, Slack, Postgres, SSH, IMAP mail and the rest | An `api_key` secret per credential field (`token`, `dsn`, `password`) |
 | An Entra app | OneDrive, SharePoint | An `entra_app` secret, which the run signs in as for a Microsoft Graph token |
 | A Google account | Drive, Docs, Sheets, Slides, Gmail, Calendar | One of the organization's [connected accounts](../secrets.md#connected-accounts), or each person's own |
-| None | Scratch space (`ram`) | Nothing |
+| None | Scratch space (`ram`), public GitHub repositories | Nothing |
+
+GitHub mounts may omit `token` to read public repositories anonymously; they never borrow the host’s GitHub credentials. Private access still uses a vault token. GitHub App credentials are not offered: their nested private key must not be stored in plain spec options. SSH remains password-only through the vault; private-key authentication is not offered.
 
 **Each person's own accounts are found when that person talks to the agent.**
 Somebody with two Google accounts gets two folders under the mount, one named
@@ -1874,10 +1874,24 @@ Lets an agent start a command that runs for a long time - a test watcher, a log 
 explainer, a 3D scene.*
 `revise_visual` — *Change a visual by exact replacements, without drawing it again.*
 `read_visual` — *Read a visual in this conversation as it now is, revisions applied.*
+`preview_visual` — *Inspect a visual in this conversation: a screenshot and rendering diagnostics.*
+
+**Check before saving.** `preview_visual(visual_id, width=1000, appearance="light")`
+renders the drawing, including its revisions and images, without publishing it.
+Use a width from 240 to 1600 pixels and `light` or `dark`; 390 checks a phone.
+It returns rendering errors, console warnings, policy refusals and blocked
+requests, plus a screenshot up to 2400 pixels tall. A clipped page or timeout
+is explicit. Each diagnostic list keeps at most ten entries.
+
+The deployment needs `ARTIFACT_RENDER_CDP_URL` and the backend's `browser` extra.
+Without a renderer the tool explains why no screenshot was taken. Set
+`preview_screenshot: false` for a model that cannot read images; diagnostics
+still return. This is a fresh render of the source, not an inspection of the
+person's current inputs in the chat preview.
 
 Draws in the chat itself. `kind` is `svg` for diagrams and illustrations,
 `mermaid` for flowcharts, sequences and ER diagrams, or `html` for anything
-interactive - sliders, `<canvas>`, three.js, a map. No configuration; the bundled
+interactive - sliders, `<canvas>`, three.js, a map. The bundled
 `visual-design` skill carries the house style and five templates, and the
 Builder binds it, with Charts, when Visuals is switched on.
 
@@ -3278,7 +3292,7 @@ asks nobody; `side_effecting` only tells the Builder which tools act on the worl
     That is what keeps an approval gate attached to a renamed tool. Keying it on
     the visible name would mean a rename silently removes the gate, and a
     side-effecting call then goes unattended with nothing reporting it. An id no such capability exposes
-is refused at publish, and so is a name no model could call, or one another of the agent's tools already has - another capability's, or one the platform adds itself, such as `request_capability`.
+is refused at publish, and so is a name no model could call, or one another of the agent's tools already has - another capability's, or one the platform adds itself, such as `request_capability`. Nor may a rename start with `agenticos_`, which names the platform's own tools. Who may approve a call never depends on its name: the platform binding marks its own tools, and a call records that mark when it waits for approval.
 
 ## Scopes
 

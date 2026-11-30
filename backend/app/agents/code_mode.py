@@ -99,6 +99,7 @@ class _Running:
 
     record: dict[str, Any]
     gate: asyncio.Semaphore
+    run_id: str | None
 
 
 _script: ContextVar[_Running | None] = ContextVar("code_mode_script", default=None)
@@ -161,7 +162,7 @@ class CodeCalls(AbstractCapability[AgentDeps]):
             )
             if len(self.recorder.code_runs) < RECORDED_SCRIPTS:
                 self.recorder.code_runs.append(script)
-            token = _script.set(_Running(script, asyncio.Semaphore(CONCURRENT_CALLS)))
+            token = _script.set(_Running(script, asyncio.Semaphore(CONCURRENT_CALLS), ctx.run_id))
             try:
                 with capture_tool_errors() as errors:
                     result = await handler(args)
@@ -266,6 +267,16 @@ class CodeCallArguments(AbstractCapability[AgentDeps]):
                 if made.get("tool_call_id") == call.tool_call_id:
                     made["args"] = _preview(args)
         return await handler(args)
+
+
+def in_code_run(run_id: str | None) -> bool:
+    """Whether this SDK run owns the active script's raw nested-call boundary.
+
+    A separately invoked agent inherits context variables, but has its own run
+    identity and must keep the ordinary SDK validation retry policy.
+    """
+    running = _script.get()
+    return run_id is not None and running is not None and running.run_id == run_id
 
 
 def current_code_record() -> dict[str, JsonValue]:
