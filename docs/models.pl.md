@@ -332,6 +332,10 @@ gdy zapisano go z `eea` lub `global`.
 Region jest wysyłany przy każdym żądaniu jako nagłówek `X-Stav-Runs-In`, a nie w
 treści, więc `extra_body` w ustawieniach profilu nie może go zastąpić.
 
+Lista modeli w formularzu jest pobierana z tym samym nagłówkiem, więc pokazuje
+tylko modele, których może używać uruchomienie w wybranym regionie, a zmiana
+regionu pobiera listę ponownie. `global` pokazuje każdy model dostępny dla klucza.
+
 Własny katalog Stav używa klucza wybranego w formularzu. Użytkownik musi mieć do niego dostęp; aplikacja nie wybiera ukrytego klucza organizacji dla własnego adresu URL. Cache uwierzytelnionych katalogów jest rozdzielony według poświadczeń. `extra_headers` w ustawieniach żądania nie może nadpisać ograniczenia profilu do EU lub EEA.
 
 ### Bramka Otari { #otari-gateway }

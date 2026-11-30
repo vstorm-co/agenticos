@@ -92,6 +92,7 @@ vi.mock("@/hooks/use-subscription-accounts", () => ({
 }));
 
 const listingRequests = vi.fn();
+const listingRegions = vi.fn();
 const refreshModels = vi.fn();
 const onCreatedSecret = { handler: undefined as ((id: string) => void) | undefined };
 
@@ -104,8 +105,15 @@ vi.mock("@/hooks", () => ({
   }),
   useSecretPurposes: () => ({ purposes: state.purposes }),
   useSecrets: () => ({ secrets: state.secrets }),
-  useProviderModels: (...args: [string, string?, string?]) => {
-    listingRequests(...args);
+  useProviderModels: (
+    providerId: string,
+    baseUrl?: string,
+    secretId?: string,
+    decision?: boolean,
+    region?: string | null,
+  ) => {
+    listingRequests(providerId, baseUrl, secretId, decision);
+    listingRegions(region ?? null);
     return {
       models: state.models,
       refused: state.refused,
@@ -1218,6 +1226,15 @@ describe("choosing where a Stav model's requests run", () => {
       "s-stav",
       false,
     );
+  });
+
+  it("lists only the models a run in the chosen region may use (#3526)", async () => {
+    await fillStav();
+    expect(listingRegions).toHaveBeenLastCalledWith("eu");
+
+    await userEvent.click(screen.getByLabelText("Region"));
+    await userEvent.click(screen.getByRole("option", { name: "Global" }));
+    expect(listingRegions).toHaveBeenLastCalledWith("global");
   });
 
   it("opens a Stav model stored with no region as unchanged", async () => {

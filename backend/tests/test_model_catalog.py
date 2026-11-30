@@ -636,6 +636,48 @@ async def test_a_stav_catalog_is_read_at_its_endpoint_with_the_key():
 
 
 @pytest.mark.anyio
+async def test_a_stav_listing_is_narrowed_to_the_profiles_region():
+    """The listing asks with the header the runs send, so an EU only profile is
+    offered only the models a run there may use - not one refused with 403."""
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        region = request.headers.get("X-Stav-Runs-In")
+        model = f"vendor/{region}" if region else "vendor/everywhere"
+        return httpx.Response(200, json={"data": [{"id": model}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            eu, source = await models_for("stav", api_key="sk_stav_test", region="eu")
+            assert source == "live"
+            assert requests[-1].headers["X-Stav-Runs-In"] == "eu"
+            everywhere, _ = await models_for("stav", api_key="sk_stav_test", region="global")
+            assert "X-Stav-Runs-In" not in requests[-1].headers
+            eea, _ = await models_for("stav", api_key="sk_stav_test", region="eea")
+            # Each region is cached apart: asking again reads the cache, not the other list.
+            cached_eu, _ = await models_for("stav", api_key="sk_stav_test", region="eu")
+    assert [m.id for m in eu] == ["vendor/eu"] == [m.id for m in cached_eu]
+    assert [m.id for m in eea] == ["vendor/eea"]
+    assert [m.id for m in everywhere] == ["vendor/everywhere"]
+    assert len(requests) == 3
+
+
+@pytest.mark.anyio
+async def test_a_regional_stav_listing_never_falls_back_to_the_global_curated_list():
+    def respond(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("unreachable")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with (
+            patch(f"{MODULE}._client", return_value=client),
+            patch(f"{MODULE}.curated_models", return_value=(MagicMock(id="vendor/us-only"),)),
+        ):
+            models, source = await models_for("stav", api_key="sk_stav_test", region="eu")
+    assert models == [] and source == "unlisted"
+
+
+@pytest.mark.anyio
 async def test_custom_catalog_rejects_an_unsupported_provider():
     with pytest.raises(ValueError, match=r"supported only for .*openrouter"):
         await models_for("openai", base_url="https://custom.example/v1")
