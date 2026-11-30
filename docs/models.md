@@ -316,6 +316,9 @@ Set it under **Agents → add a model → Region**. The form starts on `eu`, and
 omitted region is stored as `eu`, so a profile never leaves the EU unless it was
 saved with `eea` or `global`.
 
+The integration uses Pydantic AI's `StavProvider`, which gives each model its creator's profile
+(schema rules, reasoning tags, which OpenAI-only features apply) rather than OpenAI's.
+
 The region is sent as the `X-Stav-Runs-In` header on every request, not in the
 body, so an `extra_body` in the profile's settings cannot replace it.
 
@@ -339,7 +342,7 @@ Direct `provider:model` selectors use the upstream model's bundled catalog price
 
 ## Providers
 
-Chat providers supported by Pydantic AI, plus Otari through its integration package, Stav with its regional routing and MiniMax through its compatible API.
+Chat providers supported by Pydantic AI, Stav with its regional routing among them, plus Otari through its integration package and MiniMax through its compatible API.
 
 Standard providers use Pydantic AI's model and provider inference. The platform records credential shapes and integrates provider packages where needed.
 
