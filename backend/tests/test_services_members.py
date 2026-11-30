@@ -194,8 +194,8 @@ class TestMemberService:
             service.db, organization_id=organization_id, user_ids=[requester_id, quiet_id]
         )
         assert total == 2
-        assert rows[0][6] == at
-        assert rows[1][6] is None
+        assert rows[0][7] == at
+        assert rows[1][7] is None
 
     @pytest.mark.anyio
     async def test_change_role_raises_if_requester_not_admin_or_owner(self, service):
