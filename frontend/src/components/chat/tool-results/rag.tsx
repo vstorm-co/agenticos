@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
+import { unframed } from "@/lib/untrusted-text";
 import { cn } from "@/lib/utils";
 import { FileIcon } from "@/components/files/file-icon";
 import { useTranslations } from "next-intl";
@@ -34,7 +35,7 @@ export function parseRAGResults(result: string): RAGResultItem[] {
       chunk: match[5],
       collection: match[6],
       score: match[7] ?? "",
-      content: (match[8] ?? "").trim(),
+      content: unframed((match[8] ?? "").trim()),
     });
   }
   return items;
