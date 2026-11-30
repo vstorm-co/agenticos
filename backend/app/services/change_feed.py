@@ -632,7 +632,9 @@ async def _subscriber(
         caller = await authenticate_socket_key(db, auth_token)
         if caller is not None:
             return caller.context
-        user = await authenticate_socket_token(db, auth_token, allow_expired=True)
+        user = await authenticate_socket_token(
+            db, auth_token, allow_expired=True, organization_id=organization_id
+        )
     except AuthenticationError:
         return None
     membership = await member_repo.get(db, organization_id=organization_id, user_id=user.id)

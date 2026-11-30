@@ -17,6 +17,7 @@ from app.core.security import create_refresh_token, read_uuid_claim
 from app.db.models.session import Session
 from app.repositories import push_subscription as push_repo
 from app.repositories import session_repo
+from app.schemas.mfa import MfaMethod
 from app.schemas.session import SessionAppUpdate, SessionListResponse, SessionRead
 
 logger = logging.getLogger(__name__)
@@ -90,6 +91,7 @@ class SessionService:
         *,
         session_id: UUID | None = None,
         proved_email: str | None = None,
+        mfa_method: MfaMethod | None = None,
     ) -> Session:
         """The row a sign-in is tracked by, whose id the access token names in `sid`.
 
@@ -114,6 +116,7 @@ class SessionService:
             user_agent=user_agent,
             session_id=session_id,
             proved_email=proved_email,
+            mfa_method=mfa_method,
         )
 
     async def is_personal_session(self, user_id: UUID, session_id: UUID) -> bool:
@@ -188,7 +191,7 @@ class SessionService:
     async def count_user_sessions(self, user_id: UUID, *, now: datetime | None = None) -> int:
         return await session_repo.count_user_sessions(self.db, user_id, open_only=True, now=now)
 
-    async def verify_access_session(self, *, payload: dict[str, Any], subject: str) -> None:
+    async def verify_access_session(self, *, payload: dict[str, Any], subject: str) -> str | None:
         """Refuse an ordinary access token whose login session has been revoked.
 
         A token minted since #1501 carries `sid`, the id of the `sessions` row its
@@ -217,10 +220,10 @@ class SessionService:
                 expired, an impersonation, or another user's.
         """
         if read_uuid_claim(payload, "act") is not None:
-            return
+            return None
         session_id = read_uuid_claim(payload, "sid")
         if session_id is None:
-            return
+            return None
         row = await session_repo.get_by_id(self.db, session_id)
         if (
             row is None
@@ -230,6 +233,7 @@ class SessionService:
             or str(row.user_id) != subject
         ):
             raise AuthenticationError(message="Session has ended")
+        return row.mfa_method
 
     async def validate_refresh_token(self, refresh_token: str) -> Session | None:
         """The session a refresh token belongs to, or None for one that cannot refresh.

@@ -314,3 +314,16 @@ async def test_a_challenge_expiring_during_verification_cannot_create_a_session(
     )
     assert response.status_code == 401
     member.created.assert_not_awaited()
+
+
+async def test_an_installation_policy_prevents_disabling_the_authenticator(
+    client, member, monkeypatch: pytest.MonkeyPatch
+):
+    recovery = await _enable(client, await _enroll(client))
+    monkeypatch.setattr("app.services.mfa.deployment_requires_mfa", AsyncMock(return_value=True))
+    response = await client.post(
+        f"{_AUTH}/mfa/totp/disable", json={"password": _PASSWORD, "code": recovery[0]}
+    )
+    assert response.status_code == 400
+    assert member.user.totp_secret is not None
+    assert len(member.user.totp_recovery_hashes) == 10

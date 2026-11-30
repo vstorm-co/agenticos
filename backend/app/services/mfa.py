@@ -12,12 +12,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.redis import RedisClient
 from app.core.audit import record_audit
-from app.core.exceptions import AuthenticationError, BadRequestError, ConfigurationError
+from app.core.exceptions import (
+    AuthenticationError,
+    BadRequestError,
+    ConfigurationError,
+    MfaPolicyError,
+)
 from app.core.security import create_access_token, create_refresh_token, verify_password
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.user import User
+from app.repositories import deployment_settings_repo, organization_repo
 from app.repositories import user as user_repo
-from app.schemas.mfa import MfaRequired, MfaStatus, TotpEnrollment
+from app.schemas.mfa import MfaMethod, MfaRequired, MfaStatus, TotpEnrollment
 from app.schemas.token import Token
 from app.services.session import SessionService
 
@@ -80,6 +86,37 @@ def require_external_sign_in(user: User, *, verified_mfa: bool = False) -> None:
     if user.totp_secret is not None and not verified_mfa:
         raise AuthenticationError(
             message="Sign in with your local credentials and two-step verification."
+        )
+
+
+async def deployment_requires_mfa(db: AsyncSession) -> bool:
+    return await deployment_settings_repo.mfa_required(db)
+
+
+def require_policy_session(*, verified: bool, organization_id: UUID | None = None) -> None:
+    if not verified:
+        details = {"scope": "deployment"}
+        if organization_id is not None:
+            details = {"scope": "organization", "org_id": str(organization_id)}
+        raise MfaPolicyError(
+            message="Two-step verification is required for access.", details=details
+        )
+
+
+async def require_organization_session(
+    db: AsyncSession, organization_id: UUID, *, verified: bool
+) -> None:
+    if not verified:
+        org = await organization_repo.get_by_id(db, organization_id)
+        if org is not None and org.require_mfa is True:
+            require_policy_session(verified=False, organization_id=organization_id)
+
+
+def require_policy_editor(mfa_verified: bool) -> None:
+    if not mfa_verified:
+        raise MfaPolicyError(
+            message="Sign in with two-step verification before changing the policy.",
+            details={"reason": "mfa_policy_editor"},
         )
 
 
@@ -220,6 +257,8 @@ class MfaService:
     async def disable(self, user: User, session_id: UUID | None, password: str, code: str) -> User:
         user = await self.lock_sign_in(user)
         await self.require_personal_session(user, session_id)
+        if await deployment_requires_mfa(self.db):
+            raise BadRequestError(message="This deployment requires two-step verification.")
         await self._verify_password(user, password)
         await self._consume_factor(user, code)
         return await self._replace_factor(
@@ -279,6 +318,7 @@ class MfaService:
         ip_address: str | None,
         user_agent: str | None,
         proved_email: str | None = None,
+        mfa_method: MfaMethod | None = None,
     ) -> Token:
         refresh = create_refresh_token(
             subject=str(user.id), credential_version=user.credential_version
@@ -289,6 +329,7 @@ class MfaService:
             ip_address=ip_address,
             user_agent=user_agent,
             proved_email=proved_email,
+            mfa_method=mfa_method,
         )
         return Token(
             access_token=create_access_token(subject=str(user.id), sid=str(session.id)),

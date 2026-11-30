@@ -161,6 +161,12 @@ Password and email-link sign-ins both require the second step after enrollment. 
 
 An account with a local authenticator can also sign in through generic OIDC when the deployment checks an accepted MFA authentication context. Other provider sign-ins direct that account to local sign-in. Keep a recovery code so you can sign in if you lose the authenticator.
 
+Deployment administrators can require two-step verification in **Admin → Deployment → Access & accounts**. Organization owners and administrators can require it in **Organization → Security**. Sign in with a verified second factor before changing either policy. The deployment policy applies everywhere. An organization policy restricts that organization only.
+
+An existing session without verified MFA can still reach authenticator setup. Access resumes after enrolling an authenticator or signing in with verified MFA. With OIDC, AgenticOS uses the accepted context in the ID token. Existing API keys and service identities keep their existing authorization.
+
+The deployment user list and the organization member list for administrators show whether a local authenticator is enabled and whether OIDC MFA has previously been verified. The OIDC badge records the latest verification. Access checks use the current session.
+
 ## Who may register
 
 `signup_mode`, applied in `app/services/signup_policy.py` — the one place, and it

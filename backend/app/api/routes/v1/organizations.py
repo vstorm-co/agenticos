@@ -3,7 +3,7 @@
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 
 from app.api.deps import (
     CurrentUser,
@@ -74,6 +74,7 @@ async def get_organization_currency(
 
 @router.patch("/{org_id}", response_model=OrganizationRead, dependencies=[PUBLIC, _SETTINGS])
 async def update_organization(
+    request: Request,
     org_id: UUID,
     data: OrganizationUpdate,
     service: OrganizationSvc,
@@ -89,7 +90,18 @@ async def update_organization(
     accepts. No pair is needed here, because an agent may carry its own. A
     refusal names the field it is about.
     """
-    org = await service.update(org_id, data, requester_id=ctx.subject_id, key_scopes=ctx.key_scopes)
+    if data.require_mfa is not None:
+        org = await service.update(
+            org_id,
+            data,
+            requester_id=ctx.subject_id,
+            key_scopes=ctx.key_scopes,
+            mfa_verified=getattr(request.state, "mfa_verified", False),
+        )
+    else:
+        org = await service.update(
+            org_id, data, requester_id=ctx.subject_id, key_scopes=ctx.key_scopes
+        )
     return await service.read_for_user(org.id, ctx.subject_id)
 
 
@@ -121,16 +133,20 @@ async def set_organization_retention(
 
 @router.delete("/{org_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def delete_organization(
+    request: Request,
     org_id: UUID,
     service: OrganizationTeardownSvc,
     user: CurrentUser,
 ) -> None:
     """Delete an organization. Requires Owner role. Personal orgs cannot be deleted."""
-    await service.delete(org_id, requester_id=user.id)
+    await service.delete(
+        org_id, requester_id=user.id, mfa_verified=getattr(request.state, "mfa_verified", False)
+    )
 
 
 @router.post("/{org_id}/avatar", response_model=OrganizationRead)
 async def upload_organization_avatar(
+    request: Request,
     org_id: UUID,
     service: OrganizationSvc,
     user: CurrentUser,
@@ -143,6 +159,7 @@ async def upload_organization_avatar(
         requester_id=user.id,
         file_data=data,
         content_type=file.content_type,
+        mfa_verified=getattr(request.state, "mfa_verified", False),
     )
     return await service.read_for_user(updated.id, user.id)
 

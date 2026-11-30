@@ -99,7 +99,12 @@ async def create_pairing_code(
     if current_user.totp_secret is not None:
         current_user = await mfa.lock_sign_in(current_user)
         await mfa.require_personal_session(current_user, session_id)
-    issued = await pairing.issue(current_user)
+    method = getattr(request.state, "mfa_method", None)
+    issued = (
+        await pairing.issue(current_user, mfa_method=method)
+        if method is not None
+        else await pairing.issue(current_user)
+    )
     return PairingCodeRead(code=issued.code, expires_in=issued.expires_in)
 
 
@@ -281,6 +286,7 @@ async def change_password(
         refresh_token=refresh_token,
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
+        mfa_method=getattr(request.state, "mfa_method", None),
     )
     access_token = create_access_token(subject=str(updated.id), sid=str(session.id))
     return Token(access_token=access_token, refresh_token=refresh_token)
@@ -288,6 +294,7 @@ async def change_password(
 
 @router.get("/me", response_model=MeRead)
 async def get_current_user_info(
+    request: Request,
     current_user: CurrentUser,
     impersonation: ImpersonationSvc,
     sessions: SessionSvc,
@@ -299,6 +306,8 @@ async def get_current_user_info(
     return me.model_copy(
         update={
             "impersonation": await impersonation.describe(),
+            "mfa_verified": getattr(request.state, "mfa_verified", False),
+            "mfa_required": getattr(request.state, "mfa_required", False),
             "email_verified": await sessions.has_mailbox_proof(
                 current_user.id, current_user.email, session_id
             ),

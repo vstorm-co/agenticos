@@ -103,6 +103,10 @@ class Organization(Base, TimestampMixin):
 
     __tablename__ = "organizations"
 
+    require_mfa: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     onboarding_current_step: Mapped[OrganizationOnboardingStep | None] = mapped_column(String(64))
     onboarding_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -34,16 +34,17 @@ export async function GET(request: NextRequest, context: Context) {
   }
 }
 
+const paths: Readonly<Partial<Record<string, string>>> = {
+  verify: "/api/v1/auth/mfa/verify",
+  "totp/enroll": "/api/v1/auth/mfa/totp/enroll",
+  "totp/confirm": "/api/v1/auth/mfa/totp/confirm",
+  "totp/disable": "/api/v1/auth/mfa/totp/disable",
+};
+
 export async function POST(request: NextRequest, context: Context) {
-  const action = (await context.params).action?.join("/");
-  if (
-    action !== "verify" &&
-    action !== "totp/enroll" &&
-    action !== "totp/confirm" &&
-    action !== "totp/disable"
-  ) {
-    return bffJson(null, { status: 404 });
-  }
+  const action = (await context.params).action?.join("/") ?? "";
+  const path = Object.hasOwn(paths, action) ? paths[action] : undefined;
+  if (!path) return bffJson(null, { status: 404 });
 
   // Forms cannot send JSON, and the BFF does not grant cross-origin preflights.
   const site = request.headers.get("sec-fetch-site");
@@ -64,7 +65,7 @@ export async function POST(request: NextRequest, context: Context) {
           return_to?: string;
           recovery_codes?: string[];
         }
-    >(`/api/v1/auth/mfa/${action}`, {
+    >(path, {
       method: "POST",
       headers: {
         ...(action === "verify" ? {} : authenticated(request)),

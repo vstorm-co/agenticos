@@ -18,6 +18,7 @@ import { AccountTimeZone } from "@/components/layout/account-time-zone";
 import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { OnScreenKeyboard } from "@/components/layout/on-screen-keyboard";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { OrganizationMfaGate } from "@/components/layout/mfa-policy-gate";
 import { AuthGuard } from "@/components/layout/auth-guard";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
@@ -113,7 +114,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     menu, because the administrator who has to end it reaches the
                     settings page through them. */}
                   <DeploymentGate>
-                    <PageTransition>{children}</PageTransition>
+                    <OrganizationMfaGate>
+                      <PageTransition>{children}</PageTransition>
+                    </OrganizationMfaGate>
                   </DeploymentGate>
                 </MainViewport>
               </div>

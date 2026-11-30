@@ -104,6 +104,13 @@ class AuthenticationError(AppException):
     status_code = 401
 
 
+class MfaPolicyError(AuthenticationError):
+    """The authenticated session needs a second factor to access this surface."""
+
+    status_code = 403
+    code = "MFA_REQUIRED"
+
+
 class AuthorizationError(AppException):
     """Authorization failed - insufficient permissions (403)."""
 

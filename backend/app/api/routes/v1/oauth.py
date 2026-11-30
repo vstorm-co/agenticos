@@ -297,7 +297,10 @@ async def provider_callback(
             user_agent=request.headers.get("User-Agent"),
             session_id=session_id,
             proved_email=email,
+            mfa_method="oidc" if mfa_subject is not None else None,
         )
+        if mfa_subject is not None:
+            await user_service.record_oidc_mfa(user)
         return RedirectResponse(url=_return_url(request, code))
 
     except AppException as exc:

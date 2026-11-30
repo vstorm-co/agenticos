@@ -1,5 +1,5 @@
 ---
-source_sha: "83ad303a0d8f"
+source_sha: "b2a1d30a032c"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -168,6 +168,12 @@ Wybierz **Ustawienia → Profil → Weryfikacja dwuetapowa** i podaj obecne has�
 Po włączeniu funkcji zarówno hasło, jak i link z e-maila wymagają drugiego kroku. Aby wyłączyć funkcję, podaj obecne hasło i kod z aplikacji lub kod odzyskiwania. Zmiana i reset hasła zachowują ustawienie. Włączenie lub wyłączenie funkcji wylogowuje pozostałe urządzenia i unieważnia wydane kody parowania.
 
 Konto z lokalną weryfikacją może też zalogować się przez OIDC, jeśli wdrożenie sprawdza zaakceptowany kontekst MFA. Pozostali dostawcy kierują takie konto do lokalnego logowania. Zachowaj kod odzyskiwania na wypadek utraty dostępu do aplikacji.
+
+Administrator wdrożenia może wymagać weryfikacji dwuetapowej w **Administracja → Wdrożenie → Dostęp i konta**. Właściciele i administratorzy organizacji mogą ją wymusić w zakładce **Zabezpieczenia** organizacji. Zaloguj się z potwierdzonym drugim składnikiem, aby zmienić politykę. Polityka wdrożenia obowiązuje wszędzie. Polityka organizacji dotyczy wyłącznie tej organizacji.
+
+Istniejąca sesja bez potwierdzenia MFA daje dostęp do konfiguracji aplikacji uwierzytelniającej. Dostęp wraca po jej skonfigurowaniu lub ponownym logowaniu z MFA. Dla OIDC AgenticOS sprawdza akceptowany kontekst w tokenie ID. Istniejące klucze API i tożsamości usług zachowują swoje uprawnienia.
+
+Lista użytkowników wdrożenia oraz lista członków widoczna dla administratorów organizacji pokazują aktywację lokalnej aplikacji i wcześniejsze potwierdzenie MFA przez OIDC. Odznaka OIDC wskazuje ostatnie potwierdzenie. Kontrola dostępu opiera się na bieżącej sesji.
 
 ## Kto może się zarejestrować { #who-may-register }
 

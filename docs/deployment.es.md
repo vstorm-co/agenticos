@@ -1,5 +1,5 @@
 ---
-source_sha: "83ad303a0d8f"
+source_sha: "b2a1d30a032c"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -173,6 +173,12 @@ Ve a **Ajustes → Perfil → Verificación en dos pasos** e introduce tu contra
 Después de activarla, tanto la contraseña como el enlace de correo requieren el segundo paso. Para desactivarla, introduce tu contraseña actual y un código de autenticación o de recuperación. Cambiar o restablecer la contraseña conserva la verificación. Activarla o desactivarla cierra la sesión de los demás dispositivos e invalida los códigos de emparejamiento emitidos.
 
 Una cuenta con autenticador local también puede iniciar sesión por OIDC si el despliegue comprueba un contexto de MFA aceptado. Los demás proveedores remiten esa cuenta al acceso local. Guarda un código de recuperación por si pierdes el autenticador.
+
+Los administradores de la instalación pueden exigir la verificación en dos pasos en **Administración → Despliegue → Acceso y cuentas**. Los propietarios y administradores de una organización pueden exigirla en **Seguridad**. Inicia sesión con un segundo factor verificado antes de cambiar cualquiera de las políticas. La política del despliegue se aplica en todas partes. La de la organización se aplica solo a esa organización.
+
+Una sesión existente sin MFA verificada permite configurar la aplicación de autenticación. El acceso se recupera al configurarla o al volver a iniciar sesión con MFA verificada. Con OIDC, AgenticOS comprueba el contexto aceptado en el token de ID. Las claves de API y las identidades de servicio conservan sus permisos.
+
+La lista de usuarios del despliegue y la lista de miembros para los administradores de la organización muestran la aplicación local y la verificación previa de MFA mediante OIDC. La insignia de OIDC indica la última verificación. El control de acceso se basa en la sesión actual.
 
 ## Quién puede registrarse { #who-may-register }
 

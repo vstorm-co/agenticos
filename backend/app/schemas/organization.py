@@ -64,6 +64,7 @@ class OrganizationUpdate(MonetaryInputSchema):
     service keys on whether the client named the field rather than on its value.
     """
 
+    require_mfa: bool | None = None
     console_role_defaults: RoleConsoleChanges | None = None
     console_notices: ConsoleNotices | None = None
     chat_cost_visibility: ChatCostVisibility | None = None
@@ -224,6 +225,7 @@ class OrganizationUpdate(MonetaryInputSchema):
 
 
 class OrganizationRead(BaseSchema, TimestampSchema):
+    require_mfa: bool = False
     monetary_terms: dict[str, JsonValue] = Field(default_factory=dict)
 
     console_role_defaults: dict[str, StoredRoleConsole] = Field(default_factory=dict)
@@ -300,6 +302,8 @@ class OrganizationList(BaseSchema):
 
 
 class OrganizationMemberRead(BaseSchema):
+    totp_enabled: bool | None = None
+    oidc_mfa_verified_at: datetime | None = None
     onboarding_completed_at: datetime | None = None
     onboarding_current_step: OnboardingStep | None = None
     onboarding_updated_at: datetime | None = None

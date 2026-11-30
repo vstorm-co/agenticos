@@ -1,5 +1,5 @@
 ---
-source_sha: "83ad303a0d8f"
+source_sha: "b2a1d30a032c"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -180,6 +180,12 @@ und keine Sitzung.
 Nach der Einrichtung ist der zweite Schritt sowohl beim Passwort als auch beim E-Mail-Anmeldelink erforderlich. Zum Deaktivieren benötigen Sie Ihr aktuelles Passwort und einen Authenticator- oder Wiederherstellungscode. Eine Passwortänderung oder -rücksetzung erhält die Verifizierung. Beim Aktivieren oder Deaktivieren werden andere Geräte abgemeldet und bereits ausgestellte Kopplungscodes ungültig.
 
 Ein Konto mit lokalem Authenticator kann sich über OIDC anmelden, wenn die Installation einen akzeptierten MFA-Kontext prüft. Andere Anbieter verweisen dieses Konto auf die lokale Anmeldung. Bewahren Sie einen Wiederherstellungscode für den Fall auf, dass Sie den Authenticator verlieren.
+
+Installationsadministratoren können die Zwei-Schritt-Verifizierung unter **Administration → Installation → Zugriff und Konten** verlangen. Organisationsinhaber und -administratoren können sie in der Organisation unter **Sicherheit** verlangen. Melden Sie sich mit bestätigtem zweiten Faktor an, um eine Richtlinie zu ändern. Die Installationsrichtlinie gilt überall. Die Organisationsrichtlinie gilt nur für die jeweilige Organisation.
+
+Eine vorhandene Sitzung ohne bestätigte MFA kann den Authenticator einrichten. Der Zugriff ist nach der Einrichtung oder nach erneuter Anmeldung mit bestätigter MFA möglich. Bei OIDC prüft AgenticOS den akzeptierten Kontext im ID-Token. Bestehende API-Schlüssel und Dienstidentitäten behalten ihre Berechtigungen.
+
+Die Benutzerliste der Installation und die Mitgliederliste für Organisationsadministratoren zeigen den lokalen Authenticator und eine frühere OIDC-MFA-Bestätigung. Das OIDC-Abzeichen enthält die letzte Bestätigung. Für die Zugriffskontrolle zählt die aktuelle Sitzung.
 
 ## Wer sich registrieren darf { #who-may-register }
 

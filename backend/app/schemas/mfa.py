@@ -7,6 +7,9 @@ from pydantic import Field, SecretStr, StringConstraints, field_serializer
 from app.schemas.base import BaseSchema
 from app.schemas.token import Token
 
+MfaMethod = Literal["totp", "oidc"]
+MFA_METHODS: frozenset[str] = frozenset({"totp", "oidc"})
+
 Handle = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43}$")]
 Code = Annotated[SecretStr, Field(min_length=6, max_length=36)]
 

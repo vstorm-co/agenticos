@@ -7,6 +7,7 @@ import { useBranding } from "@/components/branding/branding-provider";
 import { QrCode } from "@/components/mobile/qr-code";
 import { Button, Input, Label } from "@/components/ui";
 import { useMfaSettings } from "@/hooks/use-mfa-settings";
+import { useAuthStore } from "@/stores";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 
 type Step =
@@ -15,7 +16,15 @@ type Step =
   | { kind: "recovery"; codes: string[] }
   | { kind: "disable" };
 
-export function TotpSettings({ userId }: { userId: string }) {
+export function TotpSettings({
+  userId,
+  required = false,
+  onDone,
+}: {
+  userId: string;
+  required?: boolean;
+  onDone?: () => void;
+}) {
   const { passwordSignInEnabled } = useBranding();
   const { status, enroll, confirm, disable } = useMfaSettings(userId, passwordSignInEnabled);
   const t = useTranslations("auth.mfa");
@@ -27,7 +36,14 @@ export function TotpSettings({ userId }: { userId: string }) {
   const errorId = useId();
   const titleId = useId();
 
-  if (!passwordSignInEnabled || status.data?.available === false) return null;
+  if (!passwordSignInEnabled || status.data?.available === false) {
+    return required ? (
+      <p className="text-muted-foreground text-sm">{t("providerRequiredHint")}</p>
+    ) : null;
+  }
+  if (required && status.data?.enabled && step?.kind !== "recovery") {
+    return <p className="text-muted-foreground text-sm">{t("verifyAgainHint")}</p>;
+  }
   const enabled = status.data?.enabled === true;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -102,7 +118,20 @@ export function TotpSettings({ userId }: { userId: string }) {
           <pre className="bg-muted overflow-auto rounded-lg p-3 text-sm">
             {step.codes.join("\n")}
           </pre>
-          <Button onClick={close}>{t("done")}</Button>
+          <Button
+            onClick={() => {
+              close();
+              if (onDone) {
+                onDone();
+              } else {
+                const { user, setUser } = useAuthStore.getState();
+                if (user?.id === userId)
+                  setUser({ ...user, mfa_verified: true, mfa_required: false });
+              }
+            }}
+          >
+            {t("done")}
+          </Button>
         </div>
       )}
       {step && step.kind !== "recovery" && (

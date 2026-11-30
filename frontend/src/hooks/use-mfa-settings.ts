@@ -25,6 +25,8 @@ export function useMfaSettings(userId: string, available: boolean) {
   async function disable(password: string, code: string) {
     const result = await mfaApi.disable(password, code);
     updateSession(result.access_token, false);
+    const { user, setUser } = useAuthStore.getState();
+    if (user?.id === userId) setUser({ ...user, mfa_verified: false });
   }
 
   return { status, enroll: mfaApi.enroll, confirm, disable };

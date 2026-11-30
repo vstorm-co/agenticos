@@ -83,6 +83,7 @@ class MemberService:
         *,
         skip: int = 0,
         limit: int = 100,
+        include_mfa: bool = False,
     ) -> tuple[
         list[
             tuple[
@@ -94,6 +95,8 @@ class MemberService:
                 datetime | None,
                 datetime | None,
                 bool,
+                bool | None,
+                datetime | None,
             ]
         ],
         int,
@@ -122,10 +125,21 @@ class MemberService:
         activity = await audit_log_repo.latest_member_actions(
             self.db, organization_id=organization_id, user_ids=[row[0].user_id for row in rows]
         )
-        account_completion = {
-            user.id: user.onboarding_completed_at
+        accounts = {
+            user.id: user
             for user in await user_repo.get_by_ids(self.db, [row[0].user_id for row in rows])
         }
+        account_completion = {
+            user_id: user.onboarding_completed_at for user_id, user in accounts.items()
+        }
+        mfa_status = (
+            {
+                user_id: (user.totp_secret is not None, user.oidc_mfa_verified_at)
+                for user_id, user in accounts.items()
+            }
+            if include_mfa
+            else {}
+        )
         rows_with_flag = [
             (
                 *row,
@@ -134,6 +148,7 @@ class MemberService:
                 ),
                 activity.get(row[0].user_id),
                 may_manage and row[0].role in assignable,
+                *mfa_status.get(row[0].user_id, (None, None)),
             )
             for row in rows
         ]

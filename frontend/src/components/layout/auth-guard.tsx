@@ -9,6 +9,7 @@ import { isSignInPage } from "@/lib/auth-landing";
 import { invitationTokenFrom, pendingLandingFor } from "@/lib/invitation-links";
 import { stageInvitation } from "@/lib/invitation-staging";
 import type { User } from "@/types";
+import { MfaSetupGate } from "@/components/layout/mfa-policy-gate";
 import { ErrorState } from "@/components/states";
 import { Spinner } from "@/components/ui";
 import { useTranslations } from "next-intl";
@@ -17,6 +18,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const t = useTranslations("layout");
   const router = useRouter();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
   // Through the same door as every other sign-in. This guard wraps the whole
   // dashboard and re-reads `/auth/me` whenever it finds nobody signed in, so
   // after the first auth check it is the only thing in the tab that can learn
@@ -145,5 +147,6 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (user?.mfa_required && !user.mfa_verified) return <MfaSetupGate userId={user.id} />;
   return <>{children}</>;
 }

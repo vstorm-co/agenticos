@@ -60,10 +60,14 @@ export const useAuthStore = create<AuthState>()(
         // Profile writes return account fields, not session proof. Keep proof
         // only for the same identity and address; /auth/me supplies it explicitly.
         const next =
-          user && user.email_verified === undefined && previous?.id === user.id
+          user && previous?.id === user.id
             ? {
                 ...user,
-                email_verified: previous.email === user.email && previous.email_verified === true,
+                email_verified:
+                  user.email_verified ??
+                  (previous.email === user.email && previous.email_verified === true),
+                mfa_verified: user.mfa_verified ?? previous.mfa_verified,
+                mfa_required: user.mfa_required ?? previous.mfa_required,
               }
             : user;
         set({

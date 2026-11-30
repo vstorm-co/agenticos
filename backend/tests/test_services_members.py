@@ -75,7 +75,7 @@ class TestMemberService:
         ):
             rows, _ = await service.list_for_org(uuid.uuid4(), uuid.uuid4())
 
-        assert {row[0].role: row[-1] for row in rows} == {"member": True, "admin": False}
+        assert {row[0].role: row[7] for row in rows} == {"member": True, "admin": False}
 
     @pytest.mark.anyio
     async def test_list_flags_nothing_changeable_for_a_member_without_roles_manage(self, service):
@@ -104,7 +104,7 @@ class TestMemberService:
         ):
             rows, _ = await service.list_for_org(uuid.uuid4(), uuid.uuid4())
 
-        assert all(row[-1] is False for row in rows)
+        assert all(row[7] is False for row in rows)
 
     @pytest.mark.anyio
     async def test_list_projects_only_the_requested_members_activity(self, service):
@@ -134,8 +134,8 @@ class TestMemberService:
             service.db, organization_id=organization_id, user_ids=[requester_id, quiet_id]
         )
         assert total == 2
-        assert rows[0][-2] == at
-        assert rows[1][-2] is None
+        assert rows[0][6] == at
+        assert rows[1][6] is None
 
     @pytest.mark.anyio
     async def test_change_role_raises_if_requester_not_admin_or_owner(self, service):

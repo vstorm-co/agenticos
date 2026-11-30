@@ -22,6 +22,7 @@ from uuid import UUID
 from app.core.exceptions import AuthenticationError
 from app.core.security import create_access_token, create_refresh_token
 from app.db.models.user import User
+from app.schemas.mfa import MfaMethod
 
 if TYPE_CHECKING:
     from app.clients.redis import RedisClient
@@ -52,10 +53,16 @@ class DevicePairingService:
         self.users = users
         self.sessions = sessions
 
-    async def issue(self, user: User) -> PairingCode:
+    async def issue(self, user: User, *, mfa_method: MfaMethod | None = None) -> PairingCode:
         """A fresh code that signs one device in as `user`, once, within the minute."""
         code = secrets.token_urlsafe(32)
-        grant = json.dumps({"user_id": str(user.id), "credential_version": user.credential_version})
+        grant = json.dumps(
+            {
+                "user_id": str(user.id),
+                "credential_version": user.credential_version,
+                "mfa_method": mfa_method,
+            }
+        )
         await self.redis.set(_KEY.format(code=code), grant, ttl=PAIRING_TTL_SECONDS)
         return PairingCode(code=code, expires_in=PAIRING_TTL_SECONDS)
 
@@ -105,6 +112,7 @@ class DevicePairingService:
             refresh_token=refresh_token,
             ip_address=ip_address,
             user_agent=user_agent,
+            mfa_method=json.loads(raw).get("mfa_method"),
         )
         access_token = create_access_token(subject=str(user.id), sid=str(session.id))
         return PairedSession(access_token=access_token, refresh_token=refresh_token)

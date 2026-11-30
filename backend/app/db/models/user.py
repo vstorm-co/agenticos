@@ -51,6 +51,7 @@ class User(Base, TimestampMixin):
     credential_version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+    oidc_mfa_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     totp_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
     totp_secret_key_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     totp_last_step: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
