@@ -5,7 +5,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.deps import CurrentUser, MemberSvc, PathOrgAuth, RecentSignIn, require_in_path_org
+from app.api.deps import (
+    CurrentUser,
+    MemberSvc,
+    PathOrgAuth,
+    RecentSignIn,
+    get_path_org_context,
+    require_in_path_org,
+)
 from app.api.public_api import INTERNAL, PUBLIC
 from app.core.permissions import Perm
 from app.schemas.organization import (
@@ -142,6 +149,7 @@ async def remove_member(
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     openapi_extra=INTERNAL,
+    dependencies=[Depends(get_path_org_context)],
 )
 async def leave_organization(
     org_id: UUID,
@@ -157,7 +165,7 @@ async def leave_organization(
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     openapi_extra=INTERNAL,
-    dependencies=[RecentSignIn],
+    dependencies=[RecentSignIn, Depends(get_path_org_context)],
 )
 async def transfer_ownership(
     org_id: UUID,

@@ -1,5 +1,5 @@
 ---
-source_sha: "55cacc0d151c"
+source_sha: "c6adb8be09ca"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -180,7 +180,9 @@ Una cuenta con autenticador local también puede iniciar sesión por OIDC si el 
 
 Los administradores de la instalación pueden exigir la verificación en dos pasos en **Administración → Despliegue → Acceso y cuentas**. Los propietarios y administradores de una organización pueden exigirla en **Seguridad**. Inicia sesión con un segundo factor verificado antes de cambiar cualquiera de las políticas. La política del despliegue se aplica en todas partes. La de la organización se aplica solo a esa organización.
 
-Una sesión existente sin MFA verificada permite configurar la aplicación de autenticación. El acceso se recupera al configurarla o al volver a iniciar sesión con MFA verificada. Con OIDC, AgenticOS comprueba el contexto aceptado en el token de ID. Las claves de API y las identidades de servicio conservan sus permisos.
+La administración y las acciones de compartir desde una sesión personal siguen la política de la organización propietaria del recurso, aunque esté seleccionada otra. Sigue siendo posible rechazar una invitación propia cuando solo la organización exige MFA; el requisito de MFA para todo el despliegue sigue aplicándose. La exportación de datos propios que incluya cualquier contenido de una organización protegida requiere una sesión verificada y se rechaza por completo si no la hay. Sigue disponible una exportación que contenga únicamente metadatos de la cuenta, la mera pertenencia o contenido de organizaciones sin ese requisito.
+
+Una sesión existente sin MFA verificada permite configurar la aplicación de autenticación. El acceso se recupera al configurarla o al volver a iniciar sesión con MFA verificada. Con OIDC, AgenticOS comprueba el contexto aceptado en el token de ID. Las claves de API y las identidades de servicio conservan sus permisos. Los enlaces públicos diseñados para el acceso anónimo siguen siendo públicos.
 
 La lista de usuarios del despliegue y la lista de miembros para los administradores de la organización muestran la aplicación local y la verificación previa de MFA mediante OIDC. La insignia de OIDC indica la última verificación. El control de acceso se basa en la sesión actual.
 

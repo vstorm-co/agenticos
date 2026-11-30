@@ -317,6 +317,7 @@ async def accept_invitation(
 )
 async def revoke_invitation(
     token: str,
+    request: Request,
     service: InvitationSvc,
     user: CurrentUser,
 ) -> None:
@@ -326,4 +327,8 @@ async def revoke_invitation(
     arrives by email, and they know neither its id nor the organization it is
     for. Administrators revoke by id above.
     """
-    await service.revoke(token, requester_id=user.id)
+    await service.revoke(
+        token,
+        requester_id=user.id,
+        mfa_verified=getattr(request.state, "mfa_verified", False) is True,
+    )
