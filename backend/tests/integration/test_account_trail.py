@@ -485,6 +485,26 @@ class TestWhoReadsTheTrail:
         assert all(item.ip_address is None for item in listed.items)
         assert "api_keys" not in listed.model_dump_json()
 
+    async def test_an_owner_sees_a_personal_mcp_connection_added_but_not_its_name(
+        self, db: AsyncSession
+    ):
+        owner, member, org = await self._history(db)
+        connection = await mcp_connection_repo.create(
+            db,
+            user_id=member.id,
+            name="private-crm",
+            url="https://mcp.example.com",
+            auth_token=None,
+            secret_key_version=1,
+            allowed_tools=None,
+        )
+        await McpConnectionService(db).delete(user_id=member.id, connection_id=connection.id)
+
+        listed = await AuditService(db).member_account_activity(_ctx(owner, org))
+
+        assert "mcp_connection.deleted" in {item.action for item in listed.items}
+        assert "private-crm" not in listed.model_dump_json()
+
     async def test_a_reused_refresh_token_is_on_its_owners_list(self, db: AsyncSession):
         user = await _person(db)
         session = await SessionService(db).create_session(user.id, "a-token")
