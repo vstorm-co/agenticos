@@ -1,5 +1,5 @@
 ---
-source_sha: "9312fe44cfa2"
+source_sha: "9b3b5851c623"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -200,6 +200,13 @@ Einfügen beim Absender zu lesen. Workflow-Webhooks, die als die Person laufen,
 erhalten auf dieselbe Weise ein neues Geheimnis, Ereignisquellen, die ihr gehören,
 nehmen keine Lieferungen mehr an, und ihre Routinen und Workflows, die aus einer
 Quelle einer anderen Person gespeist werden, werden pausiert.
+
+Die gebündelte Wiederherstellung protokolliert nach Abschluss aller Änderungen
+`user.credentials_revoked`-Zusammenfassungen für geänderte Organisationszugänge
+und das Konto. Sie erzeugt keine einzelnen Rotations-, Trennungs- oder
+Discord-Synchronisationseinträge aus diesem Vorgang. Manuelle Aktionen behalten
+ihre üblichen Audit-Einträge; Zusammenfassungen enthalten Anzahlen, niemals
+Zugangsdaten.
 
 ### Bestätigen, dass Sie es sind { #confirming-its-you }
 

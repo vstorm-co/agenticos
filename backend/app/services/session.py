@@ -254,6 +254,8 @@ class SessionService:
         if session_id is None:
             return None
         row = await session_repo.get_by_id(self.db, session_id)
+        if row is not None:
+            await self.db.refresh(row)
         if (
             row is None
             or not row.is_active
@@ -285,7 +287,7 @@ class SessionService:
         # row before it ends their sessions and revokes what acts as them, so a
         # credential minted under this check either waits and then finds its
         # session ended, or lands first and is revoked with the rest.
-        await user_repo.hold_key_share(self.db, [user.id])
+        await user_repo.hold_credential_issuance(self.db, user.id)
         row = await self._own_session(payload, user)
         if (
             row is None

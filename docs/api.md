@@ -177,6 +177,12 @@ that run as the person get a new secret the same way, event sources they own sto
 admitting deliveries, and their routines and workflows fed by a source somebody
 else owns are paused.
 
+The recovery batch records `user.credentials_revoked` summaries for changed
+organization credentials and for the account, after all changes finish. It does
+not emit separate rotation, unlink or Discord sync entries from that batch.
+Manual operations keep their normal audit entries; summaries contain counts,
+never credential values.
+
 ### Confirming it's you { #confirming-its-you }
 
 Changing the account's email, transferring an organization's ownership, deleting

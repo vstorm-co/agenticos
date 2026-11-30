@@ -1,5 +1,5 @@
 ---
-source_sha: "9312fe44cfa2"
+source_sha: "9b3b5851c623"
 ---
 
 # La API HTTP { #the-http-api }
@@ -193,6 +193,12 @@ muestra a nadie: rótalo otra vez para leer uno que pegar en el emisor. Los webh
 de workflow que se ejecutan como la persona reciben un secreto nuevo de la misma
 forma, las fuentes de eventos que le pertenecen dejan de admitir entregas, y sus
 rutinas y workflows alimentados por una fuente de otra persona se pausan.
+
+La recuperación conjunta registra resúmenes `user.credentials_revoked` de las
+credenciales de organización modificadas y de la cuenta, una vez terminados todos
+los cambios. No emite entradas separadas de rotación, desvinculación o
+sincronización de Discord desde ese lote. Las operaciones manuales conservan su
+auditoría habitual; los resúmenes contienen cantidades, nunca credenciales.
 
 ### Confirmar que eres tú { #confirming-its-you }
 
