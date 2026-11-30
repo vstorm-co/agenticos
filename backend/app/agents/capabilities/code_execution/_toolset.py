@@ -37,8 +37,8 @@ def build_toolset(
         Use for arithmetic, date maths and data transformation you would
         otherwise do in your head. The sandbox has no network and no filesystem,
         so it is for calculation - not for fetching or storing anything, and a
-        restricted standard library: `math`, `json`, `datetime`, `re` and
-        `asyncio` are there, `random`, `statistics` and `itertools` are not.
+        restricted standard library: `math`, `json`, `datetime`, `re`,
+        `asyncio` and `statistics` are there, `random` and `itertools` are not.
 
         Args:
             code: The program. Print what you want to read back - the value of

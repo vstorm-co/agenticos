@@ -110,8 +110,8 @@ async def run_python(
 
     Args:
         code: The Python source to run. A restricted stdlib subset (`math`,
-            `asyncio`, `json`, `datetime`, `re`) works, but modules like
-            `statistics`/`random`/`itertools` are unavailable.
+            `asyncio`, `json`, `datetime`, `re`, `statistics`) works, but modules like
+            `random`/`itertools` are unavailable.
         timeout_secs: Wall-clock budget for this one call.
         max_memory_mb: Memory cap for this one call.
 
