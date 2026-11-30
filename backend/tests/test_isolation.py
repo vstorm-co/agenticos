@@ -1256,12 +1256,22 @@ class TestCodeMode:
             ("crm_find", "replayed")
         ]
 
-    async def test_a_script_answered_whole_from_a_recording_is_not_listed_as_run(self):
+    @pytest.mark.parametrize("failed", [False, True])
+    async def test_a_script_answered_whole_from_a_recording_is_not_listed_as_run(
+        self, failed: bool
+    ):
         """A recording made before script calls were kept answers the script itself."""
         code = "await crm_find(name='Ada')"
         isolation = RunIsolation(
             recording=ToolRecording(
-                [RecordedCall("tool:run_code", normalized_args({"code": code}), "Ada")]
+                [
+                    RecordedCall(
+                        "tool:run_code",
+                        normalized_args({"code": code}),
+                        "recorded script failure" if failed else "Ada",
+                        failed=failed,
+                    )
+                ]
             )
         )
         world = _World()

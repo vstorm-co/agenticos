@@ -181,11 +181,12 @@ class CodeCalls(AbstractCapability[AgentDeps]):
                     raise
                 raise ToolFailed(failure) from exc
             else:
-                if self._answered(call.tool_call_id)["status"] == "replayed":
-                    self._forget(script)
                 return result
             finally:
                 _script.reset(token)
+                # A recording can return a failure too; neither outcome ran the script.
+                if self._answered(call.tool_call_id)["status"] == "replayed":
+                    self._forget(script)
         running = _script.get()
         if running is None:
             return await handler(args)

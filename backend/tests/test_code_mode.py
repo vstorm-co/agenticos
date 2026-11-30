@@ -5,6 +5,7 @@ model turns the work took, which tools a script may reach and what the run
 records are exactly what the run did. The script runs in the real Monty sandbox.
 """
 
+from asyncio import CancelledError
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -12,6 +13,7 @@ import anyio
 import pytest
 from pydantic_ai import Agent, ApprovalRequired, CallDeferred, RunContext
 from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import ToolDefinition
@@ -23,6 +25,7 @@ from app.agents.code_mode import (
     CodeCalls,
     _preview,
     code_mode,
+    in_code_run,
 )
 from app.agents.deps import AgentDeps
 from app.agents.durable_code import script_position
@@ -563,11 +566,17 @@ async def test_code_validation_boundary_restores_the_parent_after_a_nested_run_f
 
 @pytest.mark.parametrize(
     "raised",
-    [ApprovalRequired(), CallDeferred(), RuntimeError("the guard refused")],
-    ids=["approval", "deferred", "other"],
+    [
+        ApprovalRequired(),
+        CallDeferred(),
+        RuntimeError("the guard refused"),
+        ToolFailed("the recorded script failed"),
+        CancelledError(),
+    ],
+    ids=["approval", "deferred", "other", "recorded-failure", "cancellation"],
 )
 async def test_what_the_gate_or_isolation_raises_on_a_script_reaches_the_run_unchanged(
-    raised: Exception,
+    raised: BaseException,
 ) -> None:
     """The manifest wraps the gate and the isolation guard, so it sees what they raise on
     `run_code` itself; only a sandbox failure is turned into a message for the model."""
@@ -575,7 +584,7 @@ async def test_what_the_gate_or_isolation_raises_on_a_script_reaches_the_run_unc
 
     with pytest.raises(type(raised)) as caught:
         await calls.wrap_tool_execute(
-            MagicMock(deps=AgentDeps()),
+            MagicMock(deps=AgentDeps(), run_id="guard-refusal"),
             call=ToolCallPart("run_code", {"code": "1"}, tool_call_id="s"),
             tool_def=ToolDefinition(name="run_code"),
             args={"code": "1"},
@@ -583,3 +592,4 @@ async def test_what_the_gate_or_isolation_raises_on_a_script_reaches_the_run_unc
         )
 
     assert caught.value is raised
+    assert not in_code_run("guard-refusal")
