@@ -928,7 +928,7 @@ describe("testing the connection from the credential step", () => {
   it("posts the connector, the config and the credential's id, and lists what it found", async () => {
     const onCheck = vi
       .fn()
-      .mockResolvedValue({ ok: false, findings: ["The library has no folder."], notes: [] });
+      .mockResolvedValue({ ok: false, findings: ["The library has no folder."] });
     await openCredentialStepWith(CHECKABLE, onCheck);
     await pickTheCredential();
 
@@ -942,56 +942,13 @@ describe("testing the connection from the credential step", () => {
     });
   });
 
-  it("says when the connection works, with no notes when there are none", async () => {
-    await openCredentialStepWith(
-      CHECKABLE,
-      vi.fn().mockResolvedValue({ ok: true, findings: [], notes: [] }),
-    );
+  it("says when the connection works", async () => {
+    await openCredentialStepWith(CHECKABLE, vi.fn().mockResolvedValue({ ok: true, findings: [] }));
     await pickTheCredential();
 
     await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
 
-    const works = await screen.findByText("The connection works.");
-    expect(works).toBeVisible();
-    expect(works.parentElement?.querySelectorAll("li")).toHaveLength(0);
-  });
-
-  it("shows the check's notes under the line saying it works", async () => {
-    await openCredentialStepWith(
-      CHECKABLE,
-      vi.fn().mockResolvedValue({
-        ok: true,
-        findings: [],
-        notes: ["Team space leaves out your own Dropbox folder, /Dawid W."],
-      }),
-    );
-    await pickTheCredential();
-
-    await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
-
-    const works = await screen.findByText("The connection works.");
-    const note = screen.getByText("Team space leaves out your own Dropbox folder, /Dawid W.");
-    expect(note).toBeVisible();
-    expect(note.tagName).toBe("LI");
-    expect(works.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("shows the check's notes beside what it found wrong", async () => {
-    await openCredentialStepWith(
-      CHECKABLE,
-      vi.fn().mockResolvedValue({
-        ok: false,
-        findings: ["The library has no folder."],
-        notes: ["Name a team folder from the top, e.g. /Marketing."],
-      }),
-    );
-    await pickTheCredential();
-
-    await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
-
-    expect(await screen.findByText("The library has no folder.")).toBeVisible();
-    expect(screen.getByText("Name a team folder from the top, e.g. /Marketing.")).toBeVisible();
-    expect(screen.queryByText("The connection works.")).toBeNull();
+    expect(await screen.findByText("The connection works.")).toBeVisible();
   });
 
   it("says so when the check itself could not run", async () => {

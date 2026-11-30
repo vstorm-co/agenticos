@@ -86,15 +86,10 @@ class SyncSourceCheck(BaseSchema):
 
 
 class SyncSourceCheckResult(BaseSchema):
-    """What testing a connection found, never a credential.
-
-    `findings` are problems and `notes` are remarks; both are plain sentences this
-    repository wrote.
-    """
+    """What testing a connection found; `findings` are plain sentences, never a credential."""
 
     ok: bool
     findings: list[str]
-    notes: list[str] = []
 
 
 class SyncSourceClone(BaseSchema):

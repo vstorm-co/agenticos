@@ -133,14 +133,10 @@ class ConnectionCheck(BaseModel):
 
     `findings` are sentences this repository wrote (an `AppException.message`),
     never a vendor's text, so they can be shown to the person filling the wizard.
-    `notes` are sentences of the same origin that are not problems: what the
-    person should know about the source as it was found (where their own folder
-    sits, that a choice reads the same content as another).
     """
 
     ok: bool
     findings: list[str] = []
-    notes: list[str] = []
 
 
 class BaseSyncConnector(ABC):

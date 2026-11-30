@@ -511,8 +511,9 @@ class TestChangeFeed:
         [
             (
                 conflict("path", "not_found"),
-                "There is no folder /Handbook in this Dropbox, or the app cannot see it. "
-                "An app with App folder access sees only its own folder, as /.",
+                "There is no folder /Handbook in this Dropbox, or the app cannot see it. Type "
+                "the path as it appears in Dropbox, with your own folder's name if it shows "
+                "one. An app with App folder access sees only its own folder, as /.",
             ),
             (conflict("path", "not_folder"), "/Handbook is a file, not a folder."),
         ],
@@ -1209,23 +1210,6 @@ _A_PAGE_WITH_A_SUBFOLDER = {
     "cursor": "c",
     "has_more": False,
 }
-_TEAM_NOTE = (
-    "Team space shows your team's shared folders and any files at the team's top. It "
-    "leaves out your own Dropbox folder, /Dawid W: use Personal space for that."
-)
-_UNNAMED_NOTE = (
-    "Team space shows your team's shared folders and any files at the team's top. It "
-    "leaves out your own Dropbox folder: use Personal space for that."
-)
-_UNKNOWN_NOTE = (
-    "Team space shows your team's shared folders and any files at the team's top. Dropbox "
-    "did not say which folder is your own, so none is left out: use Personal space for "
-    "your own files."
-)
-_SAME_AS_PERSONAL_NOTE = (
-    "This Dropbox account has no separate team space, so Team space shows the same "
-    "folders as Personal."
-)
 _TEAM_ROOT_FILES = {"Plan.pdf", "Minutes.md", "Roadmap.pdf", "Team rules.md"}
 _HOME_FILES = {"Guide.pdf", "FAQ.md", "Leave.docx", "Intro.md", "Home note.md"}
 
@@ -1292,7 +1276,7 @@ class TestPersonalSpaceIsUnchanged:
             listing = await connector.list_files(config, CREDENTIAL)
             for file in listing.files:
                 await connector.download_file(file, tmp_path, config=config, credential=CREDENTIAL)
-            assert (await connector.check(config, CREDENTIAL)).notes == []
+            assert await connector.check(config, CREDENTIAL) == ConnectionCheck(ok=True)
 
             assert version.startswith("dropbox/1 ")
             assert len(version.split(" ")) == 2
@@ -1366,10 +1350,9 @@ class TestWhichSpaceReadsWhat:
     ) -> None:
         config = {"folders": ["/Team dir", folder], "space": "team"}
         shown = folder.rstrip("/")
-        personal = shown[len("/Dawid W") :] or "/"
         message = (
-            f"{shown} is in your own Dropbox folder, which Team space leaves out. Read it "
-            f"with a Personal space source, where it is {personal}."
+            f"{shown} is your own Dropbox folder or inside it, which Team space leaves out. "
+            "Read it with a Personal space source, using the same path."
         )
 
         with pytest.raises(BadRequestError) as remote:
@@ -1379,7 +1362,7 @@ class TestWhichSpaceReadsWhat:
         checked = await _connector(team).check(config, CREDENTIAL)
 
         assert remote.value.message == listed.value.message == message
-        assert checked == ConnectionCheck(ok=False, findings=[message], notes=[_TEAM_NOTE])
+        assert checked == ConnectionCheck(ok=False, findings=[message])
         assert _files_requests(team) == []
 
     async def test_a_folder_that_only_starts_like_the_own_folder_is_a_team_folder(
@@ -1403,8 +1386,8 @@ class TestWhichSpaceReadsWhat:
         result = await _connector(team).check({"folders": [folder], "space": "team"}, CREDENTIAL)
 
         assert result.findings == [
-            "This folder is in your own Dropbox folder, which Team space leaves out. Read it "
-            "with a Personal space source."
+            "This folder is your own Dropbox folder or inside it, which Team space leaves "
+            "out. Read it with a Personal space source, using the same path."
         ]
 
     @pytest.mark.security
@@ -1432,15 +1415,14 @@ class TestWhichSpaceReadsWhat:
 
         assert {f.name for f in listing.files} == _TEAM_ROOT_FILES
         assert "id:memberhomefolder" not in _listed(team)
-        assert result == ConnectionCheck(ok=True, notes=[_UNNAMED_NOTE])
+        assert result == ConnectionCheck(ok=True)
         assert refused.findings == [
-            "This folder is in your own Dropbox folder, which Team space leaves out. Read it "
-            "with a Personal space source."
+            "This folder is your own Dropbox folder or inside it, which Team space leaves "
+            "out. Read it with a Personal space source, using the same path."
         ]
-        assert name not in refused.notes[0]
 
     @pytest.mark.parametrize("home_path", [None, "", "Dawid W"])
-    async def test_an_own_folder_dropbox_does_not_name_leaves_nothing_out_and_says_so(
+    async def test_an_own_folder_dropbox_does_not_name_leaves_nothing_out(
         self, team: DropboxAccount, home_path: str | None
     ) -> None:
         team.home_path = home_path
@@ -1450,18 +1432,18 @@ class TestWhichSpaceReadsWhat:
         result = await _connector(team).check(config, CREDENTIAL)
 
         assert {f.name for f in listing.files} == _TEAM_ROOT_FILES | _HOME_FILES
-        assert result == ConnectionCheck(ok=True, notes=[_UNKNOWN_NOTE])
+        assert result == ConnectionCheck(ok=True)
 
     @pytest.mark.parametrize(
-        ("own", "configured", "personal"),
+        ("own", "configured"),
         [
-            ("Straße", "/STRASSE/Notes", "/Notes"),  # ß casefolds to ss
-            ("Οδος", "/ΟΔΟΣ/Notes", "/Notes"),  # final sigma
-            ("José", "/Jose\u0301/Notes", "/Notes"),  # the same name, decomposed (NFD)
+            ("Straße", "/STRASSE/Notes"),  # ß casefolds to ss
+            ("Οδος", "/ΟΔΟΣ/Notes"),  # final sigma
+            ("José", "/Jose\u0301/Notes"),  # the same name, decomposed (NFD)
         ],
     )
     async def test_the_own_folder_is_matched_as_dropbox_matches_names(
-        self, team: DropboxAccount, own: str, configured: str, personal: str
+        self, team: DropboxAccount, own: str, configured: str
     ) -> None:
         team.rename_member_folder(own)
 
@@ -1470,8 +1452,8 @@ class TestWhichSpaceReadsWhat:
         )
 
         assert result.findings == [
-            f"{configured} is in your own Dropbox folder, which Team space leaves out. Read it "
-            f"with a Personal space source, where it is {personal}."
+            f"{configured} is your own Dropbox folder or inside it, which Team space leaves "
+            "out. Read it with a Personal space source, using the same path."
         ]
 
     @pytest.mark.parametrize("listed", ["STRASSE", "Strasse"])
@@ -1495,7 +1477,7 @@ class TestWhichSpaceReadsWhat:
         result = await _connector(account).check(config, CREDENTIAL)
 
         assert "Guide.pdf" in {f.name for f in listing.files}
-        assert result == ConnectionCheck(ok=True, notes=[_SAME_AS_PERSONAL_NOTE])
+        assert result == ConnectionCheck(ok=True)
 
     async def test_a_change_in_the_own_folder_only_makes_team_slash_list_again(
         self, team: DropboxAccount
@@ -1761,58 +1743,20 @@ class TestTeamSpace:
             "Roadmap.pdf": "dropbox://id:roadmap",
         }
 
-    async def test_the_check_names_the_own_folder_it_leaves_out(self, team: DropboxAccount) -> None:
+    async def test_a_team_check_roots_its_requests(self, team: DropboxAccount) -> None:
         result = await _connector(team).check(TEAM_CONFIG, CREDENTIAL)
 
-        assert result == ConnectionCheck(ok=True, notes=[_TEAM_NOTE])
+        assert result == ConnectionCheck(ok=True)
         assert all(r.headers["dropbox-api-path-root"] == _PATH_ROOT for r in _files_requests(team))
 
-    async def test_the_check_says_the_own_folder_cannot_be_named_for_a_control_character(
-        self, team: DropboxAccount
-    ) -> None:
-        team.home_path = "/Dawid\x1b[31m W"
-
-        result = await _connector(team).check(TEAM_CONFIG, CREDENTIAL)
-
-        assert result.notes == [_UNNAMED_NOTE]
-
-    async def test_the_check_says_team_space_reads_as_personal_without_a_separate_root(
+    async def test_a_team_check_without_a_separate_root_roots_in_the_home(
         self, account: DropboxAccount
     ) -> None:
         result = await _connector(account).check({**CONFIG, "space": "team"}, CREDENTIAL)
 
-        assert result == ConnectionCheck(ok=True, notes=[_SAME_AS_PERSONAL_NOTE])
+        assert result == ConnectionCheck(ok=True)
         root = json.dumps({".tag": "root", "root": HOME_NAMESPACE})
         assert all(r.headers["dropbox-api-path-root"] == root for r in _files_requests(account))
-
-    async def test_a_missing_team_folder_comes_with_the_note(self, team: DropboxAccount) -> None:
-        """A source moved to Team space keeps /Handbook; the note says that is Personal's."""
-        result = await _connector(team).check(
-            {"folders": ["/Handbook"], "space": "team"}, CREDENTIAL
-        )
-
-        assert result.ok is False
-        assert result.findings[0].startswith(
-            "There is no folder /Handbook among your team's shared folders"
-        )
-        assert result.notes == [_TEAM_NOTE]
-
-    async def test_a_missing_personal_folder_has_no_notes(self, team: DropboxAccount) -> None:
-        result = await _connector(team).check({"folders": ["/Nope"]}, CREDENTIAL)
-
-        assert result.ok is False
-        assert result.notes == []
-        assert "users/get_current_account" not in team.paths()
-
-    async def test_a_team_check_refused_before_the_account_answered_has_no_notes(
-        self, team: DropboxAccount
-    ) -> None:
-        team.granted_scopes = ("files.metadata.read", "files.content.read")
-
-        result = await _connector(team).check(TEAM_CONFIG, CREDENTIAL)
-
-        assert result.ok is False
-        assert result.notes == []
 
     async def test_one_connector_never_carries_the_team_root_into_a_personal_call(
         self, team: DropboxAccount
@@ -1832,13 +1776,187 @@ class TestTeamSpace:
         assert "users/get_current_account" not in team.paths()
         assert all(r.headers["dropbox-api-path-root"] == _PATH_ROOT for r in _files_requests(team))
 
-    @pytest.mark.security
-    @pytest.mark.parametrize("control", ["‮", "⁦", "​"])
-    async def test_the_check_says_the_own_folder_cannot_be_named_for_a_format_character(
-        self, team: DropboxAccount, control: str
+
+class TestPersonalSpaceTakesTheRealPath:
+    """On a team account the own folder shows as /Dawid W, while Personal reads it as /.
+
+    A folder is tried exactly as typed; only when Dropbox has no such folder is the
+    account asked, once per sync, whether the path starts with the own folder's name.
+    """
+
+    @pytest.mark.parametrize(
+        ("folder", "names"),
+        [
+            ("/Dawid W", _HOME_FILES),
+            ("/Dawid W/Handbook", _HOME_FILES - {"Home note.md"}),
+            ("/dawid w/HANDBOOK", _HOME_FILES - {"Home note.md"}),
+        ],
+    )
+    async def test_the_own_folders_name_is_accepted_without_a_path_root(
+        self, team: DropboxAccount, folder: str, names: set[str]
     ) -> None:
-        team.home_path = f"/Dawid{control} W"
+        config = {"folders": [folder]}
+        connector = _connector(team)
 
-        result = await _connector(team).check(TEAM_CONFIG, CREDENTIAL)
+        version = await connector.remote_version(config, CREDENTIAL, None)
+        listing = await connector.list_files(config, CREDENTIAL)
+        checked = await connector.check(config, CREDENTIAL)
 
-        assert result.notes == [_UNNAMED_NOTE]
+        assert {f.name for f in listing.files} == names
+        assert checked == ConnectionCheck(ok=True)
+        assert version.startswith("dropbox/1 ") and len(version.split(" ")) == 2
+        assert team.paths().count("users/get_current_account") == 1
+        assert not any("dropbox-api-path-root" in r.headers for r in team.requests)
+
+    async def test_a_decomposed_name_matches_the_own_folder(self, team: DropboxAccount) -> None:
+        team.rename_member_folder("José")
+
+        listing = await _connector(team).list_files({"folders": ["/Jose\u0301"]}, CREDENTIAL)
+
+        assert {f.name for f in listing.files} == _HOME_FILES
+
+    async def test_a_real_folder_named_like_the_own_folder_wins(self, team: DropboxAccount) -> None:
+        team.add("lookalike", "Dawid W", parent="root")
+        team.add("inside", "Inside.md", parent="lookalike", content=b"x")
+
+        listing = await _connector(team).list_files({"folders": ["/Dawid W"]}, CREDENTIAL)
+
+        assert [f.name for f in listing.files] == ["Inside.md"]
+        assert "users/get_current_account" not in team.paths()
+
+    async def test_both_spellings_keep_the_same_documents(self, team: DropboxAccount) -> None:
+        short = await _connector(team).list_files({"folders": ["/Handbook"]}, CREDENTIAL)
+        real = await _connector(team).list_files({"folders": ["/Dawid W/Handbook"]}, CREDENTIAL)
+
+        assert {f.source_path for f in short.files} == {f.source_path for f in real.files}
+
+    async def test_quiet_cursors_of_a_real_path_need_no_lookup(self, team: DropboxAccount) -> None:
+        config = {"folders": ["/Dawid W/Handbook"]}
+        version = await _connector(team).remote_version(config, CREDENTIAL, None)
+        team.requests.clear()
+
+        again = await _connector(team).remote_version(config, CREDENTIAL, version)
+
+        assert again == version
+        assert team.paths("api.dropboxapi.com") == ["oauth2/token", "files/list_folder/continue"]
+
+    async def test_a_change_under_a_real_path_gives_a_fresh_version(
+        self, team: DropboxAccount
+    ) -> None:
+        config = {"folders": ["/Dawid W/Handbook"]}
+        version = await _connector(team).remote_version(config, CREDENTIAL, None)
+        team.edit("faq", b"Edited.")
+
+        assert await _connector(team).remote_version(config, CREDENTIAL, version) != version
+
+    async def test_a_missing_folder_asks_the_account_once_and_keeps_its_refusal(
+        self, team: DropboxAccount
+    ) -> None:
+        config = {"folders": ["/Nope", "/Dawid W/Nope"]}
+        connector = _connector(team)
+
+        with pytest.raises(BadRequestError) as remote:
+            await connector.remote_version(config, CREDENTIAL, None)
+        with pytest.raises(BadRequestError) as listed:
+            await connector.list_files(config, CREDENTIAL)
+
+        assert remote.value.message.startswith("There is no folder /Nope in this Dropbox")
+        assert listed.value.message == remote.value.message
+        assert team.paths().count("users/get_current_account") == 1
+
+    async def test_a_folder_under_the_own_folder_that_does_not_exist_is_named_as_typed(
+        self, team: DropboxAccount
+    ) -> None:
+        result = await _connector(team).check({"folders": ["/Dawid W/Nope"]}, CREDENTIAL)
+
+        assert result.findings[0].startswith("There is no folder /Dawid W/Nope in this Dropbox")
+
+    @pytest.mark.parametrize("lookup", ["missing_scope", "server_error", "timeout"])
+    async def test_a_lookup_that_fails_keeps_the_refusal_and_flags_no_credential(
+        self, team: DropboxAccount, sleeps: list[float], lookup: str
+    ) -> None:
+        if lookup == "missing_scope":
+            team.granted_scopes = ("files.metadata.read", "files.content.read")
+        else:
+            answer = server_error() if lookup == "server_error" else httpx.ReadTimeout("slow")
+            team.queue("users/get_current_account", *[answer] * 4)
+        config = {"folders": ["/Dawid W/Handbook"]}
+        connector = _connector(team)
+
+        with pytest.raises(BadRequestError) as caught:
+            await connector.list_files(config, CREDENTIAL)
+        checked = await connector.check(config, CREDENTIAL)
+
+        assert not isinstance(caught.value, SourceCredentialRefused)
+        assert caught.value.message.startswith("There is no folder /Dawid W/Handbook in this")
+        assert checked.findings == [caught.value.message]
+        assert team.paths().count("users/get_current_account") <= 4
+
+    async def test_an_account_without_a_separate_team_space_keeps_the_refusal(
+        self, account: DropboxAccount
+    ) -> None:
+        with pytest.raises(BadRequestError, match="There is no folder /Me/Handbook"):
+            await _connector(account).list_files({"folders": ["/Me/Handbook"]}, CREDENTIAL)
+
+        assert account.paths().count("users/get_current_account") == 1
+
+    async def test_an_existing_folder_never_asks_for_the_account(
+        self, account: DropboxAccount
+    ) -> None:
+        connector = _connector(account)
+        await connector.remote_version(CONFIG, CREDENTIAL, None)
+        await connector.list_files(CONFIG, CREDENTIAL)
+        await connector.check(CONFIG, CREDENTIAL)
+
+        assert "users/get_current_account" not in account.paths()
+
+    @pytest.mark.parametrize("home_path", [None, "/Members/Dawid W"])
+    async def test_an_own_folder_that_is_not_one_name_at_the_top_is_not_stripped(
+        self, team: DropboxAccount, home_path: str | None
+    ) -> None:
+        team.home_path = home_path
+
+        with pytest.raises(BadRequestError, match="There is no folder"):
+            await _connector(team).list_files({"folders": ["/Dawid W/Handbook"]}, CREDENTIAL)
+
+    @pytest.mark.parametrize("fixture", ["account", "team"])
+    async def test_a_personal_root_resolving_as_typed_asks_nothing_more(
+        self, request: pytest.FixtureRequest, fixture: str
+    ) -> None:
+        dropbox: DropboxAccount = request.getfixturevalue(fixture)
+        config = {"folders": ["/"], "space": "personal"}
+        connector = _connector(dropbox)
+
+        await connector.remote_version(config, CREDENTIAL, None)
+        await connector.list_files(config, CREDENTIAL)
+        checked = await connector.check(config, CREDENTIAL)
+
+        assert checked == ConnectionCheck(ok=True)
+        assert not any(p.startswith("users/") for p in dropbox.paths())
+
+    @pytest.mark.parametrize("fixture", ["account", "team"])
+    async def test_a_missing_personal_root_is_refused_without_asking_for_the_account(
+        self, request: pytest.FixtureRequest, fixture: str, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """An App folder app's own folder is missing until something is put in it.
+
+        `/` can never sit under the member's own folder, so it is not a reason to ask.
+        """
+        dropbox: DropboxAccount = request.getfixturevalue(fixture)
+        dropbox.granted_scopes = ("files.metadata.read", "files.content.read")
+        dropbox.queue("files/list_folder", conflict("path", "not_found"))
+
+        with caplog.at_level(logging.INFO):
+            checked = await _connector(dropbox).check({"folders": ["/"]}, CREDENTIAL)
+
+        assert checked.findings[0].startswith("There is no folder / in this Dropbox")
+        assert not any(p.startswith("users/") for p in dropbox.paths())
+        assert "account" not in caplog.text
+
+    async def test_a_team_members_real_path_checks_ok_with_one_lookup(
+        self, team: DropboxAccount
+    ) -> None:
+        checked = await _connector(team).check({"folders": ["/Dawid W"]}, CREDENTIAL)
+
+        assert checked == ConnectionCheck(ok=True)
+        assert team.paths().count("users/get_current_account") == 1

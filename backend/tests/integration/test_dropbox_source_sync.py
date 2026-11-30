@@ -546,7 +546,7 @@ async def test_a_team_source_naming_the_own_folder_fails_and_removes_nothing(
 
     assert refused.status == "error"
     assert refused.error_message is not None
-    assert "/Dawid W is in your own Dropbox folder" in refused.error_message
+    assert "/Dawid W is your own Dropbox folder" in refused.error_message
     assert await _tracked(db) == TEAM
 
 
@@ -570,3 +570,54 @@ async def test_a_new_file_with_the_same_bytes_as_another_never_replaces_it(
     assert await _tracked(db) == ALL | {_address("copy")}
     found = await _found(engine, "welcome company handbook", limit=5)
     assert {_address("welcome"), _address("copy")} <= set(found)
+
+
+async def test_a_personal_source_typed_with_the_own_folders_name_syncs_and_stops_early(
+    engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
+) -> None:
+    """On a team account the own folder shows as /Dawid W; Personal reads it as /."""
+    _team(account)
+    source_id = await _source(engine, {"folders": ["/Dawid W/Handbook"]})
+
+    first = await _sync(engine, source_id)
+
+    assert (first.status, first.ingested, first.failed) == ("done", 4, 0)
+    assert await _tracked(db) == ALL
+    assert not _rooted(account)
+    account.requests.clear()
+
+    again = await _sync(engine, source_id)
+
+    assert (again.status, again.total_files) == ("done", 0)
+    assert account.paths("api.dropboxapi.com") == ["oauth2/token", "files/list_folder/continue"]
+    source = await db.get(SyncSource, uuid.UUID(source_id))
+    assert source is not None and source.sync_state is not None
+    assert source.sync_state["version"].startswith("dropbox/1 ")
+
+
+@pytest.mark.security
+async def test_a_real_path_whose_lookup_is_refused_fails_flags_nothing_and_then_keeps_every_document(
+    engine: AsyncEngine, db: AsyncSession, account: DropboxAccount
+) -> None:
+    _team(account)
+    source_id = await _source(engine)
+    await _sync(engine, source_id)
+    await _set_config(engine, source_id, {"folders": ["/Dawid W/Handbook"]})
+    account.granted_scopes = ("files.metadata.read", "files.content.read")
+
+    refused = await _sync(engine, source_id)
+
+    assert refused.status == "error"
+    assert refused.error_message is not None
+    assert "There is no folder /Dawid W/Handbook in this Dropbox" in refused.error_message
+    source = await db.get(SyncSource, uuid.UUID(source_id))
+    assert source is not None and source.credential_refused_at is None
+    assert await _tracked(db) == ALL
+
+    account.granted_scopes = ("files.metadata.read", "files.content.read", "account_info.read")
+    account.requests.clear()
+    healed = await _sync(engine, source_id)
+
+    assert (healed.status, healed.removed, healed.skipped) == ("done", 0, 4)
+    assert _downloads(account) == 0, "the same files under the other spelling were downloaded"
+    assert await _tracked(db) == ALL
