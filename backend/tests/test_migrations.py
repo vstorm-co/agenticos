@@ -3272,9 +3272,11 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
                     {"org": org_id},
                 )
             }
-            watermark = db.execute(
-                text("SELECT aggregated_through FROM usage_aggregations")
-            ).scalar_one()
+            marks = dict(
+                db.execute(text("SELECT name, aggregated_through FROM usage_aggregations")).all()
+            )
+            watermark = marks["resource_last_uses"]
+            assert marks["resource_last_uses_tracking_started"] == watermark
             assert rows[used_id].last_used_by_user_id == user_id
             assert (watermark - rows[used_id].last_used_at).days == 3, (
                 "a test or eval run is not a use"

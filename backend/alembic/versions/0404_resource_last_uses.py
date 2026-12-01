@@ -75,12 +75,15 @@ _LATEST_USES = {
     """,
     "skill": """
         SELECT DISTINCT ON (u.organization_id, u.skill_id)
-            u.organization_id, 'skill', u.skill_id, u.created_at, r.user_id
+            u.organization_id, 'skill', u.skill_id,
+            GREATEST(u.created_at, COALESCE(r.ended_at, u.created_at)), r.user_id
         FROM run_skill_uses u JOIN agent_runs r ON r.id = u.run_id
         WHERE (u.loaded OR u.resource_reads > 0) AND r.is_test = false AND r.improvement_run_id IS NULL AND r.surface NOT IN ('eval', 'follow_ups', 'proactive')
-          AND u.created_at >= :since AND u.created_at < :until
+          AND GREATEST(u.created_at, COALESCE(r.ended_at, u.created_at)) >= :since
+          AND GREATEST(u.created_at, COALESCE(r.ended_at, u.created_at)) < :until
           AND (CAST(:org AS uuid) IS NULL OR u.organization_id = CAST(:org AS uuid))
-        ORDER BY u.organization_id, u.skill_id, u.created_at DESC
+        ORDER BY u.organization_id, u.skill_id,
+            GREATEST(u.created_at, COALESCE(r.ended_at, u.created_at)) DESC
     """,
     "knowledge_base": """
         SELECT DISTINCT ON (s.organization_id, base.id)
@@ -96,13 +99,13 @@ _LATEST_USES = {
     "mcp_connection": """
         SELECT DISTINCT ON (c.organization_id, t.mcp_connection_id)
             c.organization_id, 'mcp_connection', t.mcp_connection_id, t.started_at,
-            COALESCE(r.user_id, c.user_id)
+            r.user_id
         FROM tool_calls t
         JOIN messages m ON m.id = t.message_id
         JOIN conversations c ON c.id = m.conversation_id
-        LEFT JOIN agent_runs r ON r.id = m.run_id
+        JOIN agent_runs r ON r.id = m.run_id
         WHERE t.mcp_connection_id IS NOT NULL AND c.organization_id IS NOT NULL
-          AND (r.id IS NULL OR (r.is_test = false AND r.improvement_run_id IS NULL AND r.surface NOT IN ('eval', 'follow_ups', 'proactive')))
+          AND r.is_test = false AND r.improvement_run_id IS NULL AND r.surface NOT IN ('eval', 'follow_ups', 'proactive')
           AND t.started_at >= :since AND t.started_at < :until
           AND (CAST(:org AS uuid) IS NULL OR c.organization_id = CAST(:org AS uuid))
         ORDER BY c.organization_id, t.mcp_connection_id, t.started_at DESC
@@ -134,7 +137,8 @@ _LATEST_USES = {
             SELECT d.organization_id, d.trigger_id, cr.read_at, cr.user_id
             FROM conversation_reads cr
             JOIN routine_deliveries d ON d.conversation_id = cr.conversation_id
-                AND d.status = 'delivered' AND d.created_at <= cr.read_at
+                AND d.status = 'delivered'
+                AND COALESCE(d.updated_at, d.created_at) <= cr.read_at
             WHERE cr.read_at >= :since AND cr.read_at < :until
         ) AS output
         WHERE CAST(:org AS uuid) IS NULL OR output.organization_id = CAST(:org AS uuid)
@@ -238,7 +242,7 @@ def upgrade() -> None:
     bind.execute(
         sa.text(
             "INSERT INTO usage_aggregations (name, aggregated_through) "
-            "VALUES ('resource_last_uses', :now)"
+            "VALUES ('resource_last_uses', :now), ('resource_last_uses_tracking_started', :now)"
         ),
         {"now": now},
     )

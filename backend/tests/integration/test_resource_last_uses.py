@@ -23,7 +23,7 @@ from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.knowledge_gap import KnowledgeSearch
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
-from app.db.models.resource_last_use import ResourceLastUse
+from app.db.models.resource_last_use import TRACKING_STARTED, ResourceLastUse, UsageAggregation
 from app.db.models.routine_delivery import RoutineDelivery
 from app.db.models.skill import Skill
 from app.db.models.suggestion import Suggestion
@@ -381,6 +381,105 @@ class TestEachKindOfUse:
         assert row is not None and row.last_used_at == NOW - timedelta(days=1)
 
 
+class TestWhatIsNotAUse:
+    async def test_a_skill_used_after_a_long_park_is_dated_by_the_run_ending(
+        self, db: AsyncSession
+    ):
+        org, user, agent = await _tenant(db)
+        skill = Skill(organization_id=org.id, name="Tone", description="How to write")
+        db.add(skill)
+        await db.flush()
+        run = await _run(
+            db, org, agent, user, at=NOW - timedelta(days=10), ended_at=NOW - timedelta(hours=1)
+        )
+        service = UsageService(db)
+        await service.aggregate(now=NOW - timedelta(days=2))
+        await skill_usage_repo.record_uses(
+            db,
+            [SkillUseRecord(agent_id=agent.id, skill_id=skill.id, loaded=True)],
+            organization_id=org.id,
+            run_id=run.id,
+            started_at=run.started_at,
+        )
+
+        await service.aggregate(now=NOW)
+
+        row = await _row(db, "skill", skill.id)
+        assert row is not None and row.last_used_at == NOW - timedelta(hours=1)
+
+    async def test_a_tool_call_whose_run_is_gone_is_not_counted(self, db: AsyncSession):
+        org, user, agent = await _tenant(db)
+        connection = McpConnection(
+            scope="org",
+            organization_id=org.id,
+            name=f"conn-{uuid.uuid4().hex[:8]}",
+            url="https://mcp.example.com/sse",
+            secret_key_version=1,
+        )
+        db.add(connection)
+        await db.flush()
+        conversation = await conversation_repo.create_conversation(
+            db, organization_id=org.id, user_id=user.id
+        )
+        message = await conversation_repo.create_message(
+            db, conversation_id=conversation.id, role="assistant", content=""
+        )
+        await conversation_repo.create_tool_call(
+            db,
+            message_id=message.id,
+            tool_call_id=uuid.uuid4().hex,
+            tool_name="search_issues",
+            args={},
+            started_at=NOW - timedelta(days=1),
+            mcp_connection_id=connection.id,
+        )
+
+        await UsageService(db).aggregate(now=NOW)
+
+        assert await _row(db, "mcp_connection", connection.id) is None
+
+    async def test_a_chat_opened_before_the_answer_arrived_is_not_a_read(self, db: AsyncSession):
+        org, user, agent = await _tenant(db)
+        routine = AgentTrigger(
+            organization_id=org.id,
+            agent_id=agent.id,
+            created_by_user_id=user.id,
+            schedule_kind="interval",
+            interval_seconds=3600,
+            prompt="report",
+            next_fire_at=NOW,
+        )
+        db.add(routine)
+        await db.flush()
+        chat = await conversation_repo.create_conversation(
+            db, organization_id=org.id, user_id=user.id
+        )
+        answer_run = await _run(db, org, agent, user, at=NOW - timedelta(days=3))
+        db.add(
+            RoutineDelivery(
+                run_id=answer_run.id,
+                organization_id=org.id,
+                owner_user_id=user.id,
+                trigger_id=routine.id,
+                answer="Report",
+                status="delivered",
+                conversation_id=chat.id,
+                created_at=NOW - timedelta(days=3),
+                updated_at=NOW - timedelta(hours=1),
+            )
+        )
+        db.add(
+            ConversationLastRead(
+                user_id=user.id, conversation_id=chat.id, read_at=NOW - timedelta(days=2)
+            )
+        )
+        await db.flush()
+
+        await UsageService(db).aggregate(now=NOW)
+
+        assert await _row(db, "routine", routine.id) is None
+
+
 class TestThePass:
     async def test_a_later_pass_moves_a_use_forward_and_never_back(self, db: AsyncSession):
         org, user, agent = await _tenant(db)
@@ -478,6 +577,17 @@ class TestReadingIt:
         uses = await UsageService(db).last_uses(org.id, "agent", [agent.id])
 
         assert uses[agent.id].unused_since == agent.created_at + timedelta(days=30)
+
+    async def test_a_resource_with_no_row_counts_from_when_tracking_began(self, db: AsyncSession):
+        org, _, agent = await _tenant(db)
+        started = agent.created_at + timedelta(days=30)
+        await db.execute(delete(UsageAggregation).where(UsageAggregation.name == TRACKING_STARTED))
+        db.add(UsageAggregation(name=TRACKING_STARTED, aggregated_through=started))
+        await db.flush()
+
+        uses = await UsageService(db).last_uses(org.id, "agent", [agent.id])
+
+        assert uses[agent.id].unused_since == started
 
     async def test_deleting_the_person_leaves_the_use_and_not_their_name(self, db: AsyncSession):
         org, user, agent = await _tenant(db)
