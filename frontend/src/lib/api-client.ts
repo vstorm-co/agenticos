@@ -7,6 +7,7 @@
 import { ApiError, parseErrorMessage } from "@/lib/api-error";
 import { markRefreshed, refreshedRecently, withAuthLock } from "@/lib/auth-lock";
 import { CONSOLE_TAB, CONSOLE_TAB_HEADER } from "@/lib/console-tab";
+import { EMAIL_CONFIRMATION_REQUIRED } from "@/lib/email-confirmation";
 import { stepUpMethod } from "@/lib/step-up";
 import { useAuthStore, useOrgStore, useStepUpStore } from "@/stores";
 
@@ -132,22 +133,13 @@ const SERVER_REFRESHING: ReadonlySet<string> = new Set(["/auth/me"]);
 // ONE refresh round-trip. Reset once the refresh settles.
 let refreshPromise: Promise<boolean> | null = null;
 
-/**
- * Whether a refused refresh was refused because the cookie was an impersonation.
- *
- * The one refusal that is not "sign in again": the browser was acting as
- * somebody else and that has ended, so the request that hit the 401 must not be
- * replayed with whatever token a refresh would mint - it would run as the
- * administrator (#1044). Reported to the store, where `useImpersonation` takes
- * the exit.
- */
-async function refusedAsEndedImpersonation(res: Response): Promise<boolean> {
-  if (res.status !== 401) return false;
+/** The code a refused refresh named, or null when its body named none. */
+async function refusalCode(res: Response): Promise<string | null> {
   try {
-    const data = (await res.json()) as { code?: string };
-    return data?.code === "IMPERSONATION_ENDED";
+    const data = (await res.json()) as { code?: unknown };
+    return typeof data?.code === "string" ? data.code : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -169,9 +161,15 @@ function refreshAccessToken(): Promise<boolean> {
         headers: { "Content-Type": "application/json" },
       }).then(async (res) => {
         if (!res.ok) {
-          if (await refusedAsEndedImpersonation(res)) {
+          const code = await refusalCode(res);
+          if (res.status === 401 && code === "IMPERSONATION_ENDED") {
+            // The one refusal that is not "sign in again": the browser was acting
+            // as somebody else and that has ended, so the request that hit the
+            // 401 must not be replayed with whatever token a refresh would mint -
+            // it would run as the administrator (#1044). `useImpersonation`
+            // takes the exit.
             useAuthStore.getState().setImpersonationRevoked(true);
-          } else if (res.status === 401) {
+          } else if (res.status === 401 || code === EMAIL_CONFIRMATION_REQUIRED) {
             // The session is over. Only the store tells `AuthGuard` so: left
             // signed in, the page stays up with every request refused and
             // nothing sends the person to sign in again until a full reload.
@@ -265,10 +263,12 @@ class ApiClient {
 
     let retriedAfterRefresh = false;
 
+    const answersCredential = NO_REFRESH_RETRY.has(endpoint.split("?", 1)[0] ?? endpoint);
+
     // Transparent 401 recovery: refresh once, then retry the request once.
     // Never on an endpoint whose 401 is the answer rather than an expired token,
     // and only a single time per call.
-    if (response.status === 401 && !NO_REFRESH_RETRY.has(endpoint.split("?", 1)[0] ?? endpoint)) {
+    if (response.status === 401 && !answersCredential) {
       const refreshed = await refreshAccessToken();
       if (refreshed) {
         retriedAfterRefresh = true;
@@ -312,12 +312,18 @@ class ApiClient {
           useAuthStore.getState().logout();
         }
       }
-      throw new ApiError(
+      const error = new ApiError(
         response.status,
         parseErrorMessage(errorData),
         errorData,
         response.headers?.get("retry-after"),
       );
+      // Every later request would be refused too, so the session ends here and
+      // `AuthGuard` sends the person to sign in with the reason.
+      if (error.code === EMAIL_CONFIRMATION_REQUIRED && !answersCredential) {
+        useAuthStore.getState().logout();
+      }
+      throw error;
     }
 
     return response;

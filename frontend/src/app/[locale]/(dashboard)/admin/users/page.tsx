@@ -32,8 +32,17 @@ export default function AdminUsersPage() {
   const t = useTranslations("pages.admin");
   const ta = useTranslations("admin");
   const locale = useLocale();
-  const { users, total, isLoading, error, fetchUsers, updateUser, deleteUser, impersonateUser } =
-    useAdminUsers();
+  const {
+    users,
+    total,
+    isLoading,
+    error,
+    fetchUsers,
+    updateUser,
+    deleteUser,
+    setEmailConfirmation,
+    impersonateUser,
+  } = useAdminUsers();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const { sort, setSort } = useUrlSort(SORT_KEYS, { by: "created_at", dir: "desc" });
@@ -112,6 +121,15 @@ export default function AdminUsersPage() {
                   <Badge variant="outline" className="shrink-0 gap-0.5 font-normal">
                     <Shield className="h-2.5 w-2.5" />
                     {t("app")}
+                  </Badge>
+                )}
+                {u.email_verified_at === null && (
+                  <Badge
+                    variant="outline"
+                    className="text-muted-foreground shrink-0 font-normal"
+                    title={ta("emailNotConfirmed")}
+                  >
+                    {ta("unconfirmed")}
                   </Badge>
                 )}
               </div>
@@ -262,6 +280,7 @@ export default function AdminUsersPage() {
         onUpdate={updateUser}
         onDelete={deleteUser}
         onImpersonate={impersonateUser}
+        onEmailConfirmation={(userId, confirmed) => void setEmailConfirmation(userId, confirmed)}
       />
     </div>
   );

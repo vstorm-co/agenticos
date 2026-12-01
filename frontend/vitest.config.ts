@@ -63,6 +63,8 @@ export default defineConfig({
         "src/components/authoring/**/*.tsx",
         "src/components/improvement/**/*.tsx",
         "src/components/settings/service-card.tsx",
+        "src/components/settings/pre-confirmation-review.tsx",
+        "src/components/settings/pre-confirmation-row.tsx",
         "src/components/settings/console-experience-provider.tsx",
         "src/components/settings/chat-cost-controls.tsx",
         "src/components/settings/console-navigation-controls.tsx",

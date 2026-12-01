@@ -353,6 +353,13 @@ class InvitationService:
                 raise AuthenticationError(
                     message=f"This link is only for @{invite.email_domain} addresses."
                 )
+            if invite.email_domain and accepting_user.email_verified_at is None:
+                raise AuthenticationError(
+                    message=(
+                        "Confirm your address first: sign in with a link sent to it, "
+                        "then open this invitation again."
+                    )
+                )
 
         existing = await member_repo.get(
             self.db, organization_id=invite.organization_id, user_id=accepting_user_id

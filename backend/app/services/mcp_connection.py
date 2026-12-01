@@ -893,6 +893,19 @@ class McpConnectionService:
         return await mcp_connection_repo.list_for_user(self.db, user_id=user_id)
 
     async def create(self, *, user_id: UUID, data: McpConnectionCreate) -> McpConnection:
+        """Add one of the member's own connections, and put it on their account's trail."""
+        connection = await self._create_personal(user_id=user_id, data=data)
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="mcp_connection.created",
+            target_type="mcp_connection",
+            target_id=str(connection.id),
+            details={"name": connection.name},
+        )
+        return connection
+
+    async def _create_personal(self, *, user_id: UUID, data: McpConnectionCreate) -> McpConnection:
         """Store one member's own account on a server.
 
         Raises:
@@ -934,7 +947,7 @@ class McpConnectionService:
             refuse_binding_while_impersonating("Adding an integration token")
         sealed = seal(token, scope=VaultScope.user(user_id)) if token else None
         try:
-            return await mcp_connection_repo.create(
+            created = await mcp_connection_repo.create(
                 self.db,
                 user_id=user_id,
                 name=data.name,
@@ -951,6 +964,7 @@ class McpConnectionService:
                 message="MCP connection with this name already exists",
                 details={"name": data.name},
             ) from exc
+        return created
 
     async def update(
         self, *, user_id: UUID, connection_id: UUID, data: McpConnectionUpdate
@@ -975,6 +989,7 @@ class McpConnectionService:
         update_data: dict[str, Any] = writable(
             data, over=McpConnection, exclude={"clear_allowed_tools"}
         )
+        edited_fields = sorted(update_data)
 
         if "url" in update_data:
             update_data["url"] = await _checked_url(update_data["url"])
@@ -1066,13 +1081,32 @@ class McpConnectionService:
 
         if not update_data:
             return db_connection
-        return await mcp_connection_repo.update(
+        updated = await mcp_connection_repo.update(
             self.db, db_connection=db_connection, update_data=update_data
         )
+        # The fields that changed, never their values: a token is sealed and must
+        # not reach the trail.
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="mcp_connection.updated",
+            target_type="mcp_connection",
+            target_id=str(updated.id),
+            details={"fields": edited_fields},
+        )
+        return updated
 
     async def delete(self, *, user_id: UUID, connection_id: UUID) -> None:
         db_connection = await self._get_owned(user_id=user_id, connection_id=connection_id)
         await mcp_connection_repo.delete(self.db, db_connection=db_connection)
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="mcp_connection.deleted",
+            target_type="mcp_connection",
+            target_id=str(connection_id),
+            details={"name": db_connection.name},
+        )
 
     async def test(
         self, *, user_id: UUID, connection_id: UUID

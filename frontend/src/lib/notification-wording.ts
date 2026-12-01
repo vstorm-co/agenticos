@@ -29,6 +29,7 @@ const SECURITY_ACTIONS: Record<string, string> = {
   "admin.user.impersonation_ended": "admin_user_impersonation_ended",
   "admin.user.update": "admin_user_update",
   "admin.user.delete": "admin_user_delete",
+  "admin.user.email_confirmation": "admin_user_email_confirmation",
   "secret.created": "secret_created",
   "secret.rotated": "secret_rotated",
   "secret.updated": "secret_updated",

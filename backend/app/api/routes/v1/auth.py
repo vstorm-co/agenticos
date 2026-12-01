@@ -82,6 +82,7 @@ async def login(
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
         signed_in=True,
+        method="password",
     )
     access_token = create_access_token(subject=str(user.id), sid=str(session.id))
     return Token(access_token=access_token, refresh_token=refresh_token)
@@ -195,6 +196,7 @@ async def refresh_token(
     user = await user_service.get_by_id(session.user_id)
     if not user.is_active:
         raise AuthenticationError(message="User account is disabled")
+    await user_service.require_confirmed_address(user)
 
     # The presented token must be at the account's current credential version. A
     # password change bumps it, so a token minted before the change - even one
@@ -485,7 +487,10 @@ async def verify_magic_link(
     """
     await enforce_auth_limit(request, surface="auth_magic_link_verify")
     await branding.require_password_sign_in()
-    user, return_to = await user_service.consume_magic_link_token(body.token)
+    used = await user_service.consume_magic_link_token(
+        body.token, current_refresh_token=body.current_refresh_token
+    )
+    user = used.user
     proof = verify_special_token(body.token, expected_type="magic_link")
     proved_email = user.email if proof is not None and proof.get("email") == user.email else None
     refresh_token = create_refresh_token(
@@ -498,8 +503,12 @@ async def verify_magic_link(
         user_agent=request.headers.get("User-Agent"),
         proved_email=proved_email,
         signed_in=True,
+        method="sign_in_link",
     )
     access_token = create_access_token(subject=str(user.id), sid=str(session.id))
     return MagicLinkToken(
-        access_token=access_token, refresh_token=refresh_token, return_to=return_to
+        access_token=access_token,
+        refresh_token=refresh_token,
+        return_to=used.return_to,
+        password_cleared=used.password_cleared,
     )

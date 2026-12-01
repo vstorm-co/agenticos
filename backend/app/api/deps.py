@@ -88,6 +88,7 @@ from app.services.personal_data import PersonalDataService
 from app.services.browser_sign_in import BrowserSignInService
 from app.services.user import UserService
 from app.services.credential_revocation import CredentialRevocationService
+from app.services.pre_confirmation import PreConfirmationService
 from app.services.session import SessionService
 from app.services.web_push import WebPushService
 from app.services.apns import ApnsService
@@ -129,6 +130,10 @@ def get_credential_revocation_service(db: DBSession) -> CredentialRevocationServ
     return CredentialRevocationService(db)
 
 
+def get_pre_confirmation_service(db: DBSession) -> PreConfirmationService:
+    return PreConfirmationService(db)
+
+
 def get_impersonation_service(db: DBSession) -> ImpersonationService:
     """Create ImpersonationService instance with database session."""
     return ImpersonationService(db)
@@ -150,6 +155,7 @@ SessionSvc = Annotated[SessionService, Depends(get_session_service)]
 CredentialRevocationSvc = Annotated[
     CredentialRevocationService, Depends(get_credential_revocation_service)
 ]
+PreConfirmationSvc = Annotated[PreConfirmationService, Depends(get_pre_confirmation_service)]
 ImpersonationSvc = Annotated[ImpersonationService, Depends(get_impersonation_service)]
 OAuthExchangeSvc = Annotated[OAuthExchangeService, Depends(get_oauth_exchange_service)]
 DevicePairingSvc = Annotated[DevicePairingService, Depends(get_device_pairing_service)]
@@ -675,6 +681,9 @@ async def get_current_user(
     user = await user_service.get_by_id(UUID(user_id))
     if not user.is_active:
         raise AuthenticationError(message="User account is disabled")
+    # An administrator acting as the person may help them with an unconfirmed address.
+    if payload.get("act") is None:
+        await user_service.require_confirmed_address(user)
 
     return user
 

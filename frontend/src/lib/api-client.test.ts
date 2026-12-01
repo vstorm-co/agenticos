@@ -726,3 +726,46 @@ it("sends ZIP bytes without JSON encoding and keeps organization authority", asy
   expect(fetchMock.mock.calls[0]?.[1].headers["Content-Type"]).toBe("application/zip");
   expect(fetchMock.mock.calls[0]?.[1].headers["X-Organization-Id"]).toBe("organization");
 });
+
+describe("an account whose address must be confirmed first", () => {
+  const refusal = {
+    error: {
+      code: "EMAIL_CONFIRMATION_REQUIRED",
+      message: "Confirm your email address to continue.",
+    },
+  };
+
+  it("ends the session when a request is refused for it", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    fetchMock.mockResolvedValueOnce(refused(403, refusal));
+
+    await expect(apiClient.get("/agents")).rejects.toMatchObject({
+      status: 403,
+      code: "EMAIL_CONFIRMATION_REQUIRED",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it("ends the session when the refresh is refused for it", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    fetchMock
+      .mockResolvedValueOnce(refused(401, {}))
+      .mockResolvedValueOnce(refused(403, { code: "EMAIL_CONFIRMATION_REQUIRED" }));
+
+    await expect(apiClient.get("/agents")).rejects.toMatchObject({ status: 401 });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it("leaves a refused password sign-in to the sign-in form", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    fetchMock.mockResolvedValueOnce(refused(403, refusal));
+
+    await expect(apiClient.post("/auth/login", {})).rejects.toMatchObject({ status: 403 });
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+  });
+});

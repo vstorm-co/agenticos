@@ -1,5 +1,5 @@
 ---
-source_sha: "c3245b98d9c8"
+source_sha: "6f39fe07dbce"
 ---
 
 # Verzeichnisanmeldung und Gruppen { #directory-sign-in-and-groups }
@@ -185,7 +185,10 @@ Das Konto hängt an der eigenen stabilen Kennung des Verzeichnisses:
 OpenLDAP und FreeIPA. Es hängt nicht an der Adresse, sodass eine umbenannte
 Person ihre Historie behält. Bei der ersten Anmeldung wird das Konto nach der
 [Registrierungsrichtlinie](deployment.md#who-may-register) angelegt, und ein
-bestehendes Konto mit derselben Adresse wird damit verknüpft.
+bestehendes Konto mit derselben Adresse wird damit verknüpft, sobald diese Adresse
+bestätigt ist. Ein Konto, dessen Adresse niemand bestätigt hat, wird abgewiesen,
+und an die Adresse geht ein Anmeldelink: Ihn zu öffnen bestätigt die Adresse, und
+die nächste Anmeldung über das Verzeichnis verknüpft.
 
 ```bash
 # backend/.env - Active Directory over LDAPS

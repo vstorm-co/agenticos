@@ -183,6 +183,13 @@ domain list: whoever wrote the mapping held `members:manage` and `roles:manage`
 and decided everyone in that group belongs. `closed` still refuses it. See
 [Directory group mappings](directory.md#directory-group-mappings).
 
+Where the deployment [requires confirmed addresses](#confirmed-email-addresses),
+registration retains the invitation ID, never its bearer token, until address
+confirmation. Confirmation rechecks the invitation and current deployment rule;
+acceptance still checks the current role, expiry, revocation and usage limit. The
+ID grants no membership by itself. Existing registrations have no reconstructed
+invitation context after upgrading.
+
 **`closed` means closed, and there is no administrator-creates-an-account path.**
 Deliberately: an account needs a password its owner chose, so adding somebody means
 opening registration *to them* — which is what `invite_only` is for. A mode that
@@ -297,6 +304,102 @@ know the rule exists and reads the refusal as the product being broken. That is
 also why the allowed domains are published: they are not a secret, and the
 deployment is on the company's own host.
 
+## Confirmed email addresses
+
+An account made with a password has an address that somebody typed. The address is
+**confirmed** (`users.email_verified_at`) when whoever holds it shows it: a sign-in
+link, a completed password reset, a completed address change, an account a provider
+or the directory created, the operator vouching for the account `bootstrap` made, or
+an administrator.
+
+**By default, confirmation is not required.** An account works from its first
+sign-in, and joins the default organization at once. Three things still wait for a
+confirmed address, because none of them is the person using the deployment:
+
+- **A provider or the directory does not attach itself to an unconfirmed password
+  account.** Signing in with Google, OIDC or the directory under that address is
+  refused, and a sign-in link is mailed to the address. Opening it confirms the
+  address; the next provider sign-in links. Without this, somebody who registered
+  another person's address with a password would share the account with them after
+  their first provider sign-in.
+- **An invitation link limited to a domain needs a confirmed address.** It is another
+  organization's trust in the domain. An invitation by name does not need one.
+- **The first confirmation ends what came before it,** unless it comes from a browser
+  that already holds a session of the account signed in with its password. See
+  [what an account set up before its address was confirmed](#what-an-account-set-up-before-its-address-was-confirmed).
+
+**An administrator can require it:** *Require confirmed email addresses* in the
+deployment settings (`email_confirmation_required`). With it on, an account whose address is
+not confirmed cannot use the deployment:
+
+- a password sign-in is refused with `403 EMAIL_CONFIRMATION_REQUIRED`, and a sign-in
+  link is mailed to the address; opening it confirms the address and signs in;
+- a refresh, an access token, a socket and an API key the account issued are refused
+  the same way, so an account already signed in when the requirement is turned on
+  stops at its next request;
+- a registration mails the link at once, and the account joins the default
+  organization when the address is confirmed.
+
+The requirement governs how the account signs in and calls the API. What it set
+up before the requirement was turned on - routines, triggers, watches, linked chat
+accounts - goes on running as it. To stop those too, an administrator suspends the
+account on *Administration → Users*, or the person confirms the address away from
+its password, which pauses them (below).
+
+Application administrators are never held to the requirement, so it cannot lock
+the people who manage it out of the console. The requirement cannot be turned on
+where the deployment sends no mail, because nobody unconfirmed could get in. The
+setting is read only for an unconfirmed account.
+
+**An administrator can confirm one address by hand.** On *Administration → Users*,
+an unconfirmed account carries a badge, and its drawer has *Mark address confirmed*
+(`PUT /admin/users/{id}/email-confirmation`, `{"confirmed": true}`). That is the
+administrator vouching for the address: nothing the account has ends, and it joins
+the default organization if it was waiting for that. *Mark address unconfirmed* clears
+it again, and the person's next sign-in link is a first confirmation, with everything
+that does. Both are audited (`admin.user.email_confirmation`) and every administrator
+is told.
+
+### What an account set up before its address was confirmed
+
+Until an address is confirmed, anybody could have registered it and set the
+password. When the first confirmation comes from somebody who does not hold that
+password, the deployment treats what came before as possibly somebody else's:
+
+- the earlier password is cleared (the person sets a new one on the reset page),
+  every session ends, and API keys, connected applications, linked chat accounts and
+  event sources the account owns are revoked or stopped;
+- everything that runs on its own as the account is **paused**: routines and
+  schedules it created, workflow and table triggers that run as it, watches, and its
+  own MCP connections;
+- the address is told.
+
+The pause covers the whole account, in every organization, including one the
+person has since left. Nothing tells that organization's administrators; they see
+the routine or trigger as paused on its own page and can turn it back on there.
+
+Nothing is deleted. After signing in, the person finds *Set up before you confirmed
+this address* in their account settings (`GET /users/me/pre-confirmation`). It lists
+what was set up before the confirmation and what they can still reach:
+
+| Listed | Can be |
+|---|---|
+| Routines and schedules | Turned back on, or deleted |
+| Workflow and table triggers | Turned back on |
+| Watches | Turned back on, or deleted |
+| Their own MCP connections | Turned back on, or deleted |
+| Agents | Deleted, or kept |
+| Organizations they created, and organization MCP connections they added | Shown, so the person knows they exist |
+
+Each action goes through the same service, with the same access check, as it does
+on the item's own page. A routine still wants its sources reviewed before it runs
+again, and a watch an agent to run it. Something in an organization the person has
+left, or that they can no longer see, is not listed. *Done* closes the review;
+anything still paused stays paused.
+
+A confirmation from the browser holding the password, from an administrator or from
+the operator holds nothing: it is the same person, or somebody vouching for them.
+
 ## Where a new account starts
 
 Two settings beside the sign-up mode decide it, both under **New accounts** on
@@ -328,6 +431,16 @@ joins the default organization. One admitted only by another organization's
 invitation or directory mapping does not: that organization's managers vouched for
 the person to their own organization, and joining the default one would let them
 add people to an organization they cannot manage.
+
+**Where the deployment requires confirmed addresses, only once the address is
+confirmed.** By default an account made with a password joins at registration. With
+[the requirement](#confirmed-email-addresses) on, it joins when it opens the sign-in
+link mailed to it at registration, or confirms its address another way: a later
+sign-in link, a password reset, an address change or an administrator. The
+deployment's rule is read again then, so an account the rule no longer admits does
+not join. An account that waited and signs in after the requirement is turned off
+joins then. An account created by a sign-in provider or the directory joins at once,
+because the provider has already confirmed the address.
 
 **The default organization is also where a session lands.** A request with a
 session token and no `X-Organization-Id` acts in the default organization when the

@@ -251,6 +251,12 @@ describe("wordedSummary", () => {
     expect(say({ wording: "security_event", action: "admin.unknown" })).toBe(
       "A privileged action was recorded: admin.unknown",
     );
+    expect(say({ wording: "security_event", action: "admin.user.email_confirmation" })).toBe(
+      "An administrator changed whether a user's email address is confirmed.",
+    );
+    expect(
+      say({ wording: "security_event", action: "admin.user.email_confirmation" }, polish),
+    ).toBe("Administrator zmienił, czy adres e-mail użytkownika jest potwierdzony.");
     expect(
       say({ wording: "background_task_paused", kind: "ingest", reason: "it kept failing" }),
     ).toBe(
