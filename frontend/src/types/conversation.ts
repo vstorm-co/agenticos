@@ -278,6 +278,8 @@ export interface AdminUser {
   conversation_count: number;
   last_seen_at?: string | null;
   active_sessions?: number;
+  /** When the address was confirmed; null while it is not. */
+  email_verified_at?: string | null;
   created_at: string;
 }
 

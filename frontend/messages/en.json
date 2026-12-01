@@ -86,7 +86,17 @@
     "promoteUserNamed": "Give {email} deployment administration?",
     "promoteGrantsEveryTenant": "They gain every /admin page and every permission in every organization on this deployment, including ones they are not a member of.",
     "sessions": "Sessions",
-    "sessionsCouldNotBeRead": "The sessions could not be read."
+    "sessionsCouldNotBeRead": "The sessions could not be read.",
+    "unconfirmed": "Unconfirmed",
+    "emailAddressStatus": "Email address",
+    "emailNotConfirmed": "Not confirmed yet",
+    "emailConfirmedAt": "Confirmed {date}",
+    "markEmailConfirmed": "Mark address confirmed",
+    "markEmailUnconfirmed": "Mark address unconfirmed",
+    "markEmailUnconfirmedNamed": "Mark {email} unconfirmed?",
+    "markEmailUnconfirmedHint": "The next sign-in link this person opens then counts as the first confirmation of the address. That confirmation pauses the routines, triggers, watches and MCP connections that run as the account until the person reviews them.",
+    "emailMarkedConfirmed": "Address marked confirmed",
+    "emailMarkedUnconfirmed": "Address marked unconfirmed"
   },
   "environmentConnection": {
     "needsSandbox": "Choose a service connection and the desktop runtime in this agent’s Sandbox settings.",
@@ -12087,7 +12097,8 @@
         "secret_updated": "A vault secret was updated.",
         "secret_deleted": "A vault secret was deleted.",
         "sandbox_connection_created": "A sandbox connection was created.",
-        "sandbox_connection_deleted": "A sandbox connection was deleted."
+        "sandbox_connection_deleted": "A sandbox connection was deleted.",
+        "admin_user_email_confirmation": "An administrator changed whether a user's email address is confirmed."
       },
       "securityEventOther": "A privileged action was recorded: {action}",
       "backgroundTaskPaused": "Background jobs of the kind {kind} are paused{scoped, select, yes { for {organization}} other {}}: {reason}. Resume them on the Background jobs page once the cause is fixed.",

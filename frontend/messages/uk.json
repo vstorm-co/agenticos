@@ -86,7 +86,17 @@
     "promoteUserNamed": "Дати {email} адміністрацій?",
     "promoteGrantsEveryTenant": "Вони отримують кожну /адмінну сторінку і кожен дозвіл в кожній організації, включаючи тих, у яких вони не є членами.",
     "sessions": "Сеанси",
-    "sessionsCouldNotBeRead": "Сеанси неможливо прочитати."
+    "sessionsCouldNotBeRead": "Сеанси неможливо прочитати.",
+    "unconfirmed": "Не підтверджено",
+    "emailAddressStatus": "Адреса електронної пошти",
+    "emailNotConfirmed": "Ще не підтверджено",
+    "emailConfirmedAt": "Підтверджено {date}",
+    "markEmailConfirmed": "Позначити адресу як підтверджену",
+    "markEmailUnconfirmed": "Позначити адресу як непідтверджену",
+    "markEmailUnconfirmedNamed": "Позначити {email} як непідтверджену?",
+    "markEmailUnconfirmedHint": "Наступне посилання для входу, яке відкриє ця людина, вважатиметься першим підтвердженням адреси. Це підтвердження призупиняє рутини, тригери, моніторинги й підключення MCP, що працюють від імені облікового запису, доки людина їх не перегляне.",
+    "emailMarkedConfirmed": "Адресу позначено як підтверджену",
+    "emailMarkedUnconfirmed": "Адресу позначено як непідтверджену"
   },
   "agents": {
     "profileDefaults": "Типові значення моделі",
@@ -11830,7 +11840,8 @@
         "secret_updated": "Загальна кількість записів vault була оновлена.",
         "secret_deleted": "Загальна кількість записів vault була видалена.",
         "sandbox_connection_created": "Всього було створено sandbox зв’язків.",
-        "sandbox_connection_deleted": "З’єднання sandbox було вилучено."
+        "sandbox_connection_deleted": "З’єднання sandbox було вилучено.",
+        "admin_user_email_confirmation": "Адміністратор змінив, чи підтверджено адресу електронної пошти користувача."
       },
       "securityEventOther": "Записано про привілейований вчинок: {action}",
       "backgroundTaskPaused": "Позашляхові роботи типу {kind} припиняються{scoped, select, yes { Всього {organization}} other {}}{reason}: Повторюйте їх на сторінці робочих місць на фоні, як тільки причина встановлена.",

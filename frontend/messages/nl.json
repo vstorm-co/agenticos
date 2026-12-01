@@ -86,7 +86,17 @@
     "promoteUserNamed": "{email} installatiebeheer geven?",
     "promoteGrantsEveryTenant": "Ze krijgen elke /admin-pagina en elk recht in elke organisatie op deze installatie, ook in organisaties waarvan ze geen lid zijn.",
     "sessions": "Sessies",
-    "sessionsCouldNotBeRead": "De sessies konden niet worden gelezen."
+    "sessionsCouldNotBeRead": "De sessies konden niet worden gelezen.",
+    "unconfirmed": "Onbevestigd",
+    "emailAddressStatus": "E-mailadres",
+    "emailNotConfirmed": "Nog niet bevestigd",
+    "emailConfirmedAt": "Bevestigd op {date}",
+    "markEmailConfirmed": "Adres als bevestigd markeren",
+    "markEmailUnconfirmed": "Adres als onbevestigd markeren",
+    "markEmailUnconfirmedNamed": "{email} als onbevestigd markeren?",
+    "markEmailUnconfirmedHint": "De volgende aanmeldlink die deze persoon opent, telt dan als de eerste bevestiging van het adres. Die bevestiging pauzeert de routines, triggers, bewakingen en MCP-verbindingen die als dit account draaien, totdat de persoon ze nakijkt.",
+    "emailMarkedConfirmed": "Adres als bevestigd gemarkeerd",
+    "emailMarkedUnconfirmed": "Adres als onbevestigd gemarkeerd"
   },
   "environmentConnection": {
     "needsSandbox": "Kies een serviceverbinding en de desktop-runtime in de Sandbox-instellingen van deze agent.",
@@ -11971,7 +11981,8 @@
         "secret_updated": "Er is een vault-geheim bijgewerkt.",
         "secret_deleted": "Er is een vault-geheim verwijderd.",
         "sandbox_connection_created": "Er is een sandboxkoppeling aangemaakt.",
-        "sandbox_connection_deleted": "Er is een sandboxkoppeling verwijderd."
+        "sandbox_connection_deleted": "Er is een sandboxkoppeling verwijderd.",
+        "admin_user_email_confirmation": "Een beheerder heeft gewijzigd of het e-mailadres van een gebruiker bevestigd is."
       },
       "securityEventOther": "Er is een geprivilegieerde actie vastgelegd: {action}",
       "backgroundTaskPaused": "Achtergrondtaken van de soort {kind} zijn gepauzeerd{scoped, select, yes { voor {organization}} other {}}: {reason}. Hervat ze op de pagina Achtergrondtaken zodra de oorzaak is opgelost.",

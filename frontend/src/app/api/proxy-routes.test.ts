@@ -14,6 +14,7 @@ import * as adminSettings from "./admin/settings/[[...path]]/route";
 import * as adminStats from "./admin/stats/route";
 import * as adminSystem from "./admin/system/route";
 import * as adminUserPasswordReset from "./admin/users/[userId]/password-reset/route";
+import * as adminUserEmailConfirmation from "./admin/users/[userId]/email-confirmation/route";
 import * as adminUserDetail from "./admin/users/[userId]/detail/route";
 import * as adminUser from "./admin/users/[userId]/route";
 import * as adminUsers from "./admin/users/route";
@@ -250,6 +251,16 @@ describe("the proxied route mounts", () => {
     expect(Object.keys(adminUserPasswordReset)).toEqual(["POST"]);
     const response = await adminUserPasswordReset.POST(
       new NextRequest("http://localhost/api/admin/users/user-1/password-reset", { method: "POST" }),
+    );
+    expect(response.status).toBe(401);
+  });
+  it("mounts the address confirmation override as a session-authenticated write only", async () => {
+    const { NextRequest } = await import("next/server");
+    expect(Object.keys(adminUserEmailConfirmation)).toEqual(["PUT"]);
+    const response = await adminUserEmailConfirmation.PUT(
+      new NextRequest("http://localhost/api/admin/users/user-1/email-confirmation", {
+        method: "PUT",
+      }),
     );
     expect(response.status).toBe(401);
   });

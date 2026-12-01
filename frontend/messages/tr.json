@@ -544,7 +544,8 @@
         "secret_updated": "Bir vault secret'ı güncellendi.",
         "secret_deleted": "Bir vault secret'ı silindi.",
         "sandbox_connection_created": "Bir sandbox bağlantısı oluşturuldu.",
-        "sandbox_connection_deleted": "Bir sandbox bağlantısı silindi."
+        "sandbox_connection_deleted": "Bir sandbox bağlantısı silindi.",
+        "admin_user_email_confirmation": "Bir yönetici bir kullanıcının e-posta adresinin doğrulanıp doğrulanmadığını değiştirdi."
       },
       "securityEventOther": "Ayrıcalıklı bir işlem kaydedildi: {action}",
       "backgroundTaskPaused": "{kind} türündeki arka plan işleri{scoped, select, yes { {organization} için} other {}} duraklatıldı: {reason}. Neden giderildiğinde bunları Arka plan işleri sayfasından sürdürün.",
@@ -10978,7 +10979,17 @@
     "promoteUserNamed": "{email} kullanıcısına dağıtım yöneticisi yetkisi verilsin mi?",
     "promoteGrantsEveryTenant": "Bu dağıtımdaki her /admin sayfasına ve üyesi olmadığı kuruluşlar dahil tüm kuruluşlardaki tüm izinlere erişir.",
     "sessions": "Oturumlar",
-    "sessionsCouldNotBeRead": "Oturumlar okunamadı."
+    "sessionsCouldNotBeRead": "Oturumlar okunamadı.",
+    "unconfirmed": "Doğrulanmadı",
+    "emailAddressStatus": "E-posta adresi",
+    "emailNotConfirmed": "Henüz doğrulanmadı",
+    "emailConfirmedAt": "{date} tarihinde doğrulandı",
+    "markEmailConfirmed": "Adresi doğrulanmış olarak işaretle",
+    "markEmailUnconfirmed": "Adresi doğrulanmamış olarak işaretle",
+    "markEmailUnconfirmedNamed": "{email} doğrulanmamış olarak işaretlensin mi?",
+    "markEmailUnconfirmedHint": "Bu kişinin açacağı bir sonraki oturum açma bağlantısı adresin ilk doğrulaması sayılır. Bu doğrulama, kişi gözden geçirene kadar hesap olarak çalışan rutinleri, tetikleyicileri, izlemeleri ve MCP bağlantılarını duraklatır.",
+    "emailMarkedConfirmed": "Adres doğrulanmış olarak işaretlendi",
+    "emailMarkedUnconfirmed": "Adres doğrulanmamış olarak işaretlendi"
   },
   "hosted": {
     "placeholder": "Bir soru sorun…",

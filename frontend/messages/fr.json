@@ -86,7 +86,17 @@
     "promoteUserNamed": "Donner l’administration du déploiement à {email} ?",
     "promoteGrantsEveryTenant": "L’utilisateur obtient toutes les pages /admin et toutes les permissions dans chaque organisation de ce déploiement, y compris celles dont il n’est pas membre.",
     "sessions": "Sessions",
-    "sessionsCouldNotBeRead": "Les sessions n’ont pas pu être lues."
+    "sessionsCouldNotBeRead": "Les sessions n’ont pas pu être lues.",
+    "unconfirmed": "Non confirmée",
+    "emailAddressStatus": "Adresse e-mail",
+    "emailNotConfirmed": "Pas encore confirmée",
+    "emailConfirmedAt": "Confirmée le {date}",
+    "markEmailConfirmed": "Marquer l’adresse comme confirmée",
+    "markEmailUnconfirmed": "Marquer l’adresse comme non confirmée",
+    "markEmailUnconfirmedNamed": "Marquer {email} comme non confirmée ?",
+    "markEmailUnconfirmedHint": "Le prochain lien de connexion que cette personne ouvrira comptera alors comme la première confirmation de l’adresse. Cette confirmation met en pause les routines, déclencheurs, veilles et connexions MCP qui s’exécutent sous ce compte jusqu’à ce que la personne les examine.",
+    "emailMarkedConfirmed": "Adresse marquée comme confirmée",
+    "emailMarkedUnconfirmed": "Adresse marquée comme non confirmée"
   },
   "environmentConnection": {
     "needsSandbox": "Choisissez une connexion au service et le runtime desktop dans les paramètres Sandbox de cet agent.",
@@ -11734,7 +11744,8 @@
         "secret_updated": "Un secret du vault a été mis à jour.",
         "secret_deleted": "Un secret du vault a été supprimé.",
         "sandbox_connection_created": "Une connexion sandbox a été créée.",
-        "sandbox_connection_deleted": "Une connexion sandbox a été supprimée."
+        "sandbox_connection_deleted": "Une connexion sandbox a été supprimée.",
+        "admin_user_email_confirmation": "Un administrateur a modifié la confirmation de l’adresse e-mail d’un utilisateur."
       },
       "securityEventOther": "Une action privilégiée a été enregistrée : {action}",
       "backgroundTaskPaused": "Les tâches d’arrière-plan de type {kind} sont en pause{scoped, select, yes { pour {organization}} other {}} : {reason}. Reprenez-les sur la page Tâches d’arrière-plan une fois la cause corrigée.",

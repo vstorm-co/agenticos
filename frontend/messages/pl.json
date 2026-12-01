@@ -1996,7 +1996,17 @@
     "promoteUserNamed": "Nadać {email} administrację instalacją?",
     "promoteGrantsEveryTenant": "Otrzyma każdą stronę /admin i każde uprawnienie w każdej organizacji tej instalacji, także tych, w których nie jest członkiem.",
     "sessions": "Sesje",
-    "sessionsCouldNotBeRead": "Nie udało się odczytać sesji."
+    "sessionsCouldNotBeRead": "Nie udało się odczytać sesji.",
+    "unconfirmed": "Niepotwierdzony",
+    "emailAddressStatus": "Adres e-mail",
+    "emailNotConfirmed": "Jeszcze niepotwierdzony",
+    "emailConfirmedAt": "Potwierdzony {date}",
+    "markEmailConfirmed": "Oznacz adres jako potwierdzony",
+    "markEmailUnconfirmed": "Oznacz adres jako niepotwierdzony",
+    "markEmailUnconfirmedNamed": "Oznaczyć {email} jako niepotwierdzony?",
+    "markEmailUnconfirmedHint": "Następny link logowania, który ta osoba otworzy, będzie wtedy pierwszym potwierdzeniem adresu. To potwierdzenie wstrzymuje rutyny, wyzwalacze, monitorowania i połączenia MCP działające jako to konto, dopóki osoba ich nie przejrzy.",
+    "emailMarkedConfirmed": "Adres oznaczony jako potwierdzony",
+    "emailMarkedUnconfirmed": "Adres oznaczony jako niepotwierdzony"
   },
   "organizations": {
     "title": "Organizacje",
@@ -12267,7 +12277,8 @@
         "secret_updated": "Zaktualizowano sekret w vault.",
         "secret_deleted": "Usunięto sekret z vault.",
         "sandbox_connection_created": "Utworzono połączenie sandbox.",
-        "sandbox_connection_deleted": "Usunięto połączenie sandbox."
+        "sandbox_connection_deleted": "Usunięto połączenie sandbox.",
+        "admin_user_email_confirmation": "Administrator zmienił, czy adres e-mail użytkownika jest potwierdzony."
       },
       "securityEventOther": "Zarejestrowano uprzywilejowaną akcję: {action}",
       "backgroundTaskPaused": "Zadania w tle rodzaju {kind} są wstrzymane{scoped, select, yes { dla {organization}} other {}}: {reason}. Wznów je na stronie Zadania w tle, gdy przyczyna zostanie usunięta.",

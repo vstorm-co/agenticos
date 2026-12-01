@@ -86,7 +86,17 @@
     "promoteUserNamed": "Conceder a administração do deployment a {email}?",
     "promoteGrantsEveryTenant": "A pessoa ganha acesso a todas as páginas /admin e a todas as permissões em todas as organizações deste deployment, inclusive aquelas das quais não é membro.",
     "sessions": "Sessões",
-    "sessionsCouldNotBeRead": "Não foi possível ler as sessões."
+    "sessionsCouldNotBeRead": "Não foi possível ler as sessões.",
+    "unconfirmed": "Não confirmado",
+    "emailAddressStatus": "Endereço de e-mail",
+    "emailNotConfirmed": "Ainda não confirmado",
+    "emailConfirmedAt": "Confirmado em {date}",
+    "markEmailConfirmed": "Marcar endereço como confirmado",
+    "markEmailUnconfirmed": "Marcar endereço como não confirmado",
+    "markEmailUnconfirmedNamed": "Marcar {email} como não confirmado?",
+    "markEmailUnconfirmedHint": "O próximo link de início de sessão que esta pessoa abrir passa a contar como a primeira confirmação do endereço. Essa confirmação pausa as rotinas, gatilhos, monitoramentos e conexões MCP que rodam como a conta até que a pessoa as revise.",
+    "emailMarkedConfirmed": "Endereço marcado como confirmado",
+    "emailMarkedUnconfirmed": "Endereço marcado como não confirmado"
   },
   "environmentConnection": {
     "needsSandbox": "Escolha uma ligação ao serviço e o runtime desktop nas definições Sandbox deste agente.",
@@ -11971,7 +11981,8 @@
         "secret_updated": "Um segredo do cofre foi atualizado.",
         "secret_deleted": "Um segredo do cofre foi excluído.",
         "sandbox_connection_created": "Uma conexão de sandbox foi criada.",
-        "sandbox_connection_deleted": "Uma conexão de sandbox foi excluída."
+        "sandbox_connection_deleted": "Uma conexão de sandbox foi excluída.",
+        "admin_user_email_confirmation": "Um administrador alterou se o endereço de e-mail de um usuário está confirmado."
       },
       "securityEventOther": "Uma ação privilegiada foi registrada: {action}",
       "backgroundTaskPaused": "As tarefas em segundo plano do tipo {kind} estão pausadas{scoped, select, yes { para {organization}} other {}}: {reason}. Retome-as na página Tarefas em segundo plano assim que a causa for corrigida.",

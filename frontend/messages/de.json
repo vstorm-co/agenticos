@@ -86,7 +86,17 @@
     "promoteUserNamed": "{email} die Deployment-Administration geben?",
     "promoteGrantsEveryTenant": "Der Benutzer erhält jede /admin-Seite und jede Berechtigung in jeder Organisation dieses Deployments, auch in solchen, in denen er kein Mitglied ist.",
     "sessions": "Sitzungen",
-    "sessionsCouldNotBeRead": "Die Sitzungen konnten nicht gelesen werden."
+    "sessionsCouldNotBeRead": "Die Sitzungen konnten nicht gelesen werden.",
+    "unconfirmed": "Unbestätigt",
+    "emailAddressStatus": "E-Mail-Adresse",
+    "emailNotConfirmed": "Noch nicht bestätigt",
+    "emailConfirmedAt": "Bestätigt am {date}",
+    "markEmailConfirmed": "Adresse als bestätigt markieren",
+    "markEmailUnconfirmed": "Adresse als unbestätigt markieren",
+    "markEmailUnconfirmedNamed": "{email} als unbestätigt markieren?",
+    "markEmailUnconfirmedHint": "Der nächste Anmeldelink, den diese Person öffnet, gilt dann als erste Bestätigung der Adresse. Diese Bestätigung pausiert die Routinen, Auslöser, Überwachungen und MCP-Verbindungen, die als dieses Konto laufen, bis die Person sie prüft.",
+    "emailMarkedConfirmed": "Adresse als bestätigt markiert",
+    "emailMarkedUnconfirmed": "Adresse als unbestätigt markiert"
   },
   "environmentConnection": {
     "needsSandbox": "Wähle eine Dienstverbindung und die Laufzeit desktop in den Sandbox-Einstellungen dieses Agenten.",
@@ -11773,7 +11783,8 @@
         "secret_updated": "Ein Vault-Secret wurde aktualisiert.",
         "secret_deleted": "Ein Vault-Secret wurde gelöscht.",
         "sandbox_connection_created": "Eine Sandbox-Verbindung wurde erstellt.",
-        "sandbox_connection_deleted": "Eine Sandbox-Verbindung wurde gelöscht."
+        "sandbox_connection_deleted": "Eine Sandbox-Verbindung wurde gelöscht.",
+        "admin_user_email_confirmation": "Ein Administrator hat geändert, ob die E-Mail-Adresse eines Benutzers bestätigt ist."
       },
       "securityEventOther": "Eine privilegierte Aktion wurde aufgezeichnet: {action}",
       "backgroundTaskPaused": "Hintergrundjobs der Art {kind} sind pausiert{scoped, select, yes { für {organization}} other {}}: {reason}. Setzen Sie sie auf der Seite Hintergrundjobs fort, sobald die Ursache behoben ist.",
