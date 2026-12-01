@@ -67,6 +67,21 @@ describe("the keys", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 
+  it("says where each key may be sent, and nothing for a key stored for none", () => {
+    renderTable([
+      secret({
+        name: "Gateway",
+        endpoints: ["https://gateway.example.com/v1", "http://vllm.internal:8000"],
+      }),
+      secret({ name: "Plain" }),
+    ]);
+
+    expect(
+      screen.getByText("Sent to https://gateway.example.com/v1, http://vllm.internal:8000"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/^Sent to /)).toHaveLength(1);
+  });
+
   it("offers a manager the key's actions", async () => {
     const onRotate = vi.fn();
     render(

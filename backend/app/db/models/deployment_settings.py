@@ -168,6 +168,9 @@ class DeploymentSettings(Base, TimestampMixin):
     chat_costs_available: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     """Deployment disclosure ceiling; null retains chat cost visibility."""
 
+    require_mfa: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
     password_sign_in_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )

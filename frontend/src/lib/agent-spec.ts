@@ -512,7 +512,7 @@ export function withResource(spec: AgentSpec, resource: AgentResourceRef): Agent
       account: "organization",
       connection_id: resource.id,
       allowed_tools: null,
-      approval: "none",
+      approval: "writes",
     };
     return { ...spec, mcp_servers: [...spec.mcp_servers, bound] };
   }

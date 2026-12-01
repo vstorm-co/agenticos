@@ -396,3 +396,58 @@ The **Resources** tab groups existing agents, workflows, apps and tables without
 Links do not grant access: each resource keeps its own permissions, versions and schedules. Removing a link or deleting a project leaves the original resource intact. Deleting a resource removes its links. Marking a main workflow does not run it.
 
 A project opens on **Chats** by default; an explicit tab link still opens that tab. Use the plus beside a recent project in the chat sidebar to start a new chat there. Read-only projects do not offer this action.
+
+## Generate a shared workbook with a private skill { #private-skill-workbook }
+
+The [workbook example](https://github.com/vstorm-co/agenticos/tree/main/examples/project-workbook)
+contains an importable skill with instructions, a Python generator, references,
+a test and a real binary XLSX template. Import `quote-builder` into the skill
+library, keep it private, and bind its published version to an agent that users
+may run. Use a Docker runtime with `openpyxl`, private conversation or run scope,
+and live Project mounts. Leave the command target on **Automatic** or **Agent**.
+The template, scripts, credentials and scratch files stay with the agent.
+
+1. Share a project with the intended coworkers using a group or explicit grants.
+   Start its chat and attach `Wejście/Żółć 📊.xlsx` there. The example input has
+   numbers in A1/B1 and can retain formulas elsewhere. This upload is the shared
+   input; no second upload into the agent workspace or transfer tool is needed.
+2. Open **Tools & files**. Its status checks the selected agent's configuration
+   and, on updated hosts, the gateway's verified transport without provisioning
+   a sandbox or lease. An unavailable or unsupported command path names the
+   operator action. Text chat and authorized project file tools remain available.
+   Transport success does not promise binding authorization or mount health;
+   every command and file operation still enforces those checks.
+3. Ask the agent to use `quote-builder` and explicitly save
+   `Wyniki/Oferta v1.xlsx`. The generator resolves both arguments under the
+   server-provided `PROJECT_DIR`, uses its private template and writes a new file
+   exclusively. It preserves the input and refuses an existing result path.
+   Retrieve the exact result from the project's Files or the chat Files picker.
+4. A second authorized member starts a separate chat in the same project and
+   uses `Wyniki/Oferta v1.xlsx` as input, saving `Wyniki/Oferta v2.xlsx`. The optional
+   final generator argument changes the formula factor, for example `3`. The
+   first result stays intact. Project sharing never grants direct access to the
+   agent owner's private skill library or another chat's scratch files.
+
+For a gateway signed by an organizational CA, the deployment administrator must
+use an updated sandboxd/exporter build supporting
+`SANDBOXD_FILESYSTEM_CA_BUNDLE`. Mount a **public PEM CA bundle** read-only into
+sandboxd and set that variable to its container path, for example
+`/operator-ca/organization.pem`. The limit is 64 KiB; private keys are refused.
+The broker extends public roots and passes the same extra roots only to its
+private exporter. Hostname and expiry checks remain enabled. Enabling mounts or
+rotating this bundle does not silently replace an existing private workspace:
+start a new conversation or explicitly recreate its filesystem while preserving
+its files. Never disable certificate verification.
+
+The API client's HTTPS connection to sandboxd is a separate transport. If that
+endpoint also uses organizational trust, configure its normal `SSL_CERT_FILE`
+with a bundle containing **both public roots and organizational roots**. The
+filesystem setting covers sandboxd-to-gateway and exporter-to-gateway trust.
+Neither trust path is selectable by the model or a project member.
+
+The **Project files live acceptance** CI job builds the exact reviewed sandboxd
+source pinned in its workflow, without publishing a dependency release. It runs
+real PostgreSQL, an HTTPS gateway and Linux NFS: imported private assets, Unicode
+XLSX input, formulas, shared downloads, new versions, overwrite refusal and
+revoked/expired access. This deterministic command proof does not claim that a
+particular model selected the correct tool.

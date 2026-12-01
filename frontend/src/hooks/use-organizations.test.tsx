@@ -466,3 +466,15 @@ it("uploads an organization logo and refreshes the shared organization list", as
   expect(apiClient.upload).toHaveBeenCalledWith("/orgs/org-1/avatar", file);
   expect(apiClient.get).toHaveBeenCalledWith("/orgs");
 });
+
+it("updates the selected organization's MFA policy and caches the server response", async () => {
+  const other = org({ id: "another", require_mfa: false });
+  const result = await hook([org({ require_mfa: false }), other]);
+  const updated = org({ require_mfa: true });
+  vi.mocked(apiClient.patch).mockResolvedValueOnce(updated);
+  await act(async () => {
+    await result.current.setMfaPolicy(updated.id, true);
+  });
+  expect(apiClient.patch).toHaveBeenCalledWith("/orgs/org-1", { require_mfa: true });
+  await waitFor(() => expect(result.current.orgs).toEqual([updated, other]));
+});

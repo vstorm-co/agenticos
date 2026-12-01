@@ -1843,6 +1843,7 @@ def test_every_setting_the_row_holds_reaches_the_response():
     the schema but not to the builder reads as its default forever - watches were
     switched on in the database and off in every console (#2301)."""
     row = _org_row(name="Acme")
+    row.require_mfa = True
     row.chat_cost_visibility = "spend_privileged"
     row.console_role_defaults = {}
     row.console_notices = {"desktop_install_prompt": False, "product_notices": False}

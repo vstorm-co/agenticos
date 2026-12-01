@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
-import { useAgent } from "@/hooks/use-agents";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import { useDataset } from "@/hooks/use-datasets";
 import { useSkill } from "@/hooks/use-skills";
 import { isLive, useEvalComparison, useEvalRun } from "@/hooks/use-eval-runs";
@@ -55,12 +55,15 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
   const tNav = useTranslations("nav");
   const tc = useTranslations("common");
   const { run, isLoading, error, refetch, cancel } = useEvalRun(runId);
-  const { agent } = useAgent(agentId);
+  const { data: agent } = useAgentCard(agentId);
   const { dataset } = useDataset(run?.dataset_id ?? "");
   const me = useAuthStore((state) => state.user?.id);
-  // Testing the draft again starts a run of it on the same dataset, which these three decide.
+  // Testing again reads the stored draft before starting a run on this dataset.
   const canTestAgain =
-    agent?.can_run === true && agent.can_edit === true && dataset?.can_run === true;
+    agent?.can_run === true &&
+    agent.can_edit === true &&
+    agent.can_view_configuration === true &&
+    dataset?.can_run === true;
   const candidates = run?.arms.filter((arm) => arm.role === "candidate") ?? [];
   // A skill's check runs one agent on both sides, so each side is named by that agent.
   const checked = candidates[0]?.skill_ids?.[0];
@@ -174,6 +177,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
         candidate={candidate}
         canPublish={agent?.can_publish === true}
         canEdit={agent?.can_edit === true}
+        canViewConfiguration={agent?.can_view_configuration === true}
         canEditDataset={dataset?.can_edit === true}
         comparison={live ? undefined : comparison}
         onCancel={

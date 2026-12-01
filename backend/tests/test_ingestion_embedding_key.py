@@ -73,6 +73,7 @@ def _knowledge_base(*, secret_id: uuid.UUID | None):
         embedding_dim=_DIM,
         embedding_secret_id=secret_id,
         embedding_provider="openrouter",
+        embedding_base_url=None,
         organization_id=_ORG,
     )
 

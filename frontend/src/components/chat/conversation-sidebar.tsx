@@ -1,5 +1,7 @@
 "use client";
 
+import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
+
 import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import {
@@ -264,12 +266,19 @@ function ConversationItem({
   const renaming = useRef(false);
   const actionsButton = useRef<HTMLButtonElement>(null);
   const returnToActions = useRef(false);
+  const focusActions = useCallback(() => {
+    const sidebar = actionsButton.current?.closest<HTMLElement>("[data-conversation-sidebar]");
+    const target = sidebar?.hidden
+      ? sidebar.parentElement?.querySelector<HTMLButtonElement>("[data-conversation-expand]")
+      : actionsButton.current;
+    target?.focus({ preventScroll: true });
+  }, []);
   useLayoutEffect(() => {
     if (!isEditing && returnToActions.current) {
       returnToActions.current = false;
-      actionsButton.current?.focus({ preventScroll: true });
+      focusActions();
     }
-  }, [isEditing]);
+  }, [isEditing, focusActions]);
 
   const favouriteItem = (
     <DropdownMenuItem onSelect={() => onFavourite(conversation.is_favourite !== true)}>
@@ -502,7 +511,7 @@ function ConversationItem({
           onClick={(event) => event.stopPropagation()}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            actionsButton.current?.focus({ preventScroll: true });
+            focusActions();
           }}
         >
           <DialogHeader>
@@ -1075,6 +1084,7 @@ interface ConversationSidebarProps {
 export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const ts = useTranslations("chat.sidebar");
   const [isCollapsed, setCollapsed] = useState(false);
+  const automatic = useResponsiveChatShell()?.collapseConversations ?? false;
   const userId = useAuthStore((state) => state.user?.id);
   const grouped = useChatListPreferencesStore((state) =>
     userId ? (state.groupedByUser[userId] ?? true) : true,
@@ -1326,53 +1336,52 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     />
   );
 
-  if (isCollapsed) {
-    return (
-      <>
-        {searchDialog}
+  return (
+    <>
+      {(isCollapsed || automatic) && (
         <CollapsedSidebar
           {...listProps}
           toolbar={toolbar(undefined, true)}
-          onExpand={() => setCollapsed(false)}
+          onExpand={() => (automatic ? useChatSidebarStore.getState().open() : setCollapsed(false))}
           className={className}
         />
-      </>
-    );
-  }
-
-  return (
-    <>
-      <aside
-        data-conversation-sidebar={layout}
-        className={cn(
-          "bg-sidebar-secondary hidden min-h-0 w-64 shrink-0 flex-col md:flex xl:w-72",
-          layout === "compact" && "xl:w-64",
-          layout === "comfortable" && "w-72 xl:w-80",
-          layout === "workspace" && "w-72",
-          className,
-        )}
-      >
-        <div
-          className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-4"
-          data-tauri-drag-region="deep"
+      )}
+      {!isCollapsed && (
+        <aside
+          hidden={automatic}
+          inert={automatic}
+          style={{ display: automatic ? "none" : undefined }}
+          data-conversation-sidebar={layout}
+          className={cn(
+            "bg-sidebar-secondary hidden min-h-0 w-64 shrink-0 flex-col md:flex xl:w-72",
+            layout === "compact" && "xl:w-64",
+            layout === "comfortable" && "w-72 xl:w-80",
+            layout === "workspace" && "w-72",
+            className,
+          )}
         >
-          <h2 data-tauri-drag-region className="min-w-0 flex-1 truncate text-sm font-semibold">
-            {ts("title")}
-          </h2>
-          {toolbar()}
-          <IconButton
-            size="icon"
-            onClick={collapse}
-            aria-label={ts("collapse")}
-            title={ts("collapse")}
-            className={HEADER_ICON}
+          <div
+            className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-4"
+            data-tauri-drag-region="deep"
           >
-            <ChevronLeft />
-          </IconButton>
-        </div>
-        {sharedNotice}
-        <ConversationList {...listProps} />
-      </aside>
+            <h2 data-tauri-drag-region className="min-w-0 flex-1 truncate text-sm font-semibold">
+              {ts("title")}
+            </h2>
+            {toolbar()}
+            <IconButton
+              size="icon"
+              onClick={collapse}
+              aria-label={ts("collapse")}
+              title={ts("collapse")}
+              className={HEADER_ICON}
+            >
+              <ChevronLeft />
+            </IconButton>
+          </div>
+          {sharedNotice}
+          <ConversationList {...listProps} />
+        </aside>
+      )}
 
       {searchDialog}
 
@@ -1455,12 +1464,16 @@ function CollapsedSidebar({
   const { isFolded, flip } = useBandFolds(bands, conversations.length, scrollerRef);
 
   return (
-    <div className={cn("bg-sidebar-secondary hidden w-12 shrink-0 flex-col md:flex", className)}>
+    <div
+      data-conversation-sidebar="collapsed"
+      className={cn("bg-sidebar-secondary hidden w-12 shrink-0 flex-col md:flex", className)}
+    >
       {/* The same 48px header the list has, with its chevron where the list's is. */}
       <div className="flex h-12 shrink-0 items-center justify-center" data-tauri-drag-region="deep">
         <IconButton
           size="icon"
           onClick={onExpand}
+          data-conversation-expand
           aria-label={ts("expand")}
           title={ts("expand")}
           className={HEADER_ICON}

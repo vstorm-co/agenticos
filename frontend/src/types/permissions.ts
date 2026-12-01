@@ -43,6 +43,7 @@ export const Perm = {
   eventSourcesUse: "event_sources:use",
   eventSourcesEdit: "event_sources:edit",
   agentsView: "agents:view",
+  agentsConfiguration: "agents:configuration",
   agentsEdit: "agents:edit",
   agentsPublish: "agents:publish",
   agentsRun: "agents:run",

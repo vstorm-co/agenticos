@@ -1529,6 +1529,10 @@ exists for. Instance-metadata addresses are the exception and are refused. The
 boundary that actually holds is the permission to manage channel bots, not this
 check.
 
+**A token stays with its server.** Moving a self-hosted bot - Mattermost, Matrix
+or iMessage - to another host needs its token again in the same save; a new path
+on the same host keeps it.
+
 Approvals and questions arrive as buttons. Mattermost calls each button back at
 `https://your-api.example.com/api/v1/mattermost/BOT_ID/actions`, so the
 Mattermost server has to reach the API; on a private network, add the API's host
@@ -3070,7 +3074,9 @@ Browser and computer actions can show an authenticated live-view link during exe
 
 The checkboxes under **What this agent may do** grant real tools. Conversation tools operate only in the incoming channel/thread; binding instructions are separate text added to that surface. The **From any run** group grants `find_chat_channels`, `read_chat_messages` and `send_chat_message` on a selected Mattermost or Slack bot. New bindings enable these actions along with the supported conversation tools; existing selections are preserved. An enabled action reaches every channel that bot has joined, including when the agent runs in web chat, another linked channel conversation or a routine. `list_chat_connections` discovers granted bots and the verified current destination.
 
-The service rechecks organization membership, agent access, the active binding and bot, then destination membership and thread ownership on each operation. It never joins channels or borrows another agent’s bot. Search and history are bounded pages; follow their cursors and treat empty matches as one scanned page. Provider failures are refusals, not empty results. Sending follows the approval policy; an unconfirmed submission must be checked at the destination before retrying. Other platforms retain their existing conversation tools; cross-channel actions are offered only where the adapter verifies membership.
+The service rechecks organization membership, agent access, the active binding and bot, then destination membership and thread ownership on each operation. It never joins channels or borrows another agent’s bot. Search and history are bounded pages; follow their cursors and treat empty matches as one scanned page. Provider failures are refusals, not empty results. Other platforms retain their existing conversation tools; cross-channel actions are offered only where the adapter verifies membership.
+
+In a chat run - web chat or a linked channel conversation - `send_chat_message` requires approval, so the destination and text are shown before anything posts. In a routine it follows the agent's approval policy and the routine's reviewed grant. An unconfirmed submission must be checked at the destination before retrying.
 
 Before creating a recurring report, agree its time zone, cadence and destination, including whether to reuse a thread or start a new post. Put verified bot/channel/thread IDs and the complete task in its prompt, with `send_chat_message` as the final delivery, and select the run log for the console copy.
 

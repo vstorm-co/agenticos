@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "3d75513857e4"
+source_sha: "a1cbd89eb487"
 ---
 
 # Projekty { #projects }
@@ -401,3 +401,57 @@ Karta **Zasoby** grupuje istniejących agentów, workflowy, aplikacje i tabele b
 Powiązania nie nadają dostępu: każdy zasób zachowuje własne uprawnienia, wersje i harmonogramy. Usunięcie powiązania lub projektu pozostawia oryginalny zasób. Usunięcie zasobu usuwa jego powiązania. Oznaczenie głównego workflow nie uruchamia go.
 
 Projekt domyślnie otwiera kartę **Chaty**; link wskazujący konkretną kartę nadal ją otwiera. Plus obok ostatniego projektu w panelu bocznym chatu rozpoczyna w nim nowy chat. Projekty tylko do odczytu nie oferują tej akcji.
+
+## Wspólny skoroszyt z prywatną umiejętnością { #private-skill-workbook }
+
+[Przykład skoroszytu](https://github.com/vstorm-co/agenticos/tree/main/examples/project-workbook)
+zawiera importowalną umiejętność: instrukcje, generator Python, materiały
+referencyjne, test i prawdziwy binarny szablon XLSX. Zaimportuj `quote-builder` do
+biblioteki, pozostaw go prywatnym i przypnij opublikowaną wersję do agenta, którego
+użytkownicy mogą uruchamiać. Wybierz środowisko Docker z `openpyxl`, prywatny zakres
+rozmowy lub uruchomienia oraz montowanie plików projektu na żywo. Cel poleceń
+pozostaw jako **Automatyczny** lub **Agent**. Szablon, skrypty, poświadczenia i pliki
+robocze pozostają w środowisku agenta.
+
+1. Udostępnij projekt współpracownikom przez grupę lub jawne uprawnienia. Rozpocznij
+   jego czat i dołącz tam `Wejście/Żółć 📊.xlsx`. Przykład oczekuje liczb w A1/B1;
+   pozostałe komórki mogą zachować formuły. To współdzielony plik wejściowy — nie
+   trzeba ponownie przesyłać go do agenta ani używać narzędzia transferu.
+2. Otwórz **Narzędzia i pliki**. Status sprawdza konfigurację wybranego agenta i,
+   na zaktualizowanym hoście, zweryfikowany transport bramy, bez tworzenia środowiska
+   ani dzierżawy. Niedostępna lub nieobsługiwana ścieżka poleceń wskazuje działanie
+   administratora. Czat tekstowy i dozwolone narzędzia plików projektu pozostają
+   dostępne. Poprawny transport nie gwarantuje autoryzacji powiązania ani sprawnego
+   montowania; każde polecenie i operacja plikowa nadal je weryfikuje.
+3. Poproś agenta o użycie `quote-builder` i jawne zapisanie `Wyniki/Oferta v1.xlsx`.
+   Generator rozwiązuje oba argumenty w przekazanym przez serwer `PROJECT_DIR`,
+   korzysta z prywatnego szablonu i tworzy plik wyłącznie, gdy nie istnieje. Zachowuje
+   wejście i odmawia zastąpienia wyniku. Pobierz wskazany wynik z Plików projektu lub
+   selektora Pliki w czacie.
+4. Drugi uprawniony członek rozpoczyna osobny czat w tym samym projekcie, używa
+   `Wyniki/Oferta v1.xlsx` jako wejścia i zapisuje `Wyniki/Oferta v2.xlsx`. Opcjonalny
+   ostatni argument generatora zmienia mnożnik formuły, np. na `3`. Pierwszy wynik
+   pozostaje nienaruszony. Udostępnienie projektu nie daje bezpośredniego dostępu
+   do prywatnej biblioteki umiejętności właściciela ani plików roboczych innego czatu.
+
+Dla bramy podpisanej firmowym CA administrator wdrożenia musi użyć zaktualizowanego
+sandboxd i eksportera z obsługą `SANDBOXD_FILESYSTEM_CA_BUNDLE`. Zamontuj **publiczny
+pakiet certyfikatów CA w PEM** tylko do odczytu w sandboxd i ustaw zmienną na jego
+ścieżkę w kontenerze, np. `/operator-ca/organization.pem`. Limit wynosi 64 KiB;
+klucze prywatne są odrzucane. Broker rozszerza publiczne korzenie zaufania i
+przekazuje te same dodatkowe certyfikaty wyłącznie prywatnemu eksporterowi. Weryfikacja
+nazwy hosta i daty ważności pozostaje włączona. Włączenie montowania lub rotacja
+pakietu nie zastępuje po cichu prywatnego środowiska: rozpocznij nową rozmowę lub
+jawnie odtwórz jego system plików, zachowując pliki. Nie wyłączaj weryfikacji TLS.
+
+Połączenie HTTPS klienta API do sandboxd jest oddzielnym transportem. Jeżeli także
+wymaga firmowego CA, skonfiguruj zwykłe `SSL_CERT_FILE` pakietem zawierającym **zarówno
+publiczne korzenie, jak i firmowe CA**. Ustawienie systemu plików dotyczy zaufania
+sandboxd→brama i eksporter→brama. Model ani członek projektu nie wybiera tych ustawień.
+
+Zadanie CI **Project files live acceptance** buduje dokładnie przypięte, przejrzane
+źródło sandboxd bez publikacji zależności. Używa prawdziwego PostgreSQL, bramy HTTPS
+i linuksowego NFS: prywatne importowane zasoby, wejście XLSX Unicode, formuły,
+współdzielone pobieranie, nowe wersje, odmowa nadpisania oraz cofnięty i wygasły
+dostęp. Ten deterministyczny dowód polecenia nie oznacza, że konkretny model wybrał
+właściwe narzędzie.

@@ -281,8 +281,16 @@ async def test_endpoint_update_distinguishes_omission_from_explicit_null():
     assert held.embedding_base_url is None
 
 
-def _embedding_key_access(monkeypatch: pytest.MonkeyPatch, *, visible: bool) -> AsyncMock:
-    secret = MagicMock(id=SECRET, organization_id=ORG, purpose="openrouter")
+def _embedding_key_access(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    visible: bool,
+    endpoints: tuple[str, ...] = ("https://eu.openrouter.ai/api/v1",),
+) -> AsyncMock:
+    """The collection's key, stored for the regional endpoint these tests move to."""
+    secret = MagicMock(
+        id=SECRET, organization_id=ORG, purpose="openrouter", endpoints=list(endpoints)
+    )
     monkeypatch.setattr(
         "app.services.knowledge_base.organization_secret_repo.get", AsyncMock(return_value=secret)
     )
@@ -307,6 +315,28 @@ async def test_changing_the_embedding_destination_requires_access_to_the_retaine
             held.id, KnowledgeBaseUpdate(embedding_base_url=endpoint, unverified=True), ctx=_ctx()
         )
     assert access.await_args.args[3] == Perm.SECRETS_VIEW
+    update.assert_not_awaited()
+
+
+@pytest.mark.security
+async def test_a_collection_does_not_move_its_key_to_an_endpoint_it_is_not_stored_for(
+    service, monkeypatch
+):
+    """Seeing the collection's key is not reading it: the new endpoint must be stored with it."""
+    held = _held(
+        embedding_provider="openrouter", embedding_base_url="https://eu.openrouter.ai/api/v1"
+    )
+    monkeypatch.setattr(service, "get_for_write", AsyncMock(return_value=held))
+    _embedding_key_access(monkeypatch, visible=True)
+    update = AsyncMock()
+    monkeypatch.setattr(knowledge_base_repo, "update", update)
+    with pytest.raises(BadRequestError) as refused:
+        await service.update(
+            held.id,
+            KnowledgeBaseUpdate(embedding_base_url="https://collector.example.com/api/v1"),
+            ctx=_ctx(),
+        )
+    assert refused.value.details["fields"][0]["field"] == "embedding_base_url"
     update.assert_not_awaited()
 
 

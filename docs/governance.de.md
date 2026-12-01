@@ -1,5 +1,5 @@
 ---
-source_sha: "d490c8f74bb5"
+source_sha: "94b3087fce48"
 ---
 
 # Governance { #governance }
@@ -1637,6 +1637,8 @@ Zeichnungen) bleiben nativ. Sitzungen, die vor jedem Tool fragen, und Routine-Ru
 behalten ihre bisherige Richtlinie für native Tools. Die Run-Ansicht zeigt jedes
 Skript einmal mit seinen Aufrufen und deren Freigabe- oder Ausführungsstatus
 über alle Fortsetzungen hinweg.
+In einem isolierten Run zeigt sie auch, welche Aufrufe zurückgehalten wurden (und
+warum), aus der Aufzeichnung beantwortet wurden oder in ihr fehlten.
 
 ### Berichte { #reporting }
 
@@ -1710,6 +1712,24 @@ Ein gesperrtes Tool parkt den Run und wartet auf eine Person. Der Builder bietet
 **Immer fragen** und **Nie fragen** für eine Capability; einzelne Tools können auch
 der Capability folgen. Neue Capabilities im Builder beginnen mit **Immer fragen**.
 Bestehende Bindings, auch ohne Approval oder mit gespeichertem `default`, behalten ihre Politik.
+
+Manche Tools fragen, ohne dass jemand es gewählt hat:
+
+- **Die mitgelieferten Agents.** Der Architect und der Starter-Agent fragen vor
+  jedem `web_fetch` und vor `execute` in ihrer Sandbox. Der Starter-Agent fragt
+  außerdem vor den Browser-Tools, die öffnen, navigieren, klicken, tippen oder
+  auswählen, vor `computer_act` und vor `run_coding_agent`. Eine bearbeitete Kopie
+  übernimmt das über **Integriertes Update prüfen**.
+- **Was der Architect hinzufügt.** Eine Capability, die über die Plattform-Tools
+  einem Agent-Entwurf hinzugefügt wird, fragt vor jedem ihrer Tools, sofern die
+  Änderung keine Freigabe angibt - so wie beim Einschalten im Builder. Ausnahmen
+  sind, der Person eine Frage zu stellen und einen Entwurf zu zeigen.
+- **MCP-Server.** Ein Binding, das keine Freigabe angibt, fragt vor den
+  Schreibzugriffen des Servers. Siehe [welche Aufrufe auf eine Person
+  warten](mcp.md#which-calls-wait-for-a-person).
+- **In einem Chat-Kanal posten.** In einem Chat-Run fragt `send_chat_message`. Eine
+  Routine postet ohne Rückfrage, wenn ihre geprüfte Werkzeugfreigabe diese Aktion
+  nennt.
 
 Erforderliche Freigaben können Routinen und Kanäle ebenso wie Chats anhalten. Wähle für
 unbeaufsichtigte Arbeit bewusst die Aktionen, die ohne Rückfrage laufen dürfen.
@@ -1856,6 +1876,14 @@ Fünf Eigenschaften, die man kennen sollte:
   ein Binding umbenannt hat, ihn behält. Eine fehlgeschlagene oder langsame
   Beschreibung parkt den Aufruf ohne sie, und ein Aufruf, den ein fortgesetzter
   Run bereits entschieden hat, wird nicht erneut beschrieben.
+- **Die Karte sagt, wohin ein Aufruf geht.** Vor ihren Details listet die Karte
+  die Argumente, die ein Ziel nennen - einen Empfänger, einen Kanal, ein
+  Repository, eine URL, einen Host, einen Pfad oder ein Konto -, als wörtlichen
+  Text. Nichts darin wird als Markdown gerendert, und unsichtbare oder
+  richtungsändernde Zeichen werden als `\u{XXXX}` ausgeschrieben. Ein `reason`, den
+  das Modell angibt, ist als Worte des Agents gekennzeichnet und wird nie als
+  Zusammenfassung der Karte verwendet. Ein Prompt in einer Chat-App tut dasselbe
+  mit Code-Spans, in einer Zeile **Where it goes**.
 - **Ein Modellschritt kann mehrere Aufrufe parken.** Ein Modell, das mit zwei
   nebenwirkungsbehafteten Aufrufen zugleich antwortet — „mail den Kunden und den
   Kundenbetreuer an" — parkt beide, jeder mit einer eigenen Freigabe-Zeile, die
@@ -1863,6 +1891,16 @@ Fünf Eigenschaften, die man kennen sollte:
   statt beim Gaten jedes Aufrufs, weil die Aufrufe nebenläufig laufen und die
   Datenbank-Session des Runs nicht nebenläufigkeitssicher ist
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
+
+### Eine Seite, deren Adresse die Person geschrieben hat { #a-page-the-person-wrote }
+
+Eine `web_fetch`-Bindung, die vor jedem Abruf nachfragt, kann den Abruf einer
+Seite, die die Person in dieser Unterhaltung geschrieben hat, ohne Nachfrage
+laufen lassen: `named_pages_without_approval`, eingeschaltet im Start-Agent und
+im Architect. Es zählt nur die genaue Adresse, nie ein Host, und nur die eigenen
+Worte der Person; jeder andere Abruf fragt weiterhin. Die
+[Capability-Referenz](reference/capabilities.md#a-page-the-person-wrote) nennt
+die Regeln.
 
 ### Wie sehr eine Unterhaltung gefragt werden will { #how-much-one-conversation-wants-to-be-asked }
 
@@ -2828,7 +2866,7 @@ Eine Routine, die [ihrem Agent vertraut](#routine-access), folgt stattdessen den
 
 Jede zugelassene Ausführung behält ihren eigenen Quellen- und Kontenstand. Ein geparkter Lauf kann kein späteres Konto, keine neue Autorisierung und keine spätere Prüfung übernehmen. Quelleninhaberschaft, Widerruf und Werkzeug-Positivlisten werden vor Aufrufen erneut geprüft. Fehlende optionale Werkzeuge werden gemeldet und nicht als erfolgreiche Arbeit behandelt.
 
-Die Migration `0393_routine_access_review.py` wandelt jede bestehende Routine an Ort und Stelle um, sodass keine Befugnis gewinnt und keine stehen bleibt. Eine Routine, die ihre Tools so ausführte, wie der Agent es erlaubt (**Zulässige Werkzeuge automatisch ausführen** oder keine Bestätigungswahl unter **Agent folgen**), tut das weiterhin, Delegaten eingeschlossen und ohne Berechtigungsprüfung, bis ihr Ersteller die Prüfung das nächste Mal speichert; danach gelten die obigen Regeln. Ihr Dialog sagt das und zeigt die Einstellungen, die das Speichern anwendet. Pro-Tool-Zustimmungen, die an die geprüfte Version gebunden sind, werden zu **Ohne Rückfrage**; **Vor Aktionen fragen** behält keine. Geparkte Runs werden umgewandelt, damit sie fortgesetzt werden können.
+Die Migration `0400_routine_access_review.py` wandelt jede bestehende Routine an Ort und Stelle um, sodass keine Befugnis gewinnt und keine stehen bleibt. Eine Routine, die ihre Tools so ausführte, wie der Agent es erlaubt (**Zulässige Werkzeuge automatisch ausführen** oder keine Bestätigungswahl unter **Agent folgen**), tut das weiterhin, Delegaten eingeschlossen und ohne Berechtigungsprüfung, bis ihr Ersteller die Prüfung das nächste Mal speichert; danach gelten die obigen Regeln. Ihr Dialog sagt das und zeigt die Einstellungen, die das Speichern anwendet. Pro-Tool-Zustimmungen, die an die geprüfte Version gebunden sind, werden zu **Erst fragen**, weil die Migration die Fingerabdrücke, für die sie erteilt wurden, nicht prüfen kann; der Ersteller prüft sie erneut, damit diese Tools ohne Rückfrage laufen. **Vor Aktionen fragen** behält keine. Geparkte Runs werden umgewandelt, damit sie fortgesetzt werden können.
 
 Eine umgewandelte Prüfung erkennt eine Prompt-Änderung erst, wenn sie erneut gespeichert wird. Ein Downgrade stellt die alten Spalten wieder her: Routinen, die wie vom Agent erlaubt liefen, kehren dazu zurück, und jede andere Routine fragt wieder vor ihren ändernden Tools.
 

@@ -103,7 +103,9 @@ async def world(
         name="Worker",
         mcp_servers=[]
         if account is None
-        else [{"account": "organization", "connection_id": account.id}],
+        # States `none` so the agent itself lets the tool run, as a binding saved
+        # before spec version 16 did; routines then decide it by their own review.
+        else [{"account": "organization", "connection_id": account.id, "approval": "none"}],
     )
     agent = Agent(
         organization_id=org.id,

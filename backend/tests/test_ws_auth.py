@@ -116,6 +116,12 @@ class TestSocketCookieIsolation:
 
 
 class TestAuthenticateSocketToken:
+    @pytest.fixture(autouse=True)
+    def mfa_optional(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(
+            "app.services.ws_auth.deployment_requires_mfa", AsyncMock(return_value=False)
+        )
+
     """Every path from a raw token to a user, or to a refusal."""
 
     async def test_a_live_token_resolves_to_its_user(self) -> None:

@@ -57,7 +57,9 @@ requires `AGENTICOS_TESTFLIGHT_ENABLED=true` and the signing configuration in
 Scanning shows the target account’s name and email first. Confirm the account to sign in; cancel leaves the current session unchanged. Previewing never consumes the code or extends its one-minute lifetime.
 
 **Settings → Mobile app** in the console shows a QR code; scanning it with the app
-lets you confirm signing in as you. A code works once, for a minute, and the phone's session
+lets you confirm signing in as you. Showing one asks you to confirm it's you if you signed in
+a while ago. A code works once, for a minute, while the console session that showed it is
+still signed in, and the phone's session
 is opened only after confirmation, under the phone's own name. Typing the server's
 address and signing in works too. The session survives restarts, and the app
 locks behind Face ID, Touch ID or the fingerprint after five minutes away.

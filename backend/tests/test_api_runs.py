@@ -22,6 +22,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.agents.capabilities.guardrails import GuardrailBlocked, GuardrailsConfig, input_screen
 from app.agents.deps import AgentDeps
+from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.steering import Steering, SteeringInbox
 from app.core.exceptions import AuthenticationError, NotFoundError
 from app.core.permissions import AuthContext
@@ -182,7 +183,7 @@ async def test_an_insert_that_lost_the_race_answers_the_winners_request() -> Non
         patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
         patch(
             "app.services.api_runs.AgentRegistryService.get_runnable_spec",
-            new=AsyncMock(return_value=None),
+            new=AsyncMock(return_value=(None, AgentSpec(name="Ops"), None)),
         ),
         patch(
             "app.services.api_runs.enqueue",
@@ -200,6 +201,50 @@ async def test_an_insert_that_lost_the_race_answers_the_winners_request() -> Non
         "queued",
         conversation_id,
     )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(("redacts", "cleared"), [(True, True), (False, False)])
+async def test_the_queued_prompt_and_its_conversation_are_kept_as_the_guardrail_says(
+    redacts: bool, cleared: bool
+) -> None:
+    key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    spec = AgentSpec(
+        name="Ops",
+        capabilities=[
+            CapabilityBindingSpec(id="guardrails", config={"redact_secrets_in": redacts})
+        ],
+    )
+
+    @asynccontextmanager
+    async def savepoint():
+        yield
+
+    db = MagicMock(begin_nested=savepoint, refresh=AsyncMock())
+    with (
+        patch(
+            "app.services.api_runs.ConversationService.for_api_run",
+            new=AsyncMock(return_value=(uuid.uuid4(), None)),
+        ) as opened,
+        patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.api_runs.AgentRegistryService.get_runnable_spec",
+            new=AsyncMock(return_value=(None, spec, None)),
+        ),
+        patch("app.services.api_runs.enqueue", new=AsyncMock(return_value=uuid.uuid4())) as queued,
+        patch("app.services.api_runs.background_job_repo.get", new=AsyncMock()),
+        patch.object(ApiRunService, "_read"),
+    ):
+        await ApiRunService(db).queue(
+            ctx,
+            uuid.uuid4(),
+            AgentRunRequest(prompt=f"deploy with {key}"),
+            idempotency_key=None,
+        )
+
+    kept = (queued.await_args.args[2].prompt, opened.await_args.kwargs["prompt"])
+    assert all((key not in prompt) is cleared for prompt in kept)
 
 
 def test_ordinary_requests_keep_the_pre_steering_fingerprint() -> None:

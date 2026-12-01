@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c31419d2f8"
+source_sha: "125a69f31f11"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -205,13 +205,34 @@ Hinweis die letzten vier Zeichen der Zugangsdaten, ein kürzerer Wert würde als
 durch seinen eigenen Hinweis vollständig veröffentlicht; die Untergrenze fängt
 außerdem eine abgeschnittene Einfügung ab, solange das Formular noch offen ist.
 
+## Wohin ein Key gesendet werden darf { #where-a-key-may-be-sent }
+
+Die eigene API eines Providers ist eine feste Adresse, und ein für diesen Provider
+gespeicherter Key darf dorthin. Mehrere Formulare nehmen stattdessen eine Adresse
+neben einem Key entgegen, eingegeben von dem, der sie bearbeitet: den Endpunkt
+eines Model-Profils, den Embedding-Endpunkt einer Collection, eine
+Dienstverbindung, einen Sandbox-Dienst,
+einen Remote-Agent, das Gateway des Coding-Agents, den gehosteten Dienst oder
+Proxy eines Browsers und einen `computerd`-Daemon. Einen Key zu sehen heißt nicht, ihn zu lesen, also muss eine
+Adresse neben einem Key eine sein, die mit dem Wert des Keys gespeichert wurde.
+
+Diese Adressen sind die **Endpunkte** des Keys: Basis-URLs, die mit dem Wert
+eingegeben werden, wenn der Key angelegt oder sein Wert ersetzt wird, und im Vault
+aufgelistet. Eine Anfrage geht mit dem Key nur unter einem davon hinaus, verglichen
+nach Schema, Host, Port und ganzen Pfadsegmenten, sodass
+`https://gateway.example.com/v1/acct-1` nicht `.../acct-2` abdeckt. Sie ohne den
+Wert zu ändern, wird für jede Rolle abgelehnt, und der Audit-Eintrag nennt ihre
+Hosts. Ein Key, der aus einem Formular neben einer Adresse angelegt wird, ist für
+diese Adresse gespeichert.
+
 ## Wo sie verwendet werden { #where-they-are-used }
 
 **Model-Provider.** Benannt von einem [Model-Profil](models.md). Ausgaben werden
 dem Secret zugerechnet, auf das der Run aufgelöst hat, und so bekommt "welcher
 Key kostet am meisten" eine Antwort. Ein Profil mit einem Key zu versehen, leiht
 den Key allen, die darauf laufen. Ein Profil anzulegen oder zu bearbeiten - seinen
-Key oder seinen Endpunkt - braucht daher `secrets:view` auf diesem Key. Ein
+Key oder seinen Endpunkt - braucht daher `secrets:view` auf diesem Key, und ein
+eigener Endpunkt muss [einer sein, für den der Key gespeichert ist](#where-a-key-may-be-sent). Ein
 gelöschter Key hinterlässt seine Profile mit `missing_key`, bis sie einen anderen
 bekommen, auch eines vor einem Gateway. Ohne Key läuft nur ein Profil weiter, das
 absichtlich ohne Key gespeichert wurde
@@ -356,6 +377,14 @@ Organisation ihren eigenen Key mitbringen darf:
   sieht sie überhaupt nicht.
 
 Diese vier sind durch Tests festgehalten, nicht durch Konvention.
+
+Ein Zugangsdatum, das jemand in einen Chat eingibt oder einfügt, ist kein
+Vault-Secret. Ohne Schutzregel wird es mit der Unterhaltung gespeichert und so an das
+Modell gesendet, wie es eingegeben wurde. Ist bei der Capability
+[Schutzregeln](reference/capabilities.md#guardrails) `redact_secrets_in`
+eingeschaltet, erreicht es das Modell und die gespeicherte Unterhaltung als
+Platzhalter. Zugangsdaten, die ein Agent braucht, gehören in den Vault oder eine
+Verbindung.
 
 ## Zugriff { #access }
 

@@ -22,6 +22,7 @@ from app.agents.audience import RunAudience
 from app.agents.browser_events import BrowserEventSink
 from app.agents.code_checkpoint import CodeContinuations
 from app.agents.compaction_events import CompactionEvent
+from app.agents.named_urls import addresses_named_in
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import SubagentEventSink
@@ -92,6 +93,9 @@ class AgentDeps:
     # action needs a person refuses when this is `None`, so the default fails
     # closed - a deps built without it reaches nothing that needs one.
     run_person: UUID | None = None
+    # Page addresses that person wrote here, as `named_urls.page_address` spells them;
+    # `None` where nobody typed what the run reads, so no call is released for it.
+    person_pages: frozenset[str] | None = None
     phone_call_id: UUID | None = None
     tool_definitions: dict[str, ToolIdentity] = field(default_factory=dict)
     tool_identities: dict[str, ToolIdentity] = field(default_factory=dict)
@@ -135,6 +139,10 @@ class AgentDeps:
     # as a deferral of the parent's `task` call with nothing to decide, and the run
     # would wait for ever, so a delegate's question is declined instead.
     parks_questions: bool = False
+    # Whether the agent's guardrail clears secrets from the person's words, so an
+    # answer typed into a question card reaches the model and the transcript cleared.
+    # Handed to a delegate: the person answering its question is the parent's.
+    redacts_question_secrets: bool = False
 
     # True in a delegated run. What it shows is not the conversation's: its tool
     # calls stay in its own run, so a tool whose result is meant to be seen there
@@ -178,6 +186,13 @@ class AgentDeps:
     # starting from an image) reaches only these, never a leaf it was told.
     generated_files: set[str] = field(default_factory=set)
     metadata: dict[str, Any] = field(default_factory=dict)
+
+    def named_pages(self) -> frozenset[str] | None:
+        """The person's pages, with those in corrections they sent while this run worked."""
+        if self.person_pages is None:
+            return None
+        steered = () if self.steering is None else self.steering.delivered
+        return self.person_pages.union(*(addresses_named_in(text) for text in steered))
 
     def clone_for_subagent(self, max_depth: int = 0) -> AgentDeps:
         """The deps a delegated run gets.
@@ -253,12 +268,14 @@ class AgentDeps:
             user_id=self.user_id,
             user_name=self.user_name,
             run_person=self.run_person,
+            person_pages=self.named_pages(),
             impersonated=self.impersonated,
             agent_id=self.agent_id,
             run_id=self.run_id,
             conversation_id=self.conversation_id,
             ask_user=self.ask_user,
             ask_questions=None if self.parks_questions else self.ask_questions,
+            redacts_question_secrets=self.redacts_question_secrets,
             request_approval=self.request_approval,
             code_continuations=self.code_continuations,
             subagent_events=self.subagent_events,

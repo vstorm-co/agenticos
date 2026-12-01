@@ -1,5 +1,5 @@
 ---
-source_sha: "57382ae4b40b"
+source_sha: "4de24c558792"
 ---
 
 # Configuración { #configuration }
@@ -145,6 +145,7 @@ Las cargas de ZIP portables tienen un límite independiente de 512 MiB en ambos 
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Vida del access token |
 | `REFRESH_TOKEN_EXPIRE_MINUTES` | `10080` | Vida del refresh token (7 días) |
 | `REFRESH_REUSE_GRACE_SECONDS` | `60` | Cuánto tiempo tras una rotación el refresh token gastado sigue recibiendo respuesta, siempre con el mismo sucesor, para que una respuesta perdida o una ráfaga de refrescos no terminen la sesión; `0` lo desactiva |
+| `SESSION_MAX_LIFETIME_DAYS` | `30` | Lo máximo que dura una sesión desde su inicio de sesión, por mucho que se renueve; después el dispositivo vuelve a iniciar sesión |
 | `ALGORITHM` | `HS256` | Algoritmo de firma de los JWT |
 
 Validación en producción: `SECRET_KEY` tiene que tener al menos 32 caracteres y no
@@ -223,6 +224,11 @@ se resuelven dos veces.
 | `OIDC_SCOPES` | `openid email profile` | Separados por espacios. Añade el scope propio del proveedor donde lo necesite para los claims |
 | `OIDC_VERIFIED_CLAIM` | (vacío) | Un tercer claim que se acepta como «esta dirección está confirmada», para un proveedor que lo llama de otro modo |
 | `OIDC_GROUPS_CLAIM` | (vacío) | El claim que lista los grupos de una persona, normalmente `groups`. Si está definido, cada inicio de sesión aplica los [mapeos de grupos del directorio](directory.md#directory-group-mappings); vacío deja las membresías como están. Se rechaza junto con `LDAP_URL` |
+| `OIDC_REQUIRED_ACR_VALUES` | (empty) | Contextos de autenticación, separados por espacios, con los que este proveedor confirma MFA. AgenticOS solicita estos valores y comprueba `acr` en el token de ID verificado. |
+
+Para exigir MFA mediante tu proveedor de identidad, aplica su política de MFA al cliente AgenticOS. Si el proveedor incluye el claim `acr` en el token de ID, configura `OIDC_REQUIRED_ACR_VALUES` con los valores que documenta para MFA. Los valores dependen del proveedor. Un valor ausente o fuera de la lista impide iniciar sesión. La respuesta de UserInfo aporta datos del perfil y queda fuera de esta comprobación.
+
+Si el despliegue debe usar solo OIDC, desactiva el acceso local y configura únicamente el proveedor previsto. Prueba la política con una cuenta de prueba antes de desactivar el acceso local. Revoca las sesiones existentes si la nueva política debe aplicarse de inmediato.
 
 El issuer es la única URL. Authorization, token, userinfo y JWKS salen de
 `<issuer>/.well-known/openid-configuration`, que el proveedor mantiene correcto

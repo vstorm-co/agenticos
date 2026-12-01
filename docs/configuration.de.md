@@ -1,5 +1,5 @@
 ---
-source_sha: "57382ae4b40b"
+source_sha: "4de24c558792"
 ---
 
 # Konfiguration { #configuration }
@@ -143,6 +143,7 @@ Portable ZIP-Uploads haben auf beiden Hosts eine eigene Grenze von 512 MiB. Die 
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Lebensdauer des Access Tokens |
 | `REFRESH_TOKEN_EXPIRE_MINUTES` | `10080` | Lebensdauer des Refresh Tokens (7 Tage) |
 | `REFRESH_REUSE_GRACE_SECONDS` | `60` | Wie lange nach einer Rotation der verbrauchte Refresh Token noch beantwortet wird, jedes Mal mit demselben Nachfolger, damit eine verlorene Antwort oder eine Serie von Refreshes die Session nicht beendet; `0` schaltet es ab |
+| `SESSION_MAX_LIFETIME_DAYS` | `30` | Die längste Lebensdauer einer Session ab der Anmeldung, wie oft sie auch erneuert wird; danach meldet sich das Gerät erneut an |
 | `ALGORITHM` | `HS256` | Signaturalgorithmus für JWT |
 
 Prüfung für die Produktion: `SECRET_KEY` muss mindestens 32 Zeichen lang sein und
@@ -223,6 +224,11 @@ werden seine MFA und sein Offboarding zweimal gelöst.
 | `OIDC_SCOPES` | `openid email profile` | Durch Leerzeichen getrennt. Den eigenen Scope des Anbieters ergänzen, wo er einen für die Claims braucht |
 | `OIDC_VERIFIED_CLAIM` | (leer) | Ein dritter Claim, der als „diese Adresse ist bestätigt“ gilt, für einen Anbieter mit eigenem Namen dafür |
 | `OIDC_GROUPS_CLAIM` | (leer) | Der Claim, der die Gruppen einer Person auflistet, meist `groups`. Gesetzt, wendet jede Anmeldung die [Zuordnungen von Verzeichnisgruppen](directory.md#directory-group-mappings) an; leer lässt Mitgliedschaften unberührt. Zusammen mit `LDAP_URL` abgewiesen |
+| `OIDC_REQUIRED_ACR_VALUES` | (empty) | Durch Leerzeichen getrennte Authentifizierungskontexte, mit denen der Anbieter MFA bestätigt. AgenticOS fordert diese Werte an und prüft `acr` im verifizierten ID-Token. |
+
+Um MFA über den Identitätsanbieter zu erzwingen, wenden Sie dessen MFA-Richtlinie auf den AgenticOS-Client an. Wenn der Anbieter einen `acr`-Claim im ID-Token liefert, tragen Sie seine dokumentierten MFA-Werte in `OIDC_REQUIRED_ACR_VALUES` ein. Die Werte hängen vom Anbieter ab. Fehlende oder andere Werte verhindern die Anmeldung. Die UserInfo-Antwort liefert Profildaten und spielt bei dieser Prüfung keine Rolle.
+
+Soll die Installation ausschließlich OIDC verwenden, schalten Sie die lokale Anmeldung aus und konfigurieren Sie nur den vorgesehenen Anbieter. Testen Sie die Richtlinie zunächst mit einem Testkonto. Widerrufen Sie bestehende Sitzungen, wenn die neue Richtlinie sofort gelten soll.
 
 Der Issuer ist die einzige URL. Authorization, Token, Userinfo und JWKS kommen
 aus `<issuer>/.well-known/openid-configuration`, das der Anbieter über eine

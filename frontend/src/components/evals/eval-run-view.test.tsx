@@ -42,10 +42,17 @@ const review = vi.hoisted(() => ({
   rescore: vi.fn(),
 }));
 const loaded = vi.hoisted(() => ({
-  agent: { can_run: true, can_edit: true } as
-    { can_run: boolean; can_edit: boolean; can_publish?: boolean; name?: string } | undefined,
+  agent: { can_run: true, can_view_configuration: true, can_edit: true } as
+    | {
+        can_run: boolean;
+        can_view_configuration: boolean;
+        can_edit: boolean;
+        can_publish?: boolean;
+        name?: string;
+      }
+    | undefined,
 }));
-vi.mock("@/hooks/use-agents", () => ({ useAgent: () => ({ agent: loaded.agent }) }));
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: () => ({ data: loaded.agent }) }));
 
 const skills = vi.hoisted(() => ({ asked: [] as (string | null)[], readable: true }));
 vi.mock("@/hooks/use-skills", () => ({
@@ -131,7 +138,7 @@ beforeEach(() => {
   review.canRun = false;
   review.mutate = vi.fn();
   review.rescore = vi.fn();
-  loaded.agent = { can_run: true, can_edit: true };
+  loaded.agent = { can_run: true, can_view_configuration: true, can_edit: true };
   skills.asked = [];
   skills.readable = true;
   navigation.params = new URLSearchParams();
@@ -227,14 +234,24 @@ describe("EvalRunView", () => {
 
   it("offers what changed in a tested draft only to a reader who may edit the agent", () => {
     worseDraft();
-    loaded.agent = { can_run: true, can_edit: false, can_publish: false };
+    loaded.agent = {
+      can_run: true,
+      can_view_configuration: true,
+      can_edit: false,
+      can_publish: false,
+    };
     renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
     expect(screen.queryByRole("link", { name: "See what changed" })).not.toBeInTheDocument();
   });
 
   it("says a draft made things worse, what changed, and shows the cases that broke", async () => {
     worseDraft();
-    loaded.agent = { can_run: true, can_edit: true, can_publish: true };
+    loaded.agent = {
+      can_run: true,
+      can_view_configuration: true,
+      can_edit: true,
+      can_publish: true,
+    };
     renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
 
     expect(
@@ -292,7 +309,12 @@ describe("EvalRunView", () => {
         { ...FLIP, flip: "fixed", baseline: false, candidate: true, candidate_reruns: [true] },
       ],
     };
-    loaded.agent = { can_run: true, can_edit: true, can_publish: true };
+    loaded.agent = {
+      can_run: true,
+      can_view_configuration: true,
+      can_edit: true,
+      can_publish: true,
+    };
     const { unmount } = renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
     await userEvent.click(screen.getByText("How this was measured", { selector: "summary" }));
     expect(
@@ -445,7 +467,12 @@ describe("EvalRunView", () => {
   });
 
   it("names a skill's check by its agent, on the skill as it is and as proposed", async () => {
-    loaded.agent = { can_run: true, can_edit: true, name: "Online returns desk" };
+    loaded.agent = {
+      can_run: true,
+      can_view_configuration: true,
+      can_edit: true,
+      name: "Online returns desk",
+    };
     state.run = {
       ...state.run,
       run: evalRun({
@@ -471,7 +498,12 @@ describe("EvalRunView", () => {
   });
 
   it("says a check's stage is one, names its sides by their text and judges it truthfully", async () => {
-    loaded.agent = { can_run: true, can_edit: true, name: "Store counter" };
+    loaded.agent = {
+      can_run: true,
+      can_view_configuration: true,
+      can_edit: true,
+      name: "Store counter",
+    };
     state.run = {
       ...state.run,
       run: evalRun({
@@ -534,7 +566,12 @@ describe("EvalRunView", () => {
 
   it("names a check stage's sides before the skill and the fork it reads are known", async () => {
     skills.readable = false;
-    loaded.agent = { can_run: true, can_edit: true, name: "Store counter" };
+    loaded.agent = {
+      can_run: true,
+      can_view_configuration: true,
+      can_edit: true,
+      name: "Store counter",
+    };
     state.run = {
       ...state.run,
       run: evalRun({
@@ -843,7 +880,12 @@ describe("EvalRunView", () => {
         ],
       }),
     };
-    loaded.agent = { can_run: true, can_edit: true, can_publish: true };
+    loaded.agent = {
+      can_run: true,
+      can_view_configuration: true,
+      can_edit: true,
+      can_publish: true,
+    };
     renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
     expect(
       screen.getByText(
@@ -933,7 +975,12 @@ describe("EvalRunView", () => {
   it("offers to test again, not to publish, once the draft moved on", async () => {
     worseDraft();
     state.run = { ...state.run, run: { ...(state.run.run as object), draft_changed: true } };
-    loaded.agent = { can_run: true, can_edit: true, can_publish: true };
+    loaded.agent = {
+      can_run: true,
+      can_view_configuration: true,
+      can_edit: true,
+      can_publish: true,
+    };
     const { unmount } = renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
     // Testing again starts a run of the draft, which this reader may not.
     expect(screen.getByText("The draft changed after this run.")).toBeVisible();
@@ -946,7 +993,7 @@ describe("EvalRunView", () => {
     expect(screen.queryByRole("button", { name: "Test again" })).toBeNull();
     again.unmount();
 
-    loaded.agent = { can_run: true, can_edit: true };
+    loaded.agent = { can_run: true, can_view_configuration: true, can_edit: true };
     renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
     expect(screen.queryByRole("link", { name: "Publish" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Test again" }));
@@ -964,7 +1011,12 @@ describe("EvalRunView", () => {
     unmount();
 
     // An editor of this agent who may not publish it - a Member on their own.
-    loaded.agent = { can_run: true, can_edit: true, can_publish: false };
+    loaded.agent = {
+      can_run: true,
+      can_view_configuration: true,
+      can_edit: true,
+      can_publish: false,
+    };
     renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
     expect(screen.queryByRole("link", { name: "Publish" })).toBeNull();
   });
@@ -1042,11 +1094,11 @@ describe("EvalRunView", () => {
 
     // Somebody else may not, unless they may edit this agent - whatever the role.
     useAuthStore.setState({ user: { id: "u2" } as User });
-    loaded.agent = { can_run: true, can_edit: false };
+    loaded.agent = { can_run: true, can_view_configuration: true, can_edit: false };
     const other = renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
     other.unmount();
-    loaded.agent = { can_run: true, can_edit: true };
+    loaded.agent = { can_run: true, can_view_configuration: true, can_edit: true };
     renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
     expect(screen.getByRole("button", { name: "Stop" })).toBeVisible();
   });
@@ -1458,7 +1510,12 @@ it.each([true, false])(
 it.each(["ready", "no_permission", "no_verdict", "invalid", "stale"] as const)(
   "shows Review changes only for a current measured draft: %s",
   (situation) => {
-    loaded.agent = { can_run: true, can_edit: true, can_publish: situation !== "no_permission" };
+    loaded.agent = {
+      can_run: true,
+      can_view_configuration: true,
+      can_edit: true,
+      can_publish: situation !== "no_permission",
+    };
     state.run = {
       ...state.run,
       run: evalRun({
@@ -1490,3 +1547,85 @@ it.each(["ready", "no_permission", "no_verdict", "invalid", "stale"] as const)(
     else expect(screen.queryByRole("link", { name: "Review changes" })).toBeNull();
   },
 );
+
+describe("evaluation result configuration boundaries", () => {
+  function publishedComparison() {
+    state.run = {
+      ...state.run,
+      run: evalRun({ arms: [arm(), arm({ id: "arm-0", role: "baseline", version_number: 6 })] }),
+    };
+    state.comparison = comparison({
+      baseline: {
+        ...comparison().candidate,
+        run_id: "run-1",
+        arm_id: "arm-0",
+        version_number: 6,
+        source: "version",
+      },
+      paired: true,
+    });
+  }
+
+  it.each([false, true])(
+    "keeps published results readable without configuration links, edit=%s",
+    (canEdit) => {
+      publishedComparison();
+      loaded.agent = {
+        can_run: true,
+        can_edit: canEdit,
+        can_publish: true,
+        can_view_configuration: false,
+      };
+      renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
+      expect(screen.getByRole("heading", { name: "Evaluation result" })).toBeVisible();
+      expect(screen.getByText(/spent \$0.04 of an expected \$0.06/)).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "See what changed" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Back to Build" })).not.toBeInTheDocument();
+    },
+  );
+
+  it("allows a configuration reader to compare published versions without edit authority", () => {
+    publishedComparison();
+    loaded.agent = { can_run: true, can_edit: false, can_view_configuration: true };
+    renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
+    expect(screen.getByRole("link", { name: "See what changed" })).toHaveAttribute(
+      "href",
+      "/agents/agent-1?tab=history&from=6&to=7",
+    );
+  });
+
+  it("does not offer stored draft configuration to a custom editor without configuration access", () => {
+    worseDraft();
+    loaded.agent = {
+      can_run: true,
+      can_edit: true,
+      can_publish: true,
+      can_view_configuration: false,
+    };
+    renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
+    expect(screen.queryByRole("link", { name: "See what changed" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Back to Build" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Publish" })).not.toBeInTheDocument();
+  });
+
+  it("does not offer to rerun the stored draft to a custom editor without configuration access", () => {
+    worseDraft();
+    review.canRun = true;
+    state.run = { ...state.run, run: { ...(state.run.run as object), draft_changed: true } };
+    loaded.agent = { can_run: true, can_edit: true, can_view_configuration: false };
+    const dialogsBefore = testAgain.props.length;
+    renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
+    expect(screen.getByText("The draft changed after this run.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Test again" })).not.toBeInTheDocument();
+    expect(testAgain.props).toHaveLength(dialogsBefore);
+  });
+
+  it("keeps stopping one's own live evaluation operational without configuration access", async () => {
+    useAuthStore.setState({ user: { id: "u1" } as User });
+    state.run = { ...state.run, run: evalRun({ status: "running" }) };
+    loaded.agent = { can_run: true, can_edit: false, can_view_configuration: false };
+    renderDetailedResult(<EvalRunView agentId="agent-1" runId="run-1" />);
+    await userEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(cancel.mutate).toHaveBeenCalledExactlyOnceWith(undefined, expect.any(Object));
+  });
+});

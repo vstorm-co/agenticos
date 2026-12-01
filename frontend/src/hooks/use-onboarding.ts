@@ -57,7 +57,8 @@ export function useOnboardingTour(): OnboardingTourState {
   const { can, isLoading: permissionsLoading } = usePermissions();
   const t = useTranslations("onboarding");
   const tErrors = useTranslations("errors");
-  const { isOpen, index, mode, close, setIndex, systemAgentPage } = useOnboardingStore();
+  const { isOpen, index, mode, close, setIndex, systemAgentPage, chatOnlyAgentPage } =
+    useOnboardingStore();
 
   const improve = useSearchParams().get("improve");
   const path =
@@ -87,9 +88,9 @@ export function useOnboardingTour(): OnboardingTourState {
       permissionsLoading
         ? []
         : mode === "page"
-          ? stepsForPage(anchor ?? path, can, systemAgentPage)
+          ? stepsForPage(anchor ?? path, can, systemAgentPage, chatOnlyAgentPage)
           : visibleTourSteps(can),
-    [mode, anchor, path, can, permissionsLoading, systemAgentPage],
+    [mode, anchor, path, can, permissionsLoading, systemAgentPage, chatOnlyAgentPage],
   );
   const lastIndex = steps.length - 1;
   const clamped = Math.min(index, Math.max(lastIndex, 0));

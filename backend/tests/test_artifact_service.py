@@ -907,7 +907,7 @@ class TestContent:
                 audience="public",
             ),
             "forged": "not-a-token",
-            "wrong-type": create_password_reset_token(str(version_id)),
+            "wrong-type": create_password_reset_token(str(version_id), credential_version=0),
         }[kind]
         with (
             patch(f"{PATH}.artifact_repo.get_version_with_artifact", new=AsyncMock()) as lookup,

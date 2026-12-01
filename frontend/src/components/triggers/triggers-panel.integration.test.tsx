@@ -990,6 +990,19 @@ describe("TriggersPanel", () => {
   it("offers a named environment and sends the one chosen", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path === "/agents")
+        return {
+          items: [
+            {
+              id: AGENT_ID,
+              name: "Support",
+              status: "published",
+              can_run: true,
+              can_view_configuration: true,
+            },
+          ],
+          total: 1,
+        };
       if (path === `/agents/${AGENT_ID}/triggers`) return { items: [], total: 0 };
       if (path === `/agents/${AGENT_ID}/environments`) {
         return {

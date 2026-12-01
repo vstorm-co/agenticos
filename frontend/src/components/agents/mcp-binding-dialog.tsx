@@ -155,7 +155,7 @@ export function McpBindingDialog({
     // Carried over: the tools are chosen for the agent, and the account it
     // speaks through is a different question.
     allowed_tools: from?.allowed_tools ?? null,
-    approval: from?.approval ?? "none",
+    approval: from?.approval ?? "writes",
     ...(from?.tool_approval && { tool_approval: from.tool_approval }),
   });
   const personalRef = (from?: AccountRef): AccountRef | null =>
@@ -165,7 +165,7 @@ export function McpBindingDialog({
           account: "personal",
           catalog_key: catalogKey,
           allowed_tools: from?.allowed_tools ?? null,
-          approval: from?.approval ?? "none",
+          approval: from?.approval ?? "writes",
           ...(from?.tool_approval && { tool_approval: from.tool_approval }),
         };
   // Only ever called with something bound: an unused server is switched on, not rebound.
@@ -198,7 +198,7 @@ export function McpBindingDialog({
       ? (listedBy?.last_tools ?? null)
       : (personalTools ?? listedBy?.last_tools ?? null);
   const allowed = toolsBinding?.allowed_tools ?? null;
-  const approval = toolsBinding?.approval ?? "none";
+  const approval = toolsBinding?.approval ?? "writes";
   const toolApproval = toolsBinding?.tool_approval ?? {};
   const setTools = (next: string[] | null) => {
     if (toolsBinding && next !== toolsBinding.allowed_tools)

@@ -157,7 +157,7 @@ review.
 
 ## Migration
 
-`0393_routine_access_review.py` converts every routine in place without granting
+`0400_routine_access_review.py` converts every routine in place without granting
 new authority:
 
 | Before | After |

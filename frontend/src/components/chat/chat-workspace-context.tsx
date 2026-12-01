@@ -12,6 +12,9 @@ import {
   type ReactNode,
 } from "react";
 
+import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
+import { useMainChat } from "./main-chat-context";
+
 import { CHAT_PANEL_INITIAL_WIDTH } from "./chat-panel-resize";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
@@ -58,6 +61,9 @@ export function ChatWorkspaceProvider({
   environmentPanels?: readonly WorkspaceEnvironment[];
 }) {
   const id = useId();
+  const mainChat = useMainChat();
+  const shell = useResponsiveChatShell();
+  const setWorkspaceOpen = shell?.setWorkspaceOpen;
   const opener = useRef<HTMLElement | null>(null);
   const rememberOpener = useCallback((from?: HTMLElement | null) => {
     const focused = from ?? document.activeElement;
@@ -178,6 +184,11 @@ export function ChatWorkspaceProvider({
   useEffect(() => {
     if (activePanel !== null) closeSources();
   }, [activePanel, closeSources]);
+  useLayoutEffect(() => {
+    if (!mainChat || !setWorkspaceOpen) return;
+    setWorkspaceOpen(activePanel !== null && !fullscreen);
+    return () => setWorkspaceOpen(false);
+  }, [mainChat, setWorkspaceOpen, activePanel, fullscreen]);
   return (
     <Context.Provider
       value={{
@@ -259,7 +270,7 @@ export function VisualWorkspaceSlot() {
       data-visual-workspace-slot
       aria-hidden
       style={{ width: `${workspace.width}%` }}
-      className="hidden h-full min-w-0 shrink-0 @min-[1000px]/visual-layout:block"
+      className="hidden h-full min-w-0 shrink-0 @min-[900px]/visual-layout:block"
     />
   );
 }

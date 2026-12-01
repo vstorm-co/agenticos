@@ -4,7 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { McpToolInfo } from "@/lib/mcp-connections-api";
 import type { McpApproval, McpToolApproval } from "@/types/agents";
-import { asksFirst, McpToolChecklist, readableToolName } from "./mcp-tool-checklist";
+import {
+  asksFirst,
+  McpToolChecklist,
+  readableToolName,
+  runsChangesUnasked,
+} from "./mcp-tool-checklist";
 
 const MANY: McpToolInfo[] = Array.from({ length: 10 }, (_, i) => ({
   name: `tool_${i}`,
@@ -58,6 +63,18 @@ describe("readableToolName", () => {
 });
 
 describe("McpToolChecklist", () => {
+  it("warns under the changes while they run without asking", () => {
+    render(checklist({ approval: "none" }));
+
+    expect(screen.getByText(/that change something run without asking anyone/)).toBeInTheDocument();
+  });
+
+  it("does not warn while the changes ask first", () => {
+    render(checklist({ approval: "writes" }));
+
+    expect(screen.queryByText(/that change something run without asking anyone/)).toBeNull();
+  });
+
   it("groups the reads apart from the tools that change things, by readable names", () => {
     render(checklist());
 
@@ -308,5 +325,39 @@ describe("asksFirst", () => {
     expect(asksFirst(read, "writes", {})).toBe(false);
     expect(asksFirst(read, "all", {})).toBe(true);
     expect(asksFirst(write, "none", {})).toBe(false);
+  });
+});
+
+describe("runsChangesUnasked", () => {
+  const write = { name: "delete", description: "" };
+  const read = { name: "search", description: "", read_only: true };
+  const binding = (
+    approval: McpApproval,
+    toolApproval: McpToolApproval = {},
+    allowed: string[] | null = null,
+  ) => ({
+    approval,
+    allowed_tools: allowed,
+    tool_approval: toolApproval,
+  });
+
+  it("warns where a binding runs freely and a tool may change something", () => {
+    expect(runsChangesUnasked(binding("none"), [read, write])).toBe(true);
+  });
+
+  it("warns where a binding runs freely on a server whose tools are not listed", () => {
+    expect(runsChangesUnasked(binding("none"), null)).toBe(true);
+  });
+
+  it("says nothing where every change asks, or the binding allows only reads", () => {
+    expect(runsChangesUnasked(binding("writes"), [read, write])).toBe(false);
+    expect(runsChangesUnasked(binding("none"), [read])).toBe(false);
+    expect(runsChangesUnasked(binding("none", { delete: "required" }), [read, write])).toBe(false);
+    expect(runsChangesUnasked(binding("none", {}, ["search"]), [read, write])).toBe(false);
+  });
+
+  it("says nothing where the binding allows no tools, listed or not", () => {
+    expect(runsChangesUnasked(binding("none", {}, []), null)).toBe(false);
+    expect(runsChangesUnasked(binding("none", {}, []), [read, write])).toBe(false);
   });
 });

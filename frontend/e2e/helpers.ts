@@ -623,6 +623,22 @@ export async function json<T>(request: APIRequestContext, path: string): Promise
   return (await response.json()) as T;
 }
 
+/**
+ * Confirm the shared session is the owner's, the way a person does before a
+ * sensitive action.
+ *
+ * `AUTH_STATE` signed in when the run began. Inviting people, issuing an API key,
+ * connecting an application and deleting an organization ask the person to type
+ * their password again ten minutes after that, which a long run is well past.
+ * The proof belongs to the session, so it holds for every spec sharing it.
+ */
+export async function confirmItIsYou(page: Page): Promise<void> {
+  const response = await page.request.post("/api/auth/step-up", {
+    data: { password: OWNER_PASSWORD },
+  });
+  expect(response.ok(), `confirming it is the owner answered ${response.status()}`).toBe(true);
+}
+
 /** Every row of a collection, as the API answers it. */
 export async function rowsAt(
   request: APIRequestContext,

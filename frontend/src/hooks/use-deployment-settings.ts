@@ -28,6 +28,7 @@ import { qk } from "@/lib/query-keys";
  */
 
 export interface DeploymentSettings extends BrandingResponse {
+  require_mfa?: boolean;
   password_sign_in_forced?: boolean;
   currency_settings?: CurrencySettings | null;
   effective_currency_settings?: CurrencySettings;
@@ -80,6 +81,7 @@ export const DEFAULT_ORGANIZATION_ROLES = [
 export type DefaultOrganizationRole = (typeof DEFAULT_ORGANIZATION_ROLES)[number];
 
 export interface DeploymentSettingsPatch {
+  require_mfa?: boolean;
   password_sign_in_enabled?: boolean;
   currency_settings?: CurrencySettings | null;
   chat_home_available?: ChatHomeOverrides | null;

@@ -17,6 +17,8 @@ import {
   OrgAssistant,
   OrgSystemAgents,
 } from "@/components/teams";
+import { OrgMfaPolicy } from "@/components/teams/org-mfa-policy";
+import { StartAccountMfa } from "./start-account-mfa";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { Organization } from "@/types";
 import { Perm } from "@/types/permissions";
@@ -69,6 +71,12 @@ export function StartOrganizationSettings({
       onContinue={onContinue}
     >
       <div className={styles.stack}>
+        {can(Perm.orgSettings) && (
+          <OrgMfaPolicy
+            org={org}
+            editorSetup={active ? <StartAccountMfa forPolicy /> : undefined}
+          />
+        )}
         {(can(Perm.approvalsDecide) || can(Perm.orgSettings)) && (
           <NativeDisclosure className={styles.details}>
             <summary>

@@ -1,5 +1,5 @@
 ---
-source_sha: "d490c8f74bb5"
+source_sha: "94b3087fce48"
 ---
 
 # Governance { #governance }
@@ -1552,6 +1552,8 @@ gráficos, dibujos) siguen siendo nativas. Las sesiones que preguntan antes de
 cada herramienta y los runs de rutinas mantienen su política de herramientas
 nativas. La vista del run muestra cada script una sola vez, con sus llamadas y
 su estado de aprobación o ejecución a través de las reanudaciones.
+En un run aislado también indica qué llamadas se retuvieron (y por qué), cuáles se
+respondieron desde la grabación y cuáles no estaban en ella.
 
 ### Informes { #reporting }
 
@@ -1624,6 +1626,24 @@ Una herramienta con aprobación aparca el run y espera a una persona. El Builder
 individuales también pueden seguir su política. Las capabilities nuevas del Builder
 empiezan con **Preguntar siempre**. Los bindings existentes, incluso sin approval o con
 `default` almacenado, conservan su política anterior.
+
+Algunas herramientas preguntan sin que nadie lo elija:
+
+- **Los agents incluidos.** El Architect y el agent inicial preguntan antes de cada
+  `web_fetch` y antes de `execute` en su sandbox. El agent inicial también pregunta
+  antes de las herramientas del navegador que abren, navegan, hacen clic, escriben o
+  seleccionan, antes de `computer_act` y antes de `run_coding_agent`. Una copia
+  editada lo recibe mediante **Review built-in update**.
+- **Lo que añade el Architect.** Una capability añadida al borrador de un agent
+  mediante las herramientas de la plataforma pregunta antes de cada una de sus
+  herramientas, salvo que el cambio indique una aprobación, igual que al activarla en
+  el Builder. Hacer una pregunta a la persona y mostrar un borrador son las
+  excepciones.
+- **Servidores MCP.** Un binding que no indica aprobación pregunta antes de las
+  escrituras del servidor. Consulta
+  [qué llamadas esperan a una persona](mcp.md#which-calls-wait-for-a-person).
+- **Publicar en un canal de chat.** En un run de chat, `send_chat_message` pregunta.
+  Una rutina publica sin preguntar cuando su concesión revisada nombra esa acción.
 
 Las aprobaciones requeridas pueden detener rutinas y canales igual que un chat. Para
 trabajo desatendido, elige expresamente qué acciones pueden ejecutarse sin preguntar.
@@ -1763,6 +1783,14 @@ Cinco propiedades que conviene conocer:
   herramienta que un binding renombró la conserva. Una descripción que falla o
   tarda aparca la llamada sin ella, y una llamada que un run reanudado ya decidió
   no se vuelve a describir.
+- **La tarjeta dice adónde va una llamada.** Antes de sus detalles, la tarjeta
+  enumera como texto literal los argumentos que nombran un destino - un
+  destinatario, un canal, un repositorio, una URL, un host, una ruta o una cuenta.
+  Nada en ellos se representa como Markdown, y los caracteres invisibles o que
+  cambian la dirección del texto se escriben como `\u{XXXX}`. Un `reason` que da el
+  modelo se etiqueta como palabras del agent y nunca se usa como resumen de la
+  tarjeta. Un prompt en una aplicación de chat hace lo mismo con fragmentos de
+  código, en una línea **Where it goes**.
 - **Un solo paso de modelo puede aparcar varias llamadas.** Un modelo que responde con
   dos llamadas con efectos externos a la vez — "escribe al cliente y al gestor de
   cuenta" — aparca ambas, cada una con su propia fila de aprobación decidida por
@@ -1770,6 +1798,16 @@ Cinco propiedades que conviene conocer:
   llamada, porque las llamadas corren concurrentemente y la sesión de base de datos del
   run no es segura para la concurrencia
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
+
+### Una página cuya dirección escribió la persona { #a-page-the-person-wrote }
+
+Una vinculación de `web_fetch` que pide aprobación antes de cada lectura puede
+dejar que se lea sin preguntar una página que la persona escribió en esta
+conversación: `named_pages_without_approval`, activado en el agente inicial y en
+el Architect. Solo cuenta la dirección exacta, nunca un host, y solo las palabras
+de la persona; cualquier otra lectura sigue preguntando. La
+[referencia de capabilities](reference/capabilities.md#a-page-the-person-wrote)
+recoge las reglas.
 
 ### Cuánto quiere una conversación que se le pregunte { #how-much-one-conversation-wants-to-be-asked }
 
@@ -2678,7 +2716,7 @@ Una rutina que [confía en su agent](#routine-access) sigue en cambio las fuente
 
 Cada ejecución admitida conserva su propia instantánea de fuentes y cuentas. Una ejecución aparcada no puede tomar una cuenta, autorización o revisión posterior. La titularidad, revocación y listas de herramientas permitidas se comprueban de nuevo antes de las llamadas. Las herramientas opcionales ausentes se comunican, no se tratan como trabajo completado.
 
-La migración `0393_routine_access_review.py` convierte cada rutina existente en su sitio, de modo que ninguna gana autoridad y ninguna se detiene. Una rutina que ejecutaba sus herramientas como permite el agent (**Run eligible tools automatically**, o ninguna opción de aprobación con **Follow agent**) sigue haciéndolo, delegados incluidos, sin la comprobación de permisos, hasta que su creador vuelva a guardar la revisión; desde entonces se aplican las reglas anteriores. Su diálogo lo indica y muestra los ajustes que aplicará el guardado. Los consentimientos por herramienta vinculados a la versión revisada pasan a **Run freely**; **Ask before actions** no conserva ninguno. Los runs aparcados se convierten para que puedan reanudarse.
+La migración `0400_routine_access_review.py` convierte cada rutina existente en su sitio, de modo que ninguna gana autoridad y ninguna se detiene. Una rutina que ejecutaba sus herramientas como permite el agent (**Run eligible tools automatically**, o ninguna opción de aprobación con **Follow agent**) sigue haciéndolo, delegados incluidos, sin la comprobación de permisos, hasta que su creador vuelva a guardar la revisión; desde entonces se aplican las reglas anteriores. Su diálogo lo indica y muestra los ajustes que aplicará el guardado. Los consentimientos por herramienta vinculados a la versión revisada pasan a **Ask first**, porque la migración no puede verificar las huellas para las que se dieron; el creador vuelve a revisarlos para que esas herramientas se ejecuten sin preguntar. **Ask before actions** no conserva ninguno. Los runs aparcados se convierten para que puedan reanudarse.
 
 Una revisión convertida no detecta un cambio del prompt hasta que se vuelve a guardar. Revertir la migración restaura las columnas antiguas: las rutinas que se ejecutaban como permite el agent vuelven a hacerlo, y todas las demás vuelven a preguntar antes de sus herramientas que cambian algo.
 

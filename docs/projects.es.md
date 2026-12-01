@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "3d75513857e4"
+source_sha: "a1cbd89eb487"
 ---
 
 # Proyectos { #projects }
@@ -424,3 +424,58 @@ La pestaña **Recursos** agrupa agentes, workflows, aplicaciones y tablas existe
 Los vínculos no conceden acceso: cada recurso conserva sus propios permisos, versiones y horarios. Quitar un vínculo o eliminar un proyecto mantiene intacto el recurso original. Eliminar un recurso elimina sus vínculos. Marcar un workflow principal no lo ejecuta.
 
 Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue abriendo esa pestaña. Usa el signo más junto a un proyecto reciente en la barra lateral del chat para iniciar allí un nuevo chat. Los proyectos de solo lectura no ofrecen esta acción.
+
+## Libro compartido con una habilidad privada { #private-skill-workbook }
+
+El [ejemplo de libro](https://github.com/vstorm-co/agenticos/tree/main/examples/project-workbook)
+incluye una habilidad importable con instrucciones, generador Python, referencias,
+prueba y una plantilla XLSX binaria real. Importa `quote-builder`, mantenla privada
+y vincula su versión publicada a un agente que los usuarios puedan ejecutar. Usa
+Docker con `openpyxl`, ámbito privado por conversación o ejecución y archivos del
+proyecto en vivo. Mantén el destino **Automático** o **Agente**. La plantilla,
+los scripts, las credenciales y los archivos temporales permanecen con el agente.
+
+1. Comparte el proyecto mediante un grupo o permisos explícitos. Inicia su chat
+   y adjunta allí `Wejście/Żółć 📊.xlsx`. El ejemplo espera números en A1/B1 y
+   conserva las fórmulas de otras celdas. Esta es la entrada compartida: no hace
+   falta subirla de nuevo al agente ni usar una herramienta de transferencia.
+2. Abre **Herramientas y archivos**. El estado comprueba la configuración del
+   agente y, en servidores actualizados, el transporte verificado de la pasarela,
+   sin crear entornos ni concesiones. Si la ejecución no está disponible, indica
+   el paso del administrador. El chat de texto y las herramientas de archivos
+   autorizadas siguen disponibles. El transporte correcto no garantiza la
+   autorización del vínculo ni la salud del montaje: cada comando y operación
+   de archivos sigue verificándolas.
+3. Pide al agente usar `quote-builder` y guardar explícitamente
+   `Wyniki/Oferta v1.xlsx`. El generador resuelve ambos argumentos bajo el
+   `PROJECT_DIR` del servidor, usa su plantilla privada y crea el resultado
+   exclusivamente. Conserva la entrada y rechaza rutas existentes. Descarga
+   el resultado desde Archivos del proyecto o el selector de archivos del chat.
+4. Otro miembro autorizado inicia un chat separado en el mismo proyecto, usa
+   `Wyniki/Oferta v1.xlsx` como entrada y guarda `Wyniki/Oferta v2.xlsx`. El último
+   argumento opcional cambia el factor de la fórmula, por ejemplo a `3`. El
+   primer resultado se conserva. Compartir el proyecto no concede acceso directo
+   a la biblioteca privada de habilidades ni a los archivos temporales de otros chats.
+
+Para una pasarela firmada por una CA de la organización, el administrador necesita
+sandboxd y exportador actualizados con `SANDBOXD_FILESYSTEM_CA_BUNDLE`. Monta un
+**paquete público de CA PEM** de solo lectura en sandboxd y configura su ruta en
+el contenedor, por ejemplo `/operator-ca/organization.pem`. El límite es 64 KiB;
+se rechazan claves privadas. El intermediario amplía las raíces públicas y pasa
+las mismas raíces adicionales solo al exportador privado. Se mantienen las
+comprobaciones de nombre de host y caducidad. Activar montajes o rotar el paquete
+no sustituye silenciosamente el entorno privado: inicia un chat nuevo o recrea
+explícitamente su sistema de archivos conservando los archivos. Nunca desactives
+la verificación de certificados.
+
+La conexión HTTPS del cliente API a sandboxd es un transporte separado. Si también
+requiere esa CA, configura `SSL_CERT_FILE` con **raíces públicas y de la organización**.
+El ajuste del sistema de archivos cubre sandboxd→pasarela y exportador→pasarela.
+Ni el modelo ni un miembro del proyecto eligen esta configuración de confianza.
+
+El trabajo CI **Project files live acceptance** construye el código sandboxd revisado
+y fijado exactamente en el flujo, sin publicar una dependencia. Usa PostgreSQL real,
+pasarela HTTPS y NFS de Linux: recursos privados importados, entrada XLSX Unicode,
+fórmulas, descargas compartidas, versiones nuevas, rechazo de sobrescritura y acceso
+revocado o caducado. Esta prueba determinista del comando no afirma que un modelo
+concreto haya elegido la herramienta correcta.

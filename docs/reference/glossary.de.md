@@ -1,5 +1,5 @@
 ---
-source_sha: "a45a8fd04d44"
+source_sha: "679f7c8186d1"
 ---
 
 # Glossar { #glossary }
@@ -65,6 +65,8 @@ nicht bricht.
 | In der Konsole | Was es ist | In API und Spec |
 |---|---|---|
 | Organisation | Die Firma oder das Team, dem alles gehört | `organization` |
+| Deployment-Admin | Ein Konto, das das Deployment verwaltet und in jeder Organisation, der es angehört, alle Berechtigungen hat | `users.is_app_admin` |
+| Organisationsadmin | Ein Mitglied mit der Rolle Admin in einer bestimmten Organisation | `organization_members.role = admin` |
 | Gruppe | Eine Abteilung oder ein Team, mit dem Agents, Skills und Wissen geteilt werden | `group` |
 | Leitung | Ein Gruppenmitglied, das bestimmt, wer noch dazugehört | `is_lead` |
 | Freigabe | Ein Tool-Aufruf, der darauf wartet, dass ein Mensch ihn erlaubt | `approval` |

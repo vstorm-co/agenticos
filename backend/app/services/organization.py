@@ -44,6 +44,7 @@ from app.services.currency import CurrencyService
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.file_storage import avatar_filename, get_file_storage
 from app.services.invitation_admission import admits
+from app.services.mfa import require_policy_editor, require_policy_session
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
@@ -107,6 +108,7 @@ def _org_read(
         name=org.name,
         slug=org.slug,
         is_personal=org.is_personal,
+        require_mfa=org.require_mfa is True,
         is_default=is_default,
         avatar_url=org.avatar_url,
         avatar_color=org.avatar_color,
@@ -465,6 +467,7 @@ class OrganizationService:
         data: OrganizationUpdate,
         requester_id: UUID,
         key_scopes: frozenset[Perm] | None = None,
+        mfa_verified: bool = False,
     ) -> Organization:
         """Update org metadata and settings.
 
@@ -552,6 +555,21 @@ class OrganizationService:
                 )
             )
 
+        if data.require_mfa is not None and data.require_mfa != org.require_mfa:
+            require_policy_editor(
+                mfa_verified and key_scopes is None and current_impersonator() is None
+            )
+            before_mfa = org.require_mfa is True
+            org = await organization_repo.set_required_mfa(self.db, org, required=data.require_mfa)
+            await record_audit(
+                self.db,
+                actor_user_id=requester_id,
+                organization_id=org.id,
+                action="organization.mfa_policy_changed",
+                target_type="organization",
+                target_id=str(org.id),
+                details={"from": before_mfa, "to": data.require_mfa},
+            )
         if "console_role_defaults" in data.model_fields_set:
             org = await organization_repo.set_console_role_defaults(
                 self.db,
@@ -900,7 +918,7 @@ class OrganizationService:
             max_seconds=max_seconds,
         )
 
-    async def delete(self, org_id: UUID, requester_id: UUID) -> None:
+    async def delete(self, org_id: UUID, requester_id: UUID, *, mfa_verified: bool = False) -> None:
         """Delete org. Requires OWNER role. Personal orgs cannot be deleted."""
         org, membership = await self.get_for_user(org_id, requester_id)
 
@@ -909,6 +927,19 @@ class OrganizationService:
         if not role_has(membership.role, Perm.ORG_DELETE):
             raise AuthorizationError(message="Only the Owner can delete the organization")
 
+        if org.require_mfa is True:
+            require_policy_session(verified=mfa_verified, organization_id=org.id)
+        # Written before the purge and kept after it: the trail is not one of the
+        # organization's rows, so the deletion stays on record once nothing else is.
+        await record_audit(
+            self.db,
+            actor_user_id=requester_id,
+            organization_id=org.id,
+            action="organization.deleted",
+            target_type="organization",
+            target_id=str(org.id),
+            details={"name": org.name, "slug": org.slug},
+        )
         await self.purge(org)
 
     async def purge(self, org: Organization) -> None:
@@ -1060,6 +1091,8 @@ class OrganizationService:
         requester_id: UUID,
         file_data: bytes,
         content_type: str | None,
+        *,
+        mfa_verified: bool = False,
     ) -> Organization:
         """Replace the organization avatar. Requires ADMIN or OWNER role.
 
@@ -1075,6 +1108,9 @@ class OrganizationService:
         org, membership = await self.get_for_user(org_id, requester_id)
         if not role_has(membership.role, Perm.ORG_SETTINGS):
             raise AuthorizationError(message="Only Owner or Admin can update the org")
+
+        if org.require_mfa is True:
+            require_policy_session(verified=mfa_verified, organization_id=org.id)
 
         storage = get_file_storage()
         if org.avatar_url:

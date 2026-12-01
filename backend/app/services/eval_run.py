@@ -34,7 +34,7 @@ from collections import defaultdict
 from collections.abc import AsyncGenerator, Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 from functools import partial
 from itertools import batched
 from typing import Literal
@@ -244,6 +244,23 @@ def held_out_cases(run: EvalRun) -> frozenset[UUID] | None:
 def _held_out_count(record: ProposalCheckRecord | None) -> int | None:
     measured = None if record is None else record.measurement
     return None if measured is None else len(measured.holdout_case_ids)
+
+
+def _fresh_candidates(arms: Sequence[ArmEstimate]) -> int:
+    return sum(arm.role == ArmRole.CANDIDATE and arm.basis != "cached" for arm in arms)
+
+
+def _embedding_share(record: ProposalCheckRecord | None, *, cases: int, candidates: int) -> Decimal:
+    """One candidate answer's part of a knowledge check's embedding searches.
+
+    Rounded up to the stored precision, so the answers it prices never reserve
+    less than their searches cost. Nothing for a run that searches no draft.
+    """
+    if record is None or record.knowledge is None or not cases or not candidates:
+        return Decimal(0)
+    return (record.knowledge.embedding_estimate_usd / (cases * candidates)).quantize(
+        _CENT, rounding=ROUND_CEILING
+    )
 
 
 def spec_hash(
@@ -1482,7 +1499,7 @@ class EvalRunService:
     def _priced_check(
         record: ProposalCheckRecord | None, estimate: EvalRunEstimate
     ) -> ProposalCheckRecord | None:
-        """Freeze each arm's replacement price, including its share of judge work."""
+        """Freeze each arm's replacement price, with its share of judge work and searches."""
         if record is None:
             return None
         fresh = sum(arm.basis != "cached" for arm in estimate.arms)
@@ -1491,10 +1508,17 @@ class EvalRunService:
             if fresh and estimate.cases
             else Decimal(0)
         )
+        searches = _embedding_share(
+            record, cases=estimate.cases, candidates=_fresh_candidates(estimate.arms)
+        )
         return record.model_copy(
             update={
                 "answer_estimates_usd": [
-                    arm.cost_per_case_usd + judge if arm.basis != "cached" else Decimal(0)
+                    arm.cost_per_case_usd
+                    + judge
+                    + (searches if arm.role == ArmRole.CANDIDATE else Decimal(0))
+                    if arm.basis != "cached"
+                    else Decimal(0)
                     for arm in estimate.arms
                 ]
             }
@@ -1508,6 +1532,14 @@ class EvalRunService:
             return estimate
         extra = record.knowledge.embedding_estimate_usd
         repeats = record.knowledge.embedding_rerun_ceiling_usd
+        candidates = _fresh_candidates(estimate.arms)
+        share = _embedding_share(record, cases=estimate.cases, candidates=candidates)
+        if share:
+            # Each candidate answer is priced at its share rounded up, so the run
+            # accepts what those prices add up to, not the unrounded estimate.
+            rounded = share * estimate.cases * candidates
+            repeats = (repeats * rounded / extra).quantize(_CENT, rounding=ROUND_CEILING)
+            extra = rounded
         agent_after = (
             None if estimate.agent_after_usd is None else estimate.agent_after_usd - extra - repeats
         )
@@ -1920,6 +1952,13 @@ class EvalRunService:
         priced, prices = await self._priced(ctx, plan, held_out=_held_out_count(proposal_check))
         estimate = self._knowledge_cost(priced, proposal_check)
         proposal_check = self._priced_check(proposal_check, estimate)
+        searches = _embedding_share(
+            proposal_check,
+            cases=len(plan.cases),
+            candidates=sum(
+                arm.role == ArmRole.CANDIDATE and arm.cached is None for arm in plan.arms
+            ),
+        )
         if request.quoted_usd is not None and estimate.at_most_usd > request.quoted_usd:
             raise ConcurrentChangeError(
                 message="This eval now costs more than was quoted; estimate it again",
@@ -1991,7 +2030,10 @@ class EvalRunService:
                 model_profile_id=arm.model_profile_id,
                 model_label=arm.model_label,
                 reused_from_arm_id=arm.cached[0].id if arm.cached else None,
-                answer_usd=prices.answers[position],
+                answer_usd=prices.answers[position]
+                + (
+                    searches if arm.role == ArmRole.CANDIDATE and arm.cached is None else Decimal(0)
+                ),
             )
             for position, arm in enumerate(plan.arms)
         ]
@@ -2030,7 +2072,7 @@ class EvalRunService:
         """
         run = await self._readable(ctx, run_id)
         if run.created_by_user_id != ctx.user_id:
-            agent = await self.registry.get(ctx, run.agent_id)
+            agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
             if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
                 raise AuthorizationError(
                     message="Only whoever started this eval, or an editor of the agent, can stop it",
@@ -2053,7 +2095,7 @@ class EvalRunService:
         if run is None:
             raise NotFoundError(message="Eval run not found", details={"eval_run_id": run_id})
         try:
-            await self.registry.get(ctx, run.agent_id)
+            await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
             await self.datasets.get(ctx, run.dataset_id)
             record = (
                 None
@@ -2112,7 +2154,9 @@ class EvalRunService:
         )
         if tested is None:
             return read
-        agent = await self.registry.get(ctx, run.agent_id)
+        agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
+        if not await self.registry.may_view_configuration(ctx, agent):
+            return read
         draft = AgentSpec.model_validate(agent.draft_spec)
         changed = spec_hash(draft) != tested.spec_hash
         if changed and tested.source == ArmSource.EXPLICIT:
@@ -2216,10 +2260,12 @@ class EvalRunService:
         )
         if arm is None:
             raise NotFoundError(message="Arm not found", details={"arm_id": arm_id})
-        agent = await self.registry.get(ctx, run.agent_id)
-        if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+        agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
+        if not await self.registry.may_view_configuration(ctx, agent) or not await resolve_access(
+            self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
+        ):
             raise AuthorizationError(
-                message="Reading what a run tested needs edit access to the agent",
+                message="Reading what a run tested needs configuration and edit access to the agent",
                 details={"agent_id": agent.id},
             )
         if arm.spec is not None:
@@ -2260,7 +2306,9 @@ class EvalRunService:
         published: the test the draft has moved away from.
         """
         self._require_runs_view(ctx)
-        agent = await self.registry.get(ctx, agent_id)
+        agent = await self.registry.get(
+            ctx, agent_id, perm=Perm.AGENTS_CONFIGURATION if draft is not None else Perm.AGENTS_VIEW
+        )
         org = ctx.organization_id
         _, dataset_ids = await eval_run_repo.referenced_ids(
             self.db, organization_id=org, agent_id=agent.id

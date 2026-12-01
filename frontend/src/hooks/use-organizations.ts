@@ -272,6 +272,15 @@ export function useOrganizations() {
     [writeCache],
   );
 
+  const setMfaPolicy = useCallback(
+    async (id: string, required: boolean) => {
+      const updated = await apiClient.patch<Organization>(`/orgs/${id}`, { require_mfa: required });
+      writeCache((prev) => prev.map((org) => (org.id === id ? updated : org)));
+      return updated;
+    },
+    [writeCache],
+  );
+
   const setPublicLiveData = useCallback(
     async (id: string, allowed: boolean): Promise<Organization> => {
       const updated = await apiClient.patch<Organization>(`/orgs/${id}`, {
@@ -348,6 +357,7 @@ export function useOrganizations() {
     setRoutinesMayTrustAgent,
     setPublicAttribution,
     setPublicLiveData,
+    setMfaPolicy,
     setVoiceSettings,
     deleteOrg,
     switchOrg,

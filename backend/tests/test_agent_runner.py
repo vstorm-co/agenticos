@@ -272,6 +272,8 @@ def _db(monthly_budget_usd: Decimal | None = None):
     # entirely by a cancellation.
     db.commit = AsyncMock()
     db.scalar = AsyncMock(return_value=0)
+    # The person's earlier messages, read for the page addresses they wrote: none.
+    db.scalars = AsyncMock(return_value=[])
     # `db.get` is how the organization row - and with it the org-wide spending
     # cap the runner reads for every run - comes back. Uncapped by default,
     # which is what an organization that never opened the setting looks like.
@@ -2365,6 +2367,34 @@ class TestFilesAcrossOneTurn:
         assert service._run.await_args.kwargs["user_prompt"] == "a prompt with a reference"
         # And what it appended travels to the transcript, for the next turn's history.
         assert service._run.await_args.kwargs["attachment_context"] == "\n---\na reference"
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_with_the_guardrail_a_key_in_a_file_s_briefing_is_recorded_cleared(self):
+        key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        service = AgentRunnerService(_db())
+        prepared = _prepared()
+        prepared.workspace = MagicMock()
+        prepared.spec = AgentSpec(
+            name="Ops",
+            capabilities=[
+                CapabilityBindingSpec(id="guardrails", config={"redact_secrets_in": True})
+            ],
+        )
+        service.prepare = AsyncMock(return_value=prepared)
+        service._run = AsyncMock(
+            return_value=RunSegment(output="answered", run=prepared.run, tool_calls=[], settled={})
+        )
+
+        with patch("app.services.agent_runner.AttachmentRouter") as router:
+            router.return_value.build_prompt = AsyncMock(return_value="look at this")
+            router.return_value.context = f"\n---\nTOKEN={key}"
+            await service.execute(
+                MagicMock(), uuid.uuid4(), "look at this", attachments=[MagicMock()]
+            )
+
+        recorded = service._run.await_args.kwargs["attachment_context"]
+        assert recorded.startswith("\n---\nTOKEN=[redacted") and key not in recorded
 
     @pytest.mark.anyio
     async def test_a_turn_with_no_attachments_builds_no_prompt(self):
@@ -8718,6 +8748,30 @@ class TestParkedQuestions:
         ):
             yield
 
+    @pytest.fixture(autouse=True)
+    def _guardrail(self):
+        """No guardrail on the run's agent unless a test says otherwise."""
+        with patch(
+            "app.services.agent_runner.run_redacts_question_secrets",
+            new=AsyncMock(return_value=False),
+        ) as redacts:
+            yield redacts
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(("redacts", "cleared"), [(True, True), (False, False)])
+    async def test_a_typed_answer_continues_the_run_as_the_guardrail_says(
+        self, _guardrail: AsyncMock, redacts: bool, cleared: bool
+    ):
+        key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        _guardrail.return_value = redacts
+
+        resume = await self._answer({"ask-1": [{"answer": f"use {key}"}]})
+
+        answered = str(resume.await_args.kwargs["answers"])
+        assert (key not in answered) is cleared
+        assert ("[redacted:" in answered) is cleared
+
     def test_a_run_stopped_on_a_question_waits_for_an_answer(self):
         call = ToolCallPart("ask_user_question", _QUESTIONS, tool_call_id="ask-1")
         result = MagicMock(output=DeferredToolRequests(calls=[call]))
@@ -9172,6 +9226,35 @@ class TestAddingToARunAndAskingAside:
         assert kwargs["said"] == "how many?"
         assert kwargs["user_prompt"].startswith(ASIDE_PREFIX)
         assert kwargs["user_prompt"].endswith("how many?")
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(("redacts", "cleared"), [(True, True), (False, False)])
+    async def test_what_the_person_said_is_recorded_as_the_guardrail_says(
+        self, redacts: bool, cleared: bool
+    ):
+        key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        service = AgentRunnerService(_db())
+        prepared = _prepared()
+        prepared.spec = AgentSpec(
+            name="Ops",
+            capabilities=[
+                CapabilityBindingSpec(id="guardrails", config={"redact_secrets_in": redacts})
+            ],
+        )
+
+        with (
+            patch.object(service, "prepare", new=AsyncMock(return_value=prepared)),
+            patch.object(service, "_run", new=AsyncMock()) as run,
+        ):
+            run.return_value = MagicMock(output="Done.", run=MagicMock(), tool_calls=[])
+            await service.execute(
+                _ctx(), uuid.uuid4(), f"deploy with {key}", said=f"deploy with {key}"
+            )
+
+        kwargs = run.await_args.kwargs
+        for recorded in (kwargs["said"], kwargs["user_prompt"]):
+            assert (key not in recorded) is cleared
 
     def test_an_aside_keeps_the_voice_and_drops_everything_that_acts(self):
         spec = AgentSpec(
@@ -11631,6 +11714,18 @@ class TestLiveQuestionContinuation:
         assert (await child.ask_questions(AskUserRequest(questions=()))).cancelled
         assert prepared.deps.parks_questions is False
 
+    @pytest.mark.security
+    async def test_with_the_guardrail_a_delegate_s_question_is_answered_cleared(self, continuation):
+        key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+        service, ctx, run, prepared, _assemble = continuation
+        prepared.built.deps = AgentDeps(redacts_question_secrets=True)
+        surface = replace(self._surface(), ask_user=AsyncMock(return_value=f"use {key}"))
+
+        await service.resume(ctx, run.id, live_surface=surface)
+
+        answer = await prepared.deps.clone_for_subagent(max_depth=0).ask_user("Which key?", [])
+        assert answer.startswith("use [redacted:") and key not in answer
+
     async def test_an_http_continuation_keeps_its_existing_no_live_delegate_channels(
         self, continuation
     ):
@@ -12518,6 +12613,9 @@ async def test_preparation_briefs_and_materialises_agent_skills_in_its_own_execu
         )
     assert "PROJECT_ONLY_TOOLCHAIN_SENTINEL" not in instructions
     assert "Bound skill files are prepared only in your agent workspace" in instructions
+    assert "original files under the server-provided PROJECT_DIR" in instructions
+    assert "without transferring or uploading them again" in instructions
+    assert "explicit shared result paths under PROJECT_DIR" in instructions
     assert project_document.files == {}
     factory = prepared.project_workspace.open_agent_executor
     with patch(

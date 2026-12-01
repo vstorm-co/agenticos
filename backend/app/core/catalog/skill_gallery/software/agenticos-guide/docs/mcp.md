@@ -221,6 +221,14 @@ AgenticOS, on every task or table-record write that may start agent work, and on
 every delete, discard, end or publish, and its instructions tell
 the client to confirm those with its person first.
 
+A binding that states no `approval` asks before writes. The Builder writes
+`writes` for a server it binds, and a version 16 spec that leaves the key out reads
+it as `writes`. A spec saved at version 15 or earlier keeps `none` for a binding
+that stated nothing, so a stored agent runs as it did. In the Builder, a server
+card shows **Changes run unasked** while its binding is `none` and an allowed tool
+changes something without asking. Review those bindings and choose **Ask first**
+where a change should wait for a person.
+
 The platform binding enforces at least `writes`. Its trusted defaults let authorized
 reads, draft preparation, ordinary task and table-record changes, empty knowledge
 bases, projects, conversations, Skills, Context files and dataset cases run without
@@ -530,6 +538,10 @@ token issued for one host to a different one.
 On an organization row this is also a boundary between administrators: one
 `mcp:manage` holder repointing a connection another authorized must not have the
 platform deliver that token to the new host.
+
+A static integration token stays with its host as well. Moving a connection to
+another host needs its token again in the same save, or an empty one to clear it;
+a new path on the same host keeps it.
 
 **A disabled connection hands out no tokens anywhere.** The agent tool path skips
 it, and the trigger portals do too — a caller who kept a trigger's `connection_id`

@@ -1,5 +1,5 @@
 ---
-source_sha: "2915da06b033"
+source_sha: "0a53e08acf80"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -1678,6 +1678,10 @@ einem VPN ist genau das Deployment, wofür es das gibt.
 Instanz-Metadaten-Adressen sind die Ausnahme und werden abgelehnt. Die Grenze, die
 tatsächlich hält, ist die Berechtigung, Channel-Bots zu verwalten, nicht diese
 Prüfung.
+
+**Ein Token bleibt bei seinem Server.** Einen selbst gehosteten Bot - Mattermost,
+Matrix oder iMessage - auf einen anderen Host zu verschieben, braucht sein Token
+erneut im selben Speichern; ein neuer Pfad auf demselben Host behält es.
 
 Freigaben und Fragen kommen als Schaltflächen. Mattermost ruft jede Schaltfläche
 unter `https://your-api.example.com/api/v1/mattermost/BOT_ID/actions` zurück, also
@@ -3400,7 +3404,9 @@ Browser- und Computeraktionen können während der Ausführung einen authentifiz
 
 Die Kontrollkästchen unter **Was dieser Agent tun darf** gewähren echte Werkzeuge. Gesprächswerkzeuge gelten nur für den eingehenden Kanal oder Thread; Bindungsanweisungen sind separater Text für diese Oberfläche. Die Gruppe **Aus jedem Lauf** gewährt `find_chat_channels`, `read_chat_messages` und `send_chat_message` auf einem ausgewählten Mattermost- oder Slack-Bot. Neue Bindungen aktivieren diese Aktionen und die unterstützten Gesprächswerkzeuge; vorhandene Einstellungen bleiben erhalten. Eine aktivierte Aktion umfasst alle Kanäle, denen der Bot beigetreten ist, auch aus Webchat, anderen Unterhaltungen verknüpfter Benutzer oder Routinen. `list_chat_connections` liefert freigegebene Bots und das verifizierte aktuelle Ziel.
 
-Jede Operation prüft erneut Organisationsmitgliedschaft, Agentenzugriff, aktive Bindung und Bot sowie anschließend Kanalmitgliedschaft und Thread-Zugehörigkeit. Sie tritt keinen Kanälen bei und verwendet keine Bots anderer Agenten. Suche und Verlauf liefern begrenzte Seiten mit Cursorn; eine leere Trefferseite ist nicht das Ende, solange ein Cursor besteht. Anbieterfehler sind Ablehnungen, keine leeren Ergebnisse. Senden folgt den Freigaberegeln; unbestätigte Sendungen müssen vor einem erneuten Versuch am Ziel geprüft werden. Andere Plattformen behalten ihre Gesprächswerkzeuge; kanalübergreifende Aktionen werden nur bei überprüfbarer Mitgliedschaft angeboten.
+Jede Operation prüft erneut Organisationsmitgliedschaft, Agentenzugriff, aktive Bindung und Bot sowie anschließend Kanalmitgliedschaft und Thread-Zugehörigkeit. Sie tritt keinen Kanälen bei und verwendet keine Bots anderer Agenten. Suche und Verlauf liefern begrenzte Seiten mit Cursorn; eine leere Trefferseite ist nicht das Ende, solange ein Cursor besteht. Anbieterfehler sind Ablehnungen, keine leeren Ergebnisse. Andere Plattformen behalten ihre Gesprächswerkzeuge; kanalübergreifende Aktionen werden nur bei überprüfbarer Mitgliedschaft angeboten.
+
+In einem Chat-Run - Webchat oder eine Unterhaltung in einem verknüpften Kanal - erfordert `send_chat_message` eine Freigabe, sodass Ziel und Text angezeigt werden, bevor etwas gepostet wird. In einer Routine folgt es der Freigaberichtlinie des Agents und der geprüften Werkzeugfreigabe der Routine. Unbestätigte Sendungen müssen vor einem erneuten Versuch am Ziel geprüft werden.
 
 Vor einem wiederkehrenden Bericht Zeitzone, Rhythmus und Ziel einschließlich bestehendem Thread oder neuem Beitrag vereinbaren. Verifizierte Bot-, Kanal- und Thread-IDs und die vollständige Aufgabe in den Routineprompt aufnehmen, mit `send_chat_message` als letzter Zustellung; die Konsolenkopie bleibt im Ausführungsprotokoll.
 

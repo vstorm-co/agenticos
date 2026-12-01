@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile,
 
 from app.api.deps import (
     Auth,
+    ProjectExecutionReadinessSvc,
     ProjectResourceSvc,
     ProjectSvc,
     ProjectTrackingSvc,
@@ -26,6 +27,7 @@ from app.db.models.project_resource import ProjectResourceKind
 from app.schemas.conversation import ProjectChatList
 from app.schemas.project import (
     ProjectCreate,
+    ProjectExecutionReadiness,
     ProjectFileEdit,
     ProjectFileText,
     ProjectFolderCreate,
@@ -80,6 +82,18 @@ async def create_project(data: ProjectCreate, service: ProjectSvc, ctx: Auth) ->
 @router.get("/{project_id}", response_model=ProjectRead)
 async def get_project(project_id: UUID, service: ProjectSvc, ctx: Auth) -> Any:
     return await service.read(ctx, await service.get(ctx, project_id))
+
+
+@router.get("/{project_id}/execution-readiness", response_model=ProjectExecutionReadiness)
+async def project_execution_readiness(
+    project_id: UUID,
+    agent_id: UUID,
+    service: ProjectExecutionReadinessSvc,
+    ctx: Auth,
+    conversation_id: UUID | None = None,
+) -> Any:
+    """Check shared-file command readiness without creating a sandbox or project lease."""
+    return await service.check(ctx, project_id, agent_id, conversation_id=conversation_id)
 
 
 @router.patch("/{project_id}", response_model=ProjectRead)

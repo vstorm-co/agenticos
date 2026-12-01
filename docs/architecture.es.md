@@ -1,5 +1,5 @@
 ---
-source_sha: "32f24407d7b1"
+source_sha: "7b0d98240610"
 ---
 
 # Arquitectura { #architecture }
@@ -219,6 +219,8 @@ del worker `get_worker_db_context()`; los tres pasan por el mismo
 `_managed_session`, así que hacen commit al salir limpiamente de su propio
 `async with` y arrancan ahí mismo su trabajo aplazado — lo cual no tiene nada que
 ver con una respuesta.
+
+Los contadores de intentos MFA usan `get_independent_db_context()` y una fila independiente vinculada a la cuenta. Su transacción, limitada a cinco segundos, confirma solo contadores de seguridad y auditoría de cambios de bloqueo antes de rechazar la verificación. Nunca confirma escrituras pendientes ni enviadas mediante flush por la petición. El bloqueo existente `NO KEY UPDATE` del usuario serializa el consumo del factor; una conexión NullPool independiente evita el bloqueo por falta de recursos cuando la petición ocupa la última conexión del pool de la aplicación. La cancelación o un fallo de escritura de seguridad rechaza la verificación y cierra la conexión propia.
 
 ### Los dos commits del camino de un run { #the-run-paths-two-commits }
 

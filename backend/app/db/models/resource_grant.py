@@ -22,20 +22,21 @@ class Visibility(enum.StrEnum):
 class GrantLevel(enum.StrEnum):
     """What a grant lets the subject do with one resource.
 
-    Ordered `READ < USE < EDIT < EDIT_DATA`: *read* sees the configuration, *use*
-    also runs or attaches it, *edit* also changes it. *edit_data* is for pages only
-    ("Can edit, including data"): an edit whose republishes the page's owner has
-    consented to in advance, so changing what data the page reads reaches everyone who
-    opens it. Being above *edit* it satisfies every check that asks for *edit*.
+    Ordered `USE_ONLY < READ < USE < EDIT < EDIT_DATA`. USE_ONLY is for agents:
+    discovery and chat without configuration access. READ reads configuration,
+    USE also invokes, and EDIT also changes it. READ alone never grants execution;
+    a person's direct and group grants combine independently for agent chat.
+    EDIT_DATA is the page owner's explicit consent to republish data access.
     """
 
+    USE_ONLY = "use_only"
     READ = "read"
     USE = "use"
     EDIT = "edit"
     EDIT_DATA = "edit_data"
 
 
-GrantLevelLiteral = Literal["read", "use", "edit", "edit_data"]
+GrantLevelLiteral = Literal["use_only", "read", "use", "edit", "edit_data"]
 """The stored levels, as a type the API schemas can also be written in.
 
 Declared here rather than in :mod:`app.schemas.resource_grant` because this is
@@ -48,6 +49,7 @@ nowhere and raises at response time.
 
 
 GRANT_ORDER: dict[GrantLevel, int] = {
+    GrantLevel.USE_ONLY: -1,
     GrantLevel.READ: 0,
     GrantLevel.USE: 1,
     GrantLevel.EDIT: 2,
@@ -117,7 +119,12 @@ class ResourceGrant(Base, TimestampMixin):
             name="uq_resource_grant_group",
         ),
         CheckConstraint(
-            "level IN ('read', 'use', 'edit', 'edit_data')", name="ck_resource_grant_level"
+            "level IN ('use_only', 'read', 'use', 'edit', 'edit_data')",
+            name="ck_resource_grant_level",
+        ),
+        CheckConstraint(
+            "level <> 'use_only' OR resource_type = 'agent'",
+            name="ck_resource_grant_use_only_agent",
         ),
         CheckConstraint(
             "level <> 'edit_data' OR resource_type = 'artifact'",

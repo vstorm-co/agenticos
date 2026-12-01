@@ -7,23 +7,27 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Header, Query, Request, UploadFile, status
 
 from app.api.deps import (
+    AccessPayload,
     Auth,
     ConsoleExperienceSvc,
+    CredentialRevocationSvc,
     CurrentAppAdmin,
     CurrentSessionId,
     CurrentUser,
     DBSession,
     DeploymentSettingsSvc,
+    SessionSvc,
     UserSvc,
     key_needs,
     require_personal_onboarding_session,
+    require_recent_sign_in,
 )
 from app.api.public_api import PUBLIC
 from app.api.routes.v1._stored_bytes import stored_image_response
 from app.api.routes.v1.admin_users import delete_user as admin_delete_user
 from app.api.routes.v1.admin_users import update_user as admin_update_user
 from app.core.config import settings
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import Perm
 from app.schemas.console_experience import (
     ConsoleExperienceRead,
@@ -31,8 +35,10 @@ from app.schemas.console_experience import (
     SidebarPromotionClient,
     SidebarPromotionsRead,
 )
+from app.schemas.credential_revocation import ActingCredentialList, CredentialsRevoked
 from app.schemas.user import UserAgentContext, UserLocale, UserPreferences, UserRead, UserUpdate
 from app.services.email.service import get_email_service
+from app.services.impersonation import current_impersonation
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +60,8 @@ async def update_current_user(
     user_service: UserSvc,
     current_session_id: CurrentSessionId,
     branding: DeploymentSettingsSvc,
+    payload: AccessPayload,
+    sessions: SessionSvc,
 ) -> Any:
     """Update current user profile.
 
@@ -73,7 +81,14 @@ async def update_current_user(
     change was asked for. The account keeps using its current address until that
     link comes back (#1772), which is why the answer still carries it -
     `pending_email` beside it is what the form reads to say so.
+
+    Asking for a new address needs a recent sign-in, or the password typed again
+    (`POST /auth/step-up`): a session that is somebody else's must not be able
+    to move the account to their mailbox. The notice to the old address carries
+    a link that cancels the change without signing in.
     """
+    if user_in.email is not None and user_in.email != current_user.email:
+        await require_recent_sign_in(current_user, payload, sessions)
     updated, token = await user_service.update_current(
         current_user, user_in, current_session_id=current_session_id
     )
@@ -84,17 +99,57 @@ async def update_current_user(
         # committed either way, and a provider outage must not roll back the
         # rest of the patch. The address simply stays unconfirmed, which is the
         # safe end of the two.
+        frontend = settings.FRONTEND_URL.rstrip("/")
         try:
-            confirm_url = f"{settings.FRONTEND_URL.rstrip('/')}/auth/email-change?token={token}"
+            confirm_url = f"{frontend}/auth/email-change?token={token}"
+            cancel_url = (
+                f"{frontend}/auth/email-change/cancel"
+                f"?token={user_service.email_change_cancel_token(updated)}"
+            )
             await get_email_service().send_email_change_verification(
                 to=updated.pending_email, name=name, confirm_url=confirm_url, app_name=app_name
             )
             await get_email_service().send_email_change_notice(
-                to=updated.email, name=name, new_email=updated.pending_email, app_name=app_name
+                to=updated.email,
+                name=name,
+                new_email=updated.pending_email,
+                cancel_url=cancel_url,
+                app_name=app_name,
             )
         except Exception:
             logger.exception("email_change_mail_failed", extra={"user_id": str(updated.id)})
     return updated
+
+
+@router.get("/me/credentials", response_model=ActingCredentialList)
+async def list_acting_credentials(
+    current_user: CurrentUser, credentials: CredentialRevocationSvc
+) -> Any:
+    """What acts as me without a session, in every organization I belong to.
+
+    API keys I issued, applications I connected, chat accounts linked to me, and
+    the signing secrets of routines that run as me. The separate explicit revoke
+    action ends them; changing or resetting my password preserves them.
+    """
+    return await credentials.list_for(current_user.id)
+
+
+@router.post("/me/credentials/revoke", response_model=CredentialsRevoked)
+async def revoke_acting_credentials(
+    current_user: CurrentUser, credentials: CredentialRevocationSvc
+) -> Any:
+    """Revoke everything that acts as me without a session, at once.
+
+    Signing out everywhere ends sessions only; this ends the rest. An
+    administrator impersonating the person cannot do it for them.
+    """
+    if current_impersonation() is not None:
+        raise AuthorizationError(
+            message="Only the person themselves can do this, not while impersonating them"
+        )
+    return await credentials.revoke_all(
+        current_user.id, reason="requested", actor_user_id=current_user.id
+    )
 
 
 @router.get(

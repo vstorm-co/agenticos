@@ -37,8 +37,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0393_routine_access_review"
-down_revision: str | None = "0392_mcp_app_approvals"
+revision: str = "0400_routine_access_review"
+down_revision: str | None = "0399_account_sessions"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
