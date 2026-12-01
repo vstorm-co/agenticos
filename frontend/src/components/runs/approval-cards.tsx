@@ -273,6 +273,7 @@ export function DecidedApproval({
             toolName={approval.tool_id}
             args={approval.tool_args}
             platformCall={approval.platform_call}
+            folded
           />
         </div>
       </div>

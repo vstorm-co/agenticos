@@ -924,6 +924,7 @@ async def test_connection_probe_refreshes_management_and_binding(identity, monke
     service.connections._editable = AsyncMock(return_value=row)
     service.connections._check_key = AsyncMock()
     service.connections._viewable_key = AsyncMock()
+    service.connections._lendable_key = AsyncMock()
     monkeypatch.setattr(
         probe, "ServiceConnectionService", MagicMock(return_value=service.connections)
     )

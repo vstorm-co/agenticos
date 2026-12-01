@@ -173,7 +173,9 @@ describe("deciding a parked call", () => {
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("send email")).toBeVisible();
-    expect(screen.getByText(/board@acme\.test/)).toBeVisible();
+    expect(
+      within(screen.getByLabelText("Where this goes")).getByText(/board@acme\.test/),
+    ).toBeVisible();
   });
 
   it("says what a described call will do in names, over its arguments", async () => {

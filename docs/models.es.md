@@ -1,5 +1,5 @@
 ---
-source_sha: "6378c1da4c8d"
+source_sha: "4c177ac13838"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -338,6 +338,9 @@ Se configura en **Agents → add a model → Region**. El formulario empieza en 
 una región omitida se guarda como `eu`, así que un perfil solo sale de la UE si se
 guardó con `eea` o `global`.
 
+La integración usa el `StavProvider` de Pydantic AI, que da a cada modelo el perfil de su creador
+(reglas de esquema, etiquetas de razonamiento, qué funciones exclusivas de OpenAI aplican) en lugar del de OpenAI.
+
 La región se envía en cada petición como la cabecera `X-Stav-Runs-In`, no en el
 cuerpo, así que un `extra_body` en los ajustes del perfil no puede sustituirla.
 
@@ -361,7 +364,7 @@ Los selectores directos `provider:model` usan el precio de catálogo del proveed
 
 ## Providers { #providers }
 
-Providers de chat compatibles con Pydantic AI, además de Otari mediante su paquete de integración, Stav con routing regional y MiniMax mediante su API compatible.
+Providers de chat compatibles con Pydantic AI, entre ellos Stav con routing regional, además de Otari mediante su paquete de integración y MiniMax mediante su API compatible.
 
 Los providers estándar usan la inferencia de modelos y providers de Pydantic AI. La plataforma describe la forma de las credenciales e integra paquetes de providers cuando es necesario.
 
@@ -374,6 +377,10 @@ Los providers estándar usan la inferencia de modelos y providers de Pydantic AI
     Es un campo del **perfil**, no de la clave. Una clave dice qué autentica, un
     endpoint dice adónde va la petición — así que la misma clave puede estar
     delante de un proxy de staging y de uno de producción como dos perfiles.
+
+    Una clave se envía solo a un endpoint para el que está guardada. Añade el
+    endpoint a la clave en el vault, o añade la clave desde este formulario, que la
+    guarda para el endpoint escrito aquí ([Adónde se puede enviar una clave](secrets.md#where-a-key-may-be-sent)).
 
     Configúralo en **Agents → add a model → Endpoint**, que aparece solo para los
     providers marcados abajo. Guardar uno para un provider que no tiene ninguno

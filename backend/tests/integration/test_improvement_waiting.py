@@ -24,6 +24,7 @@ from app.core.permissions import OrgRoleName
 from app.db.models.authoring import AuthoringRequest
 from app.db.models.improvement import ImprovementRun
 from app.db.models.notification import Notification
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.repositories import authoring_repo, improvement_repo
 from app.schemas.authoring import AuthoringStart
 from app.schemas.improvement import (
@@ -212,6 +213,16 @@ async def test_anyone_who_may_start_takes_the_next_step_and_the_session_runs_as_
     service = ImprovementPipelineService(db)
     builder = await _member(db, ctx, OrgRoleName.BUILDER)
     viewer = await _member(db, ctx, OrgRoleName.VIEWER)
+    db.add(
+        ResourceGrant(
+            organization_id=ctx.organization_id,
+            subject_user_id=viewer.user_id,
+            resource_type="agent",
+            resource_id=agent.id,
+            level=GrantLevel.READ,
+        )
+    )
+    await db.flush()
     assert (await service.read(builder, agent.id, waiting.id)).can_restart
     with pytest.raises(AuthorizationError, match="runs:view"):
         await service.read(viewer, agent.id, waiting.id)

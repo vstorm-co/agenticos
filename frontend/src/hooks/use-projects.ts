@@ -19,6 +19,7 @@ import {
   createProjectFolder,
   deleteProject,
   getProject,
+  getProjectExecutionReadiness,
   listProjectChats,
   listProjectFiles,
   listProjects,
@@ -292,4 +293,23 @@ export function useProjectChats(projectId: string) {
     loadingMore: isFetchingNextPage,
     loadMore: () => void fetchNextPage(),
   };
+}
+
+/** Configuration/transport observation only; creating a chat never provisions a sandbox. */
+export function useProjectExecutionReadiness(
+  projectId: string | null | undefined,
+  agentId: string | null,
+  conversationId: string | null,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: qk.projects.executionReadiness(projectId ?? null, agentId, conversationId),
+    queryFn:
+      projectId && agentId
+        ? () => getProjectExecutionReadiness(projectId, agentId, conversationId)
+        : skipToken,
+    enabled: enabled && Boolean(projectId && agentId),
+    retry: false,
+    staleTime: 15_000,
+  });
 }

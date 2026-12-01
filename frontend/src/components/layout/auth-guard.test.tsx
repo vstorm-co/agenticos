@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthGuard } from "./auth-guard";
+import { SessionChangedError } from "@/lib/api-error";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
+import type { User } from "@/types";
 import { useAuthStore } from "@/stores";
 
 /**
@@ -40,12 +42,21 @@ const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const replace = router.replace;
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+vi.mock("@/components/layout/mfa-policy-gate", () => ({
+  MfaSetupGate: ({ userId }: { userId: string }) => <p>Set up MFA for {userId}</p>,
+}));
+
 const FLOW = "0123456789abcdef0123456789abcdef";
 const PENDING_FOR_FLOW = `${ROUTES.INVITATION_PENDING}?flow=${FLOW}`;
 
 beforeEach(() => {
   vi.clearAllMocks();
   offline.stays = false;
+  adoptSession.mockImplementation((user: User, token: string | null) => {
+    useAuthStore.getState().setSessionOwnerId(user.id);
+    useAuthStore.getState().setUser(user);
+    useAuthStore.getState().setAccessToken(token);
+  });
   useAuthStore.getState().logout();
 });
 
@@ -60,6 +71,10 @@ function renderGuard() {
 describe("the dashboard guard, offline in the apps (#2097)", () => {
   it("leaves the kept account on its page rather than sending it to sign in", async () => {
     offline.stays = true;
+    useAuthStore.setState({
+      user: { id: "kept", email: "kept@example.test", is_active: true, created_at: "" },
+      isAuthenticated: false,
+    });
     vi.mocked(apiClient.get).mockRejectedValue(new TypeError("Failed to fetch"));
 
     renderGuard();
@@ -196,3 +211,184 @@ it("offers a deliberate sign-in path after a temporary session failure and prese
   );
   expect(apiClient.post).not.toHaveBeenCalled();
 });
+
+it("gives a globally restricted session access to MFA setup before opening the console", () => {
+  useAuthStore.setState({
+    isAuthenticated: true,
+    user: {
+      id: "a-1",
+      email: "alice@example.com",
+      is_active: true,
+      created_at: "",
+      mfa_required: true,
+      mfa_verified: false,
+    },
+  });
+  renderGuard();
+
+  expect(screen.getByText("Set up MFA for a-1")).toBeInTheDocument();
+  expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+});
+
+function proof(id: string): User & { access_token: string } {
+  return {
+    id,
+    email: `${id}@example.test`,
+    is_active: true,
+    created_at: "",
+    access_token: `confirmed-${id}`,
+  };
+}
+
+it.each(["retry", "reproof-B"])(
+  "keeps persisted auth closed while the authoritative recheck is pending, then recovers through %s",
+  async (recovery) => {
+    let reject: (error: unknown) => void = () => {};
+    let resolveProof: (value: ReturnType<typeof proof>) => void = () => {};
+    let rejectProof: (error: unknown) => void = () => {};
+    vi.mocked(apiClient.get)
+      .mockReset()
+      .mockReturnValueOnce(
+        new Promise<never>((_resolve, refuse) => {
+          reject = refuse;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise<ReturnType<typeof proof>>((resolve, refuse) => {
+          resolveProof = resolve;
+          rejectProof = refuse;
+        }),
+      );
+    renderGuard();
+    await act(async () => {
+      useAuthStore.setState({ user: proof("A"), isAuthenticated: true });
+      reject(new SessionChangedError());
+    });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    if (recovery === "retry") {
+      await act(async () => {
+        rejectProof(new SessionChangedError());
+      });
+      expect(await screen.findByText("Your session could not be checked")).toBeInTheDocument();
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+      vi.mocked(apiClient.get).mockResolvedValueOnce(proof("A"));
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    } else {
+      await act(async () => {
+        resolveProof(proof("B"));
+      });
+    }
+    expect(await screen.findByText("the dashboard")).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledTimes(recovery === "retry" ? 3 : 2);
+    expect(replace).not.toHaveBeenCalled();
+  },
+);
+
+it("hides a previously verified view immediately when local proof is isolated, then adopts the authoritative owner", async () => {
+  vi.mocked(apiClient.get).mockResolvedValueOnce({
+    id: "A",
+    email: "A@example.test",
+    is_active: true,
+    created_at: "",
+    access_token: "token-A",
+  });
+  renderGuard();
+  expect(await screen.findByText("the dashboard")).toBeInTheDocument();
+  let confirm: (value: User & { access_token: string }) => void = () => {};
+  vi.mocked(apiClient.get).mockReturnValueOnce(
+    new Promise<User & { access_token: string }>((resolve) => {
+      confirm = resolve;
+    }),
+  );
+  act(() => {
+    useAuthStore.getState().dropLocalSessionView();
+  });
+  expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+  await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+  await act(async () => {
+    confirm({
+      id: "B",
+      email: "B@example.test",
+      is_active: true,
+      created_at: "",
+      access_token: "token-B",
+    });
+  });
+  expect(await screen.findByText("the dashboard")).toBeInTheDocument();
+  expect(useAuthStore.getState().user?.id).toBe("B");
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it("rechecks B authoritatively when B was adopted before the older cancellation handler", async () => {
+  let reject: (error: unknown) => void = () => {};
+  let resolveProof: (value: ReturnType<typeof proof>) => void = () => {};
+  vi.mocked(apiClient.get)
+    .mockReset()
+    .mockReturnValueOnce(
+      new Promise<never>((_resolve, refuse) => {
+        reject = refuse;
+      }),
+    )
+    .mockReturnValueOnce(
+      new Promise<ReturnType<typeof proof>>((resolve) => {
+        resolveProof = resolve;
+      }),
+    );
+  renderGuard();
+  act(() => {
+    adoptSession(proof("B"), "confirmed-B-token");
+  });
+  expect(screen.getByText("the dashboard")).toBeInTheDocument();
+  await act(async () => {
+    reject(new SessionChangedError());
+  });
+  await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+  await act(async () => {
+    resolveProof(proof("B"));
+  });
+  expect(await screen.findByText("the dashboard")).toBeInTheDocument();
+  expect(useAuthStore.getState().user?.id).toBe("B");
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it("does not adopt a late recheck after the guard unmounts", async () => {
+  let resolveProof: (value: ReturnType<typeof proof>) => void = () => {};
+  const pending = new Promise<ReturnType<typeof proof>>((resolve) => {
+    resolveProof = resolve;
+  });
+  vi.mocked(apiClient.get)
+    .mockReset()
+    .mockRejectedValueOnce(new SessionChangedError())
+    .mockReturnValueOnce(pending);
+  const view = renderGuard();
+  await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+  view.unmount();
+  await act(async () => {
+    resolveProof(proof("B"));
+    await pending;
+  });
+  expect(adoptSession).not.toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it.each([false, true])(
+  "keeps an actual 401 on the sign-in flow, including after cancellation recheck=%s",
+  async (recheck) => {
+    vi.mocked(apiClient.get).mockReset();
+    if (recheck) vi.mocked(apiClient.get).mockRejectedValueOnce(new SessionChangedError());
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new ApiError(401, "Expired"));
+    renderGuard();
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(apiClient.get).toHaveBeenCalledTimes(recheck ? 2 : 1);
+    expect(adoptSession).not.toHaveBeenCalled();
+    expect(screen.queryByText("the dashboard")).not.toBeInTheDocument();
+  },
+);

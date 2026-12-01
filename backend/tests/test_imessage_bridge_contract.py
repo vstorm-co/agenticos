@@ -315,8 +315,9 @@ async def test_replacing_the_mac_also_revokes_its_old_callback_credential(
     monkeypatch.setattr(service, "_reopen_stream", lambda _bot: None)
     write = AsyncMock(return_value=bot)
     monkeypatch.setattr(bots.channel_bot_repo, "update", write)
+    # A new Mac is another server, so its bridge password comes with it.
     patch = (
-        ChannelBotUpdate(api_base_url="https://new-mac.example.com")
+        ChannelBotUpdate(api_base_url="https://new-mac.example.com", token="new-bridge-password")
         if change == "server"
         else ChannelBotUpdate(token="new-bridge-password")
     )

@@ -398,3 +398,29 @@ it("creates a manual-approval routine from one form without changing its source 
   view.unmount();
   useAuthStore.setState({ user: previous });
 });
+
+it("creates a chat-only schedule on default/latest without configuration queries", async () => {
+  vi.mocked(apiClient.post).mockResolvedValue({
+    id: "t-chat-only",
+    agent_id: "a1",
+    trigger_type: "schedule",
+  });
+  render(<TriggerFormDialog agentId="a1" open onOpenChange={vi.fn()} />, { wrapper });
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.type(
+    within(dialog).getByLabelText("Message"),
+    "Report using the published agent",
+  );
+  await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
+  await waitFor(() =>
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/agents/a1/triggers",
+      expect.objectContaining({ environment_id: null }),
+    ),
+  );
+  expect(
+    vi
+      .mocked(apiClient.get)
+      .mock.calls.some(([url]) => /\/(environments|versions)(?:\?|$)/.test(url)),
+  ).toBe(false);
+});

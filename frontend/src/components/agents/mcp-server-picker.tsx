@@ -6,7 +6,19 @@ import { McpBindingDialog } from "@/components/agents/mcp-binding-dialog";
 import { useBranding } from "@/components/branding/branding-provider";
 import { CardStatus, McpServerCard } from "@/components/mcp/mcp-server-card";
 import { PlatformServerCard } from "./platform-server-card";
-import { Checkbox, Pager, SearchInput, Switch, useListControls } from "@/components/ui";
+import { runsChangesUnasked } from "@/components/agents/mcp-tool-checklist";
+import {
+  Badge,
+  Checkbox,
+  Pager,
+  SearchInput,
+  Switch,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  useListControls,
+} from "@/components/ui";
 import type { OrgMcpConnectionRecord } from "@/lib/org-mcp-connections-api";
 import {
   entryForConnection,
@@ -425,6 +437,14 @@ function ServerCard({
     connections.find((account) => boundIds.has(account.id)) ?? connections[0] ?? null;
   const isOn = bindings.length > 0;
   const onlyPersonal = isOn && boundIds.size === 0;
+  const runsFreely = bindings.some((ref) =>
+    runsChangesUnasked(
+      ref,
+      ref.account === "organization"
+        ? (connections.find((account) => account.id === ref.connection_id)?.last_tools ?? null)
+        : personalTools,
+    ),
+  );
   const orgBindable = connection !== null;
   // A server the catalog does not describe has no key for a person's own
   // connection to be matched on, so only an organization's can be bound.
@@ -448,12 +468,12 @@ function ServerCard({
           account: "organization",
           connection_id: connection.id,
           allowed_tools: null,
-          approval: "none",
+          approval: "writes",
         },
       ]);
     } else if (entry) {
       onToggle(true, [
-        { account: "personal", catalog_key: entry.key, allowed_tools: null, approval: "none" },
+        { account: "personal", catalog_key: entry.key, allowed_tools: null, approval: "writes" },
       ]);
     }
     setSettingsOpen(true);
@@ -480,19 +500,35 @@ function ServerCard({
         // which the card opens, so no card carries a button another lacks.
         status={
           isOn ? (
-            <CardStatus
-              tone="live"
-              onClick={disabled ? undefined : () => setSettingsOpen(true)}
-              label={t("serverSettingsNamed", { name })}
-            >
-              {bindings.length > 1
-                ? t("accountCount", { count: bindings.length })
-                : onlyPersonal
-                  ? t("eachPersonsOwnAccount")
-                  : t("cardOrganizationsAccount", {
-                      name: connection?.label ?? connection?.name ?? name,
-                    })}
-            </CardStatus>
+            <span className="flex min-w-0 items-center gap-2">
+              <CardStatus
+                tone="live"
+                onClick={disabled ? undefined : () => setSettingsOpen(true)}
+                label={t("serverSettingsNamed", { name })}
+              >
+                {bindings.length > 1
+                  ? t("accountCount", { count: bindings.length })
+                  : onlyPersonal
+                    ? t("eachPersonsOwnAccount")
+                    : t("cardOrganizationsAccount", {
+                        name: connection?.label ?? connection?.name ?? name,
+                      })}
+              </CardStatus>
+              {runsFreely && (
+                <TooltipProvider delayDuration={150}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Badge variant="warning" tabIndex={0} className="shrink-0">
+                        {t("runsChangesUnasked")}
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-xs">
+                      {t("runsChangesUnaskedHint")}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+            </span>
           ) : (
             <CardStatus
               tone="off"

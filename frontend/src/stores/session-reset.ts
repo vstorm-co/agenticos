@@ -10,6 +10,7 @@ import { useConversationStore } from "./conversation-store";
 import { useFilePreviewStore } from "./file-preview-store";
 import { useOnboardingStore } from "./onboarding-store";
 import { useOrgStore } from "./org-store";
+import { useStepUpStore } from "./step-up-store";
 import { useSourcesPanelStore } from "./sources-panel-store";
 import { useTableViewStore } from "./table-view-store";
 import { resetVisualState } from "./visual-stream-store";
@@ -31,6 +32,8 @@ import { useWorkingStore } from "./working-store";
  * the last of these because the switch is what called this.
  */
 export function resetTenantState(): void {
+  // A sensitive action belongs to the context in which the person requested it.
+  useStepUpStore.getState().settle(false);
   useConversationStore.getState().reset();
   useWorkOnStore.getState().resetDraft();
   useChatStore.getState().clearMessages();

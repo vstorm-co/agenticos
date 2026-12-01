@@ -15,7 +15,8 @@ import {
   CardTitle,
   Skeleton,
 } from "@/components/ui";
-import { useAgent, useVersionUsage } from "@/hooks";
+import { useVersionUsage } from "@/hooks";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import type { Period } from "@/lib/dashboard/period";
 import { completedShare, formatCompletedShare, versionTally } from "@/lib/run-outcomes";
 import type { VersionUsageRow } from "@/types/stats";
@@ -38,7 +39,7 @@ import type { VersionUsageRow } from "@/types/stats";
 export function VersionStrip({ agentId, period }: { agentId: string; period: Period }) {
   const t = useTranslations("pages.runs");
   const { byVersion, isLoading, error, refetch } = useVersionUsage(agentId, period);
-  const { agent } = useAgent(agentId);
+  const { data: agent } = useAgentCard(agentId);
   const currentVersionId = agent?.current_version_id ?? null;
 
   // The empty window is the one state with nothing to frame, so it collapses to

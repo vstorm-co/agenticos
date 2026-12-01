@@ -1,5 +1,5 @@
 ---
-source_sha: "abd5a4981d1c"
+source_sha: "a82d5ceff1eb"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -199,6 +199,8 @@ und `GET .../gate/estimate` bepreist die Wächter, die ein Lauf der Schranke sta
 
 Der Run behält diesen Preis und friert einen Antwortpreis je Seite ein, auch für
 mögliche Wiederholungen einer wiederverwendeten Baseline, sowie die Bewertungsschätzung.
+In einer Wissensprüfung, die einen Entwurf durchsucht, enthält der Antwortpreis des
+Kandidaten seinen Anteil an diesen Suchen.
 Unter der Organisationssperre addiert der Worker erfasste Ausgaben, Reservierungen
 laufender Antworten und die nächste Antwort samt Bewertung. Eine laufende Antwort
 reserviert ihren Seitenpreis oder ihre höheren tatsächlich erfassten Kosten plus

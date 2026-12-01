@@ -469,6 +469,7 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
               kind="api_key"
               purpose={PURPOSE[form.kind]}
               suggestedName={t(SUGGESTED_NAME[form.kind])}
+              endpoint={baseUrl}
               onCreated={(secretId) => setForm({ ...form, secretId })}
             />
           </div>

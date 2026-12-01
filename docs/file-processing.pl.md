@@ -1,5 +1,5 @@
 ---
-source_sha: "c2de5e09994d"
+source_sha: "8374a7c220ea"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1196,6 +1196,14 @@ informacją.
 **Wewnątrz kolekcji nie ma izolacji per dokument.** Dostęp rozstrzygany jest na
 poziomie kolekcji, więc sięgnięcie po jedną sięga po każdy dokument w niej — i to
 jest ta rzecz, którą trzeba rozważyć, decydując, co gdzie wciągnąć.
+
+Wyniki wyszukiwania rozróżniają fragmenty według dokumentu, strony i numeru
+fragmentu. Powtórzone trafienia tego samego fragmentu są łączone; przy łączeniu
+rankingów fragment otrzymuje najwyżej jeden głos z każdej listy.
+
+Starsze fragmenty bez informacji o stronie zachowują numerację w obrębie
+dokumentu. Gdy brakuje numeru fragmentu, zastępują go treść oraz znany dokument
+i strona. Istniejące dokumenty nie wymagają ponownego indeksowania.
 
 ### Zawężanie wyszukiwania { #narrowing-a-search }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "57382ae4b40b"
+source_sha: "4de24c558792"
 ---
 
 # Konfiguracja { #configuration }
@@ -141,6 +141,7 @@ Uploady przenośnych pakietów ZIP mają osobny limit 512 MiB na obu hostach. Ko
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | Czas życia access tokena |
 | `REFRESH_TOKEN_EXPIRE_MINUTES` | `10080` | Czas życia refresh tokena (7 dni) |
 | `REFRESH_REUSE_GRACE_SECONDS` | `60` | Jak długo po rotacji zużyty refresh token nadal dostaje odpowiedź - za każdym razem z tym samym następcą - żeby utracona odpowiedź albo seria odświeżeń nie kończyły sesji; `0` to wyłącza |
+| `SESSION_MAX_LIFETIME_DAYS` | `30` | Najdłuższy czas życia sesji od logowania, niezależnie od liczby odświeżeń; potem urządzenie loguje się ponownie |
 | `ALGORITHM` | `HS256` | Algorytm podpisu JWT |
 
 Walidacja produkcyjna: `SECRET_KEY` musi mieć co najmniej 32 znaki i nie może
@@ -217,6 +218,11 @@ dwa razy.
 | `OIDC_SCOPES` | `openid email profile` | Rozdzielone spacją. Dodaj własny scope dostawcy, jeśli potrzebuje go dla claimów |
 | `OIDC_VERIFIED_CLAIM` | (puste) | Trzeci claim akceptowany jako „ten adres jest potwierdzony”, dla dostawcy, który nazywa go po swojemu |
 | `OIDC_GROUPS_CLAIM` | (puste) | Claim z listą grup danej osoby, zwykle `groups`. Ustawiony sprawia, że każde logowanie stosuje [mapowania grup katalogowych](directory.md#directory-group-mappings); pusty zostawia członkostwa w spokoju. Odrzucany razem z `LDAP_URL` |
+| `OIDC_REQUIRED_ACR_VALUES` | (empty) | Rozdzielone spacją konteksty uwierzytelnienia potwierdzające MFA u tego dostawcy. AgenticOS żąda tych wartości i sprawdza `acr` w zweryfikowanym tokenie ID. |
+
+Aby wymagać MFA przez dostawcę tożsamości, włącz u niego politykę MFA dla klienta AgenticOS. Jeśli dostawca umieszcza claim `acr` w tokenie ID, ustaw `OIDC_REQUIRED_ACR_VALUES` na wartości, które dokumentuje dla MFA. Wartości zależą od dostawcy. Brak claimu lub wartość spoza listy blokuje logowanie. Odpowiedź UserInfo dostarcza pola profilu i nie bierze udziału w tym sprawdzeniu.
+
+Jeśli wdrożenie ma używać wyłącznie OIDC, wyłącz lokalne logowanie i skonfiguruj tylko wybranego dostawcę tożsamości. Wypróbuj politykę na koncie testowym przed wyłączeniem lokalnego dostępu. Unieważnij istniejące sesje, jeśli nowa polityka ma obowiązywać od razu.
 
 Issuer to jedyny URL. Authorization, token, userinfo i JWKS biorą się z
 `<issuer>/.well-known/openid-configuration`, który dostawca utrzymuje aktualny

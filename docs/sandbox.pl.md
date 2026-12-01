@@ -1,5 +1,5 @@
 ---
-source_sha: "761bdeb95ee6"
+source_sha: "440298f33516"
 ---
 
 # Sandbox { #the-sandbox }
@@ -796,7 +796,7 @@ działają i są rozliczane na jej własnym koncie. Sandbox jest na koniec swoje
 godziny wstrzymywany, a nie zabijany, więc workspace o dłuższym zakresie zachowuje
 pliki, a sweep niszczenia kończy go tak jak sandbox Daytona.
 
-**Połączenie OpenSandbox.** Wybierz `opensandbox` w **Ustawienia → Sandboksy → Połączenia**, wpisz adres serwera dostępny z backendu, wybierz jego klucz API z sejfu i podaj obraz, np. `python:3.12-slim`. Obraz wymaga powłoki POSIX i podstawowych narzędzi plików. Serwer jest utrzymywany osobno; obsługiwane są wdrożenia Docker i Kubernetes. Zobacz [konfigurację serwera OpenSandbox](https://open-sandbox.ai/getting-started/configuration). Użyj server/execd `release-1.2.0` lub późniejszej zgodnej wersji; execd musi mieć co najmniej 1.1.1 dla wyników poleceń. AgenticOS używa SDK 1.2 bez ponawiania poleceń i tworzenia.
+**Połączenie OpenSandbox.** Wybierz `opensandbox` w **Ustawienia → Sandboksy → Połączenia**, wpisz adres serwera dostępny z backendu, wybierz jego klucz API z sejfu, [zapisany dla tego adresu](secrets.md#where-a-key-may-be-sent), i podaj obraz, np. `python:3.12-slim`. Obraz wymaga powłoki POSIX i podstawowych narzędzi plików. Serwer jest utrzymywany osobno; obsługiwane są wdrożenia Docker i Kubernetes. Zobacz [konfigurację serwera OpenSandbox](https://open-sandbox.ai/getting-started/configuration). Użyj server/execd `release-1.2.0` lub późniejszej zgodnej wersji; execd musi mieć co najmniej 1.1.1 dla wyników poleceń. AgenticOS używa SDK 1.2 bez ponawiania poleceń i tworzenia.
 
 Przycisk **Testuj serwer i obraz** tworzy tymczasowy sandbox, sprawdza powłokę i usuwa go. Jawny test może pobrać obraz i zużyć zasoby; otwarcie formularza niczego nie tworzy. Opublikuj agenta z dotychczasową zdolnością sandboxa na tym połączeniu; narzędzia plików, powłoki i zakresy współdzielenia działają jak wcześniej. Domyślny obraz połączenia może mieć 512 znaków; opcjonalne nadpisanie runtime agenta nadal ma limit 64.
 

@@ -53,6 +53,7 @@ async def get_level(
     subject_user_id: UUID,
     resource_type: str,
     resource_id: UUID,
+    excluded_levels: frozenset[GrantLevel] = frozenset(),
 ) -> GrantLevel | None:
     """The best level this member holds on one resource, directly or through a group.
 
@@ -69,7 +70,11 @@ async def get_level(
             _reaches_member(organization_id, subject_user_id),
         )
     )
-    levels = [GrantLevel(level) for level in result.scalars().all()]
+    levels = [
+        GrantLevel(level)
+        for level in result.scalars().all()
+        if GrantLevel(level) not in excluded_levels
+    ]
     return max(levels, key=GRANT_ORDER.__getitem__) if levels else None
 
 
@@ -80,6 +85,7 @@ async def list_shared_ids(
     subject_user_id: UUID,
     resource_type: str,
     minimum_level: GrantLevel = GrantLevel.READ,
+    excluded_levels: frozenset[GrantLevel] = frozenset(),
 ) -> list[UUID]:
     """Ids of one resource type shared with this member at `minimum_level` or above.
 
@@ -88,7 +94,9 @@ async def list_shared_ids(
     row reached twice is listed once.
     """
     allowed = [
-        level.value for level, rank in GRANT_ORDER.items() if rank >= GRANT_ORDER[minimum_level]
+        level.value
+        for level, rank in GRANT_ORDER.items()
+        if rank >= GRANT_ORDER[minimum_level] and level not in excluded_levels
     ]
     result = await db.execute(
         select(ResourceGrant.resource_id)

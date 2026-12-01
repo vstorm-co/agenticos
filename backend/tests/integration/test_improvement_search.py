@@ -34,6 +34,7 @@ from app.db.models.background_job import BackgroundJob
 from app.db.models.credential import ModelProfile
 from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.improvement import ImprovementIteration, ImprovementRun, ImprovementSearchVariant
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.repositories import improvement_repo
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
 from app.schemas.improvement import (
@@ -1151,13 +1152,23 @@ class TestChoice:
 class TestVariantText:
     async def test_a_reader_who_may_not_start_it_reads_the_search_but_not_its_variants(self, db):
         """A variant is written from training questions and reference answers, so only
-        somebody who could start the session reads it; an Operator, who reads runs
-        but edits no agent, sees the search's progress without them."""
+        somebody who could start the session reads it; an Operator with configuration
+        read access who edits no agent sees the search's progress without them."""
         ctx, agent, _, read = await _start(db)
         await _to_search(db, ctx, read.id)
         await _units(db, ctx, read.id, Searcher(db))
         await _finish(db, ctx, read.id)
         viewer = await _member(db, ctx, OrgRoleName.OPERATOR)
+        db.add(
+            ResourceGrant(
+                organization_id=viewer.organization_id,
+                subject_user_id=viewer.user_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level=GrantLevel.READ.value,
+            )
+        )
+        await db.flush()
         agent.visibility = "org"
         await db.flush()
         service = ImprovementPipelineService(db)

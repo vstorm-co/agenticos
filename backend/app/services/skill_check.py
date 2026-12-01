@@ -2036,7 +2036,9 @@ class SkillCheckService:
         changed += list(gone.values())
         if not changed:
             return None
-        visible = await accessible_ids(self.db, ctx, changed, Perm.AGENTS_VIEW, resource_type=AGENT)
+        visible = await accessible_ids(
+            self.db, ctx, changed, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        )
         return ConcurrentChangeError(
             message=(
                 "The agents of this line changed since the check: some started or stopped "

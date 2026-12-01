@@ -217,7 +217,7 @@ describe("McpBindingsEditor", () => {
 
     expect(onChange).toHaveBeenCalledWith({
       mcp_servers: [
-        { account: "organization", connection_id: "c9", allowed_tools: null, approval: "none" },
+        { account: "organization", connection_id: "c9", allowed_tools: null, approval: "writes" },
       ],
     });
     expect(screen.getByText("picker:Notion")).toBeVisible();

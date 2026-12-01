@@ -20,7 +20,7 @@
     "active": "Aktiv",
     "all": "Alle",
     "allAgents": "Alle Agents",
-    "appAdmin": "App-Admin",
+    "appAdmin": "Deployment-Admin",
     "archived": "Archiviert",
     "cancel": "Abbrechen",
     "conversations": "Unterhaltungen",
@@ -80,7 +80,7 @@
     "suspendSignsThemOutImmediately": "Der Benutzer wird sofort abgemeldet und kann sich erst wieder anmelden, wenn jemand das Konto reaktiviert.",
     "suspendUser": "Sperren",
     "demoteUserNamed": "{email} die Deployment-Administration entziehen?",
-    "demoteLosesEveryAdminSurface": "Der Benutzer verliert jede /admin-Seite und die mandantenübergreifenden Lesezugriffe dahinter. Nur ein anderer App-Admin oder die CLI kann sie zurückgeben.",
+    "demoteLosesEveryAdminSurface": "Der Benutzer verliert jede /admin-Seite und die mandantenübergreifenden Lesezugriffe dahinter. Nur ein anderer Deployment-Admin oder die CLI kann sie zurückgeben.",
     "demoteUser": "Admin entziehen",
     "emailCopied": "E-Mail kopiert",
     "promoteUserNamed": "{email} die Deployment-Administration geben?",
@@ -174,7 +174,7 @@
     "askingService": "Der Dienst wird gefragt …",
     "atLeast16Characters": "Mindestens 16 Zeichen",
     "audienceAdmins": "Admins",
-    "audienceAdminsHint": "Die Owner und Admins dieser Organisation sowie die App-Admins des Deployments.",
+    "audienceAdminsHint": "Die Owner und Organisationsadmins dieser Organisation sowie die Deployment-Admins.",
     "audienceChosen": "Bestimmte Personen",
     "audienceChosenHint": "Eine feste Liste, unabhängig davon, wer es ausgeführt hat.",
     "audienceInitiator": "Wer den Run gestartet hat",
@@ -578,6 +578,9 @@
     "severalAtOnce": "Mehrere gleichzeitig",
     "shareCapabilityWithDelegates": "{name} mit Delegaten teilen",
     "shareWithDelegates": "Capabilities, die Delegaten erben",
+    "sharedCapabilityNotBound": "Bei diesem Agenten nicht aktiviert. Beenden Sie die Freigabe, um zu veröffentlichen.",
+    "malformedDelegateSharing": "Die gespeicherten Freigaben sind keine Liste von Fähigkeits-IDs. Übernehmen Sie die angezeigte Auswahl, um den Entwurf zu reparieren.",
+    "repairDelegateSharing": "Angezeigte Freigaben übernehmen",
     "shareWithDelegatesDetail": "Ein Delegat läuft auf seinem eigenen Spec. Teilen lässt sich nur, woran dieser Agent selbst gebunden ist, ein Delegat ist also nie der stille Weg zu einer Capability, die niemand gewährt hat.",
     "sharedWithCount": "Geteilt mit {count}",
     "shellCommands": "Shell-Befehle",
@@ -788,7 +791,7 @@
     "moreOptions": "Weitere Optionen",
     "botsReady": "{count, plural, =1 {1 Bot bereit} other {# Bots bereit}}",
     "connectABot": "Bot verbinden",
-    "noBotAskAdmin": "Noch kein Bot - ein Admin fügt ihn hinzu",
+    "noBotAskAdmin": "Noch kein Bot. Bitten Sie einen Organisationsadmin, einen hinzuzufügen.",
     "registerPlatformBot": "{platform}-Bot verbinden",
     "addOnPlatform": "Auf {platform} hinzufügen",
     "registerAnotherBot": "Weiteren Bot verbinden",
@@ -826,6 +829,8 @@
     "approvalForGroup": "Freigabe: {group}",
     "approvalRunFreely": "Ohne Rückfrage",
     "approvalAskFirst": "Erst fragen",
+    "runsChangesUnasked": "Änderungen ohne Rückfrage",
+    "runsChangesUnaskedHint": "Die Tools dieses Servers, die etwas ändern, laufen ohne Rückfrage. Wählen Sie für Änderungen „Erst fragen“, außer der Agent muss selbstständig handeln.",
     "approvalForTool": "Erst fragen: {tool}",
     "approvalPerTool": "Pro Tool",
     "connectAnotherOwn": "Weiteres Konto verbinden",
@@ -1200,6 +1205,55 @@
     "testedSpecUnread": "Die Version, die dieser Run getestet hat, konnte nicht gelesen werden. {reason}"
   },
   "auth": {
+    "mfa": {
+      "columnHeading": "2FA",
+      "totpStatus": "Authenticator aktiviert",
+      "oidcStatus": "OIDC bestätigt",
+      "oidcVerifiedDate": "OIDC-MFA zuletzt bestätigt am {date}",
+      "unconfiguredStatus": "Nicht eingerichtet",
+      "requireMfa": "Zwei-Schritt-Verifizierung verlangen",
+      "organizationPolicyHint": "Mitglieder müssen die Zwei-Schritt-Verifizierung abschließen, bevor sie auf diese Organisation zugreifen.",
+      "deploymentPolicyHint": "Alle Benutzer müssen die Zwei-Schritt-Verifizierung abschließen, bevor sie auf diese Installation zugreifen.",
+      "sessionVerified": "Diese Sitzung wurde mit Zwei-Schritt-Verifizierung bestätigt.",
+      "setupBeforePolicy": "Richte die Zwei-Schritt-Verifizierung für dein Konto ein, um diese Vorgabe zu ändern.",
+      "policyEditorHint": "Melden Sie sich mit Zwei-Schritt-Verifizierung an, um diese Richtlinie zu ändern.",
+      "enablePolicy": "Zwei-Schritt-Verifizierung verlangen",
+      "disablePolicy": "Anforderung entfernen",
+      "disableOrganizationHint": "Mitglieder können ohne zweiten Faktor auf diese Organisation zugreifen, sofern die Installation das zulässt.",
+      "accessTitle": "Zwei-Schritt-Verifizierung erforderlich",
+      "organizationBlocked": "Richten Sie für den Zugriff auf {organization} die Zwei-Schritt-Verifizierung ein oder melden Sie sich mit bestätigtem zweitem Faktor an.",
+      "deploymentBlocked": "Diese Installation erfordert einen bestätigten zweiten Faktor. Richten Sie die Zwei-Schritt-Verifizierung ein oder melden Sie sich über Ihren Identitätsanbieter an.",
+      "signOutForMfa": "Abmelden",
+      "otherOrganizations": "Organisationen ansehen",
+      "providerRequiredHint": "Melden Sie sich mit Zwei-Schritt-Verifizierung über Ihren Identitätsanbieter an oder wenden Sie sich an Ihre Administration.",
+      "verifyAgainHint": "Melden Sie sich ab und erneut mit Ihrer Authenticator-App an, um diese Sitzung zu bestätigen.",
+      "workspace": "diese Organisation",
+      "title": "Zwei-Schritt-Verifizierung",
+      "description": "Schützen Sie Ihr Konto mit einer Authenticator-App.",
+      "enable": "Zwei-Schritt-Verifizierung aktivieren",
+      "disable": "Zwei-Schritt-Verifizierung deaktivieren",
+      "currentPassword": "Aktuelles Passwort",
+      "continue": "Weiter",
+      "scan": "Scannen Sie diesen QR-Code mit Ihrer Authenticator-App.",
+      "qrLabel": "QR-Code zur Einrichtung der Authenticator-App",
+      "manualKey": "Sie können diesen Schlüssel auch manuell eingeben.",
+      "code": "Sechsstelliger Code",
+      "codeOrRecovery": "Authenticator- oder Wiederherstellungscode",
+      "verify": "Überprüfen",
+      "cancel": "Abbrechen",
+      "back": "Zurück zur Anmeldung",
+      "recoveryHeading": "Wiederherstellungscodes speichern",
+      "recoveryHint": "Bewahren Sie diese Codes sicher auf. Jeder Code ist nur einmal gültig und wird nur hier angezeigt.",
+      "recoveryDownload": ".txt herunterladen",
+      "recoveryCopyAll": "Alle Codes kopieren",
+      "recoveryDownloadFailed": "Die Codes konnten nicht heruntergeladen werden. Kopieren Sie sie oder versuchen Sie es erneut.",
+      "done": "Fertig",
+      "retry": "Erneut versuchen",
+      "expired": "Die Anfrage ist abgelaufen. Beginnen Sie erneut.",
+      "invalidCode": "Dieser Code ist ungültig oder wurde bereits verwendet.",
+      "factorLocked": "{factor, select, totp {Versuche mit Authenticator-Codes für dieses Konto sind gesperrt. Verwende einen Wiederherstellungscode oder bitte den Betreiber deiner Bereitstellung, die Versuche freizugeben.} recovery {Versuche mit Wiederherstellungscodes für dieses Konto sind gesperrt. Verwende deine Authenticator-App oder bitte den Betreiber deiner Bereitstellung, die Versuche freizugeben.} other {Verifizierungsversuche für dieses Konto sind gesperrt. Verwende eine andere verfügbare Methode oder bitte den Betreiber deiner Bereitstellung, die Versuche freizugeben.}}",
+      "wrongPassword": "Das aktuelle Passwort ist falsch."
+    },
     "agreeToTerms": "Mit dem Anlegen eines Kontos stimmen Sie unseren <terms>AGB</terms> und der <privacy>Datenschutzerklärung</privacy> zu.",
     "atLeast8Characters": "Mindestens 8 Zeichen",
     "backSign": "Zurück zur Anmeldung",
@@ -1306,8 +1360,20 @@
     "useEmailInstead": "Stattdessen E-Mail und Passwort verwenden",
     "nativeLogoutFailed": "Abgemeldet, aber die App konnte den lokalen Zugriff nicht löschen.",
     "providerSignInOnly": "Melden Sie sich über den Identitätsanbieter Ihrer Organisation an. Lokale Passwörter und Anmeldelinks per E-Mail sind deaktiviert.",
-    "providerSignInUnavailable": "Kein Identitätsanbieter ist verfügbar. Wenden Sie sich an den Administrator Ihrer Bereitstellung.",
-    "chooseSignInMethod": "Andere Anmeldemethode wählen"
+    "providerSignInUnavailable": "Kein Identitätsanbieter ist verfügbar. Wenden Sie sich an Ihren Deployment-Admin.",
+    "chooseSignInMethod": "Andere Anmeldemethode wählen",
+    "emailChangeCancel": {
+      "cancelling": "Änderung wird abgebrochen…",
+      "errorHeading": "Die Änderung konnte nicht abgebrochen werden",
+      "errorInvalid": "Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet.",
+      "errorMissingToken": "Dieser Link enthält keinen Token.",
+      "signIn": "Zur Anmeldung",
+      "success": "Änderung abgebrochen",
+      "successHint": "Ihr Konto behält diese Adresse. Wenn Sie die Änderung nicht angefordert haben, ändern Sie jetzt Ihr Passwort.",
+      "confirmHeading": "Änderung der E-Mail-Adresse abbrechen?",
+      "confirmHint": "Ihr Konto behält diese Adresse. Der Link gilt einmal.",
+      "confirm": "Änderung abbrechen"
+    }
   },
   "billing": {
     "description": "Verwalten Sie das Abonnement von {org}.",
@@ -1542,7 +1608,21 @@
         "project": "Nur Projekt-Sandbox",
         "overrideHint": "Optional: Befehlsziel für diesen Chat festlegen. Automatisch beginnt in der eigenen Umgebung des Agenten.",
         "noProject": "Der Agent verwendet seinen konfigurierten Workspace. Bitte ihn bei Bedarf, ein Projekt zu verwenden.",
-        "workspace": "Agent-Workspace"
+        "workspace": "Agent-Workspace",
+        "checkAgain": "Erneut prüfen",
+        "readiness": {
+          "checking": "Live-Projektdateien werden geprüft…",
+          "ready": "Die Verbindung zu den Projektdateien ist verifiziert. Befehle prüfen weiterhin den Zugriff. Gib einen Projektordner für gemeinsame Ergebnisse an.",
+          "transport_unchecked": "Dieser Host unterstützt Live-Dateien. Aktualisiere sandboxd für die Transportprüfung; jeder Befehl überprüft weiterhin seinen Mount.",
+          "files_only": "Dieser Agent speichert nur Dateien. Bitte seinen Besitzer, eine Docker-Umgebung mit Befehlsausführung einzurichten.",
+          "private_workspace_required": "Bitte den Agentenbesitzer, für Live-Projektdateien eine private Umgebung pro Unterhaltung oder Lauf einzustellen.",
+          "docker_required": "Bitte den Deployment-Administrator, eine Docker-Verbindung mit Unterstützung für das Live-Projektdateisystem einzurichten.",
+          "mounts_disabled": "Bitte den Deployment-Administrator, Live-Projektdatei-Mounts auf dieser Docker-Verbindung zu aktivieren.",
+          "connection_unavailable": "Die Befehlsverbindung ist nicht verfügbar. Bitte den Deployment-Administrator, Konfiguration und Zugangsdaten zu prüfen.",
+          "gateway_unavailable": "Das Projekt-Gateway ist nicht verfügbar. Bitte den Deployment-Administrator, Erreichbarkeit und Vertrauen in die Organisations-CA für sandboxd und den Exporter zu prüfen.",
+          "new_conversation_required": "Starte nach Aktivierung der Mounts eine neue Unterhaltung. Diese ältere Unterhaltung und ihre privaten Dateien bleiben erhalten.",
+          "unavailable": "Die Bereitschaft konnte nicht geprüft werden. Chat und autorisierte Projektdateiwerkzeuge bleiben verfügbar."
+        }
       }
     },
     "conversationArchived": "Diese Unterhaltung ist archiviert",
@@ -1687,7 +1767,7 @@
         },
         "micInsecure": {
           "title": "Diese Seite kann das Mikrofon nicht verwenden",
-          "body": "Browser geben das Mikrofon nur über HTTPS oder auf localhost frei. Bitten Sie Ihren Administrator, die Konsole über HTTPS bereitzustellen."
+          "body": "Browser geben das Mikrofon nur über HTTPS oder auf localhost frei. Bitten Sie Ihren Deployment-Admin, die Konsole über HTTPS bereitzustellen."
         },
         "micNotFound": {
           "title": "Kein Mikrofon gefunden",
@@ -1695,7 +1775,7 @@
         },
         "unavailable": {
           "title": "Die Spracherkennung Ihres Browsers ist nicht verfügbar",
-          "body": "Dieser Agent hat keinen Speech-to-Text-Anbieter fürs Diktieren, deshalb transkribiert der Browser, und sein Dienst hat abgelehnt. Bitten Sie einen Administrator, Diktieren für diesen Agent einzurichten, oder verwenden Sie einen anderen Browser."
+          "body": "Dieser Agent hat keinen Speech-to-Text-Anbieter fürs Diktieren, deshalb transkribiert der Browser, und sein Dienst hat abgelehnt. Bitten Sie einen Organisationsadmin, Diktieren für diesen Agent einzurichten, oder verwenden Sie einen anderen Browser."
         },
         "network": {
           "title": "Der Spracherkennungsdienst war nicht erreichbar",
@@ -2348,6 +2428,7 @@
     "browserLineBrowsedWeb": "War im Web",
     "browserVisitSite": "Seite öffnen",
     "approvalAsk": "{action} erlauben?",
+    "approvalAgentSays": "Der Agent sagt:",
     "passageCount": "{count, plural, =1 {1 Abschnitt} other {# Abschnitte}}",
     "openOriginal": "Original öffnen",
     "openOriginalNamed": "Original von {name} öffnen",
@@ -2460,7 +2541,7 @@
       "retryCountdown": "Erneut versuchen in {seconds} s",
       "tryAgain": "Erneut versuchen",
       "recordAgain": "Neu aufnehmen",
-      "askAdmin": "Bitten Sie einen Admin, es einzurichten.",
+      "askAdmin": "Bitten Sie einen Organisationsadmin, die Diktierfunktion einzurichten.",
       "openVoiceSettings": "Einstellungen „Stimme“ öffnen",
       "setForAgent": "Für diesen Agent festlegen",
       "announceRecording": "Aufnahme läuft",
@@ -2470,7 +2551,7 @@
       "hint": {
         "requesting": "<strong>Erlauben Sie den Mikrofonzugriff</strong> im Dialog Ihres Browsers, um die Aufnahme zu starten.",
         "micDenied": "<strong>Mikrofon für diese Website blockiert.</strong> Klicken Sie auf das Symbol links neben der Adressleiste, stellen Sie Mikrofon auf Zulassen und versuchen Sie es erneut.",
-        "micInsecure": "<strong>Diese Seite kann das Mikrofon nicht verwenden.</strong> Browser geben das Mikrofon nur über HTTPS oder auf localhost frei. Bitten Sie Ihren Administrator, die Konsole über HTTPS bereitzustellen.",
+        "micInsecure": "<strong>Diese Seite kann das Mikrofon nicht verwenden.</strong> Browser geben das Mikrofon nur über HTTPS oder auf localhost frei. Bitten Sie Ihren Deployment-Admin, die Konsole über HTTPS bereitzustellen.",
         "micNotFound": "<strong>Kein Mikrofon gefunden.</strong> Der Browser erkennt kein Eingabegerät und kann deshalb nicht danach fragen. Schließen Sie ein Mikrofon an oder prüfen Sie, ob Ihr System dem Browser den Zugriff erlaubt (unter Windows: Einstellungen → Datenschutz und Sicherheit → Mikrofon), und versuchen Sie es erneut.",
         "micBusy": "<strong>Das Mikrofon ist nicht gestartet.</strong> Möglicherweise wird es von einer anderen App verwendet, oder Ihr System blockiert den Browser. Schließen Sie die andere App oder prüfen Sie die Mikrofoneinstellungen Ihres Systems, und versuchen Sie es erneut.",
         "nearLimit": "<strong>Noch {remaining}.</strong> Bei {limit} stoppt die Aufnahme und wird transkribiert.",
@@ -2481,7 +2562,7 @@
         "empty": "<strong>Auf der Aufnahme ist nichts Gesprochenes zu hören.</strong> Prüfen Sie, ob das Mikrofon stummgeschaltet ist, und nehmen Sie erneut auf.",
         "tooLarge": "<strong>Die Aufnahme ist zu groß zum Transkribieren.</strong> Diktieren Sie in kürzeren Abschnitten und hängen Sie lange Aufnahmen als Datei an.",
         "signedOut": "<strong>Sie sind abgemeldet.</strong> Melden Sie sich erneut an und nehmen Sie dann noch einmal auf.",
-        "forbidden": "<strong>Sie dürfen für diesen Agent nicht diktieren.</strong> Bitten Sie einen Admin um Zugriff.",
+        "forbidden": "<strong>Sie dürfen für diesen Agent nicht diktieren.</strong> Bitten Sie einen Organisationsadmin um Zugriff.",
         "unsupported": "<strong>Dieser Browser nimmt in einem Format auf, das der Server nicht annimmt.</strong> Aktualisieren Sie den Browser oder nutzen Sie Chrome oder Firefox.",
         "failedTitle": "Die Transkription wurde nicht abgeschlossen.",
         "providerErrorBody": "Der Speech-to-Text-Provider hat mit einem Fehler geantwortet.",
@@ -2592,7 +2673,7 @@
         "unavailable": "Dieser Assistent kann gerade keine Anrufe annehmen. Bitte tippen Sie Ihre Nachricht stattdessen ein."
       },
       "failure": {
-        "micInsecure": "<strong>Diese Seite kann das Mikrofon nicht verwenden.</strong> Browser geben das Mikrofon nur über HTTPS oder auf localhost frei. Bitten Sie Ihren Administrator, die Konsole über HTTPS bereitzustellen.",
+        "micInsecure": "<strong>Diese Seite kann das Mikrofon nicht verwenden.</strong> Browser geben das Mikrofon nur über HTTPS oder auf localhost frei. Bitten Sie Ihren Deployment-Admin, die Konsole über HTTPS bereitzustellen.",
         "micDenied": "<strong>Das Mikrofon ist für diese Seite blockiert.</strong> Klicken Sie auf das Symbol links neben der Adressleiste, stellen Sie Mikrofon auf Zulassen und versuchen Sie es erneut. Es wurde nichts aufgenommen und keine Minuten verbraucht.",
         "micNotFound": "<strong>Kein Mikrofon gefunden.</strong> Schließen Sie eines an oder prüfen Sie, ob Ihr System dem Browser den Zugriff erlaubt, und versuchen Sie es dann erneut.",
         "micBusy": "<strong>Das Mikrofon ist nicht gestartet.</strong> Vielleicht verwendet es eine andere App. Schließen Sie sie oder prüfen Sie die Mikrofoneinstellungen Ihres Systems und versuchen Sie es dann erneut.",
@@ -2832,7 +2913,7 @@
     "routineContinueChat": "In neuem Chat fortfahren",
     "approvalOthersWait": "Ihre Antwort gilt nur für Ihre eigenen Plattformaufrufe. Die anderen warten auf jemanden, der über Freigaben entscheiden darf.",
     "approvalNeedsItsPerson": "Freigeben kann das nur die Person, für die dieser Run handelt. Sie können es ablehnen.",
-    "approvalNeedsItsAdminPerson": "Nur die Person, für die dieser Run handelt, angemeldet als Anwendungsadministrator, kann dies freigeben. Du kannst es ablehnen.",
+    "approvalNeedsItsAdminPerson": "Nur die Person, für die dieser Run handelt, angemeldet als Deployment-Admin, kann dies freigeben. Du kannst es ablehnen.",
     "environmentView": {
       "agentDriving": "Der Agent verwendet diese Umgebung. Warte, bis die Steuerung verfügbar ist.",
       "humanDriving": "Eine Person steuert diese Umgebung.",
@@ -5235,6 +5316,10 @@
         "title": "Testverbindungen",
         "body": "Eine benannte Umgebung kann die MCP-Server und Vault-Schlüssel des Agents durch Testversionen ersetzen - ein Sandbox-CRM, ein Testpostfach. Dort laufen Evals, und ein schreibendes Tool ohne Testverbindung wird angehalten und aufgezeichnet statt ausgeführt."
       },
+      "agent-chat-profile": {
+        "title": "Mit diesem Agent chatten",
+        "body": "Dieses öffentliche Profil stellt den Agent vor. Öffne einen Chat, um ihn zu nutzen; dein Team verwaltet den Konfigurationszugriff."
+      },
       "agent-instructions": {
         "title": "Die Instruktionen sind das Verhalten",
         "body": "Öffnen Sie einen Agent, landen Sie im Builder, wo er Tab für Tab zusammengesetzt wird. Bauen kommt zuerst: Die Instruktionen sind sein Verhalten, geschrieben in schlichtem Markdown statt in Code."
@@ -5405,7 +5490,7 @@
       },
       "flow-agent-model-none": {
         "title": "Noch kein Modell in dieser Organisation",
-        "body": "Ein Agent braucht ein Modell, um zu laufen, und diese Organisation hat keines. Eines hinzuzufügen braucht die Berechtigung für Verbindungen, die Sie nicht haben - bitten Sie einen Admin, ein Modell hinzuzufügen, dann kann dieser Agent es nutzen. Wählen Sie Weiter, um sich vorerst den Rest anzusehen."
+        "body": "Ein Agent braucht ein Modell, um zu laufen, und diese Organisation hat keines. Eines hinzuzufügen braucht die Berechtigung für Verbindungen, die Sie nicht haben - bitten Sie einen Organisationsadmin, ein Modell hinzuzufügen, dann kann dieser Agent es nutzen. Wählen Sie Weiter, um sich vorerst den Rest anzusehen."
       },
       "flow-agent-model-pick": {
         "title": "Wählen Sie sein Modell",
@@ -5581,7 +5666,7 @@
       },
       "notification-bell": {
         "title": "Bleiben Sie im Bilde",
-        "body": "Ein fehlgeschlagener Run, eine Freigabe, die auf Sie wartet, ein Budget, das zur Neige geht, eine Nachricht eines App-Admins – alles landet hier, mit einem Schalter für App und E-Mail bei den Arten, die Sie in den Einstellungen abschalten können."
+        "body": "Ein fehlgeschlagener Run, eine Freigabe, die auf Sie wartet, ein Budget, das zur Neige geht, eine Nachricht eines Deployment-Admins – alles landet hier, mit einem Schalter für App und E-Mail bei den Arten, die Sie in den Einstellungen abschalten können."
       },
       "org-assistant": {
         "title": "Der AI Architect",
@@ -6522,7 +6607,7 @@
       },
       "deployment-password-sign-in": {
         "title": "Anmeldemethoden",
-        "body": "Verlangen Sie Ihren konfigurierten Identitätsanbieter oder erlauben Sie lokale Passwörter und Anmeldelinks per E-Mail. Nur der Bereitstellungsadministrator kann diese Richtlinie ändern."
+        "body": "Verlangen Sie Ihren konfigurierten Identitätsanbieter oder erlauben Sie lokale Passwörter und Anmeldelinks per E-Mail. Nur der Deployment-Admin kann diese Richtlinie ändern."
       },
       "deployment-chat-costs": {
         "title": "Chatkosten",
@@ -7004,7 +7089,7 @@
       "noLimit": "Kein Limit",
       "noMcpServersAttached": "Keine MCP-Server angehängt",
       "noModel": "Kein Modell",
-      "noModelNeedsConnections": "Ihre Organisation hat noch kein Modell, und ein Agent braucht eines zum Veröffentlichen. Ein Modell hinzuzufügen braucht die Berechtigung „Verbindungen verwalten“ - bitten Sie einen Admin, eines hinzuzufügen.",
+      "noModelNeedsConnections": "Ihre Organisation hat noch kein Modell, und ein Agent braucht eines zum Veröffentlichen. Ein Modell hinzuzufügen braucht die Berechtigung „Verbindungen verwalten“ - bitten Sie einen Organisationsadmin, eines hinzuzufügen.",
       "noSkillsAttached": "Keine Skills angehängt",
       "nobodyHasSharedAgent": "Noch hat niemand einen Agent mit Ihnen geteilt.",
       "nothingMatches": "Nichts passt",
@@ -7032,7 +7117,7 @@
       "surfaceSocket": "WebSocket",
       "surfaceWidget": "Widget · {name}",
       "toolbox": "Toolbox",
-      "twoLimitsWorthKnowing": "Pro Server lässt sich dieser Agent auf einen Teil der Tools beschränken - innerhalb dessen, was die Verbindung erlaubt - und so einstellen, dass er vor Schreibzugriffen oder vor jedem Aufruf auf eine Freigabe wartet. Ohne Einstellung hier wartet nichts auf eine Freigabe.",
+      "twoLimitsWorthKnowing": "Beschränke den Agenten pro Server auf Werkzeuge, die die Verbindung erlaubt. Neue Bindungen fragen standardmäßig vor Aufrufen, die der Server nicht als schreibgeschützt kennzeichnet, auch bei fehlender Angabe, sofern du keine Ausnahme für ein Werkzeug festlegst. Bestehende Bindungen behalten ihre gespeicherten Freigabeeinstellungen; hier kannst du sie prüfen und ändern.",
       "unnamedSpecialist": "Spezialist ohne Namen",
       "unsaved": "Nicht gespeichert",
       "uploadAvatar": "Avatar hochladen",
@@ -7473,7 +7558,7 @@
       "permissionMatrix": "Berechtigungsmatrix",
       "permissionMatrix2": "Berechtigungsmatrix",
       "personal": "Persönlich",
-      "platformSuperadmin": " (Plattform-Superadmin – alles ist erlaubt)",
+      "platformSuperadmin": " (Deployment-Admin mit allen Berechtigungen in dieser Organisation)",
       "revoke": "Widerrufen",
       "role2": "Rolle",
       "roleFor": "Rolle für {email}",
@@ -7498,6 +7583,7 @@
       "workspaces": "Organisationen",
       "you": "(Sie)",
       "yourRoleHere": "Ihre Rolle hier ist <badge>{role}</badge>",
+      "tabSecurity": "Sicherheit",
       "tabGovernance": "Budget und Freigaben",
       "tabAssistant": "KI und Dienste",
       "editWorkspace": "Arbeitsbereich bearbeiten",
@@ -7512,7 +7598,8 @@
       "assistantServices": "Assistent und Gespräche",
       "assistantServicesHint": "Hilfe, Aktualisierungen und Sprachgespräche für Mitglieder einrichten.",
       "backgroundServices": "Hintergrunddienste",
-      "backgroundServicesHint": "Modelle und Budgets für die internen Aufgaben der Plattform."
+      "backgroundServicesHint": "Modelle und Budgets für die internen Aufgaben der Plattform.",
+      "deploymentAdminHint": "Hat in dieser Organisation unabhängig von der zugewiesenen Rolle alle Berechtigungen."
     },
     "rag": {
       "active": "Aktiv",
@@ -7623,6 +7710,7 @@
       "lastDays": "Letzte {days} Tage.",
       "lastRequestContext": "Was das Modell zuletzt gesehen hat",
       "loosenAFilterAbove": "Lockern Sie oben einen Filter, und die Historie kommt zurück.",
+      "configurationPrivate": "Du kannst Dauer und Verbrauch dieses Runs prüfen. Prompts, Tool-Konfiguration und Modellkontext erfordern Zugriff auf die Agent-Konfiguration.",
       "manifestCouldNotBeRead": "Was hineinging, konnte nicht gelesen werden",
       "messagesCount": "{count, plural, =1 {1 Nachricht} other {# Nachrichten}}",
       "milliseconds": "{ms} ms",
@@ -7685,6 +7773,7 @@
       "codeRuns": "{count, plural, =1 {1 Skript} other {# Skripte}}",
       "codeRunCalls": "{count, plural, =0 {Es hat kein Tool aufgerufen} =1 {Es hat 1 Tool aufgerufen} other {Es hat # Tools aufgerufen}}",
       "codeRunOmittedCalls": "{count, plural, =1 {und 1 weiterer Aufruf, nicht aufgeführt} other {und # weitere Aufrufe, nicht aufgeführt}}",
+      "codeCallState": "{status, select, held {{reason, select, writes {nicht ausgeführt (hätte Daten geschrieben)} external {nicht ausgeführt (hätte nach außen gegriffen)} needs_approval {nicht ausgeführt (braucht eine Freigabe)} other {nicht ausgeführt}}} replayed {aus Aufzeichnung} divergent {nicht in der Aufzeichnung} other {Unbekannt}}",
       "cacheBust": "Cache gebrochen",
       "cacheExpired": "Cache abgelaufen",
       "cacheBustDetail": "{missed, number} gecachte Tokens nicht aus dem Cache gelesen - davor im Prompt hat sich etwas geändert",
@@ -7784,6 +7873,8 @@
       "spendOverTimeHint": "Was jeder Tag des Zeitraums gekostet hat, in UTC-Tagen.",
       "actionInService": "{action} in {service}",
       "approvalDetails": "Details",
+      "approvalAgentSays": "Der Agent sagt",
+      "approvalDestination": "Wohin das geht",
       "approvalNoArguments": "Es nimmt nichts entgegen.",
       "approvalQuotedPrice": "Genannte Schätzung: {price}",
       "cache": {
@@ -7902,7 +7993,7 @@
       "inputTokenCacheWrite": "Cache geschrieben",
       "inputTokenHint": "Summe der erfassten Modellanfragen. Cache-Token sind im Input enthalten und werden nicht zusätzlich gezählt.",
       "systemRoleChannelDecision": "Entscheidung zur Kanalteilnahme (System)",
-      "approveNeedsItsAdminPerson": "Nur die Person, für die dieser Run handelt, angemeldet als Anwendungsadministrator, kann dies freigeben. Du kannst es ablehnen."
+      "approveNeedsItsAdminPerson": "Nur die Person, für die dieser Run handelt, angemeldet als Deployment-Admin, kann dies freigeben. Du kannst es ablehnen."
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",
@@ -7924,7 +8015,7 @@
     "settings": {
       "absencesWorthStatingBecause": "Auslassungen, die es wert sind genannt zu werden, weil eine Einstellungsseite das Gegenteil nahelegt.",
       "accountDeleted": "Konto gelöscht",
-      "admin": "Admin · ",
+      "admin": "Deployment-Admin · ",
       "agentActivity": "Agent-Aktivität",
       "allConversationsKnowledgeBase": "Alle Unterhaltungen, Inhalte der Wissensdatenbank, API-Schlüssel und persönlichen Daten werden endgültig gelöscht. Aktive Abonnements werden gekündigt.",
       "alwaysSent": "Wird immer gesendet",
@@ -7987,7 +8078,7 @@
       "prefAgentUsageReport": "Nutzungsbericht pro Agent",
       "prefAgentUsageReportTrigger": "Die wöchentlichen oder monatlichen Ausgaben eines einzelnen Agents, wenn er unter Limits einen eigenen Bericht angefordert hat.",
       "prefAnnouncement": "Ankündigungen",
-      "prefAnnouncementTrigger": "Ein App-Admin sendet eine Nachricht an einen gewählten Empfängerkreis im ganzen Deployment.",
+      "prefAnnouncementTrigger": "Ein Deployment-Admin sendet eine Nachricht an ausgewählte Empfänger im gesamten Deployment.",
       "prefWorkflowNotification": "Workflow-Benachrichtigungen",
       "prefWorkflowNotificationTrigger": "Ein Workflow, den Sie sehen können, sendet Ihnen aus einem seiner Schritte eine Nachricht.",
       "prefWorkflowLogAlert": "Warnungen aus dem Workflow-Protokoll",
@@ -9182,7 +9273,7 @@
     },
     "adminUpdates": {
       "title": "Anwendungsupdates",
-      "hint": "Compose-Server · Bereitstellungsadministrator",
+      "hint": "Compose-Server · Deployment-Admin",
       "installed": "Installiert: {version}",
       "available": "Version {version} ist verfügbar",
       "releaseUnavailable": "Versionsinformationen sind vorübergehend nicht verfügbar.",
@@ -9647,6 +9738,8 @@
     "editDataConfirmGroup": "Alle in {name}, jetzt oder später, können die Daten ändern, die alle auf dieser Seite sehen, auch neue Tabellen und Spalten, ohne Sie zu fragen. Das gilt auch für API-Läufe.",
     "editDataConfirmAction": "Zugriff geben",
     "levelRead": "Darf ansehen",
+    "levelReadConfiguration": "Darf Konfiguration ansehen",
+    "levelReadConfigurationOnly": "Darf nur Konfiguration ansehen",
     "levelUse": "Darf verwenden",
     "levelUseNoEffect": "Darf verwenden - ohne Wirkung: Evals auszuführen erfordert die Berechtigung, Runs zu lesen",
     "notSharedWithAnyone": "Noch mit niemandem geteilt.",
@@ -10548,7 +10641,12 @@
     "chatgptDeviceOpen": "ChatGPT öffnen",
     "chatgptDeviceWaiting": "Warte auf deine Bestätigung…",
     "chatgptDeviceApproved": "Bestätigt.",
-    "chatgptPasteInstead": "Stattdessen Adresse einfügen"
+    "chatgptPasteInstead": "Stattdessen Adresse einfügen",
+    "endpointsLabel": "Adressen, an die dieser Schlüssel gesendet werden darf",
+    "endpointsHelp": "Nur für eine Adresse, die jemand neben dem Schlüssel eingibt: ein Gateway, ein eigener Server, ein Sandbox-Dienst. Eine pro Zeile, mit Pfad. Die eigene API eines Anbieters braucht keine.",
+    "endpointsLine": "Zeile {line}: {message}",
+    "sentTo": "Gesendet an {endpoints}",
+    "storedForEndpoint": "Gespeichert für {endpoint}, die Adresse, an die dieses Formular ihn sendet."
   },
   "context": {
     "created": "{name} erstellt",
@@ -11443,8 +11541,8 @@
       "description": "Der Zustand dieses Computers und Ihres Kontos auf diesem Server. Aktivieren Sie nur benötigte Funktionen.",
       "refresh": "Erneut prüfen",
       "requestFailed": "Die Systemberechtigung konnte nicht geändert werden. Öffnen Sie die Systemeinstellungen und prüfen Sie erneut.",
-      "askAdmin": "Bitten Sie einen Administrator, ein Modell für die Organisation einzurichten.",
-      "askAgentAdmin": "Bitten Sie einen Administrator, einen nutzbaren Agent zu veröffentlichen oder freizugeben.",
+      "askAdmin": "Bitten Sie einen Organisationsadmin, ein Modell für diese Organisation einzurichten.",
+      "askAgentAdmin": "Bitten Sie einen Organisationsadmin, einen Agenten zu veröffentlichen oder für Sie freizugeben.",
       "permissionNote": "Die Prüfung erfasst weder Bildschirm noch Audio oder Zwischenablage. Berechtigungen sind optional und erfordern einen Klick.",
       "screenCaptureDenied": "macOS gewährt dieser laufenden App keinen Bildschirmzugriff. Wenn AgenticOS in den Systemeinstellungen bereits aktiviert ist, beende und öffne diese Kopie der App erneut und aktualisiere den Status. Eine andere installierte Kopie kann andere Berechtigungen haben.",
       "retryScreenshot": "Screenshot erneut versuchen",
@@ -13692,7 +13790,7 @@
     "emptyTitle": "Keine verbundenen Anwendungen",
     "emptyWhy": "Fügen Sie AgenticOS zu Claude Code oder einem anderen MCP-Client hinzu und melden Sie sich an; es erscheint hier.",
     "deploymentAdminTitle": "Die gesamte Installation verwalten",
-    "deploymentAdminHint": "Erlaubt Einstellungen und Updates der Installation über die gewählte Organisation hinaus. Nur ein Anwendungsadministrator darf deployment:admin erteilen; Organisationsprofile enthalten diesen Bereich nie.",
+    "deploymentAdminHint": "Erlaubt Einstellungen und Updates der Installation über die gewählte Organisation hinaus. Nur ein Deployment-Admin darf deployment:admin erteilen; Organisationsprofile enthalten diesen Bereich nie.",
     "loadFailed": "Die Zugriffsanfrage konnte nicht gelesen werden."
   },
   "liveUpdates": {
@@ -14652,6 +14750,10 @@
       "blocked_domains": {
         "title": "Gesperrte Domains",
         "description": "Reine Hostnamen, die der Agent nie abrufen darf, exakter Abgleich."
+      },
+      "named_pages_without_approval": {
+        "title": "Eine Seite, deren Adresse die Person geschrieben hat, ohne Nachfrage abrufen",
+        "description": "Wenn das Abrufen eine Freigabe verlangt, wird eine Seite, deren genaue Adresse die Person in dieser Unterhaltung geschrieben hat, ohne Nachfrage abgerufen. Eine andere Seite derselben Website fragt weiterhin nach, ebenso eine Weiterleitung auf eine andere Website."
       }
     },
     "web_research": {
@@ -15634,7 +15736,7 @@
       "aiOff": {
         "body": "Die KI-Unterstützung ist in dieser Organisation ausgeschaltet, daher werden der Eval-Bewerter und der Vergleich mit der Referenzantwort übersprungen, und nur die regelbasierten Bewertungen zählen.",
         "enable": "KI-Unterstützung einschalten",
-        "askAdmin": "Bitten Sie einen Administrator, die KI-Unterstützung einzuschalten."
+        "askAdmin": "Bitten Sie einen Organisationsadmin, die KI-Unterstützung einzuschalten."
       },
       "findDataset": "Dataset suchen",
       "question": "Frage",
@@ -16273,7 +16375,7 @@
     "draftUnverified": "{count, plural, =1 {Eine genannte Quelle ließ sich nicht prüfen und wurde weggelassen.} other {# genannte Quellen ließen sich nicht prüfen und wurden weggelassen.}}",
     "aiOff": "Die KI-Unterstützung ist in dieser Organisation ausgeschaltet, daher kann kein Entwurf geschrieben werden. Lücken werden weiterhin gefunden und gruppiert.",
     "enableAi": "KI-Unterstützung einschalten",
-    "askAdmin": "Bitten Sie einen Administrator, sie einzuschalten.",
+    "askAdmin": "Bitten Sie einen Organisationsadmin, die KI-Unterstützung einzuschalten.",
     "statusCovered": "Abgedeckt",
     "emptyCovered": "Keine abgedeckten Themen",
     "emptyCoveredBody": "Themen, deren Inhalt der Wissensdatenbank hinzugefügt wurde, erscheinen hier, bis dieses Dokument gelöscht wird.",
@@ -17122,7 +17224,7 @@
     "aiOff": {
       "body": "KI-Unterstützung ist für diese Organisation ausgeschaltet, daher kann der Assistent nicht laufen.",
       "enable": "Einschalten",
-      "askAdmin": "Bitten Sie einen Admin, sie einzuschalten."
+      "askAdmin": "Bitten Sie einen Organisationsadmin, die KI-Unterstützung einzuschalten."
     },
     "skill": {
       "check": "Mit Evals prüfen"
@@ -18422,7 +18524,7 @@
     "disconnect": "Trennen",
     "loadFailed": "Ihre Abonnement-Konten konnten nicht geladen werden",
     "disabledTitle": "Abonnements sind hier nicht aktiviert",
-    "disabledDescription": "Für diese Installation ist kein Abonnement-Gateway konfiguriert. Bitten Sie die Administration, es zu aktivieren, bevor Sie ein persönliches Abonnement verbinden.",
+    "disabledDescription": "Für diese Installation ist kein Abonnement-Gateway konfiguriert. Bitten Sie einen Deployment-Admin, es zu aktivieren, bevor Sie ein persönliches Abonnement verbinden.",
     "retry": "Erneut versuchen",
     "dialogTitle": "{name} verbinden",
     "deviceHelp": "Öffnen Sie die Anmeldeseite, geben Sie diesen Code ein und bestätigen Sie. Dieses Fenster schließt sich von selbst.",
@@ -18492,7 +18594,7 @@
       "loadFailed": "Die verfügbaren Anbieter konnten nicht geladen werden. Versuche es erneut.",
       "noProviders": "In dieser Installation sind keine Modellanbieter verfügbar.",
       "existingModels": "Wähle ein Modell, das bereits mit deinem Arbeitsbereich verbunden ist.",
-      "noExistingModels": "Noch sind keine Modelle im Arbeitsbereich bereit. Bitte einen Administrator, eines zu verbinden, oder nutze im vorherigen Schritt dein eigenes Abonnement."
+      "noExistingModels": "Noch sind keine Modelle im Arbeitsbereich bereit. Bitte einen Organisationsadmin, eines zu verbinden, oder nutze im vorherigen Schritt dein eigenes Abonnement."
     },
     "sidebarReminder": {
       "title": "Einrichtung abschließen",
@@ -18510,8 +18612,8 @@
     "administration": {
       "title": "Bereiten Sie die Organisation für Ihr Team vor",
       "intro": "Erstellen Sie eine Firmenorganisation, laden Sie Personen ein und konfigurieren Sie die Installation. Alle Einstellungen bleiben später verfügbar.",
-      "applicationAdmin": "Anwendungsadministrator",
-      "organizationAdmin": "Organisationsadministrator",
+      "applicationAdmin": "Deployment-Admin",
+      "organizationAdmin": "Organisationsadmin",
       "openApp": "App öffnen",
       "steps": "Einrichtung der Organisation",
       "workspace": "Organisation",
@@ -18683,7 +18785,7 @@
     "repeat": "Wiederkehrende Aufgabe einrichten",
     "team": "Für Ihr Team vorbereiten",
     "teamHint": "Prüfen Sie vor Einladungen, ob ein Mitglied den Agenten ausführen kann und die Serveradresse von dessen Computer erreichbar ist. localhost funktioniert nur auf Ihrem Computer.",
-    "localTeamWarning": "Dieser Link verwendet eine lokale Adresse und ist auf anderen Computern nicht erreichbar. Fragen Sie vor dem Teilen nach einer erreichbaren Serveradresse.",
+    "localTeamWarning": "Dieser Link verwendet eine lokale Adresse und ist auf anderen Computern nicht erreichbar. Bitten Sie vor dem Teilen einen Deployment-Admin um eine erreichbare Serveradresse.",
     "optionalHint": "Textaufgaben benötigen weder Bildschirmzugriff noch Mikrofon, Benachrichtigungen oder Tastenkürzel. Diese optionalen Funktionen können Sie bei Bedarf aktivieren.",
     "invitationFailure": "Die Einladung konnte nicht angenommen werden. Sie kann abgelaufen, widerrufen, bereits angenommen oder für eine andere E-Mail-Adresse sein. Prüfen Sie Ihr Konto und bitten Sie gegebenenfalls um einen neuen Link.",
     "examples": {
@@ -18895,7 +18997,7 @@
       "loadFailed": "Einrichtung konnte nicht geladen werden",
       "deployment": {
         "title": "Bereitstellung einrichten",
-        "hint": "Gilt für diese gesamte Bereitstellung. Ein Anwendungsadministrator schließt diese Phase einmal ab.",
+        "hint": "Gilt für diese gesamte Bereitstellung. Ein Deployment-Admin schließt diese Phase einmal ab.",
         "short": "Installation"
       },
       "organization": {
@@ -22404,7 +22506,7 @@
     "custom": "Erweitert / eigener Endpoint",
     "gateway": "Abonnement-Gateway (eigener Endpoint)",
     "subscriptionHint": "Modelle dieses Kontos nutzen die Anweisungen und Werkzeuge von AgenticOS in Ihren eigenen Chats.",
-    "unavailable": "Die Anmeldung für Abonnements ist hier nicht aktiviert. Bitte einen Administrator, sie zu aktivieren.",
+    "unavailable": "Die Anmeldung mit einem Abonnement ist in diesem Deployment deaktiviert. Bitte einen Deployment-Admin, sie zu aktivieren.",
     "loading": "Deine Konten werden geladen…",
     "connected": "Verbunden",
     "reconnect": "Erneut anmelden",
@@ -22626,5 +22728,38 @@
       "stalled": "Der Assistent wurde angehalten, bevor er fertig war. Versuchen Sie es erneut.",
       "withdrawn": "Die Anfrage wurde abgebrochen, bevor sie begann. Versuchen Sie es erneut."
     }
+  },
+  "stepUp": {
+    "title": "Bestätigen Sie, dass Sie es sind",
+    "passwordDescription": "Diese Änderung überdauert Ihre Sitzung. Geben Sie Ihr Passwort erneut ein, um sie vorzunehmen.",
+    "signInDescription": "Diese Änderung überdauert Ihre Sitzung. Melden Sie sich erneut an und nehmen Sie sie dann noch einmal vor.",
+    "password": "Passwort",
+    "wrongPassword": "Dieses Passwort ist nicht richtig.",
+    "failed": "Ihre Identität konnte nicht bestätigt werden. Versuchen Sie es erneut.",
+    "cancel": "Abbrechen",
+    "confirm": "Bestätigen",
+    "signInAgain": "Erneut anmelden"
+  },
+  "actingCredentials": {
+    "title": "Was in Ihrem Namen handelt",
+    "description": "API-Schlüssel, verbundene Anwendungen, verknüpfte Chat-Konten und Routinen, die als Sie laufen, funktionieren weiter, nachdem Sie sich überall abgemeldet haben.",
+    "none": "Außerhalb Ihrer Sitzungen handelt nichts in Ihrem Namen.",
+    "kind": {
+      "api_key": "API-Schlüssel",
+      "connected_app": "Verbundene Anwendung",
+      "chat_account": "Chat-Konto",
+      "routine_secret": "Signaturgeheimnis einer Routine",
+      "workflow_secret": "Signaturgeheimnis eines Workflows",
+      "event_source": "Ereignisquelle",
+      "source_subscription": "Routine an einer geteilten Quelle"
+    },
+    "inOrganization": "in {organization}",
+    "revokeAll": "Alles widerrufen",
+    "confirmTitle": "Alles widerrufen, was in Ihrem Namen handelt?",
+    "confirmDescription": "Schlüssel und Anwendungen funktionieren nicht mehr, Chat-Konten werden getrennt und jede Routine erhält ein neues Signaturgeheimnis, das Sie durch erneutes Rotieren lesen. Was Sie damit eingerichtet haben, muss neu eingerichtet werden.",
+    "cancel": "Abbrechen",
+    "revoked": "{count, plural, =0 {Nichts zu widerrufen} =1 {1 Zugangsdaten widerrufen} other {# Zugangsdaten widerrufen}}",
+    "failedRevoke": "Widerrufen fehlgeschlagen. Versuchen Sie es erneut.",
+    "failedLoad": "Konnte nicht laden, was in Ihrem Namen handelt."
   }
 }

@@ -3,7 +3,7 @@
 
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 ServiceMock = AsyncMock
 from uuid import uuid4
@@ -11,11 +11,17 @@ from uuid import uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from app.api.deps import get_current_session_id, get_current_user, get_user_service
+from app.api.deps import (
+    get_current_session_id,
+    get_current_user,
+    get_deployment_settings_service,
+    get_user_service,
+)
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, AuthenticationError
 from app.core.security import create_access_token, create_refresh_token, verify_token
 from app.main import app
+from app.repositories import user as user_repo
 from app.api.deps import get_redis
 from app.api.deps import get_db_session
 from app.api.deps import get_session_service
@@ -24,10 +30,11 @@ pytestmark = pytest.mark.security
 
 
 @pytest.fixture(autouse=True)
-def default_sign_in_policy(monkeypatch: pytest.MonkeyPatch) -> None:
+def default_sign_in_policy(monkeypatch: pytest.MonkeyPatch, mock_user: MockUser) -> None:
     from app.repositories import deployment_settings_repo
 
     monkeypatch.setattr(deployment_settings_repo, "get", AsyncMock(return_value=None))
+    monkeypatch.setattr(user_repo, "lock_for_authentication", AsyncMock(return_value=mock_user))
 
 
 class MockUser:
@@ -48,6 +55,7 @@ class MockUser:
         self.role = role
         self.hashed_password = "hashed"
         self.credential_version = 0
+        self.totp_secret = None
         self.avatar_url = None
         self.oauth_provider = None
         self.created_at = datetime.now(UTC)
@@ -167,7 +175,7 @@ async def test_refresh_keeps_the_session_and_rebinds_the_new_token(
     """Refresh rotates the row in place: the new access token carries the *same*
     `sid`, and no second row is created, so a live socket is not cut off (#1501)."""
     session_id = uuid4()
-    session = MagicMock(id=session_id, user_id=mock_user.id)
+    session = MagicMock(id=session_id, user_id=mock_user.id, created_at=datetime.now(UTC))
     session_service = MagicMock()
     session_service.validate_refresh_token = ServiceMock(return_value=session)
     session_service.rotate_session = ServiceMock(return_value=session)
@@ -233,7 +241,7 @@ async def test_refresh_refuses_a_token_behind_the_credential_version(
     user_service.get_by_id = AsyncMock(return_value=user)
     session_service = MagicMock()
     session_service.validate_refresh_token = AsyncMock(
-        return_value=SimpleNamespace(id=uuid4(), user_id=user.id)
+        return_value=SimpleNamespace(id=uuid4(), user_id=user.id, created_at=datetime.now(UTC))
     )
     session_service.rotate_session = AsyncMock()
     stale = create_refresh_token(subject=str(user.id), credential_version=4)
@@ -266,7 +274,7 @@ async def test_refresh_at_the_current_version_mints_a_token_carrying_it(
     user_service.get_by_id = AsyncMock(return_value=user)
     session_service = MagicMock()
     session_service.validate_refresh_token = AsyncMock(
-        return_value=SimpleNamespace(id=uuid4(), user_id=user.id)
+        return_value=SimpleNamespace(id=uuid4(), user_id=user.id, created_at=datetime.now(UTC))
     )
     session_service.rotate_session = AsyncMock(return_value=SimpleNamespace(id=uuid4()))
     current = create_refresh_token(subject=str(user.id), credential_version=5)
@@ -339,6 +347,7 @@ async def test_a_password_change_returns_a_fresh_session_at_the_new_version(
     assert minted is not None
     assert minted["cv"] == 3
     session_service.create_session.assert_awaited_once()
+    assert session_service.create_session.await_args.kwargs["signed_in"] is True
     kwargs = mock_user_service.change_password.await_args.kwargs
     assert kwargs["current_password"] == "old-password"
     assert kwargs["new_password"] == "newpassword123"
@@ -496,22 +505,33 @@ async def test_confirming_an_email_change_needs_no_session(
     """The link is followed from the new address, routinely in a different
     browser from the one that asked for the change - so the token is the whole
     of the proof and the route is open (#1772)."""
-    mock_user_service.confirm_email_change = AsyncMock(return_value=mock_user)
+    mock_user_service.confirm_email_change = AsyncMock(
+        return_value=(mock_user, "previous@example.com")
+    )
+    emails = MagicMock()
+    emails.send_email_change_completed = AsyncMock(side_effect=RuntimeError("smtp is down"))
+    branding = MagicMock()
+    branding.effective_app_name = AsyncMock(return_value="AgenticOS")
     app.dependency_overrides[get_user_service] = lambda: mock_user_service
     app.dependency_overrides[get_redis] = lambda: mock_redis
     app.dependency_overrides[get_db_session] = lambda: mock_db_session
+    app.dependency_overrides[get_deployment_settings_service] = lambda: branding
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            resp = await client.post(
-                f"{settings.API_V1_STR}/auth/email-change/confirm",
-                json={"token": "a-token-long-enough"},
-            )
+        with patch("app.api.routes.v1.auth.get_email_service", return_value=emails):
+            async with AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                resp = await client.post(
+                    f"{settings.API_V1_STR}/auth/email-change/confirm",
+                    json={"token": "a-token-long-enough"},
+                )
     finally:
         app.dependency_overrides.clear()
 
     assert resp.status_code == 200
     assert resp.json()["success"] is True
     mock_user_service.confirm_email_change.assert_awaited_once_with("a-token-long-enough")
+    assert emails.send_email_change_completed.await_args.kwargs["to"] == "previous@example.com"
 
 
 @pytest.mark.anyio

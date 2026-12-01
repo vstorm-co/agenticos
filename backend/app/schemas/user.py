@@ -239,6 +239,8 @@ class AdminUserRead(BaseSchema):
     conversation_count: int = 0
     last_seen_at: datetime | None = None
     active_sessions: int = 0
+    totp_enabled: bool = False
+    oidc_mfa_verified_at: datetime | None = None
     created_at: datetime
 
 
@@ -298,6 +300,8 @@ class MeRead(UserRead):
         description="This session proved the current mailbox; other sessions do not inherit proof",
     )
     impersonation: ImpersonationRead | None = None
+    mfa_verified: bool = False
+    mfa_required: bool = False
 
 
 class AdminUserMembership(BaseSchema):

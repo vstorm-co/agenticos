@@ -1,4 +1,5 @@
 "use client";
+import { TotpSettings } from "@/components/settings/totp-settings";
 import { ProfileIdentitySettings } from "@/components/settings/profile-identity-settings";
 import { ChatHomePreferences } from "@/components/settings/chat-home-preferences";
 import { OnboardingResumeLink } from "@/components/onboarding/onboarding-resume-link";
@@ -16,6 +17,7 @@ export default function ProfileSettingsPage() {
       <div className="bg-card rounded-2xl border px-5 pb-2 sm:px-6">
         <ProfileIdentitySettings unifiedSave />
       </div>
+      {!user.impersonation && <TotpSettings key={user.id} userId={user.id} />}
       <div className="bg-card min-w-0 self-start rounded-2xl border px-5 pb-2 sm:px-6">
         <ChatAccounts />
         <CodingAccounts />

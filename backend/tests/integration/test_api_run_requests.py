@@ -18,6 +18,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.spec import AgentSpec
 from app.core.exceptions import AlreadyExistsError, AuthenticationError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.background_job import BackgroundJob
@@ -45,7 +46,7 @@ def stubbed():
         patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
         patch(
             "app.services.api_runs.AgentRegistryService.get_runnable_spec",
-            new=AsyncMock(return_value=None),
+            new=AsyncMock(return_value=(None, AgentSpec(name="Clerk"), None)),
         ),
     ):
         yield
@@ -220,7 +221,7 @@ async def test_a_lost_race_takes_back_the_conversation_it_opened(db: AsyncSessio
         patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
         patch(
             "app.services.api_runs.AgentRegistryService.get_runnable_spec",
-            new=AsyncMock(return_value=None),
+            new=AsyncMock(return_value=(None, AgentSpec(name="Clerk"), None)),
         ),
         patch("app.services.api_runs.background_job_repo.get_by_idempotency_key", new=misses_once),
     ):

@@ -518,7 +518,9 @@ describe("the accessible published-agent catalog", () => {
 
   it("surfaces orphaned share_with_delegates entries so they can be toggled off (#3647)", async () => {
     const user = userEvent.setup();
-    const { onChange } = mount({ bound: binding({ config: { share_with_delegates: ["sandbox"] } }) });
+    const { onChange } = mount({
+      bound: binding({ config: { share_with_delegates: ["sandbox"] } }),
+    });
     const toggle = screen.getByRole("switch", { name: /sandbox/i });
     expect(toggle).toBeChecked();
     await user.click(toggle);
@@ -537,4 +539,67 @@ describe("the accessible published-agent catalog", () => {
     await user.click(toggle);
     expect(onChange).not.toHaveBeenCalled();
   });
+});
+
+describe("legacy sharing diagnostics", () => {
+  it.each([null, "charts", ["charts", null, 42, "charts"]])(
+    "repairs malformed saved sharing only after an explicit action (%j)",
+    async (stored) => {
+      const original = binding({ config: { share_with_delegates: stored, max_depth: 2 } });
+      const { onChange } = mount({
+        bound: original,
+        parentCapabilities: [original, binding({ id: "charts" })],
+      });
+      expect(screen.getByText(/Saved sharing choices are not a list/)).toBeVisible();
+      expect(onChange).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: "Apply shown sharing choices" }));
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          config: { share_with_delegates: Array.isArray(stored) ? ["charts"] : [], max_depth: 2 },
+        }),
+      );
+      expect(original.config.share_with_delegates).toEqual(stored);
+    },
+  );
+
+  it("identifies a disabled binding and an unknown legacy ID without clearing valid sharing", async () => {
+    const original = binding({ config: { share_with_delegates: ["charts", "retired", "clock"] } });
+    const { onChange } = mount({
+      bound: original,
+      parentCapabilities: [
+        original,
+        binding({ id: "charts", enabled: false }),
+        binding({ id: "clock" }),
+      ],
+    });
+    const charts = screen.getByRole("switch", { name: "Share Charts with delegates" });
+    expect(charts).toHaveAccessibleDescription(
+      "Not enabled on this agent. Stop sharing it to publish.",
+    );
+    const retired = screen.getByRole("switch", { name: "Share retired with delegates" });
+    expect(retired).toHaveAccessibleDescription(
+      "Not enabled on this agent. Stop sharing it to publish.",
+    );
+    await userEvent.click(charts);
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ config: { share_with_delegates: ["retired", "clock"] } }),
+    );
+  });
+
+  it.each([{ readOnly: true }, { disabled: true }])(
+    "keeps repair and orphan removal inert when editing is unavailable (%j)",
+    async (access) => {
+      const { onChange } = mount({
+        bound: binding({ config: { share_with_delegates: ["retired", null] } }),
+        ...access,
+      });
+      const repair = screen.getByRole("button", { name: "Apply shown sharing choices" });
+      const orphan = screen.getByRole("switch", { name: "Share retired with delegates" });
+      expect(repair).toBeDisabled();
+      expect(orphan).toBeDisabled();
+      await userEvent.click(repair);
+      await userEvent.click(orphan);
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
 });
