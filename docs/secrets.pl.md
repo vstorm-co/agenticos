@@ -1,5 +1,5 @@
 ---
-source_sha: "3c6d903fe5da"
+source_sha: "b8a9027bdf9c"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -195,16 +195,42 @@ znaki poświadczenia, więc krótsza wartość zostałaby opublikowana w całoś
 własną podpowiedź; ta dolna granica wyłapuje też ucięte wklejenie, póki formularz
 jest jeszcze otwarty.
 
+## Gdzie wolno wysłać klucz { #where-a-key-may-be-sent }
+
+Własne API providera to stały adres i klucz zapisany dla tego providera może tam
+trafić. Kilka formularzy przyjmuje zamiast tego adres obok klucza, wpisywany przez
+tego, kto je edytuje: endpoint profilu modelu, endpoint embeddingów kolekcji,
+połączenie z usługą, usługę sandboxa, zdalnego agenta, gateway agenta kodującego, hostowaną
+usługę albo proxy przeglądarki oraz daemona `computerd`. Widzieć klucz to nie to samo co go odczytać,
+więc adres wpisany obok klucza musi być zapisany razem z jego wartością.
+
+Te adresy to **endpointy** klucza: bazowe URL-e podawane razem z wartością, przy
+dodaniu klucza albo zastąpieniu jego wartości, i widoczne na liście w vaulcie.
+Żądanie wychodzi z kluczem tylko pod jednym z nich, dopasowanym po schemacie,
+hoście, porcie i pełnych segmentach ścieżki, więc
+`https://gateway.example.com/v1/acct-1` nie obejmuje `.../acct-2`. Zmiana
+endpointów bez wartości jest odrzucana dla każdej roli, a wpis w audycie podaje
+ich hosty. Klucz dodany z formularza obok adresu jest zapisywany dla tego adresu.
+
 ## Gdzie są używane { #where-they-are-used }
 
 **Providerzy modeli.** Nazywani przez [profil modelu](models.md). Wydatek jest
 przypisywany do sekretu, do którego rozwiązał się dany run, i tak właśnie pytanie
 „który klucz kosztuje najwięcej" dostaje odpowiedź. Przypisanie klucza do profilu
 pożycza go każdemu, kto na nim działa, więc utworzenie lub edycja profilu - jego
-klucza albo endpointu - wymaga `secrets:view` na tym kluczu. Usunięty klucz
+klucza albo endpointu - wymaga `secrets:view` na tym kluczu, a własny endpoint
+profilu musi być [taki, dla którego klucz jest zapisany](#where-a-key-may-be-sent). Usunięty klucz
 zostawia swoje profile oznaczone `missing_key`, dopóki nie dostaną innego, także
 profil przed gatewayem. Bez klucza dalej działa tylko profil celowo zapisany bez
 klucza ([Profil bez klucza](models.md#a-profile-without-a-key)).
+
+**Połączenia usług.** Połączenie embeddingowe w stylu zgodnym z OpenAI może wskazywać klucz z
+vaultu, klucz API o przeznaczeniu `openai_compatible`. Tylko połączenie należące do organizacji może go
+mieć; połączenie ogólnowdrożeniowe jest bezkluczowe. Przypięcie klucza to jego użyczenie, jak przy
+profilu modelu: jego wybór, przy tworzeniu i przy każdej zmianie klucza, wymaga `secrets:view` na tym
+kluczu. Usunięty klucz sprawia, że połączenie odmawia z nazwą zamiast wysyłać żądania bez niego, a
+wartość klucza nigdy nie trafia do wiersza połączenia, jego odpowiedzi API ani wpisów audytu. Rotacja
+wartości w miejscu nie testuje połączenia ponownie.
 
 **Zamiana mowy na tekst.** Klucz API, którego przeznaczeniem jest dostawca,
 wskazany po identyfikatorze obok dostawcy i modelu wszędzie tam, gdzie
@@ -302,6 +328,7 @@ przynieść własny klucz:
 | Exa | `web_research` |
 | Logfire | [Obserwowalność](reference/spec.md#observability) per agent — ślady do osobnego projektu |
 | LlamaParse | Parsowanie PDF-ów, rozliczane na własny klucz organizacji |
+| Docling Serve (cel `docling`) | Parsowanie dokumentów na Docling Serve hostowanym przez organizację; klucz jest opcjonalny, należy do połączenia należącego do organizacji i jest wysyłany jako `X-Api-Key` |
 | ElevenLabs | [`text_to_speech`](reference/capabilities.md#text-to-speech) — mowa głosami z konta ElevenLabs organizacji |
 | BytePlus ModelArk | [`video_generation`](reference/capabilities.md#video-generation) — modele wideo Seedance od ByteDance |
 
@@ -332,6 +359,12 @@ przynieść własny klucz:
 
 Te cztery są przypięte testami, a nie konwencją.
 
+Dane uwierzytelniające, które ktoś wpisze albo wklei w czacie, nie są sekretem vaulta.
+Bez guardraila są zapisywane z rozmową i wysyłane do modelu tak, jak je wpisano. Gdy
+capability [zabezpieczeń](reference/capabilities.md#guardrails) ma włączone
+`redact_secrets_in`, docierają do modelu i do zapisanej rozmowy jako znacznik. Dane
+uwierzytelniające potrzebne agentowi należą do vaulta albo połączenia.
+
 ## Dostęp { #access }
 
 | Uprawnienie | Daje |
@@ -346,6 +379,9 @@ w organizacji, Member edytuje tylko własne. Sekret można też udostępnić
 konkretnemu członkowi albo agentowi przez resource grant, który poszerza dostęp
 do tego jednego wiersza, nie awansując nikogo. Zobacz
 [Uprawnienia](permissions.md).
+
+Rotowanie poświadczenia z sejfu używanego przez profil modelu z własnymi cenami
+wymaga także uprawnienia `budgets:manage`.
 
 ## Operacje { #operations }
 
@@ -431,3 +467,7 @@ Przed każdym żądaniem modelu osobiste dane Copilota są sprawdzane względem 
 Typ `mcp_oauth_client` szyfruje razem URL serwera, publiczny identyfikator klienta i opcjonalny sekret. Dodając go w Vault, wybierz przeznaczenie `custom`. W automatycznym logowaniu MCP uczestniczą wyłącznie instancje widoczne dla organizacji. Baza przechowuje znormalizowaną tożsamość serwera do jednoznacznego dopasowania; nigdy nie zapisuje sekretu klienta jawnym tekstem. Udostępnienie prywatnego klienta całej organizacji jest odrzucane, jeśli miejsce dla tego serwera zajmuje już inny klient.
 
 Osobiste autoryzacje OAuth zapisują organizację źródłową, identyfikator sekretu i generację autoryzacji we własnym zaszyfrowanym ładunku. Rotacja, usunięcie lub utrata widoczności źródła dla organizacji unieważnia te autoryzacje. Zachowanie połączeń opisują [współdzielone klienty OAuth MCP](mcp.md#shared-mcp-oauth-clients).
+
+Klucze prywatnych profili zarządzanej przeglądarki używają `VaultScope.user`; zaszyfrowana koperta zawiera też organizację, połączenie i logiczną tożsamość profilu. Nie są sekretami organizacji i nie trafiają do specyfikacji, odpowiedzi API ani audytu. Rotacja Vault obejmuje potwierdzenia sprzątania osieroconych profili oraz profile aktywne. Zaszyfrowane archiwum pozostaje w magazynie sandboxd; [uśpienie i usuwanie przeglądarki](sandbox.md#state-after-browser-and-desktop-sleep) opisują jego czas życia.
+
+Automatycznie zapisane poświadczenie sandboxa wdrożenia ma zastrzeżoną nazwę w Vault. Zwykłe tworzenie, zmiana nazwy i ręczna rotacja nie mogą przejąć ani zmienić tej tożsamości; konfiguracja wdrożenia rotuje ją zaufaną ścieżką. Jest akceptowana wyłącznie dla znanych lokalnych URL sandboxd tego wdrożenia, także podczas testowania i rozwiązywania połączeń przy uruchomieniu. Zdalny host wymaga osobnego, jawnie wybranego wpisu Vault, nawet gdy operator celowo ustawi jednakowe wartości tokenów. Odpięcie poświadczenia połączenia nadal jest możliwe i uniemożliwia jego użycie. Starsze wpisy przemianowane przed tą ochroną nie mają niezmiennego oznaczenia pochodzenia i nie można ich wstecznie uznać za automatyczne.

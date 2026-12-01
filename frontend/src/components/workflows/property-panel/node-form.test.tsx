@@ -779,7 +779,7 @@ describe("NodeForm sections", () => {
     expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
   });
 
-  it("binds one versioned action and uses Python, not another form, for every call", async () => {
+  it("inserts, edits, and removes an existing versioned action", async () => {
     const script = makeDefinition({
       id: "code.python.actions",
       config_schema: {
@@ -817,6 +817,7 @@ describe("NodeForm sections", () => {
     function Form() {
       const [config, setConfig] = useState<Record<string, unknown>>({
         code: "answer = None",
+        actions: { lookup: { type: "mcp.call", version: 2, config: {} } },
       });
       const instance = node("N", script.id, config);
       return (
@@ -837,23 +838,14 @@ describe("NodeForm sections", () => {
       );
     }
     render(<Form />);
-    const choices = screen.getByLabelText("Available functions");
-    expect(screen.queryByRole("option", { name: /Echo/ })).toBeNull();
-    expect(screen.queryByRole("option", { name: /trigger.manual/ })).toBeNull();
-    await userEvent.selectOptions(choices, "mcp.call@2");
-    const name = screen.getByLabelText("Python function name");
-    expect(name).toHaveValue("mcp_call");
-    await userEvent.clear(name);
-    await userEvent.type(name, "print");
-    expect(screen.getByRole("button", { name: "Bind action" })).toBeDisabled();
-    await userEvent.clear(name);
-    await userEvent.type(name, "lookup");
-    await userEvent.click(screen.getByRole("button", { name: "Bind action" }));
+    expect(screen.queryByLabelText("Available functions")).toBeNull();
+    expect(screen.queryByLabelText("Python function name")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /lookup\(arguments/ }));
     const code = screen.getByRole("textbox", { name: "Code" }) as HTMLTextAreaElement;
     code.focus();
     code.setSelectionRange(9, 13);
     await userEvent.selectOptions(
-      screen.getByLabelText("Insert function call"),
+      screen.getByLabelText("Insert function call at cursor"),
       "lookup(arguments=...)",
     );
     expect(code).toHaveValue("answer = lookup(arguments=...)");
@@ -877,18 +869,10 @@ describe("NodeForm sections", () => {
     fireEvent.click(screen.getByText("Tool argument schema"));
     expect(screen.getByRole("option", { name: 'lookup(arguments={"host": ...})' })).toBeVisible();
     mcpTool.schema = null;
-    await userEvent.selectOptions(choices, "mcp.call@2");
-    await userEvent.click(screen.getByRole("button", { name: "Bind action" }));
-    await userEvent.selectOptions(choices, "mcp.call@2");
-    expect(screen.getByLabelText("Python function name")).toHaveValue("mcp_call_2");
-    await userEvent.clear(screen.getByLabelText("Python function name"));
-    await userEvent.type(screen.getByLabelText("Python function name"), "lookup");
-    expect(screen.getByRole("button", { name: "Bind action" })).toBeDisabled();
-    await userEvent.click(screen.getByRole("button", { name: /lookup\(arguments/ }));
     await userEvent.click(screen.getByRole("button", { name: "Remove lookup" }));
     expect(save).toHaveBeenLastCalledWith({
       code: "answer = lookup(arguments=args)",
-      actions: { mcp_call: { type: "mcp.call", version: 2, config: {} } },
+      actions: {},
     });
   });
 
@@ -915,7 +899,7 @@ describe("NodeForm sections", () => {
       ],
       errors: new Map([["config.actions.lookup.config.tool", "Tool was removed"]]),
     });
-    expect(screen.getByLabelText("Available functions")).toBeDisabled();
+    expect(screen.queryByLabelText("Available functions")).toBeNull();
     const settings = screen.getByRole("button", { name: /lookup\(/ });
     await userEvent.click(settings);
     expect(screen.getByText("mcp-tool:null:null:Tool was removed")).toBeVisible();
@@ -1066,7 +1050,7 @@ describe("NodeForm sections", () => {
     });
     expect(screen.getByText("Action unavailable")).toBeVisible();
     expect(screen.getByRole("button", { name: "Remove legacy" })).toBeDisabled();
-    expect(screen.getByLabelText("Available functions")).toBeDisabled();
+    expect(screen.queryByLabelText("Available functions")).toBeNull();
   });
 
   it("pins a channel step's bot through the bot picker, and clears it", async () => {
@@ -1267,7 +1251,36 @@ describe("a code field", () => {
       definition: { ...code, id: "code.python.simple" },
       config: { code: "42" },
     });
-    expect(screen.getByText(/To call MCP tools, use tables or search knowledge/)).toBeVisible();
+    expect(screen.getByText(/Add a Python with actions step to call MCP tools/)).toBeVisible();
+  });
+
+  it("offers a direct table call with its config and input fields", () => {
+    renderForm({
+      definition: { ...code, id: "code.python.actions" },
+      config: {},
+      catalogEntries: [
+        makeDefinition({
+          id: "table.record.get",
+          python_callable: true,
+          python_name: "workflow__table_record_get",
+          config_schema: {
+            type: "object",
+            properties: { table: { type: "object", "x-resource": "table" } },
+            required: ["table"],
+          },
+          input_schema: { type: "object", properties: { external_id: { type: "string" } } },
+        }),
+      ],
+    });
+    expect(screen.getByLabelText("Insert function call at cursor")).toBeVisible();
+    expect(screen.queryByRole("switch", { name: "Use all workflow tools" })).toBeNull();
+    expect(screen.queryByLabelText("Available functions")).toBeNull();
+    expect(screen.queryByLabelText("Python function name")).toBeNull();
+    expect(
+      screen.getByRole("option", {
+        name: "workflow__table_record_get(table=..., external_id=...)",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("is edited in the code editor, with its help and its error", async () => {
@@ -2100,4 +2113,57 @@ it("opens a saved condition and retains it when switching to its expression with
 it("explains the input contract of a workflow called by another workflow", () => {
   renderForm({ definition: makeDefinition({ id: "trigger.workflow_call" }) });
   expect(screen.getByText(/Another workflow's Run a workflow step starts this one/)).toBeVisible();
+});
+
+it("keeps monetary transport descriptors out of the rendered config controls", () => {
+  renderForm({
+    definition: makeDefinition({
+      id: "test.currency",
+      config_schema: {
+        type: "object",
+        properties: {
+          prompt: { type: "string", title: "Task instructions" },
+          monetary_inputs: { type: "object", title: "Monetary Inputs", "x-internal": true },
+          monetary_terms: { type: "object", title: "Monetary Terms", "x-internal": true },
+        },
+        required: ["prompt", "monetary_inputs"],
+      },
+    }),
+    config: { prompt: "Read the project", monetary_terms: { max_cost_usd: { currency: "PLN" } } },
+  });
+  expect(screen.getByLabelText(/Task instructions/)).toHaveValue("Read the project");
+  expect(screen.queryByText("Monetary Inputs")).toBeNull();
+  expect(screen.queryByText("Monetary Terms")).toBeNull();
+  expect(screen.queryByLabelText("Monetary Inputs")).toBeNull();
+  expect(screen.queryByLabelText("Monetary Terms")).toBeNull();
+});
+
+it("retains invalid monetary input and explicitly clears a valid optional node limit", () => {
+  const { updateNodeConfig } = renderForm({
+    definition: makeDefinition({
+      id: "agent.run",
+      config_schema: {
+        type: "object",
+        properties: { max_cost_usd: { type: ["number", "null"], maximum: 5 } },
+      },
+    }),
+    config: { max_cost_usd: 1 },
+  });
+  const input = screen.getByLabelText("Limit (USD)");
+  fireEvent.change(input, { target: { value: "bad" } });
+  expect(input).toBeInvalid();
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+    max_cost_usd: "bad",
+    monetary_inputs: { max_cost_usd: { amount: "bad", currency: "USD" } },
+  });
+  fireEvent.change(input, { target: { value: "2" } });
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+    max_cost_usd: "2",
+    monetary_inputs: { max_cost_usd: { amount: "2", currency: "USD" } },
+  });
+  fireEvent.change(input, { target: { value: "" } });
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+    max_cost_usd: null,
+    monetary_inputs: {},
+  });
 });

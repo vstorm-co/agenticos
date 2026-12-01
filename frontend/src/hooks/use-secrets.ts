@@ -11,6 +11,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client";
 import { invalidateSpeechSettings } from "@/lib/dictation-api";
 import { qk } from "@/lib/query-keys";
+import { resetCredentialCatalogs } from "@/lib/provider-catalog-cache";
 import type {
   NewSecret,
   Secret,
@@ -78,15 +79,21 @@ export function useSecrets({ enabled = true }: { enabled?: boolean } = {}) {
   const create = useMutation({
     mutationFn: (data: NewSecret) => apiClient.post<Secret>("/secrets", data),
     onSuccess: async (secret) => {
-      await invalidate();
+      await Promise.all([
+        resetCredentialCatalogs(queryClient, secret.id, secret.purpose),
+        invalidate(),
+      ]);
       toast.success(t("secretStored", { name: secret.name, hint: secret.hint }));
     },
   });
 
   const rotate = useMutation({
     mutationFn: ({ id, ...data }: SecretEdit) => apiClient.patch<Secret>(`/secrets/${id}`, data),
-    onSuccess: async (secret) => {
-      await invalidate();
+    onSuccess: async (secret, { id, value }) => {
+      await Promise.all([
+        ...(value === undefined ? [] : [resetCredentialCatalogs(queryClient, id, secret.purpose)]),
+        invalidate(),
+      ]);
       // Said in full because rotation is the one operation here that destroys
       // something: the id survives, so every agent bound to it keeps working,
       // and the value it used a second ago is gone.
@@ -96,8 +103,8 @@ export function useSecrets({ enabled = true }: { enabled?: boolean } = {}) {
 
   const remove = useMutation({
     mutationFn: (id: string) => apiClient.delete<void>(`/secrets/${id}`),
-    onSuccess: async () => {
-      await invalidate();
+    onSuccess: async (_result, id) => {
+      await Promise.all([resetCredentialCatalogs(queryClient, id), invalidate()]);
       toast.success(t("secretDeleted"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),

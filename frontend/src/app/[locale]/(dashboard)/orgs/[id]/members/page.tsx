@@ -8,6 +8,7 @@ import {
   Building2,
   Sparkles,
   Link2,
+  LockKeyhole,
   MailPlus,
   Network,
   Archive,
@@ -86,6 +87,9 @@ import { ROUTES } from "@/lib/constants";
 import { useOrgStore } from "@/stores";
 import { useAssistant } from "@/hooks/use-assistant";
 import { OrgChatHomeSettings } from "@/components/teams/org-chat-home-settings";
+import { OrgCurrency } from "@/components/teams/org-currency";
+import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
+import { OrgMfaPolicy } from "@/components/teams/org-mfa-policy";
 import { OrganizationProfileSettings } from "@/components/teams/organization-profile-settings";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
@@ -108,6 +112,8 @@ const ROLE_VARIANT: Record<OrgRole, "default" | "secondary" | "outline"> = {
 export default function OrgMembersPage({ params }: PageProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("pages.orgs");
+  const tAdmin = useTranslations("pages.admin");
+  const mfa = useTranslations("auth.mfa");
   const onboarding = useTranslations("onboardingStatus");
   const tc = useTranslations("common");
   const tSetup = useTranslations("setupHints");
@@ -172,6 +178,7 @@ export default function OrgMembersPage({ params }: PageProps) {
       icon: ShieldCheck,
       visible: can(Perm.budgetsManage) || can(Perm.approvalsDecide) || canSettings,
     },
+    { id: "security", label: "tabSecurity", icon: LockKeyhole, visible: canSettings },
     {
       id: "assistant",
       label: "tabAssistant",
@@ -194,6 +201,7 @@ export default function OrgMembersPage({ params }: PageProps) {
   const tab = sections.find((section) => section.id === requestedTab)?.id ?? "members";
   const pendingInvitations = invitations.filter((i) => i.status === "pending");
 
+  const showMfaStatus = canSettings === true;
   const columns = useMemo<Column<OrganizationMember>[]>(() => {
     const cols: Column<OrganizationMember>[] = [
       {
@@ -221,6 +229,16 @@ export default function OrgMembersPage({ params }: PageProps) {
                 <p className="text-muted-foreground truncate text-xs" title={m.email}>
                   {m.email}
                 </p>
+                {m.is_app_admin && (
+                  <Badge
+                    variant="outline"
+                    title={t("deploymentAdminHint")}
+                    className="text-muted-foreground mt-1 max-w-full font-normal whitespace-normal"
+                  >
+                    <span>{tAdmin("app")}</span>
+                    <span className="sr-only">{t("deploymentAdminHint")}</span>
+                  </Badge>
+                )}
               </div>
             </div>
           );
@@ -330,6 +348,14 @@ export default function OrgMembersPage({ params }: PageProps) {
       },
     ];
 
+    if (showMfaStatus) {
+      cols.push({
+        key: "mfa",
+        header: mfa("columnHeading"),
+        cell: (m) => <MfaStatusBadge totp={m.totp_enabled} oidcVerified={m.oidc_mfa_verified_at} />,
+      });
+    }
+
     if (canManage) {
       cols.push({
         key: "actions",
@@ -365,12 +391,15 @@ export default function OrgMembersPage({ params }: PageProps) {
     return cols;
   }, [
     canManage,
+    showMfaStatus,
+    mfa,
     user?.id,
     assignable,
     changeRole,
     tDirectory,
     tDiscord,
     t,
+    tAdmin,
     tc,
     locale,
     onboarding,
@@ -660,20 +689,24 @@ export default function OrgMembersPage({ params }: PageProps) {
           data-tour="org-governance"
           hidden={tab !== "governance"}
           forceMount
-          className="space-y-6 data-[state=inactive]:hidden"
+          className="space-y-4 data-[state=inactive]:hidden"
         >
+          {org && <OrgCurrency org={org} />}
           {org && <OrgSpendingLimit org={org} />}
           {org && <OrgApprovalWaiver org={org} />}
           {org && <OrgPublicAttribution org={org} />}
           {org && <OrgPublicLiveData org={org} />}
         </TabsContent>
+        <TabsContent value="security" className="space-y-4">
+          {org && canSettings && <OrgMfaPolicy org={org} />}
+        </TabsContent>
         <TabsContent
           value="assistant"
           hidden={tab !== "assistant"}
           forceMount
-          className="space-y-6 data-[state=inactive]:hidden"
+          className="space-y-4 data-[state=inactive]:hidden"
         >
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div className="space-y-1">
               <h2 className="text-sm font-medium">{t("assistantServices")}</h2>
               <p className="text-muted-foreground text-sm">{t("assistantServicesHint")}</p>
@@ -689,10 +722,7 @@ export default function OrgMembersPage({ params }: PageProps) {
             )}
           </div>
           {org && canSystemServices && (
-            <section
-              className="border-border space-y-3 border-t pt-5"
-              aria-label={t("backgroundServices")}
-            >
+            <section className="space-y-4" aria-label={t("backgroundServices")}>
               <div className="space-y-1">
                 <h2 className="text-sm font-medium">{t("backgroundServices")}</h2>
                 <p className="text-muted-foreground text-sm">{t("backgroundServicesHint")}</p>

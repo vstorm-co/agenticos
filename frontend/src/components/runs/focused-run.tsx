@@ -1,11 +1,12 @@
 "use client";
 
+import { useMoney } from "@/components/providers/currency-provider";
+
 import { useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
-import { formatUsd } from "@/components/dashboard/format";
 import {
   FlaskConical,
   Activity,
@@ -29,14 +30,8 @@ import { RunTimeline } from "@/components/runs/run-timeline";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
-import {
-  useAgent,
-  useDelegatedRuns,
-  usePermissions,
-  usePrefetchRuns,
-  useResumeRun,
-  useRun,
-} from "@/hooks";
+import { useDelegatedRuns, usePermissions, usePrefetchRuns, useResumeRun, useRun } from "@/hooks";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import { useRunsADataset } from "@/hooks/use-eval-runs";
 import { useAuthStore } from "@/stores";
 import { ApiError } from "@/lib/api-client";
@@ -105,6 +100,7 @@ export function FocusedRun({
   const t = useTranslations("pages.runs");
   const tTime = useTranslations("time");
   const locale = useLocale();
+  const { format: formatMoney } = useMoney();
   const { can } = usePermissions();
   const meId = useAuthStore((state) => state.user?.id ?? null);
   const { run, isLoading, error, refetch } = useRun(runId);
@@ -346,7 +342,7 @@ export function FocusedRun({
             {run.output_tokens.toLocaleString(locale)}
           </Fact>
           <Fact label={t("cost")}>
-            {formatUsd(run.cost_usd, locale, 4)}
+            {formatMoney(run.cost_usd, locale, 4)}
             {run.cost_is_partial && (
               <span className="text-muted-foreground" title={t("modelRunHadNo")}>
                 {" +"}
@@ -494,7 +490,7 @@ function evalCaseHref(link: EvalCaseLink): string {
 
 function AgentIdentity({ agentId }: { agentId: string }) {
   const t = useTranslations("pages.runs");
-  const { agent } = useAgent(agentId);
+  const { data: agent } = useAgentCard(agentId);
   if (!agent) return null;
   return (
     <Link

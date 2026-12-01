@@ -1,5 +1,5 @@
 ---
-source_sha: "9a57eadec91e"
+source_sha: "50e271ed8da9"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -19,7 +19,11 @@ bez ponownego wdrożenia, bez zmiennej środowiskowej, bez przebudowy.
     To ta sama władza, która już administruje użytkownikami i tenantami w całej
     instalacji.
 
-Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Ogłoszenia i tryb konserwacji, Głos i aplikację oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Zapis obejmuje edytowane pola ze wszystkich sekcji; Odrzuć zmiany przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie.
+Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Ogłoszenia i tryb konserwacji, Usługi i koszty oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Zapis obejmuje edytowane pola ze wszystkich sekcji; Odrzuć zmiany przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie.
+
+Sekcja Usługi i koszty zawiera też ręczne kursy walut i domyślną preferencję waluty organizacji. Kursy oznaczają jednostki waluty za USD; USD musi wynosić dokładnie 1. Wyczyszczenie nadpisania przywraca `DEFAULT_ORG_CURRENCY` i `CURRENCY_RATES`. Ustawienia nie zmieniają znaczenia zapisanych cen ani istniejących limitów USD.
+
+Koszty raportowe, szacunki i pola limitów używają jednego utrwalonego kursu organizacji. Zmiana ręcznych kursów cen wpływa na przyszłe przeliczenia cen, nie na ten kurs raportowy. Jawna zmiana waluty organizacji lub domyślnej waluty wdrożenia utrwala nowy kurs bez zmiany rozliczeń i limitów USD. Oryginalne deklaracje limitów pozostają dostępne; zobacz [walutę limitu](governance.pl.md#limit-currency).
 
 ## Tożsamość { #identity }
 
@@ -156,6 +160,30 @@ repliki API. Logowanie lokalne znów działa, zapisana zasada pozostaje bez zmia
 a panel administracji pokazuje wymuszenie. Użyj istniejącego lokalnego hasła
 administratora lub formularza resetu hasła po włączeniu wymuszenia. Napraw dostawcę, usuń
 wymuszenie i ponownie uruchom repliki. Sama flaga nie nadaje konta, roli ani sesji.
+
+## Weryfikacja dwuetapowa dla kont lokalnych { #local-two-step-verification }
+
+Wybierz **Ustawienia → Profil → Weryfikacja dwuetapowa** i podaj obecne hasło. Zeskanuj kod QR w aplikacji uwierzytelniającej lub wpisz klucz ręcznie. Podaj pierwszy sześciocyfrowy kod i zapisz dziesięć kodów odzyskiwania w bezpiecznym miejscu. Każdy kod odzyskiwania działa raz.
+
+Wybierz **Pobierz .txt**, aby zapisać je w pliku tekstowym, lub **Kopiuj wszystkie kody**, aby umieścić je w schowku. Obie czynności odbywają się lokalnie w przeglądarce, bez dodatkowego żądania API. Zapisz plik lub skopiowane kody w bezpiecznym miejscu przed wybraniem **Gotowe** — nie będzie można ich ponownie wyświetlić.
+
+Po włączeniu funkcji zarówno hasło, jak i link z e-maila wymagają drugiego kroku. Aby wyłączyć funkcję, podaj obecne hasło i kod z aplikacji lub kod odzyskiwania. Zmiana i reset hasła zachowują ustawienie. Włączenie lub wyłączenie funkcji wylogowuje pozostałe urządzenia i unieważnia wydane kody parowania.
+
+Każde konto ma dwa niezależne, trwałe limity: 100 błędnych prób kodu z aplikacji i 100 błędnych prób kodu odzyskiwania. Po wyczerpaniu limitu metoda zostaje zablokowana przed sprawdzeniem kolejnego kodu. Nowy link logowania, upływ czasu, inny adres IP ani wymiana aplikacji uwierzytelniającej nie zerują licznika. Poprawna weryfikacja drugą, niezablokowaną metodą zeruje oba liczniki. Błędne hasło nie zużywa prób drugiego składnika.
+
+Jeśli obie metody są zablokowane, operator wdrożenia musi zweryfikować właściciela odpowiednią procedurą odzyskiwania, a następnie uruchomić w katalogu backendu `uv run agenticos cmd mfa-unlock --user ACCOUNT_UUID --reason "Owner identity verified"`. Powód odzyskiwania nie może zawierać poświadczeń. Polecenie zapisuje odzyskiwanie w audycie i zeruje wyłącznie liczniki. Nie usuwa aplikacji uwierzytelniającej, nie wymienia kodów odzyskiwania ani nie łagodzi wymogu MFA.
+
+Konto z lokalną weryfikacją może też zalogować się przez OIDC, jeśli wdrożenie sprawdza zaakceptowany kontekst MFA. Pozostali dostawcy kierują takie konto do lokalnego logowania. Zachowaj kod odzyskiwania na wypadek utraty dostępu do aplikacji.
+
+Administrator wdrożenia może wymagać weryfikacji dwuetapowej w **Administracja → Wdrożenie → Dostęp i konta**. Właściciele i administratorzy organizacji mogą ją wymusić w zakładce **Zabezpieczenia** organizacji. Zaloguj się z potwierdzonym drugim składnikiem, aby zmienić politykę. Polityka wdrożenia obowiązuje wszędzie. Polityka organizacji dotyczy wyłącznie tej organizacji.
+
+Administracja i udostępnianie w sesji osobistej podlegają polityce organizacji będącej właścicielem zasobu, nawet gdy wybrano inną organizację. Własne zaproszenie można nadal odrzucić, gdy MFA wymaga tylko organizacja; wymóg MFA całego wdrożenia nadal obowiązuje. Eksport własnych danych zawierający jakiekolwiek treści chronionej organizacji wymaga zweryfikowanej sesji i jest bez niej odrzucany w całości. Eksport zawierający wyłącznie metadane konta, samo członkostwo lub treści organizacji bez tego wymogu pozostaje dostępny.
+
+Istniejąca sesja bez potwierdzenia MFA daje dostęp do konfiguracji aplikacji uwierzytelniającej. Dostęp wraca po jej skonfigurowaniu lub ponownym logowaniu z MFA. Dla OIDC AgenticOS sprawdza akceptowany kontekst w tokenie ID. Istniejące klucze API i tożsamości usług zachowują swoje uprawnienia. Linki publiczne celowo dostępne anonimowo pozostają publiczne.
+
+Lista użytkowników wdrożenia oraz lista członków widoczna dla administratorów organizacji pokazują aktywację lokalnej aplikacji i wcześniejsze potwierdzenie MFA przez OIDC. Odznaka OIDC wskazuje ostatnie potwierdzenie. Kontrola dostępu opiera się na bieżącej sesji.
+
+W kreatorze możesz skonfigurować aplikację uwierzytelniającą podczas ustawiania profilu. Jeśli MFA jest opcjonalne, możesz przejść dalej bez konfiguracji. Administrator wdrożenia ustawia wymóg w kroku dotyczącym dostępu, a administrator organizacji w kroku ustawień przestrzeni roboczej. Każdy z nich może w tym samym miejscu skonfigurować aplikację uwierzytelniającą przed zmianą wymogu.
 
 ## Kto może się zarejestrować { #who-may-register }
 

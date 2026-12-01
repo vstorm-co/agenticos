@@ -1,5 +1,5 @@
 ---
-source_sha: "85e967e18444"
+source_sha: "ab718afc45fa"
 ---
 
 # Traduce una página { #translate-a-page }
@@ -159,6 +159,23 @@ provider · token · vault · workspace · sandbox · MCP**
 
 Flexiónalos en vez de reemplazarlos, y traduce todo lo que los rodea.
 
+La consola ucraniana es una excepción: usa sustantivos naturales en ucraniano
+y flexiona toda la frase, incluida cada rama plural de ICU. Conserva las marcas,
+los identificadores, el código, los nombres de argumentos ICU y las claves select.
+Los demás idiomas mantienen la regla anterior.
+
+| Término de la consola | Traducción ucraniana |
+|---|---|
+| agent | агент |
+| run | запуск para una ejecución registrada; виконання para el proceso o la acción |
+| skill | навичка |
+| provider | постачальник |
+| dataset | набір даних |
+| budget | бюджет |
+| vault | сховище секретів |
+| Routines | Регулярні завдання |
+| Evals | Оцінювання |
+
 | Inglés | Polaco | Alemán | Español |
 |---|---|---|---|
 | the agent's spec | spec agenta | der Spec des Agents | el spec del agent |
@@ -314,6 +331,13 @@ es justo para lo que está.
 **Cada archivo lleva una barra de idiomas** a sus tres traducciones, y las
 traducciones enlazan de vuelta. Actualiza los cuatro cuando se añada un idioma.
 
+Una traducción comunitaria puede cubrir solo el README. Regístrala en
+`ROOT_EXTRA_LOCALES` en `scripts/docs_i18n.py`; `README.tr.md` es el ejemplo
+turco. Se comprueban la huella, la estructura de secciones y los enlaces,
+sin añadir un idioma al sitio ni exigir políticas traducidas. Los enlaces
+a documentación siguen en inglés cuando no hay traducción; indícalo en
+el README. El sitio mantiene inglés, polaco, alemán y español.
+
 `CHANGELOG.md` no se traduce, por la razón por la que `release-notes.md` tampoco:
 es el historial de commits.
 
@@ -366,6 +390,7 @@ que la puerta las reporte — lo que no puedes hacer es estampar `--update` enci
 - `scripts/check_docs_i18n.py` hace fallar `make lint` ante una traducción que
   falta, está obsoleta o ha quedado huérfana y ante encabezados que no cuadran, y
   el sitio marca para el lector una página sin traducir u obsoleta.
-- El código, los comandos, las claves, las rutas y los sustantivos propios del
-  producto se quedan en inglés; todo lo que los rodea se traduce.
+- El código, los comandos, las claves y las rutas no cambian. Los términos del
+  producto siguen el glosario anterior, incluida la excepción de la consola
+  ucraniana; el texto que los rodea se traduce.
 - La redacción sobre permisos y governance es exacta, no aproximada.

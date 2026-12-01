@@ -61,7 +61,9 @@ async def test_evidence_uses_frozen_sources_and_redacts_credentials_in_every_tex
     assert "[redacted:" in preview.model_dump_json()
     with pytest.raises(NotFoundError):
         await service.evidence(ctx, agent.id, run_id=uuid4())
-    no_runs = replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.DATASETS_RUN}))
+    no_runs = replace(
+        ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.DATASETS_RUN})
+    )
     with pytest.raises(AuthorizationError, match="runs:view"):
         await service.evidence(no_runs, agent.id, run_id=session.id)
     from tests.integration.test_authoring import _owner
@@ -113,7 +115,13 @@ async def test_recorded_causes_are_shown_only_for_current_readable_bases(db, sig
     limited = replace(
         ctx,
         key_scopes=frozenset(
-            {Perm.AGENTS_VIEW, Perm.RUNS_VIEW, Perm.DATASETS_RUN, Perm.DATASETS_VIEW}
+            {
+                Perm.AGENTS_VIEW,
+                Perm.AGENTS_CONFIGURATION,
+                Perm.RUNS_VIEW,
+                Perm.DATASETS_RUN,
+                Perm.DATASETS_VIEW,
+            }
         ),
     )
     hidden = (await service.evidence(limited, agent.id, run_id=session.id)).items[0]
@@ -176,7 +184,10 @@ async def test_training_preview_preserves_the_run_reader_boundary(db):
         ("check", "fail")
     ]
     limited = replace(
-        curator, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.DATASETS_RUN, Perm.DATASETS_VIEW})
+        curator,
+        key_scopes=frozenset(
+            {Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.DATASETS_RUN, Perm.DATASETS_VIEW}
+        ),
     )
     with pytest.raises(AuthorizationError, match="runs:view"):
         await ImprovementPipelineService(db).evidence(limited, agent.id, dataset_id=dataset.id)
@@ -298,7 +309,13 @@ async def test_each_example_names_the_skills_its_run_used(db):
     no_skills = replace(
         ctx,
         key_scopes=frozenset(
-            {Perm.AGENTS_VIEW, Perm.RUNS_VIEW, Perm.DATASETS_VIEW, Perm.DATASETS_RUN}
+            {
+                Perm.AGENTS_VIEW,
+                Perm.AGENTS_CONFIGURATION,
+                Perm.RUNS_VIEW,
+                Perm.DATASETS_VIEW,
+                Perm.DATASETS_RUN,
+            }
         ),
     )
     [item] = (await service.evidence(no_skills, agent.id, run_id=session.id)).items

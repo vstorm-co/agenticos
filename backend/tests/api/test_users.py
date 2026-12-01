@@ -155,7 +155,7 @@ async def test_update_current_user(auth_client: AsyncClient, mock_user_service: 
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("locale", ["en", "tr"])
+@pytest.mark.parametrize("locale", ["en", "tr", "uk"])
 async def test_the_console_language_is_kept_on_the_account(
     auth_client: AsyncClient, mock_user: MockUser, mock_user_service: MagicMock, locale: str
 ):
@@ -284,10 +284,14 @@ async def test_a_staged_email_change_mails_the_new_address_and_the_old_one(
     losing the account (#1772)."""
     mock_user.pending_email = "new@example.com"
     mock_user_service.update_current = ServiceMock(return_value=(mock_user, "a-token"))
+    mock_user_service.email_change_cancel_token = MagicMock(return_value="a-cancel-token")
     emails = MagicMock()
     emails.send_email_change_verification = AsyncMock()
     emails.send_email_change_notice = AsyncMock()
-    with patch("app.api.routes.v1.users.get_email_service", return_value=emails):
+    with (
+        patch("app.api.routes.v1.users.get_email_service", return_value=emails),
+        patch("app.api.routes.v1.users.require_recent_sign_in", AsyncMock()),
+    ):
         response = await auth_client.patch(
             f"{settings.API_V1_STR}/users/me",
             json={"email": "new@example.com"},
@@ -300,6 +304,27 @@ async def test_a_staged_email_change_mails_the_new_address_and_the_old_one(
     notice = emails.send_email_change_notice.await_args.kwargs
     assert notice["to"] == mock_user.email
     assert notice["new_email"] == "new@example.com"
+    assert notice["cancel_url"].endswith("/auth/email-change/cancel?token=a-cancel-token")
+
+
+@pytest.mark.anyio
+async def test_a_new_address_is_not_staged_until_the_person_confirms_it_is_them(
+    auth_client: AsyncClient, mock_user_service: MagicMock
+):
+    """The refusal comes before the service is asked, so nothing is staged or mailed."""
+    from app.core.exceptions import StepUpRequiredError
+
+    with patch(
+        "app.api.routes.v1.users.require_recent_sign_in",
+        AsyncMock(side_effect=StepUpRequiredError(details={"method": "password"})),
+    ):
+        response = await auth_client.patch(
+            f"{settings.API_V1_STR}/users/me", json={"email": "new@example.com"}
+        )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "STEP_UP_REQUIRED"
+    mock_user_service.update_current.assert_not_awaited()
 
 
 @pytest.mark.anyio
@@ -328,7 +353,10 @@ async def test_a_provider_that_cannot_send_does_not_undo_the_staging(
     mock_user_service.update_current = ServiceMock(return_value=(mock_user, "a-token"))
     emails = MagicMock()
     emails.send_email_change_verification = AsyncMock(side_effect=RuntimeError("smtp is down"))
-    with patch("app.api.routes.v1.users.get_email_service", return_value=emails):
+    with (
+        patch("app.api.routes.v1.users.get_email_service", return_value=emails),
+        patch("app.api.routes.v1.users.require_recent_sign_in", AsyncMock()),
+    ):
         response = await auth_client.patch(
             f"{settings.API_V1_STR}/users/me",
             json={"email": "new@example.com"},

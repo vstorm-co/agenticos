@@ -62,6 +62,7 @@ def instance(host, tmp_path, monkeypatch):
             self.fail = None
             self.workers = ["local-worker"]
             self.healthy = True
+            self.installed, self.release = {}, {}
 
         def run(self, args, *, cwd, env=None, output=None, timeout=1200, user=None, group=None):
             self.calls.append(tuple(args))
@@ -115,6 +116,8 @@ def instance(host, tmp_path, monkeypatch):
                         "browser": {"image": "optional:1", "profiles": ["browser"]},
                     }
                 )
+                if not frontend:
+                    services |= self.release if tag.startswith("sha-") else self.installed
                 return json.dumps({"services": services})
             if "ps" in args:
                 return "c" * 64
@@ -158,6 +161,33 @@ def test_prepare_pins_images_backs_up_and_does_not_deploy(host, instance):
     assert all("optional:1" not in call for call in commands.calls)
     reloaded = host.Updater(updater.config, commands)
     assert reloaded.operation.phase == "ready"
+
+
+SANDBOXD = "ghcr.io/vstorm-co/sandboxd"
+REFUSED = "infrastructure_change_requires_pipeline"
+
+
+@pytest.mark.parametrize(
+    "name,installed,release,reason",
+    [
+        ("sandboxd", f"{SANDBOXD}:0.2.40", f"{SANDBOXD}:0.3.0", None),
+        ("db", "postgres:16", "postgres:17", REFUSED),
+        ("db", "postgres:16", f"{SANDBOXD}:0.3.0", REFUSED),
+        ("sandboxd", None, f"{SANDBOXD}:0.3.0", REFUSED),
+        ("sandboxd", f"{SANDBOXD}:0.2.40", f"{SANDBOXD}:latest", REFUSED),
+        ("sandboxd", f"{SANDBOXD}:0.2.40", "ghcr.io/elsewhere/sandboxd:0.3.0", REFUSED),
+    ],
+)
+def test_prepare_carries_only_an_exact_sandboxd_version(
+    instance, name: str, installed: str | None, release: str, reason: str | None
+) -> None:
+    updater, commands = instance
+    commands.installed = {name: {"image": installed}} if installed else {}
+    commands.release = {name: {"image": release}}
+    updater.prepare("1.33.0")
+    updater.tick()
+    assert updater.operation.reason == reason
+    assert updater.operation.phase == ("failed" if reason else "ready")
 
 
 def test_update_drains_then_refreshes_backup_before_migration_and_health_checks(host, instance):

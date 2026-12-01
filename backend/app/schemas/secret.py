@@ -5,14 +5,28 @@ and four characters, and there is deliberately no endpoint that returns a
 plaintext - reading one is the runtime's privilege, not a client's.
 """
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import AfterValidator, Field, model_validator
 
-from app.core.secret_kinds import SecretKind, SecretKindInfo, TypedSecret
+from app.core.secret_kinds import (
+    MAX_SECRET_ENDPOINTS,
+    SecretKind,
+    SecretKindInfo,
+    TypedSecret,
+    stored_endpoint,
+)
 from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.resource_grant import VisibilityLiteral
+
+StoredEndpoint = Annotated[str, Field(max_length=2048), AfterValidator(stored_endpoint)]
+
+_ENDPOINTS_HELP = (
+    "Base URLs a member may point this key at - a gateway, a self-hosted model server, "
+    "a sandbox service. A provider's own API needs none. A request goes out with the key "
+    "only under one of these, path prefix included, and they change only with the value."
+)
 
 
 class SecretCreate(BaseSchema):
@@ -44,6 +58,9 @@ class SecretCreate(BaseSchema):
             "org: everybody in this organization"
         ),
     )
+    endpoints: list[StoredEndpoint] = Field(
+        default_factory=list, max_length=MAX_SECRET_ENDPOINTS, description=_ENDPOINTS_HELP
+    )
 
 
 class SecretReferenceRead(BaseSchema):
@@ -67,6 +84,14 @@ class SecretUpdate(BaseSchema):
     description: str | None = Field(default=None, max_length=1000)
     value: TypedSecret | None = Field(
         default=None, description="A replacement value of the same kind"
+    )
+    endpoints: list[StoredEndpoint] | None = Field(
+        default=None,
+        max_length=MAX_SECRET_ENDPOINTS,
+        description=(
+            f"{_ENDPOINTS_HELP} Sent only with `value`; omitted, a new value keeps the "
+            "endpoints the key had."
+        ),
     )
 
 
@@ -187,6 +212,7 @@ class SecretRead(BaseSchema, TimestampSchema):
     owner_email: str | None = Field(
         default=None, description="Whose key it is, when it belongs to one person"
     )
+    endpoints: list[str] = Field(default_factory=list, description=_ENDPOINTS_HELP)
     created_by_user_id: UUID | None = Field(
         default=None,
         description=(
@@ -225,7 +251,11 @@ class SecretSummary(SecretRead):
     """Safe vault metadata with this caller's effective actions."""
 
     can_edit: bool = Field(
-        default=False, description="Whether this caller may rotate, delete or share this secret"
+        default=False,
+        description="Whether this caller may edit metadata, delete or share this secret",
+    )
+    can_rotate: bool = Field(
+        default=False, description="Whether this caller may replace the secret's credential"
     )
 
 

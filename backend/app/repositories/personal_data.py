@@ -108,6 +108,7 @@ from app.db.models.telephony import PhoneCall, PhoneContact
 from app.db.models.user import User
 from app.db.models.user_slash_command import UserSlashCommand
 from app.db.models.virtual_table import (
+    VirtualTable,
     VirtualTableRecord,
     VirtualTableRecordHistory,
     VirtualTableSchemaVersion,
@@ -229,6 +230,50 @@ async def memberships_of(db: AsyncSession, user_id: UUID) -> list[dict[str, Any]
         }
         for row_id, name, role, joined_at, starters, starters_at in result.all()
     ]
+
+
+async def organizations_for_memberships(
+    db: AsyncSession, membership_ids: list[UUID]
+) -> dict[UUID, UUID]:
+    """Provenance of memberships whose selected export rows contain starter text."""
+    result: dict[UUID, UUID] = {}
+    for batch in batched(membership_ids, 1000, strict=False):
+        rows = await db.execute(
+            select(OrganizationMember.id, OrganizationMember.organization_id).where(
+                OrganizationMember.id.in_(batch)
+            )
+        )
+        for membership_id, organization_id in rows.all():
+            result[membership_id] = organization_id
+    return result
+
+
+async def organizations_for_messages(db: AsyncSession, message_ids: list[UUID]) -> dict[UUID, UUID]:
+    """Provenance of exactly the messages represented by exported ratings."""
+    result: dict[UUID, UUID] = {}
+    for batch in batched(message_ids, 1000, strict=False):
+        rows = await db.execute(
+            select(Message.id, Conversation.organization_id)
+            .join(Conversation, Conversation.id == Message.conversation_id)
+            .where(Message.id.in_(batch))
+        )
+        for message_id, organization_id in rows.all():
+            result[message_id] = organization_id
+    return result
+
+
+async def organizations_for_task_tables(
+    db: AsyncSession, table_ids: list[UUID]
+) -> dict[UUID, UUID]:
+    """Provenance of the exact tables whose schema history is being exported."""
+    result: dict[UUID, UUID] = {}
+    for batch in batched(table_ids, 1000, strict=False):
+        rows = await db.execute(
+            select(VirtualTable.id, VirtualTable.organization_id).where(VirtualTable.id.in_(batch))
+        )
+        for table_id, organization_id in rows.all():
+            result[table_id] = organization_id
+    return result
 
 
 async def ratings_of(db: AsyncSession, user_id: UUID) -> list[MessageRating]:

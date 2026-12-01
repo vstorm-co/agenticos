@@ -1,5 +1,5 @@
 ---
-source_sha: "3c6d903fe5da"
+source_sha: "b8a9027bdf9c"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -205,17 +205,47 @@ Hinweis die letzten vier Zeichen der Zugangsdaten, ein kürzerer Wert würde als
 durch seinen eigenen Hinweis vollständig veröffentlicht; die Untergrenze fängt
 außerdem eine abgeschnittene Einfügung ab, solange das Formular noch offen ist.
 
+## Wohin ein Key gesendet werden darf { #where-a-key-may-be-sent }
+
+Die eigene API eines Providers ist eine feste Adresse, und ein für diesen Provider
+gespeicherter Key darf dorthin. Mehrere Formulare nehmen stattdessen eine Adresse
+neben einem Key entgegen, eingegeben von dem, der sie bearbeitet: den Endpunkt
+eines Model-Profils, den Embedding-Endpunkt einer Collection, eine
+Dienstverbindung, einen Sandbox-Dienst,
+einen Remote-Agent, das Gateway des Coding-Agents, den gehosteten Dienst oder
+Proxy eines Browsers und einen `computerd`-Daemon. Einen Key zu sehen heißt nicht, ihn zu lesen, also muss eine
+Adresse neben einem Key eine sein, die mit dem Wert des Keys gespeichert wurde.
+
+Diese Adressen sind die **Endpunkte** des Keys: Basis-URLs, die mit dem Wert
+eingegeben werden, wenn der Key angelegt oder sein Wert ersetzt wird, und im Vault
+aufgelistet. Eine Anfrage geht mit dem Key nur unter einem davon hinaus, verglichen
+nach Schema, Host, Port und ganzen Pfadsegmenten, sodass
+`https://gateway.example.com/v1/acct-1` nicht `.../acct-2` abdeckt. Sie ohne den
+Wert zu ändern, wird für jede Rolle abgelehnt, und der Audit-Eintrag nennt ihre
+Hosts. Ein Key, der aus einem Formular neben einer Adresse angelegt wird, ist für
+diese Adresse gespeichert.
+
 ## Wo sie verwendet werden { #where-they-are-used }
 
 **Model-Provider.** Benannt von einem [Model-Profil](models.md). Ausgaben werden
 dem Secret zugerechnet, auf das der Run aufgelöst hat, und so bekommt "welcher
 Key kostet am meisten" eine Antwort. Ein Profil mit einem Key zu versehen, leiht
 den Key allen, die darauf laufen. Ein Profil anzulegen oder zu bearbeiten - seinen
-Key oder seinen Endpunkt - braucht daher `secrets:view` auf diesem Key. Ein
+Key oder seinen Endpunkt - braucht daher `secrets:view` auf diesem Key, und ein
+eigener Endpunkt muss [einer sein, für den der Key gespeichert ist](#where-a-key-may-be-sent). Ein
 gelöschter Key hinterlässt seine Profile mit `missing_key`, bis sie einen anderen
 bekommen, auch eines vor einem Gateway. Ohne Key läuft nur ein Profil weiter, das
 absichtlich ohne Key gespeichert wurde
 ([Ein Profil ohne Schlüssel](models.md#a-profile-without-a-key)).
+
+**Dienstverbindungen.** Eine Embedding-Verbindung im OpenAI-kompatiblen Stil kann einen
+Vault-Schlüssel benennen, einen API-Schlüssel mit dem Zweck `openai_compatible`. Nur eine Verbindung der
+Organisation kann einen halten; eine deploymentweite Verbindung ist schlüssellos. Einen Schlüssel zu
+binden heißt, ihn zu verleihen, wie bei einem Modellprofil: Seine Auswahl, beim Anlegen und bei jeder
+Schlüsseländerung, braucht `secrets:view` auf diesem Schlüssel. Ein gelöschter Schlüssel lässt die
+Verbindung mit Namen ablehnen, statt Anfragen ohne ihn zu senden, und der Wert des Schlüssels steht nie
+in der Zeile der Verbindung, in ihren API-Antworten oder in ihren Audit-Einträgen. Das Rotieren des
+Werts an Ort und Stelle testet die Verbindung nicht erneut.
 
 **Spracherkennung.** Ein API-Schlüssel, dessen Zweck der Anbieter ist, per ID
 neben Anbieter und Modell benannt, wo immer Spracherkennung eingerichtet wird:
@@ -316,6 +346,7 @@ Organisation ihren eigenen Key mitbringen darf:
 | Exa | `web_research` |
 | Logfire | [Observability](reference/spec.md#observability) pro Agent — Traces in ein eigenes Projekt |
 | LlamaParse | PDF-Parsing, abgerechnet auf den eigenen Key der Organisation |
+| Docling Serve (Zweck `docling`) | Dokumenten-Parsing auf einem Docling Serve, den die Organisation betreibt; der Key ist optional, gehört zu einer Verbindung der Organisation und wird als `X-Api-Key` gesendet |
 | ElevenLabs | [`text_to_speech`](reference/capabilities.md#text-to-speech) — Sprache in den Stimmen des ElevenLabs-Kontos der Organisation |
 | BytePlus ModelArk | [`video_generation`](reference/capabilities.md#video-generation) — die Seedance-Videomodelle von ByteDance |
 
@@ -347,6 +378,14 @@ Organisation ihren eigenen Key mitbringen darf:
 
 Diese vier sind durch Tests festgehalten, nicht durch Konvention.
 
+Ein Zugangsdatum, das jemand in einen Chat eingibt oder einfügt, ist kein
+Vault-Secret. Ohne Schutzregel wird es mit der Unterhaltung gespeichert und so an das
+Modell gesendet, wie es eingegeben wurde. Ist bei der Capability
+[Schutzregeln](reference/capabilities.md#guardrails) `redact_secrets_in`
+eingeschaltet, erreicht es das Modell und die gespeicherte Unterhaltung als
+Platzhalter. Zugangsdaten, die ein Agent braucht, gehören in den Vault oder eine
+Verbindung.
+
 ## Zugriff { #access }
 
 | Berechtigung | Gewährt |
@@ -361,6 +400,9 @@ der Organisation, ein Member nur seine eigenen. Ein Secret kann außerdem über
 einen Resource Grant an ein bestimmtes Mitglied oder einen bestimmten Agent
 freigegeben werden, was den Zugriff auf genau diese eine Zeile erweitert, ohne
 jemanden zu befördern. Siehe [Berechtigungen](permissions.md).
+
+Wer einen Tresor-Zugangsschlüssel rotiert, den ein Modellprofil mit eigenen
+Preisen verwendet, braucht zusätzlich `budgets:manage`.
 
 ## Betrieb { #operations }
 
@@ -450,3 +492,7 @@ Vor jeder Modellanfrage werden persönliche Copilot-Zugangsdaten gegen die gespe
 Der Typ `mcp_oauth_client` verschlüsselt Server-URL, öffentliche Client-ID und optionales Client-Secret zusammen. Wähle beim Anlegen im Vault den Zweck `custom`. Nur organisationsweit sichtbare Instanzen werden für die automatische MCP-Anmeldung verwendet. Die Datenbank hält eine normalisierte Serveridentität für die eindeutige Zuordnung; das Client-Secret wird niemals im Klartext gespeichert. Die organisationsweite Freigabe eines privaten Clients wird verweigert, wenn bereits ein anderer Client für diesen Server existiert.
 
 Persönliche OAuth-Autorisierungen halten Quellorganisation, Secret-ID und Autorisierungsgeneration in ihrem eigenen verschlüsselten Payload fest. Rotation, Löschung oder Verlust der organisationsweiten Sichtbarkeit der Quelle machen diese Autorisierungen ungültig. Das Verbindungsverhalten beschreiben [gemeinsame MCP-OAuth-Clients](mcp.md#shared-mcp-oauth-clients).
+
+Schlüssel privater verwalteter Browserprofile verwenden `VaultScope.user`; Organisation, Verbindung und logische Profilidentität stehen ebenfalls im verschlüsselten Umschlag. Sie sind keine Organisationsgeheimnisse und gelangen weder in Specs noch API-Antworten oder Audit-Nutzdaten. Die Vault-Rotation umfasst verwaiste Bereinigungsbelege und aktive Profile. Das verschlüsselte Archiv bleibt im sandboxd-Speicher; [Browser-Ruhezustand und Löschung](sandbox.md#state-after-browser-and-desktop-sleep) beschreiben seine Lebensdauer.
+
+Das automatisch gespeicherte Sandbox-Zugangsdatum des Deployments besitzt einen reservierten Vault-Namen. Gewöhnliches Anlegen, Umbenennen und manuelles Rotieren können diese Identität weder übernehmen noch verändern; die Deployment-Einrichtung rotiert sie über ihren vertrauenswürdigen Pfad. Sie gilt nur für bekannte lokale sandboxd-URLs dieses Deployments, auch bei Prüfung und Laufzeitauflösung. Ein entfernter Host benötigt einen separaten, ausdrücklich gewählten Vault-Eintrag, selbst wenn ein Betreiber absichtlich gleiche Tokenwerte konfiguriert. Das Abtrennen der Zugangsdaten einer Verbindung bleibt möglich und verhindert ihre Nutzung. Früher umbenannte Einträge besitzen keine unveränderliche Herkunftsmarkierung und können rückwirkend nicht als automatisch klassifiziert werden.

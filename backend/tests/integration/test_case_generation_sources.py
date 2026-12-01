@@ -14,11 +14,14 @@ The claims a mocked session cannot make:
 """
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.agent import Agent
 from app.db.models.case_generation import CaseOrigin
 from app.db.models.rag_document import DocumentStatus
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
 from app.db.vector_tables import VectorScope
 from app.services.case_generation.sources import PASSAGES_PER_DOCUMENT, SourceGatherer
@@ -58,7 +61,21 @@ async def _owner(db):
     return await world.member(db, org, OrgRoleName.OWNER, person), org
 
 
+async def _grant_configuration(db: AsyncSession, ctx: AuthContext, agent: Agent) -> None:
+    db.add(
+        ResourceGrant(
+            organization_id=ctx.organization_id,
+            subject_user_id=ctx.user_id,
+            resource_type="agent",
+            resource_id=agent.id,
+            level=GrantLevel.READ,
+        )
+    )
+    await db.flush()
+
+
 def _refusal(exc: pytest.ExceptionInfo[BadRequestError]) -> str:
+    assert exc.value.details is not None
     (problem,) = exc.value.details["fields"]
     assert problem["field"] == "sources"
     return problem["message"]
@@ -144,6 +161,7 @@ async def test_only_the_skills_the_caller_may_view_are_quoted(db) -> None:
         },
     )
 
+    await _grant_configuration(db, member, agent)
     seen = await _gatherer(db).gather(member, agent.id, [CaseOrigin.AGENT])
     everything = await _gatherer(db).gather(owner, agent.id, [CaseOrigin.AGENT])
 
@@ -161,6 +179,7 @@ async def test_an_unpublished_agent_is_described_by_its_draft_or_refused(db) -> 
     assert material.agent.instructions == "Be kind."
     with pytest.raises(BadRequestError) as refused:
         await _gatherer(db).gather(owner, unfinished.id, [CaseOrigin.AGENT])
+    assert refused.value.details is not None
     assert refused.value.details["fields"][0]["field"] == "agent_id"
 
 
@@ -203,6 +222,7 @@ async def test_knowledge_passages_come_from_readable_collections_spread_and_reda
         }
     )
 
+    await _grant_configuration(db, member, agent)
     material = await SourceGatherer(db, store).gather(  # ty: ignore[invalid-argument-type]
         member, agent.id, [CaseOrigin.KNOWLEDGE]
     )
@@ -230,6 +250,7 @@ async def test_knowledge_with_nothing_to_draft_from_is_refused_by_name(db) -> No
     )
     blank = await world.agent(db, org, draft_spec={"name": "C", "collection_ids": [str(empty.id)]})
 
+    await _grant_configuration(db, member, behind)
     with pytest.raises(BadRequestError) as no_collection:
         await _gatherer(db).gather(owner, bare.id, [CaseOrigin.KNOWLEDGE])
     with pytest.raises(BadRequestError) as unreadable:
@@ -269,6 +290,7 @@ async def test_conversations_need_runs_view_and_reach_the_model_redacted(db) -> 
     assert disliked.comment is not None
     assert _KEY not in disliked.comment
     assert plain.comment is None
+    await _grant_configuration(db, member, agent)
     with pytest.raises(BadRequestError) as no_runs_view:
         await _gatherer(db).gather(member, agent.id, [CaseOrigin.CONVERSATION])
     with pytest.raises(BadRequestError) as nobody_asked:

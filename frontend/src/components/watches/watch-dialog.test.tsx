@@ -14,6 +14,7 @@ import type { Watch, WatchPreset } from "@/lib/watches-api";
 
 const state = vi.hoisted(() => ({
   floor: 15 as number | null,
+  environmentsAsked: [] as (string | null)[],
   presets: [] as WatchPreset[],
   create: vi.fn(),
   update: vi.fn(),
@@ -40,7 +41,10 @@ vi.mock("@/hooks", () => ({
     ],
     isLoading: false,
   }),
-  useAgentEnvironments: () => ({ environments: [] }),
+  useAgentEnvironments: (id: string | null) => {
+    state.environmentsAsked.push(id);
+    return { environments: [], error: id ? new Error("Private configuration") : null };
+  },
   useOrganizations: () => ({
     activeOrg: state.floor === null ? null : { proactive_watch_min_minutes: state.floor },
   }),
@@ -129,6 +133,7 @@ const watch = (overrides: Partial<Watch> = {}): Watch => ({
 beforeEach(() => {
   state.floor = 15;
   state.native = false;
+  state.environmentsAsked = [];
   state.presets = [REVIEWS, FAILING, { ...REVIEWS, key: "linear-assigned", server: "linear" }];
   state.create.mockReset().mockResolvedValue(undefined);
   state.update.mockReset().mockResolvedValue(undefined);
@@ -534,4 +539,12 @@ it("keeps an edited watch open while saving and retains a refused draft", async 
   await waitFor(() => expect(screen.getByLabelText("Name")).toBeEnabled());
   expect(screen.getByLabelText("Name")).toHaveValue("Customer reviews");
   expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+it("saves a chat-only watch without querying private environments", async () => {
+  render(<WatchDialog open onOpenChange={vi.fn()} watch={watch()} />);
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.update).toHaveBeenCalled());
+  expect(state.environmentsAsked.length).toBeGreaterThan(0);
+  expect(state.environmentsAsked.every((id) => id === null)).toBe(true);
 });

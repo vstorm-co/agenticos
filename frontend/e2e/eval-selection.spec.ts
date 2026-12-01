@@ -20,17 +20,19 @@ test("choose an agent from a dataset, estimate and complete its eval", async ({ 
   await expect.poll(async () => (await page.request.get("/api/auth/me")).status()).toBe(200);
   const stamp = Date.now().toString(36);
   const name = `Picker agent ${stamp}`;
+  const stubModel = `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`;
   const secret = await create(page.request, "/secrets", {
     name: `picker-${stamp}`,
     purpose: "openai",
     value: { kind: "api_key", api_key: "sk-e2e-stub-not-a-real-key" },
+    endpoints: [stubModel],
   });
   const model = await create(page.request, "/providers/model-profiles", {
     label: `Picker model ${stamp}`,
     provider: "openai",
     model: "gpt-4.1-mini",
     secret_id: secret,
-    base_url: `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`,
+    base_url: stubModel,
     api: "chat",
   });
   const agent = await create(page.request, "/agents", {
@@ -90,13 +92,40 @@ test("choose an agent from a dataset, estimate and complete its eval", async ({ 
     await start.click();
     await page.waitForURL(new RegExp(`/agents/${agent}/evals/[^/?]+$`));
     const runId = new URL(page.url()).pathname.split("/").pop();
+    const pollingTimeout = 15_000;
+    const pollingDeadline = Date.now() + pollingTimeout;
     await expect
-      .poll(async () => {
-        const response = await page.request.get(`/api/eval-runs/${runId}`);
-        expect(response.ok(), await response.text()).toBeTruthy();
-        const body: unknown = await response.json();
-        return typeof body === "object" && body !== null && "status" in body ? body.status : null;
-      })
+      .poll(
+        async () => {
+          const response = await page.request.get(`/api/eval-runs/${runId}`);
+          if (response.status() === 429) {
+            const body: unknown = await response.json();
+            const error =
+              typeof body === "object" && body !== null && "error" in body ? body.error : null;
+            expect(error).toMatchObject({ code: "RATE_LIMIT_EXCEEDED" });
+            const details =
+              typeof error === "object" && error !== null && "details" in error
+                ? error.details
+                : null;
+            const retryAfter =
+              typeof details === "object" && details !== null && "retry_after_seconds" in details
+                ? details.retry_after_seconds
+                : null;
+            if (typeof retryAfter !== "number" || !Number.isFinite(retryAfter) || retryAfter <= 0)
+              throw new Error("The comparison refusal has no valid retry_after_seconds");
+            // The page may already hold the organization's comparison lease.
+            const retryDelay = retryAfter * 1000;
+            if (retryDelay > pollingDeadline - Date.now())
+              throw new Error("The comparison backoff exceeds the remaining polling timeout");
+            await page.waitForTimeout(retryDelay);
+            return null;
+          }
+          expect(response.ok(), await response.text()).toBeTruthy();
+          const body: unknown = await response.json();
+          return typeof body === "object" && body !== null && "status" in body ? body.status : null;
+        },
+        { timeout: pollingTimeout },
+      )
       .toBe("completed");
     await expect(page.getByRole("heading", { name: "1 of 1 answers passed" })).toBeVisible();
   } finally {

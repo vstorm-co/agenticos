@@ -118,6 +118,10 @@ const page = vi.hoisted(() => ({
   skills: [] as unknown[],
 }));
 
+vi.mock("@/components/agents/agent-access-page", () => ({
+  AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -199,7 +203,10 @@ vi.mock("@/hooks", async () => {
     useProviderModels: () => ({ models: [], source: null, isLoading: false }),
     useRuns: () => ({ runs: [] }),
     useSecretPurposes: () => ({ purposes: [] }),
-    useSecrets: () => ({ secrets: [] }),
+    useSecrets: () => ({
+      secrets: [],
+      create: { error: null, isPending: false, mutate: vi.fn(), reset: vi.fn() },
+    }),
     useSkills: () => ({ skills: page.skills, total: page.skills.length }),
   };
 });
@@ -217,7 +224,8 @@ vi.mock("@/hooks/use-context", () => ({
   useContextFiles: () => ({ files: page.files, total: page.files.length }),
 }));
 
-vi.mock("@/stores", () => ({
+vi.mock("@/stores", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/stores")>()),
   useAgentSelectionStore: (select: (state: { select: () => void }) => unknown) =>
     select({ select: vi.fn() }),
   useConversationStore: (select: (state: { reset: () => void }) => unknown) =>

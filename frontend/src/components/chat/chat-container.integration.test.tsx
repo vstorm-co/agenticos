@@ -1,7 +1,16 @@
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  configure,
+  fireEvent,
+  render as renderView,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
 
 import { announceChange } from "@/lib/live-updates";
 import type { ChangeEvent } from "@/types/change-events";
@@ -174,6 +183,17 @@ vi.mock("@/hooks/use-websocket", () => ({
     };
   },
 }));
+
+// The current-browser admission clock uses the real locale context.
+function render(ui: ReactNode) {
+  return renderView(ui, {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider locale="en" messages={{}}>
+        {children}
+      </NextIntlClientProvider>
+    ),
+  });
+}
 
 /** Replay one server frame onto the mounted chat, the way the socket would. */
 function receive(type: string, data: Record<string, unknown>): void {
@@ -1581,7 +1601,7 @@ describe("the chat container - @-mentions (#2189)", () => {
     // Found live: the composer held the chip, and the container's send dropped it.
     const base = get.getMockImplementation()!;
     get.mockImplementation((url: string) =>
-      url === "/agents/a-chief/mentionables"
+      url === "/agents/a-chief/chat-mentions"
         ? Promise.resolve({
             items: [{ kind: "agent", id: "a-fin", name: "Finance Analyst" }],
             total: 1,
@@ -2382,4 +2402,170 @@ it("keeps the same composer when the first turn learns its new conversation id",
   receive("conversation_created", { conversation_id: "c-created" });
   expect(screen.queryByText("Checking conversation access…")).toBeNull();
   expect(screen.getByRole("textbox")).toBe(composer);
+});
+
+// The live environment is a private main-chat control, not a Builder/test tool.
+it.each([
+  { main: true, canRun: true, shown: true },
+  { main: true, canRun: false, shown: false },
+  { main: false, canRun: true, shown: false },
+])(
+  "gates manual environments for main=$main and can_run=$canRun",
+  async ({ main, canRun, shown }) => {
+    const base = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/agents"
+        ? Promise.resolve({
+            items: [
+              {
+                id: "environment-agent",
+                slug: "environment-agent",
+                name: "Environment agent",
+                status: "published",
+                can_run: canRun,
+                published_capabilities: ["browser_use", "computer_use"],
+              },
+            ],
+            total: 1,
+          })
+        : base(url),
+    );
+    useAgentSelectionStore.setState({ selectedAgentId: "environment-agent" });
+    mount(undefined, main);
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/agents", expect.anything()));
+    if (shown) {
+      expect(await screen.findByRole("button", { name: "Open workspace" })).toBeInTheDocument();
+    } else {
+      await waitFor(() => expect(screen.getByRole("textbox")).toBeInTheDocument());
+      expect(screen.queryByRole("button", { name: "Open workspace" })).not.toBeInTheDocument();
+    }
+    expect(vi.mocked(apiClient.post)).not.toHaveBeenCalled();
+    expect(
+      get.mock.calls.some(([url]) => typeof url === "string" && url.includes("/environments?")),
+    ).toBe(false);
+  },
+);
+
+it("opens only the rendered chat settings entry point from the slash command", async () => {
+  mount();
+  const hiddenTrigger = document.createElement("button");
+  hiddenTrigger.setAttribute("data-chat-settings-trigger", "");
+  const hiddenClick = vi.fn();
+  hiddenTrigger.addEventListener("click", hiddenClick);
+  document.body.prepend(hiddenTrigger);
+  try {
+    const triggers = document.querySelectorAll<HTMLButtonElement>("[data-chat-settings-trigger]");
+    const visible = [...triggers].find((trigger) => trigger !== hiddenTrigger);
+    if (!visible) throw new Error("Missing chat settings trigger");
+    const rect = new DOMRect(100, 10, 44, 44);
+    vi.spyOn(visible, "getClientRects").mockReturnValue(
+      Object.assign([rect], { item: (index: number) => (index === 0 ? rect : null) }),
+    );
+    const editor = screen.getByRole("textbox", { name: "Type a message..." });
+    await userEvent.type(editor, "/settings");
+    await userEvent.keyboard("{Enter}");
+    expect(visible).toHaveAttribute("data-state", "open");
+    expect(hiddenClick).not.toHaveBeenCalled();
+    expect(socket.send).not.toHaveBeenCalled();
+  } finally {
+    hiddenTrigger.remove();
+  }
+});
+
+describe("main-chat floating workspace entry", () => {
+  const agentId = "11111111-1111-4111-8111-111111111111";
+  function existingConversation(environment = false) {
+    const base = get.getMockImplementation()!;
+    get.mockImplementation((url: string) => {
+      if (url.startsWith("/conversations?"))
+        return Promise.resolve({
+          items: [{ id: "c-files", user_id: SIGNED_IN.id, agents: [] }],
+          total: 1,
+        });
+      if (url === "/conversations/c-files/metadata")
+        return Promise.resolve({ id: "c-files", user_id: SIGNED_IN.id });
+      if (url === "/agents" && environment)
+        return Promise.resolve({
+          items: [
+            {
+              id: agentId,
+              name: "Environment agent",
+              slug: "environment-agent",
+              status: "published",
+              can_run: true,
+              published_capabilities: ["browser_use"],
+            },
+          ],
+          total: 1,
+        });
+      if (url.startsWith("/conversations/c-files/environments?"))
+        return Promise.resolve({ items: [] });
+      if (url === "/conversations/c-files/workspace")
+        return Promise.resolve({
+          scope: "conversation",
+          owner_label: "This conversation",
+          backend: "state",
+          items: [],
+          total: 0,
+          bytes_total: 0,
+          truncated: false,
+        });
+      return base(url);
+    });
+    if (environment) useAgentSelectionStore.setState({ selectedAgentId: agentId });
+    useConversationStore.getState().setCurrentConversationId("c-files");
+    useConversationStore.getState().setCurrentMessages([
+      {
+        id: "saved-1",
+        conversation_id: "c-files",
+        role: "user",
+        content: "Existing prompt",
+        created_at: "2026-11-30T10:00:00Z",
+      },
+    ]);
+  }
+
+  it.each([false, true])(
+    "opens and closes from the floating host, environment=%s",
+    async (environment) => {
+      existingConversation(environment);
+      const { container } = mount(undefined, true);
+      const button = await screen.findByRole("button", {
+        name: environment ? "Open workspace" : /^Show the files/,
+      });
+      expect(button.closest("[data-chat-floating-controls]")).not.toBeNull();
+      expect(button.closest(".composer-box")).toBeNull();
+      expect(container.querySelectorAll('[data-tour="chat-workspace-open"]')).toHaveLength(1);
+      expect(button).toBeEnabled();
+      button.focus();
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "true"));
+      await userEvent.click(button);
+      expect(button).toHaveAttribute("aria-expanded", "false");
+      expect(button).toHaveFocus();
+      expect(apiClient.post).not.toHaveBeenCalledWith("/conversations", expect.anything());
+      expect(
+        vi.mocked(apiClient.post).mock.calls.some(([path]) => path.includes("/environments/")),
+      ).toBe(false);
+    },
+  );
+
+  it("keeps the empty-chat floating button disabled without creating a conversation", async () => {
+    const { container } = mount(undefined, true);
+    const button = await screen.findByRole("button", { name: /^Show the files/ });
+    expect(button.closest("[data-chat-floating-controls]")).not.toBeNull();
+    expect(button).toBeDisabled();
+    await userEvent.click(button);
+    expect(container.querySelectorAll('[data-tour="chat-workspace-open"]')).toHaveLength(1);
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(socket.send).not.toHaveBeenCalled();
+  });
+
+  it("keeps embedded file access in its existing composer host", async () => {
+    existingConversation();
+    const { container } = mount();
+    const button = await screen.findByRole("button", { name: /^Show the files/ });
+    expect(button.closest(".composer-box")).not.toBeNull();
+    expect(container.querySelector("[data-chat-floating-controls]")).toBeNull();
+  });
 });

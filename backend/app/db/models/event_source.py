@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Integer,
     String,
     Text,
@@ -54,6 +55,8 @@ class EventSource(Base, TimestampMixin):
     delivery_id_header: Mapped[str | None] = mapped_column(String(128))
     visibility: Mapped[str] = mapped_column(String(16), default="private")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Set when its owner's credentials were revoked: it resumes only with new ones.
+    stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     secret_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), unique=True)
     __table_args__ = (
         UniqueConstraint("id", "organization_id", name="uq_event_source_tenant"),
@@ -124,6 +127,7 @@ class EventDelivery(Base, TimestampMixin):
     # Only provider routing metadata, never request authentication headers.
     headers: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict)
     __table_args__ = (
+        Index("ix_event_delivery_history", "organization_id", "source_id", "created_at", "id"),
         UniqueConstraint("id", "organization_id", name="uq_event_delivery_tenant"),
         UniqueConstraint("source_id", "external_id", name="uq_event_delivery_source_external"),
         ForeignKeyConstraint(

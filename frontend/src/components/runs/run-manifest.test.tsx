@@ -107,6 +107,33 @@ describe("what the model was told", () => {
     expect(screen.getByText('{"n": 2}')).toBeInTheDocument();
   });
 
+  it("says how an isolated run answered each call a script made without running it", () => {
+    serve({
+      manifest: record({
+        code_runs: [
+          {
+            tool_call_id: "c1",
+            code: "await crm_create(name='Ada')",
+            calls: [
+              { tool: "crm_find", args: "{}", status: "returned" },
+              { tool: "web_fetch", args: "{}", status: "held", reason: "external" },
+              { tool: "crm_create", args: "{}", status: "held", reason: "writes" },
+              { tool: "lookup", args: "{}", status: "replayed" },
+              { tool: "charge", args: "{}", status: "divergent" },
+            ],
+          },
+        ],
+      }),
+    });
+    renderManifest();
+
+    expect(screen.getByText("not executed (would have reached outside)")).toBeInTheDocument();
+    expect(screen.getByText("not executed (would have written data)")).toBeInTheDocument();
+    expect(screen.getByText("from recording")).toBeInTheDocument();
+    expect(screen.getByText("not in recording")).toBeInTheDocument();
+    expect(screen.getAllByText(/not executed|recording/)).toHaveLength(4);
+  });
+
   it("counts the calls a long script made past the listed ones", () => {
     serve({
       manifest: record({
@@ -252,4 +279,38 @@ describe("a run with nothing recorded", () => {
 
     expect(screen.queryByText("Nothing was recorded for this run")).toBeNull();
   });
+});
+
+it("shows operational timing without rendering configuration from a redacted record", () => {
+  serve({
+    manifest: record({
+      configuration_redacted: true,
+      instructions: "PRIVATE CONFIG",
+      messages: [{ private: "PRIVATE CONFIG" }],
+      reviews: [{ reviewer: "PRIVATE CONFIG", after_request: 1, steer: "PRIVATE CONFIG" }],
+      requests: [
+        {
+          index: 0,
+          started_at: null,
+          duration_ms: 42,
+          model: null,
+          message_count: 1,
+          input_tokens: 10,
+          output_tokens: 3,
+          cache_read_tokens: 0,
+          cache_write_tokens: 0,
+          cache_missed_tokens: 0,
+          tool_calls: [],
+          finish_reason: null,
+          failed: null,
+        },
+      ],
+    }),
+  });
+  renderManifest();
+  expect(screen.getByText(messages.pages.runs.configurationPrivate)).toBeVisible();
+  expect(screen.getByRole("listitem")).toHaveTextContent("42 ms");
+  expect(screen.queryByText(/PRIVATE CONFIG/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("tab", { name: /Prompt/ })).not.toBeInTheDocument();
+  expect(screen.queryByText(messages.pages.runs.nothingRecordedForThisRun)).not.toBeInTheDocument();
 });

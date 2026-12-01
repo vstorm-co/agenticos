@@ -49,7 +49,7 @@ import type {
   ToolOverride,
   ToolParameterSchema,
 } from "@/types/agents";
-import { acceptsKind, secretIsOffered, secretIsRequired } from "@/types/secrets";
+import { acceptsKind, addressOf, secretIsOffered, secretIsRequired } from "@/types/secrets";
 import type { Secret, SecretRequirement } from "@/types/secrets";
 import { useTranslations } from "next-intl";
 
@@ -827,6 +827,7 @@ function SecretField({
             signIn === null ? secretNameFor(binding.id) : t("codingAgentKeyName", { signIn })
           }
           helpUrl={SECRET_HELP[binding.id]}
+          endpoint={addressOf(requirement, binding.config)}
           disabled={disabled}
           onCreated={(secretId) => onChange({ ...binding, secret_id: secretId })}
         />

@@ -34,5 +34,14 @@
     "widget.subtitle": "Escribe, dicta o llama a tu agente.",
     "widget.name": "Atajos de AgenticOS",
     "widget.description": "Tus agentes, a un clic."
+  },
+  "uk": {
+    "widget.ask": "Швидке запитання",
+    "widget.chat": "Чат",
+    "widget.inbox": "Вхідні",
+    "widget.activity": "Активність",
+    "widget.subtitle": "Напишіть, продиктуйте або зателефонуйте своєму агенту.",
+    "widget.name": "Швидкі дії AgenticOS",
+    "widget.description": "Ваші агенти за один клік."
   }
 }

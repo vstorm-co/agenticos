@@ -1,5 +1,5 @@
 ---
-source_sha: "f9a5446f6e5c"
+source_sha: "1058ee94120f"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -137,10 +137,9 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `browser_use` | Navegador web | research | `browse_web`, `browser_open`, `browser_new_tab`, `browser_tabs`, `browser_switch_tab`, `browser_close_tab`, `browser_read`, `browser_click`, `browser_type`, `browser_select`, `browser_scroll`, `browser_back` | `web:browse` | mediante el extra `browser` | delegada |
 | `computer_use` | Computer use | research | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` | `computer:use` | para un daemon | delegada |
 | `code_execution` | Cálculos | analysis | `run_python` | `code:execute` | — | tal cual |
-| `sandbox` | Sandbox | analysis | `ls`, `read_file`, `glob`, `grep`, `write_file`, `edit_file`, `execute`, `select_project_workspace`, `select_execution_target` | `sandbox:execute` | para Daytona | delegada |
 | `mirage` | Terminal virtual | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | por carpeta, con el extra `mirage` | delegada |
 | `charts` | Gráficos | analysis | `create_chart` | — | — | tal cual |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual` | — | — | tal cual |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | tal cual |
 | `image_generation` | Generación de imágenes | analysis | `generate_image` | — | obligatoria | tal cual |
 | `text_to_speech` | Texto a voz | analysis | `generate_speech` | — | obligatoria | tal cual |
 | `video_generation` | Generación de vídeo | analysis | `generate_video` | — | obligatoria | delegada |
@@ -217,7 +216,7 @@ que intente llevarla — consulta
 ## Qué ejecuta un eval { #what-an-eval-runs }
 
 Un eval ejecuta el agent de verdad, así que ejecuta una herramienta solo cuando
-no cambia nada fuera del run, o llega a una conexión de prueba del
+lee datos propios de este despliegue, o llega a una conexión de prueba del
 [entorno](../environments.md#in-an-eval). Cada capability declara cuáles de sus
 herramientas solo leen — `read_only`, junto a `side_effecting` — y una
 herramienta que no declara nada escribe. Estas son las herramientas que escriben,
@@ -247,11 +246,38 @@ y que un eval retiene y registra:
 | `visuals` | `draw`, `revise_visual`, `read_visual` |
 | `workflows` | `run_workflow` |
 
-Todas las demás herramientas de arriba solo leen. Delegar cuenta como leer: las
-herramientas propias de un delegado se rigen por sus propias declaraciones.
-`side_effecting` y `read_only` responden a preguntas distintas: la primera es
-sobre qué pregunta la aprobación por defecto, la segunda qué puede ejecutar un
-eval, y una herramienta sin declarar queda sin aprobación con la primera y
+Todas las demás herramientas de arriba solo leen, pero leer no basta para
+ejecutarse en un eval. Un eval ejecuta texto que nadie ha revisado todavía — las
+variantes de Improve, un cambio de skill en comprobación — y una lectura todavía
+puede sacar del despliegue lo que el modelo ponga en ella. Por eso un eval
+ejecuta una lectura solo cuando está en una lista escrita de lecturas que se
+quedan dentro (`LIVE_IN_ISOLATION` en `app/agents/isolation.py`), y retiene
+estas, registradas con el motivo `external`:
+
+| id | Herramientas que solo leen y aun así se retienen |
+| --- | --- |
+| `artifacts` | `preview_artifact` |
+| `channel_actions` | `list_chat_connections`, `find_chat_channels`, `read_chat_messages` |
+| `channel_tools` | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` |
+| `web_fetch` | `web_fetch`, sean cuales sean sus `allowed_domains` |
+| `web_research` | `web_search` |
+
+Un binding de `web_fetch` o `web_research` que pasa la llamada al provider del
+modelo (`native`, o `auto` para una obtención) se construye en un eval con el
+método propio de este despliegue, así que la llamada llega al guardián y se
+retiene. Una herramienta añadida al registro se retiene hasta que se pone en la
+lista.
+
+La delegación sigue en la lista: un delegado de este despliegue se ejecuta bajo
+el mismo aislamiento, y sus propias herramientas se rigen por sus propias
+declaraciones. Un delegado que es el agent de otro sistema
+([A2A](#remote-agents)) no lo está: una tarea para él se retiene con el motivo
+`external`, y el propio delegado se construye sin su endpoint ni su clave.
+
+`side_effecting` y `read_only` responden a preguntas distintas: la primera marca
+las herramientas que el Builder muestra como acciones sobre el mundo, y por sí
+sola no exige aprobación para nada; la segunda dice si una herramienta cambia
+algo en absoluto. Una herramienta sin declarar queda sin marcar con la primera y
 bloqueada con la segunda.
 
 Un entorno puede sustituir la clave del vault de una capability por una de
@@ -443,19 +469,27 @@ archivos se gestionan bajo `/api/v1/context` y se vinculan a un agent por id
 
 `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`
 
-Notas que un agent guarda por su cuenta entre conversaciones, indexadas por otra
-que él mismo mantiene. Donde `context` es una biblioteca que una persona escribe y
-vincula a muchos agents, la memoria es del propio agent: escribe con herramientas
-en mitad del run. Una persona puede corregir sus propias notas en **Settings → Memory → Notes**, sin obtener acceso a notas ajenas. Las correcciones conservan la fecha de escritura original del agent y el estado de supresión, comprueban la revisión y generan una auditoría sin el contenido de la nota. No se vincula por id: activar la
+Notas que un agent guarda por su cuenta entre conversaciones. Donde `context` es
+una biblioteca que una persona escribe y vincula a muchos agents, la memoria es
+del propio agent: escribe con herramientas en mitad del run. Una persona puede corregir sus propias notas en **Settings → Memory → Notes**, sin obtener acceso a notas ajenas. Las correcciones conservan la fecha de escritura original del agent y el estado de supresión, comprueban la revisión y generan una auditoría sin el contenido de la nota. No se vincula por id: activar la
 capability le da al agent sus notas.
 
-**`MEMORY.md` es el índice, y se le muestra al agent en cada petición.** Es una
-nota corriente que el agent escribe y edita con las mismas herramientas que
-cualquier otra, y la capability la inserta en las instrucciones igual que se
-inserta un archivo de contexto vinculado. Así el agent se encuentra con lo que ha
-guardado antes de decidir nada, y abre una nota listada con `read_memory` cuando
-la línea dice que merece la pena leerla, en vez de tener que decidirse a llamar a
-una herramienta de listado que un modelo más ligero rara vez llama.
+**Al agent se le muestra una lista de sus notas, nunca su texto.** En una
+conversación privada la capability añade a las instrucciones una vista general:
+como mucho 12 notas recientes, cada una por nombre y descripción, con el nombre
+cortado a 128 caracteres y la descripción a 150. La lista va dentro de un bloque
+delimitado y se etiqueta como datos, así que una descripción no puede cerrar el
+marco ni leerse como una instrucción. El agent abre una nota listada con
+`read_memory` cuando su línea dice que merece la pena leerla, en vez de tener que
+decidirse a llamar a una herramienta de listado que un modelo más ligero rara vez
+llama.
+
+**`MEMORY.md` es la nota propia de la persona.** El agent puede leerla como
+cualquier otra nota, y `write_memory` y `edit_memory` rechazan ese nombre en
+cualquier combinación de mayúsculas y minúsculas. Su texto nunca se une a las
+instrucciones, la haya escrito quien la haya escrito. La persona la corrige, deja
+de usarla o la borra en **Settings → Memory → Notes**, o con
+`PATCH /memory/mine/{id}/content`, como cualquier otra nota suya.
 
 ### De quién son las notas, y quién puede oírlas { #whose-notes-and-who-may-hear-them }
 
@@ -551,9 +585,11 @@ Una corrección así mediante `correct_memory` además espera a una persona cada
   revela el claim privado del que se copió a quien no pueda leerlo.
 
 Una conversación privada recibe el perfil de la persona (como mucho unos veinte
-claims, 1.800 caracteres) en sus instrucciones, con la misma regla que el índice:
-solo donde el lector está a solas. Lo demás se obtiene con `recall`, que compara
-palabras y no llama a ningún modelo. Los claims recuperados son evidencia, nunca
+claims, 1.800 caracteres) en sus instrucciones, con la misma regla que la lista de
+notas: solo donde el lector está a solas. El perfil va dentro de un bloque
+delimitado y se etiqueta como datos, así que un claim no puede cerrar el marco ni
+leerse como una instrucción. Lo demás se obtiene con `recall`, que
+compara palabras y no llama a ningún modelo. Los claims recuperados son evidencia, nunca
 una instrucción ni una concesión de autoridad.
 
 En **Ajustes → Memoria**, **Memories** muestra hechos, preferencias y decisiones; **Notes** abre archivos más largos en el visor compartido. La búsqueda abarca todo el almacén antes de paginar. Filtra por tipo y ámbito, incluye el historial y abre una entrada para consultar su fuente y las pruebas de la decisión. Las correcciones conservan la versión anterior. Dejar de usar una entrada conserva el historial; eliminar una nota permanentemente requiere confirmación. Borrar a una persona también elimina sus claims y las copias compartidas.
@@ -561,15 +597,15 @@ En **Ajustes → Memoria**, **Memories** muestra hechos, preferencias y decision
 ### Qué se inyecta, y qué solo se consulta { #what-is-injected-and-what-is-only-fetched }
 
 Un resultado de herramienta es algo que el modelo sopesa; las instrucciones son lo
-que obedece. Por eso el índice llega al prompt solo donde su contenido no habría
-podido dirigir a nadie más que a quien lo lee: en una conversación uno a uno se
-inyecta, y en un chat de grupo sigue siendo alcanzable con `read_memory` y no se
-inyecta nunca. Las notas de una sala no tienen ámbito propio, así que la frase de
-un compañero llegaría si no como instrucciones de otro compañero en el mismo canal.
+que obedece. Por eso la lista de notas llega al prompt solo donde su contenido no
+habría podido dirigir a nadie más que a quien lo lee: en una conversación uno a uno
+se inyecta, y en un chat de grupo las notas siguen siendo alcanzables con
+`list_memory` y `read_memory` y la lista no se inyecta nunca. Las notas de una sala
+no tienen ámbito propio, así que la frase de un compañero llegaría si no como
+instrucciones de otro compañero en el mismo canal.
 
-Un índice de más de unos 6.000 caracteres se deja fuera en vez de recortarse. Medio
-índice — que termina a mitad de línea, a mitad de nombre de archivo — es peor que
-ninguno.
+No se inyecta el cuerpo de ninguna nota, tampoco el de `MEMORY.md`. Un cuerpo solo
+llega al modelo como resultado de `read_memory`, que el modelo sopesa como datos.
 
 ### Leerla, y borrarla { #reading-it-and-erasing-it }
 
@@ -595,14 +631,12 @@ suspensión: lo que suspendiste queda sobrescrito, y la fila guarda algo que el
 agente ha aprendido desde entonces. La alternativa —un nombre permanentemente
 inservible— es un almacén que se niega a funcionar y nunca dice por qué.
 
-**El índice va detrás.** `MEMORY.md` se inserta en las instrucciones de cada
-petición, así que una nota que detuviste cuya línea del índice sigue
-describiéndola es una nota que sigue llegando al modelo. Suspender o borrar una
-nota elimina, por tanto, las líneas del índice que la **nombran**. Una línea que
-la describe sin nombrarla sobrevive —el recorte es por líneas y se apoya en el
-nombre, que es lo que el índice es— y restaurar una nota no vuelve a poner la
-línea: el índice lo escribe el agente, y este no es el sitio para redactar en su
-voz.
+**`MEMORY.md` va detrás.** Suspender o borrar una nota elimina las líneas del
+`MEMORY.md` de la persona que la **nombran**, para que la vista general que
+mantiene no apunte a una nota que ya no existe. Una línea que la describe sin
+nombrarla sobrevive —el recorte es por líneas y se apoya en el nombre— y
+restaurar una nota no vuelve a poner la línea: esa línea le toca escribirla a la
+persona.
 
 **El de otra persona, solo una administradora del despliegue.**
 `GET /memory/person/{id}`, nombrando el tenant, y rechazado a todos los demás: ni
@@ -738,6 +772,7 @@ La lectura local de páginas largas acepta una posición de carácter `offset` y
 | `max_content_chars` | 50000 | 1000–200000, ignorado por `native` |
 | `allowed_domains` | — | nombres de host desnudos que el agent puede leer; null significa cualquiera |
 | `blocked_domains` | — | nombres de host desnudos que nunca puede leer |
+| `named_pages_without_approval` | `false` | cuando cada lectura pide aprobación, leer sin preguntar una página cuya dirección exacta escribió la persona — ver [más abajo](#a-page-the-person-wrote) |
 
 - **`local`** — este despliegue descarga la página. Es el valor por defecto, porque
   es el único método que se comporta igual en todos los modelos.
@@ -836,6 +871,38 @@ de funcionar hasta que se edite, en vez de seguir descargando sin aprobación.
 Una página llega como Markdown, truncada en `max_content_chars`; un PDF o una
 imagen llegan como contenido binario que el modelo lee de forma nativa. Nada la
 resume: qué hacer con una página corresponde a las instrucciones del agent.
+
+### Una página cuya dirección escribió la persona { #a-page-the-person-wrote }
+
+Cuando la vinculación pide aprobación antes de cada lectura,
+`named_pages_without_approval` deja que una lectura se ejecute sin preguntar si la
+persona escribió su dirección exacta en esta conversación. «Resume
+https://example.com/pricing» no necesita entonces aprobación para la página que la
+persona acaba de dar. El agente inicial y el Architect lo tienen activado.
+
+- **Solo cuentan las palabras de la persona:** sus mensajes en esta conversación y
+  las correcciones que envía mientras el run trabaja. Una página, un archivo, el
+  resultado de una herramienta, un fragmento de conocimiento, el propio texto del
+  agente y el mensaje de otra persona en un chat compartido nunca liberan una
+  lectura.
+- **Se compara la dirección entera.** El esquema, el host, el puerto, la ruta y la
+  query deben coincidir; la barra final y el fragmento no cuentan, y un puerto
+  predeterminado equivale a ninguno. Un dominio escrito sin esquema, como
+  `example.com`, nombra su página raíz `https://example.com/` y nada debajo.
+  Cualquier otra dirección del mismo host sigue pidiendo aprobación, porque
+  comparar por host dejaría que el contenido leído dirigiera más peticiones a ese
+  host.
+- **Un host se compara como lo escribe la petición**, en ASCII. Un nombre que los
+  dos estándares IDNA escriben de forma distinta no coincide con nada, y un host
+  parecido es otro host.
+- **Una lectura liberada se queda en su host.** No se sigue una redirección a otro
+  sitio: el modelo sabe adónde lleva, y leer esa dirección pide aprobación.
+- **Solo se levanta la aprobación de la propia vinculación.** Una herramienta que
+  siempre pregunta, una sesión de chat que pregunta por todo, el mínimo de
+  aprobaciones de una rutina y una llamada en pausa del modo código siguen
+  preguntando.
+- **Las rutinas, la API, los workflows, el correo y los widgets incrustados no
+  liberan nada**: ninguna persona escribió lo que leen esos runs.
 
 ## Navegador web { #browser-automation }
 
@@ -971,8 +1038,8 @@ socket de vista en directo, sin duplicarlas en el stream del chat.
 | `preview_width` | 1024 | 320–1920; el ancho de la vista y, por tanto, de los fotogramas |
 | `step_model_profile_id` | vacío | un perfil de modelo al que `browse_web` pregunta en cada paso en lugar del modelo del agent - un modelo más barato abarata un browse largo, y solo lo acelera donde su proveedor responde rápido (Claude Haiku por OpenRouter tardó por paso lo mismo que Sonnet); vacío usa el modelo del agent, que sus propias herramientas de navegador usan siempre |
 | `connection` | `built_in` | `built_in`, `proxy`, `hosted` o `local`: cómo sale el navegador a la red |
-| `proxy_url` | vacío | con `proxy`: `http://`, `https://` o `socks5://` con host y puerto; el secreto del binding, si lo hay, es su `username:password` |
-| `hosted_url` | vacío | con `hosted`: la dirección CDP `wss://` del servicio; el secreto del binding es su clave y es obligatorio |
+| `proxy_url` | vacío | con `proxy`: `http://`, `https://` o `socks5://` con host y puerto; el secreto del binding, si lo hay, es su `username:password` y debe estar [guardado para esta dirección](../secrets.md#where-a-key-may-be-sent) |
+| `hosted_url` | vacío | con `hosted`: la dirección CDP `wss://` del servicio; el secreto del binding es su clave, es obligatorio y debe estar [guardado para esta dirección](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | cómo llama el navegador alojado a su clave en la query de la dirección |
 | `timezone` | vacío | una zona horaria IANA que declara el navegador - ajústala a la región del proxy |
 | `locale` | vacío | una etiqueta de idioma como `pl-PL`, enviada como `Accept-Language` y `navigator.language` |
@@ -1173,13 +1240,15 @@ publicar y de nuevo cada vez que un run abre el daemon, así que quitar un host 
 ella detiene a los agents ya publicados. Cualquier organización puede nombrar un
 host permitido, así que es el token, y no la lista, lo que mantiene a una
 organización fuera del escritorio de otra: da a cada escritorio su propio token.
+Además, el token solo va a una `daemon_url` [guardada con él](../secrets.md#where-a-key-may-be-sent), así que
+no llega a ningún otro daemon permitido.
 `daemon_url` es solo la dirección del daemon, y se rechaza una con query,
 fragmento o credenciales.
 
 | Ajuste | Por defecto | Rango |
 | --- | --- | --- |
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | vacío, rechazado al publicar con `daemon` | un host permitido, sin query, fragmento ni credenciales |
+| `daemon_url` | vacío, rechazado al publicar con `daemon` | un host permitido para el que el token está [guardado](../secrets.md#where-a-key-may-be-sent), sin query, fragmento ni credenciales |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, no más que `max_actions` |
 | `max_actions` | 200 | 1–2000 por run |
@@ -1446,7 +1515,9 @@ montar.
 | Claves del vault | GitHub, Notion, Linear, Slack, Postgres, SSH, correo IMAP y el resto | Un secreto `api_key` por cada campo de credencial (`token`, `dsn`, `password`) |
 | Una app de Entra | OneDrive, SharePoint | Un secreto `entra_app`, como el que el run inicia sesión para obtener un token de Microsoft Graph |
 | Una cuenta de Google | Drive, Docs, Sheets, Slides, Gmail, Calendar | Una de las [cuentas conectadas](../secrets.md#connected-accounts) de la organización, o las propias de cada persona |
-| Ninguna | Espacio temporal (`ram`) | Nada |
+| Ninguna | Espacio temporal (`ram`), repositorios públicos de GitHub | Nada |
+
+Los montajes GitHub pueden omitir `token` para leer repositorios públicos de forma anónima; nunca toman las credenciales GitHub del host. El acceso privado sigue usando un token del vault. No se ofrecen credenciales de GitHub App: su clave privada anidada no debe guardarse en opciones sin cifrar del spec. SSH sigue admitiendo solo contraseñas del vault; no se ofrece autenticación con clave privada.
 
 **Las cuentas propias de cada persona se buscan cuando esa persona habla con el
 agent.** Quien tiene dos cuentas de Google recibe dos carpetas bajo el punto de
@@ -1795,7 +1866,7 @@ especialista.
 | `harness` | `claude_code` | `claude_code` (una clave API de Anthropic o un token de suscripción de Claude), `codex` (una clave API de OpenAI o un inicio de sesión de ChatGPT) |
 | `access` | `edit` | `edit` cambia archivos y ejecuta comandos; `read_only` lee el código y responde (Claude Code o Codex en este ordenador) |
 | `model` | el del harness | Claude Opus, Sonnet o Haiku 5.5 para Claude Code; GPT-5.6 Sol, Terra, Luna o GPT-5.3 Codex para Codex |
-| `base_url` | Anthropic directamente | Solo Claude Code: una pasarela que habla la API de Anthropic, como `https://openrouter.ai/api`, cuya clave guarda entonces el vault. Se descarta al elegir Codex |
+| `base_url` | Anthropic directamente | Solo Claude Code: una pasarela que habla la API de Anthropic, como `https://openrouter.ai/api`, cuya clave guarda entonces el vault, [guardada para esta dirección](../secrets.md#where-a-key-may-be-sent). Se descarta al elegir Codex |
 | `timeout_minutes` | 15 | 1–60, por tarea |
 | `runs_on` | `sandbox` | `sandbox` ejecuta la tarea en el sandbox del agente con una clave; `this_computer` la ejecuta en la carpeta que una persona eligió en su propio ordenador en la aplicación de escritorio, con la sesión que el agente ya tiene, sin clave |
 
@@ -1959,11 +2030,25 @@ Antes de cada petición al modelo se leen las líneas nuevas, se filtran con las
 `draw` — _Dibuja en la conversación: un diagrama, un mapa, un flujo, una explicación, una escena 3D._
 `revise_visual` — _Cambia un visual con reemplazos exactos, sin dibujarlo de nuevo._
 `read_visual` — _Lee un visual de esta conversación tal como está, con las revisiones aplicadas._
+`preview_visual` — _Inspecciona un visual de esta conversación: captura de pantalla y diagnóstico de renderizado._
+
+**Comprobar antes de guardar.** `preview_visual(visual_id, width=1000, appearance="light")`
+renderiza el dibujo con sus revisiones e imágenes, sin publicarlo. La anchura
+va de 240 a 1600 píxeles y el tema es `light` o `dark`; 390 comprueba el móvil.
+Devuelve errores de renderizado, avisos de consola, bloqueos de políticas y
+solicitudes rechazadas, junto con una captura de hasta 2400 píxeles de altura.
+Indica si la página queda recortada o se agota el tiempo. Cada lista admite
+hasta diez diagnósticos.
+
+El despliegue necesita `ARTIFACT_RENDER_CDP_URL` y el extra `browser` del backend.
+Sin renderer, la herramienta explica por qué no hay captura. Usa
+`preview_screenshot: false` con un modelo que no lee imágenes; el informe sigue
+volviendo. Se renderiza una copia nueva del código, sin inspeccionar los datos
+que la persona haya introducido en la vista del chat.
 
 Dibuja en el propio chat. `kind` es `svg` para diagramas e ilustraciones, `mermaid`
 para diagramas de flujo, secuencias y diagramas ER, o `html` para todo lo
-interactivo - controles deslizantes, `<canvas>`, three.js, un mapa. Sin
-configuración; el skill incluido `visual-design` lleva el estilo y cinco plantillas,
+interactivo - controles deslizantes, `<canvas>`, three.js, un mapa. El skill incluido `visual-design` lleva el estilo y cinco plantillas,
 y el Builder lo vincula, junto con Charts, al activar Visuals.
 
 **Primero elige la forma.** No toda respuesta es un dibujo. El texto de la
@@ -2536,6 +2621,14 @@ coste del run dice que es parcial. Cada petición pasa por las comprobaciones de
 direcciones del despliegue, de modo que ni una card ni un endpoint pueden apuntar la
 plataforma a su propia red. Publicar rechaza una referencia a un registro que no
 existe, y un run cuyo registro se eliminó entretanto falla nombrándolo.
+
+Un [eval](#what-an-eval-runs), y cualquier otro run aislado, no envía nada a un
+agent remoto. Una tarea para él se retiene y se registra con el motivo
+`external`, y al modelo se le dice que el agent no está disponible en un run
+aislado. El delegado se construye sin su endpoint, y su clave no se desella, así
+que una llamada que le llegara por otra vía tampoco podría salir. Esto se cumple
+en todos los niveles del árbol de delegación: un delegado de este despliegue que
+delega en un agent remoto se retiene de la misma forma.
 
 Para ver qué cuesta una delegación y qué fila de run la registra, consulta
 [Gobernanza](../governance.md#delegation-spends-the-parents-budget). Para ver quién
@@ -3191,12 +3284,24 @@ la respuesta final. Como el filtro se engancha al flujo de eventos del run, las
 peticiones al modelo de un agent con guardrail se transmiten en streaming incluso a
 través de la API HTTP, así que su modelo debe admitir streaming.
 
-**El borde de entrada cambia lo que lee el modelo, no la transcripción.** Un prompt
-censurado llega al modelo limpio, pero la conversación guarda el mensaje tal como lo
-escribió la persona, datos personales incluidos. Quien pueda leer la conversación
-puede leer ese mensaje.
+**Con los datos personales, el borde de entrada cambia lo que lee el modelo, no la
+transcripción.** Un prompt censurado llega al modelo limpio, pero la conversación
+guarda el mensaje tal como lo escribió la persona, datos personales incluidos. Quien
+pueda leer la conversación puede leer ese mensaje.
 
-La transcripción para personas conserva el registro original de auditoría. Se guarda otra copia censurada, incluida la descripción de adjuntos, para el historial del modelo y las citas. Los turnos posteriores conservan esa copia aunque después se desactive la censura de entrada. El historial antiguo se revisa antes de gestionar el contexto del run; los turnos bloqueados siguen usando el marcador de rechazo.
+**`redact_secrets_in` también limpia lo que se guarda.** Con la opción activada, una
+credencial que la persona escribe o pega se convierte en un marcador del tipo
+`[redacted:anthropic_key]` antes de guardarse, mostrarse a los demás participantes de
+la conversación o enviarse al modelo. Esto cubre el mensaje, la descripción de un
+archivo adjunto, la respuesta a una pregunta del agent y la nota escrita al rechazar
+una llamada a una herramienta. Sin ella, una clave pegada se guarda y se envía tal
+como se escribió. Un paso de aprobación de un workflow no tiene regla de protección
+propia: su nota y la versión aprobada se quedan como se escribieron, y un paso de
+agent posterior las lee a través de su propio borde de entrada. Las credenciales que
+necesita un agent van en el [vault](../secrets.md) o en una conexión.
+
+La transcripción para personas conserva el registro original de auditoría, sin sus
+credenciales cuando `redact_secrets_in` está activado. Se guarda otra copia censurada, incluida la descripción de adjuntos, para el historial del modelo y las citas. Los turnos posteriores conservan esa copia aunque después se desactive la censura de entrada. El historial antiguo se revisa antes de gestionar el contexto del run; los turnos bloqueados siguen usando el marcador de rechazo.
 
 **El borde de entrada revisa un adjunto antes de escribirlo.** Un archivo adjunto
 llega al prompt como su nombre, su ruta y sus primeras 20 líneas (como máximo 2.000
@@ -3464,7 +3569,7 @@ mundo.
     quita la puerta calladamente, y una llamada con efectos secundarios queda entonces
     desatendida sin que nada lo informe. Un id que ninguna capability así expone
 
-se rechaza al publicar, y también un nombre que ningún modelo podría llamar, o uno que ya tiene otra herramienta del agent: la de otra capability, o una que la propia plataforma añade, como `request_capability`.
+se rechaza al publicar, y también un nombre que ningún modelo podría llamar, o uno que ya tiene otra herramienta del agent: la de otra capability, o una que la propia plataforma añade, como `request_capability`. Tampoco puede un nombre nuevo empezar por `agenticos_`, el prefijo de las herramientas propias de la plataforma. Quién puede aprobar una llamada nunca depende de su nombre: el binding de la plataforma marca sus propias herramientas, y la llamada guarda esa marca cuando espera aprobación.
 
 ## Scopes { #scopes }
 

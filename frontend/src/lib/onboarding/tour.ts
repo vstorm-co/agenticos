@@ -187,6 +187,7 @@ export interface TourStep {
    * for a target that never mounts or describing tools it cannot have. Omitted
    * means both.
    */
+  agentProfile?: boolean;
   agentKind?: "ordinary" | "system";
 }
 
@@ -469,6 +470,21 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "chat-plan", page: ROUTES.CHAT, target: "chat-plan", optional: true },
   // Only where an agent has drawn something in the conversation on screen.
   { id: "chat-visual", page: ROUTES.CHAT, target: "chat-visual", optional: true },
+  { id: "chat-mcp-app", page: ROUTES.CHAT, target: "chat-mcp-app", optional: true },
+  { id: "chat-environments", page: ROUTES.CHAT, target: "chat-environments", optional: true },
+  {
+    id: "chat-workspace-tabs",
+    page: ROUTES.CHAT,
+    target: "chat-workspace-tabs",
+    activate: "chat-workspace-open",
+    optional: true,
+  },
+  {
+    id: "chat-visual-workspace",
+    page: ROUTES.CHAT,
+    target: "chat-visual-workspace",
+    optional: true,
+  },
   {
     id: "chat-model-picker",
     page: ROUTES.CHAT,
@@ -519,6 +535,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // The band's toggle rather than its cards: it renders only while the
   // organization holds a system agent, and folded it is one bounded line.
   { id: "agents-system", page: ROUTES.AGENTS, target: "agents-system", optional: true },
+
+  {
+    id: "agent-chat-profile",
+    page: AGENT_BUILDER,
+    target: "agent-chat-card",
+    permission: Perm.agentsView,
+    optional: true,
+    agentProfile: true,
+  },
 
   // The builder, entered from the Agents list. The engine opens an example agent
   // (the seeded "AgenticOS", or the first one there is), switches to the
@@ -785,6 +810,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.skillsEdit,
     inTour: true,
   },
+  {
+    id: "skills-import",
+    page: ROUTES.SKILLS,
+    target: "skills-import",
+    activate: "page-secondary-actions",
+    permission: Perm.skillsEdit,
+  },
   // The gallery is where a first skill actually comes from - an empty
   // organization has three, and writing one from scratch is the harder path.
   {
@@ -796,6 +828,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     inTour: true,
   },
   { id: "skills-list", page: ROUTES.SKILLS, target: "skills-list", permission: Perm.skillsView },
+  // Arranging by agent, origin or category - drawn beside the search, so
+  // always there once the list may be read.
+  {
+    id: "skills-arrange",
+    page: ROUTES.SKILLS,
+    target: "skills-arrange",
+    permission: Perm.skillsView,
+  },
   // Grouping by department (#2124): only where the organization has groups.
   {
     id: "skills-groups",
@@ -1264,14 +1304,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.connectionsManage,
     optional: true,
   },
-  // The servers on the deployment's own network a collection may embed through
-  // or OCR with. Same tab and same gate as the integrations above: the section
+  // The endpoints - an Ollama, an OpenAI-compatible gateway, an OCR server - a
+  // collection may embed through or OCR with. Same tab and same gate as the integrations above: the section
   // renders only for `connections:manage`, and its header always does once it
   // renders, so the stop is not optional.
   {
-    id: "knowledge-local-services",
+    id: "knowledge-service-connections",
     page: ROUTES.RAG,
-    target: "knowledge-local-services",
+    target: "knowledge-service-connections",
     activate: "knowledge-tab-integrations",
     permission: Perm.connectionsManage,
   },
@@ -1715,6 +1755,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "event-sources-create",
     permission: Perm.eventSourcesEdit,
   },
+  {
+    id: "event-sources-deliveries",
+    page: ROUTES.EVENT_SOURCES,
+    target: "event-sources-deliveries",
+    permission: Perm.eventSourcesView,
+    optional: true,
+  },
 
   // Routines — the org-wide home for everything an agent does on its own. Two
   // stops: what is already running, and the two ways to start one. The create
@@ -1927,8 +1974,12 @@ export function stepsForPage(
   path: string,
   can: (permission: Permission) => boolean,
   systemAgent = false,
+  chatOnlyAgent = false,
 ): readonly TourStep[] {
   const current = pageKey(path);
+  if (chatOnlyAgent && pageKey(path.split("?")[0] ?? path) === AGENT_BUILDER) {
+    return TOUR_STEPS.filter((step) => step.agentProfile && canVisitStep(step, can));
+  }
   const flow = flowFor(current);
   const reachable = new Set(flow.slice(flow.indexOf(current)));
   const kind = systemAgent ? "system" : "ordinary";
@@ -1936,6 +1987,7 @@ export function stepsForPage(
     (step) =>
       step.page !== undefined &&
       reachable.has(step.page) &&
+      !step.agentProfile &&
       canVisitStep(step, can) &&
       (step.agentKind === undefined || step.agentKind === kind),
   );

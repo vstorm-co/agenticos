@@ -1,5 +1,5 @@
 ---
-source_sha: "e84c0975e059"
+source_sha: "7f5b36a32e11"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -62,7 +62,9 @@ requiere `AGENTICOS_TESTFLIGHT_ENABLED=true` y la configuración de firma descri
 Al escanear se muestran primero el nombre y el correo de la cuenta de destino. Confirma la cuenta para iniciar sesión; cancelar mantiene la sesión actual. La vista previa no consume el código ni prolonga su minuto de validez.
 
 **Ajustes → App móvil** en la consola muestra un código QR; al escanearlo con la
-app, puedes confirmar el inicio de sesión con tu cuenta. Un código sirve una vez, durante un minuto, y la
+app, puedes confirmar el inicio de sesión con tu cuenta. Mostrarlo pide confirmar que eres tú si
+iniciaste sesión hace tiempo. Un código sirve una vez, durante un minuto, mientras la sesión de la
+consola que lo mostró siga iniciada, y la
 sesión del móvil se abre solo tras confirmarlo, con el nombre del propio móvil.
 También funciona escribir la dirección del servidor e iniciar sesión. La sesión
 sobrevive a los reinicios, y la app se bloquea tras Face ID, Touch ID o la huella

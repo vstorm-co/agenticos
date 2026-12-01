@@ -120,3 +120,13 @@ separate opt-in may grant it. Internal run keys and routines never inherit it;
 `change_deployment` is filtered out of in-process toolsets. Keep deployment routes
 behind `require_deployment_mcp_scope` as well as their existing application-admin
 checks. Test role demotion, an app admin without consent and ordinary/internal keys.
+
+
+## Agent discovery versus configuration
+
+`agents:view` discovers public agent metadata. Read specs, versions, exports and
+binding relationships with `agents:configuration`, through the registry service.
+A new `use_only` grant gives chat without configuration; existing `read` and
+`use` grants retain their meaning. Do not infer configuration access from
+`agents:run` or `runs:view`: raw run manifests need configuration redaction too.
+The complete contract is `docs/permissions.md#agent-profiles-and-configuration`.

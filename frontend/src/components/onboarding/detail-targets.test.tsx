@@ -62,7 +62,7 @@ describe("useDetailTargets", () => {
     const wrapper = wrapperWith((client) => {
       // `AgentList` object — what `useAgents` caches.
       client.setQueryData(qk.agents.list(false), {
-        items: [{ id: "agent-1", slug: "agenticos" }],
+        items: [{ id: "agent-1", slug: "agenticos", can_view_configuration: true }],
         total: 1,
       });
       // Bare arrays — what `useKnowledgeBases` and `useOrganizationList` cache.
@@ -73,7 +73,7 @@ describe("useDetailTargets", () => {
       client.setQueryData(
         qk.skills.list({
           search: "",
-          category: "",
+          categories: [],
           sort: "name",
           skip: 0,
           limit: PAGE_SIZE,
@@ -108,8 +108,8 @@ describe("useDetailTargets", () => {
     const wrapper = wrapperWith((client) => {
       client.setQueryData(qk.agents.list(false), {
         items: [
-          { id: "agent-other", slug: "something-else" },
-          { id: "agent-gs", slug: "agenticos" },
+          { id: "agent-other", slug: "something-else", can_view_configuration: true },
+          { id: "agent-gs", slug: "agenticos", can_view_configuration: true },
         ],
         total: 2,
       });
@@ -123,6 +123,31 @@ describe("useDetailTargets", () => {
 
     expect(result.current[AGENT_BUILDER]?.href).toBe("/agents/agent-gs");
     expect(result.current[KB_DETAIL]?.href).toBe("/rag/kb-default");
+  });
+
+  it("does not launch a builder walkthrough for a chat-only agent", () => {
+    const wrapper = wrapperWith((client) => {
+      client.setQueryData(qk.agents.list(false), {
+        items: [{ id: "public", slug: "agenticos", can_view_configuration: false }],
+        total: 1,
+      });
+    });
+    const { result } = renderHook(() => useDetailTargets(true), { wrapper });
+    expect(result.current[AGENT_BUILDER]?.href).toBeNull();
+  });
+
+  it("selects a configurable example over a chat-only system agent", () => {
+    const wrapper = wrapperWith((client) => {
+      client.setQueryData(qk.agents.list(false), {
+        items: [
+          { id: "public", slug: "agenticos", can_view_configuration: false },
+          { id: "builder", slug: "example", can_view_configuration: true },
+        ],
+        total: 2,
+      });
+    });
+    const { result } = renderHook(() => useDetailTargets(true), { wrapper });
+    expect(result.current[AGENT_BUILDER]?.href).toBe("/agents/builder");
   });
 
   it("gives a null href for an empty list, so the engine describes the section in place", () => {

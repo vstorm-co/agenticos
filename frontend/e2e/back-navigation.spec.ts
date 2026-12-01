@@ -36,17 +36,19 @@ async function seed(page: Page) {
   const headers = { "X-Organization-Id": (await organization()) ?? "" };
   const api = page.request;
   const stamp = Date.now().toString(36);
+  const stubModel = `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`;
   const secret = await call(api, "/secrets", headers, {
     name: `back-nav-${stamp}`,
     purpose: "openai",
     value: { kind: "api_key", api_key: "sk-e2e-stub-not-a-real-key" },
+    endpoints: [stubModel],
   });
   const model = await call(api, "/providers/model-profiles", headers, {
     label: `Back navigation model ${stamp}`,
     provider: "openai",
     model: "gpt-4.1-mini",
     secret_id: secret.id,
-    base_url: `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`,
+    base_url: stubModel,
     api: "chat",
   });
   const agent = await call(api, "/agents", headers, {
@@ -109,7 +111,7 @@ test("a run opened from the dataset's Evals tab returns to that tab, and its bre
   const { dataset, run } = seeded;
   await page.goto(`/datasets/${dataset}`);
   await page.getByRole("tab", { name: "Results", exact: true }).click();
-  await page.getByRole("button", { name: "Test runs", exact: true }).click();
+  await page.getByRole("tab", { name: "Test runs", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}\\?tab=evals$`));
   await page.locator(`a[href*="/evals/${run}"]`).first().click();
   await expect(page).toHaveURL(new RegExp(`/evals/${run}$`));

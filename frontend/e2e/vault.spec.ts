@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { ACCESS_TOKEN_COOKIE } from "@/lib/session-cookie";
 
 import {
   AUTH_STATE,
@@ -215,7 +216,14 @@ test.describe("Vault", () => {
     let refreshed = false;
     await page.route("**/api/auth/refresh", async (route) => {
       refreshed = true;
-      await route.fulfill({ status: 200, body: JSON.stringify({}) });
+      const accessToken = (await page.context().cookies(page.url())).find(
+        (cookie) => cookie.name === ACCESS_TOKEN_COOKIE,
+      )?.value;
+      expect(
+        Boolean(accessToken),
+        "the current access cookie must exist for this synthetic expiry",
+      ).toBe(true);
+      await route.fulfill({ status: 200, body: JSON.stringify({ access_token: accessToken }) });
     });
 
     await page.goto("/vault");

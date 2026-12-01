@@ -14,6 +14,7 @@ packages happen to be installed on the machine running it.
 import importlib.util
 import json
 import sys
+from importlib import metadata
 from pathlib import Path
 
 import pytest
@@ -47,13 +48,27 @@ BSD2_TEXT = (
 
 class TestClassifyExpression:
     @pytest.mark.parametrize(
-        "expression", ["MIT", "Apache-2.0", "MIT OR Apache-2.0", "BSD-3-Clause AND MIT"]
+        "expression",
+        [
+            "MIT",
+            "Apache-2.0",
+            "MIT OR Apache-2.0",
+            "BSD-3-Clause AND MIT",
+            "MIT AND Python-2.0.1 AND Apache-2.0",
+        ],
     )
     def test_permissive_terms_are_permissive(self, expression: str) -> None:
         assert inventory.classify_expression(expression) == "permissive"
 
     @pytest.mark.parametrize(
-        "expression", ["MPL-2.0", "LGPL-3.0-or-later", "AGPL-3.0-only", "MPL-2.0 AND MIT"]
+        "expression",
+        [
+            "MPL-2.0",
+            "LGPL-3.0-or-later",
+            "AGPL-3.0-only",
+            "MPL-2.0 AND MIT",
+            "Python-2.0.1 AND GPL-3.0-only",
+        ],
     )
     def test_a_review_family_anywhere_in_an_and_needs_review(self, expression: str) -> None:
         assert inventory.classify_expression(expression) == "review"
@@ -759,3 +774,199 @@ class TestMain:
         inventory.main(["write"])
 
         assert summary.read_text().startswith("LICENSES: REVIEWED")
+
+
+_GIT_REPOSITORY = "https://github.com/vstorm-co/pydantic-ai-backend.git"
+_GIT_COMMIT = "79049641e5748106757b6fd042580297d9c21700"
+_GIT_EXPORT = f"git+{_GIT_REPOSITORY}@{_GIT_COMMIT}"
+
+
+def _git_lock(path: Path, *, source: str | None = None) -> None:
+    path.joinpath("uv.lock").write_text(
+        'version = 1\n[[package]]\nname = "pydantic-ai-backend"\nversion = "0.2.42"\n'
+        + f'source = {{ git = "{source or f"{_GIT_REPOSITORY}?rev={_GIT_COMMIT}#{_GIT_COMMIT}"}" }}\n'
+    )
+
+
+def _installed_python(
+    path: Path, receipt: dict[str, object] | None, *, version: str = "0.2.42"
+) -> metadata.PathDistribution:
+    info = path / "package.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_text(
+        f"Metadata-Version: 2.4\nName: pydantic-ai-backend\nVersion: {version}\n"
+        "License-Expression: MIT\nProject-URL: Source, https://registry-source.invalid\n"
+        "Author: Ada\n"
+    )
+    if receipt is not None:
+        (info / "direct_url.json").write_text(json.dumps(receipt))
+    return metadata.PathDistribution(info)
+
+
+class TestGitRequirements:
+    def test_runtime_export_uses_version_and_exact_source_from_the_frozen_lock(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _git_lock(tmp_path)
+        exported = (
+            f"pydantic_ai_backend @ {_GIT_EXPORT} ; sys_platform == 'linux'\n"
+            "registry-package==1.2.3\n"
+            "darwin-only @ git+https://example.invalid/lib.git@main ; sys_platform == 'darwin'\n"
+        )
+        monkeypatch.setattr(
+            inventory.subprocess,
+            "run",
+            lambda *args, **kwargs: inventory.subprocess.CompletedProcess(args, 0, stdout=exported),
+        )
+        resolved = inventory.runtime_requirements(tmp_path)
+        assert resolved["pydantic-ai-backend"].version == "0.2.42"
+        assert resolved["pydantic-ai-backend"].git.requirement_url == _GIT_EXPORT
+        assert resolved["registry-package"].version == "1.2.3"
+        assert resolved["registry-package"].git is None
+        assert "darwin-only" not in resolved
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            f"git+{_GIT_REPOSITORY}@main",
+            f"git+{_GIT_REPOSITORY}@{_GIT_COMMIT[:12]}",
+            f"git+ssh://git@github.com/vstorm-co/pydantic-ai-backend.git@{_GIT_COMMIT}",
+            "https://example.invalid/package.whl",
+        ],
+    )
+    def test_floating_short_and_unsupported_urls_are_refused(
+        self, tmp_path: Path, url: str
+    ) -> None:
+        _git_lock(tmp_path)
+        with pytest.raises(ValueError, match="immutable commit"):
+            inventory.locked_git_requirement("pydantic-ai-backend", url, tmp_path)
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            f"{_GIT_REPOSITORY}?rev={'a' * 40}#{'a' * 40}",
+            f"{_GIT_REPOSITORY}?rev=main#{_GIT_COMMIT}",
+            f"https://github.com/other/backend.git?rev={_GIT_COMMIT}#{_GIT_COMMIT}",
+        ],
+    )
+    def test_export_must_match_the_exact_locked_repository_and_revision(
+        self, tmp_path: Path, source: str
+    ) -> None:
+        _git_lock(tmp_path, source=source)
+        with pytest.raises(ValueError, match="frozen lock"):
+            inventory.locked_git_requirement("pydantic-ai-backend", _GIT_EXPORT, tmp_path)
+
+    def test_an_unlocked_git_export_is_refused(self, tmp_path: Path) -> None:
+        (tmp_path / "uv.lock").write_text("version = 1\n")
+        with pytest.raises(ValueError, match="frozen lock"):
+            inventory.locked_git_requirement("pydantic-ai-backend", _GIT_EXPORT, tmp_path)
+
+
+class TestGitPythonMetadata:
+    def test_matching_pep610_receipt_supplies_licence_and_immutable_source(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        distribution = _installed_python(
+            tmp_path,
+            {"url": _GIT_REPOSITORY, "vcs_info": {"vcs": "git", "commit_id": _GIT_COMMIT}},
+        )
+        monkeypatch.setattr(inventory.metadata, "distribution", lambda name: distribution)
+        monkeypatch.setattr(
+            inventory, "fetch_json", lambda url: pytest.fail("Git must not use PyPI")
+        )
+        component = inventory.python_component(
+            "pydantic-ai-backend",
+            "0.2.42",
+            inventory.Policy({}, {}),
+            git_source=inventory.GitSource(_GIT_REPOSITORY, _GIT_COMMIT),
+        )
+        assert component.license == "MIT"
+        assert component.source == _GIT_EXPORT
+
+    @pytest.mark.parametrize(
+        "receipt",
+        [
+            None,
+            {"url": _GIT_REPOSITORY, "vcs_info": {"vcs": "git", "commit_id": "a" * 40}},
+            {"url": _GIT_REPOSITORY, "vcs_info": {"vcs": "git", "requested_revision": _GIT_COMMIT}},
+            {"url": "file:///tmp/package.whl", "archive_info": {}},
+            {
+                "url": "https://other.invalid/repo.git",
+                "vcs_info": {"vcs": "git", "commit_id": _GIT_COMMIT},
+            },
+            {"url": _GIT_REPOSITORY, "vcs_info": {"vcs": "hg", "commit_id": _GIT_COMMIT}},
+        ],
+    )
+    def test_same_version_with_missing_or_different_provenance_cannot_use_registry_metadata(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, receipt: dict[str, object] | None
+    ) -> None:
+        distribution = _installed_python(tmp_path, receipt)
+        monkeypatch.setattr(inventory.metadata, "distribution", lambda name: distribution)
+        monkeypatch.setattr(
+            inventory, "fetch_json", lambda url: pytest.fail("Git must not use PyPI")
+        )
+        with pytest.raises(inventory.MetadataUnavailableError, match="frozen Git commit"):
+            inventory.python_component(
+                "pydantic-ai-backend",
+                "0.2.42",
+                inventory.Policy({}, {}),
+                git_source=inventory.GitSource(_GIT_REPOSITORY, _GIT_COMMIT),
+            )
+
+    @pytest.mark.parametrize("git", [True, False])
+    def test_an_uninstalled_git_dependency_fails_while_registry_release_still_uses_pypi(
+        self, monkeypatch: pytest.MonkeyPatch, git: bool
+    ) -> None:
+        def missing(name: str) -> metadata.Distribution:
+            raise metadata.PackageNotFoundError(name)
+
+        monkeypatch.setattr(inventory.metadata, "distribution", missing)
+        fetched = []
+
+        def registry(url: str) -> dict[str, object]:
+            fetched.append(url)
+            return {"info": {"license_expression": "MIT"}}
+
+        monkeypatch.setattr(inventory, "fetch_json", registry)
+        if git:
+            with pytest.raises(inventory.MetadataUnavailableError, match="frozen Git commit"):
+                inventory.python_component(
+                    "pydantic-ai-backend",
+                    "0.2.42",
+                    inventory.Policy({}, {}),
+                    git_source=inventory.GitSource(_GIT_REPOSITORY, _GIT_COMMIT),
+                )
+            assert fetched == []
+        else:
+            component = inventory.python_component(
+                "registry-package", "1.2.3", inventory.Policy({}, {})
+            )
+            assert component.license == "MIT"
+            assert fetched == ["https://pypi.org/pypi/registry-package/1.2.3/json"]
+
+
+def test_git_metadata_with_the_right_commit_but_wrong_version_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    distribution = _installed_python(
+        tmp_path,
+        {"url": _GIT_REPOSITORY, "vcs_info": {"vcs": "git", "commit_id": _GIT_COMMIT}},
+        version="0.2.41",
+    )
+    monkeypatch.setattr(inventory.metadata, "distribution", lambda name: distribution)
+    monkeypatch.setattr(inventory, "fetch_json", lambda url: pytest.fail("Git must not use PyPI"))
+    with pytest.raises(inventory.MetadataUnavailableError, match="frozen Git commit"):
+        inventory.python_component(
+            "pydantic-ai-backend",
+            "0.2.42",
+            inventory.Policy({}, {}),
+            git_source=inventory.GitSource(_GIT_REPOSITORY, _GIT_COMMIT),
+        )
+
+
+def test_an_unreadable_git_receipt_never_authenticates_metadata(tmp_path: Path) -> None:
+    distribution = _installed_python(tmp_path, None)
+    (tmp_path / "package.dist-info/direct_url.json").write_text("not JSON")
+    assert not inventory.installed_git_source(
+        distribution, inventory.GitSource(_GIT_REPOSITORY, _GIT_COMMIT)
+    )

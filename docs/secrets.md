@@ -185,15 +185,41 @@ must be at least eight characters. The listing shows the last four characters of
 credential as its hint, so a shorter value would be published whole by its own hint;
 the floor also catches a truncated paste while the form is still open.
 
+## Where a key may be sent
+
+A provider's own API is a fixed address, and a key stored for that provider may
+go there. Several forms instead take an address beside a key, typed by whoever
+edits them: a model profile's endpoint, a collection's embedding endpoint, a
+service connection, a sandbox service, a remote agent, the coding agent's gateway, a browser's
+hosted service or proxy, and a `computerd` daemon. Seeing a key is not reading it, so an address typed
+beside a key must be one stored with the key's value.
+
+Those addresses are the key's **endpoints**: base URLs entered with the value,
+when the key is added or its value is replaced, and listed in the vault. A
+request goes out with the key only under one of them, matched by scheme, host,
+port and whole path segments, so `https://gateway.example.com/v1/acct-1` does not
+cover `.../acct-2`. Changing them without the value is refused for every role,
+and the audit entry names their hosts. A key added from a form beside an address
+is stored for that address.
+
 ## Where they are used
 
 **Model providers.** Named by a [model profile](models.md). Spend is attributed to
 the secret the run resolved to, which is how "which key is costing the most" gets
 an answer. Keying a profile lends the key to everyone who runs on it, so creating
-or editing one - its key or its endpoint - needs `secrets:view` on that key. A
+or editing one - its key or its endpoint - needs `secrets:view` on that key, and
+an endpoint of its own must be [one the key is stored for](#where-a-key-may-be-sent). A
 deleted key leaves its profiles marked `missing_key` until they get another,
 including one in front of a gateway. Only a profile saved with no key on purpose
 keeps running without one ([A profile without a key](models.md#a-profile-without-a-key)).
+
+**Service connections.** An embedding connection of the OpenAI-compatible style may name a
+Vault key, an API key whose purpose is `openai_compatible`. Only an organization-owned connection can
+hold one; a deployment-wide connection is keyless. Binding a key is lending it, as for a model
+profile: choosing it, at creation and on every key change, needs `secrets:view` on that key. A deleted
+key leaves the connection refusing by name instead of sending requests without it, and the key's value
+is never in the connection's row, its API responses or its audit entries. Rotating the value in place
+does not retest the connection.
 
 **Speech to text.** An API key whose purpose is the provider, named by id next to
 the provider and model wherever speech to text is set up: the organization's
@@ -285,6 +311,7 @@ own key for:
 | Exa | `web_research` |
 | Logfire | Per-agent [observability](reference/spec.md#observability) — traces to a project of its own |
 | LlamaParse | PDF parsing, billed to the organization's own key |
+| Docling Serve (purpose `docling`) | Document parsing on a Docling Serve the organization hosts; the key is optional, belongs to an organization-owned connection and is sent as `X-Api-Key` |
 | ElevenLabs | [`text_to_speech`](reference/capabilities.md#text-to-speech) — speech in the voices on the organization's ElevenLabs account |
 | BytePlus ModelArk | [`video_generation`](reference/capabilities.md#video-generation) — ByteDance's Seedance video models |
 
@@ -311,6 +338,12 @@ own key for:
 
 Those four are pinned by tests, not by convention.
 
+A credential somebody types or pastes into a chat is not a vault secret. Without a
+guardrail it is stored with the conversation and sent to the model as it was typed.
+With the [guardrails](reference/capabilities.md#guardrails) capability's
+`redact_secrets_in` on, it reaches the model and the stored conversation as a
+placeholder. A credential an agent needs belongs in the vault or a connection.
+
 ## Access
 
 | Permission | Grants |
@@ -324,6 +357,9 @@ Scopes differ by role — an Owner edits any secret in the organization, a Membe
 edits only their own. A secret can also be shared to a specific member or agent
 with a resource grant, which widens access to that one row without promoting
 anybody. See [Permissions](permissions.md).
+
+Rotating a vault credential used by a model profile with custom prices also
+requires `budgets:manage`.
 
 ## Operations
 
@@ -404,3 +440,7 @@ Before each model request, personal Copilot credentials are checked against the 
 The `mcp_oauth_client` kind seals a server URL, public client ID and optional client secret together. Select purpose `custom` when adding it in Vault. Only organization-visible instances participate in automatic MCP sign-in. The database keeps a normalized server identity for unique matching; it never stores the client secret in plaintext. Making a private client organization-visible is refused if another client already occupies that server's slot.
 
 Personal OAuth grants record the source organization, secret ID and authorization generation inside their own sealed payload. Source rotation, deletion or loss of organization visibility invalidates these grants. See [shared MCP OAuth clients](mcp.md#shared-mcp-oauth-clients) for connection behavior.
+
+Private managed-browser profile keys use `VaultScope.user`, including their organization, connection and logical profile identity inside the encrypted envelope. They are not organization secrets and never enter a spec, API response or audit payload. Vault rotation covers orphan cleanup receipts as well as live profiles. The encrypted browser archive stays on sandboxd storage; [browser sleep and erasure](sandbox.md#state-after-browser-and-desktop-sleep) describe its lifetime.
+
+The automatically stored deployment sandbox credential has a reserved Vault name. Ordinary Vault creation, renaming and manual rotation cannot claim or alter that identity; deployment setup rotates it through its trusted path. It is accepted only for this deployment’s known local sandboxd URLs, including at probe and runtime resolution. A remote host requires a separate explicitly selected Vault entry, even when an operator intentionally configures equal token values. Removing a connection’s credential remains possible and disables its use. Older entries renamed before this protection have no immutable provenance and cannot be retrospectively classified as automatic credentials.

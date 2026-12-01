@@ -63,6 +63,10 @@ const page = vi.hoisted(() => ({
   gaps: 0,
   gapsEnabled: [] as (boolean | undefined)[],
 }));
+vi.mock("@/components/agents/agent-access-page", () => ({
+  AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
 vi.mock("@/hooks/use-usage-stats", () => ({
   useAgentAttention: () => ({ agents: page.attention }),
 }));
@@ -186,7 +190,8 @@ vi.mock("@/hooks/use-context", () => ({
   useContextFiles: () => ({ files: [], total: 0 }),
 }));
 
-vi.mock("@/stores", () => ({
+vi.mock("@/stores", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/stores")>()),
   useAgentSelectionStore: (select: (state: { select: () => void }) => unknown) =>
     select({ select: vi.fn() }),
   useConversationStore: (select: (state: { reset: () => void }) => unknown) =>

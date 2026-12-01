@@ -1,5 +1,5 @@
 ---
-source_sha: "e4c7761c96ca"
+source_sha: "fca52e1ce154"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -46,6 +46,21 @@ wskaże inną (`time_zone`). Trzyma swoją godzinę przez zmianę czasu: „codz
 nią. Harmonogram zapisany, zanim harmonogramy miały strefy, jest czytany w UTC,
 jak zawsze, dopóki ktoś nie wybierze mu strefy. Harmonogram interwałowy nie ma
 pory dnia ani strefy.
+
+## Surowe wyrażenia cron { #raw-cron-expressions }
+
+Nowe i świadomie edytowane harmonogramy używają pięciu pól według zasad croniter 7.
+Krok zaczynający się od maksimum pola wybiera tylko tę wartość: `59/15 * * * *`
+oznacza minutę 59, a `*/15 * * * *` — co 15 minut. Do powtarzanego kroku użyj drugiej postaci.
+
+Migracja `0376_croniter7_schedules.py` przepisuje istniejące kroki od maksimum tak,
+aby zachowały dotychczasowy rytm. Obejmuje rutyny, ekspozycje workflowów, zapisane
+grafy workflowów i zestawy ewaluacji. Zachowuje strefy czasowe i terminy następnych
+runów. Przed migracją zatrzymaj stare API i workery. Wykonywalny harmonogram,
+którego nie da się zachować, przerywa transakcję ze wskazaniem rekordu; popraw go
+przed ponowieniem. Niedokończone szkice pozostają do edycji. Downgrade zapisuje
+nowe kroki wybierające maksimum jako pojedynczą wartość. Nieistniejące godziny
+podczas zmiany czasu są pomijane.
 
 ## Harmonogram, którego ostatni run wciąż trwa { #a-schedule-whose-last-run-is-still-going }
 
@@ -122,11 +137,21 @@ wymagają `runs:view` i po prostu ich nie ma bez tego uprawnienia.
 
 ## Źródła zdarzeń wielokrotnego użytku { #reusable-event-sources }
 
-Strona zarządzania **Źródłami zdarzeń** pozostaje pod `/event-sources`; prowadzą do niej selektory źródeł w rutynach i workflow. Nie jest domyślną pozycją paska bocznego. Jeśli często jej używasz, dodaj ją przez dostosowanie nawigacji.
+Otwórz **Źródła zdarzeń (Event sources)** w sekcji **Tworzenie i zarządzanie (Build & manage)** na pasku bocznym. Do strony zarządzania pod `/event-sources` prowadzą też selektory źródeł w rutynach i workflow.
 
 Dodaj widżet **Źródła zdarzeń** do pulpitu, aby sprawdzić, ile widocznych dla Ciebie źródeł jest aktywnych lub wstrzymanych.
 
-Otwórz **Źródła zdarzeń** albo wybierz **Wybierz istniejące / Utwórz nowe** w edytorze webhooka rutyny lub workflow. Źródło przechowuje swój adres URL, poświadczenia i konfigurację dostawcy. Wiele rutyn i opublikowanych wejść workflow może subskrybować ten sam URL, zachowując własne filtry, tożsamość wykonania, uprawnienia, zgody i budżety.
+Otwórz **Źródła zdarzeń** albo wybierz **Wybierz istniejące / Utwórz nowe** w edytorze webhooka rutyny lub workflow. Każde źródło ma własne poświadczenia, konfigurację dostawcy i jeden adres do odbierania zdarzeń: `{PUBLIC_BASE_URL}{API_V1_STR}/webhooks/{source_id}`, gdzie `source_id` to UUID źródła. Skopiuj ten adres z konsoli. Nie zależy on od dostawcy ani od tego, które workflow subskrybują źródło.
+
+Domyślna wartość `API_V1_STR` to `/api/v1`. Przy ustawieniu `/custom/v2` źródło odbiera zdarzenia pod `/custom/v2/webhooks/{source_id}`. Końcowy ukośnik w `PUBLIC_BASE_URL` jest usuwany przed dołączeniem prefiksu.
+
+Nadawcy wysyłają żądania POST do źródła, a nie do konkretnych workflow czy bezpośrednich wyzwalaczy rutyn. Wiele rutyn i opublikowanych wejść workflow może subskrybować to samo źródło. Każdy subskrybent zachowuje własne filtry, tożsamość wykonania, uprawnienia, zgody i budżety.
+
+Do konfigurowania źródeł, a nie do wysyłania zdarzeń, służy oddzielne API pod `{API_V1_STR}/event-sources`, które wymaga uwierzytelnienia.
+
+!!! warning "Zaktualizuj adresy istniejących nadawców"
+
+    Poprzedni adres `{API_V1_STR}/webhooks/sources/{source_id}` zostaje usunięty bez aliasu ani przekierowania. Podczas przełączenia zmień adresy nadawców na `{API_V1_STR}/webhooks/{source_id}` i dostosuj reguły ingress oparte na ścieżce. Istniejące identyfikatory źródeł i subskrypcje pozostają bez zmian. Wyślij nowe podpisane zdarzenie przez publiczny ingress i sprawdź odpowiedź `202 Accepted` (`200 OK` dla Linear) oraz uruchomienie subskrybującego workflow.
 
 Domyślna widoczność to **Prywatne**. **Organizacja** udostępnia źródło zgodnie z uprawnieniami organizacji. Prawo wyświetlania pozwala zobaczyć konfigurację. Prawo używania pozwala nasłuchiwać przychodzących danych przed zastosowaniem filtrów subskrybentów, nawet bez rutyny lub workflow. Próbkę może odczytać tylko osoba, która rozpoczęła nasłuchiwanie i nadal ma prawo używać źródła. Podłączenie źródła wymaga również prawa do edycji i uruchamiania celu. Worker ponownie sprawdza uprawnienia przed wykonaniem zadania.
 
@@ -143,13 +168,21 @@ W formularzu źródła wybierz klucz Vault widoczny w organizacji albo utwórz g
 
 Każdy przychodzący webhook ponownie odczytuje aktualną wartość Vault. Obróć klucz w Vault bez ponownego zapisywania wszystkich źródeł, które go wskazują. Usunięty klucz lub odebrana widoczność w organizacji uniemożliwia uwierzytelnienie; źródło nie wraca do starszej kopii poświadczeń. Istniejące poświadczenia przekazywane bezpośrednio przez API i poświadczenia automatycznie generowane dla źródeł zachowują zgodność.
 
-Wyślij POST zawierający obiekt JSON; zachowana jest dotychczasowa adaptacja partii HubSpot. Poświadczenia są tylko do zapisu i trafiają do sejfu organizacji. Przechowuj je w Vault lub źródle, nigdy w definicji workflow ani przykładzie. Identyfikatory dostawcy lub skonfigurowany nagłówek ID dostawy rozpoznają ponowienia. Poświadczenia Basic Auth i klucze API nie są identyfikatorami zdarzeń. Bez ID zdarzenia ponowienia mogą uruchomić dodatkowe wykonania.
+Wyślij POST zawierający obiekt JSON; zachowana jest dotychczasowa adaptacja partii HubSpot. Przed odczytaniem JSON-a źródło weryfikuje podpis na podstawie surowej treści żądania. Poświadczenia są tylko do zapisu i trafiają do sejfu organizacji. Przechowuj je w Vault lub źródle, nigdy w definicji workflow ani przykładzie. Identyfikatory dostawcy lub skonfigurowany nagłówek ID dostawy rozpoznają ponowienia. Poświadczenia Basic Auth i klucze API nie są identyfikatorami zdarzeń. Bez ID zdarzenia ponowienia mogą uruchomić dodatkowe wykonania.
 
 Uwierzytelniona dostawa i zadania wysyłki zapisują się wspólnie, zanim źródło potwierdzi odbiór. Błędy subskrybentów są niezależne. Worker ponawia próbę dostarczenia, gdy subskrybent tymczasowo osiągnie limit częstotliwości lub liczby równoczesnych wykonań. Zdarzenie w kolejce może użyć tylko zgody na źródło rutyny obowiązującej w chwili odbioru. Zmiana źródła wstrzymuje rutynę. Przed jej wznowieniem właściciel musi zatwierdzić nowe źródło.
 
-Wspólny URL asynchronicznie potwierdza trwały odbiór i nie zwraca własnej odpowiedzi workflow. Workflow ze wspólnym źródłem nie może dotrzeć do **Odpowiedz na webhook**. Dedykowane endpointy workflow zachowują odpowiedzi synchroniczne.
+Wspólny URL asynchronicznie potwierdza trwały odbiór kodem `202 Accepted` (dla Linear: `200 OK`) i nie zwraca własnej odpowiedzi workflow. Workflow ze wspólnym źródłem nie może dotrzeć do **Odpowiedz na webhook**. Dedykowane endpointy workflow zachowują odpowiedzi synchroniczne.
 
-**Wstrzymaj źródło** zatrzymuje uruchamianie subskrybentów dla nowych dostaw. Wstrzymane źródło nadal weryfikuje i zapisuje każdą dostawę, a włączony nasłuch nadal ją przechwytuje. Wstrzymanie rutyny lub workflow dotyczy tylko tego celu. Usunięcie źródła jest zablokowane, dopóki istnieją subskrypcje; lista użycia wskazuje cele do odłączenia. Zakończone dostawy podlegają zasadom retencji zadań w tle.
+**Wstrzymaj źródło** zatrzymuje uruchamianie subskrybentów dla nowych dostaw. Wstrzymane źródło nadal weryfikuje i zapisuje każdą dostawę, a włączony nasłuch nadal ją przechwytuje. Wstrzymanie rutyny lub workflow dotyczy tylko tego celu. Dane zakończonych dostaw podlegają zasadom retencji zadań w tle.
+
+Wybierz **Subskrybenci** przy źródle, aby zobaczyć, które rutyny i workflow z niego korzystają. Wybierz wpis z nazwą, aby od razu otworzyć rutynę lub workflow. Subskrybenci, których nie możesz wyświetlić, są oznaczeni jako prywatni, bez nazwy i linku. Przed usunięciem źródła odłącz wszystkich subskrybentów.
+
+W wierszu źródła wybierz **Ostatnie dostawy (Recent deliveries)**, aby zobaczyć do 20 przyjętych dostaw, od najnowszej. Każdy wpis pokazuje czas odbioru, wewnętrzny identyfikator i liczbę prób przekazania według stanu: Oczekuje, Przekazano, Pominięto lub Błędy. **Przekazano (Handed off)** oznacza, że subskrybent przyjął zdarzenie, a nie że jego run się powiódł. Odrzucone żądania nie są zapisywane, a duplikaty nie tworzą osobnych potwierdzeń odbioru.
+
+Jeśli masz prawo używać źródła, wybierz **Sprawdź (Inspect)** przy potwierdzeniu odbioru. W sekcji **Żądanie (Request)** zobaczysz metodę `POST` i nagłówek `X-GitHub-Event` dostawy GitHub, dopóki jest przechowywany. Treść to znormalizowany JSON, a nie oryginalne bajty żądania. Nagłówki uwierzytelniające i identyfikatory deduplikacji podane przez nadawcę nie są wyświetlane. Po czyszczeniu potwierdzenie odbioru pozostaje, ale nie można już odczytać treści ani nagłówka zdarzenia.
+
+W sekcji **Odpowiedź (Response)** widać potwierdzenie endpointu: `202 Accepted` (`200 OK` dla Linear) z `content-length: 0` i pustą treścią. Widok nie pokazuje nagłówków proxy ani wyniku rutyny lub workflow. **Wyniki przekazania (Dispatch outcomes)** pokazują stan każdej próby oraz ewentualny kod błędu i czas zakończenia, bez wskazania subskrybenta. W tym widoku nie można ponowić dostawy zdarzenia.
 
 ### Nasłuchiwanie na aktywnym URL { #listen-on-the-live-url }
 

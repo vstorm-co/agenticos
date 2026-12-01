@@ -289,6 +289,7 @@ class TestSecretPaths:
         ("address", "expected"),
         [
             ("/api/v1/artifact-content/{s}", "/api/v1/artifact-content/[REDACTED]"),
+            ("/api/v1/artifact-content/mcp-app/{s}", "/api/v1/artifact-content/mcp-app/[REDACTED]"),
             ("/api/v1/artifact-embed/{s}", "/api/v1/artifact-embed/[REDACTED]"),
             ("/api/v1/public/artifacts/{s}", "/api/v1/public/artifacts/[REDACTED]"),
             (

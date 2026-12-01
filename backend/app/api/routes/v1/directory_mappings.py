@@ -8,16 +8,16 @@ takes `members:manage`, changing takes `roles:manage` as well.
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
-from app.api.deps import CurrentUser, DirectoryMappingSvc
+from app.api.deps import CurrentUser, DirectoryMappingSvc, get_path_org_context
 from app.schemas.directory import (
     DirectoryMappingCreate,
     DirectoryMappingList,
     DirectoryMappingRead,
 )
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(get_path_org_context)])
 
 
 @router.get("/{org_id}/directory-mappings", response_model=DirectoryMappingList)

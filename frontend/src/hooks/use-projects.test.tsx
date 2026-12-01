@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   uploadPath,
   useProject,
+  useProjectExecutionReadiness,
   useProjectChats,
   useProjectChatCount,
   useProjectFiles,
@@ -20,6 +21,7 @@ import type { Project } from "@/types/projects";
 vi.mock("@/lib/projects-api", () => ({
   listProjects: vi.fn(),
   getProject: vi.fn(),
+  getProjectExecutionReadiness: vi.fn(),
   createProject: vi.fn(),
   updateProject: vi.fn(),
   deleteProject: vi.fn(),
@@ -215,6 +217,7 @@ it("queues a sandbox transfer and reports a refused transfer without dropping th
 });
 
 it("observes the chat list cache, including zero, without fetching or polling", async () => {
+  const errors = vi.spyOn(console, "error");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { result, rerender } = renderHook(({ id }) => useProjectChatCount(id), {
     initialProps: { id: "p-1" },
@@ -246,6 +249,59 @@ it("observes the chat list cache, including zero, without fetching or polling", 
   await act(() => client.invalidateQueries({ queryKey: qk.conversations.inProject("p-1") }));
   rerender({ id: "p-2" });
   expect(result.current).toBeUndefined();
+  expect(errors).not.toHaveBeenCalled();
+  errors.mockRestore();
   expect(api.listProjectChats).not.toHaveBeenCalled();
   client.clear();
+});
+
+it("keeps the active chat list fetching when its count observes the same query", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  vi.mocked(api.listProjectChats).mockResolvedValue({ items: [], total: 1 });
+  const { result, unmount } = renderHook(
+    () => ({ count: useProjectChatCount("p-1"), list: useProjectChats("p-1") }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+  await waitFor(() => expect(result.current.count).toBe(1));
+  expect(result.current.list.total).toBe(1);
+  vi.mocked(api.listProjectChats).mockResolvedValue({ items: [], total: 3 });
+  await act(() => client.invalidateQueries({ queryKey: qk.conversations.inProject("p-1") }));
+  await waitFor(() => expect(result.current.count).toBe(3));
+  expect(result.current.list.total).toBe(3);
+  expect(api.listProjectChats).toHaveBeenCalledTimes(2);
+  unmount();
+  client.clear();
+});
+
+describe("useProjectExecutionReadiness", () => {
+  it("checks the selected project, agent and conversation without provisioning", async () => {
+    vi.mocked(api.getProjectExecutionReadiness).mockResolvedValue({
+      status: "ready",
+      result_directory: "PROJECT_DIR",
+    });
+    const { result } = renderHook(() => useProjectExecutionReadiness("p-1", "a-1", "c-1", true), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.data?.status).toBe("ready"));
+    expect(api.getProjectExecutionReadiness).toHaveBeenCalledWith("p-1", "a-1", "c-1");
+  });
+  it.each([
+    [null, "a-1", true],
+    ["p-1", null, true],
+    ["p-1", "a-1", false],
+  ] as const)(
+    "does not request readiness for unavailable or local selection %s/%s/%s",
+    async (project, agent, enabled) => {
+      const { result } = renderHook(
+        () => useProjectExecutionReadiness(project, agent, null, enabled),
+        { wrapper },
+      );
+      expect(result.current.fetchStatus).toBe("idle");
+      expect(api.getProjectExecutionReadiness).not.toHaveBeenCalled();
+    },
+  );
 });

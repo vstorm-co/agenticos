@@ -181,7 +181,7 @@ export function McpBindingsEditor({
             account: "organization",
             connection_id: connection.id,
             allowed_tools: null,
-            approval: "none",
+            approval: "writes",
           };
           setServers([...value, bound]);
           setToolBinding(bindingKey(bound));

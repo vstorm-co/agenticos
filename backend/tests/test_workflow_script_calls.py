@@ -1,13 +1,15 @@
 """Crash recovery of a Python action uses its child row, never guessed effects."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
 
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.workflow_run import NodeAttempt, NodeRun, WorkflowRun
 from app.services.workflow_execution import dispatcher, script_calls
 from app.services.workflow_execution.exceptions import (
@@ -63,6 +65,59 @@ def test_an_invalid_action_version_is_reported_at_the_version_field() -> None:
     with pytest.raises(ValidationError) as exc:
         ActionBinding.model_validate({"type": "debug.echo", "version": 0})
     assert [error["loc"] for error in exc.value.errors()] == [("version",)]
+
+
+@pytest.mark.security
+async def test_direct_resource_access_checks_publisher_before_replaying_a_call(
+    call, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run, parent, child, request, _ = call
+    run.workflow_version_id = uuid4()
+    runner = AuthContext(user_id=uuid4(), organization_id=run.organization_id, role="owner")
+    publisher = AuthContext(user_id=uuid4(), organization_id=run.organization_id, role="builder")
+    scopes = frozenset({Perm.WORKFLOWS_EDIT})
+    binding = ActionBinding(type="table.record.get", direct=True, publisher_key_scopes=scopes)
+    resource_check = AsyncMock(side_effect=[[], [("table", "This table is not accessible")]])
+    definition = replace(binding.definition(), resource_check=resource_check)
+    monkeypatch.setattr(ActionBinding, "definition", lambda _: definition)
+    monkeypatch.setattr(dispatcher, "_script_binding", lambda *_: binding)
+    monkeypatch.setattr(
+        script_calls,
+        "pending_request",
+        AsyncMock(
+            return_value=request.model_copy(
+                update={
+                    "inputs": {
+                        "table": {"table_id": str(uuid4()), "schema_version": 1},
+                        "external_id": "ticket-42",
+                    }
+                }
+            )
+        ),
+    )
+    monkeypatch.setattr(dispatcher, "member_context", AsyncMock(return_value=publisher))
+    monkeypatch.setattr(
+        dispatcher.workflow_repo,
+        "get_version",
+        AsyncMock(return_value=SimpleNamespace(published_by_user_id=publisher.user_id)),
+    )
+    replay = AsyncMock()
+    monkeypatch.setattr(script_calls, "retry_output", replay)
+    node = NodeInstance(
+        id=parent.node_instance_id,
+        definition_id="code.python.actions",
+        definition_version=1,
+        layout=NodePosition(x=0, y=0),
+    )
+    graph = WorkflowGraph(entry_node_id=node.id, nodes=(node,))
+
+    with pytest.raises(ScriptActionUnavailableError):
+        await dispatcher._script_action_call(AsyncMock(), run, child, graph, node, "save", runner)
+    assert [check.args[1] for check in resource_check.await_args_list] == [
+        runner,
+        replace(publisher, key_scopes=scopes),
+    ]
+    replay.assert_not_awaited()
 
 
 async def test_a_same_size_cursor_replacement_does_not_change_storage_usage(

@@ -7,6 +7,12 @@ import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { ChatGPTSignInSteps } from "@/components/vault/chatgpt-sign-in";
+import {
+  ENDPOINT_FIELDS,
+  EndpointsField,
+  endpointsError,
+  endpointsOf,
+} from "@/components/vault/endpoints-field";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { ProviderRow } from "@/components/vault/provider-row";
 import { useChatGPTSignIn, useSecretPurposes } from "@/hooks";
@@ -152,6 +158,7 @@ export function AddSecretDialog({
   const [callbackUrl, setCallbackUrl] = useState("");
   const [deviceState, setDeviceState] = useState<string | null>(null);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  const [endpoints, setEndpoints] = useState("");
 
   const inCategory = purposes.filter((entry) => entry.category === category);
   // Falls back to the first in the category so the select is never blank: an
@@ -197,6 +204,7 @@ export function AddSecretDialog({
     setCallbackUrl("");
     setDeviceState(null);
     setErrors({});
+    setEndpoints("");
   }
 
   /** A different family means a different list, and nothing chosen from it yet. */
@@ -254,6 +262,9 @@ export function AddSecretDialog({
           value: toSecretPayload(effectiveKind, value),
           purpose: fixedKind === undefined ? (chosen?.id ?? "custom") : "custom",
           visibility,
+          ...(effectiveKind === "api_key" && endpointsOf(endpoints).length > 0
+            ? { endpoints: endpointsOf(endpoints) }
+            : {}),
         });
       }
       onOpenChange(false);
@@ -266,6 +277,7 @@ export function AddSecretDialog({
             "name",
             "description",
             ...(signsIn ? ["callback_url"] : secretFieldNames(info.json_schema)),
+            ...ENDPOINT_FIELDS,
           ],
           identifiedBy: "name",
         },
@@ -420,6 +432,15 @@ export function AddSecretDialog({
                 errors={errors}
               />
             )}
+            {info && effectiveKind === "api_key" && (
+              <EndpointsField
+                value={endpoints}
+                onChange={setEndpoints}
+                error={endpointsError(errors, t)}
+                disabled={pending}
+                idPrefix="secret"
+              />
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
@@ -559,6 +580,9 @@ export function RotateSecretDialog({
   const [callbackUrl, setCallbackUrl] = useState("");
   const [deviceState, setDeviceState] = useState<string | null>(null);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  // Unset until edited, so the field opens on what the key is stored for now.
+  const [endpoints, setEndpoints] = useState<string | null>(null);
+  const shownEndpoints = endpoints ?? (secret?.endpoints ?? []).join("\n");
   const chatgpt = useChatGPTSignIn(
     isChatGPTSignInKind(secret?.kind) ? secret.kind : "openai_codex",
   );
@@ -579,6 +603,7 @@ export function RotateSecretDialog({
     setCallbackUrl("");
     setDeviceState(null);
     setErrors({});
+    setEndpoints(null);
   }
 
   function changeOpen(next: boolean) {
@@ -597,12 +622,20 @@ export function RotateSecretDialog({
             : { id: secret.id, callback_url: callbackUrl.trim() },
         );
       } else {
-        await onSubmit({ id: secret.id, value: toSecretPayload(secret.kind, value) });
+        await onSubmit({
+          id: secret.id,
+          value: toSecretPayload(secret.kind, value),
+          ...(secret.kind === "api_key" && endpoints !== null
+            ? { endpoints: endpointsOf(endpoints) }
+            : {}),
+        });
       }
       onOpenChange(false);
       clear();
     } catch (error) {
-      const fields = reconnects ? ["callback_url"] : secretFieldNames(info.json_schema);
+      const fields = reconnects
+        ? ["callback_url"]
+        : [...secretFieldNames(info.json_schema), ...ENDPOINT_FIELDS];
       const failure = submitFailure(error, { fields }, tErrors);
       setErrors(failure.fields);
       if (failure.toast) toast.error(failure.toast);
@@ -642,14 +675,25 @@ export function RotateSecretDialog({
                   idPrefix="rotate"
                 />
               ) : (
-                <SecretFields
-                  info={info}
-                  value={value}
-                  onChange={setValue}
-                  disabled={pending}
-                  idPrefix="rotate"
-                  errors={errors}
-                />
+                <>
+                  <SecretFields
+                    info={info}
+                    value={value}
+                    onChange={setValue}
+                    disabled={pending}
+                    idPrefix="rotate"
+                    errors={errors}
+                  />
+                  {secret.kind === "api_key" && (
+                    <EndpointsField
+                      value={shownEndpoints}
+                      onChange={setEndpoints}
+                      error={endpointsError(errors, t)}
+                      disabled={pending}
+                      idPrefix="rotate"
+                    />
+                  )}
+                </>
               )}
             </fieldset>
           </div>

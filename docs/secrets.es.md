@@ -1,5 +1,5 @@
 ---
-source_sha: "3c6d903fe5da"
+source_sha: "b8a9027bdf9c"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -197,16 +197,46 @@ cuatro caracteres de una credencial como pista, así que un valor más corto
 quedaría publicado entero por su propia pista; el mínimo también atrapa un pegado
 truncado mientras el formulario sigue abierto.
 
+## Adónde se puede enviar una clave { #where-a-key-may-be-sent }
+
+La API propia de un provider es una dirección fija, y una clave guardada para ese
+provider puede ir allí. Varios formularios toman en cambio una dirección junto a
+una clave, escrita por quien los edita: el endpoint de un perfil de modelo, el
+endpoint de embeddings de una colección, una conexión de servicio, un servicio de
+sandbox, un agente remoto,
+el gateway del agente de código, el servicio alojado o el proxy de un navegador y
+un daemon `computerd`.
+Ver una clave no es leerla, así que una dirección escrita junto a una clave debe
+ser una guardada con el valor de la clave.
+
+Esas direcciones son los **endpoints** de la clave: URL base introducidas con el
+valor, al añadir la clave o al reemplazar su valor, y listadas en el vault. Una
+petición sale con la clave solo bajo una de ellas, comparada por esquema, host,
+puerto y segmentos de ruta completos, así que `https://gateway.example.com/v1/acct-1`
+no cubre `.../acct-2`. Cambiarlas sin el valor se rechaza para cualquier rol, y la
+entrada de auditoría nombra sus hosts. Una clave añadida desde un formulario junto a
+una dirección queda guardada para esa dirección.
+
 ## Dónde se usan { #where-they-are-used }
 
 **Providers de modelos.** Los nombra un [perfil de modelo](models.md). El gasto se
 atribuye al secreto al que resolvió el run, y así «qué clave está costando más»
 tiene respuesta. Asignar una clave a un perfil se la presta a todos los que se
 ejecutan sobre él, así que crear o editar un perfil - su clave o su endpoint -
-requiere `secrets:view` sobre esa clave. Una clave borrada deja sus perfiles
+requiere `secrets:view` sobre esa clave, y un endpoint propio debe ser
+[uno para el que la clave esté guardada](#where-a-key-may-be-sent). Una clave borrada deja sus perfiles
 marcados con `missing_key` hasta que reciban otra, también uno delante de un
 gateway. Solo un perfil guardado sin clave a propósito sigue ejecutándose sin
 ella ([Un perfil sin clave](models.md#a-profile-without-a-key)).
+
+**Conexiones de servicio.** Una conexión de embeddings del estilo compatible con OpenAI puede nombrar
+una clave del vault, una clave de API cuyo propósito es `openai_compatible`. Solo una conexión propiedad
+de la organización puede tenerla; una conexión de todo el deployment no tiene clave. Vincular una clave
+es prestarla, como en un perfil de modelo: elegirla, al crear y en cada cambio de clave, exige
+`secrets:view` sobre esa clave. Una clave eliminada deja la conexión rechazando con su nombre en lugar
+de enviar peticiones sin ella, y el valor de la clave nunca está en la fila de la conexión, en sus
+respuestas de API ni en sus entradas de auditoría. Rotar el valor en el sitio no vuelve a probar la
+conexión.
 
 **Voz a texto.** Una clave de API cuyo propósito es el proveedor, nombrada por
 id junto al proveedor y el modelo allí donde se configura la voz a texto: la
@@ -304,6 +334,7 @@ organización puede traer su propia clave:
 | Exa | `web_research` |
 | Logfire | [Observabilidad](reference/spec.md#observability) por agent — trazas a un proyecto propio |
 | LlamaParse | Parseo de PDF, facturado a la clave propia de la organización |
+| Docling Serve (propósito `docling`) | Parseo de documentos en un Docling Serve que aloja la organización; la clave es opcional, pertenece a una conexión de la organización y se envía como `X-Api-Key` |
 | ElevenLabs | [`text_to_speech`](reference/capabilities.md#text-to-speech) — voz con las voces de la cuenta de ElevenLabs de la organización |
 | BytePlus ModelArk | [`video_generation`](reference/capabilities.md#video-generation) — los modelos de vídeo Seedance de ByteDance |
 
@@ -333,6 +364,13 @@ organización puede traer su propia clave:
 
 Esas cuatro están fijadas por tests, no por convención.
 
+Una credencial que alguien escribe o pega en un chat no es un secreto del vault. Sin
+una regla de protección se guarda con la conversación y se envía al modelo tal como
+se escribió. Con `redact_secrets_in` activado en la capability de
+[reglas de protección](reference/capabilities.md#guardrails), llega al modelo y a la
+conversación guardada como un marcador. Las credenciales que necesita un agent van en
+el vault o en una conexión.
+
 ## Acceso { #access }
 
 | Permiso | Concede |
@@ -347,6 +385,9 @@ organización, un Member solo los suyos. Un secreto también se puede compartir 
 un miembro o un agent concretos mediante una concesión sobre el recurso, que
 amplía el acceso a esa única fila sin ascender a nadie. Mira
 [Permisos](permissions.md).
+
+Rotar una credencial de la bóveda que usa un perfil de modelo con precios
+personalizados requiere también `budgets:manage`.
 
 ## Operaciones { #operations }
 
@@ -433,3 +474,9 @@ Antes de cada solicitud al modelo, las credenciales personales de Copilot se com
 El tipo `mcp_oauth_client` cifra juntos la URL del servidor, el ID público del cliente y su secreto opcional. Selecciona el propósito `custom` al añadirlo en Vault. Solo las instancias visibles para la organización participan en el inicio de sesión MCP automático. La base de datos conserva una identidad de servidor normalizada para una coincidencia única; nunca guarda el secreto del cliente en texto plano. Se rechaza hacer visible un cliente privado para toda la organización si otro cliente ya ocupa el espacio de ese servidor.
 
 Las autorizaciones OAuth personales guardan la organización de origen, el ID del secreto y la generación de autorización dentro de su propia carga cifrada. La rotación, eliminación o pérdida de visibilidad organizativa del origen invalida estas autorizaciones. Consulta [clientes OAuth MCP compartidos](mcp.md#shared-mcp-oauth-clients) para el comportamiento de las conexiones.
+
+Las claves de perfiles privados del navegador administrado usan `VaultScope.user`; el sobre cifrado también contiene la organización, la conexión y la identidad lógica del perfil. No son secretos de organización ni aparecen en especificaciones, respuestas API o auditorías. La rotación de Vault incluye registros de limpieza huérfanos y perfiles activos. El archivo cifrado permanece en sandboxd; [suspensión y borrado del navegador](sandbox.md#state-after-browser-and-desktop-sleep) describen su duración.
+
+La credencial sandbox almacenada automáticamente por el despliegue tiene un nombre reservado en Vault. La creación, el cambio de nombre y la rotación manual ordinarios no pueden apropiarse de esa identidad ni alterarla; la configuración del despliegue la rota mediante su ruta de confianza. Solo se acepta para las URL locales sandboxd conocidas de este despliegue, tanto en las pruebas como al resolver conexiones durante la ejecución. Un host remoto requiere una entrada Vault separada y seleccionada explícitamente, incluso si el operador configura intencionadamente valores de token iguales. Desvincular la credencial de una conexión sigue siendo posible e impide su uso.
+
+Las entradas renombradas antes de esta protección carecen de procedencia inmutable y no pueden clasificarse retrospectivamente como automáticas.

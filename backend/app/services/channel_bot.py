@@ -31,6 +31,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm, assignable_roles
+from app.core.secret_kinds import endpoint_origin
 from app.core.vault import SealedSecret, VaultScope, seal, unseal
 from app.db.models.agent import AgentStatus
 from app.db.models.agent_exposure import AgentExposure
@@ -576,6 +577,29 @@ class ChannelBotService:
         )
         if problem is not None:
             raise refused_field("speech_to_text_secret_id", problem)
+
+    @staticmethod
+    def _refuse_token_left_behind(bot: ChannelBot, api_base_url: str | None, token: object) -> None:
+        """A self-hosted bot's token does not follow it to another server.
+
+        The token was entered for one server and goes with every reply, stream and
+        attachment fetch, so moving the bot to another host takes the token again
+        in the same request. A new path on the same host keeps it.
+
+        Raises:
+            BadRequestError: On `token`, for a move to another host without one.
+        """
+        if (
+            bot.platform in SELF_HOSTED
+            and token is None
+            and api_base_url is not None
+            and bot.api_base_url is not None
+            and endpoint_origin(api_base_url) != endpoint_origin(bot.api_base_url)
+        ):
+            raise refused_field(
+                "token",
+                "Enter the bot token again: moving the bot to another server sends it there",
+            )
 
     @staticmethod
     def _check_server_url(platform: str, api_base_url: str | None) -> None:
@@ -1330,6 +1354,7 @@ class ChannelBotService:
             )
         if "api_base_url" in update_data:
             self._check_server_url(bot.platform, update_data["api_base_url"])
+            self._refuse_token_left_behind(bot, update_data["api_base_url"], data.token)
         await self._check_transcription(bot, update_data)
         if "whatsapp_late_template" in update_data:
             update_data["whatsapp_late_template"] = chosen

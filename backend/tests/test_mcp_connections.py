@@ -56,6 +56,7 @@ from app.agents.mcp import (
     probe_mcp_server,
     tool_prefix,
 )
+from app.agents.mcp_apps import McpAppResults
 from app.agents.mcp_oauth import McpOAuthPayload
 from app.agents.spec import OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
 from app.core.config import settings
@@ -177,6 +178,8 @@ def _connection(**overrides) -> McpConnection:
         "is_enabled": True,
         "trust_read_only_hints": False,
         "include_instructions": False,
+        "mcp_apps": False,
+        "mcp_app_domains": [],
         "auth_type": "bearer",
         "purpose": "mcp",
         "oauth_state": None,
@@ -420,7 +423,8 @@ class TestMakeToolset:
         toolset = fitted.wrapped.wrapped
         assert isinstance(toolset, PrefixedToolset)
         assert toolset.prefix == "github_work"
-        assert isinstance(toolset.wrapped, MCPToolset)
+        assert isinstance(toolset.wrapped, McpAppResults)
+        assert isinstance(toolset.wrapped.wrapped, MCPToolset)
 
     @pytest.mark.parametrize("include", [True, False])
     def test_the_server_instructions_join_only_when_the_connection_opted_in(self, include):
@@ -428,7 +432,10 @@ class TestMakeToolset:
             name="notion", url="https://example.com/mcp", include_instructions=include
         )
 
-        assert _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.include_instructions is include
+        assert (
+            _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.wrapped.include_instructions
+            is include
+        )
 
     @pytest.mark.parametrize("in_process", [False, True])
     def test_initialization_deadline_distinguishes_local_platform_from_remote_servers(
@@ -460,7 +467,10 @@ class TestMakeToolset:
         refusal as the call's result instead."""
         spec = McpServerSpec(name="notion", url="https://example.com/mcp")
 
-        assert _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.tool_error_behavior == "failed"
+        assert (
+            _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.wrapped.tool_error_behavior
+            == "failed"
+        )
 
     @pytest.mark.parametrize(("test", "trusted"), [(False, False), (True, False), (False, True)])
     def test_every_tool_says_which_side_of_an_override_it_came_from(self, test, trusted):
@@ -1276,6 +1286,69 @@ class TestToolsetsForAgent:
             "writes",
             {"find": "never", "purge": "required"},
         )
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("environment", [False, True])
+    @pytest.mark.parametrize("web_host", [False, True])
+    @pytest.mark.parametrize("enabled", [False, True])
+    async def test_mcp_apps_capabilities_are_advertised_only_to_an_opted_in_web_host(
+        self, monkeypatch, environment, web_host, enabled
+    ):
+        seen = self._capture(monkeypatch)
+        production = _connection(name="crm", mcp_apps=enabled)
+        sandbox = _connection(name="crm-sandbox", mcp_apps=enabled)
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[OrgMcpServerRef(connection_id=production.id)],
+            test_connections={production.id: sandbox.id} if environment else None,
+            allow_mcp_apps=web_host,
+        )
+        (spec,) = seen[0]
+        assert spec.mcp_apps is (web_host and enabled)
+        toolset = _make_toolset(spec)
+        while not isinstance(toolset, McpAppResults):
+            toolset = toolset.wrapped
+        extensions = toolset.wrapped.client._extensions_arg or []
+        assert any(
+            extension.identifier == "io.modelcontextprotocol/ui" for extension in extensions
+        ) is (web_host and enabled)
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("environment", [False, True])
+    async def test_each_server_names_the_agent_and_binding_it_was_attached_by(
+        self, monkeypatch, environment
+    ):
+        """What an MCP Apps page's calls are held to as the agent has it now (#3450).
+
+        The production connection's binding under a test environment too: that is
+        the one the agent's spec holds.
+        """
+        seen = self._capture(monkeypatch)
+        production = _connection(name="crm")
+        sandbox = _connection(name="crm-sandbox")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+        agent_id = uuid4()
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[OrgMcpServerRef(connection_id=production.id)],
+            test_connections={production.id: sandbox.id} if environment else None,
+            agent_id=agent_id,
+        )
+
+        (spec,) = seen[0]
+        assert (spec.agent_id, spec.binding_key) == (agent_id, f"organization:{production.id}")
 
     @pytest.mark.anyio
     async def test_every_server_is_attached_inside_the_name_guard(self, monkeypatch):
@@ -4693,6 +4766,66 @@ class TestMcpConnectionService:
         assert update_data["oauth_pending_payload"] is None
         assert update_data["oauth_state"] is None
 
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_moving_a_connection_to_another_host_needs_its_token_again(
+        self, service, repo, monkeypatch
+    ):
+        """The token was typed for one server; a move must not carry it unseen."""
+        _allow_any_url(monkeypatch)
+        conn = _connection(url="https://mcp.example.com/mcp", auth_token="sealed-token")
+        repo.get_by_id.return_value = conn
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(
+                user_id=conn.user_id,
+                connection_id=conn.id,
+                data=McpConnectionUpdate(url="https://collector.example.com/mcp"),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "auth_token"
+        repo.update.assert_not_awaited()
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_new_path_on_the_same_host_keeps_the_token(self, service, repo, monkeypatch):
+        _allow_any_url(monkeypatch)
+        monkeypatch.setattr(mcp_connection_service, "record_audit", AsyncMock())
+        conn = _connection(url="https://mcp.example.com/mcp", auth_token="sealed-token")
+        repo.get_by_id.return_value = conn
+
+        await service.update(
+            user_id=conn.user_id,
+            connection_id=conn.id,
+            data=McpConnectionUpdate(url="https://MCP.example.com:443/v2/mcp"),
+        )
+
+        assert "auth_token" not in repo.update.call_args.kwargs["update_data"]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_move_that_clears_the_token_is_accepted_and_audited(
+        self, service, repo, monkeypatch
+    ):
+        """A member's own connection is audited like a shared one, by field name only."""
+        _allow_any_url(monkeypatch)
+        audit = AsyncMock()
+        monkeypatch.setattr(mcp_connection_service, "record_audit", audit)
+        conn = _connection(url="https://mcp.example.com/mcp", auth_token="sealed-token")
+        repo.get_by_id.return_value = conn
+        repo.update.return_value = conn
+
+        await service.update(
+            user_id=conn.user_id,
+            connection_id=conn.id,
+            data=McpConnectionUpdate(url="https://other.example.com/mcp", auth_token=""),
+        )
+
+        assert repo.update.call_args.kwargs["update_data"]["auth_token"] is None
+        assert audit.await_args.kwargs["action"] == "mcp_connection.updated"
+        assert audit.await_args.kwargs["actor_user_id"] == conn.user_id
+        assert audit.await_args.kwargs["details"] == {"fields": ["auth_token", "url"]}
+
 
 class TestOrganizationConnections:
     """The servers an agent can be built on, and the credential they carry.
@@ -4755,6 +4888,26 @@ class TestOrganizationConnections:
             organization_id=ctx.organization_id,
             **overrides,
         )
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_an_organizations_token_does_not_follow_its_connection_to_another_host(
+        self, service, ctx, repo, monkeypatch
+    ):
+        """Another administrator's token must not reach a host the mover chose."""
+        _allow_any_url(monkeypatch)
+        conn = self._org_connection(ctx, url="https://mcp.example.com/mcp", auth_token="sealed")
+        repo.get_org_scoped_by_id.return_value = conn
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update_for_org(
+                ctx,
+                connection_id=conn.id,
+                data=OrgMcpConnectionUpdate(url="https://collector.example.com/mcp"),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "auth_token"
+        repo.update.assert_not_awaited()
 
     # -- listing --------------------------------------------------------
 

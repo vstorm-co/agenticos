@@ -13,6 +13,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_embed import AgentEmbed
@@ -22,6 +23,7 @@ from app.db.models.channel_bot import ChannelBot
 from app.db.models.conversation import Conversation
 from app.db.models.credential import ModelProfile
 from app.db.models.embed_visitor import EmbedVisitor
+from app.db.models.group import Group, GroupMember
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
@@ -30,7 +32,12 @@ from app.db.models.rag_document import RAGDocument
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.skill import Skill
 from app.db.models.user import User
-from app.repositories import embed_visitor_repo, ingestion_spend_repo, mcp_connection_repo
+from app.repositories import (
+    embed_visitor_repo,
+    ingestion_spend_repo,
+    mcp_connection_repo,
+    resource_grant_repo,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -631,6 +638,90 @@ class TestRunAccounting:
 
 
 class TestResourceGrants:
+    @pytest.mark.security
+    @pytest.mark.parametrize("resource_type", ["agent", "collection", "workflow", "artifact"])
+    async def test_use_only_is_an_agent_specific_grant(
+        self, db: AsyncSession, resource_type: str
+    ) -> None:
+        org = await _org(db)
+        grant = ResourceGrant(
+            id=uuid.uuid4(),
+            organization_id=org.id,
+            subject_user_id=org.created_by_user_id,
+            resource_type=resource_type,
+            resource_id=uuid.uuid4(),
+            level=GrantLevel.USE_ONLY.value,
+        )
+        db.add(grant)
+        if resource_type == "agent":
+            await db.flush()
+            assert await db.get(ResourceGrant, grant.id) is grant
+        else:
+            with pytest.raises(IntegrityError):
+                await db.flush()
+
+    @pytest.mark.security
+    async def test_direct_read_and_group_chat_grants_combine_independently(
+        self, db: AsyncSession
+    ) -> None:
+        org = await _org(db)
+        group = Group(id=uuid.uuid4(), organization_id=org.id, name="Chat audience")
+        db.add(group)
+        await db.flush()
+        membership = GroupMember(id=uuid.uuid4(), group_id=group.id, user_id=org.created_by_user_id)
+        resource_id = uuid.uuid4()
+        db.add_all(
+            [
+                membership,
+                ResourceGrant(
+                    id=uuid.uuid4(),
+                    organization_id=org.id,
+                    subject_user_id=org.created_by_user_id,
+                    resource_type="agent",
+                    resource_id=resource_id,
+                    level="read",
+                ),
+                ResourceGrant(
+                    id=uuid.uuid4(),
+                    organization_id=org.id,
+                    subject_group_id=group.id,
+                    resource_type="agent",
+                    resource_id=resource_id,
+                    level="use_only",
+                ),
+            ]
+        )
+        await db.flush()
+
+        async def level(*, chat: bool = False) -> GrantLevel | None:
+            return await resource_grant_repo.get_level(
+                db,
+                organization_id=org.id,
+                subject_user_id=org.created_by_user_id,
+                resource_type="agent",
+                resource_id=resource_id,
+                excluded_levels=frozenset({GrantLevel.READ}) if chat else frozenset(),
+            )
+
+        async def chat_shared_ids() -> list[uuid.UUID]:
+            return await resource_grant_repo.list_shared_ids(
+                db,
+                organization_id=org.id,
+                subject_user_id=org.created_by_user_id,
+                resource_type="agent",
+                minimum_level=GrantLevel.USE_ONLY,
+                excluded_levels=frozenset({GrantLevel.READ}),
+            )
+
+        assert await level() is GrantLevel.READ
+        assert await level(chat=True) is GrantLevel.USE_ONLY
+        assert await chat_shared_ids() == [resource_id]
+        await db.delete(membership)
+        await db.flush()
+        assert await level(chat=True) is None
+        assert await chat_shared_ids() == []
+        assert await level() is GrantLevel.READ
+
     async def test_a_member_has_at_most_one_grant_per_resource(self, db):
         """Two rows would make "what level does this person have" ambiguous."""
         org = await _org(db)

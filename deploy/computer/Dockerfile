@@ -1,6 +1,4 @@
-# A Linux desktop for AgenticOS's `computer_use` capability: Xvfb, XFCE, Firefox,
-# and computerd on :8765. See README.md. Built from the repository root, for the
-# one backend file it shares: Dockerfile.dockerignore lets only these through.
+# Native desktop launcher is exported from pydantic-ai-backend during local preview builds.
 FROM debian:bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -17,7 +15,7 @@ RUN useradd --create-home --uid 10001 --shell /bin/bash desk \
     && useradd --system --uid 10002 --no-create-home --shell /usr/sbin/nologin computerd
 COPY --chmod=0755 deploy/computer/computerd.py /opt/computerd/computerd.py
 COPY --chmod=0755 deploy/computer/entrypoint.sh /opt/computerd/entrypoint.sh
-COPY --chmod=0644 backend/app/agents/capabilities/computer_use/_desktop_apps.py /opt/computerd/desktop_apps.py
+COPY --chmod=0644 deploy/computer/desktop_apps.py /opt/computerd/desktop_apps.py
 
 WORKDIR /home/desk
 # Without a UTF-8 locale the desktop's apps drop every non-ASCII character typed into them.

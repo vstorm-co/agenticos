@@ -1,5 +1,5 @@
 ---
-source_sha: "f7ca08358fb5"
+source_sha: "77fb94d90305"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -39,6 +39,7 @@ niczego do konfigurowania.
 | `allowed_tools` | Lista dozwolonych albo null, czyli „wszystko, co serwer oferuje”. Powiązanie zawęża ją dalej — zobacz niżej |
 | `is_enabled` | Wyłączenie bez utraty poświadczenia |
 | `include_instructions` | Dodaje własne instrukcje serwera z `initialize` do instrukcji agenta. Domyślnie wyłączone - to tekst operatora serwera, czytany jak instrukcje agenta - włączane w oknie Edit połączenia |
+| `mcp_apps` | Pokazuje stronę, z którą przychodzi narzędzie ([MCP Apps](#pages-a-tool-comes-with)), pod odpowiedzią w czacie webowym i pozwala jej wywoływać narzędzia tego serwera. Domyślnie wyłączone - strona to kod operatora serwera - włączane w oknie Edit połączenia |
 | `last_status` | Co pokazało ostatnie odpytanie i kiedy |
 
 !!! warning "Adres, do którego ten deployment nie może sięgać, zostaje odrzucony — i odmowa to mówi"
@@ -236,6 +237,14 @@ oznacza `destructiveHint: true` każde wywołanie, które w AgenticOS zawsze pyt
 każdy zapis zadania lub rekordu tabeli, który może uruchomić agenta,
 oraz każde delete, discard, end i publish, a jego instrukcje każą klientowi
 potwierdzić je najpierw z osobą.
+
+Powiązanie, które nie określa `approval`, pyta przed zapisami. Builder zapisuje
+`writes` dla serwera, który sam powiąże, a spec w wersji 16 bez tego klucza odczytuje
+go jako `writes`. Spec zapisany w wersji 15 lub wcześniejszej zachowuje `none` dla
+powiązania, które niczego nie określało, więc zapisany agent działa tak jak dotąd.
+W Builderze karta serwera pokazuje **Zmiany bez pytania**, gdy jego powiązanie ma
+`none`, a dozwolone narzędzie zmienia coś bez pytania. Przejrzyj takie powiązania
+i wybierz **Najpierw zapytaj** tam, gdzie zmiana powinna czekać na człowieka.
 
 Powiązanie platformy wymusza co najmniej `writes`. Zaufane wartości domyślne pozwalają
 bez potwierdzenia wykonywać autoryzowane odczyty, przygotowywać wersje robocze,
@@ -556,6 +565,10 @@ W wierszu organizacji jest to zarazem granica między administratorami: posiadac
 `mcp:manage`, który przestawia połączenie autoryzowane przez innego, nie może
 sprawić, żeby platforma dostarczyła ten token na nowy host.
 
+Statyczny token integracji też zostaje przy swoim hoście. Przeniesienie
+połączenia na inny host wymaga ponownego podania tokenu w tym samym zapisie albo
+pustego, żeby go wyczyścić; nowa ścieżka na tym samym hoście go zachowuje.
+
 **Wyłączone połączenie nie wydaje tokenów nigdzie.** Ścieżka narzędzi agenta je
 pomija i portale triggerów też — wywołujący, który zachował `connection_id`
 triggera, nie będzie dalej wyliczał repozytoriów ani rejestrował hooków
@@ -624,10 +637,192 @@ produkcję.
 
 W evalu każde wywołanie połączenia produkcyjnego jest wstrzymywane i zapisywane z
 argumentami zamiast wykonywane. Jedyny wyjątek to narzędzie, które serwer oznacza
-`readOnlyHint`, na połączeniu z włączonym zaufaniem do tego oznaczenia.
-Oznaczenie to deklaracja samego serwera, więc zaufanie jest wyłączone na każdym
-połączeniu. Włącza się je w oknie **Tools** połączenia. Okno podaje, ile narzędzi
-deklaruje oznaczenie, a zmiana trafia do audytu razem z tą liczbą.
+jednocześnie `readOnlyHint: true` i `openWorldHint: false` — tylko czyta i nie
+sięga do niczego poza tym serwerem — na połączeniu z włączonym zaufaniem do tych
+oznaczeń. Narzędzie, które tylko czyta, ale pomija `openWorldHint` albo ustawia
+je na true, jest wstrzymywane z powodem `external`: narzędzie otwartego świata,
+takie jak wyszukiwarka internetowa, przekazuje swoje argumenty wszystkiemu, do
+czego sięga, a eval uruchamia tekst, którego nikt jeszcze nie przejrzał.
+
+Oba oznaczenia to deklaracja samego serwera, a **zaufanie do nich to decyzja
+operatora**: jest wyłączone na każdym połączeniu i nic po tej stronie nie
+sprawdza, co serwer mówi o sobie. Włącz je tylko dla serwera, o którym wiesz, że
+sięga do własnego systemu i do niczego więcej. Włącza się je w oknie **Tools**
+połączenia. Okno podaje, ile narzędzi deklaruje, że tylko czyta, a zmiana trafia
+do audytu razem z tą liczbą.
+
+### Strony, z którymi przychodzi narzędzie { #pages-a-tool-comes-with }
+
+Niektóre serwery odpowiadają na wywołanie narzędzia stroną, a nie tylko danymi:
+[MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), oficjalne
+rozszerzenie `io.modelcontextprotocol/ui`. Narzędzie wskazuje stronę `ui://` w
+swoim `_meta.ui.resourceUri`, a host, który pokazuje strony, rysuje ją razem z
+wynikiem - wykres, dashboard, diagram, z którym można pracować.
+
+Na połączeniu z włączonym `mcp_apps`:
+
+- Połączenie mówi serwerowi, że pokazuje strony, a wywołanie takiego narzędzia jest
+  zapisywane z tym, czego strona potrzebuje: jej adresem, wejściem wywołania i
+  całym wynikiem serwera (bez obrazów i blobów). Wynik powyżej 1 MiB jest
+  pokazywany tylko jako tekst.
+
+- **Czat webowy** rysuje stronę pod odpowiedzią, gdy tura jest zapisana, i
+  ponownie przy ponownym otwarciu rozmowy. Kanały, API, embed i rozmowy głosowe
+  pokazują wynik tekstowy, jak dotąd.
+
+- Strona jest czytana z serwera przy każdym pokazaniu, przez podpisany adres ważny
+  pięć minut, z poświadczeniem połączenia. Nic ze strony nie jest tu zapisywane.
+
+- Strona jest przypisana do konkretnej zapisanej wiadomości i wywołania
+  narzędzia, więc ponowne użycie ID wywołania przez providera w późniejszej turze
+  nie zastąpi starszej strony. Każde wczytanie podpisanego adresu sprawdza
+  aktualny dostęp czytającego. Zmiana adresu połączenia lub autoryzacja innego
+  konta unieważnia jego starsze strony. Kanał komunikacji należy do tego
+  dokumentu: przejście ramki na inną stronę nie przekazuje nowemu dokumentowi
+  dostępu do wywołań ani odpowiedzi będącej w toku.
+
+Przy wyłączonym `mcp_apps` nic się nie zmienia: wpis strony, który Pydantic AI
+dołącza do takiego wyniku, jest odrzucany już w toolsecie, więc żadna powierzchnia
+go nie widzi.
+
+!!! warning "Strona to kod operatora serwera, uruchamiany w przeglądarce czytającego"
+
+    Strona ma nieprzezroczysty origin: nie odczyta ciasteczek, pamięci ani DOM
+    konsoli i nie otworzy natywnych okien (`alert`, `confirm`, `prompt`). Domyślnie
+    zewnętrzne zasoby i żądania sieciowe są zablokowane. Okno Edit połączenia
+    pozwala zatwierdzić do 32 dokładnych originów HTTPS w
+    `mcp_app_domains`. Dostęp dostają wyłącznie originy wskazane przez zasób w
+    `_meta.ui.csp` **i** zatwierdzone dla połączenia: `resourceDomains` dla
+    skryptów, stylów, fontów, obrazów i mediów, a `connectDomains` dla żądań fetch.
+    Wildcardy, prywatne adresy IP, originy wdrożenia, zagnieżdżone ramki i własne
+    bazowe URL są odrzucane. Zatwierdzony origin może otrzymywać dane wysyłane
+    przez stronę; sprawdź go przed przyznaniem dostępu. Otwarcie linku wymaga
+    decyzji osoby.
+
+    Samowystarczalny diagram draw.io może działać bez zewnętrznych originów.
+    Jeśli jego strona potrzebuje dodatkowych fontów lub zewnętrznych zasobów,
+    zatwierdź tylko dokładne originy deklarowane przez aktualny zasób, np.
+    `https://viewer.diagrams.net`. Metadane treści mają pierwszeństwo przed
+    metadanymi listy zasobów; jawna pusta deklaracja nie przyznaje niczego.
+    Usunięcie originu działa przy kolejnym załadowaniu strony.
+
+Konsola przekazuje żądania MCP strony do jej serwera:
+`tools/call` i `resources/read` (tylko zasoby `ui://`). Przekazane wywołanie może
+tylko tyle, ile mógł run, który wykonał pierwotne wywołanie, i ile pozwala mu teraz
+binding agenta:
+
+- Trafia do połączenia tego wywołania, a własne połączenie osoby - tylko dla tej
+  osoby. Czytający musi móc uczestniczyć w rozmowie; czytanie udostępnionej
+  transkrypcji nie pozwala stronie działać.
+
+- Narzędzie musi być oferowane stronom (`_meta.ui.visibility`). Narzędzia widoczne
+  dla modelu są sprawdzane po własnej nazwie na zapisanej i aktualnej liście
+  bindingu oraz na aktualnej liście połączenia.
+
+- Pomocnicze narzędzie app-only z tym samym `resourceUri` co strona wymaga
+  pierwotnego narzędzia strony na każdej liście. Inny lub niepoprawny jawny URI
+  jest odrzucany. Współdzielone narzędzie app-only bez `resourceUri` wymaga **zarówno
+  pierwotnego narzędzia strony, jak i własnej nazwy** na każdej ograniczającej
+  liście; `null` oznacza brak ograniczenia. Zgoda na pokazanie strony nie daje
+  dostępu do niewymienionego współdzielonego narzędzia. Wywołania pozostają
+  na własnym połączeniu serwera tej strony.
+
+- Obowiązuje je też binding agenta taki, jaki jest teraz, z jego opublikowanej
+  wersji: zdjęcie narzędzia z listy bindingu albo zażądanie tam zatwierdzeń działa
+  od razu na strony, które już są w rozmowach. Zarchiwizowany agent albo agent bez
+  tego bindingu nie pozwala swoim stronom niczego wywołać. Poluzowany od tamtej
+  pory binding nie luzuje bindingu runu.
+
+- Wywołanie wymagające zatwierdzenia **czeka w istniejącej kolejce approvals**.
+  Przy `writes` obejmuje to narzędzia bez jawnego `readOnlyHint`. Przed decyzją
+  sprawdź dokładne narzędzie, argumenty i połączenie/konto MCP. Zatwierdzić może
+  tylko członek mający obecnie `approvals:decide`; inny członek może zostawić
+  stronę oczekującą, aż uprawniona osoba zdecyduje w kolejce.
+
+- Decyzja jest związana z zapisanym wywołaniem źródłowym, proszącym członkiem,
+  narzędziem i dokładnymi argumentami. Zezwala na jedno wysłanie, a nie stałą
+  zgodę. Przed wykonaniem ponownie sprawdzane są aktualny dostęp do rozmowy,
+  tożsamość połączenia, listy narzędzi i prawo do zatwierdzania. Źródłowy run
+  agenta opisuje jedynie pochodzenie: zatwierdzenie akcji strony nie wznawia go
+  ani nie uruchamia wywołania modelu.
+
+- Oczekująca akcja wygasa po `APPROVAL_EXPIRY_HOURS`, jak pozostałe approvals
+  narzędzi. Decyzja odrzucona, wygasła, niedopasowana lub już wykorzystana nie
+  uruchomi wywołania. Zamknięcie strony niczego nie zatwierdza; w razie potrzeby
+  otwórz ją ponownie i zgłoś nową akcję.
+
+- Wysłanie jest trwale zapisywane przed kontaktem z serwerem, a wynik osobno jako
+  wykonany, błąd serwera lub nieznany. Timeout lub utrata odpowiedzi mogą
+  pozostawić nieznany skutek zdalny: sprawdź zdalny system przed zgłoszeniem
+  nowej akcji. Konsola nigdy automatycznie nie powtarza takiego wysłania.
+
+- [Ślad audytowy](governance.md#audit) zapisuje prośby o zatwierdzenie, decyzje,
+  wykorzystanie zgody i próby/wyniki wywołań, bez argumentów i wyników narzędzi
+  w tych wpisach. Sam approval zachowuje dokładne argumenty dla osoby
+  zatwierdzającej. Strony jednej osoby mają wspólny limit 300 żądań na minutę,
+  także dla odczytów statusu zgód. Ramka obsługuje najwyżej cztery żądania naraz
+  i sprawdza oczekujące zgody co pięć sekund. Wczytanie rezerwuje z góry 8 MiB:
+  64 MiB na zapisane wywołanie i osobę na minutę oraz 128 MiB na osobę na minutę.
+  Nowe podpisane adresy korzystają z tych samych limitów. Jednocześnie może trwać
+  jedno wczytanie na osobę i wywołanie oraz 16 na proces API; lokalne limity
+  obowiązują również podczas awarii Redis. Zdekodowany HTML, odpowiedzi JSON
+  i pojedyncze zdarzenia SSE mają limit 8 MiB. Klient prosi o nieskompresowane
+  odpowiedzi i odrzuca nieuzgodnioną kompresję przed dekodowaniem.
+
+Czego host nie oferuje stronie, na to odpowiada jak na nieznaleziony element:
+wysłanie wiadomości w imieniu osoby, zmiana tego, co mówi się modelowi, i tryby
+wyświetlania inne niż inline. Serwery osiągane przez SSE nie dostają stron.
+
+!!! warning "Zastosuj obie migracje MCP Apps przed włączeniem stron"
+
+    Zatrzymaj stare procesy API i workery przed zastosowaniem `0391_mcp_apps.py`,
+    a następnie `0392_mcp_app_approvals.py`, po
+    `0390_event_delivery_history_idx.py`. Pierwsza dodaje przełącznik i listę
+    originów połączenia oraz zapisane rekordy stron. Istniejące połączenia
+    pozostają wyłączone, bez zatwierdzonych originów. Druga wiąże approvals
+    z wywołaniem źródłowym i proszącą osobą oraz zapisuje jednorazowe wysłanie.
+
+    Przed aktualizacją wykonaj backup bazy. Downgrade jest odrzucany, gdy istnieje
+    historia approvals akcji stron: starszy kod odczytałby ją jako zwykłe
+    approvals runów. Aby cofnąć zmianę, przywróć backup sprzed MCP Apps; rollback
+    samego kodu przez tę granicę nie jest wspierany. Nazwy narzędzi dłuższe niż
+    64 znaki również blokują downgrade migracji approvals zamiast być obcinane.
+
+#### Przykłady Excalidraw i Figma { #design-mcp-apps }
+
+**Excalidraw:** wybierz istniejący wpis katalogu i połącz bez poświadczeń.
+Włącz **Show the server's own pages in the chat**. Publiczny endpoint to
+`https://mcp.excalidraw.com/mcp`. Zatwierdź `https://esm.sh` w **Allowed page origins**
+tylko wtedy, gdy zasób nadal go deklaruje: obecna strona pobiera stamtąd zależności.
+Żaden origin nie jest zatwierdzany automatycznie.
+
+Przypisz połączenie do agenta, opublikuj go i poproś w web chacie o mały diagram
+architektury. Podgląd inline udostępnia kontrolki widoku i otwiera się ponownie
+z zapisanej rozmowy. Narzędzia checkpointów i eksportu nadal podlegają liście
+narzędzi i polityce approvals; brak `readOnlyHint` wymaga zgody przy `writes`.
+
+To **obsługa podglądu inline**, a nie pełnoekranowego edytora. Host nie udostępnia
+fullscreen ani `ui/update-model-context`, którego edytor używa do przekazywania
+zmian modelowi. Otwarcie aplikacji zewnętrznej przechodzi przez narzędzie eksportu
+i potwierdzenie linku w konsoli. Zobacz [oficjalną dokumentację serwera Excalidraw](https://github.com/excalidraw/excalidraw-mcp).
+
+Jeśli ograniczasz `allowed_tools` połączenia lub bindingu agenta, uwzględnij
+`create_view` oraz każde potrzebne współdzielone narzędzie: `export_to_excalidraw`,
+`save_checkpoint` lub `read_checkpoint`. Dodaj `read_me`, gdy model potrzebuje
+instrukcji rysowania serwera. Narzędzia app-only pozostają ukryte przed modelem;
+zgoda na narzędzie strony nie dopisuje ich do ograniczającej listy.
+
+**Figma:** istniejący wpis katalogu używa `https://mcp.figma.com/mcp` z OAuth.
+Postępuj według [instrukcji zdalnego serwera Figmy](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/):
+Figma wymaga zatwierdzonego klienta MCP oraz konta Figma. Wpis katalogu nie
+rejestruje ani nie zatwierdza AgenticOS u Figmy. Dla poświadczeń klienta wydanych
+przez dostawcę użyj pól klienta OAuth w dialogu połączenia i zarejestruj dokładny
+adres callback podany w tym dialogu.
+
+Figma jest opisana bez deklaracji zweryfikowanej integracji po zalogowaniu:
+anonimowe żądanie zwraca `401`, co nie weryfikuje narzędzi ani stron Apps.
+Włączaj strony tylko dla narzędzi ogłaszających MCP Apps; zwykły kontekst projektu
+lub link nie jest interaktywną stroną.
 
 ### Podłączenie serwera z poziomu Buildera { #connecting-one-from-the-builder }
 
@@ -1497,6 +1692,11 @@ Wybierz `inject` dla kontekstu każdego uruchomienia albo `link` dla odczytu na
 zastępuje cały zestaw powiązań. Edycja podpiętego pliku działa przy kolejnym
 uruchomieniu; zmiana powiązania draftu wymaga publikacji. Nadal obowiązują
 uprawnienia i zatwierdzenia zapisów.
+
+`update_skill`, `add_skill_resource` i
+`update_context_file` zmieniają to, co działające agenty czytają przy kolejnym
+uruchomieniu, więc każde wywołanie najpierw pyta osobę, także przy stałej zgodzie;
+utworzenie nowego skilla lub pliku Context działa domyślnie.
 
 ### Uprawnienia źródłowe połączonego konta { #connected-account-source-authority }
 

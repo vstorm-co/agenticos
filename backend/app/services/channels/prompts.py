@@ -18,6 +18,7 @@ presser is told to link, like an unlinked sender.
 import html
 import logging
 import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import datetime
@@ -104,6 +105,46 @@ _TELLING = (
 )
 """The arguments that say what a call is about, most telling first - the console's list."""
 
+_DESTINATIONS = (
+    "to",
+    "cc",
+    "bcc",
+    "recipient",
+    "recipients",
+    "email",
+    "channel",
+    "channel_id",
+    "chat_id",
+    "owner",
+    "repo",
+    "repository",
+    "url",
+    "start_url",
+    "host",
+    "path",
+    "file_path",
+    "account",
+)
+"""The arguments that say where a call sends or writes - the console's list."""
+
+_WRAPPERS = ("task", "record", "data", "draft", "payload", "values")
+"""The objects a call's subject is wrapped in, whose destinations are said as well - the
+console's list."""
+
+_DESTINATION_SHOWN = 200
+"""How much of one value the approval message quotes: its start and its end, since the end
+of an address is where it goes."""
+
+_TAIL_SHOWN = 79
+"""How much of a cut value's end the approval message keeps."""
+
+_PROMPT_SHOWN = 2800
+"""The longest approval message, below Slack's 3,000-character section and Telegram's
+4,096-character message, so the buttons always arrive."""
+
+_WRITTEN_OUT = frozenset("`<>")
+"""What could end a code span or start a chat app's link, besides invisible characters."""
+
 
 async def linked_member(
     db: AsyncSession, bot: ChannelBot, platform: str, platform_user_id: str
@@ -156,10 +197,77 @@ def _service_name(prefix: str) -> str:
     return named or prefix.capitalize()
 
 
+def _literal(text: str) -> str:
+    """`text` as every chat app shows it character for character: a code span, its lines
+    joined, with invisible characters and what could end the span or start a link written
+    out as `\\u{XXXX}`.
+
+    Past `_DESTINATION_SHOWN` characters the span keeps the start and the end with an
+    ellipsis between, and says the rest is in the console.
+    """
+    shown = "".join(
+        " "
+        if char in "\n\r\t"
+        else f"\\u{{{ord(char):04X}}}"
+        if char in _WRITTEN_OUT or unicodedata.category(char) in ("Cc", "Cf")
+        else char
+        for char in text
+    )
+    if len(shown) <= _DESTINATION_SHOWN:
+        return f"`{shown}`"
+    head = _outside_escape(shown, _DESTINATION_SHOWN - _TAIL_SHOWN - 1, backward=True)
+    tail = _outside_escape(shown, len(shown) - _TAIL_SHOWN, backward=False)
+    return f"`{shown[:head]}…{shown[tail:]}` (cut, full value in the console)"
+
+
+def _outside_escape(shown: str, at: int, *, backward: bool) -> int:
+    """`at`, moved off any `\\u{XXXX}` it would split: before it, or past it."""
+    opened = shown.rfind("\\u{", 0, at + 2)
+    closed = shown.find("}", opened) if opened != -1 else -1
+    if opened == -1 or closed < at:
+        return at
+    return opened if backward else closed + 1
+
+
+def call_destinations(args: dict[str, object]) -> list[tuple[str, str]]:
+    """Each argument that says where a call goes, as `(name, value)`, in a fixed order.
+
+    Top-level arguments first, then those inside a wrapping object (`payload.to`).
+    """
+    scopes: list[tuple[str, dict[str, object]]] = [("", args)]
+    scopes += [
+        (f"{wrapper}.", nested)
+        for wrapper in _WRAPPERS
+        if isinstance(nested := args.get(wrapper), dict)
+    ]
+    found: list[tuple[str, str]] = []
+    for prefix, scope in scopes:
+        for key in _DESTINATIONS:
+            value = scope.get(key)
+            items = value if isinstance(value, list) else [value]
+            shown = [
+                str(item).strip()
+                for item in items
+                if (isinstance(item, str) and item.strip())
+                or (isinstance(item, int | float) and not isinstance(item, bool))
+            ]
+            if len(shown) > 1:
+                found.append((f"{prefix}{key} ({len(shown)} items)", ", ".join(shown)))
+            elif shown:
+                found.append((f"{prefix}{key}", shown[0]))
+    return found
+
+
 def call_summary(args: dict[str, object]) -> str | None:
-    """The one argument that says what the call is about - its first line, cut short."""
+    """The one argument that says what the call is about - its first line, cut short.
+
+    The agent's own `reason` for asking is never it: that is the agent's claim, not
+    what the call does.
+    """
     strings = [
-        (key, value) for key, value in args.items() if isinstance(value, str) and value.strip()
+        (key, value)
+        for key, value in args.items()
+        if key != "reason" and isinstance(value, str) and value.strip()
     ]
     if not strings:
         return None
@@ -170,12 +278,14 @@ def call_summary(args: dict[str, object]) -> str | None:
 
 
 def approval_text(tool_name: str, args: dict[str, object], account: str | None = None) -> str:
-    """The approval message: what the agent wants to do and what about, as the agent says it.
+    """The approval message: what the agent wants to do, what about and where it goes.
 
-    The agent is the one speaking in the chat, so it asks in its own voice. The
-    rest of the arguments stay in the console; a chat message with an MCP
-    schema's twenty fields in it was read by nobody. Which account it acts as is
-    said where the call names one - two mailboxes make "send mail" a question.
+    The agent is the one speaking in the chat, so it asks in its own voice. Where the
+    call sends or writes - a recipient, a channel, a repository, an address - is
+    always said, since the subject alone does not say it; the rest of the arguments
+    stay in the console. Which account it acts as is said where the call names one.
+    Every value the model chose is shown as literal text, so no chat app turns it
+    into a link or formatting.
     """
     if tool_name == "slack_post_message":
         body = args.get("body")
@@ -192,9 +302,20 @@ def approval_text(tool_name: str, args: dict[str, object], account: str | None =
         about = "\n" + "\n".join(details) if details else " See the call details in the console."
         return f"I need your approval to *post a Slack message*{acting}.{about}"
     summary = call_summary(args)
-    about = f": “{summary}”" if summary else "."
-    acting = f" as *{account}*" if account else ""
-    return f"I need your approval to *{call_action(tool_name)}*{acting}{about}"
+    about = f": {_literal(summary)}" if summary else "."
+    acting = f" as {_literal(account)}" if account else ""
+    asked = f"I need your approval to *{call_action(tool_name)}*{acting}{about}"
+    where = [(key, value) for key, value in call_destinations(args) if value != summary]
+    said: list[str] = []
+    for key, value in where:
+        part = f"{key.replace('_', ' ')} {_literal(value)}"
+        if len(asked) + len(", ".join([*said, part])) + 60 > _PROMPT_SHOWN:
+            break
+        said.append(part)
+    left = len(where) - len(said)
+    if left:
+        said.append(f"{left} more in the console")
+    return f"{asked}\nWhere it goes: {', '.join(said)}" if said else asked
 
 
 def _parked_calls(run: AgentRun) -> list[str]:
@@ -740,10 +861,9 @@ class ChannelPrompts:
             and run is not None
             and may_decide(
                 ctx,
-                tool_id=approval.tool_id,
                 always_asks=approval.always_asks,
+                platform_call=approval.platform_call,
                 person_id=run.user_id,
-                context=approval.context,
             )
         )
 

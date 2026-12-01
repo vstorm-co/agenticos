@@ -21,7 +21,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.field_errors import field_problems
+from app.core.field_errors import field_problems, refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import ApiKeySecret, SecretKind
 from app.core.vault import VaultScope, seal, unseal
@@ -47,10 +47,17 @@ from app.schemas.event_source import (
     EventSourceUpdate,
     JsonObject,
     Provider,
+    RecentSourceDeliveries,
     SourceAuth,
     SourceCredentials,
+    SourceDeliveryDetail,
+    SourceDeliveryRead,
+    SourceDeliveryRequest,
+    SourceDeliveryResponse,
+    SourceDispatchRead,
     SourceUsage,
     SourceUsageList,
+    event_source_webhook_url,
 )
 from app.services import trigger_events
 from app.services.access import (
@@ -75,6 +82,14 @@ _BODY = TypeAdapter(JsonObject)
 
 def _non_json_number(value: str) -> NoReturn:
     raise ValueError(f"Invalid JSON number: {value}")
+
+
+def source_acknowledgement(provider: str) -> SourceDeliveryResponse:
+    """The shared ingress returns an empty acknowledgement after its receipt commits."""
+    return SourceDeliveryResponse(
+        status_code=200 if provider == "linear" else 202,
+        headers={"content-length": "0"},
+    )
 
 
 def credential_json(credentials: SourceCredentials) -> str:
@@ -187,10 +202,6 @@ class EventSourceService:
             return prepare_credentials(auth, resolved, generate=False)[0]
         return credentials
 
-    @staticmethod
-    def webhook_url(source_id: UUID) -> str:
-        return f"{settings.PUBLIC_BASE_URL.rstrip('/')}/api/v1/webhooks/sources/{source_id}"
-
     async def get(
         self,
         ctx: AuthContext,
@@ -233,7 +244,7 @@ class EventSourceService:
             visibility=cast(Literal["private", "org"], source.visibility),
             owner_user_id=source.owner_user_id,
             is_active=source.is_active,
-            webhook_url=self.webhook_url(source.id),
+            webhook_url=event_source_webhook_url(source.id),
             can_use=can_use,
             can_edit=can_edit,
         )
@@ -304,7 +315,19 @@ class EventSourceService:
     async def update(
         self, ctx: AuthContext, source_id: UUID, data: EventSourceUpdate
     ) -> EventSourceRead:
+        """Change a source's settings.
+
+        A source stopped because its owner's credentials were revoked resumes only
+        in a request that replaces its credentials: the ones it held may be known to
+        whoever made them.
+        """
         source = await self.get(ctx, source_id, perm=Perm.EVENT_SOURCES_EDIT, lock=True)
+        if data.is_active and source.stopped_at is not None and data.credentials is None:
+            raise refused_field(
+                "is_active",
+                "Replace this source's credentials to resume it; it was stopped when its "
+                "owner's credentials were revoked",
+            )
         credential = await repo.credential(
             self.db, source.secret_id, organization_id=ctx.organization_id
         )
@@ -318,13 +341,23 @@ class EventSourceService:
             )
         )
         try:
+            auth = data.auth or SourceAuth.model_validate(source.auth)
+            delivery_id_header = source.delivery_id_header
+            if "delivery_id_header" in data.model_fields_set:
+                delivery_id_header = data.delivery_id_header
+            elif (
+                data.auth is None
+                and delivery_id_header is not None
+                and auth.reserves_header(source.provider, delivery_id_header)
+            ):
+                # Ingress already ignores a legacy reserved override; let operators
+                # edit unrelated settings without resubmitting the invalid header.
+                delivery_id_header = None
             config = EventSourceCreate(
                 name=data.name or source.name,
                 provider=cast(Provider, source.provider),
-                auth=data.auth or SourceAuth.model_validate(source.auth),
-                delivery_id_header=data.delivery_id_header
-                if "delivery_id_header" in data.model_fields_set
-                else source.delivery_id_header,
+                auth=auth,
+                delivery_id_header=delivery_id_header,
                 credentials=data.credentials or current_credentials,
             )
         except ValidationError as exc:
@@ -352,6 +385,7 @@ class EventSourceService:
             credential.sealed_secret = sealed.ciphertext
             credential.secret_key_version = sealed.key_version
             await repo.save(self.db, credential)
+            source.stopped_at = None
         if data.name is not None:
             source.name = data.name
         if data.visibility is not None:
@@ -380,6 +414,9 @@ class EventSourceService:
         credential.sealed_secret = sealed.ciphertext
         credential.secret_key_version = sealed.key_version
         await repo.save(self.db, credential)
+        if source.stopped_at is not None:
+            source.stopped_at = None
+            await repo.save(self.db, source)
         await self._audit(ctx, source.id, "credentials_replaced")
 
     async def usage(self, ctx: AuthContext, source_id: UUID) -> SourceUsageList:
@@ -426,6 +463,42 @@ class EventSourceService:
                             )
                         )
         return SourceUsageList(items=items, total=len(items))
+
+    async def recent_deliveries(self, ctx: AuthContext, source_id: UUID) -> RecentSourceDeliveries:
+        await self.get(ctx, source_id)
+        rows = await repo.recent_deliveries(
+            self.db, source_id=source_id, organization_id=ctx.organization_id, limit=20
+        )
+        return RecentSourceDeliveries(
+            items=[SourceDeliveryRead.model_validate(row) for row in rows]
+        )
+
+    async def delivery_detail(
+        self, ctx: AuthContext, source_id: UUID, delivery_id: UUID
+    ) -> SourceDeliveryDetail:
+        source = await self.require_use(ctx, source_id)
+        receipt = await repo.delivery(
+            self.db, delivery_id, organization_id=ctx.organization_id, source_id=source.id
+        )
+        if receipt is None:
+            raise NotFoundError(message="Delivery not found", details={"delivery_id": delivery_id})
+        dispatches = await repo.delivery_dispatches(
+            self.db, delivery_id=receipt.id, organization_id=ctx.organization_id
+        )
+        # Do not expose the internal dedupe key: old overrides may have sourced
+        # it from a credential header, and receipts do not record its provenance.
+        return SourceDeliveryDetail(
+            id=receipt.id,
+            received_at=receipt.created_at,
+            request=SourceDeliveryRequest(
+                headers={
+                    key: value for key, value in receipt.headers.items() if key == "x-github-event"
+                },
+                body=receipt.body,
+            ),
+            response=source_acknowledgement(source.provider),
+            dispatches=[SourceDispatchRead.model_validate(row) for row in dispatches],
+        )
 
     async def delete(self, ctx: AuthContext, source_id: UUID) -> None:
         source = await self.get(ctx, source_id, perm=Perm.EVENT_SOURCES_EDIT, lock=True)
@@ -530,7 +603,7 @@ class EventSourceService:
             credentials,
             body=body,
             headers=headers,
-            url=self.webhook_url(source.id),
+            url=event_source_webhook_url(source.id),
         ):
             raise AuthorizationError(message="Webhook authentication did not verify")
         try:

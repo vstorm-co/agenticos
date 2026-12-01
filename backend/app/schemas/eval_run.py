@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import Field, PrivateAttr, field_validator
+from pydantic import Field, PrivateAttr, computed_field, field_validator
 
 from app.db.models.eval_run import (
     ArmRole,
@@ -30,6 +30,9 @@ CaseStateLiteral = Literal["passed", "failed", "incomplete", "ungraded"]
 
 MAX_MODELS = 4
 MAX_RERUNS = 5
+# The most `eval_runs.quoted_usd`, a `Numeric(38, 6)`, holds. A bound rather than six
+# decimal places, because an estimate's `at_most_usd` comes back unrounded.
+LARGEST_STORED_QUOTE_USD = Decimal("99999999999999999999999999999999.999999")
 
 
 class ImprovementMeasurement(BaseSchema):
@@ -155,7 +158,8 @@ class EvalRunRequest(BaseSchema):
     quoted_usd: Decimal | None = Field(
         default=None,
         ge=0,
-        description="The estimate's `total_usd` the person agreed to; a start that would now "
+        le=LARGEST_STORED_QUOTE_USD,
+        description="The estimate's `at_most_usd` the person agreed to; a start that could now "
         "cost more is refused, and omitted it is not checked",
     )
 
@@ -211,6 +215,14 @@ class EvalRunEstimate(BaseSchema):
     )
     total_usd: Decimal
     rerun_ceiling_usd: Decimal
+
+    @computed_field(
+        description="The most the run may cost: its first answers, the judge and every rerun"
+    )
+    @property
+    def at_most_usd(self) -> Decimal:
+        return self.total_usd + self.rerun_ceiling_usd
+
     expected_usd: Decimal = Field(
         description="What the run most likely costs: its first answers, the judge, and the "
         "confirming reruns a compared run usually asks - about half of its ceiling"
@@ -545,6 +557,18 @@ class EvalCallRead(BaseSchema):
     args: dict[str, Any]
     outcome: CallOutcomeLiteral
     reason: str | None = None
+    script: bool = Field(
+        default=False,
+        description="A code-mode script: the calls it made follow it and are graded in its place",
+    )
+    parent: str | None = Field(
+        default=None, description="For a call a code-mode script made, the script's call id"
+    )
+    omitted: int = Field(
+        default=0,
+        description="For a code-mode script, how many of its calls its run did not keep; "
+        "the trajectory is not graded when any were left out",
+    )
 
 
 class EvalAttemptRead(BaseSchema):

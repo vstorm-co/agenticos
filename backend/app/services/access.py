@@ -61,7 +61,7 @@ class ResourceType:
 
 
 COLLECTION = ResourceType(key="collection", view=Perm.COLLECTIONS_VIEW, edit=Perm.COLLECTIONS_EDIT)
-AGENT = ResourceType(key="agent", view=Perm.AGENTS_VIEW, edit=Perm.AGENTS_EDIT)
+AGENT = ResourceType(key="agent", view=Perm.AGENTS_CONFIGURATION, edit=Perm.AGENTS_EDIT)
 SKILL = ResourceType(key="skill", view=Perm.SKILLS_VIEW, edit=Perm.SKILLS_EDIT)
 CONTEXT = ResourceType(key="context", view=Perm.CONTEXT_VIEW, edit=Perm.CONTEXT_EDIT)
 TABLE = ResourceType(key="table", view=Perm.TABLES_VIEW, edit=Perm.TABLES_EDIT)
@@ -87,8 +87,9 @@ MCP_CONNECTION = ResourceType(key="mcp_connection", view=Perm.MCP_MANAGE, edit=P
 
 # The grant level a member needs before a scope-based check is even consulted.
 _PERM_MIN_GRANT: dict[Perm, GrantLevel] = {
-    Perm.AGENTS_VIEW: GrantLevel.READ,
-    Perm.AGENTS_RUN: GrantLevel.USE,
+    Perm.AGENTS_VIEW: GrantLevel.USE_ONLY,
+    Perm.AGENTS_CONFIGURATION: GrantLevel.READ,
+    Perm.AGENTS_RUN: GrantLevel.USE_ONLY,
     Perm.AGENTS_EDIT: GrantLevel.EDIT,
     Perm.AGENTS_PUBLISH: GrantLevel.EDIT,
     Perm.COLLECTIONS_VIEW: GrantLevel.READ,
@@ -239,8 +240,13 @@ async def resolve_access(
         subject_user_id=subject,
         resource_type=resource_type.key,
         resource_id=resource.id,
+        **(
+            {"excluded_levels": frozenset({GrantLevel.READ})}
+            if resource_type is AGENT and perm is Perm.AGENTS_RUN
+            else {}
+        ),
     )
-    if granted is None:
+    if granted is None or (perm is Perm.AGENTS_RUN and granted is GrantLevel.READ):
         return False
     return GRANT_ORDER[granted] >= GRANT_ORDER[required]
 
@@ -345,6 +351,11 @@ async def visible_resource_ids(
         subject_user_id=subject,
         resource_type=resource_type.key,
         minimum_level=required,
+        **(
+            {"excluded_levels": frozenset({GrantLevel.READ})}
+            if resource_type is AGENT and perm is Perm.AGENTS_RUN
+            else {}
+        ),
     )
 
 

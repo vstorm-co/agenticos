@@ -1,15 +1,18 @@
 """User repository."""
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy import update as sql_update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.locks import LockScope, hold_name
 from app.db.models.conversation import Conversation
-from app.db.models.user import User
+from app.db.models.user import User, UserMfaAttempts
 from app.repositories._search import contains_ci
 
 
@@ -70,9 +73,32 @@ async def get_by_id_for_no_key_update(
     `get_by_id_for_update`.
     """
     result = await db.execute(
-        select(User).where(User.id == user_id).with_for_update(key_share=True, nowait=nowait)
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update(key_share=True, nowait=nowait)
+        .execution_options(populate_existing=True)
     )
     return result.scalar_one_or_none()
+
+
+async def lock_for_authentication(db: AsyncSession, user_id: UUID) -> User | None:
+    """Serialize session admission with credential changes and reload stale identity-map values."""
+    result = await db.execute(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
+async def lock_mfa_attempts(db: AsyncSession, user_id: UUID) -> UserMfaAttempts:
+    """Serialize independent security writes without updating the request's locked user row."""
+    await db.execute(pg_insert(UserMfaAttempts).values(user_id=user_id).on_conflict_do_nothing())
+    result = await db.execute(
+        select(UserMfaAttempts).where(UserMfaAttempts.user_id == user_id).with_for_update()
+    )
+    return result.scalar_one()
 
 
 async def hold_key_share(db: AsyncSession, user_ids: Sequence[UUID]) -> None:
@@ -325,3 +351,39 @@ async def admin_list_with_counts(
     total = await db.scalar(count_query) or 0
     rows = (await db.execute(query)).all()
     return [(user, count) for user, count in rows], total
+
+
+async def set_desktop_install_snooze(
+    db: AsyncSession, *, user_id: UUID, until: datetime
+) -> User | None:
+    """Dismiss this person's desktop invitation across organizations and devices."""
+    user = await get_by_id_for_update(db, user_id)
+    if user is None:
+        return None
+    user.desktop_install_snoozed_until = until
+    await db.flush()
+    await db.refresh(user)
+    return user
+
+
+async def claim_magic_link(
+    db: AsyncSession, *, user_id: UUID, nonce: str, credential_version: int
+) -> bool:
+    """Spend a current sign-in link once, serialized with account recovery.
+
+    The version and account state belong in the write predicate: a password
+    reset may have committed after the caller read the account.
+    """
+    result = await db.execute(
+        sql_update(User)
+        .where(
+            User.id == user_id,
+            User.magic_link_nonce == nonce,
+            User.credential_version == credential_version,
+            User.is_active.is_(True),
+        )
+        .values(magic_link_nonce=None)
+        .returning(User.id)
+    )
+    await db.flush()
+    return result.scalar_one_or_none() is not None

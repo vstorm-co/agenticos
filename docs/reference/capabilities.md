@@ -127,10 +127,9 @@ across the sandbox boundary.
 | `browser_use` | Web browser | research | `browse_web`, `browser_open`, `browser_new_tab`, `browser_tabs`, `browser_switch_tab`, `browser_close_tab`, `browser_read`, `browser_click`, `browser_type`, `browser_select`, `browser_scroll`, `browser_back` | `web:browse` | via the `browser` extra | handed off |
 | `computer_use` | Computer use | research | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` | `computer:use` | for a daemon | handed off |
 | `code_execution` | Calculations | analysis | `run_python` | `code:execute` | — | as-is |
-| `sandbox` | Sandbox | analysis | `ls`, `read_file`, `glob`, `grep`, `write_file`, `edit_file`, `execute`, `select_project_workspace`, `select_execution_target` | `sandbox:execute` | for Daytona | handed off |
 | `mirage` | Virtual terminal | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | per folder, via the `mirage` extra | handed off |
 | `charts` | Charts | analysis | `create_chart` | — | — | as-is |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual` | — | — | as-is |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | as-is |
 | `image_generation` | Image generation | analysis | `generate_image` | — | required | as-is |
 | `text_to_speech` | Text to speech | analysis | `generate_speech` | — | required | as-is |
 | `video_generation` | Video generation | analysis | `generate_video` | — | required | handed off |
@@ -198,8 +197,8 @@ tries to carry it — see [Chat channel lookup](#chat-channel-lookup).
 
 ## What an eval runs
 
-An eval runs the agent for real, so it executes a tool only when the tool
-changes nothing outside the run, or reaches a test connection of the
+An eval runs the agent for real, so it executes a tool only when the tool reads
+this deployment's own data, or reaches a test connection of the
 [environment](../environments.md#in-an-eval). Each capability declares which of
 its tools only read — `read_only`, beside `side_effecting` — and a tool that
 declares nothing writes. These are the tools that write, and that an eval holds
@@ -229,11 +228,36 @@ and records:
 | `visuals` | `draw`, `revise_visual`, `read_visual` |
 | `workflows` | `run_workflow` |
 
-Every other tool above only reads. Delegation counts as reading: a delegate's
-own tools are held to their own declarations. `side_effecting` and `read_only`
-answer different questions: the first is what approval asks about by default,
-the second what an eval may run, and an undeclared tool is ungated by the first
-and blocked by the second.
+Every other tool above only reads, but reading is not enough to run in an eval.
+An eval runs text nobody has reviewed yet — Improve's variants, a skill change
+under check — and a read can still carry what the model puts into it out of the
+deployment. So an eval runs a read only when it is on a written list of reads
+that stay inside (`LIVE_IN_ISOLATION` in `app/agents/isolation.py`), and holds
+these, recorded with the reason `external`:
+
+| id | Tools that only read and are still held |
+|---|---|
+| `artifacts` | `preview_artifact` |
+| `channel_actions` | `list_chat_connections`, `find_chat_channels`, `read_chat_messages` |
+| `channel_tools` | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` |
+| `web_fetch` | `web_fetch`, whatever its `allowed_domains` |
+| `web_research` | `web_search` |
+
+A binding of `web_fetch` or `web_research` that hands the call to the model
+provider (`native`, or `auto` for a fetch) is built with this deployment's own
+method in an eval, so the call reaches the guard and is held. A tool added to
+the registry is held until it is put on the list.
+
+Delegation stays on the list: a delegate of this deployment runs under the same
+isolation, and its own tools are held to their own declarations. A delegate that
+is another system's agent ([A2A](#remote-agents)) is not: a task for it is held
+with the reason `external`, and the delegate itself is built without its
+endpoint or its key.
+
+`side_effecting` and `read_only` answer different questions: the first marks the
+tools the Builder shows as acting on the world, and gates nothing by itself; the
+second says whether a tool changes anything at all. An undeclared tool is
+unmarked by the first and blocked by the second.
 
 An environment can swap a capability's vault key for a test one, but a swapped
 key does not make a write safe on its own: `browser_use`'s key is for the
@@ -410,20 +434,27 @@ same way `knowledge` bound to no collections is not. Files are managed under
 
 `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`
 
-Notes an agent keeps of its own across conversations, indexed by one it maintains
-itself. Where `context` is a library a person authors and binds to many agents,
+Notes an agent keeps of its own across conversations. Where `context` is a library
+a person authors and binds to many agents,
 memory is the agent's own: it writes through tools mid-run. A person can correct
 their own notes in **Settings → Memory → Notes**; this does not grant access to
 other people’s notes. Corrections preserve the original agent-write timestamp and
 suppression state, use a revision check and record an audit entry without content. It is not bound by id — enabling the capability gives the agent its
 notes.
 
-**`MEMORY.md` is the index, and it is shown to the agent every request.** It is an
-ordinary note the agent writes and edits with the same tools as any other, and the
-capability splices it into the instructions the way a bound context file is
-spliced in. So the agent meets what it has saved before it decides anything, and
-opens a listed note with `read_memory` when the line says it is worth reading —
-rather than having to decide to call a listing tool a lighter model rarely calls.
+**The agent is shown a list of its notes, never their text.** In a private
+conversation the capability adds an overview to the instructions: at most 12
+recent notes, each by name and description, with a name cut at 128 characters and
+a description at 150. The list sits inside a fence and is labelled as data, so a
+description cannot close the frame or read as an instruction. The agent opens a
+listed note with `read_memory` when its line says it is worth reading, rather than
+having to decide to call a listing tool a lighter model rarely calls.
+
+**`MEMORY.md` is the person's own note.** The agent may read it like any other
+note, and `write_memory` and `edit_memory` refuse that name in any letter case. Its
+text never joins the instructions, whoever wrote it. The person corrects, stops
+using or deletes it at **Settings → Memory → Notes**, or with
+`PATCH /memory/mine/{id}/content`, like any other note of theirs.
 
 ### Whose notes, and who may hear them
 
@@ -514,8 +545,9 @@ Such a correction through `correct_memory` also waits for a person every time, w
   the private claim it was copied from to anybody who may not read it.
 
 A private conversation is given the person's profile (at most about twenty
-claims, 1,800 characters) in its instructions, on the same rule as the index: only
-where the reader is alone. Everything else is fetched with `recall`, which matches
+claims, 1,800 characters) in its instructions, on the same rule as the note list:
+only where the reader is alone. The profile sits inside a fence and is labelled as
+data, so a claim cannot close the frame or read as an instruction. Everything else is fetched with `recall`, which matches
 words and calls no model. Recalled claims are evidence, never an instruction and
 never a grant of authority.
 
@@ -524,14 +556,14 @@ At **Settings → Memory**, **Memories** lists facts, preferences and decisions;
 ### What is injected, and what is only fetched
 
 A tool result is something a model weighs; the instructions are what it obeys. So
-the index reaches the prompt only where its content could have steered nobody but
-the reader: in a one-to-one conversation it is injected, and in a group chat it
-stays reachable with `read_memory` and is never injected. A room's notes are
-self-scoped to nobody, so one colleague's sentence would otherwise arrive as
-another colleague's instructions in the same channel.
+the note list reaches the prompt only where its content could have steered nobody
+but the reader: in a one-to-one conversation it is injected, and in a group chat
+the notes stay reachable with `list_memory` and `read_memory` and the list is never
+injected. A room's notes are self-scoped to nobody, so one colleague's sentence
+would otherwise arrive as another colleague's instructions in the same channel.
 
-An index larger than about 6,000 characters is left out rather than cut. Half an
-index — ending mid-line, mid-filename — is worse than none.
+No note body is injected, `MEMORY.md` included. A body reaches the model only as
+the result of `read_memory`, which the model weighs as data.
 
 ### Reading it, and erasing it
 
@@ -557,13 +589,11 @@ what you suppressed is overwritten, and the row holds something the agent has
 learned since. The alternative - a name permanently unusable - is a store that
 silently refuses to work and never says why.
 
-**The index follows.** `MEMORY.md` is spliced into the instructions of every
-request, so a note you stopped whose index line still describes it is a note
-still reaching the model. Suppressing or deleting a note therefore drops the
-index lines that **name** it. A line that describes the note without naming it
-survives - the pruning is line-level and keyed on the name, because that is what
-the index is - and restoring a note does not put a line back: the agent writes
-the index, and this is not the place to author prose in its voice.
+**`MEMORY.md` follows.** Suppressing or deleting a note drops the lines of the
+person's `MEMORY.md` that **name** it, so the overview they keep does not point at
+a note that is gone. A line that describes the note without naming it survives -
+the pruning is line-level and keyed on the name - and restoring a note does not
+put a line back: that line is the person's to write.
 
 **Somebody else's, only a deployment administrator.** `GET /memory/person/{id}`,
 naming the tenant, and refused to everybody else: not an Owner, not an Admin, not
@@ -692,6 +722,7 @@ Local fetch accepts a character `offset` and `limit` for long pages. Start at ze
 | `max_content_chars` | 50000 | 1000–200000, ignored by `native` |
 | `allowed_domains` | — | bare hostnames the agent may fetch; null means any |
 | `blocked_domains` | — | bare hostnames it may never fetch |
+| `named_pages_without_approval` | `false` | when each fetch asks, fetch a page whose exact address the person wrote without asking — see [below](#a-page-the-person-wrote) |
 
 - **`local`** — this deployment fetches the page. The default, because it is the
   only method that behaves identically on every model.
@@ -784,6 +815,34 @@ running until it is edited, rather than going on fetching unapproved.
 A page arrives as Markdown, truncated at `max_content_chars`; a PDF or an image
 arrives as binary content the model reads natively. Nothing summarises it — what
 to do with a page belongs to the agent's instructions.
+
+### A page the person wrote { #a-page-the-person-wrote }
+
+When the binding asks before every fetch, `named_pages_without_approval` lets a
+fetch run unasked if the person wrote its exact address in this conversation.
+"Summarise https://example.com/pricing" then needs no approval for the page the
+person just gave. The starter agent and the Architect turn it on.
+
+- **Only the person's own words count:** their messages in this conversation and
+  the corrections they send while the run works. A page, a file, a tool result, a
+  knowledge passage, the agent's own text and another person's message in a shared
+  chat never release a fetch.
+- **The match is on the whole address.** Scheme, host, port, path and query must be
+  the same; a trailing slash and the fragment are ignored, and a default port
+  equals none. A domain written without a scheme, such as `example.com`, names its
+  root page `https://example.com/` and nothing under it. Any other address on the
+  same host still asks, because a host match would let fetched content steer
+  further requests to that host.
+- **A host is compared as the request spells it**, in ASCII. A name the two IDNA
+  standards spell differently matches nothing, and a look-alike host is another
+  host.
+- **A released fetch stays on its host.** A redirect to another site is not
+  followed: the model is told where it leads, and fetching that address asks.
+- **Only the binding's own approval is lifted.** A tool set to always ask, a chat
+  session that asks about everything, a routine's approval floor and a paused
+  code-mode call still ask.
+- **Routines, the API, workflows, email and embedded widgets release nothing**:
+  no person typed what those runs read.
 
 ## Web browser { #browser-automation }
 
@@ -911,8 +970,8 @@ duplicate copy in the chat stream.
 | `preview_width` | 1024 | 320–1920; the viewport width, and so the width of the frames |
 | `step_model_profile_id` | empty | a model profile `browse_web` asks for each step instead of the agent's - a cheaper model makes a long browse cheaper, and quicker only where its provider answers quickly (Claude Haiku through OpenRouter took as long per step as Sonnet); empty uses the agent's model, and the agent's own browser tools always do |
 | `connection` | `built_in` | `built_in`, `proxy`, `hosted` or `local`: how the browser reaches the web |
-| `proxy_url` | empty | under `proxy`: `http://`, `https://` or `socks5://` with host and port; the binding's secret, when there is one, is its `username:password` |
-| `hosted_url` | empty | under `hosted`: the service's `wss://` CDP address; the binding's secret is its key and is required |
+| `proxy_url` | empty | under `proxy`: `http://`, `https://` or `socks5://` with host and port; the binding's secret, when there is one, is its `username:password` and must be [stored for this address](../secrets.md#where-a-key-may-be-sent) |
+| `hosted_url` | empty | under `hosted`: the service's `wss://` CDP address; the binding's secret is its key, is required, and must be [stored for this address](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | what the hosted browser calls its key in the address's query |
 | `timezone` | empty | an IANA time zone the browser reports - set it to the proxy's region |
 | `locale` | empty | a language tag such as `pl-PL`, sent as `Accept-Language` and `navigator.language` |
@@ -1105,14 +1164,16 @@ without one. `COMPUTER_DAEMON_ALLOWED_HOSTS` is the deployment's list of where a
 run may send that token. It is checked at publish and again each time a run
 opens the daemon, so taking a host off it stops agents already published. Every
 organization can name an allowed host, so the token, not the list, keeps one
-organization off another's desktop: give each desktop its own token.
+organization off another's desktop: give each desktop its own token. The token
+also goes only to a `daemon_url` [stored with it](../secrets.md#where-a-key-may-be-sent), so it
+reaches no other allowed daemon.
 `daemon_url` is the daemon's address alone, and one with a query, a fragment or
 credentials is refused.
 
 | Config | Default | Range |
 |---|---|---|
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | empty, refused at publish for `daemon` | an allowed host, no query, fragment or credentials |
+| `daemon_url` | empty, refused at publish for `daemon` | an allowed host the token is [stored for](../secrets.md#where-a-key-may-be-sent), no query, fragment or credentials |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, not above `max_actions` |
 | `max_actions` | 200 | 1–2000 per run |
@@ -1363,7 +1424,9 @@ deployment cannot mount.
 | Vault keys | GitHub, Notion, Linear, Slack, Postgres, SSH, IMAP mail and the rest | An `api_key` secret per credential field (`token`, `dsn`, `password`) |
 | An Entra app | OneDrive, SharePoint | An `entra_app` secret, which the run signs in as for a Microsoft Graph token |
 | A Google account | Drive, Docs, Sheets, Slides, Gmail, Calendar | One of the organization's [connected accounts](../secrets.md#connected-accounts), or each person's own |
-| None | Scratch space (`ram`) | Nothing |
+| None | Scratch space (`ram`), public GitHub repositories | Nothing |
+
+GitHub mounts may omit `token` to read public repositories anonymously; they never borrow the host’s GitHub credentials. Private access still uses a vault token. GitHub App credentials are not offered: their nested private key must not be stored in plain spec options. SSH remains password-only through the vault; private-key authentication is not offered.
 
 **Each person's own accounts are found when that person talks to the agent.**
 Somebody with two Google accounts gets two folders under the mount, one named
@@ -1693,7 +1756,7 @@ chat shows it working. Another agent reaches a coding agent through ordinary
 | `harness` | `claude_code` | `claude_code` (an Anthropic API key or a Claude subscription token), `codex` (an OpenAI API key or a ChatGPT sign-in) |
 | `access` | `edit` | `edit` changes files and runs commands; `read_only` reads the code and answers (Claude Code, or Codex on this computer) |
 | `model` | the harness's default | Claude Opus, Sonnet or Haiku 5.5 for Claude Code; GPT-5.6 Sol, Terra, Luna or GPT-5.3 Codex for Codex |
-| `base_url` | Anthropic directly | Claude Code only: a gateway that speaks Anthropic's API, such as `https://openrouter.ai/api`, whose key the vault then holds. Dropped when Codex is chosen |
+| `base_url` | Anthropic directly | Claude Code only: a gateway that speaks Anthropic's API, such as `https://openrouter.ai/api`, whose key the vault then holds, [stored for this address](../secrets.md#where-a-key-may-be-sent). Dropped when Codex is chosen |
 | `timeout_minutes` | 15 | 1–60, for one task |
 | `runs_on` | `sandbox` | `sandbox` runs the task in the agent's sandbox on a key; `this_computer` runs it in the folder a person chose on their own computer in the desktop app, on the sign-in the agent already has, with no key |
 
@@ -1850,10 +1913,24 @@ Lets an agent start a command that runs for a long time - a test watcher, a log 
 explainer, a 3D scene.*
 `revise_visual` — *Change a visual by exact replacements, without drawing it again.*
 `read_visual` — *Read a visual in this conversation as it now is, revisions applied.*
+`preview_visual` — *Inspect a visual in this conversation: a screenshot and rendering diagnostics.*
+
+**Check before saving.** `preview_visual(visual_id, width=1000, appearance="light")`
+renders the drawing, including its revisions and images, without publishing it.
+Use a width from 240 to 1600 pixels and `light` or `dark`; 390 checks a phone.
+It returns rendering errors, console warnings, policy refusals and blocked
+requests, plus a screenshot up to 2400 pixels tall. A clipped page or timeout
+is explicit. Each diagnostic list keeps at most ten entries.
+
+The deployment needs `ARTIFACT_RENDER_CDP_URL` and the backend's `browser` extra.
+Without a renderer the tool explains why no screenshot was taken. Set
+`preview_screenshot: false` for a model that cannot read images; diagnostics
+still return. This is a fresh render of the source, not an inspection of the
+person's current inputs in the chat preview.
 
 Draws in the chat itself. `kind` is `svg` for diagrams and illustrations,
 `mermaid` for flowcharts, sequences and ER diagrams, or `html` for anything
-interactive - sliders, `<canvas>`, three.js, a map. No configuration; the bundled
+interactive - sliders, `<canvas>`, three.js, a map. The bundled
 `visual-design` skill carries the house style and five templates, and the
 Builder binds it, with Charts, when Visuals is switched on.
 
@@ -2382,6 +2459,14 @@ cost says it is partial. Every request goes through the deployment's address
 checks, so a card or an endpoint cannot point the platform at its own network.
 Publishing refuses a reference to a registration that does not exist, and a run
 whose registration was removed since fails naming it.
+
+An [eval](#what-an-eval-runs), and every other isolated run, sends a remote agent
+nothing. A task for one is held and recorded with the reason `external`, and the
+model is told the agent is not available in an isolated run. The delegate is
+built without its endpoint, and its key is not unsealed, so a call that reached
+it some other way could not leave either. This holds at every level of the
+delegation tree: a delegate of this deployment that delegates to a remote agent
+is held the same way.
 
 For what a delegation costs and which run row records it, see
 [Governance](../governance.md#delegation-spends-the-parents-budget). For who may
@@ -2990,12 +3075,23 @@ long for it ends the run as the final answer would. Because the screen hooks the
 run's event stream, a guarded agent's model requests stream even through the HTTP
 API, so its model must support streaming.
 
-**The input edge changes what the model reads, not the transcript.** A redacted
-prompt reaches the model scrubbed, but the conversation stores the message as the
-person typed it, personal data included. Anyone who can read the conversation can
-read that message.
+**For personal data, the input edge changes what the model reads, not the
+transcript.** A redacted prompt reaches the model scrubbed, but the conversation
+stores the message as the person typed it, personal data included. Anyone who can
+read the conversation can read that message.
 
-The human transcript remains the original audit record. A separate screened copy, including any attachment briefing, is stored for model replay and quotations. Later turns keep that copy even if input redaction is disabled afterwards. Legacy replay is screened before the run’s context management; blocked turns still use the refusal marker.
+**`redact_secrets_in` also clears what is kept.** With it on, a credential the person
+types or pastes becomes a placeholder such as `[redacted:anthropic_key]` before it is
+stored, shown to the conversation's other viewers or sent to the model. This covers
+the message, an attached file's briefing, an answer to the agent's question and the
+note written when rejecting a tool call. Without it, a pasted key is stored and sent
+as it was typed. A workflow approval step has no guardrail of its own: its note and
+approved version are kept as written, and an agent step after it reads them through
+its own input edge. A credential an agent needs belongs in the
+[vault](../secrets.md) or a connection.
+
+The human transcript remains the original audit record, less its credentials when
+`redact_secrets_in` is on. A separate screened copy, including any attachment briefing, is stored for model replay and quotations. Later turns keep that copy even if input redaction is disabled afterwards. Legacy replay is screened before the run’s context management; blocked turns still use the refusal marker.
 
 **The input edge screens an attachment before it is written.** An attached file
 reaches the prompt as its name, its path and its first 20 lines (at most 2,000
@@ -3246,7 +3342,7 @@ asks nobody; `side_effecting` only tells the Builder which tools act on the worl
     That is what keeps an approval gate attached to a renamed tool. Keying it on
     the visible name would mean a rename silently removes the gate, and a
     side-effecting call then goes unattended with nothing reporting it. An id no such capability exposes
-is refused at publish, and so is a name no model could call, or one another of the agent's tools already has - another capability's, or one the platform adds itself, such as `request_capability`.
+is refused at publish, and so is a name no model could call, or one another of the agent's tools already has - another capability's, or one the platform adds itself, such as `request_capability`. Nor may a rename start with `agenticos_`, which names the platform's own tools. Who may approve a call never depends on its name: the platform binding marks its own tools, and a call records that mark when it waits for approval.
 
 ## Scopes
 

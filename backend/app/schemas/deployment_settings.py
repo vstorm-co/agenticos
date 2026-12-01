@@ -32,6 +32,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field, field_validator
 
+from app.core.currency import CurrencySettings
 from app.core.retention import MAX_RETENTION_DAYS, MIN_RETENTION_DAYS
 from app.core.sign_in_methods import SignInProvider
 from app.schemas.base import BaseSchema
@@ -164,6 +165,10 @@ class DeploymentLimits(BaseSchema):
 
 
 class DeploymentSettingsRead(BrandingRead):
+    require_mfa: bool = False
+    currency_settings: CurrencySettings | None = None
+    effective_currency_settings: CurrencySettings = Field(default_factory=CurrencySettings)
+    environment_currency_settings: CurrencySettings = Field(default_factory=CurrencySettings)
     """The administrator's view: everything, in one request."""
 
     password_sign_in_forced: bool = False
@@ -211,6 +216,7 @@ class DeploymentSettingsRead(BrandingRead):
 
 
 class DeploymentSettingsUpdate(BaseSchema):
+    currency_settings: CurrencySettings | None = None
     """A partial write. Every field is optional; `null` clears an override.
 
     "Clears" rather than "blanks": a nullable column keeps the explicit `null` and
@@ -239,6 +245,7 @@ class DeploymentSettingsUpdate(BaseSchema):
     terms_url: str | None = Field(default=None, max_length=512)
     privacy_url: str | None = Field(default=None, max_length=512)
 
+    require_mfa: bool | None = None
     password_sign_in_enabled: bool | None = None
     signup_mode: SignupMode | None = None
     allowed_email_domains: list[str] | None = Field(default=None, max_length=MAX_ALLOWED_DOMAINS)

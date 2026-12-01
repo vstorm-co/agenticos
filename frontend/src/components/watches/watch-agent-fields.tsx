@@ -93,7 +93,13 @@ export function WatchExecutionFields({
   error?: string;
 }) {
   const tUi = useTranslations("common");
-  const { environments, error, refetch } = useAgentEnvironments(agentId || null);
+  const { agents } = useAgents();
+  const canViewConfiguration = agents.some(
+    (agent) => agent.id === agentId && agent.can_view_configuration === true,
+  );
+  const { environments, error, refetch } = useAgentEnvironments(
+    canViewConfiguration ? agentId || null : null,
+  );
   if (!agentId) return null;
   return (
     <>
@@ -102,13 +108,16 @@ export function WatchExecutionFields({
           {validationError}
         </p>
       )}
-      {error && <ErrorState cta={{ label: tUi("retry"), onClick: () => void refetch() }} />}
+      {canViewConfiguration && error && (
+        <ErrorState cta={{ label: tUi("retry"), onClick: () => void refetch() }} />
+      )}
       <EnvironmentField
         value={environmentId ?? DEFAULT_ENV}
         onChange={(id) => onEnvironment(id === DEFAULT_ENV ? null : id)}
         environments={environments.filter((env) => !env.is_default)}
         defaultEnvironment={environments.find((env) => env.is_default) ?? null}
         id="watch-environment"
+        canViewConfiguration={canViewConfiguration}
       />
       {environmentId === null && (
         <VersionField
@@ -117,6 +126,7 @@ export function WatchExecutionFields({
           value={pinnedVersionId}
           onChange={onVersion}
           onValidChange={onVersionValid}
+          canViewConfiguration={canViewConfiguration}
         />
       )}
     </>

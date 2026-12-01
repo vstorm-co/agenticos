@@ -42,7 +42,7 @@ import * as visuals from "./visuals/[[...path]]/route";
 import * as improvements from "./improvements/[[...path]]/route";
 import * as kb from "./kb/[[...path]]/route";
 import * as knowledgeGaps from "./knowledge-gaps/[[...path]]/route";
-import * as localServices from "./local-services/[[...path]]/route";
+import * as serviceConnections from "./service-connections/[[...path]]/route";
 import * as connectedAccounts from "./connected-accounts/[[...path]]/route";
 import * as myConnectedAccounts from "./me/connected-accounts/[[...path]]/route";
 import * as mcpConnections from "./mcp-connections/[[...path]]/route";
@@ -69,6 +69,7 @@ import * as receivedInvitations from "./invitations/received/route";
 import * as acceptReceivedInvitation from "./invitations/received/[id]/accept/route";
 import * as orgs from "./orgs/route";
 import * as org from "./orgs/[id]/route";
+import * as orgCurrency from "./orgs/[id]/currency/route";
 import * as orgInvitations from "./orgs/[id]/invitations/route";
 import * as orgInvitation from "./orgs/[id]/invitations/[invitationId]/route";
 import * as orgMembers from "./orgs/[id]/members/route";
@@ -115,6 +116,8 @@ import * as workflows from "./workflows/[[...path]]/route";
 import * as userLocale from "./users/me/locale/route";
 import * as userPreferences from "./users/me/preferences/route";
 import * as consoleExperience from "./users/me/console-experience/route";
+import * as sidebarPromotions from "./users/me/sidebar-promotions/route";
+import * as desktopDismissal from "./users/me/sidebar-promotions/desktop-dismissal/route";
 import * as mySuggestions from "./me/suggestions/[[...path]]/route";
 import * as myOnboarding from "./me/onboarding/[[...path]]/route";
 import * as myWatches from "./me/watches/[[...path]]/route";
@@ -163,7 +166,7 @@ const MOUNTED: [string, Record<string, unknown>][] = [
   ["improvements", improvements],
   ["kb", kb],
   ["knowledge-gaps", knowledgeGaps],
-  ["local-services", localServices],
+  ["service-connections", serviceConnections],
   ["mcp-connections", mcpConnections],
   ["mcp-oauth", mcpOauth],
   ["memory", memory],
@@ -236,6 +239,13 @@ const MOUNTED: [string, Record<string, unknown>][] = [
 const VERBS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
 describe("the proxied route mounts", () => {
+  it("the old local-services proxy route is gone", async () => {
+    const { existsSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    expect(existsSync(join(__dirname, "local-services"))).toBe(false);
+    expect(existsSync(join(__dirname, "service-connections"))).toBe(true);
+  });
+
   it("requires a session before issuing an administrator recovery link", async () => {
     const { NextRequest } = await import("next/server");
     expect(Object.keys(adminUserPasswordReset)).toEqual(["POST"]);
@@ -244,6 +254,15 @@ describe("the proxied route mounts", () => {
     );
     expect(response.status).toBe(401);
   });
+  it("limits organization currency to session-authenticated reads", async () => {
+    const { NextRequest } = await import("next/server");
+    expect(Object.keys(orgCurrency)).toEqual(["GET"]);
+    const response = await orgCurrency.GET(
+      new NextRequest("http://localhost/api/orgs/o1/currency"),
+    );
+    expect(response.status).toBe(401);
+  });
+
   it("limits received invitations to session-authenticated reads and acceptance", async () => {
     const { NextRequest } = await import("next/server");
     expect(Object.keys(receivedInvitations)).toEqual(["GET"]);
@@ -438,6 +457,53 @@ it("forwards only authenticated console-experience reads and partial edits with 
         ...(method === "PATCH" ? { body: JSON.stringify(body) } : {}),
       });
       expect((await consoleExperience[method](refused)).status).toBe(403);
+      fetch.mockClear();
+    }
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+it("forwards authenticated promotion decisions and fixed snoozes with the client facts and organization", async () => {
+  const { NextRequest } = await import("next/server");
+  const { ACCESS_TOKEN_COOKIE } = await import("@/lib/session-cookie");
+  const fetch = vi.spyOn(globalThis, "fetch");
+  try {
+    const paths = [
+      {
+        path: "/api/users/me/sidebar-promotions?client=desktop-browser",
+        method: "GET",
+        handle: sidebarPromotions.GET,
+      },
+      {
+        path: "/api/users/me/sidebar-promotions/desktop-dismissal?client=desktop-browser",
+        method: "POST",
+        handle: desktopDismissal.POST,
+      },
+    ];
+    for (const { path, method, handle } of paths) {
+      const request = new NextRequest(`http://localhost${path}`, {
+        method,
+        headers: { "X-Organization-Id": "org-one", "Content-Type": "application/json" },
+        ...(method === "POST" ? { body: "{}" } : {}),
+      });
+      expect((await handle(request)).status).toBe(401);
+      expect(fetch).not.toHaveBeenCalled();
+      request.cookies.set(ACCESS_TOKEN_COOKIE, "own-session");
+      fetch.mockResolvedValueOnce(Response.json({ items: [] }));
+      expect((await handle(request)).status).toBe(200);
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining(path.replace("/api/", "/api/v1/")),
+        expect.objectContaining({
+          method,
+          headers: expect.objectContaining({
+            Authorization: "Bearer own-session",
+            "X-Organization-Id": "org-one",
+          }),
+        }),
+      );
+      if (method === "POST")
+        expect(await new Response(fetch.mock.calls[0]?.[1]?.body).json()).toEqual({});
       fetch.mockClear();
     }
   } finally {

@@ -946,6 +946,34 @@ def test_notice_deadlines_require_an_offset_and_are_normalized_to_utc() -> None:
         assert cleared.model_dump(exclude_unset=True) == {field: None}
 
 
+@pytest.mark.security
+async def test_currency_settings_are_written_as_json_and_audited_without_rewriting_budgets(
+    repo, mock_db_session, monkeypatch
+):
+    from app.core.currency import CurrencySettings
+
+    currencies = CurrencySettings(
+        default_currency="PLN", rates={"USD": "1", "PLN": "4", "EUR": "0.9"}
+    )
+    monkeypatch.setattr("app.services.currency.deployment_settings_repo", repo)
+    recorded = AsyncMock()
+    monkeypatch.setattr(module, "record_audit", recorded)
+    organizations = AsyncMock(return_value=[])
+    monkeypatch.setattr(
+        "app.services.currency.organization_repo.inherited_reporting_quotes", organizations
+    )
+    service = DeploymentSettingsService(mock_db_session)
+    await service.update(
+        actor_user_id=uuid4(), data=DeploymentSettingsUpdate(currency_settings=currencies)
+    )
+    organizations.assert_awaited_once_with(mock_db_session)
+    saved = repo.upsert.await_args.kwargs["update_data"]["currency_settings"]
+    assert saved == {"default_currency": "PLN", "rates": {"USD": "1", "PLN": "4", "EUR": "0.9"}}
+    assert "monthly_budget_usd" not in repo.upsert.await_args.kwargs["update_data"]
+    assert recorded.await_args.kwargs["action"] == "deployment.settings_updated"
+    assert recorded.await_args.kwargs["details"] == {"fields": ["currency_settings"]}
+
+
 class TestLocalSignInPolicy:
     @pytest.mark.parametrize("stored", [None, True])
     async def test_existing_deployments_keep_local_admission(
@@ -1002,3 +1030,34 @@ class TestLocalSignInPolicy:
             with pytest.raises(BadRequestError, match="Configure an identity provider"):
                 await service.update(actor_user_id=uuid4(), data=patch)
             repo.upsert.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        ("patch", "has_oidc", "acr", "refused"),
+        [
+            (DeploymentSettingsUpdate(require_mfa=True), False, "mfa", True),
+            (DeploymentSettingsUpdate(require_mfa=True), True, "", True),
+            (DeploymentSettingsUpdate(password_sign_in_enabled=False), False, "", True),
+            (DeploymentSettingsUpdate(password_sign_in_enabled=False), True, "mfa", False),
+        ],
+    )
+    async def test_required_mfa_and_local_sign_in_need_an_oidc_alternative(
+        self,
+        mock_db_session,
+        repo,
+        monkeypatch: pytest.MonkeyPatch,
+        patch: DeploymentSettingsUpdate,
+        has_oidc: bool,
+        acr: str,
+        refused: bool,
+    ) -> None:
+        monkeypatch.setattr(
+            module, "configured_sign_in_providers", lambda _: ["oidc"] if has_oidc else ["google"]
+        )
+        monkeypatch.setattr(settings, "OIDC_REQUIRED_ACR_VALUES", acr)
+        repo.upsert.return_value = a_row(password_sign_in_enabled=False, require_mfa=True)
+        service = DeploymentSettingsService(mock_db_session)
+        if refused:
+            with pytest.raises(BadRequestError, match="configure verified OIDC MFA"):
+                await service.update(actor_user_id=uuid4(), data=patch, mfa_verified=True)
+        else:
+            await service.update(actor_user_id=uuid4(), data=patch, mfa_verified=True)

@@ -6,15 +6,17 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AfterValidator, EmailStr, Field, field_validator
+from pydantic import AfterValidator, EmailStr, Field, JsonValue, field_validator
 
 from app.core.chat_costs import ChatCostVisibility
+from app.core.currency import CurrencyCode
 from app.core.permissions import OrgRoleName
 from app.db.models.organization import MembershipSourceLiteral, OnboardingStep, ProactiveTiming
 from app.db.models.watch import MIN_WATCH_MINUTES
 from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
 from app.schemas.console_presentation import ConsoleNotices, RoleConsoleChanges, StoredRoleConsole
+from app.schemas.currency import MonetaryInputSchema
 from app.schemas.user import UserRead
 
 _ID = UUID
@@ -52,7 +54,7 @@ class OrganizationCreate(BaseSchema):
         return v
 
 
-class OrganizationUpdate(BaseSchema):
+class OrganizationUpdate(MonetaryInputSchema):
     """A partial update to an organization's settings.
 
     `monthly_budget_usd` and `avatar_color` are the fields where omitting them
@@ -62,9 +64,14 @@ class OrganizationUpdate(BaseSchema):
     service keys on whether the client named the field rather than on its value.
     """
 
+    require_mfa: bool | None = None
     console_role_defaults: RoleConsoleChanges | None = None
     console_notices: ConsoleNotices | None = None
     chat_cost_visibility: ChatCostVisibility | None = None
+    currency: CurrencyCode | None = Field(
+        default=None,
+        description="Preferred reporting currency; null inherits the deployment default. Existing prices and limits keep their original units.",
+    )
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
     name: str | None = Field(default=None, min_length=2, max_length=128)
@@ -218,9 +225,13 @@ class OrganizationUpdate(BaseSchema):
 
 
 class OrganizationRead(BaseSchema, TimestampSchema):
+    require_mfa: bool = False
+    monetary_terms: dict[str, JsonValue] = Field(default_factory=dict)
+
     console_role_defaults: dict[str, StoredRoleConsole] = Field(default_factory=dict)
     console_notices: ConsoleNotices = Field(default_factory=ConsoleNotices)
     chat_cost_visibility: ChatCostVisibility = ChatCostVisibility.EVERYONE
+    currency: CurrencyCode | None = None
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
     id: _ID
@@ -291,6 +302,8 @@ class OrganizationList(BaseSchema):
 
 
 class OrganizationMemberRead(BaseSchema):
+    totp_enabled: bool | None = None
+    oidc_mfa_verified_at: datetime | None = None
     onboarding_completed_at: datetime | None = None
     onboarding_current_step: OnboardingStep | None = None
     onboarding_updated_at: datetime | None = None
@@ -300,6 +313,12 @@ class OrganizationMemberRead(BaseSchema):
     organization_id: _ID
     user_id: _ID
     role: str
+    is_app_admin: bool = Field(
+        description=(
+            "Whether the member's account is a deployment admin. This grants all organization "
+            "permissions in organizations where the account is a member."
+        ),
+    )
     email: str
     full_name: str | None = None
     avatar_url: str | None = None

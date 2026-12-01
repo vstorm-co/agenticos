@@ -14,7 +14,7 @@ from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import Organization, OrganizationMember
-from app.db.models.resource_grant import Visibility
+from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.user import User
 from app.schemas.skill import SkillCreate
 from app.services.skills import SkillService
@@ -330,6 +330,18 @@ async def test_a_source_the_reader_cannot_see_is_left_out_of_the_agent_s_reach(
     agent = await AgentRegistryService(db).create(
         owner, AgentSpec(name="Everyone's", skill_ids=[hidden.id]), visibility=Visibility.ORG
     )
+
+    # Configuration access to the agent does not grant access to its private skill.
+    db.add(
+        ResourceGrant(
+            organization_id=organization.id,
+            subject_user_id=reader.user_id,
+            resource_type="agent",
+            resource_id=agent.id,
+            level=GrantLevel.READ.value,
+        )
+    )
+    await db.flush()
 
     reach = await KnowledgeReachService(db).for_agent(reader, agent.id)
 

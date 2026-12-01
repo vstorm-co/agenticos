@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 
 import { CHAT_NOTIFICATION_CHANNELS } from "../src/lib/notification-preferences-api";
@@ -10,6 +11,7 @@ import tr from "./tr.json";
 import fr from "./fr.json";
 import nl from "./nl.json";
 import pt from "./pt.json";
+import uk from "./uk.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -163,6 +165,7 @@ describe.each([
   ["fr.json", fr],
   ["nl.json", nl],
   ["pt.json", pt],
+  ["uk.json", uk],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -344,6 +347,27 @@ function icuContract(message: string): IcuContract {
   };
 }
 
+it("French covers the visual workspace, preview tool and onboarding messages", () => {
+  const translated = new Map(entries(fr));
+  const prefixes = [
+    "chat.workspace.",
+    "chat.visuals.",
+    "capabilityConfig.visuals.",
+    "onboarding.steps.chat-workspace-tabs.",
+    "onboarding.steps.chat-visual-workspace.",
+  ];
+  const missing = entries(en)
+    .map(([key]) => key)
+    .filter(
+      (key) =>
+        prefixes.some((prefix) => key.startsWith(prefix)) ||
+        key === "chat.tools.previewVisual" ||
+        key === "chat.tools.previewingVisual",
+    )
+    .filter((key) => !translated.has(key));
+  expect(missing).toEqual([]);
+});
+
 it("French preserves the arguments, rich-text links and selector values supplied by callers", () => {
   const translated = new Map(entries(fr));
   const mismatches = entries(en).flatMap(([key, message]) => {
@@ -357,6 +381,7 @@ it("French preserves the arguments, rich-text links and selector values supplied
 it.each([
   ["Dutch", nl],
   ["Portuguese", pt],
+  ["Ukrainian", uk],
 ])(
   "%s preserves the arguments, rich-text links and selector values supplied by callers",
   (_language, catalog) => {
@@ -387,6 +412,37 @@ describe.each([
         .sort(),
     ).toEqual(expected);
   });
+});
+
+it("covers the Ukrainian console and consent controls", () => {
+  const sourceKeys = new Set(entries(en).map(([key]) => key));
+  const translatedKeys = new Set(entries(uk).map(([key]) => key));
+  expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
+  expect(
+    [...sourceKeys].filter((key) => !key.startsWith("legal.") && !translatedKeys.has(key)),
+  ).toEqual([]);
+
+  const t = createTranslator({ locale: "uk", messages: uk.legal });
+  expect(t("acceptAll")).toBe("Прийняти всі");
+  expect(t("rejectOptional")).toBe("Відхилити необов’язкові");
+  expect(t("savePreferences")).toBe("Зберегти налаштування");
+});
+
+it("keeps technical identifiers and all choices in the Ukrainian onboarding example", () => {
+  expect(uk.eventSources.auth.hmac).toContain("SHA-256");
+  expect(uk.start.examples.compare.prompt.match(/€\d+/g)).toEqual(
+    en.start.examples.compare.prompt.match(/€\d+/g),
+  );
+});
+
+it("formats Ukrainian plural branches with the actual count", () => {
+  const t = createTranslator({ locale: "uk", messages: { inboxCount: uk.nav.inboxCount } });
+
+  expect(t("inboxCount", { count: 1 })).toBe("1 очікує");
+  expect(t("inboxCount", { count: 21 })).toBe("21 очікує");
+  expect(t("inboxCount", { count: 22 })).toBe("22 очікують");
+  expect(t("inboxCount", { count: 25 })).toBe("25 очікують");
+  expect(t("inboxCount", { count: 1.5 })).toBe("1,5 очікує");
 });
 
 describe.each([
@@ -505,4 +561,27 @@ describe.each([
       expect(icuContract(description).arguments).toEqual([]);
     }
   });
+});
+
+it("names Ukrainian breadcrumb navigation accessibly", () => {
+  const t = createTranslator({ locale: "uk", messages: uk });
+  expect(t("dashboard.breadcrumb")).toBe("Навігаційний шлях");
+  expect(t("layout.breadcrumb")).toBe("Навігаційний шлях");
+  expect(t("workflows.scopeBreadcrumbLabel")).toBe("Область робочого процесу");
+});
+
+it("describes Ukrainian agent edits and archival without changing their meaning", () => {
+  const t = createTranslator({ locale: "uk", messages: uk.agents });
+  expect(t("editedWhen", { when: "30 листопада" })).toBe("Змінено 30 листопада");
+  expect(t("menuArchiveHint")).toBe("Приховує зі списків вибору; історія залишається");
+});
+
+it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", () => {
+  const t = createTranslator({ locale: "uk", messages: uk.start.sidebarReminder });
+  expect(t("heading")).toBe("Налаштуйте робочий простір під себе");
+  expect(t("manualTitle")).toBe("Покрокове налаштування");
+  expect(t("snoozeDays", { days: 1 })).toBe("Нагадати через 1 день");
+  expect(t("snoozeDays", { days: 21 })).toBe("Нагадати через 21 день");
+  expect(t("snoozeDays", { days: 22 })).toBe("Нагадати через 22 дні");
+  expect(t("snoozeDays", { days: 25 })).toBe("Нагадати через 25 днів");
 });

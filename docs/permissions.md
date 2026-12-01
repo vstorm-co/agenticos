@@ -103,6 +103,9 @@ permission to do so. Anybody else holding `approvals:decide` may reject it, and 
 API key or an impersonated session may not approve it. The queue marks such a call
 with who may approve it.
 
+Without `approvals:decide`, the queue lists only the person's own such calls, which their Inbox shows too, so a routine's call reaches
+them though it was asked in no conversation.
+
 `promotions:override` promotes a version onto an
 [environment its eval suites guard](environments.md#guarding-a-promotion-with-evals)
 although they have not passed on it, and changes which suites guard one. Owners
@@ -217,7 +220,9 @@ not. Two consequences, and both are the point:
 - **Nobody assigns `owner`**, because no role outranks it. Ownership moves
   through `POST /orgs/{id}/transfer-ownership`, which demotes the outgoing owner
   in the same breath; a role change that only promotes would leave two owners
-  and an audit entry reading `member.role_changed` (#672).
+  and an audit entry reading `member.role_changed` (#672). The transfer needs a
+  [recent sign-in](api.md#confirming-its-you), as deleting the organization and
+  inviting people do, and is recorded as `organization.ownership_transferred`.
 - **Nobody assigns their own level.** An Admin may make a Builder or a Viewer,
   never a second Admin - promoting a peer to your own level is an ownership
   decision.
@@ -283,6 +288,8 @@ hand - and the second person to go looking for one was told it did not exist. A
 draft cannot run and no exposure reaches it either way, so what this decides is
 who can see it, not what it does.
 
+The following ordered levels apply to resources other than agents; see [Agent profiles and configuration](#agent-profiles-and-configuration) for agent sharing.
+
 | Level | Allows |
 | --- | --- |
 | `read` | see the configuration |
@@ -298,7 +305,7 @@ the owner first, and sets **General access** - *Only people with access* is
 
 A grant to a group reaches whoever is in the group at the moment access is
 checked, so joining the group is gaining the access and leaving it is losing it.
-A person holding several grants on one row - their own and their groups' - gets
+For resources other than agents, a person holding several grants on one row - their own and their groups' - gets
 the highest of them. The database holds a grant to exactly one subject, a person
 or a group, and a group from another organization reaches nobody here even if a
 row named one.
@@ -670,3 +677,15 @@ these APIs gains nothing.
 ::: app.core.permissions.AuthContext
 
 Installation administration through MCP requires the live application-admin flag and a separately approved OAuth `deployment:admin` scope. It is not a `Perm`, role permission or preset. Organization administration alone cannot grant it. Only an explicitly authorized external client receives it; internal agents, routines and ordinary API keys never inherit it. Reauthorize existing connections to opt in. See [MCP administration](mcp.md#administration-through-mcp).
+
+## Agent profiles and configuration
+
+`agents:view` discovers an agent and its public chat metadata. It does not read instructions, draft specs, tool bindings, exports or version history. `GET /agents/{id}/card` returns the name, description, avatar, published starters and caller-specific access flags. The console mounts the Builder only when configuration access is allowed; other readers see the public profile and, when permitted, an Open in chat action.
+
+`agents:configuration` reads stored configuration. Owners, administrators and builders hold it at `ALL`; other built-in roles hold it at `OWN`. The agent-only `use_only` grant gives discovery and chat without configuration. Existing `read` grants read configuration, `use` also allows chat, and `edit` also allows changes. Direct and group grants combine: `read` plus `use_only` retains both actions. The sharing dialog defaults new agent shares to Can use (`use_only`); Can view configuration uses `use`. Existing read-only shares remain explicitly labelled.
+
+Configuration routes recheck authority in the service, including exports, versions, knowledge reach, binding inspection and sharing details. Archived agents are absent from public profiles, discovery results and facets unless the caller may read their configuration. A chat mention picker exposes only independently accessible public agent identities and conversations to a chat-only reader. The listing retains public interaction feature ids needed for browser/desktop previews, local-work consent and chat controls, without exposing binding parameters.
+
+Existing grants keep their meaning. Change an existing agent `use` share to `use_only` when the recipient should only chat. Existing API keys do not acquire `agents:configuration` automatically; configuration clients need that scope within the issuer's current authority, while discovery clients use the card endpoint. Migration `0393_agent_use_only_grants.py` adds the new level without rewriting rows. Its downgrade refuses while `use_only` grants exist: an operator must explicitly replace or revoke them, because older levels cannot preserve chat-only authority.
+
+Run manifests retain request timings, usage and called tool names. Readers without configuration access do not receive prompts, tool schemas or raw model context.

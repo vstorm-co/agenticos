@@ -69,7 +69,14 @@ def compose_value(*, network_mode: Literal["none", "bridge"] = "none") -> str:
     between the catalogue and the file generated from it -
     `test_a_shell_variable_survives_composes_interpolation` is what keeps it true.
     """
-    return allowlist_value(network_mode=network_mode).replace("$", "$$")
+    return (
+        allowlist_value(network_mode=network_mode)
+        .replace("$", "$$")
+        .replace(
+            '"network_mode":"agenticos_browser_sessions"',
+            '"network_mode":"${AGENTICOS_BROWSER_NETWORK:-${COMPOSE_PROJECT_NAME}_browser_sessions}"',
+        )
+    )
 
 
 def _rendered(text: str) -> str:

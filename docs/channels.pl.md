@@ -1,5 +1,5 @@
 ---
-source_sha: "d25719663fe9"
+source_sha: "45ef69d65f9e"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1671,6 +1671,10 @@ dozwolony, bo self-hostowany Mattermost za VPN-em to właśnie ten deployment, d
 którego to istnieje. Adresy metadanych instancji są wyjątkiem i są odrzucane.
 Granicą, która faktycznie trzyma, jest uprawnienie do zarządzania botami kanałów,
 a nie to sprawdzenie.
+
+**Token zostaje przy swoim serwerze.** Przeniesienie self-hostowanego bota -
+Mattermost, Matrix albo iMessage - na inny host wymaga ponownego podania tokenu w
+tym samym zapisie; nowa ścieżka na tym samym hoście go zachowuje.
 
 Akceptacje i pytania przychodzą jako przyciski. Mattermost wywołuje każdy przycisk
 pod `https://your-api.example.com/api/v1/mattermost/BOT_ID/actions`, więc serwer
@@ -3569,7 +3573,9 @@ Działania przeglądarki i komputera mogą pokazywać link do uwierzytelnionego 
 
 Checkboxy w sekcji **Co agent może robić** przyznają prawdziwe narzędzia. Narzędzia rozmowy dotyczą wyłącznie bieżącego kanału i wątku; instrukcje powiązania są osobnym tekstem dla tej powierzchni. Grupa **Z dowolnego uruchomienia** przyznaje `find_chat_channels`, `read_chat_messages` i `send_chat_message` na wybranym bocie Mattermost lub Slack. W nowych powiązaniach te akcje i obsługiwane narzędzia rozmowy są włączone; istniejące ustawienia pozostają bez zmian. Włączona akcja obejmuje wszystkie kanały, do których dołączył bot, także przy pracy w chacie, innej rozmowie powiązanego użytkownika lub rutynie. `list_chat_connections` podaje dostępne boty i zweryfikowane bieżące miejsce rozmowy.
 
-Przy każdej operacji usługa ponownie sprawdza członkostwo w organizacji, dostęp do agenta, aktywne powiązanie i bota, a następnie członkostwo bota w kanale i przynależność wątku. Nie dołącza do kanałów ani nie pożycza botów innych agentów. Wyszukiwanie i historia zwracają ograniczone strony; puste dopasowanie nie kończy przeglądania, jeśli istnieje kursor. Błąd dostawcy jest odmową, nie pustym wynikiem. Wysyłanie podlega zasadom akceptacji; niepotwierdzoną wysyłkę trzeba sprawdzić przed ponowieniem. Pozostałe platformy zachowują dotychczasowe narzędzia rozmowy; akcje między kanałami są dostępne tylko tam, gdzie adapter weryfikuje członkostwo.
+Przy każdej operacji usługa ponownie sprawdza członkostwo w organizacji, dostęp do agenta, aktywne powiązanie i bota, a następnie członkostwo bota w kanale i przynależność wątku. Nie dołącza do kanałów ani nie pożycza botów innych agentów. Wyszukiwanie i historia zwracają ograniczone strony; puste dopasowanie nie kończy przeglądania, jeśli istnieje kursor. Błąd dostawcy jest odmową, nie pustym wynikiem. Pozostałe platformy zachowują dotychczasowe narzędzia rozmowy; akcje między kanałami są dostępne tylko tam, gdzie adapter weryfikuje członkostwo.
+
+W runie czatu - w czacie webowym albo w rozmowie powiązanego kanału - `send_chat_message` wymaga akceptacji, więc miejsce dostarczenia i treść są pokazywane, zanim cokolwiek zostanie opublikowane. W rutynie podlega zasadom akceptacji agenta i przejrzanemu grantowi rutyny. Niepotwierdzoną wysyłkę trzeba sprawdzić w miejscu dostarczenia przed ponowieniem.
 
 Przed utworzeniem cyklicznego raportu ustal strefę czasową, harmonogram i miejsce dostarczenia, w tym użycie tego samego wątku lub nowego wpisu. Wpisz zweryfikowane identyfikatory bota, kanału i wątku oraz pełne zadanie do promptu rutyny, z końcowym dostarczeniem przez `send_chat_message`; kopia w konsoli trafia do dziennika rutyny.
 

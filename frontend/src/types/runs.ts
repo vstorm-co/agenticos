@@ -339,6 +339,7 @@ export interface ManifestRequest {
  * which is why the surface reading this must tell that from a failed request.
  */
 export interface RunManifest {
+  configuration_redacted?: boolean;
   tool_search?: {
     strategy: string;
     max_results: number;
@@ -383,13 +384,20 @@ export interface ManifestCodeRun {
     tool_call_id?: string;
     tool: string;
     args: string;
-    status: "returned" | "failed" | "awaiting_approval";
+    /** `held`, `replayed` and `divergent`: an isolated run answered it without running it. */
+    status: "returned" | "failed" | "awaiting_approval" | "held" | "replayed" | "divergent";
+    /** Why a `held` call was not run: `writes`, `external` or `needs_approval`. */
+    reason?: string | null;
   }[];
   /** Calls past the ones listed - a script that loops can make thousands. */
   omitted_calls?: number;
 }
 
 export interface ToolApproval {
+  /** A page request continues only in its original frame, never by resuming the agent run. */
+  mcp_app_tool_call_id?: string | null;
+  mcp_app_requester_id?: string | null;
+  mcp_app_consumed_at?: string | null;
   id: string;
   run_id: string;
   /**
@@ -445,6 +453,8 @@ export interface ToolApproval {
    * the server refuses an approval from this reader, so only Reject is offered.
    */
   always_asks?: boolean;
+  /** One of the platform's own tools, as the platform binding marked it - never by its name. */
+  platform_call?: boolean;
   /**
    * Whether the server would accept an approval from this reader. False with
    * `content_hidden` on a call that always asks, and for a platform call that
@@ -635,6 +645,8 @@ export interface ParkedCall {
   content_hidden?: boolean;
   /** As `ToolApproval.always_asks`. */
   always_asks?: boolean;
+  /** As `ToolApproval.platform_call`. */
+  platform_call?: boolean;
   /** Whether the caller may answer this call at all. */
   may_decide?: boolean;
   /** As `ToolApproval.may_approve`. */

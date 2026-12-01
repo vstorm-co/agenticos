@@ -60,10 +60,6 @@ evidence = "The wheel names no author; its Project-URL is https://github.com/pyd
 holder = "Pydantic Services Inc."
 evidence = "As for pydantic-monty: the same repository and LICENSE"
 
-[notices.python."pydantic-monty-runtime"]
-holder = "Pydantic Services Inc."
-evidence = "As for pydantic-monty: the same repository and LICENSE"
-
 [review.python."psycopg2-binary"]
 license = "LGPL-3.0-or-later"
 status = "accepted"

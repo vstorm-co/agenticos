@@ -3,12 +3,15 @@
 import { useState, type ReactNode } from "react";
 import { endInput, endInstant } from "@/components/triggers/ends-at-field";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
+import { useAuthStore } from "@/stores";
 import { useTranslations } from "next-intl";
 
 import {
   DeploymentSettingsLayout,
   DeploymentSettingsPanel,
 } from "@/components/admin/deployment-settings-layout";
+import { CurrencySettingsEditor } from "./currency-settings";
+import { validCurrencySettings } from "@/lib/currency-api";
 import { DeploymentUpdatesCard } from "@/components/admin/deployment-updates-card";
 import { DiagnosticsCard } from "@/components/admin/diagnostics-card";
 import { ApnsKeyCard } from "@/components/admin/apns-key-card";
@@ -78,6 +81,8 @@ const NOTICE_TIME_FIELDS: readonly NoticeTimeField[] = [
 export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void } = {}) {
   const t = useTranslations("pages.admin");
   const tc = useTranslations("common");
+  const mfa = useTranslations("auth.mfa");
+  const verified = useAuthStore((state) => state.user?.mfa_verified === true);
   const experience = useTranslations("consoleExperience");
   const tErrors = useTranslations("errors");
   const router = useRouter();
@@ -113,6 +118,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
   }
 
   const draft: DeploymentSettingsPatch = {
+    currency_settings: settings?.currency_settings,
     app_name: settings?.app_name,
     tagline: settings?.tagline,
     description: settings?.description,
@@ -120,6 +126,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
     terms_url: settings?.terms_url,
     privacy_url: settings?.privacy_url,
     password_sign_in_enabled: settings?.password_sign_in_enabled,
+    require_mfa: settings?.require_mfa,
     signup_mode: settings?.signup_mode,
     allowed_email_domains: settings?.allowed_email_domains,
     announcement: settings?.announcement,
@@ -231,7 +238,10 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
         guided={!!onContinue}
         onContinue={onContinue}
         dirty={Object.keys(edits).length > 0 || Object.keys(timing).length > 0}
-        invalid={invalidTiming}
+        invalid={
+          invalidTiming ||
+          (draft.currency_settings != null && !validCurrencySettings(draft.currency_settings))
+        }
         pending={save.isPending}
         onSave={submit}
         onDiscard={() => {
@@ -449,6 +459,20 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 <p className="text-warning-ink text-sm" role="status">
                   {t("passwordSignInForced")}
                 </p>
+              )}
+            </DeploymentSettingsPanel>
+            <DeploymentSettingsPanel title={mfa("title")} description={mfa("deploymentPolicyHint")}>
+              <div className="flex items-center justify-between gap-4">
+                <Label htmlFor="deployment-require-mfa">{mfa("requireMfa")}</Label>
+                <Switch
+                  id="deployment-require-mfa"
+                  checked={draft.require_mfa === true}
+                  disabled={save.isPending || !verified}
+                  onCheckedChange={(checked) => set("require_mfa", checked)}
+                />
+              </div>
+              {!verified && (
+                <p className="text-muted-foreground text-sm">{mfa("policyEditorHint")}</p>
               )}
             </DeploymentSettingsPanel>
             <DeploymentSettingsPanel title={t("accessSignup")} description={t("accessSignupHint")}>
@@ -695,6 +719,18 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
         }
         services={
           <>
+            <CurrencySettingsEditor
+              value={draft.currency_settings ?? null}
+              effective={
+                settings?.environment_currency_settings ??
+                settings?.effective_currency_settings ?? {
+                  default_currency: "USD",
+                  rates: { USD: "1" },
+                }
+              }
+              disabled={save.isPending}
+              onChange={(value) => set("currency_settings", value)}
+            />
             <DictationAudioCard
               checked={draft.dictation_compressed_audio ?? false}
               disabled={save.isPending}

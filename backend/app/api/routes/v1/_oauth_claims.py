@@ -14,6 +14,7 @@ minority.
 """
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 from app.core.exceptions import AuthenticationError
@@ -23,6 +24,27 @@ logger = logging.getLogger(__name__)
 
 #: What has to be present before the UserInfo endpoint can be skipped.
 _SUFFICIENT = ("sub", "email")
+
+
+def verify_authentication_context(token: Mapping[str, object], required: list[str]) -> str | None:
+    """Return the subject of the verified ID token that proves the required context."""
+    if not required:
+        return None
+    parsed = token.get("userinfo")
+    if token.get("id_token") and isinstance(parsed, Mapping):
+        acr, subject = parsed.get("acr"), parsed.get("sub")
+        if isinstance(acr, str) and acr in required and isinstance(subject, str) and subject:
+            return subject
+    raise AuthenticationError(
+        message="Your identity provider did not confirm the required multi-factor authentication."
+    )
+
+
+def require_matching_subject(verified_subject: str | None, identity_subject: str) -> None:
+    if verified_subject is not None and verified_subject != identity_subject:
+        raise AuthenticationError(
+            message="Your identity provider returned inconsistent account details."
+        )
 
 
 async def claims_for(

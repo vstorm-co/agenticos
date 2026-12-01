@@ -44,6 +44,7 @@ from pydantic import (
 
 from app.agents.capabilities import LOAD_CAPABILITY, CapabilityBinding, ToolOverride
 from app.agents.table_bindings import TableGrant
+from app.core.currency import CurrencyAmount, MonetaryTerm
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +94,15 @@ logger = logging.getLogger(__name__)
 # read its main line's newest version, which main version to stay on or which
 # fork to follow. Nothing migrates: a spec without the field reads main, latest,
 # which is what every agent did before skills had versions.
-SPEC_VERSION = 15
+#
+# 16 makes an organization or personal MCP binding that states no `approval` ask
+# before the server's writes (`writes`) instead of running every tool (`none`). A
+# spec of an earlier version that states none keeps `none`, which is what it ran
+# with: see `_migrate_version_15_mcp_approval`.
+SPEC_VERSION = 16
+
+_MCP_WRITES_BY_DEFAULT = 16
+"""The spec version from which an MCP binding that states no approval asks before writes."""
 
 
 MAX_STARTERS = 4
@@ -444,12 +453,18 @@ class BudgetSpec(BaseModel):
 
     One monthly cap, metered against this agent's own runs. The platform has
     exactly two budget levels - the agent's and the organization's - and this
-    is the agent's half.
+    is the agent's half. The numeric field remains accounting USD for compatible
+    clients. Optional original monetary terms retain the input unit and quote;
+    new declarations are request-only and validated against the server quote.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     monthly_usd: float | None = Field(default=None, gt=0)
+    monetary_inputs: dict[str, CurrencyAmount] = Field(default_factory=dict, exclude=True)
+    monetary_terms: dict[Literal["monthly_usd"], MonetaryTerm] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
 
 
 class LoopGuardSpec(BaseModel):
@@ -962,11 +977,12 @@ DelegationMode = Literal["sync", "async", "auto"]
 
 
 McpApproval = Literal["writes", "all", "none"]
-"""How much of an MCP server's tools wait for a person (#2060).
+"""How much of an MCP server's tools wait for a person.
 
-`none` unless the author says otherwise, as for a capability's tools: a gate
-nobody chose parks runs in channels and routines where nobody is there to
-answer it.
+`writes` unless the author says otherwise: a server's tools act on the accounts
+it is connected to, and running every one of them is a decision somebody makes,
+not a default. A binding written before spec version 16 that states nothing keeps
+the `none` it ran with.
 """
 
 
@@ -994,8 +1010,7 @@ _TOOL_APPROVAL_DESCRIPTION = (
     "Per-tool overrides on top of `approval`, keyed by the name the server gives "
     "the tool - the names `allowed_tools` holds. `required` asks before that tool "
     "and `never` lets it run, whatever `approval` and the server's read-only hint "
-    "say; in a chat app a tool the server does not mark read-only asks all the "
-    "same. Left out of the stored spec while no tool has one."
+    "say. Left out of the stored spec while no tool has one."
 )
 
 
@@ -1031,10 +1046,11 @@ class OrgMcpServerRef(BaseModel):
         ),
     )
     approval: McpApproval = Field(
-        default="none",
+        default="writes",
         description=(
             "Which of the server's tools wait for a person to approve the call: "
-            "`writes` (those the server does not mark read-only), `all`, or `none`"
+            "`writes` (those the server does not mark read-only, the default), `all`, "
+            "or `none`"
         ),
     )
     # Absent while empty: a stored spec dumps as it was written, so the
@@ -1106,10 +1122,11 @@ class PersonalMcpServerRef(BaseModel):
         ),
     )
     approval: McpApproval = Field(
-        default="none",
+        default="writes",
         description=(
             "Which of the server's tools wait for a person to approve the call: "
-            "`writes` (those the server does not mark read-only), `all`, or `none`"
+            "`writes` (those the server does not mark read-only, the default), `all`, "
+            "or `none`"
         ),
     )
     tool_approval: McpToolApproval = Field(
@@ -1902,6 +1919,33 @@ class AgentSpec(BaseModel):
     def _migrate_version_12_browsers(cls, data: Any) -> Any:
         """A spec that bound both browsers keeps one - see :func:`_one_browser`."""
         return _one_browser(data)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_version_15_mcp_approval(cls, data: Any) -> Any:
+        """Keep `none` on an organization or personal MCP binding that states no approval
+        in a spec written before version 16.
+
+        Version 16 made such a binding ask before the server's writes. A stored spec
+        whose binding never stated an approval ran every tool, and quietly gating it
+        would park its routines and channel runs where nobody can answer. A spec that
+        states no version is read as the current one. An explicit `approval` wins, so a
+        migrated spec reads the same twice.
+        """
+        if not isinstance(data, dict) or not isinstance(data.get("mcp_servers"), list):
+            return data
+        version = data.get("spec_version", SPEC_VERSION)
+        if not isinstance(version, int) or version >= _MCP_WRITES_BY_DEFAULT:
+            return data
+        bindings = [
+            {**item, "approval": "none"}
+            if isinstance(item, dict)
+            and item.get("account", "organization") in ("organization", "personal")
+            and "approval" not in item
+            else item
+            for item in data["mcp_servers"]
+        ]
+        return {**data, "mcp_servers": bindings}
 
     @model_validator(mode="before")
     @classmethod
