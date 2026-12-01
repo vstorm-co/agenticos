@@ -5,6 +5,7 @@ import { AudienceChip } from "@/components/sharing/audience-chip";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ArchiveRestore,
   ArrowUpRight,
   Database,
   Plus,
@@ -29,6 +30,11 @@ import {
   Button,
   ListCard,
   ListCardEmpty,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Skeleton,
   Tabs,
   TabsContent,
@@ -43,6 +49,8 @@ import { ROUTES } from "@/lib/constants";
 import type { KBScope, KnowledgeBase } from "@/types";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
+import { notArchived } from "@/lib/knowledge-bases";
+import { useKBArchive } from "@/hooks/use-kb-archive";
 
 /**
  * How each scope is drawn: an icon, and the key to the word for it.
@@ -59,6 +67,7 @@ const SCOPE_META: Record<KBScope, { labelKey: string; icon: LucideIcon }> = {
 };
 
 type RagTab = "bases" | "search" | "integrations";
+type View = "all" | "archived";
 
 export default function RAGPage() {
   const t = useTranslations("pages.kb");
@@ -83,11 +92,20 @@ export default function RAGPage() {
     fetchKBs();
   }, [fetchKBs]);
 
+  // Archived bases are a filter of their own: nothing searches them, nothing
+  // can be added to them, and they do not count as stored here.
+  const [viewParam, setViewParam] = useUrlState("view");
+  const view: View = viewParam === "archived" ? "archived" : "all";
+  const live = kbs.filter(notArchived);
+  const listed = view === "archived" ? kbs.filter((kb) => !notArchived(kb)) : live;
+
   // Default KB first, then newest first.
-  const sorted = [...kbs].sort((a, b) => {
+  const byDefaultThenNewest = (a: KnowledgeBase, b: KnowledgeBase) => {
     if (a.is_default !== b.is_default) return a.is_default ? -1 : 1;
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-  });
+  };
+  const sorted = [...listed].sort(byDefaultThenNewest);
+  const searchable = [...live].sort(byDefaultThenNewest);
 
   // The whole list arrives at once, so a group is a filter here rather than a
   // query - group names are unique in an organization, and the cards carry
@@ -152,7 +170,7 @@ export default function RAGPage() {
               {loading ? (
                 <Skeleton className="h-4 w-24" />
               ) : (
-                t("storedCount", { count: kbs.length })
+                t("storedCount", { count: live.length })
               )}
             </div>
           )}
@@ -171,7 +189,7 @@ export default function RAGPage() {
             />
           ) : (
             <SearchTab
-              kbs={sorted}
+              kbs={searchable}
               loading={loading}
               onCreate={mayEdit ? () => setCreateOpen(true) : undefined}
             />
@@ -186,8 +204,27 @@ export default function RAGPage() {
             title={t("bases")}
             empty={!loading && !listError && kbs.length === 0}
             controls={
-              !listError && kbs.length > 0 && groups.length > 0 ? (
-                <GroupFilter value={groupId} onChange={setGroupId} />
+              !listError && kbs.length > 0 ? (
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <Select
+                    value={view}
+                    onValueChange={(next) => setViewParam(next === "archived" ? next : null)}
+                  >
+                    <SelectTrigger
+                      size="sm"
+                      className="w-32"
+                      aria-label={t("viewFilterLabel")}
+                      data-tour="knowledge-archived"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
+                      <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {groups.length > 0 && <GroupFilter value={groupId} onChange={setGroupId} />}
+                </div>
               ) : undefined
             }
           >
@@ -224,6 +261,11 @@ export default function RAGPage() {
               />
             ) : groupId !== null && shown.length === 0 ? (
               <NothingSharedWithGroup groupId={groupId} />
+            ) : kbs.length > 0 && shown.length === 0 ? (
+              <ListCardEmpty
+                icon={Database}
+                title={t(view === "archived" ? "noArchivedBases" : "everyBaseArchived")}
+              />
             ) : kbs.length === 0 ? (
               <ListCardEmpty
                 icon={Database}
@@ -259,7 +301,7 @@ export default function RAGPage() {
             rather than a second one. */}
         <TabsContent value="integrations" className="flex min-w-0 flex-1 flex-col gap-5">
           <div data-tour="knowledge-integrations" className="flex min-h-0 flex-1 flex-col">
-            <KnowledgeIntegrations targets={kbs} />
+            <KnowledgeIntegrations targets={live} />
           </div>
         </TabsContent>
       </Tabs>
@@ -272,7 +314,10 @@ export default function RAGPage() {
 function KBCard({ kb }: { kb: KnowledgeBase }) {
   const t = useTranslations("pages.kb");
   const { can } = usePermissions();
-  const canAdd = can(Perm.agentsEdit);
+  const archived = !notArchived(kb);
+  const canAdd = can(Perm.agentsEdit) && !archived;
+  const canRestore = can(Perm.collectionsEdit) && archived;
+  const { restore } = useKBArchive();
   const meta = SCOPE_META[kb.scope];
 
   // The class list below is a class list, not a message. It was in
@@ -314,13 +359,30 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
               {t("default")}
             </Badge>
           )}
+          {archived && (
+            <Badge variant="secondary" className="font-normal">
+              {t("archivedBadge")}
+            </Badge>
+          )}
           <span className="inline-flex items-center gap-1.5 truncate">
             <meta.icon className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{t(meta.labelKey)}</span>
           </span>
           {/* Above the card's link, and in the arrow's place for whoever may give
               it to an agent - the next step after filling a base (#2075). */}
-          {canAdd ? (
+          {canRestore ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={restore.isPending}
+              onClick={() => restore.mutate(kb.id)}
+              className="pointer-events-auto relative z-10 -my-1 ml-auto h-8 text-[13px]"
+            >
+              <ArchiveRestore className="h-3.5 w-3.5" />
+              {t("restore")}
+            </Button>
+          ) : canAdd ? (
             <AddToAgent
               resource={{ kind: "collection", id: kb.id }}
               name={kb.name}

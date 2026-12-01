@@ -1229,6 +1229,12 @@
       "eval_suite": "{count, plural, =1 {1 evaluatiesuite} other {# evaluatiesuites}}",
       "exposure": "{count, plural, =1 {1 kanaalkoppeling} other {# kanaalkoppelingen}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+    },
+    "archivedBinding": {
+      "notice": "Kennisbank »{name}« is gearchiveerd — de agent gebruikt haar niet",
+      "restore": "Herstellen",
+      "unbind": "Ontkoppelen",
+      "publishNote": "{count, plural, =1 {De gearchiveerde kennisbank {names} blijft gekoppeld, en de agent doorzoekt haar niet.} other {De gearchiveerde kennisbanken {names} blijven gekoppeld, en de agent doorzoekt ze niet.}}"
     }
   },
   "auth": {
@@ -4726,7 +4732,16 @@
     "updated": "Kennisbank bijgewerkt",
     "uploadFailed": "Upload mislukt",
     "uploaded": "{name} geüpload",
-    "documentIndexingQueued": "Documentindexering in de wachtrij geplaatst"
+    "documentIndexingQueued": "Documentindexering in de wachtrij geplaatst",
+    "archived": "Kennisbank gearchiveerd",
+    "restored": "Kennisbank hersteld",
+    "archive": {
+      "title": "{name} archiveren?",
+      "description": "Er wordt niets verwijderd. Documenten, bestanden en syncbronnen blijven bewaard, de kennisbank wordt alleen-lezen, geplande syncs stoppen en agents slaan haar over tot ze is hersteld.",
+      "confirm": "Archiveren",
+      "usedBy": "{count, plural, =1 {1 actieve agent koppelt haar. Die houdt de koppeling en slaat deze kennisbank over:} other {# actieve agents koppelen haar. Ze houden de koppeling en slaan deze kennisbank over:}}",
+      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}"
+    }
   },
   "layout": {
     "breadcrumb": "Kruimelpad",
@@ -6696,6 +6711,10 @@
       "agent-archive-stops": {
         "title": "Wat het archiveren uitschakelde",
         "body": "Na een herstel staan hier de routines, bewakingen, suites, kanalen en embeds die het archiveren stopte. Schakel weer in wat nog nodig is."
+      },
+      "knowledge-archived": {
+        "title": "Opgeborgen, niet verwijderd",
+        "body": "Een kennisbank die niemand gebruikt, kun je archiveren: ze houdt alles, synchroniseert niet meer en agents slaan haar over. Gearchiveerd toont ze weer, en Herstellen haalt er een terug."
       }
     },
     "chooseLanguage": "Taal",
@@ -8136,7 +8155,17 @@
       "settings": "Instellingen",
       "uploadOptions": "Uploadopties",
       "uploadWithDifferentSettings": "Uploaden met andere instellingen…",
-      "retryDocumentHint": "Probeert opnieuw met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden."
+      "retryDocumentHint": "Probeert opnieuw met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden.",
+      "restore": "Herstellen",
+      "archiveKnowledgeBase": "Kennisbank archiveren",
+      "archivedTitle": "Deze kennisbank is gearchiveerd",
+      "archivedDescription": "Ze is alleen-lezen, haar geplande syncs draaien niet en agents doorzoeken haar niet. Herstel haar om haar weer te gebruiken.",
+      "noArchivedBases": "Geen gearchiveerde kennisbanken",
+      "everyBaseArchived": "Alle kennisbanken zijn gearchiveerd",
+      "archivedBadge": "Gearchiveerd",
+      "viewFilterLabel": "Tonen",
+      "viewFilterAll": "Alle",
+      "viewFilterArchived": "Gearchiveerd"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "De catalogus is in de backend ingebouwd, en niemand heeft een eigen server toegevoegd. Een lege lijst hier betekent dat deze installatie er geen meelevert.",

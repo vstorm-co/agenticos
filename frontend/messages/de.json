@@ -1229,6 +1229,12 @@
       "eval_suite": "{count, plural, =1 {1 Eval-Suite} other {# Eval-Suiten}}",
       "exposure": "{count, plural, =1 {1 Kanalbindung} other {# Kanalbindungen}}",
       "embed": "{count, plural, =1 {1 Embed} other {# Embeds}}"
+    },
+    "archivedBinding": {
+      "notice": "Wissensdatenbank »{name}« ist archiviert — der Agent nutzt sie nicht",
+      "restore": "Wiederherstellen",
+      "unbind": "Lösen",
+      "publishNote": "{count, plural, =1 {Die archivierte Wissensdatenbank {names} bleibt gebunden, und der Agent durchsucht sie nicht.} other {Die archivierten Wissensdatenbanken {names} bleiben gebunden, und der Agent durchsucht sie nicht.}}"
     }
   },
   "auth": {
@@ -4726,7 +4732,16 @@
     "updated": "Wissensdatenbank aktualisiert",
     "uploadFailed": "Upload fehlgeschlagen",
     "uploaded": "{name} hochgeladen",
-    "documentIndexingQueued": "Dokumentindexierung eingereiht"
+    "documentIndexingQueued": "Dokumentindexierung eingereiht",
+    "archived": "Wissensdatenbank archiviert",
+    "restored": "Wissensdatenbank wiederhergestellt",
+    "archive": {
+      "title": "{name} archivieren?",
+      "description": "Nichts wird gelöscht. Dokumente, Dateien und Sync-Quellen bleiben erhalten, die Datenbank wird schreibgeschützt, geplante Syncs stoppen und Agents überspringen sie, bis sie wiederhergestellt wird.",
+      "confirm": "Archivieren",
+      "usedBy": "{count, plural, =1 {1 aktiver Agent bindet sie. Er behält die Bindung und überspringt diese Datenbank:} other {# aktive Agents binden sie. Sie behalten die Bindung und überspringen diese Datenbank:}}",
+      "hiddenAgents": "{count, plural, =1 {und 1 Agent, den Sie nicht sehen} other {und # Agents, die Sie nicht sehen}}"
+    }
   },
   "layout": {
     "breadcrumb": "Brotkrumenpfad",
@@ -6691,6 +6706,10 @@
       "agent-archive-stops": {
         "title": "Was das Archivieren ausgeschaltet hat",
         "body": "Nach einer Wiederherstellung stehen hier die Routinen, Beobachtungen, Suiten, Kanäle und Embeds, die das Archivieren gestoppt hat. Schalten Sie wieder ein, was noch gebraucht wird."
+      },
+      "knowledge-archived": {
+        "title": "Weggelegt, nicht gelöscht",
+        "body": "Eine Wissensdatenbank, die niemand nutzt, lässt sich archivieren: Sie behält alles, synchronisiert nicht mehr und Agents überspringen sie. Archiviert zeigt sie wieder, Wiederherstellen holt eine zurück."
       }
     },
     "chooseLanguage": "Sprache",
@@ -7522,7 +7541,17 @@
       "settings": "Einstellungen",
       "uploadOptions": "Upload-Optionen",
       "uploadWithDifferentSettings": "Mit anderen Einstellungen hochladen…",
-      "retryDocumentHint": "Wiederholt mit den aktuellen Wissensbasis-Einstellungen und ausstehenden Upload-Änderungen. Provider-Kosten können anfallen."
+      "retryDocumentHint": "Wiederholt mit den aktuellen Wissensbasis-Einstellungen und ausstehenden Upload-Änderungen. Provider-Kosten können anfallen.",
+      "restore": "Wiederherstellen",
+      "archiveKnowledgeBase": "Wissensdatenbank archivieren",
+      "archivedTitle": "Diese Wissensdatenbank ist archiviert",
+      "archivedDescription": "Sie ist schreibgeschützt, ihre geplanten Syncs laufen nicht und Agents durchsuchen sie nicht. Stellen Sie sie wieder her, um sie erneut zu nutzen.",
+      "noArchivedBases": "Keine archivierten Wissensdatenbanken",
+      "everyBaseArchived": "Alle Wissensdatenbanken sind archiviert",
+      "archivedBadge": "Archiviert",
+      "viewFilterLabel": "Anzeigen",
+      "viewFilterAll": "Alle",
+      "viewFilterArchived": "Archiviert"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "Der Katalog ist ins Backend kompiliert, und niemand hat einen eigenen Server hinzugefügt. Eine leere Liste hier heißt, dass dieses Deployment keinen mitliefert.",

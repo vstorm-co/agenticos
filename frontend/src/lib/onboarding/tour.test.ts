@@ -488,6 +488,7 @@ describe("stepsForPage", () => {
       "knowledge-new",
       "knowledge-tabs",
       "knowledge-groups",
+      "knowledge-archived",
       "knowledge-integrations",
       "knowledge-add-integration",
       "knowledge-service-connections",

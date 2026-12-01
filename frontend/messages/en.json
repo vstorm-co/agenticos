@@ -1229,6 +1229,12 @@
       "eval_suite": "{count, plural, =1 {1 eval suite} other {# eval suites}}",
       "exposure": "{count, plural, =1 {1 channel binding} other {# channel bindings}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+    },
+    "archivedBinding": {
+      "notice": "Knowledge base »{name}« is archived — the agent doesn't use it",
+      "restore": "Restore",
+      "unbind": "Unbind",
+      "publishNote": "{count, plural, =1 {The archived knowledge base {names} stays bound, and the agent will not search it.} other {The archived knowledge bases {names} stay bound, and the agent will not search them.}}"
     }
   },
   "auth": {
@@ -4726,7 +4732,16 @@
     "updated": "Knowledge base updated",
     "uploadFailed": "Upload failed",
     "uploaded": "Uploaded {name}",
-    "documentIndexingQueued": "Document indexing queued"
+    "documentIndexingQueued": "Document indexing queued",
+    "archived": "Knowledge base archived",
+    "restored": "Knowledge base restored",
+    "archive": {
+      "title": "Archive {name}?",
+      "description": "Nothing is deleted. Its documents, files and sync sources are kept, it becomes read-only, its scheduled syncs stop and agents skip it until it is restored.",
+      "confirm": "Archive",
+      "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and skips this base:} other {# live agents bind it. They keep the binding and skip this base:}}",
+      "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}"
+    }
   },
   "layout": {
     "breadcrumb": "Breadcrumb",
@@ -6812,6 +6827,10 @@
       "agent-archive-stops": {
         "title": "What the archive turned off",
         "body": "After a restore, the routines, watches, suites, channels and embeds the archive stopped are listed here. Turn back on what is still needed."
+      },
+      "knowledge-archived": {
+        "title": "Put away, not deleted",
+        "body": "A knowledge base nobody uses can be archived: it keeps everything, stops syncing and agents skip it. Archived shows them again, and Restore brings one back."
       }
     },
     "chooseLanguage": "Language",
@@ -8252,7 +8271,17 @@
       "settings": "Settings",
       "uploadOptions": "Upload options",
       "uploadWithDifferentSettings": "Upload with different settings…",
-      "retryDocumentHint": "Retries with the current knowledge-base settings and pending upload changes. Provider costs may apply."
+      "retryDocumentHint": "Retries with the current knowledge-base settings and pending upload changes. Provider costs may apply.",
+      "restore": "Restore",
+      "archiveKnowledgeBase": "Archive knowledge base",
+      "archivedTitle": "This knowledge base is archived",
+      "archivedDescription": "It is read-only, its scheduled syncs do not run and agents do not search it. Restore it to use it again.",
+      "noArchivedBases": "No archived knowledge bases",
+      "everyBaseArchived": "Every knowledge base is archived",
+      "archivedBadge": "Archived",
+      "viewFilterLabel": "Show",
+      "viewFilterAll": "All",
+      "viewFilterArchived": "Archived"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "The catalog is compiled into the backend, and nobody has added a server of their own. An empty list here means this deployment ships none.",

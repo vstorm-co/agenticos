@@ -826,6 +826,7 @@ export const qk = {
     // refreshes the whole detail page - the collection, its documents and the
     // three sources feeding it - in one call.
     detail: (id: string) => ["kb", id] as const,
+    archiveImpact: (id: string) => ["kb", id, "archive-impact"] as const,
     documents: (id: string) => ["kb", id, "documents"] as const,
     probeEstimate: (id: string) => ["kb", id, "embedding-probe-estimate"] as const,
     // The three sources feeding a collection, each its own key so a failure in

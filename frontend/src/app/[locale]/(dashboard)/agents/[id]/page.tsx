@@ -102,6 +102,7 @@ import type { ToolPickerState } from "@/components/mcp/mcp-server-list-types";
 import { McpServerPicker } from "@/components/agents/mcp-server-picker";
 import { McpToolLoadNotice } from "@/components/agents/mcp-tool-load-notice";
 import { StaleReferences } from "@/components/agents/stale-references";
+import { ArchivedBindingsNote, ArchivedReferences } from "@/components/agents/archived-references";
 import { McpServerList } from "@/components/mcp/mcp-server-list";
 import { MetadataEditor } from "@/components/agents/metadata-editor";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
@@ -226,6 +227,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { DIALOG_CANVAS, DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { applyMcpToolSelection, bindingKey } from "@/lib/mcp-servers";
+import { notArchived } from "@/lib/knowledge-bases";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -1144,7 +1146,7 @@ function AgentBuilderPage({ params }: PageProps) {
     contextTotal: offeredContext.total,
     contextIds: spec.context_ids,
     onContextToggle: (fileId: string) => setContext(toggleId(spec.context_ids, fileId)),
-    collections,
+    collections: collections.filter(notArchived),
     collectionIds: spec.collection_ids,
     onCollectionToggle: (collectionId: string) =>
       update({ collection_ids: toggleId(spec.collection_ids, collectionId) }),
@@ -1717,6 +1719,7 @@ function AgentBuilderPage({ params }: PageProps) {
             }
           }}
         >
+          <ArchivedBindingsNote spec={spec} collections={collections} />
           {canViewRuns && (
             <DraftEvalNote
               agentId={id}
@@ -1824,6 +1827,12 @@ function AgentBuilderPage({ params }: PageProps) {
           loaded={referenceListsLoaded}
           onRemove={update}
           disabled={!canEdit}
+        />
+        <ArchivedReferences
+          spec={spec}
+          collections={collections}
+          onUnbind={update}
+          canUnbind={canEdit}
         />
 
         {firstPublished && (

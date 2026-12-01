@@ -146,6 +146,41 @@ describe("write controls are gated on collections:edit (#31)", () => {
   });
 });
 
+describe("archived knowledge bases", () => {
+  it("are left out of the list", async () => {
+    mockApi([
+      kb("kb-1", "Handbook", "handbook"),
+      { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-11-30T00:00:00Z" },
+    ]);
+
+    render(<RAGPage />, { wrapper });
+
+    await waitFor(() => expect(screen.getByText("Handbook")).toBeInTheDocument());
+    expect(screen.queryByText("Old policies")).not.toBeInTheDocument();
+  });
+
+  it("are shown, with Restore, under Archived", async () => {
+    perms.add("collections:edit");
+    mockApi([
+      kb("kb-1", "Handbook", "handbook"),
+      { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-11-30T00:00:00Z" },
+    ]);
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    const user = userEvent.setup();
+
+    render(<RAGPage />, { wrapper });
+    await user.click(await screen.findByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
+    await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterArchived" }));
+
+    await waitFor(() => expect(screen.getByText("Old policies")).toBeInTheDocument());
+    expect(screen.queryByText("Handbook")).not.toBeInTheDocument();
+    expect(screen.getByText("pages.kb.archivedBadge")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "pages.kb.restore" }));
+
+    expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-2/unarchive");
+  });
+});
+
 describe("a failed list renders an error, not an empty state (#32)", () => {
   it("a 502 on /kb shows the error state instead of 'no knowledge bases yet'", async () => {
     mockApi(new Error("Bad gateway"));
