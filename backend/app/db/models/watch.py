@@ -20,6 +20,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    FetchedValue,
     ForeignKey,
     Index,
     Integer,
@@ -31,6 +32,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
+from app.db.routine_pause import track_paused_at
 
 MIN_WATCH_MINUTES = 15
 """The most often any watch is read: a model call per look, booked to the person's limit."""
@@ -79,7 +81,12 @@ class Watch(Base, TimestampMixin):
             "last_attempt_status IN ('completed', 'source_unavailable', 'access_revoked', 'not_completed', 'needs_agent', 'budget_paused', 'delivery_unavailable'))",
             name="ck_watch_attempt_status",
         ),
+        CheckConstraint(
+            "archived_at IS NULL OR is_active = false", name="ck_watch_archived_inactive"
+        ),
     )
+    # `paused_at` is written by a row trigger, so an update has to read it back.
+    __mapper_args__ = {"eager_defaults": True}
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     organization_id: Mapped[uuid.UUID] = mapped_column(
@@ -141,6 +148,15 @@ class Watch(Base, TimestampMixin):
     )
     health_reset_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     auto_stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Maintained by the database, as on `AgentTrigger.paused_at`.
+    paused_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        server_default=FetchedValue(),
+        server_onupdate=FetchedValue(),
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    restored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     next_run_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
@@ -153,3 +169,6 @@ class Watch(Base, TimestampMixin):
 
     def __repr__(self) -> str:
         return f"<Watch(id={self.id}, user={self.user_id}, every={self.interval_minutes}m)>"
+
+
+track_paused_at(Watch.__table__, Watch.__tablename__)

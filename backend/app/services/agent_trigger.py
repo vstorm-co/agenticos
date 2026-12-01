@@ -466,6 +466,14 @@ def _update_action(changes: dict[str, Any]) -> str:
     return "agent.trigger_updated"
 
 
+def _refuse_archived(trigger: AgentTrigger) -> None:
+    if trigger.archived_at is not None:
+        raise BadRequestError(
+            message="This routine is archived. Restore it first",
+            details={"trigger_id": trigger.id},
+        )
+
+
 def _is_auto_webhook(trigger: AgentTrigger) -> bool:
     """Whether the platform registered this trigger's webhook at its provider.
 
@@ -524,8 +532,12 @@ class AgentTriggerService:
         self.connections = McpConnectionService(db)
         self.sources = RoutineSourceService(db)
 
-    async def list_for_agent(self, ctx: AuthContext, agent_id: UUID) -> list[TriggerRead]:
+    async def list_for_agent(
+        self, ctx: AuthContext, agent_id: UUID, *, include_archived: bool = False
+    ) -> list[TriggerRead]:
         """Every schedule on this agent, each flagged whether this caller manages it.
+
+        Archived ones only when asked for: they are kept, not shown by default.
 
         Requires only `agents:view` (the registry's default): seeing when an agent
         runs itself is part of understanding what it is. `can_manage` mirrors what
@@ -540,7 +552,11 @@ class AgentTriggerService:
         rows = await agent_trigger_repo.list_for_agent(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
-        rows = [row for row in rows if row.one_shot is not True]
+        rows = [
+            row
+            for row in rows
+            if row.one_shot is not True and (include_archived or row.archived_at is None)
+        ]
         can_run = await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
         can_edit = await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT)
         reads: list[TriggerRead] = []
@@ -717,7 +733,12 @@ class AgentTriggerService:
         return TriggerAttemptRead.model_validate(attempt)
 
     async def list_for_organization(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
+        self,
+        ctx: AuthContext,
+        *,
+        skip: int = 0,
+        limit: int = 50,
+        include_archived: bool = False,
     ) -> tuple[list[TriggerRead], int]:
         """Every schedule and trigger in the organization the caller may see.
 
@@ -750,6 +771,7 @@ class AgentTriggerService:
             shared_ids=visible or [],
             skip=skip,
             limit=limit,
+            include_archived=include_archived,
         )
         triggers: list[TriggerRead] = []
         # `agents:run` and `agents:edit` resolved once per agent, not once per
@@ -1351,15 +1373,18 @@ class AgentTriggerService:
         user = await user_repo.get_by_id(self.db, ctx.user_id)
         return user.time_zone if user is not None else None
 
-    async def _deregister_webhook(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+    async def _deregister_webhook(self, ctx: AuthContext, trigger: AgentTrigger) -> bool:
         """Remove a trigger's provider webhook, best-effort, before it is deleted.
 
         Never blocks the delete: an orphaned hook that now 401s on delivery is
         harmless, but a delete that fails because the provider is down is not. A
         manual or schedule trigger has no hook and this is a no-op.
+
+        Returns:
+            Whether no hook of this trigger's is left at the provider.
         """
         if not _is_auto_webhook(trigger):
-            return
+            return True
         # `_is_auto_webhook` guarantees these three are set together; the casts
         # annotate what the guard already proved, the same idiom `_unseal_event_secret`
         # uses for a field the shape CHECK guarantees.
@@ -1367,13 +1392,13 @@ class AgentTriggerService:
         portal = portal_catalog.get_portal(portal_key)
         adapter = portals.get_adapter(portal_key)
         if portal is None or adapter is None:
-            return
+            return False
         try:
             token = await self.connections.webhook_access_token(
                 ctx, cast(UUID, trigger.connection_id), required_scopes=portal.webhook_admin_scopes
             )
             if token is None:
-                return
+                return False
             await adapter.delete_webhook(
                 access_token=token,
                 target=trigger.provider_target,
@@ -1384,6 +1409,8 @@ class AgentTriggerService:
                 "trigger_webhook_deregister_failed",
                 extra={"trigger_id": str(trigger.id)},
             )
+            return False
+        return True
 
     async def release_connection(self, ctx: AuthContext, connection_id: UUID) -> None:
         """Shed every hook this connected account registered, ahead of its delete.
@@ -1449,6 +1476,7 @@ class AgentTriggerService:
         source pauses the routine until its creator reviews the new source.
         """
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
+        _refuse_archived(trigger)
         changes = writable(data, over=AgentTrigger)
         if "monthly_budget_usd" in data.model_fields_set or data.monetary_inputs:
             terms = await MonetaryService(self.db).terms(
@@ -1755,7 +1783,9 @@ class AgentTriggerService:
     async def set_source_consents(
         self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, data: RoutineSourceConsent
     ) -> RoutineSourceReview:
-        return await self.sources.replace(ctx, await self._owned(ctx, agent_id, trigger_id), data)
+        trigger = await self._owned(ctx, agent_id, trigger_id)
+        _refuse_archived(trigger)
+        return await self.sources.replace(ctx, trigger, data)
 
     async def action_options(
         self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID
@@ -1767,6 +1797,7 @@ class AgentTriggerService:
         self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, data: RoutineActions
     ) -> RoutineActionOptions:
         trigger = await self._owned(ctx, agent_id, trigger_id)
+        _refuse_archived(trigger)
         return await RoutineActionService(self.db).replace(ctx, trigger, data)
 
     async def tool_options(
@@ -1779,7 +1810,114 @@ class AgentTriggerService:
         self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, data: RoutineToolSettings
     ) -> RoutineToolOptions:
         trigger = await self._owned(ctx, agent_id, trigger_id)
+        _refuse_archived(trigger)
         return await RoutineToolService(self.db).replace_settings(ctx, trigger, data)
+
+    async def archive(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> TriggerRead:
+        """Put away a routine nobody needs any more, keeping its runs and history.
+
+        Unlike a pause, the provider hook goes too: an archived routine is not
+        expected back, and a hook left registered keeps the provider delivering to
+        it. Taking it down is best-effort, as on delete. Once the provider confirms
+        it, the routine is left `manual` with its portal, account and target kept,
+        so a restore can register the hook again; a hook it could not remove stays
+        recorded, and the routine, being inactive, answers its deliveries with
+        nothing. Who may archive is who may pause (`_owned`). Archiving one already
+        archived changes nothing.
+        """
+        trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
+        if trigger.archived_at is None:
+            await self._archive_row(ctx, trigger)
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="agent.trigger_archived",
+                target_type="agent",
+                target_id=str(trigger.agent_id),
+                details={"trigger_id": str(trigger.id)},
+            )
+        return await self._managed_read(trigger)
+
+    async def _archive_row(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+        # A hook the provider did not confirm removing stays recorded: restore then
+        # keeps it rather than registering a second one beside it.
+        if _is_auto_webhook(trigger) and await self._deregister_webhook(ctx, trigger):
+            trigger.provider_webhook_id = None
+            trigger.delivery_mode = "manual"
+        trigger.is_active = False
+        trigger.archived_at = datetime.now(UTC)
+        await self.db.flush()
+        await device_wait_repo.cancel_for_trigger(self.db, trigger_id=trigger.id, reason="archived")
+        await OutcomeService(self.db).resolve_routine_attention(
+            organization_id=trigger.organization_id,
+            user_id=trigger.created_by_user_id,
+            routine_id=trigger.id,
+            routine_kind="trigger",
+        )
+
+    async def unarchive(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> TriggerRead:
+        """Bring an archived routine back paused, for a person to switch on deliberately.
+
+        Its failure count is cleared and its month's budget counts from now. A
+        routine whose provider hook the archive took down has it registered again,
+        because a paused routine keeps its hook; a provider that refuses leaves it
+        `manual`, the same fallback creating it has.
+
+        Raises:
+            BadRequestError: The routine is not archived.
+        """
+        trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
+        if trigger.archived_at is None:
+            raise BadRequestError(
+                message="This routine is not archived", details={"trigger_id": trigger.id}
+            )
+        now = datetime.now(UTC)
+        trigger.archived_at = None
+        trigger.restored_at = now
+        trigger.consecutive_failures = 0
+        trigger.health_reset_at = now
+        trigger.auto_stopped_at = None
+        await self.db.flush()
+        await self._restore_hook(ctx, trigger)
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="agent.trigger_unarchived",
+            target_type="agent",
+            target_id=str(trigger.agent_id),
+            details={"trigger_id": str(trigger.id), "delivery_mode": trigger.delivery_mode},
+        )
+        return await self._managed_read(trigger)
+
+    async def _restore_hook(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+        """Register the hook an archive took down, when the routine still names where it was."""
+        if (
+            trigger.provider_webhook_id is not None
+            or trigger.portal_key is None
+            or trigger.connection_id is None
+            or trigger.event_secret_encrypted is None
+        ):
+            return
+        portal = portal_catalog.get_portal(trigger.portal_key)
+        if portal is None or portal.delivery is not DeliveryMode.AUTO_WEBHOOK:
+            return
+        await self._auto_register_webhook(
+            ctx,
+            trigger,
+            portal=portal,
+            connection_id=trigger.connection_id,
+            target=trigger.provider_target,
+            secret=self._unseal_event_secret(trigger),
+        )
+
+    async def _managed_read(self, trigger: AgentTrigger) -> TriggerRead:
+        await self.db.refresh(trigger)
+        read = TriggerRead.model_validate(trigger)
+        read.can_manage = True
+        await self._mark_spend([(read, trigger)])
+        return read
 
     async def delete(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> None:
         """Remove a schedule entirely - the agent stops running itself."""
@@ -1948,6 +2086,7 @@ class AgentTriggerService:
         somebody rotates again, which is exactly the action that repairs it.
         """
         trigger = await self._owned(ctx, agent_id, trigger_id)
+        _refuse_archived(trigger)
         if trigger.trigger_type != TriggerType.EVENT.value:
             raise BadRequestError(
                 message="only an event trigger has a secret to rotate",
@@ -2082,6 +2221,7 @@ class AgentTriggerService:
         independent browser/worker clocks cannot settle the wrong dispatch.
         """
         trigger = await self._owned(ctx, agent_id, trigger_id)
+        _refuse_archived(trigger)
         if not await self._polled_source_current(trigger):
             raise RoutineSourcesRequired()
         admitted_policy = read_policy(trigger.approved_sources).id

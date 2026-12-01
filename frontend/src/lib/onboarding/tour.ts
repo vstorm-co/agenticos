@@ -1746,6 +1746,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.ROUTINES,
     target: "routines-list",
   },
+  // Only on the whole list: a link to one routine replaces the filter with Clear filters.
+  {
+    id: "routines-archived",
+    page: ROUTES.ROUTINES,
+    target: "routines-archived",
+    optional: true,
+  },
   {
     id: "routine-access",
     page: ROUTES.ROUTINES,

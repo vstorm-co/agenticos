@@ -11,7 +11,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.audit import current_impersonator
+from app.core.audit import current_impersonator, record_audit
 from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
@@ -84,9 +84,18 @@ def watch_read(
         max_failures=watch.max_failures,
         consecutive_failures=watch.consecutive_failures or 0,
         auto_stopped_at=watch.auto_stopped_at,
+        paused_at=watch.paused_at,
+        archived_at=watch.archived_at,
         waiting=waiting,
         created_at=watch.created_at,
     )
+
+
+def _refuse_archived(watch: Watch) -> None:
+    if watch.archived_at is not None:
+        raise BadRequestError(
+            message="This watch is archived. Restore it first", details={"watch_id": watch.id}
+        )
 
 
 class WatchService:
@@ -188,11 +197,16 @@ class WatchService:
                 f"Your organization allows a watch at most every {floor} minutes",
             )
 
-    async def list_mine(self, ctx: AuthContext) -> list[WatchRead]:
+    async def list_mine(
+        self, ctx: AuthContext, *, include_archived: bool = False
+    ) -> list[WatchRead]:
         person = self._person(ctx)
         organization = await self._organization(ctx)
         watches = await watch_repo.list_own(
-            self.db, organization_id=ctx.organization_id, user_id=person
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=person,
+            include_archived=include_archived,
         )
         waiting = await suggestion_repo.open_findings_by_watch(
             self.db, watch_ids=[watch.id for watch in watches]
@@ -232,14 +246,7 @@ class WatchService:
             preset = watch_presets.BY_KEY.get(data.preset_key)
             if preset is None or preset.catalog_key != connection.catalog_key:
                 raise refused_field("preset_key", "That preset is not for this server")
-        mine = await watch_repo.list_own(
-            self.db, organization_id=ctx.organization_id, user_id=person
-        )
-        if len(mine) >= MAX_WATCHES:
-            raise BadRequestError(
-                message=f"You can have at most {MAX_WATCHES} watches",
-                details={"limit": MAX_WATCHES},
-            )
+        await self._refuse_past_the_limit(ctx, person)
         self._end(data.ends_at)
         spec = await self._selected_spec(
             ctx,
@@ -277,6 +284,7 @@ class WatchService:
         self._require_personal_consent(ctx)
         organization = await self._organization(ctx)
         watch = await self._own(ctx, person, watch_id, for_update=True)
+        _refuse_archived(watch)
         changes = writable(data, over=Watch, exclude={"review_sources"})
         if "max_failures" in changes or changes.get("is_active") is True:
             changes["health_reset_at"] = datetime.now(UTC)
@@ -319,6 +327,84 @@ class WatchService:
             changes["next_run_at"] = datetime.now(UTC)
         watch = await watch_repo.update_fields(self.db, watch=watch, changes=changes)
         return watch_read(watch, organization=organization, connection=connection)
+
+    async def archive(self, ctx: AuthContext, watch_id: UUID) -> WatchRead:
+        """Put a watch nobody needs any more aside: switched off and out of the default list.
+
+        Its findings and history stay. Archiving one already archived changes nothing.
+        """
+        self._require_personal_consent(ctx)
+        person = self._person(ctx)
+        organization = await self._organization(ctx)
+        watch = await self._own(ctx, person, watch_id, for_update=True)
+        connection = await self._own_connection(person, watch.connection_id)
+        if watch.archived_at is None:
+            watch = await watch_repo.update_fields(
+                self.db,
+                watch=watch,
+                changes={"is_active": False, "archived_at": datetime.now(UTC)},
+            )
+            await OutcomeService(self.db).resolve_routine_attention(
+                organization_id=watch.organization_id,
+                user_id=watch.user_id,
+                routine_id=watch.id,
+                routine_kind="watch",
+            )
+            await self._audit(ctx, watch, "watch.archived")
+        return watch_read(watch, organization=organization, connection=connection)
+
+    async def unarchive(self, ctx: AuthContext, watch_id: UUID) -> WatchRead:
+        """Bring an archived watch back, paused, with its failure count cleared.
+
+        Raises:
+            BadRequestError: The watch is not archived.
+        """
+        self._require_personal_consent(ctx)
+        person = self._person(ctx)
+        organization = await self._organization(ctx)
+        watch = await self._own(ctx, person, watch_id, for_update=True)
+        if watch.archived_at is None:
+            raise BadRequestError(
+                message=f"Watch '{watch.title}' is not archived", details={"watch_id": watch.id}
+            )
+        # The limit counts watches in use, so restoring one is a transition into it.
+        await self._refuse_past_the_limit(ctx, person)
+        connection = await self._own_connection(person, watch.connection_id)
+        now = datetime.now(UTC)
+        watch = await watch_repo.update_fields(
+            self.db,
+            watch=watch,
+            changes={
+                "archived_at": None,
+                "restored_at": now,
+                "consecutive_failures": 0,
+                "health_reset_at": now,
+                "auto_stopped_at": None,
+            },
+        )
+        await self._audit(ctx, watch, "watch.unarchived")
+        return watch_read(watch, organization=organization, connection=connection)
+
+    async def _refuse_past_the_limit(self, ctx: AuthContext, person: UUID) -> None:
+        """Refuse one more watch in use; archived ones do not count, as archived agents do not."""
+        mine = await watch_repo.list_own(
+            self.db, organization_id=ctx.organization_id, user_id=person
+        )
+        if len(mine) >= MAX_WATCHES:
+            raise BadRequestError(
+                message=f"You can have at most {MAX_WATCHES} watches",
+                details={"limit": MAX_WATCHES},
+            )
+
+    async def _audit(self, ctx: AuthContext, watch: Watch, action: str) -> None:
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=watch.organization_id,
+            action=action,
+            target_type="watch",
+            target_id=str(watch.id),
+        )
 
     async def delete(self, ctx: AuthContext, watch_id: UUID) -> None:
         """Remove it, and what it found with it."""

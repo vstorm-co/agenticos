@@ -5626,6 +5626,10 @@
         "title": "Ce qui s’exécute sans vous",
         "body": "Chaque planification et chaque déclencheur de l’organisation, avec ce qu’il a fait en dernier. Un agent qui travaille alors que personne n’est au clavier apparaît ici en premier."
       },
+      "routines-archived": {
+        "title": "Rangée, pas supprimée",
+        "body": "Une routine dont plus personne n’a besoin peut être archivée : elle s’arrête, quitte cette liste et garde son historique. Archivées les affiche à nouveau, et Restaurer en ramène une en pause."
+      },
       "run-detail-input": {
         "title": "Ce que le modèle a réellement reçu",
         "body": "Le prompt tel qu’il a été composé et envoyé, chaque outil avec la description que lit le modèle, les paramètres, et une barre par requête : enregistré depuis le fil, donc c’est ce qui a été envoyé plutôt que ce que dit le spec."
@@ -10999,7 +11003,20 @@
       "unavailableSettingsBody": "Ces restrictions sont conservées même lorsqu’un outil n’est pas proposé actuellement. Supprimez explicitement une restriction pour ne plus la conserver.",
       "removeRestriction": "Supprimer la restriction pour {name}"
     },
-    "createdDescriptionShared": "Cette routine utilise l’URL et les identifiants de la source d’événements. Vous n’avez pas besoin d’enregistrer un autre webhook auprès du provider."
+    "createdDescriptionShared": "Cette routine utilise l’URL et les identifiants de la source d’événements. Vous n’avez pas besoin d’enregistrer un autre webhook auprès du provider.",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "archivedBadge": "Archivée",
+    "archivedToast": "Routine archivée",
+    "restoredToast": "Routine restaurée. Elle reste en pause jusqu’à ce que vous la repreniez",
+    "listFilter": {
+      "label": "Afficher les routines",
+      "all": "Toutes",
+      "archived": "Archivées"
+    },
+    "archivedEmptyTitle": "Aucune routine archivée",
+    "showArchived": "{count, plural, =1 {Afficher 1 routine archivée} other {Afficher # routines archivées}}",
+    "hideArchived": "Masquer les routines archivées"
   },
   "portals": {
     "backToServices": "Retour aux services",
@@ -15510,7 +15527,11 @@
     "reportMode": "Quand signaler",
     "reportModeHint": "Une lecture échouée ou indisponible est toujours affichée comme un échec.",
     "changesOnly": "Uniquement quand quelque chose de pertinent change",
-    "everyCheck": "Après chaque vérification, même sans changement"
+    "everyCheck": "Après chaque vérification, même sans changement",
+    "archiveLabel": "Archiver {title}",
+    "restoreLabel": "Restaurer {title}",
+    "archived": "Veille archivée",
+    "restored": "Veille restaurée. Elle reste en pause jusqu’à ce que vous l’activiez"
   },
   "inbox": {
     "title": "Boîte de réception",

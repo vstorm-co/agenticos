@@ -46,6 +46,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    FetchedValue,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -64,6 +65,7 @@ from sqlalchemy.orm import Mapped, column_property, declared_attr, mapped_column
 
 from app.db.base import Base, TimestampMixin
 from app.db.models.routine_device_wait import RoutineDeviceWait
+from app.db.routine_pause import track_paused_at
 
 # The floor a trigger's interval cannot go below. The heartbeat ticks once a
 # minute, so a shorter interval could not be honoured anyway - and it bounds the
@@ -238,6 +240,20 @@ class AgentTrigger(Base, TimestampMixin):
     )
     health_reset_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     auto_stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Maintained by the database (`app/db/routine_pause.py`): when it last stopped
+    # running or came back from the archive, null while it runs. Never written by
+    # the application.
+    paused_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        server_default=FetchedValue(),
+        server_onupdate=FetchedValue(),
+    )
+    # No longer needed rather than paused: hidden from the default listings, its
+    # provider hook taken down. Always inactive (`ck_trigger_archived_inactive`).
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When it last came back from the archive. Its month's budget counts from here.
+    restored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Whether a fire acts as its creator - their memory and their own MCP
     # connections - rather than as an authority nobody is behind (#2027). Only the
@@ -581,13 +597,21 @@ class AgentTrigger(Base, TimestampMixin):
         ),
         # The claim query filters on `is_active` and `next_fire_at` together.
         Index("ix_agent_triggers_due", "is_active", "next_fire_at"),
+        CheckConstraint(
+            "archived_at IS NULL OR is_active = false", name="ck_trigger_archived_inactive"
+        ),
     )
+    # `paused_at` is written by a row trigger, so an update has to read it back.
+    __mapper_args__ = {"eager_defaults": True}
 
     def __repr__(self) -> str:
         return (
             f"<AgentTrigger(id={self.id}, agent_id={self.agent_id}, "
             f"type={self.trigger_type}, active={self.is_active})>"
         )
+
+
+track_paused_at(AgentTrigger.__table__, AgentTrigger.__tablename__)
 
 
 class TriggerAttempt(Base):

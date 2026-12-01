@@ -1,5 +1,5 @@
 ---
-source_sha: "ab7263439ab0"
+source_sha: "2a41b7b612a6"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -134,6 +134,36 @@ Kafelek dashboardu można dodać z `Customize` i jest na domyślnym układzie po
 **Needs attention**. Czyta tę samą listę obejmującą całą organizację, więc ten,
 kto może widzieć agentów, widzi ich rutyny; wynik i koszt w każdym wierszu
 wymagają `runs:view` i po prostu ich nie ma bez tego uprawnienia.
+
+## Wstrzymywanie i archiwizowanie rutyny { #pausing-and-archiving }
+
+Rutyna, która nie działa, jest w jednym z dwóch stanów i każdy znaczy co innego.
+
+**Wstrzymana** to stan tymczasowy. Rutyna zostaje na liście z plakietką **Wstrzymana**, a rutyna
+zdarzeniowa zachowuje webhook u dostawcy, więc wznowienie to jedno kliknięcie. Rutynę wstrzymuje
+człowiek, a platforma wstrzymuje ją sama po kolejnych błędach, w dniu jej końca albo gdy jej twórca
+nie może już uruchamiać agenta.
+
+**Zarchiwizowana** znaczy, że nie jest już potrzebna. Rutyna się zatrzymuje, znika z domyślnej listy
+(filtr **Zarchiwizowane** na stronie Rutyny i **Pokaż zarchiwizowane** w panelu agenta znów ją
+pokazują), a webhook zarejestrowany automatycznie zostaje usunięty u dostawcy. Nic nie jest kasowane:
+jej runy, log runów, sekret i konfiguracja zostają. Zarchiwizowanej rutyny nie można edytować ani
+uruchomić teraz; najpierw trzeba ją przywrócić. Obserwacje (watche) archiwizuje się tak samo.
+
+**Przywróć** sprowadza ją z powrotem jako wstrzymaną, nigdy działającą, żeby ktoś włączył ją
+świadomie. Przywrócenie zeruje licznik błędów i zaczyna jej miesięczny budżet od nowa: wydatki sprzed
+archiwizacji nie liczą się do miesiąca, w którym wraca. Webhook usunięty przy archiwizacji jest
+rejestrowany ponownie; jeśli dostawca odmówi, rutyna przechodzi na dostarczanie ręczne i pokazuje URL
+do wklejenia.
+
+Rutynę może zarchiwizować lub przywrócić ten, kto może ją wstrzymać lub wznowić: jej twórca albo
+każdy z `agents:edit` na agencie. Obserwację archiwizuje osoba, do której należy. API to
+`POST /agents/{agent_id}/triggers/{trigger_id}/archive` i `/unarchive` oraz
+`POST /me/watches/{watch_id}/archive` i `/unarchive`; listy pomijają zarchiwizowane wiersze, chyba
+że poprosi się o nie przez `include_archived=true`.
+
+Baza danych zapisuje, kiedy każda rutyna i obserwacja ostatnio przestała działać (`paused_at`),
+niezależnie od tego, co ją zatrzymało.
 
 ## Źródła zdarzeń wielokrotnego użytku { #reusable-event-sources }
 

@@ -48,8 +48,9 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
   const t = useTranslations("triggers");
   const tw = useTranslations("watches");
   const canWatch = useCanWatch();
-  const { triggers, isLoading } = useTriggers(agentId);
+  const { triggers, archived, isLoading } = useTriggers(agentId);
   const readiness = useRoutinesReadiness(triggers);
+  const [showArchived, setShowArchived] = useState(false);
   const [creatingSchedule, setCreatingSchedule] = useState(false);
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [creatingWatch, setCreatingWatch] = useState(false);
@@ -75,6 +76,14 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
           {triggers.map((trigger) => (
             <TriggerRow key={trigger.id} trigger={trigger} blockers={readiness(trigger)} />
           ))}
+
+          {archived.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={() => setShowArchived((shown) => !shown)}>
+              {showArchived ? t("hideArchived") : t("showArchived", { count: archived.length })}
+            </Button>
+          )}
+          {showArchived &&
+            archived.map((trigger) => <TriggerRow key={trigger.id} trigger={trigger} />)}
 
           {canCreate && (
             <div className="flex flex-wrap gap-2 border-t pt-3">

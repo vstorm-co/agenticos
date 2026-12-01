@@ -132,6 +132,13 @@ class WatchRead(BaseSchema):
     )
     consecutive_failures: int = 0
     auto_stopped_at: datetime | None = None
+    paused_at: datetime | None = Field(
+        default=None, description="When it last stopped running; null while it runs."
+    )
+    archived_at: datetime | None = Field(
+        default=None,
+        description="When it was archived: inactive and hidden from the default listing.",
+    )
     notification_channels: list[ExternalNotificationChannel] | None = Field(
         default=None, max_length=9
     )

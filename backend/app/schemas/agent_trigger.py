@@ -882,6 +882,14 @@ class TriggerRead(BaseSchema, TimestampSchema):
     )
     consecutive_failures: int = 0
     auto_stopped_at: datetime | None = None
+    paused_at: datetime | None = Field(
+        default=None, description="When it last stopped running; null while it runs."
+    )
+    archived_at: datetime | None = Field(
+        default=None,
+        description="When it was archived: inactive, hidden from default listings, "
+        "provider hook removed. Null when it is not archived.",
+    )
     id: UUID
     agent_id: UUID
     # Set only on the org-wide listing, where a row is shown away from its agent

@@ -4,10 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { qk } from "@/lib/query-keys";
 import {
+  archiveWatch,
   createWatch,
   deleteWatch,
   listWatchPresets,
   listWatches,
+  unarchiveWatch,
   updateWatch,
   type Watch,
   type WatchChanges,
@@ -16,15 +18,15 @@ import {
 } from "@/lib/watches-api";
 
 /**
- * The person's watches over their own connections, and the three ways to change
- * them (#2301). Every change refetches the list, which also says why a watch that
- * is on is not being read.
+ * The person's watches over their own connections, and the ways to change them
+ * (#2301). Every change refetches the list, which also says why a watch that is on
+ * is not being read. Archived watches are left out unless `includeArchived` asks.
  */
-export function useWatches() {
+export function useWatches({ includeArchived = false }: { includeArchived?: boolean } = {}) {
   const client = useQueryClient();
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: qk.watches.mine(),
-    queryFn: listWatches,
+    queryKey: includeArchived ? qk.watches.mineWithArchived() : qk.watches.mine(),
+    queryFn: () => listWatches(includeArchived),
   });
   const settle = { onSettled: () => client.invalidateQueries({ queryKey: qk.watches.mine() }) };
   const create = useMutation({ mutationFn: (draft: WatchDraft) => createWatch(draft), ...settle });
@@ -34,6 +36,8 @@ export function useWatches() {
     ...settle,
   });
   const remove = useMutation({ mutationFn: (id: string) => deleteWatch(id), ...settle });
+  const archive = useMutation({ mutationFn: (id: string) => archiveWatch(id), ...settle });
+  const unarchive = useMutation({ mutationFn: (id: string) => unarchiveWatch(id), ...settle });
 
   return {
     watches: data ?? ([] as Watch[]),
@@ -43,6 +47,8 @@ export function useWatches() {
     create: create.mutateAsync,
     update: update.mutateAsync,
     remove: remove.mutateAsync,
+    archive: archive.mutateAsync,
+    unarchive: unarchive.mutateAsync,
   };
 }
 

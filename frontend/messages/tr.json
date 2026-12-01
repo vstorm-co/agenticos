@@ -8944,6 +8944,10 @@
         "title": "Siz yokken çalışanlar",
         "body": "Kuruluştaki tüm schedule ve trigger’lar, son yaptıklarıyla birlikte listelenir. Klavye başında kimse yokken çalışan agent’lar önce burada görünür."
       },
+      "routines-archived": {
+        "title": "Kaldırıldı, silinmedi",
+        "body": "Artık kimsenin ihtiyaç duymadığı bir routine arşivlenebilir: durur, bu listeden çıkar ve geçmişini korur. Arşivlenenler onları yeniden gösterir, Geri yükle ise birini duraklatılmış olarak geri getirir."
+      },
       "run-detail-input": {
         "title": "Modele gerçekte ne verildi?",
         "body": "Oluşturulup gönderilen prompt, modelin okuduğu açıklamalarıyla her araç, ayarlar ve her istek için bir satır. Ağ üzerinden kaydedilir; yani spec’te yazanı değil, gerçekten gönderileni görürsünüz."
@@ -11984,7 +11988,20 @@
       "unavailableSettingsBody": "Bu kayıtlı kısıtlamalar araç şu anda sunulmasa bile korunur. Bir kısıtlamayı kaldırmak için açıkça silin.",
       "removeRestriction": "{name} kısıtlamasını kaldır"
     },
-    "budgetLabel": "Aylık bütçe ({currency}, isteğe bağlı)"
+    "budgetLabel": "Aylık bütçe ({currency}, isteğe bağlı)",
+    "archive": "Arşivle",
+    "restore": "Geri yükle",
+    "archivedBadge": "Arşivlendi",
+    "archivedToast": "Routine arşivlendi",
+    "restoredToast": "Routine geri yüklendi. Siz devam ettirene kadar duraklatılmış kalır",
+    "listFilter": {
+      "label": "Routine’leri göster",
+      "all": "Tümü",
+      "archived": "Arşivlenenler"
+    },
+    "archivedEmptyTitle": "Arşivlenmiş routine yok",
+    "showArchived": "{count, plural, =1 {Arşivlenmiş 1 routine’i göster} other {Arşivlenmiş # routine’i göster}}",
+    "hideArchived": "Arşivlenmiş routine’leri gizle"
   },
   "teams": {
     "acmeCom": "acme.com",
@@ -14065,7 +14082,11 @@
     "accountNamed": "{server} ({account})",
     "createdWhere": "Routines altında bulunur; buldukları gelen kutunuza düşer.",
     "seeIt": "Görüntüle",
-    "watchAndInform": "İzle ve bildir"
+    "watchAndInform": "İzle ve bildir",
+    "archiveLabel": "{title} arşivle",
+    "restoreLabel": "{title} geri yükle",
+    "archived": "Watch arşivlendi",
+    "restored": "Watch geri yüklendi. Siz açana kadar duraklatılmış kalır"
   },
   "inbox": {
     "title": "Gelen kutusu",

@@ -81,7 +81,7 @@ describe("useTriggers", () => {
   it("reads the agent's triggers", async () => {
     await hook();
 
-    expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/triggers");
+    expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/triggers?include_archived=true");
   });
 
   it("creates a trigger from the payload it is given", async () => {
@@ -230,7 +230,9 @@ describe("useTriggers", () => {
     // The new secret rides back on the create-shaped response, shown once.
     expect(rotated.reveal_secret).toBe("new-secret");
     expect(toast.success).toHaveBeenCalledWith("Signing secret rotated");
-    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/triggers"));
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/triggers?include_archived=true"),
+    );
   });
 
   it("re-reads the list after a trigger is removed", async () => {
@@ -242,7 +244,40 @@ describe("useTriggers", () => {
 
     expect(apiClient.delete).toHaveBeenCalledWith("/agents/a1/triggers/t1");
     expect(toast.success).toHaveBeenCalledWith("Trigger removed");
-    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/triggers"));
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/triggers?include_archived=true"),
+    );
+  });
+
+  it("reads archived routines in the same request and keeps them apart", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      items: [trigger(), trigger({ id: "t2", is_active: false, archived_at: "2026-12-01" })],
+      total: 2,
+    });
+    const result = await hook();
+
+    expect(result.current.triggers.map((row) => row.id)).toEqual(["t1"]);
+    expect(result.current.archived.map((row) => row.id)).toEqual(["t2"]);
+  });
+
+  it("archives and restores through their endpoints and re-reads the list", async () => {
+    const { toast } = await import("sonner");
+    vi.mocked(apiClient.post).mockResolvedValue(trigger());
+    const result = await hook();
+    vi.mocked(apiClient.get).mockClear();
+
+    await result.current.archive.mutateAsync("t1");
+    await result.current.unarchive.mutateAsync("t1");
+
+    expect(apiClient.post).toHaveBeenCalledWith("/agents/a1/triggers/t1/archive", {});
+    expect(apiClient.post).toHaveBeenCalledWith("/agents/a1/triggers/t1/unarchive", {});
+    expect(toast.success).toHaveBeenCalledWith("Routine archived");
+    expect(toast.success).toHaveBeenCalledWith(
+      "Routine restored. It is paused until you resume it",
+    );
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/triggers?include_archived=true"),
+    );
   });
 
   it("surfaces the server's refusal on every mutation instead of failing silently", async () => {
@@ -265,8 +300,10 @@ describe("useTriggers", () => {
     await expect(result.current.runNow.mutateAsync("t1")).rejects.toThrow(refused);
     await expect(result.current.remove.mutateAsync("t1")).rejects.toThrow(refused);
     await expect(result.current.rotateSecret.mutateAsync("t1")).rejects.toThrow(refused);
+    await expect(result.current.archive.mutateAsync("t1")).rejects.toThrow(refused);
+    await expect(result.current.unarchive.mutateAsync("t1")).rejects.toThrow(refused);
 
-    expect(toast.error).toHaveBeenCalledTimes(6);
+    expect(toast.error).toHaveBeenCalledTimes(8);
     expect(toast.error).toHaveBeenCalledWith("You cannot run this agent");
   });
 });

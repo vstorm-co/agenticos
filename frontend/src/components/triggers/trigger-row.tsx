@@ -1,7 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, Pause, Pencil, Play, ShieldCheck, Trash2, Zap } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  CalendarClock,
+  Pause,
+  Pencil,
+  Play,
+  ShieldCheck,
+  Trash2,
+  Zap,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -71,7 +81,8 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
   const t = useTranslations("triggers");
   const me = useAuthStore((state) => state.user?.id);
   const [consenting, setConsenting] = useState(false);
-  const { setActive, runNow, remove } = useTriggers(trigger.agent_id);
+  const { setActive, runNow, remove, archive, unarchive } = useTriggers(trigger.agent_id);
+  const archived = trigger.archived_at != null;
   const impersonating = useAuthStore((state) => Boolean(state.user?.impersonation));
   // Only its creator resumes a routine that acts as them - not an administrator acting as
   // the creator; anyone who manages it may pause it.
@@ -117,15 +128,17 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
     // not run is red, and one whose runs will stop on a person is amber.
     <article
       data-state={
-        !trigger.is_active
-          ? "paused"
-          : blocked
-            ? "blocked"
-            : attention
-              ? "attention"
-              : unknown
-                ? "unknown"
-                : "ready"
+        archived
+          ? "archived"
+          : !trigger.is_active
+            ? "paused"
+            : blocked
+              ? "blocked"
+              : attention
+                ? "attention"
+                : unknown
+                  ? "unknown"
+                  : "ready"
       }
       className={cn(
         "@container/routine flex w-full min-w-0 flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
@@ -199,14 +212,47 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
             {t("local.waitingDevice", { count: trigger.waiting_device_count ?? 0 })}
           </Badge>
         )}
-        <RoutineAutoPause
-          stoppedAt={trigger.auto_stopped_at}
-          count={trigger.consecutive_failures}
-        />
-        {!trigger.is_active && !trigger.auto_stopped_at && !trigger.setup_required && (
+        {!archived && (
+          <RoutineAutoPause
+            stoppedAt={trigger.auto_stopped_at}
+            count={trigger.consecutive_failures}
+          />
+        )}
+        {archived && <Badge variant="secondary">{t("archivedBadge")}</Badge>}
+        {!archived && !trigger.is_active && !trigger.auto_stopped_at && !trigger.setup_required && (
           <Badge variant="secondary">{t("paused")}</Badge>
         )}
-        {trigger.can_manage && (
+        {trigger.can_manage && archived && (
+          <TooltipProvider>
+            <div className="ml-auto flex shrink-0 flex-wrap items-center gap-0.5">
+              <ActionTooltip label={t("restore")}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  aria-label={t("restore")}
+                  disabled={unarchive.isPending}
+                  onClick={() => unarchive.mutate(trigger.id)}
+                >
+                  <ArchiveRestore className="h-4 w-4" />
+                </Button>
+              </ActionTooltip>
+              <ActionTooltip label={t("delete")}>
+                <Button
+                  variant="destructive-ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  aria-label={t("delete")}
+                  disabled={remove.isPending}
+                  onClick={() => setConfirmingDelete(true)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </ActionTooltip>
+            </div>
+          </TooltipProvider>
+        )}
+        {trigger.can_manage && !archived && (
           <TooltipProvider>
             <div className="ml-auto flex shrink-0 flex-wrap items-center gap-0.5">
               {isOwner && (
@@ -269,6 +315,18 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
                   </Button>
                 </ActionTooltip>
               )}
+              <ActionTooltip label={t("archive")}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  aria-label={t("archive")}
+                  disabled={archive.isPending}
+                  onClick={() => archive.mutate(trigger.id)}
+                >
+                  <Archive className="h-4 w-4" />
+                </Button>
+              </ActionTooltip>
               <ActionTooltip label={t("delete")}>
                 <Button
                   variant="destructive-ghost"
@@ -285,13 +343,15 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
           </TooltipProvider>
         )}
       </div>
-      <RoutineBlockers
-        blockers={blockers}
-        paused={!trigger.is_active}
-        canReview={isOwner}
-        onReview={() => setConsenting(true)}
-        onOpenRuns={openRuns}
-      />
+      {!archived && (
+        <RoutineBlockers
+          blockers={blockers}
+          paused={!trigger.is_active}
+          canReview={isOwner}
+          onReview={() => setConsenting(true)}
+          onOpenRuns={openRuns}
+        />
+      )}
       {consenting && (
         <ActionConsentsDialog
           trigger={trigger}

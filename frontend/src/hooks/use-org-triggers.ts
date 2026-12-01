@@ -15,11 +15,14 @@ const PAGE_SIZE = 100;
  * control can never reach. Walks until it has collected `total`, or a short page
  * says there is no more.
  */
-async function fetchAllOrgTriggers(): Promise<TriggerList> {
+async function fetchAllOrgTriggers(includeArchived: boolean): Promise<TriggerList> {
   const items: Trigger[] = [];
+  const archived = includeArchived ? "&include_archived=true" : "";
   let skip = 0;
   for (;;) {
-    const page = await apiClient.get<TriggerList>(`/triggers?skip=${skip}&limit=${PAGE_SIZE}`);
+    const page = await apiClient.get<TriggerList>(
+      `/triggers?skip=${skip}&limit=${PAGE_SIZE}${archived}`,
+    );
     items.push(...page.items);
     if (page.items.length < PAGE_SIZE || items.length >= page.total) {
       return { items, total: page.total };
@@ -37,12 +40,13 @@ async function fetchAllOrgTriggers(): Promise<TriggerList> {
  * prefix.
  *
  * `enabled` lets a caller hold the request until it is wanted - the sidebar does
- * not fetch the list until its section is expanded.
+ * not fetch the list until its section is expanded. Archived routines are left
+ * out unless `includeArchived` asks for them, as the Routines page's filter does.
  */
-export function useOrgTriggers(enabled = true) {
+export function useOrgTriggers(enabled = true, includeArchived = false) {
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: qk.triggers.orgList(),
-    queryFn: fetchAllOrgTriggers,
+    queryKey: qk.triggers.orgList(includeArchived),
+    queryFn: () => fetchAllOrgTriggers(includeArchived),
     enabled,
     refetchInterval: (query) =>
       query.state.data?.items.some((trigger) => trigger.is_active && trigger.local_target != null)

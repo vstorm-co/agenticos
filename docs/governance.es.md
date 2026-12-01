@@ -1,5 +1,5 @@
 ---
-source_sha: "4d5ef418038d"
+source_sha: "042a2b3971e7"
 ---
 
 # Governance { #governance }
@@ -2619,6 +2619,8 @@ Las rutinas y observaciones se pausan por defecto tras **tres comprobaciones fal
 Cada activación tiene una única observación persistente. Los reintentos no aumentan el contador y los resultados tardíos se evalúan según el orden de activación. La pausa automática detiene futuras activaciones; una solicitud al modelo ya iniciada puede terminar.
 
 El incidente existente del propietario registra la pausa y su notificación usa las preferencias y rutas compartidas. Un incidente sin confirmar recibe un único aviso de pausa que sustituye su entrada anterior en Inbox. Reanudar o cambiar la política invalida los avisos de pausa pendientes. Confirmar el incidente no reinicia el estado de ejecución ni reanuda la rutina. Tras corregir el problema, reanúdela expresamente para iniciar una nueva ventana de fallos. Cambiar el límite también inicia una ventana nueva.
+
+Una rutina o vigilancia archivada queda fuera de este recuento: nunca se ejecuta, así que no acumula fallos. Restaurarla desde el archivo pone su contador a cero y la devuelve en pausa, de modo que su siguiente ventana empieza cuando alguien la reanuda (vea [Pausar y archivar una rutina](triggers.md#pausing-and-archiving)).
 
 La lista muestra la pausa automática y el número de fallos. Se conservan como máximo 50 observaciones por rutina, sin cuerpos de fuentes ni errores del proveedor. Se incluyen en la exportación personal con límite de tamaño y se eliminan en cascada con el propietario o la rutina. La migración `0275_routine_health.py` activa el valor predeterminado también para las rutinas existentes: actualice API y workers juntos. Revertir elimina los metadatos y la política, pero conserva la pausa.
 

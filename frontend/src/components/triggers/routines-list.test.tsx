@@ -10,25 +10,45 @@ const state = vi.hoisted(() => ({
   watchError: null as Error | null,
   refetchTasks: vi.fn(),
   refetchWatches: vi.fn(),
+  archived: false,
+  archiveWatch: vi.fn(),
+  unarchiveWatch: vi.fn(),
+  hookArgs: [] as unknown[],
 }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("@/hooks/use-org-triggers", () => ({
-  useOrgTriggers: () => ({
-    triggers: state.empty
-      ? []
-      : [{ id: "task", name: "Weekly report", prompt: "Summarize invoices" }],
-    refetch: state.refetchTasks,
-    error: state.error,
-    isLoading: state.loading,
-  }),
+  useOrgTriggers: (...args: unknown[]) => {
+    state.hookArgs = args;
+    return {
+      triggers: state.empty
+        ? []
+        : [
+            { id: "task", name: "Weekly report", prompt: "Summarize invoices" },
+            ...(state.archived
+              ? [{ id: "old", name: "Old report", prompt: "x", archived_at: "2026-12-01" }]
+              : []),
+          ],
+      refetch: state.refetchTasks,
+      error: state.error,
+      isLoading: state.loading,
+    };
+  },
 }));
 vi.mock("@/hooks/use-watches", () => ({
   useWatches: () => ({
     watches: state.empty
       ? []
-      : [{ id: "monitor", title: "Client mail", instructions: "Find urgent mail" }],
+      : [
+          { id: "monitor", title: "Client mail", instructions: "Find urgent mail" },
+          ...(state.archived
+            ? [{ id: "gone", title: "Old mail", instructions: "x", archived_at: "2026-12-01" }]
+            : []),
+        ],
+    archive: state.archiveWatch,
+    unarchive: state.unarchiveWatch,
     refetch: state.refetchWatches,
     isLoading: false,
     error: state.watchError,
@@ -47,7 +67,25 @@ vi.mock("./trigger-row", () => ({
   TriggerRow: ({ trigger }: { trigger: { name: string } }) => <span>{trigger.name}</span>,
 }));
 vi.mock("@/components/watches/watches-card", () => ({
-  WatchRow: ({ watch }: { watch: { title: string } }) => <li>{watch.title}</li>,
+  WatchRow: ({
+    watch,
+    onArchive,
+    onRestore,
+  }: {
+    watch: { title: string };
+    onArchive: () => void;
+    onRestore: () => void;
+  }) => (
+    <li>
+      {watch.title}
+      <button type="button" onClick={onArchive}>
+        archive {watch.title}
+      </button>
+      <button type="button" onClick={onRestore}>
+        restore {watch.title}
+      </button>
+    </li>
+  ),
 }));
 vi.mock("@/components/watches/watch-dialog", () => ({ WatchDialog: () => null }));
 beforeEach(() => {
@@ -55,6 +93,9 @@ beforeEach(() => {
   state.loading = false;
   state.empty = false;
   state.watchError = null;
+  state.archived = false;
+  state.archiveWatch.mockReset();
+  state.unarchiveWatch.mockReset();
   state.refetchTasks.mockClear();
   state.refetchWatches.mockClear();
 });
@@ -72,6 +113,43 @@ it("offers nothing in the empty list to somebody who may not start a routine", (
   render(<RoutinesList />);
   expect(screen.getByText("No agent routines yet")).toBeVisible();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("reads archived routines once and shows them only under the Archived filter", async () => {
+  state.archived = true;
+  render(<RoutinesList />);
+  expect(state.hookArgs).toEqual([true, true]);
+  expect(screen.getByText("Weekly report")).toBeVisible();
+  expect(screen.queryByText("Old report")).toBeNull();
+  expect(screen.queryByText("Old mail")).toBeNull();
+
+  await userEvent.click(screen.getByRole("combobox", { name: "Show routines" }));
+  await userEvent.click(await screen.findByRole("option", { name: "Archived" }));
+
+  expect(screen.getByText("Old report")).toBeVisible();
+  expect(screen.getByText("Old mail")).toBeVisible();
+  expect(screen.queryByText("Weekly report")).toBeNull();
+});
+
+it("says there is nothing archived, without offering to start a routine", async () => {
+  render(<RoutinesList emptyAction={{ label: "Run on a schedule", onClick: vi.fn() }} />);
+  await userEvent.click(screen.getByRole("combobox", { name: "Show routines" }));
+  await userEvent.click(await screen.findByRole("option", { name: "Archived" }));
+
+  expect(screen.getByText("No archived routines")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Run on a schedule" })).toBeNull();
+});
+
+it("archives and restores a watch from its row", async () => {
+  state.archiveWatch.mockResolvedValue({});
+  state.unarchiveWatch.mockResolvedValue({});
+  render(<RoutinesList />);
+
+  await userEvent.click(screen.getByRole("button", { name: "archive Client mail" }));
+  await userEvent.click(screen.getByRole("button", { name: "restore Client mail" }));
+
+  expect(state.archiveWatch).toHaveBeenCalledWith("monitor");
+  expect(state.unarchiveWatch).toHaveBeenCalledWith("monitor");
 });
 
 it("lists scheduled tasks and monitoring in the same searchable list", async () => {

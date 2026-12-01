@@ -92,7 +92,7 @@ function serve(triggers: Trigger[]) {
       };
     if (path.endsWith("/action-consents"))
       return { can_waive: true, review_token: "actions", items: [] };
-    if (path === `/agents/${AGENT_ID}/triggers`) {
+    if (path === `/agents/${AGENT_ID}/triggers?include_archived=true`) {
       return { items: triggers, total: triggers.length };
     }
     if (path === `/agents/${AGENT_ID}/environments`) {
@@ -213,6 +213,52 @@ describe("TriggersPanel", () => {
 
     await waitFor(() => expect(screen.getByText("Every 15 minutes")).toBeVisible());
     expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+  });
+
+  it("archives a routine through its row action", async () => {
+    const user = userEvent.setup();
+    serve([trigger()]);
+    vi.mocked(apiClient.post).mockResolvedValue(trigger({ is_active: false }));
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Archive" }));
+
+    expect(apiClient.post).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1/archive`, {});
+  });
+
+  it("keeps archived routines behind a toggle, and restores one from there", async () => {
+    const user = userEvent.setup();
+    serve([
+      trigger(),
+      trigger({ id: "t2", prompt: "Old report", is_active: false, archived_at: "2026-12-01" }),
+    ]);
+    vi.mocked(apiClient.post).mockResolvedValue(trigger({ id: "t2", is_active: false }));
+    await mount();
+
+    await screen.findByText("Summarise the day");
+    expect(screen.queryByText("Old report")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Show 1 archived routine" }));
+
+    expect(screen.getByText("Old report")).toBeVisible();
+    expect(screen.getByText("Archived")).toBeVisible();
+    // An archived routine offers restore and delete, and nothing that would run it.
+    expect(screen.getAllByRole("button", { name: "Run now" })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Restore" }));
+    expect(apiClient.post).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t2/unarchive`, {});
+
+    await user.click(screen.getByRole("button", { name: "Hide archived routines" }));
+    expect(screen.queryByText("Old report")).toBeNull();
+  });
+
+  it("offers no restore on an archived routine the caller may not manage", async () => {
+    const user = userEvent.setup();
+    serve([trigger({ archived_at: "2026-12-01", is_active: false, can_manage: false })]);
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Show 1 archived routine" }));
+
+    expect(screen.getByText("Archived")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
   });
 
   it("pauses a trigger through its row action", async () => {
@@ -1022,7 +1068,8 @@ describe("TriggersPanel", () => {
           ],
           total: 1,
         };
-      if (path === `/agents/${AGENT_ID}/triggers`) return { items: [], total: 0 };
+      if (path === `/agents/${AGENT_ID}/triggers?include_archived=true`)
+        return { items: [], total: 0 };
       if (path === `/agents/${AGENT_ID}/environments`) {
         return {
           items: [

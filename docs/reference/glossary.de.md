@@ -1,5 +1,5 @@
 ---
-source_sha: "735043faa54d"
+source_sha: "a8c087723781"
 ---
 
 # Glossar { #glossary }
@@ -49,6 +49,7 @@ nicht bricht.
 | Chat | Das Gespräch mit einem Agent im Browser | `conversation` |
 | Kanal | Slack, Telegram, Mattermost, Discord oder Matrix, wo Menschen einen Agent erreichen | `channel_bot` |
 | Routine | Ein Agent, der selbstständig läuft, nach Zeitplan oder Ereignis | `trigger` |
+| Archiviert (Routine) | Eine Routine, die als nicht mehr benötigt weggelegt wurde: angehalten, nicht in der Standardliste, ihr Webhook beim Anbieter entfernt; **Wiederherstellen** bringt sie pausiert zurück | `archived_at` |
 | Eval-Suite | Ein Dataset, an dem ein Agent gemessen wird, nach Zeitplan, bei Veröffentlichung oder Promotion oder nach einer Änderung | `eval_suite` |
 | Run | Ein Mal, dass ein Agent geantwortet hat, mit Kosten und Schritten | `agent_run` |
 | Environment | Eine benannte Stufe, etwa Produktion, die auf eine Version zeigt | `environment` |

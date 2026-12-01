@@ -2466,6 +2466,8 @@ Each activation has one durable health observation. Retries cannot increase the 
 
 The existing owner incident records the pause, and its notification uses shared preferences and opted-in routes. An unacknowledged case gets one pause notice replacing its earlier Inbox entry. Resuming or changing the policy invalidates queued pause notices. Acknowledging that incident does not reset execution health or resume the routine. After correcting the problem, explicitly resume to start a new failure window. Changing the failure limit also starts a new window.
 
+An archived routine or watch is out of this count entirely: it never runs, so it collects no failures. Restoring one from the archive clears its count and brings it back paused, so its next window starts when somebody resumes it (see [Pausing and archiving a routine](triggers.md#pausing-and-archiving)).
+
 The list shows when a routine was paused automatically and its failure count. Health metadata retains at most 50 observations per routine, contains no source bodies or provider errors, is included in the owner's bounded personal-data export and cascades away with the owner or routine. Migration `0275_routine_health.py` enables the default for existing routines too: update API and workers together. Downgrade removes this metadata and policy while retaining the paused state.
 
 ## Reviewed routine sources { #routine-sources }

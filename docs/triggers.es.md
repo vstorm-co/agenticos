@@ -1,5 +1,5 @@
 ---
-source_sha: "ab7263439ab0"
+source_sha: "2a41b7b612a6"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -139,6 +139,36 @@ La tarjeta del dashboard se añade desde `Customize` y está en la disposición 
 defecto bajo **Needs attention**. Lee esa misma lista de toda la organización,
 así que quien puede ver los agents ve sus rutinas; el resultado y el coste de
 cada fila necesitan `runs:view` y sin ese permiso sencillamente no aparecen.
+
+## Pausar y archivar una rutina { #pausing-and-archiving }
+
+Una rutina que no se ejecuta está en uno de dos estados, y cada uno significa algo distinto.
+
+**En pausa** es temporal. La rutina sigue en la lista con la etiqueta **En pausa**, y una rutina de
+eventos conserva su webhook en el proveedor, así que reanudarla es un clic. Una persona pausa una
+rutina, y la plataforma la pausa sola tras fallos repetidos, en su fecha de fin o cuando su creador
+ya no puede ejecutar el agent.
+
+**Archivada** significa que ya no se necesita. La rutina se detiene, sale de la lista por defecto (el
+filtro **Archivadas** de la página Rutinas y **Mostrar archivadas** en el panel del agent la vuelven a
+mostrar) y el webhook registrado automáticamente se elimina en el proveedor. No se borra nada: sus
+runs, su registro de runs, su secreto y su configuración se conservan. Una rutina archivada no se
+puede editar ni ejecutar ahora; primero hay que restaurarla. Las vigilancias (watches) se archivan
+igual.
+
+**Restaurar** la devuelve en pausa, nunca en marcha, para que alguien la active a propósito. Restaurar
+pone a cero su contador de fallos y reinicia su presupuesto mensual: lo gastado antes del archivo ya
+no cuenta para el mes en que vuelve. Un webhook que el archivo eliminó se registra de nuevo; si el
+proveedor lo rechaza, la rutina pasa a entrega manual y muestra la URL que hay que pegar.
+
+Puede archivar o restaurar una rutina quien puede pausarla o reanudarla: su creador, o cualquiera con
+`agents:edit` en el agent. Una vigilancia la archiva la persona a la que pertenece. La API es
+`POST /agents/{agent_id}/triggers/{trigger_id}/archive` y `/unarchive`, y
+`POST /me/watches/{watch_id}/archive` y `/unarchive`; los listados omiten las filas archivadas salvo
+que se pidan con `include_archived=true`.
+
+La base de datos registra cuándo cada rutina y cada vigilancia dejó de ejecutarse por última vez
+(`paused_at`), sea cual sea la causa.
 
 ## Fuentes de eventos reutilizables { #reusable-event-sources }
 

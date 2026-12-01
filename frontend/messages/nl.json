@@ -5726,6 +5726,10 @@
         "title": "Wat zonder jou draait",
         "body": "Elke planning en trigger in de hele organisatie, met wat die het laatst deed. Een agent die werkt terwijl niemand achter het toetsenbord zit, verschijnt hier als eerste."
       },
+      "routines-archived": {
+        "title": "Opgeborgen, niet verwijderd",
+        "body": "Een routine die niemand meer nodig heeft, kun je archiveren: ze stopt, verdwijnt uit deze lijst en houdt haar geschiedenis. Gearchiveerd toont ze weer, en Herstellen brengt er een gepauzeerd terug."
+      },
       "run-detail-input": {
         "title": "Wat het model echt kreeg",
         "body": "De prompt zoals hij werd samengesteld en verstuurd, elke tool met de beschrijving die het model leest, de instellingen, en één balk per verzoek. Alles is vastgelegd zoals het werkelijk werd verstuurd: je ziet wat het model kreeg, niet wat de spec zegt."
@@ -11156,7 +11160,20 @@
       "unavailableSettingsBody": "Deze opgeslagen beperkingen blijven behouden, ook als een tool momenteel niet beschikbaar is. Verwijder een beperking expliciet om deze op te heffen.",
       "removeRestriction": "Beperking voor {name} verwijderen"
     },
-    "createdDescriptionShared": "Deze routine gebruikt de bestaande URL en inloggegevens van de gebeurtenisbron. Je hoeft bij de provider geen extra webhook te registreren."
+    "createdDescriptionShared": "Deze routine gebruikt de bestaande URL en inloggegevens van de gebeurtenisbron. Je hoeft bij de provider geen extra webhook te registreren.",
+    "archive": "Archiveren",
+    "restore": "Herstellen",
+    "archivedBadge": "Gearchiveerd",
+    "archivedToast": "Routine gearchiveerd",
+    "restoredToast": "Routine hersteld. Ze blijft gepauzeerd tot je haar hervat",
+    "listFilter": {
+      "label": "Routines tonen",
+      "all": "Alle",
+      "archived": "Gearchiveerd"
+    },
+    "archivedEmptyTitle": "Geen gearchiveerde routines",
+    "showArchived": "{count, plural, =1 {1 gearchiveerde routine tonen} other {# gearchiveerde routines tonen}}",
+    "hideArchived": "Gearchiveerde routines verbergen"
   },
   "portals": {
     "backToServices": "Terug naar services",
@@ -15785,7 +15802,11 @@
     "reportMode": "Wanneer melden",
     "reportModeHint": "Een mislukte of onbeschikbare leesactie wordt altijd als fout getoond.",
     "changesOnly": "Alleen als er iets relevants verandert",
-    "everyCheck": "Na elke controle, ook zonder wijzigingen"
+    "everyCheck": "Na elke controle, ook zonder wijzigingen",
+    "archiveLabel": "{title} archiveren",
+    "restoreLabel": "{title} herstellen",
+    "archived": "Bewaking gearchiveerd",
+    "restored": "Bewaking hersteld. Ze blijft gepauzeerd tot je haar inschakelt"
   },
   "inbox": {
     "title": "Inbox",
