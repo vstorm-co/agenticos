@@ -1713,3 +1713,21 @@ async def test_a_search_start_keeps_its_budgets_monetary_terms(db, monkeypatch):
     run = await _to_search(db, line)
 
     assert {"budget_usd", "search.budget_usd"} <= set(run.monetary_terms)
+
+
+async def test_a_search_resumed_after_losing_access_is_quoted_what_it_has_left(db, monkeypatch):
+    line = await _line(db, monkeypatch)
+    _checked(db, monkeypatch)
+    run = await _begun(db, line)
+    service = SkillImprovementService(db)
+    with _answering(Searcher(db)), _priced(), _proposal_costs():
+        await SkillSearchWorker(run.id, run.organization_id, sessions=_sessions(db)).run()
+    spent = (await _attempt(db, run)).search_cost_usd
+    assert spent > 0
+    with patch("app.services.skill_search_access.runs_dataset", AsyncMock(return_value=False)):
+        await service.advance(run.id, line.ctx.organization_id)
+    assert (await _row(db, run.id)).stop_reason == "permission"
+
+    quote = await service.estimate_continuation(line.ctx, line.skill.id, run.id, SkillContinue())
+
+    assert quote.mode == "resume" and quote.total_usd == Decimal("3") - spent

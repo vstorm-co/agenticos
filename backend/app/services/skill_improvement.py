@@ -2888,8 +2888,12 @@ class SkillImprovementService:
             )
         if run.mode == ImprovementMode.SEARCH.value:
             # A search learns from training questions, not the line's evidence, and spends
-            # up to its own budget; its winner's check is priced at Changes.
-            budget = Decimal(search_settings_of(await self._iteration(run))["budget_usd"])
+            # up to its own budget; its winner's check is priced at Changes. Resumed, it
+            # goes on with what its attempt has not spent yet.
+            attempt = await self._iteration(run)
+            budget = Decimal(search_settings_of(attempt)["budget_usd"])
+            if step == "resume":
+                budget = max(Decimal(0), budget - attempt.search_cost_usd)
             return SkillContinuationEstimate(
                 mode=step,
                 number=number,
