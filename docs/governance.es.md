@@ -1,5 +1,5 @@
 ---
-source_sha: "94b3087fce48"
+source_sha: "beb039dcacc7"
 ---
 
 # Governance { #governance }
@@ -2716,7 +2716,9 @@ Una rutina que [confía en su agent](#routine-access) sigue en cambio las fuente
 
 Cada ejecución admitida conserva su propia instantánea de fuentes y cuentas. Una ejecución aparcada no puede tomar una cuenta, autorización o revisión posterior. La titularidad, revocación y listas de herramientas permitidas se comprueban de nuevo antes de las llamadas. Las herramientas opcionales ausentes se comunican, no se tratan como trabajo completado.
 
-La migración `0400_routine_access_review.py` convierte cada rutina existente en su sitio, de modo que ninguna gana autoridad y ninguna se detiene. Una rutina que ejecutaba sus herramientas como permite el agent (**Run eligible tools automatically**, o ninguna opción de aprobación con **Follow agent**) sigue haciéndolo, delegados incluidos, sin la comprobación de permisos, hasta que su creador vuelva a guardar la revisión; desde entonces se aplican las reglas anteriores. Su diálogo lo indica y muestra los ajustes que aplicará el guardado. Los consentimientos por herramienta vinculados a la versión revisada pasan a **Ask first**, porque la migración no puede verificar las huellas para las que se dieron; el creador vuelve a revisarlos para que esas herramientas se ejecuten sin preguntar. **Ask before actions** no conserva ninguno. Los runs aparcados se convierten para que puedan reanudarse.
+La migración `0400_routine_access_review.py` convierte cada rutina existente en su sitio, de modo que ninguna gana autoridad y ninguna se detiene. Una rutina que ejecutaba sus herramientas como permite el agent (**Run eligible tools automatically**, o ninguna opción de aprobación con **Follow agent**) sigue haciéndolo, delegados incluidos, sin la comprobación de permisos, hasta que su creador vuelva a guardar la revisión; desde entonces se aplican las reglas anteriores. Su diálogo lo indica y muestra los ajustes que aplicará el guardado.
+
+Los consentimientos por herramienta vinculados a la versión revisada pasan a **Ask first**, porque la migración no puede verificar las huellas para las que se dieron; el creador vuelve a revisarlos para que esas herramientas se ejecuten sin preguntar. **Ask before actions** no conserva ninguno. Los runs aparcados se convierten para que puedan reanudarse.
 
 Una revisión convertida no detecta un cambio del prompt hasta que se vuelve a guardar. Revertir la migración restaura las columnas antiguas: las rutinas que se ejecutaban como permite el agent vuelven a hacerlo, y todas las demás vuelven a preguntar antes de sus herramientas que cambian algo.
 

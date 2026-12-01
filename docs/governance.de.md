@@ -1,5 +1,5 @@
 ---
-source_sha: "94b3087fce48"
+source_sha: "beb039dcacc7"
 ---
 
 # Governance { #governance }
@@ -2866,7 +2866,9 @@ Eine Routine, die [ihrem Agent vertraut](#routine-access), folgt stattdessen den
 
 Jede zugelassene Ausführung behält ihren eigenen Quellen- und Kontenstand. Ein geparkter Lauf kann kein späteres Konto, keine neue Autorisierung und keine spätere Prüfung übernehmen. Quelleninhaberschaft, Widerruf und Werkzeug-Positivlisten werden vor Aufrufen erneut geprüft. Fehlende optionale Werkzeuge werden gemeldet und nicht als erfolgreiche Arbeit behandelt.
 
-Die Migration `0400_routine_access_review.py` wandelt jede bestehende Routine an Ort und Stelle um, sodass keine Befugnis gewinnt und keine stehen bleibt. Eine Routine, die ihre Tools so ausführte, wie der Agent es erlaubt (**Zulässige Werkzeuge automatisch ausführen** oder keine Bestätigungswahl unter **Agent folgen**), tut das weiterhin, Delegaten eingeschlossen und ohne Berechtigungsprüfung, bis ihr Ersteller die Prüfung das nächste Mal speichert; danach gelten die obigen Regeln. Ihr Dialog sagt das und zeigt die Einstellungen, die das Speichern anwendet. Pro-Tool-Zustimmungen, die an die geprüfte Version gebunden sind, werden zu **Erst fragen**, weil die Migration die Fingerabdrücke, für die sie erteilt wurden, nicht prüfen kann; der Ersteller prüft sie erneut, damit diese Tools ohne Rückfrage laufen. **Vor Aktionen fragen** behält keine. Geparkte Runs werden umgewandelt, damit sie fortgesetzt werden können.
+Die Migration `0400_routine_access_review.py` wandelt jede bestehende Routine an Ort und Stelle um, sodass keine Befugnis gewinnt und keine stehen bleibt. Eine Routine, die ihre Tools so ausführte, wie der Agent es erlaubt (**Zulässige Werkzeuge automatisch ausführen** oder keine Bestätigungswahl unter **Agent folgen**), tut das weiterhin, Delegaten eingeschlossen und ohne Berechtigungsprüfung, bis ihr Ersteller die Prüfung das nächste Mal speichert; danach gelten die obigen Regeln. Ihr Dialog sagt das und zeigt die Einstellungen, die das Speichern anwendet.
+
+Pro-Tool-Zustimmungen, die an die geprüfte Version gebunden sind, werden zu **Erst fragen**, weil die Migration die Fingerabdrücke, für die sie erteilt wurden, nicht prüfen kann; der Ersteller prüft sie erneut, damit diese Tools ohne Rückfrage laufen. **Vor Aktionen fragen** behält keine. Geparkte Runs werden umgewandelt, damit sie fortgesetzt werden können.
 
 Eine umgewandelte Prüfung erkennt eine Prompt-Änderung erst, wenn sie erneut gespeichert wird. Ein Downgrade stellt die alten Spalten wieder her: Routinen, die wie vom Agent erlaubt liefen, kehren dazu zurück, und jede andere Routine fragt wieder vor ihren ändernden Tools.
 
