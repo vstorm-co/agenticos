@@ -1,5 +1,5 @@
 ---
-source_sha: "3009639aa778"
+source_sha: "2888f8f8d0c1"
 ---
 
 # API HTTP { #the-http-api }
@@ -223,6 +223,15 @@ więc zaloguj się ponownie. Odświeżenie nie liczy się jako logowanie. Urząd
 sparowane z innej sesji i impersonacja dostają odmowę, dopóki nie potwierdzą.
 Klucz API nie może potwierdzić, więc też dostaje odmowę, z wyjątkiem zapraszania
 ludzi.
+
+### Niepotwierdzony adres { #an-unconfirmed-address }
+
+Tam, gdzie wdrożenie [wymaga potwierdzonych adresów
+e-mail](deployment.md#confirmed-email-addresses), konto z niepotwierdzonym adresem
+dostaje odmowę z `403` i `EMAIL_CONFIRMATION_REQUIRED` — przy logowaniu, przy
+odświeżeniu, z tokenem dostępu i z kluczem API, który wydało. Otwarcie linku
+logowania wysłanego na adres potwierdza go; te same żądania wtedy się udają.
+Administratorzy aplikacji nigdy nie dostają takiej odmowy.
 
 ### Praca, która działa po żądaniu { #work-that-runs-after-the-request }
 

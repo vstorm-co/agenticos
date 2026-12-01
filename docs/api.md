@@ -213,6 +213,15 @@ password here, so sign in again. A refresh does not count as signing in. A devic
 paired from another session and an impersonation are refused until they confirm.
 An API key cannot confirm, so it is refused too, except when inviting people.
 
+### An unconfirmed address { #an-unconfirmed-address }
+
+Where the deployment [requires confirmed email
+addresses](deployment.md#confirmed-email-addresses), an account whose address is
+not confirmed is refused with `403` and `EMAIL_CONFIRMATION_REQUIRED` - at sign-in,
+on a refresh, with an access token and with an API key it issued. Opening the
+sign-in link mailed to the address confirms it; the same requests then succeed.
+Application administrators are never refused this way.
+
 ### Work that runs after the request { #work-that-runs-after-the-request }
 
 An organization key cannot start an [eval run](evals.md) or a request to the [authoring
