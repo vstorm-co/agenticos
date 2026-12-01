@@ -839,6 +839,14 @@ class TestPackedTokens:
 
         assert [request.packed_tokens for request in recorder.requests] == [0, 1_000]
 
+    def test_the_manifest_response_carries_packed_tokens_and_defaults_old_rows(self):
+        from app.schemas.run_manifest import ManifestRequest
+
+        assert (
+            ManifestRequest.model_validate({"index": 0, "packed_tokens": 250}).packed_tokens == 250
+        )
+        assert ManifestRequest.model_validate({"index": 0}).packed_tokens == 0
+
     def test_marks_that_are_not_a_count_are_ignored(self):
         messages: list[ModelMessage] = [
             ModelRequest(

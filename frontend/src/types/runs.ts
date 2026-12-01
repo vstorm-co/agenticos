@@ -315,6 +315,8 @@ export interface ManifestRequest {
   cache?: "bust" | "expired" | null;
   /** Of the prefix earlier requests cached, the tokens it did not read back. */
   cache_missed_tokens: number;
+  /** Estimated tokens the pack action took out of this request's tool results. */
+  packed_tokens?: number;
 }
 
 /**
