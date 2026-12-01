@@ -2177,7 +2177,9 @@ class SkillImprovementService:
             raise BadRequestError(
                 message="Another variant can be chosen only at Changes, before the check"
             )
-        if not await runs_search_source(self.db, ctx, source_of(iteration.search)):
+        source = source_of(iteration.search)
+        assert source is not None, "a search brings a winner to Changes only once it began"
+        if not await runs_search_source(self.db, ctx, source):
             raise AuthorizationError(
                 message="Choosing a variant needs run access to the agent and the dataset the "
                 "search answered from",

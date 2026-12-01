@@ -40,13 +40,9 @@ def source_of(search: SkillSearchProgress | None) -> SearchSource | None:
     return SearchSource(agent_id=target["agent_id"], dataset_id=target["dataset_id"])
 
 
-async def runs_search_source(
-    db: AsyncSession, ctx: AuthContext, source: SearchSource | None
-) -> bool:
+async def runs_search_source(db: AsyncSession, ctx: AuthContext, source: SearchSource) -> bool:
     """Whether the caller may run the agent and the dataset a search answers from; edit
     access to the skill and `runs:view` are the caller's to have checked already."""
-    if source is None:
-        return False
     agent = await agent_repo.get(db, UUID(source["agent_id"]), organization_id=ctx.organization_id)
     if agent is None or not await resolve_access(
         db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
