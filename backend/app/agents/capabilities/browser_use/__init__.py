@@ -27,7 +27,13 @@ from app.agents.capabilities.browser_use._route import (
 from app.agents.capabilities.browser_use._toolset import RetainedBrowser
 from app.core.config import settings
 from app.core.sanitize import UrlRefusedError
-from app.core.secret_kinds import ApiKeySecret, SecretCondition, SecretKind, SecretRequirement
+from app.core.secret_kinds import (
+    ApiKeySecret,
+    SecretCondition,
+    SecretKind,
+    SecretRequirement,
+    SentTo,
+)
 
 __all__ = [
     "BROWSER_CAPABILITY_ID",
@@ -489,6 +495,12 @@ def validate_cdp_url(config: WebBrowserConfig) -> None:
         # credential is optional and the built-in browser takes none.
         required_when=SecretCondition(field="connection", equals=("hosted",)),
         optional_when=SecretCondition(field="connection", equals=("proxy",)),
+        sent_to=(
+            SentTo(
+                field="hosted_url", when=SecretCondition(field="connection", equals=("hosted",))
+            ),
+            SentTo(field="proxy_url", when=SecretCondition(field="connection", equals=("proxy",))),
+        ),
     ),
 )
 def _build(ctx: CapabilityBuildContext) -> AbstractCapability[object]:

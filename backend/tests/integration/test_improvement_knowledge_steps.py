@@ -364,6 +364,7 @@ async def test_a_narrowed_api_key_is_not_rebuilt_as_its_owners_full_role(db):
             name="improvement",
             scopes=[
                 Perm.AGENTS_VIEW,
+                Perm.AGENTS_CONFIGURATION,
                 Perm.AGENTS_EDIT,
                 Perm.AGENTS_RUN,
                 Perm.RUNS_VIEW,

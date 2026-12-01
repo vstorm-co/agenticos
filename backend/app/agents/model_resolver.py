@@ -66,6 +66,7 @@ from pydantic_ai.providers import Provider, infer_provider_class
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 from pydantic_ai.providers.openrouter import OpenRouterProvider
+from pydantic_ai.providers.stav import StavProvider
 from pydantic_ai.settings import CacheConfig, ModelSettings
 
 from app import __version__
@@ -199,6 +200,16 @@ class ProviderSpec:
             return base_url
         return trimmed[: -len(prefix)] or base_url
 
+    def sent_to(self, endpoint: str) -> str:
+        """Where requests on a stored endpoint go: with the prefix the SDK adds.
+
+        What a key's stored base URL is compared with, so a key stored for
+        `https://api.example.com/v1` still covers a profile whose endpoint was
+        trimmed to `https://api.example.com` on the way in.
+        """
+        prefix = self.api_prefix
+        return f"{endpoint.rstrip('/')}{prefix}" if prefix else endpoint
+
     @property
     def apis(self) -> tuple[ModelApi, ...]:
         """The APIs a profile may choose between; empty where there is no choice."""
@@ -256,13 +267,19 @@ class _StavClient(AsyncOpenAI):
             request.headers[STAV_REGION_HEADER] = region
 
 
-class _StavProvider(OpenAIProvider):
-    """Stav requests retain the profile's region and the provider-owned client lifecycle."""
+class _StavProvider(StavProvider):
+    """Pydantic AI's Stav provider, with this deployment's cost booking.
+
+    The provider gives each model its creator's profile (schema transformer,
+    reasoning tags, which OpenAI-only features apply) rather than OpenAI's, and
+    sends the region. The client underneath books Stav's billed cost and keeps
+    the profile's region over request-level headers. `global` sends no region.
+    """
 
     def __init__(self, *, api_key: str, base_url: str, region: ModelRegion) -> None:
-        super().__init__(api_key=api_key, base_url=base_url)
-        if region != "global":
-            self._client = self._client.with_options(default_headers={STAV_REGION_HEADER: region})
+        super().__init__(
+            api_key=api_key, base_url=base_url, region=None if region == "global" else region
+        )
 
     def _create_openai_client(
         self,

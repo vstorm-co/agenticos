@@ -60,10 +60,24 @@ def grant_fingerprint(exposure: AgentExposure, bot: ChannelBot) -> str:
     ).hexdigest()
 
 
-def with_actions(spec: AgentSpec, tools: frozenset[str]) -> AgentSpec:
+def with_actions(spec: AgentSpec, tools: frozenset[str], *, ask_before_sending: bool) -> AgentSpec:
+    """`spec` with the channel actions its bots grant this run bound for it.
+
+    `ask_before_sending` makes a message the agent posts wait for a person: it reaches
+    people outside the conversation. A routine's run passes false, because the routine's
+    owner reviewed this exact grant.
+    """
     bindings = [binding for binding in spec.capabilities if binding.id != CAPABILITY_ID]
     if tools:
-        bindings.append(CapabilityBindingSpec(id=CAPABILITY_ID, config={"tools": sorted(tools)}))
+        bindings.append(
+            CapabilityBindingSpec(
+                id=CAPABILITY_ID,
+                config={"tools": sorted(tools)},
+                tool_approval={"send_chat_message": "required"}
+                if ask_before_sending and "send_chat_message" in tools
+                else {},
+            )
+        )
     return spec.model_copy(update={"capabilities": bindings})
 
 

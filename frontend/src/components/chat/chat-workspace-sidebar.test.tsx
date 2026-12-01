@@ -42,7 +42,7 @@ it("shares width, resize choice and containment across Browser, Desktop and File
     await userEvent.click(screen.getByRole("button", { name: `Open ${name}` }));
     const panel = screen.getByRole("tabpanel", { name });
     expect(panel).toHaveStyle({ "--browser-panel-width": "57%" });
-    expect(panel).toHaveClass("fixed", "md:absolute", "@min-[1000px]/browser-layout:relative");
+    expect(panel).toHaveClass("fixed", "md:absolute", "@min-[900px]/browser-layout:relative");
     expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "57");
     await userEvent.click(screen.getByRole("button", { name: "Expand workspace" }));
     expect(panel).toHaveClass("fixed");

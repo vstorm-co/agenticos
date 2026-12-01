@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from app.api.deps import ApiKeySvc, Auth, require
+from app.api.deps import ApiKeySvc, Auth, RecentSignIn, require
 from app.core.permissions import Perm
 from app.schemas.api_key import ApiKeyCreate, ApiKeyCreated, ApiKeyList, ApiKeyScopeCatalog
 
@@ -36,10 +36,14 @@ async def list_api_keys(service: ApiKeySvc, ctx: Auth) -> Any:
     "",
     response_model=ApiKeyCreated,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.API_KEYS_CREATE))],
+    dependencies=[Depends(require(Perm.API_KEYS_CREATE)), RecentSignIn],
 )
 async def create_api_key(data: ApiKeyCreate, service: ApiKeySvc, ctx: Auth) -> Any:
-    """Issue a key. The response holds the key itself, once - it is not stored readably."""
+    """Issue a key. The response holds the key itself, once - it is not stored readably.
+
+    Needs a recent sign-in, or the password typed again (`POST /auth/step-up`): the
+    key keeps acting as its issuer long after this session ends.
+    """
     return await service.create(ctx, data)
 
 

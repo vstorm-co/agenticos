@@ -15,7 +15,14 @@ from sqlalchemy.orm import aliased
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun, RunStatus
-from app.db.models.agent_trigger import AgentTrigger, TriggerAttempt, TriggerOverlap
+from app.db.models.agent_trigger import (
+    AgentTrigger,
+    EventSource,
+    TriggerAttempt,
+    TriggerOverlap,
+    TriggerType,
+)
+from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
 from app.schemas.agent_trigger import (
     GithubFilteredEvent,
@@ -736,3 +743,34 @@ async def list_attempts(
     )
     total = await db.scalar(select(func.count()).select_from(TriggerAttempt).where(*filters))
     return list(rows), int(total or 0)
+
+
+async def list_signed_acting_as(
+    db: AsyncSession, *, user_id: UUID, for_update: bool = False
+) -> list[tuple[AgentTrigger, str, str]]:
+    """One person's event triggers that act as them and are fired by whoever holds
+    their signing secret, in every organization, with the agent's and the
+    organization's names.
+
+    A trigger fed by a shared event source, one that polls an account, and a Linear
+    hook signed with Linear's own secret hold no secret of the trigger's own.
+    """
+    query = (
+        select(AgentTrigger, Agent.name, Organization.name)
+        .join(Agent, Agent.id == AgentTrigger.agent_id)
+        .join(Organization, Organization.id == AgentTrigger.organization_id)
+        .where(
+            AgentTrigger.created_by_user_id == user_id,
+            AgentTrigger.runs_as_creator.is_(True),
+            AgentTrigger.trigger_type == TriggerType.EVENT.value,
+            AgentTrigger.event_secret_encrypted.is_not(None),
+            AgentTrigger.source_id.is_(None),
+            AgentTrigger.delivery_mode.is_distinct_from("polling"),
+            AgentTrigger.event_source.is_distinct_from(EventSource.LINEAR.value),
+        )
+        .order_by(AgentTrigger.created_at.desc())
+    )
+    if for_update:
+        query = query.with_for_update(of=AgentTrigger).execution_options(populate_existing=True)
+    result = await db.execute(query)
+    return [(trigger, agent, organization) for trigger, agent, organization in result.all()]

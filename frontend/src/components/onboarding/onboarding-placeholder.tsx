@@ -1,6 +1,7 @@
 "use client";
 
 import { AuthGuard } from "@/components/layout/auth-guard";
+import { OrganizationMfaGate } from "@/components/layout/mfa-policy-gate";
 import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { AccountAppearance } from "@/components/layout/account-appearance";
 import { AccountLocale } from "@/components/layout/account-locale";
@@ -15,9 +16,11 @@ export function OnboardingPlaceholder() {
       <AccountLocale />
       <AccountAppearance />
       <main className="bg-background text-foreground min-h-dvh">
-        <StartExperience>
-          <StartEntry />
-        </StartExperience>
+        <OrganizationMfaGate>
+          <StartExperience>
+            <StartEntry />
+          </StartExperience>
+        </OrganizationMfaGate>
       </main>
     </AuthGuard>
   );

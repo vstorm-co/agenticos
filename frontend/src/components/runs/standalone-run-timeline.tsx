@@ -26,6 +26,9 @@ export function StandaloneRunTimeline({ runId }: { runId: string }) {
   if (error && !(error instanceof ApiError && error.status === 404)) {
     return <ErrorState title={t("transcriptCouldNotBeRead")} />;
   }
+  if (manifest?.configuration_redacted) {
+    return <p className="text-muted-foreground text-sm">{t("configurationPrivate")}</p>;
+  }
   if (!manifest?.transcript?.length) {
     return (
       <EmptyState

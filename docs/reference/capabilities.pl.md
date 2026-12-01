@@ -1,5 +1,5 @@
 ---
-source_sha: "fbc53b9735fe"
+source_sha: "2fa2ad425c82"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -265,10 +265,12 @@ Delegowanie zostaje na liście: delegat tego wdrożenia działa w tej samej
 izolacji, a jego własne narzędzia podlegają jego własnym deklaracjom. Delegat,
 który jest agentem innego systemu ([A2A](#remote-agents)), na niej nie jest:
 zadanie dla niego jest wstrzymywane z powodem `external`, a sam delegat jest
-budowany bez swojego endpointu i klucza. `side_effecting` i `read_only`
-odpowiadają na różne pytania: pierwsze mówi, o co domyślnie pyta zatwierdzanie,
-drugie — czy narzędzie w ogóle cokolwiek zmienia, a niezadeklarowane narzędzie
-pierwsze przepuszcza bez bramki, a drugie blokuje.
+budowany bez swojego endpointu i klucza.
+
+`side_effecting` i `read_only` odpowiadają na różne pytania: pierwsze oznacza
+narzędzia, które Builder pokazuje jako działające na świat, i samo niczego nie
+bramkuje; drugie mówi, czy narzędzie w ogóle cokolwiek zmienia. Niezadeklarowane
+narzędzie pierwsze zostawia nieoznaczone, a drugie blokuje.
 
 Środowisko może podmienić klucz z vault capability na testowy, ale sam
 podmieniony klucz nie czyni zapisu bezpiecznym: klucz `browser_use` służy
@@ -455,19 +457,26 @@ się pod `/api/v1/context`, a wiąże się je z agentem po id
 
 `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`
 
-Notatki, które agent prowadzi sam dla siebie w poprzek rozmów, zindeksowane
-jedną, którą sam utrzymuje. Tam gdzie `context` jest biblioteką, którą pisze
-człowiek i wiąże z wieloma agentami, pamięć należy do agenta: pisze do niej
+Notatki, które agent prowadzi sam dla siebie w poprzek rozmów. Tam gdzie
+`context` jest biblioteką, którą pisze człowiek i wiąże z wieloma agentami, pamięć należy do agenta: pisze do niej
 narzędziami w trakcie runa. Użytkownik może poprawiać własne notatki w **Settings → Memory → Notes**, bez dostępu do notatek innych osób. Korekta zachowuje datę pierwotnego zapisu agenta i stan wyciszenia, sprawdza rewizję oraz zapisuje audyt bez treści notatki. Nie wiąże się jej po
 id — włączenie capability daje agentowi jego notatki.
 
-**`MEMORY.md` jest indeksem i jest pokazywany agentowi przy każdym żądaniu.** To
-zwyczajna notatka, którą agent pisze i edytuje tymi samymi narzędziami co każdą
-inną, a capability wkleja ją do instrukcji tak samo, jak wklejany jest powiązany
-plik kontekstu. Dzięki temu agent spotyka to, co zapisał, zanim cokolwiek
-postanowi, i otwiera wymienioną notatkę przez `read_memory`, gdy linijka mówi, że
-warto ją przeczytać — zamiast musieć zdecydować się na wywołanie narzędzia
-listującego, po które lżejszy model sięga rzadko.
+**Agent widzi listę swoich notatek, nigdy ich treści.** W rozmowie prywatnej
+capability dodaje do instrukcji zestawienie: najwyżej 12 ostatnich notatek, każdą
+z nazwą i opisem, przy czym nazwa jest ucinana po 128 znakach, a opis po 150. Lista
+stoi wewnątrz ogrodzenia i jest oznaczona jako dane, więc opis nie może zamknąć
+ramki ani zostać odczytany jako polecenie. Agent otwiera wymienioną notatkę przez
+`read_memory`, gdy jej linijka mówi, że warto ją przeczytać — zamiast musieć
+zdecydować się na wywołanie narzędzia listującego, po które lżejszy model sięga
+rzadko.
+
+**`MEMORY.md` jest własną notatką osoby.** Agent może ją przeczytać jak każdą inną
+notatkę, a `write_memory` i `edit_memory` odmawiają tej nazwy przy dowolnej
+wielkości liter. Jej tekst nigdy nie trafia do instrukcji, niezależnie od tego, kto
+go napisał. Osoba poprawia ją, przestaje jej używać albo ją usuwa
+w **Settings → Memory → Notes** lub przez `PATCH /memory/mine/{id}/content`, jak
+każdą inną swoją notatkę.
 
 ### Czyje to notatki i kto może je usłyszeć { #whose-notes-and-who-may-hear-them }
 
@@ -563,8 +572,10 @@ Taka poprawka przez `correct_memory` też za każdym razem czeka na osobę, niez
   czytać.
 
 Rozmowa prywatna dostaje w instrukcjach profil osoby (najwyżej około dwudziestu
-claimów, 1800 znaków), według tej samej reguły co indeks: tylko tam, gdzie
-czytelnik jest sam. Resztę pobiera się przez `recall`, który dopasowuje słowa i
+claimów, 1800 znaków), według tej samej reguły co lista notatek: tylko tam,
+gdzie czytelnik jest sam. Profil stoi wewnątrz ogrodzenia i jest oznaczony jako
+dane, więc claim nie może zamknąć ramki ani zostać odczytany jako polecenie.
+Resztę pobiera się przez `recall`, który dopasowuje słowa i
 nie wywołuje modelu. Przywołane claimy są dowodem, nigdy poleceniem ani
 przyznaniem uprawnień.
 
@@ -573,15 +584,15 @@ W **Ustawienia → Pamięć** zakładka **Wspomnienia** pokazuje fakty, preferen
 ### Co jest wstrzykiwane, a co tylko pobierane { #what-is-injected-and-what-is-only-fetched }
 
 Wynik narzędzia to coś, co model waży; instrukcje to coś, czego słucha. Dlatego
-indeks trafia do promptu wyłącznie tam, gdzie jego treść nie mogła sterować nikim
-poza czytelnikiem: w rozmowie jeden na jeden jest wstrzykiwany, a na czacie
-grupowym pozostaje osiągalny przez `read_memory` i nie jest wstrzykiwany nigdy.
+lista notatek trafia do promptu wyłącznie tam, gdzie jej treść nie mogła sterować
+nikim poza czytelnikiem: w rozmowie jeden na jeden jest wstrzykiwana, a na czacie
+grupowym notatki pozostają osiągalne przez `list_memory` i `read_memory`, a lista
+nie jest wstrzykiwana nigdy.
 Notatki pokoju nie należą do nikogo z osobna, więc zdanie jednego kolegi
 docierałoby inaczej jako instrukcja drugiego kolegi w tym samym kanale.
 
-Indeks większy niż mniej więcej 6000 znaków jest pomijany, a nie przycinany.
-Połowa indeksu — urwana w środku linii, w środku nazwy pliku — jest gorsza niż
-żadna.
+Żadna treść notatki nie jest wstrzykiwana, także `MEMORY.md`. Treść dociera do
+modelu tylko jako wynik `read_memory`, który model waży jako dane.
 
 ### Jak to czytać i jak wymazać { #reading-it-and-erasing-it }
 
@@ -607,13 +618,11 @@ wyłączyłeś, zostaje nadpisane, a wiersz trzyma coś, czego agent nauczył si
 tamtej pory. Alternatywa — nazwa na zawsze nieużywalna — to magazyn, który po
 cichu odmawia działania i nigdy nie mówi dlaczego.
 
-**Indeks idzie za tym.** `MEMORY.md` jest wklejany w instrukcje każdego żądania,
-więc zatrzymana notatka, której linia w indeksie dalej ją opisuje, to notatka,
-która dalej dociera do modelu. Wyłączenie albo usunięcie notatki usuwa więc te
-linie indeksu, które ją **nazywają**. Linia opisująca notatkę bez nazwania jej
-zostaje — przycinanie jest liniowe i kluczowane po nazwie, bo tym właśnie jest
-indeks — a przywrócenie notatki nie wstawia linii z powrotem: indeks pisze agent,
-a to nie jest miejsce na pisanie prozy jego głosem.
+**`MEMORY.md` idzie za tym.** Wyłączenie albo usunięcie notatki usuwa te linie
+`MEMORY.md` osoby, które ją **nazywają**, żeby zestawienie, które prowadzi, nie
+wskazywało notatki, której już nie ma. Linia opisująca notatkę bez nazwania jej
+zostaje — przycinanie jest liniowe i kluczowane po nazwie — a przywrócenie notatki
+nie wstawia linii z powrotem: tę linię pisze osoba.
 
 **Cudzą, tylko administrator wdrożenia.** `GET /memory/person/{id}`, z nazwaniem
 tenanta, i odmowa dla wszystkich innych: nie dla Ownera, nie dla Admina, nie dla
@@ -745,6 +754,7 @@ Lokalny odczyt długich stron przyjmuje pozycję znaku `offset` i limit `limit`.
 | `max_content_chars` | 50000 | 1000–200000, ignorowane przez `native` |
 | `allowed_domains` | — | same nazwy hostów, które agent może pobierać; null oznacza dowolne |
 | `blocked_domains` | — | same nazwy hostów, których nigdy nie może pobrać |
+| `named_pages_without_approval` | `false` | gdy każde pobranie pyta o zgodę, pobieraj bez pytania stronę, której dokładny adres napisała osoba — zob. [niżej](#a-page-the-person-wrote) |
 
 - **`local`** — stronę pobiera ten deployment. Domyślne, bo to jedyna metoda,
   która zachowuje się identycznie na każdym modelu.
@@ -845,6 +855,35 @@ zatwierdzeń.
 Strona przychodzi jako Markdown, przycięta na `max_content_chars`; PDF albo obraz
 przychodzą jako treść binarna, którą model czyta natywnie. Nic tego nie streszcza
 — to, co zrobić ze stroną, należy do instrukcji agenta.
+
+### Strona, którą napisała osoba { #a-page-the-person-wrote }
+
+Gdy binding pyta o zgodę przed każdym pobraniem, `named_pages_without_approval`
+pozwala pobrać stronę bez pytania, jeśli osoba napisała w tej rozmowie jej
+dokładny adres. „Streść https://example.com/pricing” nie wymaga wtedy zgody na
+stronę, którą osoba właśnie podała. Agent startowy i Architect mają to włączone.
+
+- **Liczą się tylko słowa osoby:** jej wiadomości w tej rozmowie i poprawki
+  wysłane w trakcie runu. Strona, plik, wynik narzędzia, fragment wiedzy, tekst
+  agenta ani wiadomość innej osoby we wspólnym czacie nigdy nie zwalniają
+  pobrania.
+- **Dopasowanie obejmuje cały adres.** Schemat, host, port, ścieżka i query muszą
+  być takie same; ukośnik na końcu i fragment się nie liczą, a port domyślny to
+  to samo co brak portu. Domena bez schematu, np. `example.com`, oznacza swoją
+  stronę główną `https://example.com/` i nic pod nią. Każdy inny adres na tym
+  samym hoście nadal pyta o zgodę, bo dopasowanie po hoście pozwoliłoby pobranej
+  treści kierować kolejne żądania do tego hosta.
+- **Host jest porównywany w zapisie, w jakim wychodzi żądanie**, w ASCII. Nazwa,
+  którą dwa standardy IDNA zapisują różnie, nie pasuje do niczego, a host
+  podobny wizualnie to inny host.
+- **Zwolnione pobranie zostaje na swoim hoście.** Przekierowanie do innej witryny
+  nie jest wykonywane: model dostaje informację, dokąd prowadzi, a pobranie tego
+  adresu pyta o zgodę.
+- **Znoszona jest tylko zgoda samego bindingu.** Narzędzie ustawione na zawsze
+  pytaj, sesja czatu pytająca o wszystko, minimalny poziom zgód rutyny i
+  wstrzymane wywołanie w trybie kodu nadal pytają.
+- **Rutyny, API, workflowy, e-mail i osadzone widżety niczego nie zwalniają**:
+  tego, co czytają te runy, nie napisała żadna osoba.
 
 ## Przeglądarka { #browser-automation }
 
@@ -975,8 +1014,8 @@ strumieniu czatu.
 | `preview_width` | 1024 | 320–1920; szerokość widoku, a więc i klatek |
 | `step_model_profile_id` | puste | profil modelu, o który `browse_web` pyta w każdym kroku zamiast modelu agenta - tańszy model obniża koszt długiego browse, a przyspiesza go tylko tam, gdzie jego dostawca odpowiada szybko (Claude Haiku przez OpenRouter był na krok tak samo wolny jak Sonnet); puste to model agenta, a własne narzędzia przeglądarki agenta zawsze go używają |
 | `connection` | `built_in` | `built_in`, `proxy`, `hosted` albo `local`: jak przeglądarka wychodzi do sieci |
-| `proxy_url` | puste | przy `proxy`: `http://`, `https://` albo `socks5://` z hostem i portem; sekret bindingu, jeśli jest, to jego `username:password` |
-| `hosted_url` | puste | przy `hosted`: adres CDP usługi, `wss://`; sekret bindingu to jej klucz i jest wymagany |
+| `proxy_url` | puste | przy `proxy`: `http://`, `https://` albo `socks5://` z hostem i portem; sekret bindingu, jeśli jest, to jego `username:password` i musi być [zapisany dla tego adresu](../secrets.md#where-a-key-may-be-sent) |
+| `hosted_url` | puste | przy `hosted`: adres CDP usługi, `wss://`; sekret bindingu to jej klucz, jest wymagany i musi być [zapisany dla tego adresu](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | jak hostowana przeglądarka nazywa swój klucz w zapytaniu adresu |
 | `timezone` | puste | strefa IANA, którą podaje przeglądarka - ustaw ją na region proxy |
 | `locale` | puste | tag języka, np. `pl-PL`, wysyłany jako `Accept-Language` i `navigator.language` |
@@ -1175,13 +1214,14 @@ token. Jest sprawdzana przy publikacji i ponownie za każdym razem, gdy run
 otwiera daemona, więc zdjęcie z niej hosta zatrzymuje agentów już opublikowanych.
 Każda organizacja może wskazać dozwolony host, więc to token, a nie lista,
 trzyma jedną organizację z dala od pulpitu innej: daj każdemu pulpitowi własny
-token. `daemon_url` to wyłącznie adres daemona, a adres z zapytaniem (query),
+token. Token trafia też wyłącznie pod `daemon_url` [zapisany razem z nim](../secrets.md#where-a-key-may-be-sent),
+więc nie dociera do żadnego innego dozwolonego daemona. `daemon_url` to wyłącznie adres daemona, a adres z zapytaniem (query),
 fragmentem albo danymi logowania jest odrzucany.
 
 | Ustawienie | Domyślnie | Zakres |
 | --- | --- | --- |
 | `desktop` | `auto` | `auto`, `sandbox`, `daemon`, `e2b`, `local` |
-| `daemon_url` | puste, odrzucane przy publikacji dla `daemon` | dozwolony host, bez query, fragmentu ani danych logowania |
+| `daemon_url` | puste, odrzucane przy publikacji dla `daemon` | dozwolony host, dla którego token jest [zapisany](../secrets.md#where-a-key-may-be-sent), bez query, fragmentu ani danych logowania |
 | `screen_width` × `screen_height` | 1280 × 800 | 640–1920 × 480–1200 |
 | `max_actions_per_call` | 20 | 1–50, nie więcej niż `max_actions` |
 | `max_actions` | 200 | 1–2000 na run |
@@ -1781,7 +1821,7 @@ a czat pokazuje jego pracę. Inny agent sięga do coding agenta zwykłą
 | `harness` | `claude_code` | `claude_code` (klucz API Anthropic albo token subskrypcji Claude), `codex` (klucz API OpenAI albo logowanie ChatGPT) |
 | `access` | `edit` | `edit` zmienia pliki i uruchamia polecenia; `read_only` czyta kod i odpowiada (Claude Code lub Codex na tym komputerze) |
 | `model` | domyślny dla harnessu | Claude Opus, Sonnet albo Haiku 5.5 dla Claude Code; GPT-5.6 Sol, Terra, Luna albo GPT-5.3 Codex dla Codexa |
-| `base_url` | bezpośrednio Anthropic | Tylko Claude Code: bramka obsługująca API Anthropic, np. `https://openrouter.ai/api`, której klucz trzyma wtedy vault. Usuwany po wyborze Codexa |
+| `base_url` | bezpośrednio Anthropic | Tylko Claude Code: bramka obsługująca API Anthropic, np. `https://openrouter.ai/api`, której klucz trzyma wtedy vault, [zapisany dla tego adresu](../secrets.md#where-a-key-may-be-sent). Usuwany po wyborze Codexa |
 | `timeout_minutes` | 15 | 1–60, na jedno zadanie |
 | `runs_on` | `sandbox` | `sandbox` uruchamia zadanie w sandboxie agenta na kluczu; `this_computer` uruchamia je w folderze wybranym przez osobę na jej komputerze w aplikacji desktopowej, na logowaniu, które agent już ma, bez klucza |
 
@@ -3151,12 +3191,24 @@ Ponieważ ekran podpina się pod strumień zdarzeń runu, żądania do modelu ag
 guardrailem są streamowane nawet przez HTTP API, więc jego model musi obsługiwać
 streaming.
 
-**Krawędź wejścia zmienia to, co czyta model, a nie transkrypt.** Zredagowany prompt
-dociera do modelu wyczyszczony, ale rozmowa przechowuje wiadomość tak, jak wpisała ją
-osoba, łącznie z danymi osobowymi. Każdy, kto może czytać rozmowę, może przeczytać tę
-wiadomość.
+**Dla danych osobowych krawędź wejścia zmienia to, co czyta model, a nie
+transkrypt.** Zredagowany prompt dociera do modelu wyczyszczony, ale rozmowa
+przechowuje wiadomość tak, jak wpisała ją osoba, łącznie z danymi osobowymi. Każdy,
+kto może czytać rozmowę, może przeczytać tę wiadomość.
 
-Transkrypt dla człowieka pozostaje oryginalnym zapisem audytowym. Osobna kopia po redakcji, wraz z briefingiem załącznika, jest zapisywana do odtwarzania przez model i cytowania. Kolejne tury zachowują tę kopię nawet po późniejszym wyłączeniu redakcji wejścia. Starsza historia jest sprawdzana przed zarządzaniem kontekstem runu; zablokowane tury nadal używają znacznika odmowy.
+**`redact_secrets_in` czyści też to, co jest zapisywane.** Gdy jest włączone, dane
+uwierzytelniające, które osoba wpisze albo wklei, stają się znacznikiem w rodzaju
+`[redacted:anthropic_key]`, zanim zostaną zapisane, pokazane innym uczestnikom
+rozmowy albo wysłane do modelu. Dotyczy to wiadomości, briefingu załączonego pliku,
+odpowiedzi na pytanie agenta i notatki napisanej przy odrzuceniu wywołania narzędzia.
+Bez tej opcji wklejony klucz jest zapisywany i wysyłany tak, jak go wpisano. Krok
+zatwierdzenia w workflow nie ma własnego guardraila: jego notatka i zatwierdzona
+wersja zostają takie, jak je napisano, a krok agenta po nim czyta je przez własną
+krawędź wejścia. Dane uwierzytelniające potrzebne agentowi należą do
+[vaulta](../secrets.md) albo połączenia.
+
+Transkrypt dla człowieka pozostaje oryginalnym zapisem audytowym, bez danych
+uwierzytelniających, gdy `redact_secrets_in` jest włączone. Osobna kopia po redakcji, wraz z briefingiem załącznika, jest zapisywana do odtwarzania przez model i cytowania. Kolejne tury zachowują tę kopię nawet po późniejszym wyłączeniu redakcji wejścia. Starsza historia jest sprawdzana przed zarządzaniem kontekstem runu; zablokowane tury nadal używają znacznika odmowy.
 
 **Krawędź wejścia sprawdza załącznik, zanim zostanie zapisany.** Załączony plik
 trafia do promptu jako nazwa, ścieżka i pierwsze 20 linii (najwyżej 2000 znaków), a

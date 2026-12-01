@@ -17,6 +17,7 @@ from app.core.exceptions import BadRequestError, InUseError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
 from app.repositories import agent_repo, promotion_gate_repo, skill_repo
 from app.services.agent_registry import AgentRegistryService
@@ -147,18 +148,34 @@ class TestRemovingAndDeleting:
 
 
 class TestRefusingTheWholeDelete:
-    async def test_an_agent_the_caller_cannot_change_refuses_it(self, db):
+    @pytest.mark.parametrize("configuration", [False, True])
+    async def test_an_agent_the_caller_cannot_change_refuses_it(
+        self, db: AsyncSession, configuration: bool
+    ) -> None:
         owner = await _owner(db)
         member = await _member(db, owner, OrgRoleName.MEMBER)
         skill = await _skill(db, member)
         mine = await _published(db, member, name="Mine", spec=_spec(skill))
-        await _published(db, owner, name="Theirs", spec=_spec(skill))
+        theirs = await _published(db, owner, name="Theirs", spec=_spec(skill))
+        if configuration:
+            db.add(
+                ResourceGrant(
+                    organization_id=owner.organization_id,
+                    subject_user_id=member.user_id,
+                    resource_type="agent",
+                    resource_id=theirs.id,
+                    level=GrantLevel.READ.value,
+                )
+            )
+            await db.flush()
 
         refused = await _delete(db, member, skill)
 
-        assert [agent["name"] for agent in refused.details["not_editable"]] == ["Theirs"]
-        assert refused.details["hidden"] == 0
-        assert "you cannot change 'Theirs'" in refused.message
+        assert [agent["name"] for agent in refused.details["not_editable"]] == (
+            ["Theirs"] if configuration else []
+        )
+        assert refused.details["hidden"] == (0 if configuration else 1)
+        assert ("Theirs" in refused.message) is configuration
         await db.refresh(mine)
         assert mine.draft_spec == _spec(skill)
         assert await db.get(Skill, skill.id) is not None

@@ -51,6 +51,10 @@ const state = {
   permissionsLoaded: true,
 };
 
+vi.mock("@/components/agents/agent-access-page", () => ({
+  AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
 vi.mock("@/hooks/use-subscription-accounts", () => ({
   useSubscriptionAccounts: () => ({ accounts: { data: { enabled: true, items: [] } } }),
 }));

@@ -833,7 +833,7 @@ class WorkflowExposureService:
                 await self._audit(ctx, exposure, "workflow.exposure_paused")
 
     async def rotate_secret(
-        self, ctx: AuthContext, workflow_id: UUID, exposure_id: UUID
+        self, ctx: AuthContext, workflow_id: UUID, exposure_id: UUID, *, audit_changes: bool = True
     ) -> WorkflowExposureWithSecret:
         """A new signing secret for a webhook, returned once; the old one stops verifying.
 
@@ -866,7 +866,8 @@ class WorkflowExposureService:
                 "secret_key_version": sealed.key_version,
             },
         )
-        await self._audit(ctx, exposure, "workflow.exposure_secret_rotated")
+        if audit_changes:
+            await self._audit(ctx, exposure, "workflow.exposure_secret_rotated")
         if exposure.provider_webhook_id is not None:
             # The hook GitHub holds signs with the old secret: register it again.
             await self._register_github(ctx, exposure, await self._github_config(exposure), secret)

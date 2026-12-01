@@ -1119,8 +1119,30 @@ class RunProjectWorkspace(Workspace):
                     binding_id = self._filesystem_binding()
                     if binding_id is None:
                         raise WorkspaceUnavailableError(
-                            "Live Project files require a mount-enabled Docker connection and a private conversation- or run-scoped workspace. After enabling mounts, start a new conversation to keep an older conversation and its files intact, or explicitly select Project execution."
+                            "Live Project files require a mount-enabled Docker connection and a private conversation- or run-scoped workspace. Ask your deployment administrator to enable mounts. Then start a new conversation to preserve the older conversation and its files, or explicitly recreate its filesystem while keeping its workspace."
                         )
+                    opened = self._lifecycle_owner.agent_workspace
+                    if opened is not None and opened.connection_id is not None:
+                        from pydantic import ValidationError
+
+                        from app.services.sandbox_connection import SandboxConnectionService
+
+                        async with get_db_context() as db:
+                            connections = SandboxConnectionService(db)
+                            try:
+                                resolved = await connections.resolve(
+                                    self.ctx, opened.connection_id, ensure_default=False
+                                )
+                                readiness = await connections.project_filesystem_status(resolved)
+                            except BadRequestError, NotFoundError, ValidationError:
+                                readiness = "connection_unavailable"
+                        if readiness not in ("ready", "transport_unchecked"):
+                            raise WorkspaceUnavailableError(
+                                "Live Project files are unavailable. Ask your deployment administrator "
+                                "to check the Docker connection, enable project filesystem mounts, and "
+                                "verify gateway reachability and organizational CA trust on sandboxd "
+                                "and its filesystem exporter. No command has been executed."
+                            )
                     await self._initialize_staging()
                     if self.environment_project_directory is not None:
                         environment["PROJECT_DIR"] = await self.environment_project_directory(

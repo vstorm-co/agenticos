@@ -25,6 +25,7 @@ from app.db.models.channel_bot import ChannelBot
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_secret import OrganizationSecret
+from app.db.models.user import User
 from app.db.models.workflow_exposure import WorkflowExposure
 
 pytestmark = pytest.mark.anyio
@@ -281,6 +282,28 @@ class TestRotateTable:
 
         assert report.rotated == 1
         assert unseal(conn.auth_token, scope=scope, key_version=2) == "ghp-token"
+
+    @pytest.mark.security
+    async def test_authenticator_seed_is_rewrapped_for_its_own_account(self, monkeypatch):
+        monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
+        user_id = uuid.uuid4()
+        scope = VaultScope.user(user_id)
+        user = User(
+            id=user_id,
+            email="member@example.com",
+            totp_secret=seal("test-seed", scope=scope).ciphertext,
+            totp_secret_key_version=1,
+        )
+
+        monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
+        report = Report()
+        await _rotate_table(
+            _db_returning([user]), _spec("users (TOTP)"), target=2, dry_run=False, report=report
+        )
+
+        assert report.rotated == 1
+        assert user.totp_secret_key_version == 2
+        assert unseal(user.totp_secret, scope=scope, key_version=2) == "test-seed"
 
     @pytest.mark.security
     async def test_a_workflow_webhooks_signing_secret_moves_to_the_new_key(self, monkeypatch):

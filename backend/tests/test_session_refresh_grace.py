@@ -34,6 +34,7 @@ def _row(
         impersonator_user_id=impersonator_user_id,
         expires_at=expires_at or now + timedelta(days=1),
         rotated_at=None if rotated_ago is None else now - rotated_ago,
+        created_at=now - timedelta(days=1),
     )
 
 

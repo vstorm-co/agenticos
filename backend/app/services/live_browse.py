@@ -382,7 +382,9 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
                     name=caller.user.full_name or caller.user.email,
                     user_id=str(caller.user.id),
                 )
-            user = await authenticate_socket_token(db, auth_token, allow_expired=recheck)
+            user = await authenticate_socket_token(
+                db, auth_token, allow_expired=recheck, organization_id=meta.organization_id
+            )
         except AuthenticationError:
             return None
         membership = await member_repo.get(

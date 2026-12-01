@@ -253,7 +253,7 @@ async def test_connection_test_never_returns_key_or_url_in_errors(client: AsyncC
     from app.services.rag.docling import DoclingProbe
 
     key = uuid.uuid4()
-    vault_row = MagicMock(purpose="docling", kind="api_key", key_version=1)
+    vault_row = MagicMock(purpose="docling", kind="api_key", key_version=1, endpoints=[_DOCLING])
     from app.core.secret_kinds import ApiKeySecret
 
     with (

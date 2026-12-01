@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.capabilities import get as capability_def
 from app.agents.capabilities.browser_use import (
     BROWSER_CAPABILITY_ID,
     WebBrowserConfig,
@@ -20,7 +21,7 @@ from app.agents.capabilities.computer_use import (
     ComputerUseConfig,
     validate_daemon_url,
 )
-from app.agents.spec import AgentSpec
+from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.config import settings
 from app.core.exceptions import (
     AuthenticationError,
@@ -197,7 +198,7 @@ async def legacy_run_desktop(db: AsyncSession, admitted: EnvironmentAuthority) -
         return False
     if config.desktop == "auto" and binding.secret_id is not None:
         secrets = await OrganizationSecretService(db).resolve_for_bindings(
-            admitted.ctx, [binding.secret_id]
+            admitted.ctx, [binding.secret_id], addresses=_addresses(binding)
         )
         secret = secrets.get(binding.secret_id)
         if isinstance(secret, ApiKeySecret) and secret.api_key.get_secret_value():
@@ -222,6 +223,7 @@ async def settings_for(
     secrets = await OrganizationSecretService(db).resolve_for_bindings(
         admitted.ctx,
         [binding.secret_id] if binding.secret_id is not None else [],
+        addresses=_addresses(binding),
     )
     secret = secrets.get(binding.secret_id) if binding.secret_id is not None else None
     credential = secret.api_key.get_secret_value() if isinstance(secret, ApiKeySecret) else ""
@@ -409,3 +411,10 @@ async def require_environment_run(
         or run.conversation_id != conversation_id
     ):
         raise ConflictError(message="The environment's agent run is no longer active")
+
+
+def _addresses(binding: CapabilityBindingSpec) -> dict[UUID, list[str]]:
+    """Where the binding's configuration sends its key, for the vault to check."""
+    if binding.secret_id is None:
+        return {}
+    return {binding.secret_id: capability_def(binding.id).secret_addresses(binding.config)}
