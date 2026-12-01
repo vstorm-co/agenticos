@@ -1163,12 +1163,12 @@ class SandboxWorkspaceService:
             # bookkeeping insert local so a refused race leaves no empty row.
             async with self.db.begin_nested():
                 row = await self._row(config, identity, key, scope, connection_id=resolved.row.id)
-                if row is not None:
-                    await self.connections.assert_workspace_kind(
-                        organization_id=identity.organization_id,
-                        connection_id=resolved.row.id,
-                        expected_kind=expected_kind,
-                    )
+                assert row is not None
+                await self.connections.assert_workspace_kind(
+                    organization_id=identity.organization_id,
+                    connection_id=resolved.row.id,
+                    expected_kind=expected_kind,
+                )
         filesystem = await self._filesystem_for(config, identity, key, scope, resolved, row)
         sandbox = self._service_capability(
             resolved,
