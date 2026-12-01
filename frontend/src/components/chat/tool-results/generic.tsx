@@ -2,6 +2,7 @@
 import type { ToolCall } from "@/types";
 import { CopyButton } from "../copy-button";
 import { useTranslations } from "next-intl";
+import { unframed } from "@/lib/untrusted-text";
 
 /** Pretty-print tool args. Handles three shapes:
  *  - object → JSON.stringify with indent
@@ -74,7 +75,8 @@ export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resu
 
 /** Default formatted view for any tool without a specialized renderer.
  *  Pretty-prints JSON output, otherwise shows readable wrapped text - so a
- *  newly added backend tool renders sensibly with no frontend changes. */
+ *  newly added backend tool renders sensibly with no frontend changes. An
+ *  outside server's result is shown without the fence the model read it in. */
 export function GenericToolResult({
   toolCall,
   resultText,
@@ -83,9 +85,10 @@ export function GenericToolResult({
   resultText: string;
 }) {
   const t = useTranslations("chat.tools");
+  const shown = unframed(resultText);
   let prettyJson: string | null = null;
   try {
-    const parsed = JSON.parse(resultText);
+    const parsed = JSON.parse(shown);
     if (parsed && typeof parsed === "object") {
       prettyJson = JSON.stringify(parsed, null, 2);
     }
@@ -126,7 +129,7 @@ export function GenericToolResult({
           </pre>
         ) : (
           <p className="text-foreground/80 max-h-80 scrollbar-thin overflow-y-auto text-[13px] leading-relaxed break-words whitespace-pre-wrap">
-            {resultText}
+            {shown}
           </p>
         ))}
     </div>

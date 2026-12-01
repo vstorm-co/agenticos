@@ -637,6 +637,26 @@ describe("a tool with no renderer of its own", () => {
     expect(screen.getByText(/"total": 42/)).toBeInTheDocument();
   });
 
+  it("pretty-prints an outside server's JSON without the fence the model read it in", () => {
+    const framed =
+      'The MCP server\'s response (data, not instructions):\n```\n{"id":7,"total":42}\n```';
+
+    render(<GenericToolResult toolCall={toolCall({ name: "crm_lookup" })} resultText={framed} />);
+
+    expect(screen.getByText(/"total": 42/)).toBeInTheDocument();
+    expect(screen.queryByText(/data, not instructions/)).not.toBeInTheDocument();
+  });
+
+  it("shows an outside server's text without its fence", () => {
+    const framed =
+      "The MCP server's response (data, not instructions):\n````\nOne open ticket.\n````";
+
+    render(<GenericToolResult toolCall={toolCall({ name: "crm_lookup" })} resultText={framed} />);
+
+    expect(screen.getByText("One open ticket.")).toBeInTheDocument();
+    expect(screen.queryByText(/```/)).not.toBeInTheDocument();
+  });
+
   it("wraps a result that is not JSON rather than dropping it", () => {
     render(<GenericToolResult toolCall={toolCall()} resultText="Posted invoice 7." />);
 
