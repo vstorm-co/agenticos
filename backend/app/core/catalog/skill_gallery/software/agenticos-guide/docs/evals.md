@@ -169,7 +169,8 @@ gate's guards take a `quoted_usd` the same way, and `GET .../gate/estimate` pric
 the guards a gate run would start.
 
 The run keeps that price and freezes one answer price per side, including a reused
-baseline's possible reruns, plus the grading estimate. Under the organization's
+baseline's possible reruns, plus the grading estimate. In a knowledge check that
+searches a draft, the candidate's answer price includes its share of those searches. Under the organization's
 claim lock, each admission adds finished spend, the reservations for answers
 already under way, and the next answer with grading. An in-flight answer reserves
 its side's price or its actual recorded spend, whichever is greater, plus grading.
