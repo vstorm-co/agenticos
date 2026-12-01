@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Preserve typed text when an API client submits it alongside a selected option in an Ask user answer.
+
 ## [1.102.1] - 2026-12-01
 
 ### Fixed

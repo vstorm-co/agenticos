@@ -104,11 +104,14 @@ def answers_to_response(request: AskUserRequest, answers: list[Any]) -> AskUserR
         if not question.multi_select:
             labels = labels[:1]
         typed = "" if entry.get("skipped") else _custom(entry.get("answer", ""))
-        if labels:
-            picked.append(AskUserAnswer(header=question.header, selected=tuple(labels)))
-            answered = True
-        elif typed:
+        if typed:
+            # The harness requires selections and custom answers to be mutually exclusive.
+            if labels:
+                typed = f"{', '.join(labels)}: {typed}"
             picked.append(AskUserAnswer(header=question.header, custom_answer=typed))
+            answered = True
+        elif labels:
+            picked.append(AskUserAnswer(header=question.header, selected=tuple(labels)))
             answered = True
         else:
             picked.append(AskUserAnswer(header=question.header, custom_answer="(skipped)"))

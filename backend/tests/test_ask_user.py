@@ -7,12 +7,14 @@ shape the WebSocket client has actually been able to send.
 """
 
 import pytest
+from pydantic_ai import ToolReturn
 from pydantic_ai_harness.ask_user import (
     AskUserAnswer,
     AskUserRequest,
     AskUserResponse,
     Question,
     QuestionOption,
+    ask_user_result,
     check_response,
 )
 from subagents_pydantic_ai import SubAgentState
@@ -177,6 +179,21 @@ class TestTheAskUserCard:
             AskUserAnswer(header="Region", selected=("us", "eu")),
             AskUserAnswer(header="Size", custom_answer="medium"),
         )
+
+    def test_mixed_answer_reaches_the_model(self) -> None:
+        request = _request()
+        response = answers_to_response(
+            request,
+            [{"selected": ["eu"], "answer": "EX_001", "skipped": False}, {"answer": "medium"}],
+        )
+
+        check_response(request, response)
+        result = ask_user_result(request, response)
+        payload = result.return_value if isinstance(result, ToolReturn) else result
+
+        assert isinstance(payload, dict)
+        assert payload["Region"] == ["eu: EX_001"]
+        assert payload["Size"] == ["medium"]
 
     def test_a_label_not_offered_and_a_second_single_pick_are_dropped(self) -> None:
         request = _request()
