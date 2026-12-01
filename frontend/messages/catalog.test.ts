@@ -12,7 +12,6 @@ import fr from "./fr.json";
 import nl from "./nl.json";
 import pt from "./pt.json";
 import uk from "./uk.json";
-import nativeIntegrationFallback from "./fixtures/native-integrations-english-fallback.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -398,23 +397,20 @@ it.each([
   },
 );
 
-// These messages were added by the integrations rollout and use the English
-// fallback in all three catalogs until translated. Older and future messages
-// still have to be present in the catalogs themselves.
-const pendingNativeTranslations = new Set(nativeIntegrationFallback);
-
 describe.each([
   ["Dutch", nl],
   ["Portuguese", pt],
 ])("%s catalog completeness", (_language, catalog) => {
   it("covers every current console message without obsolete keys", () => {
-    const translated = new Set(entries(catalog).map(([key]) => key));
     const expected = entries(en)
       .map(([key]) => key)
       .filter((key) => !key.startsWith("legal.pl."))
-      .filter((key) => translated.has(key) || !pendingNativeTranslations.has(key))
       .sort();
-    expect([...translated].sort()).toEqual(expected);
+    expect(
+      entries(catalog)
+        .map(([key]) => key)
+        .sort(),
+    ).toEqual(expected);
   });
 });
 
@@ -423,12 +419,7 @@ it("covers the Ukrainian console and consent controls", () => {
   const translatedKeys = new Set(entries(uk).map(([key]) => key));
   expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
   expect(
-    [...sourceKeys].filter(
-      (key) =>
-        !key.startsWith("legal.") &&
-        !translatedKeys.has(key) &&
-        !pendingNativeTranslations.has(key),
-    ),
+    [...sourceKeys].filter((key) => !key.startsWith("legal.") && !translatedKeys.has(key)),
   ).toEqual([]);
 
   const t = createTranslator({ locale: "uk", messages: uk.legal });
