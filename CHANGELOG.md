@@ -27,6 +27,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Clear the winner an agent's Improve search adopted when erasing a person whose words are in its dataset: its edits in Changes, a winner a person replaced with another variant included, and the instructions its check ran lose their text, as its variants already did, and a session still open goes stale. Each edit keeps its place and the check its scores. Generated Undo copies are erased and open Changes batches close; instructions already taken into the agent's draft or a version stay.
 
+- Withdrawing a capability in the Agent Builder also stops sharing that capability
+  with delegates in the same draft edit. Existing unbound sharing entries are
+  visible and removable, and malformed saved sharing lists can be repaired
+  without losing valid choices (#3647).
+
 ### Upgrading
 
 - Migration `backend/alembic/versions/0408_skill_improvement_search.py` adds `skill_improvement_runs.mode` (existing sessions read `steps`), the `searching` stage for skill sessions, `skill_improvement_iterations.search` and `search_cost_usd`, and `skill_checks.evidence_run_ids`, `evidence_input_hashes` and `search_source`. Rows of `improvement_search_variants` may now belong to a skill attempt (`skill_iteration_id`) instead of an agent attempt. Its downgrade deletes skill searches' variants, reads a searching skill session as `proposing` and adds each attempt's search cost to its `cost_usd`, so an open session's spend still counts what its search spent.
