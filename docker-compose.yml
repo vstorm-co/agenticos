@@ -526,6 +526,9 @@ services:
       SANDBOXD_PERSIST_BROWSER_PROFILES: "true"
       # Optional live Project mount: configure both SANDBOXD_FILESYSTEM_GATEWAY_URL
       # and SANDBOXD_FILESYSTEM_EXPORT_IMAGE in backend/.env (forwarded above).
+      # For organizational HTTPS roots, mount the operator PEM CA bundle read-only
+      # into sandboxd with a Compose override and set SANDBOXD_FILESYSTEM_CA_BUNDLE
+      # to its container path. Public roots remain trusted; no key belongs here.
       # The gateway must be reachable from sandboxd AND its separate export bridge.
       # Do not use a Compose-only DNS name or a host-loopback-only API binding.
       # What a session installed inside its container - the build, the wheels,

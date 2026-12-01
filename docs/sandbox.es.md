@@ -1,5 +1,5 @@
 ---
-source_sha: "bf9a9558743f"
+source_sha: "c3a9eab623e7"
 ---
 
 # La sandbox { #the-sandbox }
@@ -818,7 +818,7 @@ sandbox se pausa al final de su hora en lugar de terminarse, para que un workspa
 de alcance más largo conserve sus archivos, y el barrido de destrucción la termina
 como a una de Daytona.
 
-**Una conexión OpenSandbox.** Selecciona `opensandbox` en **Ajustes → Sandboxes → Conexiones**, introduce la URL del servidor accesible desde el backend, elige su clave API en la bóveda y una imagen como `python:3.12-slim`. La imagen requiere una shell POSIX y herramientas básicas de archivos. El servidor se opera por separado; se admiten Docker y Kubernetes. Consulta la [configuración del servidor OpenSandbox](https://open-sandbox.ai/getting-started/configuration). Usa server/execd `release-1.2.0` o versiones posteriores compatibles; execd requiere al menos 1.1.1 para la salida de comandos. AgenticOS usa SDK 1.2 sin reintentos de comandos ni creación.
+**Una conexión OpenSandbox.** Selecciona `opensandbox` en **Ajustes → Sandboxes → Conexiones**, introduce la URL del servidor accesible desde el backend, elige su clave API en la bóveda, [guardada para esa URL](secrets.md#where-a-key-may-be-sent), y una imagen como `python:3.12-slim`. La imagen requiere una shell POSIX y herramientas básicas de archivos. El servidor se opera por separado; se admiten Docker y Kubernetes. Consulta la [configuración del servidor OpenSandbox](https://open-sandbox.ai/getting-started/configuration). Usa server/execd `release-1.2.0` o versiones posteriores compatibles; execd requiere al menos 1.1.1 para la salida de comandos. AgenticOS usa SDK 1.2 sin reintentos de comandos ni creación.
 
 **Probar servidor e imagen** crea un sandbox temporal, comprueba la shell y lo elimina. Esta prueba explícita puede descargar la imagen y consumir capacidad; abrir el formulario no crea nada. Publica un agente con la capacidad sandbox existente en esta conexión. Conserva las herramientas de archivos y shell y los ámbitos compartidos. La imagen predeterminada de la conexión admite 512 caracteres; la sustitución opcional de runtime del agente mantiene el límite de 64.
 

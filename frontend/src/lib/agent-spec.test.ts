@@ -473,7 +473,7 @@ describe("withResource", () => {
 
     expect(bound.mcp_servers).toEqual([
       personal,
-      { account: "organization", connection_id: "c1", allowed_tools: null, approval: "none" },
+      { account: "organization", connection_id: "c1", allowed_tools: null, approval: "writes" },
     ]);
     expect(hasResource(bound, { kind: "mcp", id: "c1" })).toBe(true);
     expect(withResource(bound, { kind: "mcp", id: "c1" })).toBe(bound);

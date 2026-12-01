@@ -1097,8 +1097,10 @@ async def test_selected_project_refuses_an_executor_without_live_mount_before_ru
     await selector.select(uuid4())
     supervisor = SimpleNamespace(directory=AsyncMock(), close=AsyncMock())
     selector._project_mount = supervisor
-    with pytest.raises(WorkspaceUnavailableError, match="mount-enabled Docker"):
+    with pytest.raises(WorkspaceUnavailableError, match="mount-enabled Docker") as error:
         await selector.run([sys.executable, "-c", "open('leak','w').write('no')"])
+    assert "deployment administrator" in str(error.value)
+    assert "select Project execution" not in str(error.value)
     assert not (tmp_path / "leak").exists()
     supervisor.directory.assert_not_awaited()
 
@@ -1132,6 +1134,7 @@ async def test_real_run_owns_mount_supervisor_and_lazy_executor_binding(
         workspace=Workspace(LocalWorkspaceBackend(tmp_path)),
         row_id=None,
         filesystem_binding_id=binding_id,
+        connection_id=None,
     )
     root = RunProjectWorkspace(
         setup.original,
@@ -1359,3 +1362,51 @@ async def test_nested_project_listing_paths_read_the_listed_file(setup: SimpleNa
     result = await setup.selector.read_file(listing["items"][0]["path"])
     assert "nested report" in result
     assert "root report" not in result
+
+
+@pytest.mark.parametrize(
+    "status", ["ready", "transport_unchecked", "gateway_unavailable", "connection_unavailable"]
+)
+async def test_live_gateway_preflight_runs_before_any_command_or_mount_lease(
+    setup: SimpleNamespace,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    status: str,
+) -> None:
+    from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
+
+    from app.services.sandbox_connection import SandboxConnectionService
+
+    selector = setup.selector
+    selector.original = Workspace(LocalWorkspaceBackend(tmp_path))
+    selector.agent_execution_available = True
+    binding_id = uuid4()
+    selector.agent_workspace = SimpleNamespace(
+        connection_id=uuid4(), filesystem_binding_id=binding_id
+    )
+    await selector.select(uuid4())
+    selector._project_mount = SimpleNamespace(directory=AsyncMock(return_value="/project/lease"))
+    resolve = AsyncMock(return_value=object())
+    if status == "connection_unavailable":
+        resolve.side_effect = BadRequestError(message="secret URL and /private/ca.pem", details={})
+    monkeypatch.setattr(SandboxConnectionService, "resolve", resolve)
+    probe = AsyncMock(return_value=status)
+    monkeypatch.setattr(SandboxConnectionService, "project_filesystem_status", probe)
+    command = [
+        sys.executable,
+        "-c",
+        "from pathlib import Path;Path('command-ran').write_text('done')",
+    ]
+    if status in ("ready", "transport_unchecked"):
+        assert (await selector.run(command, timeout=5)).exit_code == 0
+        assert (tmp_path / "command-ran").read_text() == "done"
+        selector._project_mount.directory.assert_awaited_once()
+    else:
+        with pytest.raises(
+            WorkspaceUnavailableError, match="No command has been executed"
+        ) as error:
+            await selector.run(command, timeout=5)
+        assert "secret URL" not in str(error.value) and "/private" not in str(error.value)
+        assert not (tmp_path / "command-ran").exists()
+        selector._project_mount.directory.assert_not_awaited()
+    assert resolve.await_args.kwargs["ensure_default"] is False

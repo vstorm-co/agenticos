@@ -22,6 +22,7 @@ import type { AdminUser } from "@/types";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { useChanged } from "@/hooks/use-changed";
 
+import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
 import { useLocale, useTranslations } from "next-intl";
 /** One server page - the same fixed size every other paged list uses. */
 const PAGE_SIZE = 50;
@@ -31,6 +32,7 @@ const SORT_KEYS = ["email", "full_name", "conversations", "created_at"] as const
 export default function AdminUsersPage() {
   const t = useTranslations("pages.admin");
   const ta = useTranslations("admin");
+  const mfa = useTranslations("auth.mfa");
   const locale = useLocale();
   const { users, total, isLoading, error, fetchUsers, updateUser, deleteUser, impersonateUser } =
     useAdminUsers();
@@ -150,6 +152,11 @@ export default function AdminUsersPage() {
           ),
       },
       {
+        key: "mfa",
+        header: mfa("columnHeading"),
+        cell: (u) => <MfaStatusBadge totp={u.totp_enabled} oidcVerified={u.oidc_mfa_verified_at} />,
+      },
+      {
         key: "last_seen_at",
         hideBelow: "lg",
         header: ta("lastSeen"),
@@ -199,7 +206,7 @@ export default function AdminUsersPage() {
         ),
       },
     ],
-    [t, ta, locale, handleOpenUser],
+    [t, ta, mfa, locale, handleOpenUser],
   );
 
   return (

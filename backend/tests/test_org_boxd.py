@@ -137,9 +137,8 @@ async def test_a_new_machine_is_isolated_named_for_this_platform_and_on_the_snap
     client: type[_Client],
 ) -> None:
     backend = provider(snapshot="data-tools").backend(None)
-    opened = _Client(api_key="tenant-key")
-
-    ref = await backend._create(opened)
+    ref = await backend._create(backend._client)
+    [opened] = client.opened
 
     assert ref == WorkspaceRef(provider="boxd", id="m-1")
     [call] = opened.machines.create.await_args_list
@@ -151,9 +150,9 @@ async def test_a_new_machine_is_isolated_named_for_this_platform_and_on_the_snap
 async def test_a_retried_create_reuses_its_name(client: type[_Client]) -> None:
     # A create whose reply was lost is found by this name rather than made twice.
     backend = provider().backend(None)
-    opened = _Client(api_key="tenant-key")
-    await backend._create(opened)
-    await backend._create(opened)
+    await backend._create(backend._client)
+    await backend._create(backend._client)
+    [opened] = client.opened
     first, second = opened.machines.create.await_args_list
     assert first.args[0] == second.args[0]
     assert provider().backend(None)._create_name != backend._create_name
@@ -285,3 +284,37 @@ async def test_a_lost_machine_keeps_its_ref_and_is_not_deleted(stored: str | Non
         record.assert_awaited_once_with(db, workspace=row, session_id="m-1")
     else:
         record.assert_not_awaited()
+
+
+@pytest.mark.parametrize("setup_fails", [False, True])
+async def test_live_fixture_deletes_its_machine_even_if_setup_or_the_test_fails(
+    setup_fails: bool,
+) -> None:
+    from tests.test_org_boxd_live import _machine
+
+    ref = WorkspaceRef(provider="boxd", id="fixture-machine")
+    backend = MagicMock(ref=ref, run=AsyncMock(), aclose=AsyncMock())
+    provider = MagicMock(backend=MagicMock(return_value=backend), destroy=AsyncMock())
+    if setup_fails:
+        backend.run.side_effect = RuntimeError("setup failed after creation")
+    with pytest.raises(RuntimeError):
+        async with _machine(provider):
+            raise RuntimeError("test failed")
+    provider.destroy.assert_awaited_once_with(ref)
+    backend.aclose.assert_awaited_once()
+
+
+async def test_live_fixture_cleanup_is_shielded_from_test_cancellation() -> None:
+    import anyio
+
+    from tests.test_org_boxd_live import _machine
+
+    ref = WorkspaceRef(provider="boxd", id="fixture-machine")
+    backend = MagicMock(ref=ref, run=AsyncMock(), aclose=AsyncMock())
+    provider = MagicMock(backend=MagicMock(return_value=backend), destroy=AsyncMock())
+    with anyio.CancelScope() as scope:
+        async with _machine(provider):
+            scope.cancel()
+            await anyio.lowlevel.checkpoint()
+    provider.destroy.assert_awaited_once_with(ref)
+    backend.aclose.assert_awaited_once()

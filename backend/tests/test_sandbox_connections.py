@@ -119,6 +119,10 @@ def _service(monkeypatch, *, secret: Any = None) -> SandboxConnectionService:
     resolved = {} if secret is None else {secret[0]: secret[1]}
     service.secrets = MagicMock()
     service.secrets.resolve_for_bindings = AsyncMock(return_value=resolved)
+    service.secrets.check_sendable = AsyncMock()
+    service.secrets.open_for_address = AsyncMock(
+        side_effect=lambda _ctx, secret_id, _url: resolved.get(secret_id)
+    )
     monkeypatch.setattr(project_repo, "active_moves_for_connection", AsyncMock(return_value=False))
     monkeypatch.setattr(sandbox_connection_repo, "clear_default", AsyncMock())
     # This file is about the connection and the audit entry `record_audit`
@@ -1982,3 +1986,25 @@ async def test_reserved_deployment_key_cannot_bypass_host_binding_by_changing_pr
         else:
             await service.resolve(_ctx(), row.id)
     service.secrets.resolve_for_bindings.assert_not_awaited()
+
+
+@pytest.mark.parametrize("actual", ["boxd", "e2b", None])
+async def test_retained_workspace_checks_the_authoritative_provider_kind(
+    monkeypatch: pytest.MonkeyPatch, actual: str | None
+) -> None:
+    from app.core.exceptions import ConcurrentChangeError
+
+    row = _row(kind="boxd", base_url=None)
+    read = AsyncMock(return_value=actual)
+    monkeypatch.setattr(sandbox_connection_repo, "workspace_kind", read)
+    service = SandboxConnectionService(AsyncMock())
+    if actual == "boxd":
+        await service.assert_workspace_kind(
+            organization_id=row.organization_id, connection_id=row.id, expected_kind="boxd"
+        )
+    else:
+        with pytest.raises(ConcurrentChangeError):
+            await service.assert_workspace_kind(
+                organization_id=row.organization_id, connection_id=row.id, expected_kind="boxd"
+            )
+    read.assert_awaited_once_with(service.db, row.id, organization_id=row.organization_id)

@@ -18,7 +18,7 @@ org:settings      roles:manage     runs:view
 **Resource** — carries a `Scope`, answering *which* rows.
 
 ```
-agents:view  agents:edit  agents:publish  agents:run
+agents:view  agents:configuration  agents:edit  agents:publish  agents:run
 collections:view  collections:edit
 skills:view  skills:edit
 secrets:view  secrets:edit
@@ -41,6 +41,7 @@ secrets:view  secrets:edit
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `agents:view` | all | all | all | all | shared | shared |
+| `agents:configuration` | all | all | all | own | own | own |
 | `agents:edit` | all | all | shared | — | own | — |
 | `agents:publish` | all | all | shared | — | — | — |
 | `agents:run` | all | all | all | all | shared | — |
@@ -93,3 +94,11 @@ An API key, an embed session and a channel run have no `user_id`. They cannot ho
 grants, so every scope narrower than `all` resolves to nothing for them, and
 `visible_resource_ids` returns `[]`. See `docs/permissions.md` for what each surface
 is allowed to do instead.
+
+
+Agent discovery is not configuration access. `use_only` is an agent-only grant
+for discovery and chat, below `read`. Existing `read`/`use`/`edit` keep their
+meaning; agent run checks exclude `read` while combining a person's direct and
+group grants, so `read` plus `use_only` preserves both actions. Use the public
+card route for discovery and `agents:configuration` for specs, exports, history
+and binding inspection. See `docs/permissions.md#agent-profiles-and-configuration`.

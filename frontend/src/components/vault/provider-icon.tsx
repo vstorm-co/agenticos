@@ -33,7 +33,6 @@ const SERVICE_MARKS: Readonly<Record<string, LucideIcon>> = {
   sandboxd: Box,
   daytona: Box,
   e2b: Box,
-  boxd: Box,
   // No icon set carries LiteLLM; its own mark is the bullet-train emoji.
   litellm: TrainFront,
   // Each person's own accounts, of several vendors: a person, not a brand.

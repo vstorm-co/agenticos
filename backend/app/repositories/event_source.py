@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.core.permissions import Scope
+from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.background_job import BackgroundJob
 from app.db.models.event_source import (
@@ -19,6 +20,9 @@ from app.db.models.event_source import (
     EventSourceCredential,
     EventSubscription,
 )
+from app.db.models.organization import Organization
+from app.db.models.workflow import Workflow
+from app.db.models.workflow_exposure import WorkflowExposure
 
 
 async def get(
@@ -278,3 +282,69 @@ async def settle_abandoned_dispatches(db: AsyncSession, *, before: datetime) -> 
         .where(EventDispatch.status == "pending", EventDispatch.created_at < before, ~live_job)
         .values(status="failed", error_code="DISPATCH_JOB_TERMINAL", completed_at=datetime.now(UTC))
     )
+
+
+async def list_active_owned_by(db: AsyncSession, *, user_id: UUID) -> list[tuple[EventSource, str]]:
+    """The active sources one person owns, in every organization, with its name."""
+    result = await db.execute(
+        select(EventSource, Organization.name)
+        .join(Organization, Organization.id == EventSource.organization_id)
+        .where(EventSource.owner_user_id == user_id, EventSource.is_active.is_(True))
+        .order_by(EventSource.created_at.desc())
+    )
+    return [(source, name) for source, name in result.all()]
+
+
+async def deactivate_owned_by(db: AsyncSession, *, user_id: UUID) -> list[UUID]:
+    """Stop every source one person owns from admitting deliveries, in every
+    organization, and return the organization of each."""
+    result = await db.execute(
+        update(EventSource)
+        .where(EventSource.owner_user_id == user_id)
+        .values(is_active=False, stopped_at=datetime.now(UTC))
+        .returning(EventSource.organization_id)
+    )
+    stopped = list(result.scalars().all())
+    await db.flush()
+    return stopped
+
+
+async def routines_fed_by_others(
+    db: AsyncSession, *, user_id: UUID
+) -> list[tuple[AgentTrigger, str, str, str]]:
+    """One person's running routines that act as them and are fed by a source
+    somebody else owns, with the agent's, the source's and the organization's names."""
+    result = await db.execute(
+        select(AgentTrigger, Agent.name, EventSource.name, Organization.name)
+        .join(EventSource, EventSource.id == AgentTrigger.source_id)
+        .join(Agent, Agent.id == AgentTrigger.agent_id)
+        .join(Organization, Organization.id == AgentTrigger.organization_id)
+        .where(
+            AgentTrigger.created_by_user_id == user_id,
+            AgentTrigger.runs_as_creator.is_(True),
+            AgentTrigger.is_active.is_(True),
+            EventSource.owner_user_id.is_distinct_from(user_id),
+        )
+        .order_by(AgentTrigger.created_at.desc())
+    )
+    return [(trigger, agent, source, org) for trigger, agent, source, org in result.all()]
+
+
+async def workflows_fed_by_others(
+    db: AsyncSession, *, user_id: UUID
+) -> list[tuple[WorkflowExposure, str, str, str]]:
+    """The running workflow triggers that run as one person and are fed by a source
+    somebody else owns, with the workflow's, the source's and the organization's names."""
+    result = await db.execute(
+        select(WorkflowExposure, Workflow.name, EventSource.name, Organization.name)
+        .join(EventSource, EventSource.id == WorkflowExposure.source_id)
+        .join(Workflow, Workflow.id == WorkflowExposure.workflow_id)
+        .join(Organization, Organization.id == WorkflowExposure.organization_id)
+        .where(
+            WorkflowExposure.execution_principal_user_id == user_id,
+            WorkflowExposure.is_active.is_(True),
+            EventSource.owner_user_id.is_distinct_from(user_id),
+        )
+        .order_by(WorkflowExposure.created_at.desc())
+    )
+    return [(exposure, flow, source, org) for exposure, flow, source, org in result.all()]

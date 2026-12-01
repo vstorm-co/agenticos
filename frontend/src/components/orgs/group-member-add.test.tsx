@@ -9,6 +9,7 @@ const person: OrganizationMember = {
   organization_id: "o1",
   user_id: "u1",
   role: "member",
+  is_app_admin: false,
   email: "ann@example.test",
   full_name: "Ann",
   avatar_url: null,

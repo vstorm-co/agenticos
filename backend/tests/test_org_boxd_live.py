@@ -1,14 +1,15 @@
 """The boxd connection against a real boxd organization.
 
 Skipped unless `BOXD_E2E=1`. Needs `BOXD_API_KEY` for an organization the test
-may create and delete machines in. It creates one isolated machine, works in it,
+may create and delete machines in. Each test creates one isolated machine, works in it,
 attaches to it again by ref, and deletes it by the id it was created under.
 
     BOXD_E2E=1 BOXD_API_KEY=... uv run pytest tests/test_org_boxd_live.py -p no:randomly
 """
 
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import asynccontextmanager
 
 import anyio
 import boxd
@@ -50,15 +51,27 @@ def provider() -> BoxdWorkspace:
     )
 
 
-@pytest.fixture(scope="module")
-async def ref(provider: BoxdWorkspace) -> AsyncIterator[WorkspaceRef]:
+@asynccontextmanager
+async def _machine(provider: BoxdWorkspace) -> AsyncGenerator[WorkspaceRef]:
     backend = provider.backend(None)
     try:
         await backend.run(["true"])
         assert backend.ref is not None
         yield backend.ref
     finally:
-        await backend.aclose()
+        try:
+            if backend.ref is not None:
+                with anyio.fail_after(60, shield=True):
+                    await provider.destroy(backend.ref)
+        finally:
+            with anyio.fail_after(10, shield=True):
+                await backend.aclose()
+
+
+@pytest.fixture
+async def ref(provider: BoxdWorkspace) -> AsyncIterator[WorkspaceRef]:
+    async with _machine(provider) as created:
+        yield created
 
 
 async def test_a_new_machine_is_isolated_and_runs_commands(

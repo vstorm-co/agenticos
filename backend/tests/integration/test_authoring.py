@@ -2280,7 +2280,13 @@ class TestARequestStartedWithAnApiKey:
             ctx,
             ApiKeyCreate(
                 name="ci",
-                scopes=[Perm.RUNS_VIEW, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_RUN],
+                scopes=[
+                    Perm.RUNS_VIEW,
+                    Perm.AGENTS_VIEW,
+                    Perm.AGENTS_CONFIGURATION,
+                    Perm.AGENTS_EDIT,
+                    Perm.AGENTS_RUN,
+                ],
             ),
         )
         keyed = await ApiKeyService(db).context_for_key(
@@ -2294,7 +2300,11 @@ class TestARequestStartedWithAnApiKey:
         ctx, key_id, started = await self._started(db)
         key = await db.get(ApiKey, key_id)
         assert key is not None
-        key.scopes = [Perm.AGENTS_VIEW.value, Perm.AGENTS_EDIT.value]
+        key.scopes = [
+            Perm.AGENTS_VIEW.value,
+            Perm.AGENTS_CONFIGURATION.value,
+            Perm.AGENTS_EDIT.value,
+        ]
         await db.flush()
 
         await AuthoringWorker(started.id, ctx.organization_id, sessions=_sessions(db)).run()

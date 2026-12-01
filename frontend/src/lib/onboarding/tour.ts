@@ -187,6 +187,7 @@ export interface TourStep {
    * for a target that never mounts or describing tools it cannot have. Omitted
    * means both.
    */
+  agentProfile?: boolean;
   agentKind?: "ordinary" | "system";
 }
 
@@ -534,6 +535,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // The band's toggle rather than its cards: it renders only while the
   // organization holds a system agent, and folded it is one bounded line.
   { id: "agents-system", page: ROUTES.AGENTS, target: "agents-system", optional: true },
+
+  {
+    id: "agent-chat-profile",
+    page: AGENT_BUILDER,
+    target: "agent-chat-card",
+    permission: Perm.agentsView,
+    optional: true,
+    agentProfile: true,
+  },
 
   // The builder, entered from the Agents list. The engine opens an example agent
   // (the seeded "AgenticOS", or the first one there is), switches to the
@@ -1928,8 +1938,12 @@ export function stepsForPage(
   path: string,
   can: (permission: Permission) => boolean,
   systemAgent = false,
+  chatOnlyAgent = false,
 ): readonly TourStep[] {
   const current = pageKey(path);
+  if (chatOnlyAgent && pageKey(path.split("?")[0] ?? path) === AGENT_BUILDER) {
+    return TOUR_STEPS.filter((step) => step.agentProfile && canVisitStep(step, can));
+  }
   const flow = flowFor(current);
   const reachable = new Set(flow.slice(flow.indexOf(current)));
   const kind = systemAgent ? "system" : "ordinary";
@@ -1937,6 +1951,7 @@ export function stepsForPage(
     (step) =>
       step.page !== undefined &&
       reachable.has(step.page) &&
+      !step.agentProfile &&
       canVisitStep(step, can) &&
       (step.agentKind === undefined || step.agentKind === kind),
   );

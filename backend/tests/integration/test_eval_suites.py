@@ -768,22 +768,25 @@ async def test_an_edit_grant_lets_an_operator_set_one_up_and_nothing_else_does(d
     operator = await _member(db, ctx, OrgRoleName.OPERATOR)
     service = EvalSuiteService(db)
 
+    with pytest.raises(NotFoundError):
+        await service.create(operator, agent.id, _suite_data(dataset))
+    grant = ResourceGrant(
+        organization_id=ctx.organization_id,
+        subject_user_id=operator.user_id,
+        resource_type="agent",
+        resource_id=agent.id,
+        level=GrantLevel.READ.value,
+    )
+    db.add(grant)
+    await db.flush()
     with pytest.raises(AuthorizationError):
         await service.create(operator, agent.id, _suite_data(dataset))
-    db.add(
-        ResourceGrant(
-            organization_id=ctx.organization_id,
-            subject_user_id=operator.user_id,
-            resource_type="agent",
-            resource_id=agent.id,
-            level=GrantLevel.EDIT.value,
-        )
-    )
+    grant.level = GrantLevel.EDIT.value
     await db.flush()
 
     created = await service.create(operator, agent.id, _suite_data(dataset))
     assert created.owner_user_id == operator.user_id
-    with pytest.raises(AuthorizationError):
+    with pytest.raises(NotFoundError):
         await service.create(operator, other.id, _suite_data(dataset))
 
 
@@ -1382,7 +1385,7 @@ async def test_a_reader_who_cannot_open_the_dataset_reads_no_case_of_it(db) -> N
     narrow = replace(
         ctx,
         api_key_id=uuid.uuid4(),
-        key_scopes=frozenset({Perm.RUNS_VIEW, Perm.AGENTS_VIEW}),
+        key_scopes=frozenset({Perm.RUNS_VIEW, Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION}),
     )
     service = EvalSuiteService(db)
 

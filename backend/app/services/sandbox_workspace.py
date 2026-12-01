@@ -1156,7 +1156,19 @@ class SandboxWorkspaceService:
         briefing: str | None = None
         parses_documents = False
         notice = _OpeningNotice(on_wait) if on_wait is not None else None
-        row = await self._row(config, identity, key, scope, connection_id=resolved.row.id)
+        expected_kind = resolved.kind
+        row = None
+        if scope != "run":
+            # Terminal run cleanup may commit after an open failure. Keep the
+            # bookkeeping insert local so a refused race leaves no empty row.
+            async with self.db.begin_nested():
+                row = await self._row(config, identity, key, scope, connection_id=resolved.row.id)
+                if row is not None:
+                    await self.connections.assert_workspace_kind(
+                        organization_id=identity.organization_id,
+                        connection_id=resolved.row.id,
+                        expected_kind=expected_kind,
+                    )
         filesystem = await self._filesystem_for(config, identity, key, scope, resolved, row)
         sandbox = self._service_capability(
             resolved,
@@ -1390,6 +1402,34 @@ class SandboxWorkspaceService:
                 separators=(",", ":"),
             ).encode()
         ).hexdigest()
+
+    async def retained_project_mount_available(
+        self, identity: WorkspaceIdentity, config: SandboxConfig, resolved: ResolvedConnection
+    ) -> bool:
+        """Observe a retained mount identity without creating or retrofitting a sandbox."""
+        if config.session_scope != "conversation" or identity.conversation_id is None:
+            return True
+        key = self._retained_key(
+            identity,
+            config.session_scope,
+            "service",
+            resolved.row.id,
+            _keyed_runtime(config, resolved),
+        )
+        row = await workspace_repo.get_by_key(
+            self.db, organization_id=identity.organization_id, scope_key=key
+        )
+        return (
+            row is None
+            or row.session_id is None
+            or await filesystem_binding_repo.binding_for_session(
+                self.db,
+                organization_id=identity.organization_id,
+                connection_id=resolved.row.id,
+                session_name=key,
+            )
+            is not None
+        )
 
     async def resolve_live_execution(
         self,

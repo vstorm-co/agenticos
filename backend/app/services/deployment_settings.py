@@ -61,6 +61,7 @@ from app.schemas.push import ApnsKeyUpdate, ApnsRead
 from app.services.apns import ApnsService, check_key
 from app.services.currency import CurrencyService
 from app.services.file_storage import IMAGE_MIME_TYPES, MAX_AVATAR_SIZE, get_file_storage
+from app.services.mfa import require_policy_editor
 from app.services.notifications import NotificationService
 
 logger = logging.getLogger(__name__)
@@ -162,6 +163,7 @@ class DeploymentSettingsService:
         branding = _branding(row)
         branding.password_sign_in_enabled = row.password_sign_in_enabled if row else True
         return DeploymentSettingsRead(
+            require_mfa=row.require_mfa is True if row else False,
             currency_settings=row.currency_settings if row else None,
             effective_currency_settings=CurrencyService.effective(row),
             environment_currency_settings=CurrencyService.environment(),
@@ -239,7 +241,7 @@ class DeploymentSettingsService:
         )
 
     async def update(
-        self, *, actor_user_id: UUID, data: DeploymentSettingsUpdate
+        self, *, actor_user_id: UUID, data: DeploymentSettingsUpdate, mfa_verified: bool = False
     ) -> DeploymentSettingsRead:
         """Write the fields this request named, creating the row if there is none.
 
@@ -256,6 +258,8 @@ class DeploymentSettingsService:
         domain list are both operator text, and an audit row outlives the body it
         came from.
         """
+        if data.require_mfa is not None:
+            require_policy_editor(mfa_verified)
         update_data = writable(data, over=DeploymentSettings)
         if data.currency_settings is not None:
             update_data["currency_settings"] = data.currency_settings.model_dump(mode="json")
@@ -274,6 +278,21 @@ class DeploymentSettingsService:
                 data.currency_settings or CurrencyService.environment()
             )
         row = await deployment_settings_repo.upsert(self.db, update_data=update_data)
+        # Check the resulting row under the upsert's lock. Two concurrent
+        # requests may separately enable MFA and turn off local sign-in.
+        if (
+            (data.require_mfa is True or disables_local_sign_in)
+            and row.require_mfa is True
+            and row.password_sign_in_enabled is False
+            and (
+                "oidc" not in configured_sign_in_providers(settings)
+                or not settings.OIDC_REQUIRED_ACR_VALUES.split()
+            )
+        ):
+            raise refused_field(
+                "password_sign_in_enabled" if disables_local_sign_in else "require_mfa",
+                "Keep local sign-in enabled or configure verified OIDC MFA.",
+            )
         # The middleware reads its verdict from a cache with a TTL, so a saved
         # change would otherwise take up to half a minute to close or reopen the
         # deployment - which an administrator experiences as a switch that did

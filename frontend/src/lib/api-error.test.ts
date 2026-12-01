@@ -9,6 +9,7 @@ import pl from "../../messages/pl.json";
 import type { Translate } from "./agent-step-captions";
 import {
   ApiError,
+  SessionChangedError,
   credentialsRejected,
   fieldProblems,
   getErrorMessage,
@@ -667,4 +668,11 @@ describe("credential-specific refusal feedback", () => {
     expect(credentialsRejected(new ApiError(401, "Unknown reason"))).toBe(false);
     expect(credentialsRejected(new Error("Offline"))).toBe(false);
   });
+});
+
+it("localizes a session-change cancellation instead of exposing its diagnostic reason", () => {
+  const error = new SessionChangedError();
+  expect(getErrorMessage(error, tEn)).toBe(tEn("sessionExpired"));
+  expect(getErrorMessage(error, tPl)).toBe(tPl("sessionExpired"));
+  expect(getErrorMessage(error, tPl)).not.toBe(error.message);
 });

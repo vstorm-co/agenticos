@@ -39,7 +39,7 @@ async def test_a_reader_of_the_agent_without_runs_view_reads_no_session(
     asks for `runs:view` as starting one does - a Viewer or a Member who sees the
     agent reads none of it."""
     ctx, agent, _, session = await _started(db)
-    limited = replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW}))
+    limited = replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION}))
     service = ImprovementPipelineService(db)
 
     with pytest.raises(AuthorizationError, match="runs:view"):

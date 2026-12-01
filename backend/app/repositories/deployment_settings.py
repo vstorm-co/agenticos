@@ -30,6 +30,11 @@ async def get(db: AsyncSession) -> DeploymentSettings | None:
     return result.scalar_one_or_none()
 
 
+async def mfa_required(db: AsyncSession) -> bool:
+    """Read the live policy without loading branding and other settings."""
+    return (await db.scalar(select(DeploymentSettings.require_mfa))) is True
+
+
 async def used_model_pricing_currencies(
     db: AsyncSession,
     currencies: Collection[str],

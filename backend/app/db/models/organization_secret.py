@@ -37,6 +37,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -94,6 +95,15 @@ class OrganizationSecret(Base, TimestampMixin):
     # credential, this is never NULL: "none" is not a secret anyone can store.
     mcp_oauth_server: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     """Indexed server identity; client credentials stay in the encrypted payload."""
+    endpoints: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    """Base URLs this key may be sent under when a member types the address.
+
+    Written only together with the value, by whoever enters it: an address typed
+    by somebody who cannot read the key must not be able to receive it. A
+    provider's own fixed API needs no entry here.
+    """
     authorization_generation: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True), nullable=False, default=uuid.uuid4
     )

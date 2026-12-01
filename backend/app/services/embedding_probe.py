@@ -296,7 +296,11 @@ class EmbeddingProbeService:
             return _passed_empty()
         if data.secret_id is not None:
             await self.connections._check_key(
-                ctx, data.secret_id, owner=row.organization_id, provider=row.provider
+                ctx,
+                data.secret_id,
+                owner=row.organization_id,
+                provider=row.provider,
+                base_url=data.base_url or row.base_url,
             )
         if (
             row.secret_id is not None
@@ -305,8 +309,10 @@ class EmbeddingProbeService:
             and data.base_url not in (None, row.base_url)
         ):
             # The retained key would be sent to the new host, as a save would send
-            # it: lending it takes the right to view it.
-            await self.connections._viewable_key(ctx, row.secret_id, owner=row.organization_id)
+            # it: lending it takes the right to view it, and the host must be stored with it.
+            await self.connections._lendable_key(
+                ctx, row.secret_id, owner=row.organization_id, base_url=data.base_url
+            )
         identity = await identify_connection(
             self.db,
             row,
@@ -345,7 +351,11 @@ class EmbeddingProbeService:
                 )
             if data.secret_id is not None:
                 await service._check_key(
-                    current, data.secret_id, owner=fresh.organization_id, provider=fresh.provider
+                    current,
+                    data.secret_id,
+                    owner=fresh.organization_id,
+                    provider=fresh.provider,
+                    base_url=data.base_url or fresh.base_url,
                 )
             if (
                 fresh.secret_id is not None
@@ -353,7 +363,9 @@ class EmbeddingProbeService:
                 and data.secret_id is None
                 and data.base_url not in (None, fresh.base_url)
             ):
-                await service._viewable_key(current, fresh.secret_id, owner=fresh.organization_id)
+                await service._lendable_key(
+                    current, fresh.secret_id, owner=fresh.organization_id, base_url=data.base_url
+                )
             _same_target(identity, found)
 
         return await self._run(

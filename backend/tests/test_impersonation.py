@@ -588,6 +588,7 @@ class TestTheSessionMachinery:
 
     async def test_a_persons_own_session_still_refreshes(self) -> None:
         row = _row(session_id=uuid.uuid4(), user_id=uuid.uuid4(), impersonator_id=None, token="t")
+        row.created_at = datetime.now(UTC)
         with (
             patch(
                 "app.repositories.session.get_by_refresh_token_hash",

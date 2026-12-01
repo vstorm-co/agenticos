@@ -76,6 +76,7 @@ from app.schemas.eval_run import (
     EvalComparisonRead,
     EvalRunRead,
     EvalRunRequest,
+    KnowledgeCheckRecord,
     ProposalCheckRecord,
 )
 from app.schemas.scoring import CaseVerdict, RescoreRequest
@@ -741,6 +742,46 @@ async def test_a_grading_counts_an_answer_that_ended_beside_it(db) -> None:
     )
     run = await db.get(EvalRun, started.id)
     assert run is not None and run.status == "budget_exceeded"
+
+
+@pytest.mark.security
+async def test_a_retrieval_checks_candidate_answers_are_priced_with_their_searches(db) -> None:
+    ctx = await _owner(db)
+    agent, _ = await _agent(db, ctx)
+    dataset = await _dataset(db, ctx, cases=4)
+    service = EvalRunService(db)
+    v6 = await service.start(ctx, agent.id, EvalRunRequest(dataset_id=dataset.id, version=6))
+    await _run_to_end(db, Model(db), v6.id, ctx)
+    searching = ProposalCheckRecord(
+        kind="context",
+        base_version=None,
+        suggestions=1,
+        knowledge=KnowledgeCheckRecord(
+            topic_id=uuid.uuid4(),
+            draft_hash="x",
+            mode="retrieval",
+            supported=True,
+            embedding_estimate_usd=Decimal("0.02"),
+        ),
+    )
+
+    started = await service.start(
+        ctx, agent.id, EvalRunRequest(dataset_id=dataset.id), proposal_check=searching
+    )
+
+    arms = await eval_run_repo.list_arms(db, [started.id], organization_id=ctx.organization_id)
+    # A cent a case from v6, and the candidate's half a cent of the four searches.
+    assert {arm.role: arm.answer_usd for arm in arms} == {
+        "candidate": Decimal("0.015"),
+        "baseline": Decimal("0.01"),
+    }
+    stored = await eval_run_repo.get(db, started.id, organization_id=ctx.organization_id)
+    assert stored is not None and stored.proposal_check is not None
+    # The baseline reuses v6's answers, so only the candidate has one to replace.
+    assert ProposalCheckRecord.model_validate(stored.proposal_check).answer_estimates_usd == [
+        Decimal("0.015"),
+        Decimal(0),
+    ]
 
 
 @pytest.mark.security

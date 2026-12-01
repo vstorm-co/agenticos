@@ -23,6 +23,7 @@ function member(userId: string, email: string, fullName: string | null = null) {
     organization_id: "org-1",
     user_id: userId,
     role: "member",
+    is_app_admin: false,
     email,
     full_name: fullName,
     avatar_url: null,

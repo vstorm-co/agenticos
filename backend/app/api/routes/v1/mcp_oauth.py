@@ -11,7 +11,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
-from app.api.deps import Auth, OAuthServerSvc
+from app.api.deps import Auth, OAuthServerSvc, RecentSignIn
 from app.schemas.oauth_server import (
     OAuthConsentAnswer,
     OAuthConsentApprove,
@@ -28,11 +28,19 @@ async def read_consent_request(request_id: UUID, service: OAuthServerSvc, ctx: A
     return await service.describe(ctx, request_id)
 
 
-@router.post("/requests/{request_id}/approve", response_model=OAuthConsentAnswer)
+@router.post(
+    "/requests/{request_id}/approve",
+    response_model=OAuthConsentAnswer,
+    dependencies=[RecentSignIn],
+)
 async def approve_consent_request(
     request_id: UUID, data: OAuthConsentApprove, service: OAuthServerSvc, ctx: Auth
 ) -> Any:
-    """Let the application act as the caller, within the chosen permissions."""
+    """Let the application act as the caller, within the chosen permissions.
+
+    Needs a recent sign-in, or the password typed again (`POST /auth/step-up`):
+    the application keeps acting as the caller long after this session ends.
+    """
     return await service.approve(
         ctx,
         request_id,

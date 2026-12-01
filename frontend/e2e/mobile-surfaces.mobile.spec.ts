@@ -210,9 +210,9 @@ for (const platform of ["ios", "android"] as const) {
         const status = page.getByRole("combobox", { name: "Filter by status" });
         await expectTouchTarget(status);
         await status.tap();
-        await page.getByRole("option", { name: "Published", exact: true }).tap();
+        await page.getByRole("option", { name: "published", exact: true }).tap();
         await expect(status).toBeVisible();
-        await expect(status).toContainText("Published");
+        await expect(status).toContainText("published");
         const title = page.getByRole("heading", { level: 3 }).first();
         await expect(title).toBeVisible();
         expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(

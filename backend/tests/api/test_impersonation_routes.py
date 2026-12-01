@@ -246,6 +246,10 @@ class TestARequestOnAnImpersonation:
                 "app.repositories.session.get_by_previous_refresh_token_hash",
                 new=AsyncMock(return_value=None),
             ) as reuse,
+            patch(
+                "app.repositories.session.get_live_by_spent_hash",
+                new=AsyncMock(return_value=None),
+            ),
         ):
             response = await client.post(
                 f"{settings.API_V1_STR}/auth/refresh", json={"refresh_token": self.token}

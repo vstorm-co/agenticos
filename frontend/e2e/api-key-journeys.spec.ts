@@ -1,6 +1,12 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, nowMatching, SEEDED_AGENT_NAME, submitDialog } from "./helpers";
+import {
+  AUTH_STATE,
+  confirmItIsYou,
+  nowMatching,
+  SEEDED_AGENT_NAME,
+  submitDialog,
+} from "./helpers";
 
 async function heldRefusal(page: Page, path: string, method: "POST" | "DELETE") {
   const held = Promise.withResolvers<void>();
@@ -44,6 +50,7 @@ for (const device of [
       let id: string | undefined;
       let release: (() => void) | undefined;
       try {
+        await confirmItIsYou(page);
         await page.goto("/settings/api-keys");
         await expect(page.getByRole("tab", { name: "MCP clients" })).toHaveAttribute(
           "aria-selected",

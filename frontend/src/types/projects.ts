@@ -63,3 +63,19 @@ export interface ProjectCreate {
 export type ProjectUpdate = Partial<
   Pick<Project, "name" | "description" | "instructions" | "default_agent_id">
 >;
+
+export type ProjectExecutionStatus =
+  | "ready"
+  | "transport_unchecked"
+  | "files_only"
+  | "private_workspace_required"
+  | "docker_required"
+  | "mounts_disabled"
+  | "connection_unavailable"
+  | "gateway_unavailable"
+  | "new_conversation_required";
+
+export interface ProjectExecutionReadiness {
+  status: ProjectExecutionStatus;
+  result_directory: "PROJECT_DIR";
+}

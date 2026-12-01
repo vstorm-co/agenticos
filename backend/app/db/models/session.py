@@ -66,6 +66,9 @@ class Session(Base):
     administrator's own "End impersonation". Cascades with the administrator,
     because a deleted administrator's impersonation should end with them.
     """
+    mfa_method: Mapped[str | None] = mapped_column(String(8))
+    """The verified method used by this session. Legacy sessions have no proof."""
+
     refresh_token_hash: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     """SHA-256 of the credential this row stands behind.
 
@@ -117,6 +120,18 @@ class Session(Base):
     browser engine and not the app (#2305, #2097).
     """
     app_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    authenticated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    """When the person last proved who they are in this session: signing in, or
+    confirming their password since.
+
+    The sensitive account actions are allowed only shortly after it. Null on a row
+    that never had that proof here - a device paired from another session, an
+    impersonation, a session opened before this column existed - so those ask
+    for it before such an action. A refresh rotates the row in place and leaves
+    it as it was.
+    """
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
@@ -130,3 +145,26 @@ class Session(Base):
 
     def __repr__(self) -> str:
         return f"<Session(id={self.id}, user_id={self.user_id}, device={self.device_name})>"
+
+
+class SessionRefreshHistory(Base):
+    """A refresh token a session has already rotated away, by its hash.
+
+    A spent token presented again is a replay whichever generation it is from, so
+    the chain keeps every hash it spent, not only the last. Kept for the longest a
+    session can live, then swept.
+    """
+
+    __tablename__ = "session_refresh_history"
+
+    token_hash: Mapped[str] = mapped_column(String(255), primary_key=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    spent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+
+    def __repr__(self) -> str:
+        return f"<SessionRefreshHistory(session_id={self.session_id}, spent_at={self.spent_at})>"

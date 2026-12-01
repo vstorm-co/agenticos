@@ -1921,7 +1921,7 @@ class AgentTriggerService:
         return validated
 
     async def rotate_secret(
-        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID
+        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, *, audit_changes: bool = True
     ) -> AgentTrigger:
         """Re-seal an event trigger's signing secret, revealing the new one once.
 
@@ -1983,17 +1983,18 @@ class AgentTriggerService:
         )
         if _is_auto_webhook(updated):
             await self._reregister_hook(ctx, updated, secret=plaintext)
-        await record_audit(
-            self.db,
-            actor_user_id=ctx.subject_id,
-            organization_id=ctx.organization_id,
-            action="agent.trigger_secret_rotated",
-            target_type="agent",
-            target_id=str(agent_id),
-            # The new secret never reaches the trail - only that it was rotated and
-            # how the trigger delivers now.
-            details={"trigger_id": str(updated.id), "delivery_mode": updated.delivery_mode},
-        )
+        if audit_changes:
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="agent.trigger_secret_rotated",
+                target_type="agent",
+                target_id=str(agent_id),
+                # The new secret never reaches the trail - only that it was rotated and
+                # how the trigger delivers now.
+                details={"trigger_id": str(updated.id), "delivery_mode": updated.delivery_mode},
+            )
         # Reload before returning, exactly as create does: re-registering the hook
         # mutates and flushes the row after the update's refresh, which expires the
         # server-side `updated_at` - and serializing the response reads every

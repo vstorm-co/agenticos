@@ -177,6 +177,7 @@ def _serve(monkeypatch, resolved: ResolvedConnection | Exception) -> None:
             raise resolved
         return resolved
 
+    monkeypatch.setattr(SandboxConnectionService, "assert_workspace_kind", AsyncMock())
     monkeypatch.setattr(SandboxConnectionService, "resolve", _resolve)
     # Teardown resolves the same connection without the switched-off check.
     monkeypatch.setattr(SandboxConnectionService, "resolve_for_teardown", _resolve)
@@ -3351,6 +3352,7 @@ class TestContainerBackedWorkspaces:
             asked.append(connection_id)
             return _resolved()
 
+        monkeypatch.setattr(SandboxConnectionService, "assert_workspace_kind", AsyncMock())
         monkeypatch.setattr(SandboxConnectionService, "resolve", _resolve)
         _a_row_is_created(monkeypatch)
         named = uuid4()

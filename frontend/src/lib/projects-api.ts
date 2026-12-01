@@ -14,6 +14,7 @@ import type { Conversation, ProjectChat } from "@/types/conversation";
 import type {
   Project,
   ProjectCreate,
+  ProjectExecutionReadiness,
   ProjectList,
   ProjectUpdate,
   ProjectWorkspaceMove,
@@ -155,4 +156,16 @@ export async function moveProjectWorkspace(
     backend: target === "state" ? "state" : "service",
     sandbox_connection_id: target === "state" ? null : target,
   });
+}
+
+export async function getProjectExecutionReadiness(
+  projectId: string,
+  agentId: string,
+  conversationId: string | null,
+): Promise<ProjectExecutionReadiness> {
+  const params = new URLSearchParams({ agent_id: agentId });
+  if (conversationId !== null) params.set("conversation_id", conversationId);
+  return apiClient.get<ProjectExecutionReadiness>(
+    `${ROOT}/${projectId}/execution-readiness?${params}`,
+  );
 }

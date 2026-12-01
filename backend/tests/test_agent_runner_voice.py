@@ -123,6 +123,7 @@ def _db() -> MagicMock:
     db.flush = AsyncMock()
     db.refresh = AsyncMock()
     db.commit = AsyncMock()
+    db.scalars = AsyncMock(return_value=[])
     db.get = AsyncMock(return_value=MagicMock(monthly_budget_usd=None))
     return db
 
