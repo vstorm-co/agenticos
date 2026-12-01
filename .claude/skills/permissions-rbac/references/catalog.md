@@ -136,4 +136,3 @@ anything that reads a role:
   role is in person only (no key, no MCP client, no impersonation).
 - **Deleting is `RESTRICT`.** Every reference - membership, invitation, directory
   and Discord mapping, deployment default - is `ON DELETE RESTRICT`.
-
