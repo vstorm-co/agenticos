@@ -7414,7 +7414,9 @@
       "passwordSignInTitle": "Méthodes de connexion",
       "passwordSignInHint": "La connexion locale comprend les mots de passe, l’inscription, la récupération du mot de passe et les liens de connexion par e-mail. Configurez un fournisseur d’identité avant de la désactiver.",
       "passwordSignInEnabled": "Autoriser la connexion locale",
-      "passwordSignInForced": "Le paramètre de récupération de l’opérateur active actuellement la connexion locale."
+      "passwordSignInForced": "Le paramètre de récupération de l’opérateur active actuellement la connexion locale.",
+      "emailConfirmationRequired": "Exiger des adresses e-mail confirmées",
+      "emailConfirmationRequiredHint": "Une fois activé, un compte dont l’adresse n’est pas confirmée ne peut ni se connecter ni utiliser l’API avant d’ouvrir le lien de connexion qui lui est envoyé. Les administrateurs de l’application en sont exemptés. Marquez d’abord comme confirmées les personnes que vous connaissez dans la liste des utilisateurs."
     },
     "agentDetail": {
       "perMonth": "${amount} par mois"

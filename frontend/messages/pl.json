@@ -2695,7 +2695,9 @@
       "passwordSignInTitle": "Metody logowania",
       "passwordSignInHint": "Logowanie lokalne obejmuje hasła, rejestrację kont, odzyskiwanie hasła i linki logowania przez e-mail. Przed wyłączeniem skonfiguruj dostawcę tożsamości.",
       "passwordSignInEnabled": "Zezwalaj na logowanie lokalne",
-      "passwordSignInForced": "Awaryjne ustawienie operatora obecnie włącza logowanie lokalne."
+      "passwordSignInForced": "Awaryjne ustawienie operatora obecnie włącza logowanie lokalne.",
+      "emailConfirmationRequired": "Wymagaj potwierdzonych adresów e-mail",
+      "emailConfirmationRequiredHint": "Gdy jest włączone, konto z niepotwierdzonym adresem nie może się zalogować ani używać API, dopóki nie otworzy wysłanego mu linku logowania. Nie dotyczy to administratorów aplikacji. Najpierw oznacz jako potwierdzone osoby, które znasz, na liście użytkowników."
     },
     "agentDetail": {
       "perMonth": "${amount} miesięcznie"

@@ -6916,7 +6916,9 @@
       "passwordSignInTitle": "Anmeldemethoden",
       "passwordSignInHint": "Die lokale Anmeldung umfasst Passwörter, Registrierung, Passwortwiederherstellung und Anmeldelinks per E-Mail. Konfigurieren Sie vor dem Deaktivieren einen Identitätsanbieter.",
       "passwordSignInEnabled": "Lokale Anmeldung erlauben",
-      "passwordSignInForced": "Die Wiederherstellungsoption des Betreibers aktiviert derzeit die lokale Anmeldung."
+      "passwordSignInForced": "Die Wiederherstellungsoption des Betreibers aktiviert derzeit die lokale Anmeldung.",
+      "emailConfirmationRequired": "Bestätigte E-Mail-Adressen verlangen",
+      "emailConfirmationRequiredHint": "Ist dies aktiv, kann sich ein Konto mit unbestätigter Adresse weder anmelden noch die API nutzen, bis es den zugesandten Anmeldelink öffnet. App-Admins sind ausgenommen. Markieren Sie Personen, die Sie kennen, vorher in der Benutzerliste als bestätigt."
     },
     "agentDetail": {
       "perMonth": "${amount} pro Monat"

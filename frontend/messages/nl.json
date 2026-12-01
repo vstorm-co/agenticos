@@ -7530,7 +7530,9 @@
       "passwordSignInTitle": "Aanmeldmethoden",
       "passwordSignInHint": "Lokale aanmelding omvat wachtwoorden, registratie, wachtwoordherstel en aanmeldlinks per e-mail. Configureer een identiteitsprovider voordat u dit uitschakelt.",
       "passwordSignInEnabled": "Lokale aanmelding toestaan",
-      "passwordSignInForced": "De herstelinstelling van de beheerder schakelt lokale aanmelding momenteel in."
+      "passwordSignInForced": "De herstelinstelling van de beheerder schakelt lokale aanmelding momenteel in.",
+      "emailConfirmationRequired": "Bevestigde e-mailadressen vereisen",
+      "emailConfirmationRequiredHint": "Als dit aan staat, kan een account met een onbevestigd adres niet aanmelden of de API gebruiken totdat het de toegestuurde aanmeldlink opent. App-beheerders zijn uitgezonderd. Markeer eerst de mensen die je kent als bevestigd in de gebruikerslijst."
     },
     "agentDetail": {
       "perMonth": "${amount} per maand"

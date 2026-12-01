@@ -7646,7 +7646,9 @@
       "passwordSignInTitle": "Sign-in methods",
       "passwordSignInHint": "Local sign-in includes passwords, account registration, password recovery and email sign-in links. Configure an identity provider before turning it off.",
       "passwordSignInEnabled": "Allow local sign-in",
-      "passwordSignInForced": "The operator recovery override currently enables local sign-in."
+      "passwordSignInForced": "The operator recovery override currently enables local sign-in.",
+      "emailConfirmationRequired": "Require confirmed email addresses",
+      "emailConfirmationRequiredHint": "When on, an account whose address is not confirmed cannot sign in or use the API until it opens the sign-in link mailed to it. Application administrators are exempt. Mark the people you know as confirmed in the users list first."
     },
     "agentDetail": {
       "perMonth": "${amount} per month"

@@ -3253,7 +3253,9 @@
       "passwordSignInTitle": "Oturum açma yöntemleri",
       "passwordSignInHint": "Yerel oturum açma; parolaları, hesap kaydını, parola kurtarmayı ve e-posta bağlantılarını kapsar. Kapatmadan önce bir kimlik sağlayıcısı yapılandırın.",
       "passwordSignInEnabled": "Yerel oturum açmaya izin ver",
-      "passwordSignInForced": "Operatörün kurtarma ayarı şu anda yerel oturum açmayı etkinleştiriyor."
+      "passwordSignInForced": "Operatörün kurtarma ayarı şu anda yerel oturum açmayı etkinleştiriyor.",
+      "emailConfirmationRequired": "Doğrulanmış e-posta adresleri gerektir",
+      "emailConfirmationRequiredHint": "Açık olduğunda, adresi doğrulanmamış bir hesap kendisine gönderilen oturum açma bağlantısını açana kadar oturum açamaz ve API'yi kullanamaz. Uygulama yöneticileri bundan muaftır. Önce tanıdığınız kişileri kullanıcı listesinde doğrulanmış olarak işaretleyin."
     },
     "channels": {
       "respondToBroadcasts": "Grup etiketlemelerine yanıt ver",

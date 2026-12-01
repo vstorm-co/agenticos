@@ -7530,7 +7530,9 @@
       "passwordSignInTitle": "Métodos de acesso",
       "passwordSignInHint": "O acesso local inclui senhas, cadastro, recuperação de senha e links de acesso por e-mail. Configure um provedor de identidade antes de desativá-lo.",
       "passwordSignInEnabled": "Permitir acesso local",
-      "passwordSignInForced": "A configuração de recuperação do operador está habilitando o acesso local."
+      "passwordSignInForced": "A configuração de recuperação do operador está habilitando o acesso local.",
+      "emailConfirmationRequired": "Exigir endereços de e-mail confirmados",
+      "emailConfirmationRequiredHint": "Quando ativado, uma conta cujo endereço não foi confirmado não pode iniciar sessão nem usar a API até abrir a ligação de início de sessão enviada por e-mail. Os administradores do app estão isentos. Marque primeiro como confirmadas as pessoas que você conhece na lista de usuários."
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"

@@ -107,6 +107,7 @@ export interface DeploymentSettingsPatch {
   default_organization_id?: string | null;
   default_organization_role?: DefaultOrganizationRole;
   dictation_compressed_audio?: boolean;
+  email_confirmation_required?: boolean;
 }
 
 /** Which of the two marks an upload replaces. */
