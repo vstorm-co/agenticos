@@ -1655,12 +1655,25 @@ class TestASkillSearchTakesTheLoopsLimits:
     ):
         line = await _line(db, monkeypatch)
         _checked(db, monkeypatch)
-        run = await _begun(db, line)
-        await _units(db, run, Searcher(db))
+        run = await _begun(db, line, search=_options(max_variants=4, per_generation=3))
+        better = [
+            {"instructions": _WINDOW, "rationale": "Name the window"},
+            {"instructions": _WINDOW + "\nThank the customer.", "rationale": "Both"},
+        ]
+        await _units(db, run, Searcher(db, variants=better))
         run = await _settled(db, line, run)
+        service = SkillImprovementService(db)
+        found = (await service.read(line.ctx, line.skill.id, run.id)).iterations[0].variant_search
+        assert found is not None and len(found.top) == 2
+        replaced = (await _attempt(db, run)).batch_id
+        await service.choose_variant(
+            line.ctx, line.skill.id, run.id, SearchChoice(variant_id=found.top[1].id)
+        )
+        await service.advance(run.id, line.ctx.organization_id)
         await _next_step(db, line.ctx, run)
         attempt = await _attempt(db, run)
         assert attempt.batch_id is not None and attempt.skill_check_id is not None
+        assert replaced is not None and replaced != attempt.batch_id
         case = await db.scalar(
             select(DatasetCase).where(DatasetCase.input == "Clerk train question 0")
         )
@@ -1677,14 +1690,20 @@ class TestASkillSearchTakesTheLoopsLimits:
         assert all(v.train_score is not None for v in kept if v.status == "scored")
         hunks = list(
             await db.scalars(
-                select(SpecProposalHunk).where(SpecProposalHunk.batch_id == attempt.batch_id)
+                select(SpecProposalHunk).where(
+                    SpecProposalHunk.batch_id.in_([attempt.batch_id, replaced])
+                )
             )
         )
-        assert hunks and all(h.new_text == "" and h.edited_text is None for h in hunks)
+        assert {h.batch_id for h in hunks} == {attempt.batch_id, replaced}
+        assert all(h.new_text == "" and h.edited_text is None for h in hunks)
         check = await db.get(SkillCheck, attempt.skill_check_id)
         assert check is not None
         await db.refresh(check)
         assert check.candidate_content == ""
+        stopped = await _row(db, run.id)
+        assert (stopped.status, stopped.stop_reason) == ("stale", "stale")
+        assert stopped.error is not None and "was erased" in stopped.error
 
 
 async def test_a_search_start_keeps_its_budgets_monetary_terms(db, monkeypatch):

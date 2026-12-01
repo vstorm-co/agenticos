@@ -49,7 +49,7 @@ from app.db.models.agent_run import AgentRun, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.api_key import ApiKey
-from app.db.models.authoring import AuthoringRequest, SpecProposalHunk
+from app.db.models.authoring import AuthoringRequest, SpecProposalBatch, SpecProposalHunk
 from app.db.models.background_job import BackgroundJob
 from app.db.models.browser_sign_in import BrowserSignIn
 from app.db.models.case_generation import CaseProposal
@@ -69,6 +69,8 @@ from app.db.models.improvement import (
     ImprovementIteration,
     ImprovementRun,
     ImprovementSearchVariant,
+    ImprovementStatus,
+    StopReason,
 )
 from app.db.models.intercepted_tool_call import InterceptedToolCall
 from app.db.models.knowledge_gap import (
@@ -1150,10 +1152,12 @@ def _skill_searches_over(revision_ids: list[UUID]) -> Select[UUID]:
 async def clear_skill_search_winners(db: AsyncSession, revision_ids: list[UUID]) -> int:
     """Clear what a skill search adopted from the datasets these case revisions are in.
 
-    The winner of a skill search is copied twice before anybody decides on it: into
-    the attempt's edits for Changes and into the text its check measures. Both are
-    written from the dataset's training questions as the variant was, so both lose
-    their text; the edits keep their place in the body and the check its verdict.
+    The winner of a skill search is copied before anybody decides on it: into the
+    edits of every batch the search brought to Changes - one a person replaced with
+    another variant included - and into the text its checks measure. All are written
+    from the dataset's training questions as the variants were, so all lose their
+    text; the edits keep their place in the body and the checks their verdicts. A
+    session still open goes stale, since what it would check or apply is gone.
 
     Returns:
         How many edits and checks were cleared.
@@ -1161,9 +1165,13 @@ async def clear_skill_search_winners(db: AsyncSession, revision_ids: list[UUID])
     if not revision_ids:
         return 0
     attempts = _skill_searches_over(revision_ids)
-    batches = select(SkillImprovementIteration.batch_id).where(
-        SkillImprovementIteration.id.in_(attempts),
-        SkillImprovementIteration.batch_id.is_not(None),
+    sessions = select(SkillImprovementIteration.run_id).where(
+        SkillImprovementIteration.id.in_(attempts)
+    )
+    # A search session's batches all come from its search: a proposal's carries its request.
+    batches = select(SpecProposalBatch.id).where(
+        SpecProposalBatch.skill_improvement_run_id.in_(sessions),
+        SpecProposalBatch.request_id.is_(None),
     )
     hunks = await db.execute(
         sql_update(SpecProposalHunk)
@@ -1193,8 +1201,28 @@ async def clear_skill_search_winners(db: AsyncSession, revision_ids: list[UUID])
         .returning(SkillCheck.id)
     )
     cleared = len(hunks.scalars().all()) + len(checks.scalars().all())
+    await db.execute(
+        sql_update(SkillImprovementRun)
+        .where(
+            SkillImprovementRun.id.in_(sessions),
+            SkillImprovementRun.status.in_(_OPEN_SESSION),
+        )
+        .values(
+            status=ImprovementStatus.STALE.value,
+            stop_reason=StopReason.STALE.value,
+            error=_ERASED_SEARCH,
+            finished_at=func.now(),
+        )
+    )
     await db.flush()
     return cleared
+
+
+_OPEN_SESSION = tuple(status.value for status in ImprovementStatus if status.open)
+_ERASED_SEARCH = (
+    "A person whose words are in the dataset its search answered from was erased, so the "
+    "text the search wrote is gone"
+)
 
 
 async def clear_attempt_notes_of(db: AsyncSession, user_id: UUID) -> int:
