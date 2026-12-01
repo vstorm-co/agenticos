@@ -112,9 +112,6 @@ class BrandingRead(BaseSchema):
     password_sign_in_enabled: bool = True
     sign_in_providers: list[SignInProvider] = Field(default_factory=list)
     signup_mode: SignupMode = "open"
-    email_confirmation_required: bool = False
-    """Published so the sign-up and sign-in forms can say a link will be mailed
-    before the account can be used."""
     allowed_email_domains: list[str] = Field(default_factory=list)
     """Published on purpose. A sign-up form that refuses an address *after* it is
     typed, without ever saying which addresses it wants, is a form that lies; the
@@ -190,6 +187,8 @@ class DeploymentSettingsRead(BrandingRead):
     announcement_level: NoticeLevel = "info"
     max_organizations_per_user: int | None = None
     max_agents_per_organization: int | None = None
+    email_confirmation_required: bool = False
+    """Whether an account must confirm its address before it can sign in or use the API."""
     notify_impersonated_users: bool = False
     """Whether somebody is emailed when an administrator acts as them.
 

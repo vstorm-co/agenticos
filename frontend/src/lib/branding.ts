@@ -37,7 +37,6 @@ export interface BrandingResponse {
   terms_url: string | null;
   privacy_url: string | null;
   password_sign_in_enabled?: boolean;
-  email_confirmation_required?: boolean;
   sign_in_providers?: SignInProvider[];
   signup_mode: SignupMode;
   allowed_email_domains: string[];
@@ -76,8 +75,6 @@ export interface Branding {
   termsUrl: string | null;
   privacyUrl: string | null;
   passwordSignInEnabled: boolean;
-  /** An account must confirm its address before it can sign in. */
-  emailConfirmationRequired: boolean;
   signInProviders: readonly SignInProvider[];
   signupMode: SignupMode;
   allowedEmailDomains: string[];
@@ -103,7 +100,6 @@ export const BUILT_IN_BRANDING: Branding = {
   termsUrl: null,
   privacyUrl: null,
   passwordSignInEnabled: true,
-  emailConfirmationRequired: false,
   signInProviders: [],
   signupMode: "open",
   allowedEmailDomains: [],
@@ -148,7 +144,6 @@ export function resolveBranding(overrides: BrandingResponse | null | undefined):
     termsUrl: overrides.terms_url || null,
     privacyUrl: overrides.privacy_url || null,
     passwordSignInEnabled: overrides.password_sign_in_enabled ?? true,
-    emailConfirmationRequired: overrides.email_confirmation_required ?? false,
     signInProviders: overrides.sign_in_providers ?? [],
     signupMode: overrides.signup_mode,
     allowedEmailDomains: overrides.allowed_email_domains,

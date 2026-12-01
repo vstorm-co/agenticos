@@ -1,9 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
-import { BrandingProvider } from "@/components/branding/branding-provider";
 import { ApiError } from "@/lib/api-error";
-import { BUILT_IN_BRANDING } from "@/lib/branding";
 import { RegisterForm } from "./register-form";
 const env = vi.hoisted(() => ({
   register: vi.fn(),
@@ -106,17 +104,6 @@ it("does not bypass onboarding for a new account with a chat return path", async
       "/onboarding?welcome=1&entry=account",
     ),
   );
-});
-
-it("signs in when the setting the page loaded with has since been turned off", async () => {
-  render(
-    <BrandingProvider branding={{ ...BUILT_IN_BRANDING, emailConfirmationRequired: true }}>
-      <RegisterForm />
-    </BrandingProvider>,
-  );
-  await submit();
-  await waitFor(() => expect(env.login).toHaveBeenCalled());
-  expect(screen.queryByText(/Confirm your/)).toBeNull();
 });
 
 it("tells a new account to open its sign-in link when its sign-in is refused for it", async () => {

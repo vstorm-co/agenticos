@@ -85,7 +85,6 @@ describe("resolving what the administrator overrode", () => {
       termsUrl: "https://acme.com/terms",
       privacyUrl: "https://acme.com/privacy",
       passwordSignInEnabled: true,
-      emailConfirmationRequired: false,
       signInProviders: [],
       signupMode: "invite_only",
       allowedEmailDomains: ["acme.com"],
@@ -160,12 +159,4 @@ it("preserves provider-only admission and only the configured provider names", (
   );
   expect(branding.passwordSignInEnabled).toBe(false);
   expect(branding.signInProviders).toEqual(["oidc"]);
-});
-
-it("carries whether an account must confirm its address before signing in", () => {
-  expect(
-    resolveBranding(response({ email_confirmation_required: true })).emailConfirmationRequired,
-  ).toBe(true);
-  expect(resolveBranding(response({})).emailConfirmationRequired).toBe(false);
-  expect(BUILT_IN_BRANDING.emailConfirmationRequired).toBe(false);
 });

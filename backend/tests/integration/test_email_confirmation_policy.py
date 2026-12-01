@@ -161,8 +161,8 @@ class TestByDefault:
         assert await user_repo.claim_default_placement(db, user_id=user.id) is True
         assert await user_repo.claim_default_placement(db, user_id=user.id) is False
 
-    async def test_the_sign_in_form_is_told_nothing_is_required(self, db: AsyncSession):
-        assert (await DeploymentSettingsService(db).branding()).email_confirmation_required is False
+    async def test_the_administrator_reads_it_off(self, db: AsyncSession):
+        assert (await DeploymentSettingsService(db).read()).email_confirmation_required is False
 
 
 @pytest.mark.usefixtures("one_transaction")
@@ -249,10 +249,10 @@ class TestWhenRequired:
 
         assert (await UserService(db).authenticate(user.email, _PASSWORD)).id == user.id
 
-    async def test_the_sign_in_form_is_told(self, db: AsyncSession):
+    async def test_the_administrator_reads_it_on(self, db: AsyncSession):
         await _require(db)
 
-        assert (await DeploymentSettingsService(db).branding()).email_confirmation_required is True
+        assert (await DeploymentSettingsService(db).read()).email_confirmation_required is True
 
 
 @pytest.mark.usefixtures("one_transaction")

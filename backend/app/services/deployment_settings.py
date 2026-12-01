@@ -184,6 +184,7 @@ class DeploymentSettingsService:
             max_organizations_per_user=row.max_organizations_per_user if row else None,
             max_agents_per_organization=row.max_agents_per_organization if row else None,
             notify_impersonated_users=row.notify_impersonated_users if row else False,
+            email_confirmation_required=row.email_confirmation_required if row else False,
             personal_organizations=row.personal_organizations if row else True,
             default_organization_id=row.default_organization_id if row else None,
             default_organization_role=(
@@ -532,7 +533,6 @@ def _branding(row: DeploymentSettings | None) -> BrandingRead:
         or row.password_sign_in_enabled,
         sign_in_providers=configured_sign_in_providers(settings),
         signup_mode=_signup_mode(row.signup_mode),
-        email_confirmation_required=row.email_confirmation_required,
         allowed_email_domains=list(row.allowed_email_domains),
         maintenance_mode=row.maintenance_mode,
         maintenance_message=row.maintenance_message,
