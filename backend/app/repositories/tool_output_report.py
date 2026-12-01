@@ -36,6 +36,8 @@ class ReportRun(NamedTuple):
     conversation_id: UUID | None
     system_role: str | None
     test_capabilities: list[JsonValue] | None
+    #: The provider the run resolved; decides whether its tokens have a price at all.
+    provider: str | None = None
 
 
 class CallSize(NamedTuple):
@@ -112,6 +114,7 @@ async def list_runs(
             AgentRun.conversation_id,
             AgentRun.system_role,
             AgentRun.test_spec["capabilities"],
+            AgentRun.provider,
         )
         .join(Agent, Agent.id == AgentRun.agent_id)
         .where(*where)
@@ -119,8 +122,9 @@ async def list_runs(
     )
     return [
         ReportRun(
-            *row[:-1],
-            None if row[-1] is None else _CAPABILITIES.validate_python(row[-1]),
+            *row[:-2],
+            None if row[-2] is None else _CAPABILITIES.validate_python(row[-2]),
+            row[-1],
         )
         for row in rows.all()
     ]

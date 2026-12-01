@@ -356,8 +356,12 @@ def project_usage(
     return projected
 
 
-def input_cost(model: str | None, usage: CacheUsage) -> Decimal | None:
-    """What a request's input cost at the model's catalog prices, or `None` if unpriced."""
+def input_cost(model: str | None, usage: CacheUsage, provider: str | None = None) -> Decimal | None:
+    """What a request's input cost at the model's catalog prices, or `None` if unpriced.
+
+    The provider is passed on so a subscription or other unmetered provider stays
+    unpriced rather than being charged at the model's ordinary API rate.
+    """
     if model is None:
         return None
     return price_request(
@@ -367,7 +371,7 @@ def input_cost(model: str | None, usage: CacheUsage) -> Decimal | None:
             cache_write_tokens=round(usage.cache_write_tokens),
         ),
         model,
-        None,
+        provider,
     )
 
 
@@ -406,6 +410,7 @@ def price_run(
     requests: Sequence[RecordedRequest],
     *,
     inherited_sizes: Sequence[int] = (),
+    provider: str | None = None,
 ) -> RunPrice:
     """Price a run's recorded input, and the same run under each packing projection.
 
@@ -417,6 +422,7 @@ def price_run(
         input_cost(
             request.model,
             CacheUsage(request.input_tokens, request.cache_read_tokens, request.cache_write_tokens),
+            provider,
         )
         for request in ordered
     ]
@@ -438,7 +444,7 @@ def price_run(
         ):
             packed = sum(
                 (
-                    input_cost(request.model, usage) or Decimal(0)
+                    input_cost(request.model, usage, provider) or Decimal(0)
                     for request, usage, base in zip(ordered, projected, baseline, strict=True)
                     if base is not None
                 ),
@@ -748,6 +754,7 @@ class ToolOutputReportService:
                         for earlier in packed_before_cold(turns_of, position)
                         for size in large.get(earlier, [])
                     ],
+                    provider=run.provider,
                 )
                 bucket.input_cost += price.cost
                 bucket.priced |= price.priced

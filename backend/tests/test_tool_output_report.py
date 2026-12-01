@@ -651,6 +651,12 @@ class TestPricing:
         assert price.savings["in_run@10000"] < 0
         assert price.savings["in_run@30000"] == 0
 
+    def test_a_subscription_provider_is_never_priced_at_the_api_rate(self) -> None:
+        requests = [_priced(0, input_tokens=20_000, read=0, write=20_000)]
+        price = price_run([], requests, inherited_sizes=[40_000], provider="github_copilot")
+        assert (price.priced, price.unpriced, price.cost) == (False, 1, Decimal(0))
+        assert price.savings["cold_turns@10000"] == 0
+
     def test_a_run_with_no_priced_request_is_unpriced(self) -> None:
         price = price_run([], [_request(0, input_tokens=100)])
         assert (price.priced, price.unpriced, price.cost) == (False, 1, Decimal(0))
@@ -705,6 +711,16 @@ class TestCostInTheReport:
         assert "save cold_turns@10000" in text
         data = as_json(report)
         assert data["boundaries"] == {"cold": 1, "warm": 0, "unknown": 0}
+
+    def test_a_row_on_a_subscription_provider_has_no_cost(self) -> None:
+        run = ReportRun(
+            uuid4(), uuid4(), "Copilot", None, None, uuid4(), None, [], "github_copilot"
+        )
+        report = _assemble(
+            [run], {}, {run.id: [RecordedRequest(run.id, 0, 5_000, 0, 5_000, [], PRICED)]}
+        )
+        row = report.resend[0]
+        assert row.input_cost_usd is None and row.unpriced_requests == 1
 
     def test_an_unpriced_row_has_no_cost_and_a_loss_prints_signed(self) -> None:
         unpriced = _run("Unpriced")
