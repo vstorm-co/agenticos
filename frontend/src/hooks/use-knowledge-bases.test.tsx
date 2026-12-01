@@ -1047,6 +1047,18 @@ describe("the sync sources feeding a collection", () => {
     await waitFor(() => expect(result.current.syncSources[0]).toMatchObject({ id: "s-new" }));
   });
 
+  it("tests a connection through this base without saving it", async () => {
+    serveDetail();
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources).toHaveLength(1));
+    vi.mocked(apiClient.post).mockResolvedValue({ ok: true });
+    const data = { connector_type: "dropbox", config: { folders: ["/Handbook"] } };
+
+    await expect(result.current.checkSyncSource(data as never)).resolves.toEqual({ ok: true });
+
+    expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-1/sync-sources/check", data);
+  });
+
   it("raises a refused connection without announcing it", async () => {
     // The refusal names a config field, and the wizard marks the input rather
     // than showing the sentence over it (#897). It needs the throw to do that.

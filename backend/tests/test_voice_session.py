@@ -31,7 +31,7 @@ _SECRET_VALUE = "sk-live-secret-never-in-a-frame"
 
 
 class FakeSocket:
-    def __init__(self, frames: list[str | Exception | dict | float]):
+    def __init__(self, frames: list[str | Exception | dict | float | asyncio.Event]):
         self._frames = frames
         self.sent: list[dict] = []
         self.closed_with: int | None = None
@@ -41,6 +41,10 @@ class FakeSocket:
         if not self._frames:
             await asyncio.sleep(3600)
         item = self._frames.pop(0)
+        if isinstance(item, asyncio.Event):
+            # A frame that arrives only once something else has happened.
+            await item.wait()
+            return await self.receive()
         if isinstance(item, float):
             # A pause between frames, so a heartbeat can run while the call lasts.
             await asyncio.sleep(item)
@@ -1464,15 +1468,30 @@ async def test_a_call_proves_it_is_alive_while_a_slow_summary_seeds_it():
     the row is beaten for while the summary runs, not only once it is done. The sweep
     itself against real rows is `integration/test_voice_setup_heartbeat.py`."""
     # The end comes once the summary is done: one during setup would cancel it.
-    socket = FakeSocket([_START, 0.6, json.dumps({"type": "end"})])
+    seeded = asyncio.Event()
+    socket = FakeSocket([_START, seeded, json.dumps({"type": "end"})])
     started = _started(FakeRealtime(hold=True))
     beats_while_seeding: list[int] = []
 
     async def slow_seed(own, *, conversation_id, context_window, summarise):
         from app.services.voice import session as module
 
-        await asyncio.sleep(0.35)
-        beats_while_seeding.append(module.voice_call_repo.heartbeat.await_count)
+        # Held until the row has been beaten twice, however slowly the machine runs.
+        beaten = asyncio.Event()
+        beats = 0
+
+        async def count(*_: object, **__: object) -> None:
+            nonlocal beats
+            beats += 1
+            if beats >= 2:
+                beaten.set()
+
+        module.voice_call_repo.heartbeat.side_effect = count
+        try:
+            await asyncio.wait_for(beaten.wait(), timeout=30)
+            beats_while_seeding.append(beats)
+        finally:
+            seeded.set()
         return []
 
     _, repo = await _run(socket, started, heartbeat=0.1, seed=slow_seed)

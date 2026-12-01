@@ -8,7 +8,7 @@ from sqlalchemy.dialects import postgresql
 
 from app.repositories import organization_secret as secret_repo
 
-pytestmark = pytest.mark.anyio
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 async def test_a_rotation_locks_without_blocking_inserts_that_reference_the_secret() -> None:
