@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- The frontend's build tooling resolves `cross-spawn` 7.1 or later, which fixes advisory GHSA-ghv9-86vm-4v8m (command injection when spawning batch files on Windows).
+
 ## [1.100.0] - 2026-11-30
 
 ### Added
