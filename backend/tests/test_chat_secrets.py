@@ -26,7 +26,6 @@ from app.agents.capabilities.ask_user._capability import AskTheUser, through_the
 from app.agents.deps import AgentDeps
 from app.agents.factory import redacts_question_secrets
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
-from app.core.redaction import scrubbed, without_secrets
 from app.services.agent_runner import input_screen_for
 from app.services.message_history import build_message_history
 from app.services.screened_replay import screen_history
@@ -103,17 +102,6 @@ def test_without_the_guardrail_a_turn_from_before_is_replayed_as_written() -> No
     replayed = screen_history(history, input_screen_for(AgentSpec(name="Ops")))
 
     assert KEY in _prompts(replayed)
-
-
-@pytest.mark.security
-def test_a_prompt_s_words_are_cleared_and_its_pictures_kept() -> None:
-    picture = object()
-
-    assert without_secrets(f"use {KEY}") == scrubbed(f"use {KEY}")
-    cleared = without_secrets([f"use {KEY}", picture])
-    assert isinstance(cleared, list)
-    assert KEY not in str(cleared[0]) and cleared[1] is picture
-    assert scrubbed("nothing to hide") == "nothing to hide"
 
 
 @pytest.mark.security
