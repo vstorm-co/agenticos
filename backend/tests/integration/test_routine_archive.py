@@ -431,6 +431,38 @@ class TestArchivingARoutine:
         row = await agent_trigger_repo.get_by_id(db, trigger.id, fresh=True)
         assert row.provider_webhook_id == "hook-1"
 
+    async def test_a_portal_that_no_longer_registers_hooks_restores_it_manual(
+        self, db: AsyncSession
+    ):
+        org, user = await _org(db)
+        agent = await _agent(db, org, user)
+        connection = await _connection(db, org)
+        trigger = await _trigger(
+            db,
+            org,
+            agent,
+            user,
+            trigger_type="event",
+            interval_seconds=None,
+            next_fire_at=None,
+            event_source="github",
+            event_config={"event": "issues"},
+            event_secret_encrypted="sealed",
+            secret_key_version=1,
+            connection_id=connection.id,
+            portal_key="a-portal-since-removed",
+            delivery_mode="manual",
+            is_active=False,
+            archived_at=datetime.now(UTC),
+        )
+        service = AgentTriggerService(db)
+        service.connections = MagicMock(webhook_access_token=AsyncMock())
+
+        restored = await service.unarchive(_owner(org, user), agent.id, trigger.id)
+
+        assert restored.delivery_mode == "manual"
+        service.connections.webhook_access_token.assert_not_awaited()
+
     async def test_a_provider_that_refuses_the_restore_leaves_it_manual(self, db: AsyncSession):
         org, user = await _org(db)
         agent = await _agent(db, org, user)
