@@ -696,6 +696,9 @@ class PersonalDataService:
             self.db, user_id, placeholder=ANONYMISED_CASE_INPUT
         )
         case_copies = await personal_data_repo.purge_case_copies(self.db, [*anonymised, *scrubbed])
+        search_winners = await personal_data_repo.clear_agent_search_winners(
+            self.db, [*anonymised, *scrubbed]
+        )
         search_variants = await personal_data_repo.clear_search_variant_text(
             self.db, [*anonymised, *scrubbed]
         )
@@ -735,6 +738,7 @@ class PersonalDataService:
             anonymised_cases=len(anonymised),
             case_copies=case_copies,
             search_variants=search_variants,
+            search_winners=search_winners,
             attempt_notes=attempt_notes,
             history_turns=len(scrubbed),
             case_notes=case_notes,
