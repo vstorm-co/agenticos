@@ -126,7 +126,9 @@
       "confirmHeading": "E-posta adresi değişikliği iptal edilsin mi?",
       "confirmHint": "Hesabınız bu adresi korur. Bağlantı yalnızca bir kez çalışır.",
       "confirm": "Değişikliği iptal et"
-    }
+    },
+    "confirmEmailHeading": "<em>Adresinizi</em> doğrulayın.",
+    "confirmEmailSent": "<strong>{email}</strong> adresine bir oturum açma bağlantısı gönderdik. Adresinizi doğrulamak ve oturum açmak için bağlantıyı açın."
   },
   "approvalFeedback": {
     "savedApproval": "Zaten onaylandı: {action}",

@@ -1320,7 +1320,9 @@
       "confirmHeading": "Cancel the email address change?",
       "confirmHint": "Your account keeps this address. The link works once.",
       "confirm": "Cancel the change"
-    }
+    },
+    "confirmEmailHeading": "Confirm your <em>address.</em>",
+    "confirmEmailSent": "We sent a sign-in link to <strong>{email}</strong>. Open it to confirm your address and sign in."
   },
   "billing": {
     "description": "Manage your subscription for {org}.",

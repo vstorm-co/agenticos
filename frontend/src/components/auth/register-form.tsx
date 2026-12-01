@@ -16,10 +16,12 @@ import { SignupPolicyNotice } from "@/components/auth/signup-policy-notice";
 import { LegalAnchor } from "@/components/legal/legal-anchor";
 import { ProviderSignIn } from "@/components/auth/provider-sign-in";
 import { AuthHeading } from "@/components/auth/auth-heading";
+import { ConfirmEmailSent } from "@/components/auth/confirm-email-sent";
 import { Button, Input, Label } from "@/components/ui";
 import { useAuth } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
+import { confirmationRequired } from "@/lib/email-confirmation";
 import { postRegistrationDestination } from "@/lib/auth-landing";
 import { invitationFlowFrom } from "@/lib/invitation-links";
 import { privacyLink, termsLink } from "@/lib/legal-links";
@@ -50,6 +52,8 @@ export function RegisterForm() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
+  // The account exists but cannot sign in until it opens the link mailed to it.
+  const [linkSent, setLinkSent] = useState(false);
 
   const emailValid = !email || EMAIL_RE.test(email);
   const strength = useMemo(() => getPasswordStrength(password), [password]);
@@ -85,12 +89,22 @@ export function RegisterForm() {
         invitationFlow,
       );
       toast.success(t("registerSuccess"));
+      // The backend mailed the sign-in link on registering; signing in now would
+      // only be refused, and mail a second one.
+      if (branding.emailConfirmationRequired) {
+        setLinkSent(true);
+        return;
+      }
       // Setup is the first screen for every new account. A staged invitation is
       // carried there for an explicit join; creating the account never accepts it.
       const destination = postRegistrationDestination(returnTo);
       try {
         await login({ email, password }, destination);
-      } catch {
+      } catch (signInError) {
+        if (confirmationRequired(signInError)) {
+          setLinkSent(true);
+          return;
+        }
         // Account creation succeeded. A failed session must lead to sign-in,
         // not invite the person to register the same account a second time.
         router.push(`${ROUTES.LOGIN}?registered=true&returnTo=${encodeURIComponent(destination)}`);
@@ -113,6 +127,8 @@ export function RegisterForm() {
   if (branding.signupMode === "closed") {
     return <SignupClosed />;
   }
+
+  if (linkSent) return <ConfirmEmailSent email={email} onBack={() => router.push(ROUTES.LOGIN)} />;
 
   return (
     <div className="space-y-8">

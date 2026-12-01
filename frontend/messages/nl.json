@@ -1320,7 +1320,9 @@
       "confirmHeading": "De wijziging van het e-mailadres annuleren?",
       "confirmHint": "Je account houdt dit adres. De link werkt één keer.",
       "confirm": "Wijziging annuleren"
-    }
+    },
+    "confirmEmailHeading": "Bevestig <em>je adres.</em>",
+    "confirmEmailSent": "We hebben een aanmeldlink gestuurd naar <strong>{email}</strong>. Open hem om je adres te bevestigen en aan te melden."
   },
   "billing": {
     "description": "Beheer je abonnement voor {org}.",

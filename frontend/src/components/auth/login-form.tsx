@@ -15,11 +15,13 @@ import { returnToForAttempt } from "@/lib/oauth-return";
 import { useBranding } from "@/components/branding/branding-provider";
 import { ProviderSignIn } from "@/components/auth/provider-sign-in";
 import { AuthHeading } from "@/components/auth/auth-heading";
+import { ConfirmEmailSent } from "@/components/auth/confirm-email-sent";
 import { Button, Input, Label } from "@/components/ui";
 import { useAuth } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { credentialsRejected, getErrorMessage, isTimeout } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
+import { confirmationRequired } from "@/lib/email-confirmation";
 import { registerHref } from "@/lib/invitation-links";
 import { EMAIL_RE } from "@/lib/utils";
 import { useRejectedFieldMotion } from "@/hooks/use-rejected-field-motion";
@@ -45,6 +47,8 @@ export function LoginForm() {
   const [emailTouched, setEmailTouched] = useState(false);
   const [directory, setDirectory] = useState(false);
   const [rejectedAttempts, setRejectedAttempts] = useState(0);
+  // The backend refused an unconfirmed address and mailed it a sign-in link.
+  const [linkSent, setLinkSent] = useState(false);
   const passwordRef = useRejectedFieldMotion(rejectedAttempts);
   const errorId = useId();
   const emailErrorId = useId();
@@ -72,6 +76,11 @@ export function LoginForm() {
       await login({ email, password }, returnTo);
       toast.success(t("loginSuccess"));
     } catch (err) {
+      setIsLoading(false);
+      if (confirmationRequired(err)) {
+        setLinkSent(true);
+        return;
+      }
       if (credentialsRejected(err)) setRejectedAttempts((count) => count + 1);
       else setRejectedAttempts(0);
       const message =
@@ -82,11 +91,22 @@ export function LoginForm() {
             : t("loginFailedPleaseTry");
       setError(message);
       toast.error(message);
-      setIsLoading(false);
     }
   };
 
   if (!branding.passwordSignInEnabled) return <ProviderSignIn error={error} />;
+
+  if (linkSent) {
+    return (
+      <ConfirmEmailSent
+        email={email}
+        onBack={() => {
+          setLinkSent(false);
+          setPassword("");
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-8">

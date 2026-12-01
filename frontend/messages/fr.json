@@ -1326,7 +1326,9 @@
       "confirmHeading": "Annuler le changement d’adresse e-mail ?",
       "confirmHint": "Votre compte garde cette adresse. Le lien ne fonctionne qu’une fois.",
       "confirm": "Annuler le changement"
-    }
+    },
+    "confirmEmailHeading": "Confirmez <em>votre adresse.</em>",
+    "confirmEmailSent": "Nous avons envoyé un lien de connexion à <strong>{email}</strong>. Ouvrez-le pour confirmer votre adresse et vous connecter."
   },
   "billing": {
     "description": "Gérez votre abonnement pour {org}.",

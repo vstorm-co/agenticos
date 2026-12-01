@@ -270,3 +270,30 @@ it("describes a malformed email with its field error", async () => {
   expect(email).toHaveAttribute("aria-invalid", "true");
   expect(email).toHaveAccessibleDescription("Please enter a valid email address");
 });
+
+describe("signing in with an unconfirmed address", () => {
+  it("says a sign-in link is on its way instead of reporting an error", async () => {
+    const { toast } = await import("sonner");
+    vi.mocked(apiClient.post).mockRejectedValue(
+      new ApiError(403, "Confirm your email address to continue.", {
+        error: {
+          code: "EMAIL_CONFIRMATION_REQUIRED",
+          message: "Confirm your email address to continue.",
+        },
+      }),
+    );
+    mount();
+    await userEvent.type(screen.getByLabelText("Email"), "ada@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "s3cret-pass");
+    await userEvent.click(screen.getByRole("button", { name: "Login" }));
+
+    expect(await screen.findByText(/Open it to confirm your address/)).toBeInTheDocument();
+    expect(screen.getByText("ada@example.com")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+    expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+});

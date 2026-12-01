@@ -1320,7 +1320,9 @@
       "confirmHeading": "Cancelar a alteração do endereço de e-mail?",
       "confirmHint": "A sua conta mantém este endereço. A ligação funciona uma vez.",
       "confirm": "Cancelar a alteração"
-    }
+    },
+    "confirmEmailHeading": "Confirme <em>seu endereço.</em>",
+    "confirmEmailSent": "Enviamos um link de início de sessão para <strong>{email}</strong>. Abra-o para confirmar seu endereço e entrar."
   },
   "billing": {
     "description": "Gerencie sua assinatura de {org}.",

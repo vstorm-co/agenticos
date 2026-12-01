@@ -289,7 +289,9 @@
       "confirmHeading": "Anulować zmianę adresu e-mail?",
       "confirmHint": "Twoje konto zachowa ten adres. Link działa raz.",
       "confirm": "Anuluj zmianę"
-    }
+    },
+    "confirmEmailHeading": "Potwierdź <em>swój adres.</em>",
+    "confirmEmailSent": "Wysłaliśmy link logowania na adres <strong>{email}</strong>. Otwórz go, aby potwierdzić adres i się zalogować."
   },
   "profile": {
     "title": "Profil",
