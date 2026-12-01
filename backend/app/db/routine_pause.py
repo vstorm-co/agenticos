@@ -7,7 +7,7 @@ load the row - about a dozen writers, several of them plain `UPDATE`s. A
 another, so a row trigger sets it whenever `is_active` changes: to `now()` when the
 row stops, to null when it runs again. Housekeeping reads it as "paused since".
 
-`0398_routine_archive.py` creates the same function and triggers for a migrated
+`0403_routine_archive.py` creates the same function and triggers for a migrated
 database; the listeners below create them for a schema built from the models.
 """
 

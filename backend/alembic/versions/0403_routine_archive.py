@@ -14,8 +14,8 @@ suggestion needs. A dozen writers turn a routine off, several of them bulk
 Rows already inactive get the migration time: when they stopped is not recorded
 anywhere, and the deploy date is the baseline housekeeping counts from.
 
-Revision ID: 0398_routine_archive
-Revises: 0392_mcp_app_approvals
+Revision ID: 0403_routine_archive
+Revises: 0399_account_sessions
 """
 
 from collections.abc import Sequence
@@ -24,8 +24,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0398_routine_archive"
-down_revision: str | None = "0392_mcp_app_approvals"
+revision: str = "0403_routine_archive"
+down_revision: str | None = "0399_account_sessions"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
