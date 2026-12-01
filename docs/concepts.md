@@ -545,6 +545,10 @@ The practical difference: retrieval costs an embedding call per search and retur
 fragments. A skill costs nothing until it is opened, and then returns the whole
 document.
 
+An archived knowledge base stays bound to the agents that name it, and their runs
+skip it as they skip one that is gone. Restoring it takes effect on the next run,
+with no publish in between.
+
 See [Skills](skills.md) for the format and the comparison in full.
 
 ### Delegate vs inline specialist

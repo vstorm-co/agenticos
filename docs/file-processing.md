@@ -1133,6 +1133,34 @@ Older chunks without page metadata retain their document-local numbering. When
 the chunk number is missing, the text supplies a fallback within the known
 document and page. Existing documents need no re-ingestion.
 
+### Archiving a knowledge base { #archiving-a-knowledge-base }
+
+A base nobody uses can be archived instead of deleted
+(`POST /kb/{id}/archive`, with write access to it). Archiving deletes nothing:
+documents, files, vectors, sync sources and their configuration are kept. While
+it is archived:
+
+- it is read-only. Uploads, retries, manual syncs, settings changes and an
+  embedding test are refused with "Restore it first". Documents stay readable
+  and downloadable, and the base, its documents and its sources can still be
+  deleted;
+- its scheduled syncs and knowledge-gap grouping do not run. A sync queued
+  before the archive ends without syncing; a document upload accepted before it
+  is still read;
+- agents that bind it keep the binding and skip it at run time, as they skip a
+  base that is gone. Their specs are not changed, and publishing with the
+  binding is allowed. The Builder and the agent page say the base is archived
+  and offer **Restore** and **Unbind**;
+- pickers, `GET /kb` and the platform tools that list bases leave it out;
+  `GET /kb?include_archived=true` lists it.
+
+Before archiving, `GET /kb/{id}/archive-impact` names the live agents that bind
+the base, among those the caller may inspect, and counts the rest. The default
+base cannot be archived. `POST /kb/{id}/unarchive` restores the base as it was:
+agents search it on their next run, and an overdue source syncs on the next
+tick. Archived bases still hold their documents and vectors, so they count
+wherever bases are counted.
+
 ### Narrowing a search { #narrowing-a-search }
 
 `POST /rag/search` and the agent's retrieval tool take a `filters` object beside the

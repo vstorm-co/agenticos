@@ -1,5 +1,5 @@
 ---
-source_sha: "8374a7c220ea"
+source_sha: "6ad77eac1753"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1284,6 +1284,36 @@ zählt er pro Rangliste höchstens einmal.
 Ältere Chunks ohne Seitenangabe behalten ihre dokumentbezogene Nummerierung.
 Fehlt die Chunk-Nummer, dienen Text und bekannte Dokument- und Seitenangaben
 als Ersatz. Bestehende Dokumente müssen nicht neu indexiert werden.
+
+### Eine Wissensdatenbank archivieren { #archiving-a-knowledge-base }
+
+Eine Datenbank, die niemand nutzt, lässt sich archivieren statt löschen
+(`POST /kb/{id}/archive`, mit Schreibzugriff auf sie). Das Archivieren löscht
+nichts: Dokumente, Dateien, Vektoren, Sync-Quellen und ihre Konfiguration
+bleiben erhalten. Solange sie archiviert ist:
+
+- ist sie schreibgeschützt. Uploads, Wiederholungen, manuelle Syncs,
+  Einstellungsänderungen und ein Embedding-Test werden mit „Restore it first“
+  abgelehnt. Dokumente bleiben les- und herunterladbar, und die Datenbank, ihre
+  Dokumente und ihre Quellen lassen sich weiterhin löschen;
+- laufen ihre geplanten Syncs und die Gruppierung von Wissenslücken nicht. Ein
+  vor dem Archivieren eingereihter Sync endet ohne zu synchronisieren; ein vorher
+  angenommener Dokument-Upload wird noch gelesen;
+- behalten Agents, die sie binden, die Bindung und überspringen sie zur
+  Laufzeit, wie sie eine gelöschte Datenbank überspringen. Ihre Specs werden
+  nicht geändert, und eine Veröffentlichung mit der Bindung ist erlaubt. Der
+  Builder und die Agent-Seite sagen, dass die Datenbank archiviert ist, und
+  bieten **Wiederherstellen** und **Lösen** an;
+- lassen Auswahllisten, `GET /kb` und die Plattform-Tools, die Datenbanken
+  auflisten, sie weg; `GET /kb?include_archived=true` listet sie.
+
+Vor dem Archivieren nennt `GET /kb/{id}/archive-impact` die aktiven Agents, die
+die Datenbank binden, unter denen, die der Aufrufer einsehen darf, und zählt die
+übrigen. Die Standard-Datenbank lässt sich nicht archivieren.
+`POST /kb/{id}/unarchive` stellt die Datenbank unverändert wieder her: Agents
+durchsuchen sie beim nächsten Run, und eine überfällige Quelle synchronisiert
+beim nächsten Durchlauf. Archivierte Datenbanken halten weiter ihre Dokumente
+und Vektoren und zählen daher überall, wo Datenbanken gezählt werden.
 
 ### Eine Suche eingrenzen { #narrowing-a-search }
 
