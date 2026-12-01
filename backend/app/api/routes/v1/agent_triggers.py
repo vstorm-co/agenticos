@@ -131,9 +131,12 @@ async def list_org_triggers(
     service: AgentTriggerSvc,
     skip: int = Query(0, ge=0, description="Items to skip"),
     limit: int = Query(50, ge=1, le=100, description="Max items to return"),
+    include_archived: bool = Query(False, description="Include archived routines"),
 ) -> Any:
     """Every schedule and trigger in the organization the caller may see."""
-    items, total = await service.list_for_organization(ctx, skip=skip, limit=limit)
+    items, total = await service.list_for_organization(
+        ctx, skip=skip, limit=limit, include_archived=include_archived
+    )
     return TriggerList(items=items, total=total)
 
 
@@ -156,9 +159,14 @@ async def org_trigger_readiness(
 
 
 @router.get("/{agent_id}/triggers", response_model=TriggerList, dependencies=[PUBLIC])
-async def list_triggers(agent_id: UUID, ctx: Auth, service: AgentTriggerSvc) -> Any:
+async def list_triggers(
+    agent_id: UUID,
+    ctx: Auth,
+    service: AgentTriggerSvc,
+    include_archived: bool = Query(False, description="Include archived routines"),
+) -> Any:
     """Every schedule on this agent."""
-    items = await service.list_for_agent(ctx, agent_id)
+    items = await service.list_for_agent(ctx, agent_id, include_archived=include_archived)
     return TriggerList(items=items, total=len(items))
 
 
@@ -263,6 +271,30 @@ async def update_trigger(
 ) -> Any:
     """Pause, resume, retime, repoint, or reword a schedule."""
     return await service.update(ctx, agent_id, trigger_id, data)
+
+
+@router.post(
+    "/{agent_id}/triggers/{trigger_id}/archive",
+    response_model=TriggerRead,
+    dependencies=[PUBLIC],
+)
+async def archive_trigger(
+    agent_id: UUID, trigger_id: UUID, ctx: Auth, service: AgentTriggerSvc
+) -> Any:
+    """Put a routine nobody needs away: off, out of the default list, its provider hook removed."""
+    return await service.archive(ctx, agent_id, trigger_id)
+
+
+@router.post(
+    "/{agent_id}/triggers/{trigger_id}/unarchive",
+    response_model=TriggerRead,
+    dependencies=[PUBLIC],
+)
+async def unarchive_trigger(
+    agent_id: UUID, trigger_id: UUID, ctx: Auth, service: AgentTriggerSvc
+) -> Any:
+    """Bring an archived routine back paused, with its failure count and month's budget reset."""
+    return await service.unarchive(ctx, agent_id, trigger_id)
 
 
 @router.delete(

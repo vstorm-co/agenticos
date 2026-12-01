@@ -161,7 +161,7 @@ from app.services.routine_sources import (
     read_policy,
 )
 from app.services.routine_tools import RoutineToolService
-from app.services.spend import month_start
+from app.services.spend import month_start, routine_budget_since
 from app.worker.jobs import FIRE_TRIGGER, ROUTINE_CHAT_ANSWER, FireTrigger, RoutineChatAnswer
 
 logger = logging.getLogger(__name__)
@@ -466,6 +466,14 @@ def _update_action(changes: dict[str, Any]) -> str:
     return "agent.trigger_updated"
 
 
+def _refuse_archived(trigger: AgentTrigger) -> None:
+    if trigger.archived_at is not None:
+        raise BadRequestError(
+            message="This routine is archived. Restore it first",
+            details={"trigger_id": trigger.id},
+        )
+
+
 def _is_auto_webhook(trigger: AgentTrigger) -> bool:
     """Whether the platform registered this trigger's webhook at its provider.
 
@@ -524,8 +532,12 @@ class AgentTriggerService:
         self.connections = McpConnectionService(db)
         self.sources = RoutineSourceService(db)
 
-    async def list_for_agent(self, ctx: AuthContext, agent_id: UUID) -> list[TriggerRead]:
+    async def list_for_agent(
+        self, ctx: AuthContext, agent_id: UUID, *, include_archived: bool = False
+    ) -> list[TriggerRead]:
         """Every schedule on this agent, each flagged whether this caller manages it.
+
+        Archived ones only when asked for: they are kept, not shown by default.
 
         Requires only `agents:view` (the registry's default): seeing when an agent
         runs itself is part of understanding what it is. `can_manage` mirrors what
@@ -540,7 +552,11 @@ class AgentTriggerService:
         rows = await agent_trigger_repo.list_for_agent(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
-        rows = [row for row in rows if row.one_shot is not True]
+        rows = [
+            row
+            for row in rows
+            if row.one_shot is not True and (include_archived or row.archived_at is None)
+        ]
         can_run = await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
         can_edit = await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT)
         reads: list[TriggerRead] = []
@@ -717,7 +733,12 @@ class AgentTriggerService:
         return TriggerAttemptRead.model_validate(attempt)
 
     async def list_for_organization(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
+        self,
+        ctx: AuthContext,
+        *,
+        skip: int = 0,
+        limit: int = 50,
+        include_archived: bool = False,
     ) -> tuple[list[TriggerRead], int]:
         """Every schedule and trigger in the organization the caller may see.
 
@@ -750,6 +771,7 @@ class AgentTriggerService:
             shared_ids=visible or [],
             skip=skip,
             limit=limit,
+            include_archived=include_archived,
         )
         triggers: list[TriggerRead] = []
         # `agents:run` and `agents:edit` resolved once per agent, not once per
@@ -1449,6 +1471,7 @@ class AgentTriggerService:
         source pauses the routine until its creator reviews the new source.
         """
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
+        _refuse_archived(trigger)
         changes = writable(data, over=AgentTrigger)
         if "monthly_budget_usd" in data.model_fields_set or data.monetary_inputs:
             terms = await MonetaryService(self.db).terms(
@@ -1781,6 +1804,109 @@ class AgentTriggerService:
         trigger = await self._owned(ctx, agent_id, trigger_id)
         return await RoutineToolService(self.db).replace_settings(ctx, trigger, data)
 
+    async def archive(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> TriggerRead:
+        """Put away a routine nobody needs any more, keeping its runs and history.
+
+        Unlike a pause, the provider hook goes too: an archived routine is not
+        expected back, and a hook left registered keeps the provider delivering to
+        it. Taking it down is best-effort, as on delete. The routine is left
+        `manual` with its portal, account and target kept, so a restore can register
+        the hook again. Who may archive is who may pause (`_owned`). Archiving one
+        already archived changes nothing.
+        """
+        trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
+        if trigger.archived_at is None:
+            await self._archive_row(ctx, trigger)
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="agent.trigger_archived",
+                target_type="agent",
+                target_id=str(trigger.agent_id),
+                details={"trigger_id": str(trigger.id)},
+            )
+        return await self._managed_read(trigger)
+
+    async def _archive_row(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+        if _is_auto_webhook(trigger):
+            await self._deregister_webhook(ctx, trigger)
+            trigger.provider_webhook_id = None
+            trigger.delivery_mode = "manual"
+        trigger.is_active = False
+        trigger.archived_at = datetime.now(UTC)
+        await self.db.flush()
+        await device_wait_repo.cancel_for_trigger(self.db, trigger_id=trigger.id, reason="archived")
+        await OutcomeService(self.db).resolve_routine_attention(
+            organization_id=trigger.organization_id,
+            user_id=trigger.created_by_user_id,
+            routine_id=trigger.id,
+            routine_kind="trigger",
+        )
+
+    async def unarchive(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> TriggerRead:
+        """Bring an archived routine back paused, for a person to switch on deliberately.
+
+        Its failure count is cleared and its month's budget counts from now. A
+        routine whose provider hook the archive took down has it registered again,
+        because a paused routine keeps its hook; a provider that refuses leaves it
+        `manual`, the same fallback creating it has.
+
+        Raises:
+            BadRequestError: The routine is not archived.
+        """
+        trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
+        if trigger.archived_at is None:
+            raise BadRequestError(
+                message="This routine is not archived", details={"trigger_id": trigger.id}
+            )
+        now = datetime.now(UTC)
+        trigger.archived_at = None
+        trigger.restored_at = now
+        trigger.consecutive_failures = 0
+        trigger.health_reset_at = now
+        trigger.auto_stopped_at = None
+        await self.db.flush()
+        await self._restore_hook(ctx, trigger)
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="agent.trigger_unarchived",
+            target_type="agent",
+            target_id=str(trigger.agent_id),
+            details={"trigger_id": str(trigger.id), "delivery_mode": trigger.delivery_mode},
+        )
+        return await self._managed_read(trigger)
+
+    async def _restore_hook(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+        """Register the hook an archive took down, when the routine still names where it was."""
+        if (
+            trigger.provider_webhook_id is not None
+            or trigger.portal_key is None
+            or trigger.connection_id is None
+            or trigger.event_secret_encrypted is None
+        ):
+            return
+        portal = portal_catalog.get_portal(trigger.portal_key)
+        if portal is None or portal.delivery is not DeliveryMode.AUTO_WEBHOOK:
+            return
+        await self._auto_register_webhook(
+            ctx,
+            trigger,
+            portal=portal,
+            connection_id=trigger.connection_id,
+            target=trigger.provider_target,
+            secret=self._unseal_event_secret(trigger),
+        )
+
+    async def _managed_read(self, trigger: AgentTrigger) -> TriggerRead:
+        await self.db.refresh(trigger)
+        read = TriggerRead.model_validate(trigger)
+        read.can_manage = True
+        await self._mark_spend([(read, trigger)])
+        return read
+
     async def delete(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> None:
         """Remove a schedule entirely - the agent stops running itself."""
         trigger = await self._owned(ctx, agent_id, trigger_id)
@@ -2081,6 +2207,7 @@ class AgentTriggerService:
         independent browser/worker clocks cannot settle the wrong dispatch.
         """
         trigger = await self._owned(ctx, agent_id, trigger_id)
+        _refuse_archived(trigger)
         if not await self._polled_source_current(trigger):
             raise RoutineSourcesRequired()
         admitted_policy = read_policy(trigger.approved_sources).id
@@ -4055,7 +4182,9 @@ class AgentTriggerService:
         period_start = month_start()
         if trigger.monthly_budget_usd is not None:
             spent = await agent_run_repo.spend_by_trigger_since(
-                self.db, trigger_ids=[trigger.id], since=period_start
+                self.db,
+                trigger_ids=[trigger.id],
+                since=routine_budget_since(period_start, trigger.restored_at),
             )
             used = spent.get(trigger.id, Decimal(0))
             if used >= trigger.monthly_budget_usd:
@@ -4083,9 +4212,21 @@ class AgentTriggerService:
         budgeted = [(read, row) for read, row in reads if row.monthly_budget_usd is not None]
         if not budgeted:
             return
+        period_start = month_start()
         spent = await agent_run_repo.spend_by_trigger_since(
-            self.db, trigger_ids=[row.id for _, row in budgeted], since=month_start()
+            self.db,
+            trigger_ids=[row.id for _, row in budgeted if row.restored_at is None],
+            since=period_start,
         )
+        for _, row in budgeted:
+            if row.restored_at is not None:
+                spent.update(
+                    await agent_run_repo.spend_by_trigger_since(
+                        self.db,
+                        trigger_ids=[row.id],
+                        since=routine_budget_since(period_start, row.restored_at),
+                    )
+                )
         for read, row in budgeted:
             used = spent.get(row.id, Decimal(0))
             read.spent_this_month = used

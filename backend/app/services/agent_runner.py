@@ -468,6 +468,7 @@ from app.services.spend import (
     month_start,
     organization_monthly_spend,
     organization_spend_since,
+    routine_budget_since,
 )
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
 from app.services.transcript import (
@@ -9455,7 +9456,10 @@ class AgentRunnerService:
         since, until = budget_window(run.started_at)
         spent = (
             await agent_run_repo.spend_by_trigger_since(
-                self.db, trigger_ids=[trigger.id], since=since, until=until
+                self.db,
+                trigger_ids=[trigger.id],
+                since=routine_budget_since(since, trigger.restored_at, period_end=until),
+                until=until,
             )
         ).get(trigger.id, Decimal(0))
         if spent < trigger.monthly_budget_usd:

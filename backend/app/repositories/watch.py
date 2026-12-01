@@ -64,13 +64,14 @@ async def create(
     return watch
 
 
-async def list_own(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> list[Watch]:
+async def list_own(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, include_archived: bool = False
+) -> list[Watch]:
     """One person's watches here, oldest first - the order they were set up in."""
-    result = await db.execute(
-        select(Watch)
-        .where(Watch.organization_id == organization_id, Watch.user_id == user_id)
-        .order_by(Watch.created_at, Watch.id)
-    )
+    query = select(Watch).where(Watch.organization_id == organization_id, Watch.user_id == user_id)
+    if not include_archived:
+        query = query.where(Watch.archived_at.is_(None))
+    result = await db.execute(query.order_by(Watch.created_at, Watch.id))
     return list(result.scalars().all())
 
 

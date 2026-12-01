@@ -449,6 +449,129 @@ class TestChangingOne:
             WatchUpdate.model_validate({"exclusions": ["x" * 201]})
 
 
+class TestArchivingOne:
+    @staticmethod
+    def _patches(watch, connection):
+        update = AsyncMock(
+            side_effect=lambda _db, *, watch, changes: _watch(
+                **{
+                    "id": watch.id,
+                    "connection_id": watch.connection_id,
+                    "is_active": watch.is_active,
+                    "archived_at": watch.archived_at,
+                    **changes,
+                }
+            )
+        )
+        return update, (
+            patch(
+                f"{SERVICE}.organization_repo.get_by_id",
+                new=AsyncMock(return_value=_organization()),
+            ),
+            patch(f"{SERVICE}.watch_repo.get_own", new=AsyncMock(return_value=watch)),
+            patch(f"{SERVICE}.watch_repo.update_fields", new=update),
+            patch(
+                f"{SERVICE}.mcp_connection_repo.get_by_id", new=AsyncMock(return_value=connection)
+            ),
+            patch(f"{SERVICE}.OutcomeService.resolve_routine_attention", new=AsyncMock()),
+            patch(f"{SERVICE}.record_audit", new=AsyncMock()),
+        )
+
+    async def test_archiving_switches_it_off_puts_it_away_and_is_audited(self):
+        watch = _watch()
+        update, patches = self._patches(watch, _named(_connection()))
+        with ExitStack() as stack:
+            mocks = [stack.enter_context(p) for p in patches]
+            read = await WatchService(MagicMock()).archive(_ctx(), watch.id)
+
+        changes = update.await_args.kwargs["changes"]
+        assert changes["is_active"] is False
+        assert datetime.now(UTC) - changes["archived_at"] < timedelta(minutes=1)
+        assert read.archived_at == changes["archived_at"]
+        mocks[4].assert_awaited_once()
+        assert mocks[5].await_args.kwargs["action"] == "watch.archived"
+
+    async def test_archiving_one_already_archived_changes_nothing(self):
+        watch = _watch(is_active=False, archived_at=NOW)
+        update, patches = self._patches(watch, _named(_connection()))
+        with ExitStack() as stack:
+            mocks = [stack.enter_context(p) for p in patches]
+            read = await WatchService(MagicMock()).archive(_ctx(), watch.id)
+
+        update.assert_not_awaited()
+        mocks[5].assert_not_awaited()
+        assert read.archived_at == NOW
+
+    async def test_restoring_brings_it_back_paused_with_its_failures_cleared(self):
+        watch = _watch(is_active=False, archived_at=NOW, consecutive_failures=3)
+        update, patches = self._patches(watch, _named(_connection()))
+        with ExitStack() as stack:
+            mocks = [stack.enter_context(p) for p in patches]
+            read = await WatchService(MagicMock()).unarchive(_ctx(), watch.id)
+
+        changes = update.await_args.kwargs["changes"]
+        assert changes["archived_at"] is None
+        assert changes["consecutive_failures"] == 0
+        assert changes["auto_stopped_at"] is None
+        assert "is_active" not in changes
+        assert read.is_active is False and read.archived_at is None
+        assert mocks[5].await_args.kwargs["action"] == "watch.unarchived"
+
+    async def test_restoring_one_that_is_not_archived_is_refused(self):
+        watch = _watch()
+        update, patches = self._patches(watch, _named(_connection()))
+        with ExitStack() as stack:
+            for p in patches:
+                stack.enter_context(p)
+            with pytest.raises(BadRequestError):
+                await WatchService(MagicMock()).unarchive(_ctx(), watch.id)
+        update.assert_not_awaited()
+
+    async def test_an_archived_watch_cannot_be_changed_until_restored(self):
+        watch = _watch(is_active=False, archived_at=NOW)
+        update, patches = self._patches(watch, _named(_connection()))
+        with ExitStack() as stack:
+            for p in patches:
+                stack.enter_context(p)
+            with pytest.raises(BadRequestError):
+                await WatchService(MagicMock()).update(
+                    _ctx(), watch.id, WatchUpdate(is_active=True)
+                )
+        update.assert_not_awaited()
+
+    async def test_somebody_elses_watch_is_not_found(self):
+        with (
+            patch(
+                f"{SERVICE}.organization_repo.get_by_id",
+                new=AsyncMock(return_value=_organization()),
+            ),
+            patch(f"{SERVICE}.watch_repo.get_own", new=AsyncMock(return_value=None)),
+        ):
+            with pytest.raises(NotFoundError):
+                await WatchService(MagicMock()).archive(_ctx(), uuid.uuid4())
+            with pytest.raises(NotFoundError):
+                await WatchService(MagicMock()).unarchive(_ctx(), uuid.uuid4())
+
+    async def test_the_listing_leaves_archived_ones_out_unless_asked(self):
+        with (
+            patch(
+                f"{SERVICE}.organization_repo.get_by_id",
+                new=AsyncMock(return_value=_organization()),
+            ),
+            patch(f"{SERVICE}.watch_repo.list_own", new=AsyncMock(return_value=[])) as listed,
+            patch(
+                f"{SERVICE}.suggestion_repo.open_findings_by_watch", new=AsyncMock(return_value={})
+            ),
+        ):
+            await WatchService(MagicMock()).list_mine(_ctx())
+            await WatchService(MagicMock()).list_mine(_ctx(), include_archived=True)
+
+        assert [call.kwargs["include_archived"] for call in listed.await_args_list] == [
+            False,
+            True,
+        ]
+
+
 class TestListingThem:
     async def test_each_says_why_it_is_not_read_and_one_whose_connection_went_is_left_out(self):
         kept, orphan = _watch(), _watch()
@@ -799,6 +922,21 @@ class TestTheRoutes:
         )
         assert made.status_code == 201 and changed.status_code == 200
         assert removed.status_code == 204
+
+    async def test_archive_restore_and_the_archived_listing(self, client: AsyncClient, service):
+        read = watch_read(_watch(), organization=_organization(), connection=_named(_connection()))
+        service.list_mine = AsyncMock(return_value=[read])
+        service.archive = AsyncMock(return_value=read)
+        service.unarchive = AsyncMock(return_value=read)
+
+        listed = await client.get("/api/v1/me/watches?include_archived=true")
+        archived = await client.post(f"/api/v1/me/watches/{read.id}/archive")
+        restored = await client.post(f"/api/v1/me/watches/{read.id}/unarchive")
+
+        assert listed.status_code == archived.status_code == restored.status_code == 200
+        assert service.list_mine.await_args.kwargs == {"include_archived": True}
+        assert service.archive.await_args.args[1] == read.id
+        assert service.unarchive.await_args.args[1] == read.id
 
     async def test_a_cadence_more_often_than_any_watch_may_run_is_refused(
         self, client: AsyncClient, service

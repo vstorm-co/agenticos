@@ -284,6 +284,7 @@ async def list_for_organization(
     shared_ids: list[UUID],
     skip: int = 0,
     limit: int = 50,
+    include_archived: bool = False,
 ) -> tuple[list[tuple[AgentTrigger, Agent]], int]:
     """Every trigger the caller may see in the organization, each with its agent.
 
@@ -302,6 +303,8 @@ async def list_for_organization(
         AgentTrigger.one_shot.is_(False),
         *_visible_agent(user_id=user_id, see_all=see_all, shared_ids=shared_ids),
     ]
+    if not include_archived:
+        where.append(AgentTrigger.archived_at.is_(None))
     total = (
         await db.execute(
             select(func.count())
