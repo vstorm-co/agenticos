@@ -3149,6 +3149,75 @@ def test_routine_chat_mode_migration_maps_destinations_without_changing_authorit
         engine.dispose()
 
 
+def test_routine_archive_migration_dates_existing_pauses_and_tracks_new_ones() -> None:
+    from app.db.models.agent import Agent
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert _alembic("downgrade", "0399_account_sessions").returncode == 0
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with DatabaseSession(engine, expire_on_commit=False) as db:
+            user_id, org_id = uuid4(), uuid4()
+            db.execute(_HISTORICAL_USER_INSERT, {"id": user_id, "email": f"{user_id}@example.com"})
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {"id": org_id, "name": "Archive", "slug": f"archive-{org_id}", "owner": user_id},
+            )
+            agent = Agent(
+                organization_id=org_id,
+                owner_user_id=user_id,
+                name="Reporter",
+                slug=f"reporter-{uuid4()}",
+            )
+            db.add(agent)
+            db.flush()
+            for name, active in (("running", True), ("paused", False)):
+                db.execute(
+                    text(
+                        "INSERT INTO agent_triggers (id, organization_id, agent_id, created_by_user_id, name, prompt, interval_seconds, next_fire_at, is_active, trigger_type, schedule_kind, event_config) "
+                        "VALUES (:id, :org, :agent, :person, :name, 'p', 86400, now(), :active, 'schedule', 'interval', '{}')"
+                    ),
+                    {
+                        "id": uuid4(),
+                        "org": org_id,
+                        "agent": agent.id,
+                        "person": user_id,
+                        "name": name,
+                        "active": active,
+                    },
+                )
+            db.commit()
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        with engine.begin() as db:
+            paused = dict(
+                db.execute(
+                    text("SELECT name, paused_at FROM agent_triggers WHERE organization_id = :org"),
+                    {"org": org_id},
+                ).all()
+            )
+            assert paused["running"] is None and paused["paused"] is not None
+            db.execute(
+                text(
+                    "UPDATE agent_triggers SET is_active = NOT is_active WHERE organization_id = :org"
+                ),
+                {"org": org_id},
+            )
+            flipped = dict(
+                db.execute(
+                    text("SELECT name, paused_at FROM agent_triggers WHERE organization_id = :org"),
+                    {"org": org_id},
+                ).all()
+            )
+            assert flipped["running"] is not None and flipped["paused"] is None
+        result = _alembic("downgrade", "0399_account_sessions")
+        assert result.returncode == 0, result.stderr
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+    finally:
+        engine.dispose()
+
+
 def test_currency_settings_upgrade_keeps_existing_prices_and_limits_in_usd() -> None:
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr

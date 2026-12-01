@@ -54,12 +54,15 @@ def upgrade() -> None:
     for table, check in _TABLES:
         for column in ("paused_at", "archived_at", "restored_at"):
             op.add_column(table, sa.Column(column, sa.DateTime(timezone=True), nullable=True))
-        op.execute(f"UPDATE {table} SET paused_at = now() WHERE NOT is_active")
         op.create_check_constraint(check, table, "archived_at IS NULL OR is_active = false")
         op.execute(
             f"CREATE TRIGGER {table}_paused_at BEFORE INSERT OR UPDATE OF is_active "
             f"ON {table} FOR EACH ROW EXECUTE FUNCTION agenticos_track_paused_at()"
         )
+    # After every ALTER: an UPDATE queues the deferred foreign-key checks on
+    # `agent_triggers`, and Postgres refuses to alter a table with pending events.
+    for table, _ in _TABLES:
+        op.execute(f"UPDATE {table} SET paused_at = now() WHERE NOT is_active")
 
 
 def downgrade() -> None:
