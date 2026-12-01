@@ -1,4 +1,4 @@
-import type { Locator, WebSocketRoute } from "@playwright/test";
+import type { Locator, Page, WebSocketRoute } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import { AUTH_STATE, SEEDED_AGENT_NAME, readAppearanceAs } from "./helpers";
 
@@ -52,6 +52,47 @@ async function expectComposerControlsFit(composer: Locator) {
   await expect.poll(layout).toMatchObject({ outside: [], overlaps: [] });
 }
 
+// Persist real history and control only the model's socket frames.
+async function openQuestionConversation(page: Page, conversationId: string) {
+  for (let index = 1; index <= 6; index++) {
+    const response = await page.request.post(`/api/conversations/${conversationId}/messages`, {
+      data: {
+        role: "user",
+        content: `History fixture ${index}. ${"A paragraph to keep an earlier message on screen while later content grows. ".repeat(12)}`,
+      },
+    });
+    expect(response.ok()).toBe(true);
+  }
+  let socket: WebSocketRoute | undefined;
+  let answerRequest: { requestId: string; answers: unknown } | undefined;
+  await page.routeWebSocket(/\/api\/v1\/ws\/agent/, (connection) => {
+    socket = connection;
+    connection.onMessage((raw) => {
+      const frame: unknown = JSON.parse(String(raw));
+      if (
+        frame &&
+        typeof frame === "object" &&
+        "type" in frame &&
+        frame.type === "ask_user_response" &&
+        "request_id" in frame &&
+        typeof frame.request_id === "string" &&
+        "answers" in frame
+      )
+        answerRequest = { requestId: frame.request_id, answers: frame.answers };
+    });
+  });
+  await page.goto(`/chat?id=${conversationId}`);
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+  await expect.poll(() => !!socket).toBe(true);
+  return {
+    send(type: string, data: object) {
+      if (!socket) throw new Error("Expected a connected chat socket");
+      socket.send(JSON.stringify({ type, data }));
+    },
+    getAnswerRequest: () => answerRequest,
+  };
+}
+
 // Persist real messages through the authenticated backend. Only the model's socket
 // frames are controlled, so geometry and replay tests need no paid model calls.
 for (const theme of ["light", "dark"] as const) {
@@ -72,43 +113,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(created.ok()).toBe(true);
       const conversationId = idFrom(await created.json());
       try {
-        for (let index = 1; index <= 6; index++) {
-          const response = await page.request.post(
-            `/api/conversations/${conversationId}/messages`,
-            {
-              data: {
-                role: "user",
-                content: `History fixture ${index}. ${"A paragraph to keep an earlier message on screen while later content grows. ".repeat(12)}`,
-              },
-            },
-          );
-          expect(response.ok()).toBe(true);
-        }
-        let socket: WebSocketRoute | undefined;
-        let answerRequest: { requestId: string; answers: unknown } | undefined;
-        await page.routeWebSocket(/\/api\/v1\/ws\/agent/, (connection) => {
-          socket = connection;
-          connection.onMessage((raw) => {
-            const frame: unknown = JSON.parse(String(raw));
-            if (
-              frame &&
-              typeof frame === "object" &&
-              "type" in frame &&
-              frame.type === "ask_user_response" &&
-              "request_id" in frame &&
-              typeof frame.request_id === "string" &&
-              "answers" in frame
-            )
-              answerRequest = { requestId: frame.request_id, answers: frame.answers };
-          });
-        });
-        await page.goto(`/chat?id=${conversationId}`);
-        await expect(page.getByText("Live", { exact: true })).toBeVisible();
-        await expect.poll(() => !!socket).toBe(true);
-        const send = (type: string, data: object) => {
-          if (!socket) throw new Error("Expected a connected chat socket");
-          socket.send(JSON.stringify({ type, data }));
-        };
+        const { send, getAnswerRequest } = await openQuestionConversation(page, conversationId);
         const scroller = page.locator("[data-chat-scroller]");
         const composer = page.locator(".composer-box");
         if (width === 390) {
@@ -205,7 +210,8 @@ for (const theme of ["light", "dark"] as const) {
         await expect(
           question.getByRole("button", { name: "Send answers", exact: true }),
         ).toBeDisabled();
-        await expect.poll(() => !!answerRequest).toBe(true);
+        await expect.poll(getAnswerRequest).toBeDefined();
+        const answerRequest = getAnswerRequest();
         if (!answerRequest) throw new Error("Expected a correlated answer submission");
         expect(answerRequest.answers).toEqual([
           { answer: "", selected: ["List"], skipped: false },
@@ -260,6 +266,131 @@ for (const theme of ["light", "dark"] as const) {
     });
   }
 }
+
+test("tall question review scrolls clear of the composer", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 696, height: 640 });
+  await readAppearanceAs(page, "light");
+  await page.goto("/chat?answerer=agenticos");
+  await expect(
+    page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
+  ).toBeVisible();
+  const created = await page.request.post("/api/conversations", {
+    data: { title: "Tall question review" },
+  });
+  expect(created.ok()).toBe(true);
+  const conversationId = idFrom(await created.json());
+  try {
+    const { send, getAnswerRequest } = await openQuestionConversation(page, conversationId);
+    const scroller = page.locator("[data-chat-scroller]");
+    await expect(scroller.getByText(/^History fixture 6\./)).toBeVisible();
+    const labels = Array.from(
+      { length: 6 },
+      (_, index) =>
+        `Detailed choice ${index + 1}. ${"Include the context, the constraints, and the reasoning behind this decision. ".repeat(4).trim()}`,
+    );
+    send("model_request_start", {});
+    send("thinking_delta", { content: "Preparing six review questions." });
+    send("ask_user", {
+      questions: labels.map((label, index) => ({
+        header: `Decision ${index + 1}`,
+        question: `How should decision ${index + 1} be documented?`,
+        options: [{ label }, { label: `Brief choice ${index + 1}` }],
+      })),
+    });
+
+    const question = page.locator("[data-question-pending]");
+    await question.scrollIntoViewIfNeeded();
+    for (const [index] of labels.entries()) {
+      await question
+        .getByRole("button", { name: new RegExp(`^1\\s*Detailed choice ${index + 1}\\.`) })
+        .click();
+    }
+    const submit = question.getByRole("button", { name: "Send answers", exact: true });
+    await expect(submit).toBeEnabled();
+
+    const panel = question.locator(":scope > .overflow-y-auto");
+    const dock = page.locator("[data-chat-dock]");
+    const dockBox = await dock.boundingBox();
+    if (!dockBox) throw new Error("Expected a visible composer dock");
+
+    // Leave the lower end of the panel under the dock even when its review is scrolled to the end.
+    const innerRange = await panel.evaluate((element, dockTop) => {
+      const outer = element.closest<HTMLElement>("[data-chat-scroller]");
+      if (!outer) throw new Error("Expected a transcript around the question panel");
+      element.scrollTop = 0;
+      outer.scrollTop += element.getBoundingClientRect().bottom - dockTop - 64;
+      return element.scrollHeight - element.clientHeight;
+    }, dockBox.y);
+    expect(innerRange, "The review overflows its panel").toBeGreaterThan(0);
+    const outerTop = () => scroller.evaluate((element) => element.scrollTop);
+    expect(
+      await scroller.evaluate(
+        (element) => element.scrollHeight - element.clientHeight - element.scrollTop,
+      ),
+      "The transcript can scroll down",
+    ).toBeGreaterThan(0);
+
+    const panelBox = await panel.boundingBox();
+    const scrollerBox = await scroller.boundingBox();
+    if (!panelBox || !scrollerBox) throw new Error("Expected visible chat scroll panels");
+    const exposedTop = Math.max(panelBox.y, scrollerBox.y);
+    const exposedBottom = Math.min(panelBox.y + panelBox.height, dockBox.y);
+    expect(exposedBottom, "The review is exposed above the dock").toBeGreaterThan(exposedTop);
+    const pointer = { x: panelBox.x + panelBox.width / 2, y: (exposedTop + exposedBottom) / 2 };
+    expect(
+      await panel.evaluate(
+        (element, { x, y }) => element.contains(document.elementFromPoint(x, y)),
+        pointer,
+      ),
+      "The wheel targets the exposed review",
+    ).toBe(true);
+    await page.mouse.move(pointer.x, pointer.y);
+    await page.mouse.wheel(0, innerRange);
+    await expect
+      .poll(() =>
+        panel.evaluate(
+          (element) => element.scrollHeight - element.clientHeight - element.scrollTop,
+        ),
+      )
+      .toBeLessThan(1);
+    const covered = await submit.boundingBox();
+    if (!covered) throw new Error("Expected the review submit button");
+    expect(covered.y + covered.height, "Send answers reaches behind the dock").toBeGreaterThan(
+      dockBox.y,
+    );
+    expect(covered.y, "Send answers overlaps the dock").toBeLessThan(dockBox.y + dockBox.height);
+    const before = await outerTop();
+
+    // Let Chromium end the first wheel sequence so the next input can target the transcript.
+    await page.waitForTimeout(600);
+    await page.mouse.wheel(0, 160);
+    await expect
+      .poll(outerTop, { message: "Wheel at the review boundary scrolls the transcript" })
+      .toBeGreaterThan(before);
+    await expect
+      .poll(async () => {
+        const box = await submit.boundingBox();
+        return box ? box.y + box.height : Infinity;
+      })
+      .toBeLessThanOrEqual(dockBox.y);
+    expect(
+      await submit.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }),
+      "Send answers receives pointer input before Playwright can scroll it",
+    ).toBe(true);
+
+    await submit.click();
+    await expect
+      .poll(() => getAnswerRequest()?.answers)
+      .toEqual(labels.map((label) => ({ answer: "", selected: [label], skipped: false })));
+  } finally {
+    const removed = await page.request.delete(`/api/conversations/${conversationId}`);
+    expect(removed.ok()).toBe(true);
+  }
+});
 
 for (const theme of ["light", "dark"] as const) {
   test(`short phone home keeps both Inbox rows and full composer visible in ${theme}`, async ({

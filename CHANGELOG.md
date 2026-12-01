@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep **Send answers** reachable when scrolling a long question review in web chat (#3685).
+
 ## [1.102.0] - 2026-12-01
 
 ### Added
