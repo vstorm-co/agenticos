@@ -45,7 +45,7 @@ from app.repositories import (
 from app.services.file_storage import get_file_storage
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.organization import OrganizationService
-from app.services.rag.ingestion import IngestionService
+from app.services.rag.ingestion import IngestionService, StoredDocument
 from app.services.rag.models import (
     Document,
     DocumentMetadata,
@@ -2036,7 +2036,8 @@ async def test_cli_ingestion_refuses_a_reserved_collection_name(
             return_value=IngestionResult(
                 status=IngestionStatus.DONE, document_id="new-vector", chunk_count=1
             )
-        )
+        ),
+        existing_document=AsyncMock(return_value=StoredDocument()),
     )
     await rag_command.ingest_path_async(
         str(tmp_path), collection, True, MagicMock(), MagicMock(), ingestion
@@ -2305,7 +2306,10 @@ async def _operators_ingest(
         True,
         MagicMock(),
         MagicMock(),
-        MagicMock(ingest_file=AsyncMock(side_effect=write_chunk)),
+        MagicMock(
+            ingest_file=AsyncMock(side_effect=write_chunk),
+            existing_document=AsyncMock(return_value=StoredDocument()),
+        ),
     )
 
 

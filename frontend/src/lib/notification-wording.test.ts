@@ -248,6 +248,9 @@ describe("wordedSummary", () => {
     expect(say({ wording: "security_event", action: "secret.rotated" }, polish)).toBe(
       "Zrotowano sekret w vault.",
     );
+    expect(say({ wording: "security_event", action: "secret.dropbox_revocation_failed" })).toBe(
+      "Dropbox did not revoke an authorization AgenticOS stopped using. Disconnect the app under Connected apps in that Dropbox account.",
+    );
     expect(say({ wording: "security_event", action: "admin.unknown" })).toBe(
       "A privileged action was recorded: admin.unknown",
     );

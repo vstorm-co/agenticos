@@ -100,6 +100,18 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Native account consent can use an API-only AgenticOS Bridge or the organization's own OAuth app. Managed tokens stay in the deployment's Vault, with PKCE handoff and token-bound refresh receipts. Disabled and hidden by default; reviewed deployments configure `OAUTH_BRIDGE_URL` and a console-issued `OAUTH_BRIDGE_ACCESS_KEY` requested from dev@vstorm.co. Provider app readiness is checked before consent.
 
+- A sync source whose credential the service refused now says so: its row in the knowledge base shows "The credential was refused on <date>. Fix it in the Vault." until a sync authenticates again (SharePoint and Dropbox).
+- Test a sync source's connection from the wizard before saving it (SharePoint and Dropbox).
+- Sync a knowledge base from Dropbox folders, from the account's personal space or its team's space: choose folders, include and exclude patterns, and a schedule; unchanged runs stop after one request per folder, unchanged files are not downloaded again, and Dropbox Paper documents are read as Markdown.
+- Replacing or deleting a Dropbox credential in the Vault revokes its earlier authorization at Dropbox. A background job does it after the change is saved, retries, and tells the organization's admins if it fails.
+- A Dropbox authorization that was completed but never saved is revoked about 5 minutes after its 15-minute hold expires.
+- Authorize a Dropbox app from the Vault instead of pasting a refresh token (it asks to read files, their metadata and the account's info): name the credential and save it after Dropbox approves, and authorize it again in place when Dropbox stops accepting it.
+
+### Changed
+
+- A renamed file in a synced folder shows its new name in the knowledge base.
+- The sync modes are renamed to say what they do: **New and changed** (the new default in the source wizard) adds new files and re-indexes changed ones, **Changed only** re-indexes changed files already in the knowledge base, and **Full** still re-indexes everything every run.
+
 ### Fixed
 
 - Show the destination, message preview and optional thread when approving a
@@ -116,6 +128,18 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Invalid channel-bot CLI configuration returns a credential-free validation
   error, with token lengths checked against the bot API limits before registration.
+
+- A sync - connector, local directory, `rag-ingest` or `rag-sync-*` - no longer deletes a file's document when another file in the same collection has the same contents; each file replaces only a document at its own address.
+- Cancelling a connector sync now stops it before its next file and keeps it Cancelled: what it ingested stays, it removes nothing, and its source keeps its last finished result.
+- A knowledge base's sync source shows its newest run: Running while a sync is under way and then how it ended, and its sync history updates without reloading the page.
+- A synced file whose name the database cannot store, such as one with a NUL byte, no longer fails or strands the whole sync: a rename of an unchanged file is skipped, and a new one fails on its own.
+- A synced file that fails before it is read, for example one over the size limit, now names its reason on the sync log.
+- A synced file is indexed and searched under its own name, not its id, and follows a rename at the source; files indexed earlier take their name the next time a sync skips them as unchanged.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0393_sync_source_cred_refused.py` adds
+  `sync_sources.credential_refused_at`.
 
 ## [1.101.0] - 2026-12-01
 

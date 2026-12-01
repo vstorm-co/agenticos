@@ -2594,6 +2594,17 @@ def get_openai_codex_service(db: DBSession, redis: Redis) -> OpenAICodexService:
 
 
 OpenAICodexSvc = Annotated[OpenAICodexService, Depends(get_openai_codex_service)]
+from app.services.dropbox_authorization import DropboxAuthorizationService
+
+
+def get_dropbox_authorization_service(db: DBSession, redis: Redis) -> DropboxAuthorizationService:
+    """Create DropboxAuthorizationService with the session and the Redis its state waits in."""
+    return DropboxAuthorizationService(db, redis)
+
+
+DropboxAuthorizationSvc = Annotated[
+    DropboxAuthorizationService, Depends(get_dropbox_authorization_service)
+]
 from app.services.audit import AuditService
 
 

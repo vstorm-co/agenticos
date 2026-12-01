@@ -59,6 +59,7 @@ def production() -> Handlers:
         conversation_environment_tasks,
         conversation_tasks,
         diagnostics_tasks,
+        dropbox_tasks,
         eval_suite_tasks,
         eval_tasks,
         event_source_tasks,
@@ -157,6 +158,7 @@ def production() -> Handlers:
             Handler(jobs.CLEANUP_EXTERNAL_STATE, teardown_tasks.run_external_state_cleanup),
             Handler(jobs.DISCARD_VECTOR_DOCUMENT, teardown_tasks.discard_vector_document),
             Handler(jobs.WIPE_SUBSCRIPTION_ACCOUNTS, wipe_scopes),
+            Handler(jobs.RETIRE_DROPBOX_GRANT, dropbox_tasks.retire_dropbox_grant),
             Handler(jobs.CHECK_AGENT_TRIGGERS, _each_tick(trigger_tasks.check_agent_triggers)),
             Handler(jobs.POLL_PORTAL_GRANTS, _each_tick(trigger_tasks.poll_portal_grants)),
             Handler(
@@ -240,6 +242,7 @@ def _settlers() -> dict[str, Settler]:
         channel_tasks,
         conversation_environment_tasks,
         conversation_tasks,
+        dropbox_tasks,
         eval_tasks,
         key_coverage_tasks,
         portability_tasks,
@@ -279,6 +282,9 @@ def _settlers() -> dict[str, Settler]:
         ),
         jobs.SYNC_SOURCE.kind: _settler(jobs.SYNC_SOURCE, rag_tasks.settle_lost_source_sync),
         jobs.RUN_EVAL.kind: _settler(jobs.RUN_EVAL, eval_tasks.settle_lost_eval),
+        jobs.RETIRE_DROPBOX_GRANT.kind: _settler(
+            jobs.RETIRE_DROPBOX_GRANT, dropbox_tasks.settle_dropbox_grant
+        ),
         jobs.RUN_AUTHORING.kind: _settler(
             jobs.RUN_AUTHORING, authoring_tasks.settle_lost_authoring
         ),

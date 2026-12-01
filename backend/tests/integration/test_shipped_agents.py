@@ -1,5 +1,6 @@
 """Platform upgrades refresh defaults, not the user's model or unpublished work."""
 
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest

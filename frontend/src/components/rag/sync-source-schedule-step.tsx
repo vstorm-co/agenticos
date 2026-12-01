@@ -98,7 +98,7 @@ export function ScheduleStep({
         <Label>{t("syncMode")}</Label>
         <div className="grid gap-2 sm:grid-cols-3">
           {SYNC_MODES.map((mode) => {
-            const active = (form.sync_mode ?? "full") === mode.value;
+            const active = (form.sync_mode ?? "new_only") === mode.value;
             return (
               <button
                 key={mode.value}

@@ -117,6 +117,14 @@ describe("checkAuth", () => {
 });
 
 describe("the rest of the session state", () => {
+  it("forgets a Dropbox draft kept in the tab on logout", () => {
+    window.sessionStorage.setItem("agenticos.dropbox.draft", JSON.stringify({ name: "Team" }));
+
+    useAuthStore.getState().logout();
+
+    expect(window.sessionStorage.getItem("agenticos.dropbox.draft")).toBeNull();
+  });
+
   it("keeps the access token in memory and drops it on logout", () => {
     // Never persisted: it is what the websocket authenticates with, and a token
     // in local storage outlives the tab it was minted for.

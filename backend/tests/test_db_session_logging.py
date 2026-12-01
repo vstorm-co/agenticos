@@ -15,8 +15,8 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncEngine
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core import background
 from app.core.exceptions import ExternalServiceError, NotFoundError

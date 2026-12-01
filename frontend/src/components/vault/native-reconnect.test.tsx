@@ -1,3 +1,4 @@
+import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -200,7 +201,7 @@ it("shows a poll failure, repairs that account, and clears the target before sta
       </>
     );
   }
-  render(<Inventory />);
+  render(<Inventory />, { wrapper: TooltipProvider });
   expect(screen.getByText(/Polling failed/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reconnect mailbox@example.com" }));
   await submitApplication();
