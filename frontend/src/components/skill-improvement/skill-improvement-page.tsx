@@ -323,7 +323,11 @@ function SkillSession({
               ) : (
                 <>
                   <SkillVariantSearch session={session} choosable={false} />
-                  {session.text_hidden ? withheld : <TriedChanges session={session} />}
+                  {session.iterations.some((attempt) => attempt.text_hidden) ? (
+                    withheld
+                  ) : (
+                    <TriedChanges session={session} />
+                  )}
                 </>
               ))
             )}

@@ -205,6 +205,20 @@ describe("SkillImprovementPage", () => {
     expect(await screen.findByText("tried changes")).toBeVisible();
   });
 
+  it("withholds the tried changes when an earlier attempt's text is hidden", async () => {
+    state.step = "changes";
+    const session = skillSession({ mode: "search" });
+    state.session = {
+      ...session,
+      iterations: [{ ...session.iterations[0]!, text_hidden: true }],
+    };
+    mount();
+    expect(
+      await screen.findByText(/A search wrote this text from questions of an agent and a dataset/),
+    ).toBeVisible();
+    expect(screen.queryByText("tried changes")).toBeNull();
+  });
+
   it("lets the person tick and reword at the Changes stop", async () => {
     state.session = skillSession({ status: "waiting", stage: "filtering" });
     mount();

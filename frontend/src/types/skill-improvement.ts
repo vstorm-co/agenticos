@@ -44,6 +44,8 @@ export interface SkillImprovementIteration extends ImprovementIteration {
   /** What the attempt's search spent, apart from its check. */
   search_cost_usd?: string;
   variant_search?: SkillVariantSearch | null;
+  /** A search wrote this attempt's text from an agent and a dataset the reader may not run. */
+  text_hidden?: boolean;
 }
 
 /** Why an agent of the line cannot answer a search. */

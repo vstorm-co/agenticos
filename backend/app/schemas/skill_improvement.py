@@ -279,6 +279,11 @@ class SkillImprovementIterationRead(BaseSchema):
         default=Decimal(0), description="What the attempt's search spent, apart from its check"
     )
     variant_search: SkillVariantSearchRead | None = None
+    text_hidden: bool = Field(
+        default=False,
+        description="A search wrote this attempt's text from questions of an agent and a "
+        "dataset the caller may not run, so its changes are not shown",
+    )
     started_at: datetime = Field(validation_alias="created_at")
     ended_at: datetime | None
 

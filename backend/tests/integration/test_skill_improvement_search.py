@@ -1731,3 +1731,25 @@ async def test_a_search_resumed_after_losing_access_is_quoted_what_it_has_left(d
     quote = await service.estimate_continuation(line.ctx, line.skill.id, run.id, SkillContinue())
 
     assert quote.mode == "resume" and quote.total_usd == Decimal("3") - spent
+
+
+async def test_an_earlier_attempt_withheld_leaves_the_current_one_to_act_on(db, monkeypatch):
+    line = await _line(db, monkeypatch)
+    _checked(db, monkeypatch)
+    run = await _begun(db, line)
+    await _units(db, run, Searcher(db, variants=[{"instructions": _POLITE}]))
+    run = await _settled(db, line, run)
+    await _next_step(db, line.ctx, run)
+    earlier = await skill_improvement_repo.get_iteration(
+        db, organization_id=line.ctx.organization_id, run_id=run.id, number=1
+    )
+    assert earlier is not None and earlier.search is not None
+    # The earlier attempt answered from a dataset that is gone since.
+    gone = {**earlier.search["target"], "dataset_id": str(uuid.uuid4())}
+    earlier.search = {**earlier.search, "target": gone}
+    await db.flush()
+
+    read = await SkillImprovementService(db).read(line.ctx, line.skill.id, run.id)
+
+    assert [attempt.text_hidden for attempt in read.iterations] == [True, False]
+    assert read.text_hidden is False

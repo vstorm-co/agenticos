@@ -2968,7 +2968,10 @@ class SkillImprovementService:
         ]
         for attempt, row in searched:
             readable = await may_read_text(self.db, ctx, line.skill, source_of(row.search))
-            result.text_hidden = result.text_hidden or not readable
+            attempt.text_hidden = not readable
+            # What a person may do next acts on the current attempt alone.
+            if row.number == run.iteration:
+                result.text_hidden = not readable
             attempt.variant_search = await self.search.read(ctx, run, row, variants_text=readable)
         result.spent_usd = await skill_improvement_repo.spent(
             self.db, run.id, organization_id=ctx.organization_id
