@@ -9,6 +9,7 @@ Against a real database, because the copies sit in JSONB documents and in
 revisions only older versions hold, which only real rows can show reached.
 """
 
+import asyncio
 import importlib.util
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -47,7 +48,13 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.run_manifest import RunManifest
 from app.db.models.skill_proposal import SkillProposal
 from app.db.models.user import User
-from app.repositories import case_score_repo, eval_run_repo, personal_data_repo, user_repo
+from app.repositories import (
+    authoring_repo,
+    case_score_repo,
+    eval_run_repo,
+    personal_data_repo,
+    user_repo,
+)
 from app.schemas.authoring import HunkDecision
 from app.schemas.dataset import (
     DatasetCaseCreate,
@@ -1659,3 +1666,156 @@ class TestWritingWhileTheyAreErased:
             await session.commit()
         async with factory() as session:
             assert await personal_data_repo.present_among(session, [person]) == set()
+
+
+@pytest.mark.security
+async def test_erasure_and_owner_acceptance_follow_one_row_lock_order(
+    db: AsyncSession, world: _World
+) -> None:
+    _, attempt, _ = await _search(
+        db,
+        organization_id=world.ctx.organization_id,
+        agent_id=world.agent.id,
+        dataset_id=world.dataset_id,
+    )
+    hunk = await _adopted(db, attempt, world.agent.id, searched=True)
+    await db.execute(
+        update(SpecProposalBatch)
+        .where(
+            SpecProposalBatch.agent_id == world.agent.id,
+            SpecProposalBatch.status == "open",
+        )
+        .values(status="superseded")
+    )
+    batch = await db.get(SpecProposalBatch, hunk.batch_id)
+    assert batch is not None
+    batch.status = "open"
+    world.agent.draft_spec = {"name": "Clerk", "instructions": hunk.old_text}
+    revisions = [case.id for case in await world._revisions(world.their_case)]
+    agent_id, hunk_id, batch_id, ctx = world.agent.id, hunk.id, hunk.batch_id, world.ctx
+    expected = hunk.edited_text
+    await db.commit()
+    assert db.bind is not None
+    factory = async_sessionmaker(db.bind, expire_on_commit=False)
+    async with factory() as owner, factory() as erasing, factory() as observer:
+        await owner.execute(text("SET LOCAL deadlock_timeout = '100ms'"))
+        await erasing.execute(text("SET LOCAL deadlock_timeout = '100ms'"))
+        owner_pid = (await owner.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+        erasing_pid = (await erasing.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+        locked = await authoring_repo.get_batch(
+            owner, batch_id, organization_id=ctx.organization_id, lock=True
+        )
+        assert locked is not None
+
+        async def erase_then_commit() -> int:
+            count = await personal_data_repo.clear_agent_search_winners(erasing, revisions)
+            await erasing.commit()
+            return count
+
+        async def accept_then_commit() -> None:
+            await AuthoringService(owner).decide(
+                ctx, agent_id, hunk_id, HunkDecision(action="accept")
+            )
+            await owner.commit()
+
+        purge = asyncio.create_task(erase_then_commit())
+        accepting: asyncio.Task[None] | None = None
+        try:
+            async with asyncio.timeout(5):
+                while True:
+                    blockers = (
+                        await observer.execute(
+                            text("SELECT pg_blocking_pids(:pid)"), {"pid": erasing_pid}
+                        )
+                    ).scalar_one()
+                    if owner_pid in blockers:
+                        break
+                    await asyncio.sleep(0)
+            accepting = asyncio.create_task(accept_then_commit())
+            results = await asyncio.wait_for(
+                asyncio.gather(purge, accepting, return_exceptions=True), timeout=5
+            )
+            failures = [result for result in results if isinstance(result, BaseException)]
+            assert failures == [], f"Acceptance and erasure must serialize: {failures}"
+            assert results[0] == 1
+        finally:
+            tasks = [purge] if accepting is None else [purge, accepting]
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            await owner.rollback()
+            await erasing.rollback()
+    await db.refresh(world.agent)
+    await db.refresh(hunk)
+    await db.refresh(batch)
+    assert world.agent.draft_spec["instructions"] == expected
+    assert (hunk.new_text, hunk.edited_text, hunk.accepted_text, hunk.rationale) == (
+        "",
+        None,
+        None,
+        "",
+    )
+    assert batch.status == "superseded"
+
+
+@pytest.mark.security
+async def test_erasure_reads_check_ids_after_waiting_for_a_search_worker(
+    db: AsyncSession, world: _World
+) -> None:
+    session, attempt, _ = await _search(
+        db,
+        organization_id=world.ctx.organization_id,
+        agent_id=world.agent.id,
+        dataset_id=world.dataset_id,
+    )
+    hunk = await _adopted(db, attempt, world.agent.id, searched=True)
+    session.status = "running"
+    revisions = [case.id for case in await world._revisions(world.their_case)]
+    session_id, attempt_id = session.id, attempt.id
+    await db.commit()
+    assert db.bind is not None
+    factory = async_sessionmaker(db.bind, expire_on_commit=False)
+    async with factory() as worker, factory() as erasing, factory() as observer:
+        worker_pid = (await worker.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+        erasing_pid = (await erasing.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+        await worker.execute(
+            select(ImprovementRun.id).where(ImprovementRun.id == session_id).with_for_update()
+        )
+
+        async def erase_then_commit() -> int:
+            count = await personal_data_repo.clear_agent_search_winners(erasing, revisions)
+            await erasing.commit()
+            return count
+
+        purge = asyncio.create_task(erase_then_commit())
+        try:
+            async with asyncio.timeout(5):
+                while True:
+                    blockers = (
+                        await observer.execute(
+                            text("SELECT pg_blocking_pids(:pid)"), {"pid": erasing_pid}
+                        )
+                    ).scalar_one()
+                    if worker_pid in blockers:
+                        break
+                    await asyncio.sleep(0)
+            current_attempt = await worker.get(ImprovementIteration, attempt_id)
+            assert current_attempt is not None
+            candidate, baseline = await _checked_with(worker, world, current_attempt, hunk.new_text)
+            candidate_id, baseline_id = candidate.id, baseline.id
+            await worker.commit()
+            assert await asyncio.wait_for(purge, timeout=5) == 2
+        finally:
+            if not purge.done():
+                purge.cancel()
+            await asyncio.gather(purge, return_exceptions=True)
+            await worker.rollback()
+            await erasing.rollback()
+    db.expire_all()
+    candidate = await db.get(EvalRunArm, candidate_id)
+    baseline = await db.get(EvalRunArm, baseline_id)
+    assert candidate is not None and candidate.spec is not None
+    assert candidate.spec["instructions"] == ""
+    assert baseline is not None and baseline.spec is not None
+    assert baseline.spec["instructions"] == "Refund within 14 days."

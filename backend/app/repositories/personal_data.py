@@ -1203,20 +1203,40 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
     sessions = select(ImprovementRun.id).where(
         tuple_(ImprovementRun.dataset_id, ImprovementRun.organization_id).in_(datasets)
     )
+    search_sessions = set(
+        (
+            await db.execute(
+                select(ImprovementIteration.run_id).where(
+                    ImprovementIteration.run_id.in_(sessions),
+                    ImprovementIteration.search.is_not(None),
+                )
+            )
+        ).scalars()
+    )
+    if not search_sessions:
+        return 0
+    # Match the session -> batch -> hunk order used when choosing a variant,
+    # and the batch -> hunk order of a person's acceptance or Undo.
+    await db.execute(
+        select(ImprovementRun.id)
+        .where(ImprovementRun.id.in_(search_sessions))
+        .order_by(ImprovementRun.id)
+        .with_for_update()
+    )
+    # A worker may have finished another check while the lock was awaited.
+    # Read its current and historical references only after that worker commits.
     searched = (
         await db.execute(
             select(
-                ImprovementIteration.run_id,
                 ImprovementIteration.eval_run_ids,
                 ImprovementIteration.previous_eval_run_ids,
                 ImprovementIteration.attribution_eval_run_ids,
             ).where(
-                ImprovementIteration.run_id.in_(sessions),
+                ImprovementIteration.run_id.in_(search_sessions),
                 ImprovementIteration.search.is_not(None),
             )
         )
     ).all()
-    search_sessions = {row.run_id for row in searched}
     checks = {
         run_id
         for row in searched
@@ -1226,40 +1246,58 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
             *(UUID(value) for value in row.attribution_eval_run_ids.values()),
         )
     }
+    await db.execute(
+        sql_update(ImprovementRun)
+        .where(
+            ImprovementRun.id.in_(search_sessions),
+            ImprovementRun.status.in_(_OPEN_SESSION),
+        )
+        .values(
+            status=ImprovementStatus.STALE.value,
+            stop_reason=StopReason.STALE.value,
+            error=_ERASED_SEARCH,
+            finished_at=func.now(),
+        )
+    )
     cleared = 0
-    if search_sessions:
-        # A batch with no request holds the winner: the search's own, or the part of it
-        # split off to be checked apart. A proposal's batch carries its request.
-        batches = select(SpecProposalBatch.id).where(
-            SpecProposalBatch.improvement_run_id.in_(search_sessions),
-            SpecProposalBatch.request_id.is_(None),
+    # A batch with no request holds the winner: the search's own, or the part of it
+    # split off to be checked apart. A proposal's batch carries its request.
+    batches = select(SpecProposalBatch.id).where(
+        SpecProposalBatch.improvement_run_id.in_(search_sessions),
+        SpecProposalBatch.request_id.is_(None),
+    )
+    await db.execute(
+        select(SpecProposalBatch.id)
+        .where(SpecProposalBatch.id.in_(batches))
+        .order_by(SpecProposalBatch.id)
+        .with_for_update()
+    )
+    # Open batches can still accept or undo individual hunks even after their
+    # session ends. Closing them prevents an erased replacement becoming a
+    # deletion, or an erased Undo copy being treated as an accepted deletion.
+    await db.execute(
+        sql_update(SpecProposalBatch)
+        .where(
+            SpecProposalBatch.id.in_(batches),
+            SpecProposalBatch.status == BatchStatus.OPEN.value,
         )
-        hunks = await db.execute(
-            sql_update(SpecProposalHunk)
-            .where(
-                SpecProposalHunk.batch_id.in_(batches),
-                or_(
-                    SpecProposalHunk.new_text != "",
-                    SpecProposalHunk.edited_text.is_not(None),
-                    SpecProposalHunk.accepted_text.is_not(None),
-                    SpecProposalHunk.rationale != "",
-                ),
-            )
-            .values(new_text="", edited_text=None, accepted_text=None, rationale="")
-            .returning(SpecProposalHunk.id)
+        .values(status=BatchStatus.SUPERSEDED.value)
+    )
+    hunks = await db.execute(
+        sql_update(SpecProposalHunk)
+        .where(
+            SpecProposalHunk.batch_id.in_(batches),
+            or_(
+                SpecProposalHunk.new_text != "",
+                SpecProposalHunk.edited_text.is_not(None),
+                SpecProposalHunk.accepted_text.is_not(None),
+                SpecProposalHunk.rationale != "",
+            ),
         )
-        cleared += len(hunks.scalars().all())
-        # Open batches can still accept or undo individual hunks even after their
-        # session ends. Closing them prevents an erased replacement becoming a
-        # deletion, or an erased Undo copy being treated as an accepted deletion.
-        await db.execute(
-            sql_update(SpecProposalBatch)
-            .where(
-                SpecProposalBatch.id.in_(batches),
-                SpecProposalBatch.status == BatchStatus.OPEN.value,
-            )
-            .values(status=BatchStatus.SUPERSEDED.value)
-        )
+        .values(new_text="", edited_text=None, accepted_text=None, rationale="")
+        .returning(SpecProposalHunk.id)
+    )
+    cleared += len(hunks.scalars().all())
     if checks:
         arms = await db.execute(
             sql_update(EvalRunArm)
@@ -1273,20 +1311,6 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
             .returning(EvalRunArm.id)
         )
         cleared += len(arms.scalars().all())
-    if search_sessions:
-        await db.execute(
-            sql_update(ImprovementRun)
-            .where(
-                ImprovementRun.id.in_(search_sessions),
-                ImprovementRun.status.in_(_OPEN_SESSION),
-            )
-            .values(
-                status=ImprovementStatus.STALE.value,
-                stop_reason=StopReason.STALE.value,
-                error=_ERASED_SEARCH,
-                finished_at=func.now(),
-            )
-        )
     await db.flush()
     return cleared
 

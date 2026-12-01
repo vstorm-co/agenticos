@@ -696,10 +696,10 @@ class PersonalDataService:
             self.db, user_id, placeholder=ANONYMISED_CASE_INPUT
         )
         case_copies = await personal_data_repo.purge_case_copies(self.db, [*anonymised, *scrubbed])
-        search_variants = await personal_data_repo.clear_search_variant_text(
+        search_winners = await personal_data_repo.clear_agent_search_winners(
             self.db, [*anonymised, *scrubbed]
         )
-        search_winners = await personal_data_repo.clear_agent_search_winners(
+        search_variants = await personal_data_repo.clear_search_variant_text(
             self.db, [*anonymised, *scrubbed]
         )
         attempt_notes = await personal_data_repo.clear_attempt_notes_of(self.db, user_id)
