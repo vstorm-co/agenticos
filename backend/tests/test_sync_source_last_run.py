@@ -22,7 +22,10 @@ from app.worker.jobs import SYNC_COLLECTION, SYNC_SOURCE
 
 pytestmark = pytest.mark.anyio
 
-NOW = datetime.now(UTC)
+
+def _now() -> datetime:
+    """Read per test: a shard imports this module minutes before its tests run."""
+    return datetime.now(UTC)
 
 
 def _source(last: str | None = "done") -> SyncSource:
@@ -53,7 +56,7 @@ async def _listing(
 class TestTheNewestRunOnTheList:
     async def test_a_run_in_progress_is_reported_over_the_last_result(self, monkeypatch) -> None:
         source = _source("done")
-        newest = {source.id: NewestRun("running", NOW, None)}
+        newest = {source.id: NewestRun("running", _now(), None)}
 
         assert await _listing(monkeypatch, [source], newest) == [("running", None)]
 
@@ -61,8 +64,8 @@ class TestTheNewestRunOnTheList:
         """A run refused before it started writes only its log, not `last_error`."""
         done, failed = _source(), _source()
         newest = {
-            done.id: NewestRun("done", NOW, None),
-            failed.id: NewestRun("error", NOW - SYNC_RUN_CEILING * 2, "Another sync is running"),
+            done.id: NewestRun("done", _now(), None),
+            failed.id: NewestRun("error", _now() - SYNC_RUN_CEILING * 2, "Another sync is running"),
         }
 
         assert await _listing(monkeypatch, [done, failed], newest) == [
@@ -76,8 +79,8 @@ class TestTheNewestRunOnTheList:
     async def test_a_running_log_nothing_settled_is_no_run(self, monkeypatch) -> None:
         young, dead = _source(), _source()
         newest = {
-            young.id: NewestRun("running", NOW - SYNC_RUN_CEILING + timedelta(minutes=5), None),
-            dead.id: NewestRun("running", NOW - SYNC_RUN_CEILING - timedelta(minutes=5), None),
+            young.id: NewestRun("running", _now() - SYNC_RUN_CEILING + timedelta(minutes=5), None),
+            dead.id: NewestRun("running", _now() - SYNC_RUN_CEILING - timedelta(minutes=5), None),
         }
 
         assert await _listing(monkeypatch, [young, dead], newest) == [
@@ -99,9 +102,9 @@ class TestTheBackstop:
             assert task.timeout * task.max_attempts + timedelta(hours=1) <= SYNC_RUN_CEILING
 
     def test_only_a_running_log_within_the_ceiling_is_live(self) -> None:
-        assert sync_run_live("running", NOW - timedelta(hours=1))
-        assert not sync_run_live("running", NOW - SYNC_RUN_CEILING - timedelta(minutes=1))
-        assert not sync_run_live("done", NOW)
+        assert sync_run_live("running", _now() - timedelta(hours=1))
+        assert not sync_run_live("running", _now() - SYNC_RUN_CEILING - timedelta(minutes=1))
+        assert not sync_run_live("done", _now())
 
     async def test_the_history_says_which_run_is_live(self, monkeypatch) -> None:
         def log(status: str, started_at: datetime) -> SyncLog:
@@ -120,7 +123,11 @@ class TestTheBackstop:
                 started_at=started_at,
             )
 
-        logs = [log("running", NOW), log("running", NOW - SYNC_RUN_CEILING * 2), log("done", NOW)]
+        logs = [
+            log("running", _now()),
+            log("running", _now() - SYNC_RUN_CEILING * 2),
+            log("done", _now()),
+        ]
         monkeypatch.setattr(sync_log_repo, "get_all", AsyncMock(return_value=logs))
         monkeypatch.setattr(sync_log_repo, "count_all", AsyncMock(return_value=3))
 
