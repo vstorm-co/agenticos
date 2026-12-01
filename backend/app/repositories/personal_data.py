@@ -49,7 +49,7 @@ from app.db.models.agent_run import AgentRun, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.api_key import ApiKey
-from app.db.models.authoring import AuthoringRequest, SpecProposalHunk
+from app.db.models.authoring import AuthoringRequest, SpecProposalBatch, SpecProposalHunk
 from app.db.models.background_job import BackgroundJob
 from app.db.models.browser_sign_in import BrowserSignIn
 from app.db.models.case_generation import CaseProposal
@@ -69,6 +69,8 @@ from app.db.models.improvement import (
     ImprovementIteration,
     ImprovementRun,
     ImprovementSearchVariant,
+    ImprovementStatus,
+    StopReason,
 )
 from app.db.models.intercepted_tool_call import InterceptedToolCall
 from app.db.models.knowledge_gap import (
@@ -1132,12 +1134,13 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
     """Clear what an agent's Improve search adopted over the datasets these revisions are in.
 
     The winner of a search is copied twice before anybody decides on it: into the
-    attempt's edits for Changes and into the candidate specs its check ran, the runs
-    attributing each edit included. Both are
-    written from the dataset's training questions as the variant was, so both lose
-    their text; an edit keeps the passage it replaces and its place, and the check
-    its scores and verdict. What a person already took into the agent's draft or a
-    version is the agent's own and stays.
+    edits of every batch the search brought to Changes - one a person replaced with
+    another variant included - and into the candidate specs its check ran, the runs
+    attributing each edit included. Both are written from the dataset's training
+    questions as the variant was, so both lose their text; an edit keeps the passage
+    it replaces and its place, and the check its scores and verdict. A session still
+    open goes stale, since what it would check or apply is gone. What a person
+    already took into the agent's draft or a version is the agent's own and stays.
 
     Returns:
         How many edits and check arms were cleared.
@@ -1153,7 +1156,7 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
     searched = (
         await db.execute(
             select(
-                ImprovementIteration.batch_id,
+                ImprovementIteration.run_id,
                 ImprovementIteration.eval_run_ids,
                 ImprovementIteration.previous_eval_run_ids,
                 ImprovementIteration.attribution_eval_run_ids,
@@ -1163,7 +1166,7 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
             )
         )
     ).all()
-    batches = {row.batch_id for row in searched if row.batch_id is not None}
+    search_sessions = {row.run_id for row in searched}
     checks = {
         run_id
         for row in searched
@@ -1174,7 +1177,12 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
         )
     }
     cleared = 0
-    if batches:
+    if search_sessions:
+        # A search session's batches all come from its search: a proposal's carries its request.
+        batches = select(SpecProposalBatch.id).where(
+            SpecProposalBatch.improvement_run_id.in_(search_sessions),
+            SpecProposalBatch.request_id.is_(None),
+        )
         hunks = await db.execute(
             sql_update(SpecProposalHunk)
             .where(
@@ -1202,8 +1210,29 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
             .returning(EvalRunArm.id)
         )
         cleared += len(arms.scalars().all())
+    if search_sessions:
+        await db.execute(
+            sql_update(ImprovementRun)
+            .where(
+                ImprovementRun.id.in_(search_sessions),
+                ImprovementRun.status.in_(_OPEN_SESSION),
+            )
+            .values(
+                status=ImprovementStatus.STALE.value,
+                stop_reason=StopReason.STALE.value,
+                error=_ERASED_SEARCH,
+                finished_at=func.now(),
+            )
+        )
     await db.flush()
     return cleared
+
+
+_OPEN_SESSION = tuple(status.value for status in ImprovementStatus if status.open)
+_ERASED_SEARCH = (
+    "A person whose words are in the dataset its search answered from was erased, so the "
+    "text the search wrote is gone"
+)
 
 
 async def clear_attempt_notes_of(db: AsyncSession, user_id: UUID) -> int:

@@ -1237,6 +1237,7 @@ async def _adopted(
         agent_id=agent_id,
         source_started_at=datetime.now(UTC),
         status="candidate",
+        improvement_run_id=attempt.run_id,
     )
     db.add(batch)
     await db.flush()
@@ -1388,6 +1389,40 @@ class TestTheWinnerAnImproveSearchAdopted:
 
         assert candidate.spec == {"name": "Clerk", "instructions": ""}
         assert baseline.spec == {"name": "Clerk", "instructions": "Refund within 14 days."}
+
+    @pytest.mark.security
+    async def test_a_winner_a_person_replaced_goes_too_and_an_open_session_goes_stale(
+        self, db, world
+    ) -> None:
+        org = world.ctx.organization_id
+        session, searched, _ = await _search(
+            db, organization_id=org, agent_id=world.agent.id, dataset_id=world.dataset_id
+        )
+        replaced = await _adopted(db, searched, world.agent.id, searched=True)
+        chosen = await _adopted(db, searched, world.agent.id, searched=True)
+        session.status = "waiting"
+        other_agent = Agent(organization_id=org, slug="desk", name="Desk", draft_spec={})
+        db.add(other_agent)
+        await db.flush()
+        elsewhere, other_attempt, _ = await _search(
+            db, organization_id=org, agent_id=other_agent.id, dataset_id=uuid4()
+        )
+        kept = await _adopted(db, other_attempt, other_agent.id, searched=True)
+        elsewhere.status = "waiting"
+        await db.flush()
+
+        await PersonalDataService(db).purge(world.person.id)
+        for row in (replaced, chosen, kept, session, elsewhere):
+            await db.refresh(row)
+
+        assert replaced.batch_id != chosen.batch_id
+        for cleared in (replaced, chosen):
+            assert (cleared.new_text, cleared.edited_text, cleared.rationale) == ("", None, "")
+        assert MARKER in kept.new_text
+        assert (session.status, session.stop_reason) == ("stale", "stale")
+        assert session.error is not None and "was erased" in session.error
+        assert session.finished_at is not None
+        assert (elsewhere.status, elsewhere.stop_reason) == ("waiting", None)
 
 
 class TestTheirScoredAnswers:
