@@ -377,6 +377,7 @@ class TestArchivingARoutine:
         assert restored.delivery_mode == "manual"
         assert restored.archived_at is None
 
+    @pytest.mark.security
     async def test_restoring_restarts_the_months_budget(self, db: AsyncSession):
         org, user = await _org(db)
         agent = await _agent(db, org, user)
