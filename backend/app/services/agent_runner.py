@@ -109,6 +109,8 @@ from app.agents.ask_user import (
     QUESTION_DEFERRED_KIND,
     QuestionItem,
     answers_to_response,
+    cleared_response,
+    clearing,
     park_the_question,
     question_request,
     wire_questions,
@@ -219,7 +221,13 @@ from app.agents.connect_on_use import (
 )
 from app.agents.deps import AgentDeps, AskUserCallback, CompactionSink, QuestionsCallback
 from app.agents.ephemeral_media import dump_messages
-from app.agents.factory import AgentOutput, BuiltAgent, answer_text, build_agent
+from app.agents.factory import (
+    AgentOutput,
+    BuiltAgent,
+    answer_text,
+    build_agent,
+    redacts_question_secrets,
+)
 from app.agents.failures import run_failure_summary
 from app.agents.hand_off import CallWorker, HandOffSpend
 from app.agents.isolation import (
@@ -301,6 +309,7 @@ from app.core.exceptions import (
     RunFailedError,
 )
 from app.core.permissions import AuthContext, Perm, Scope
+from app.core.redaction import scrubbed
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.core.tool_identity import ToolIdentity
 from app.core.update_gate import require_admission
@@ -373,6 +382,7 @@ from app.services.approvals import (
     described_for,
     may_approve,
     may_decide,
+    run_redacts_question_secrets,
     runs_as_its_person,
     withhold,
 )
@@ -8344,6 +8354,11 @@ class AgentRunnerService:
             await started(prepared.run)
         prepared.built.deps.steering = steering
         input_edge = input_screen_for(prepared.spec)
+        redacts = redacts_question_secrets(prepared.spec)
+        if redacts:
+            # Before anything records, traces or shows what the person wrote.
+            prompt = scrubbed(prompt)
+            said = None if said is None else scrubbed(said)
         if steering is not None:
             steering.screen = input_edge
         if parks_questions:
@@ -8367,6 +8382,8 @@ class AgentRunnerService:
             )
             assembled = await router.build_prompt(prompt, attachments)
             attachment_context = router.context or None
+            if redacts and attachment_context is not None:
+                attachment_context = scrubbed(attachment_context)
         if content:
             assembled = [
                 *(assembled if isinstance(assembled, list) else [assembled]),
@@ -8837,7 +8854,11 @@ class AgentRunnerService:
             prepared.built.deps.ask_questions = park_the_question
             prepared.built.deps.parks_questions = True
         if live_surface is not None:
-            prepared.built.deps.ask_user = live_surface.ask_user
+            prepared.built.deps.ask_user = (
+                clearing(live_surface.ask_user)
+                if prepared.built.deps.redacts_question_secrets
+                else live_surface.ask_user
+            )
             prepared.built.deps.ask_questions = live_surface.ask_questions
             prepared.built.deps.runtime_questions = live_surface.runtime_questions
             prepared.built.deps.parks_questions = False
@@ -9206,7 +9227,9 @@ class AgentRunnerService:
                 message="Answer this run through its workflow",
                 details={"run_id": run_id},
             )
-        results = self._question_results(ctx, run, responses)
+        results = self._question_results(
+            ctx, run, responses, redacts=await run_redacts_question_secrets(self.db, run)
+        )
         return await self.resume(
             ctx, run_id, answers=results, on_segment=on_segment, live_surface=live_surface
         )
@@ -9228,7 +9251,9 @@ class AgentRunnerService:
         )
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": run_id})
-        results = self._question_results(ctx, run, responses)
+        results = self._question_results(
+            ctx, run, responses, redacts=await run_redacts_question_secrets(self.db, run)
+        )
         state = PausedRunState.model_validate(run.paused_state)
         if state.question_results:
             if state.question_results != results:
@@ -9244,9 +9269,16 @@ class AgentRunnerService:
 
     @staticmethod
     def _question_results(
-        ctx: AuthContext, run: AgentRun, responses: Mapping[str, Sequence[object]]
+        ctx: AuthContext,
+        run: AgentRun,
+        responses: Mapping[str, Sequence[object]],
+        *,
+        redacts: bool = False,
     ) -> dict[str, dict[str, list[str]] | str]:
-        """Validate the answerer's authority and normalize the current question results."""
+        """Validate the answerer's authority and normalize the current question results.
+
+        `redacts` clears secrets from a typed answer, as the run's guardrail asks.
+        """
         run_id = run.id
         if run.status != RunStatus.AWAITING_ANSWER.value or run.paused_state is None:
             raise BadRequestError(
@@ -9281,9 +9313,9 @@ class AgentRunnerService:
             if tool_call_id not in responses:
                 results[tool_call_id] = DECLINED
                 continue
+            response = answers_to_response(asked[tool_call_id], list(responses[tool_call_id]))
             result = ask_user_result(
-                asked[tool_call_id],
-                answers_to_response(asked[tool_call_id], list(responses[tool_call_id])),
+                asked[tool_call_id], cleared_response(response) if redacts else response
             )
             # Durable question state holds normalized answers. User-channel
             # notes are outside this API's answer contract.

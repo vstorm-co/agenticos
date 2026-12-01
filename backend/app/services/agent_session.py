@@ -56,6 +56,7 @@ from app.core.exceptions import (
     RunExecutionError,
 )
 from app.core.permissions import AuthContext
+from app.core.redaction import scrubbed
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
@@ -910,6 +911,25 @@ class AgentSession:
             )
         await self._emit("complete", {"conversation_id": self.current_conversation_id})
 
+    async def _redacts_question_secrets(
+        self, chat: ChatAgentRunner, agent_id: UUID, data: dict[str, Any]
+    ) -> bool:
+        """Whether this turn's agent clears secrets from what the person writes.
+
+        A frame or an agent the run will refuse clears nothing here: the run refuses
+        it once the turn is kept, and nothing reaches the model.
+        """
+        try:
+            return await chat.turn_redacts_question_secrets(
+                user=self.user,
+                organization_id=self.organization_id,
+                agent_id=agent_id,
+                environment_id=requested_environment_id(data),
+                draft=requested_testing(data).draft,
+            )
+        except AppException:
+            return False
+
     async def process_message(self, data: dict[str, Any]) -> None:
         """Process one user turn: persist input, run the agent, stream events, persist output."""
         self._outcome = None
@@ -978,12 +998,20 @@ class AgentSession:
             self.current_conversation_id = None
         try:
             async with get_db_context() as db:
-                await ChatAgentRunner(db).refuse_system_agent(
+                chat = ChatAgentRunner(db)
+                await chat.refuse_system_agent(
                     user=self.user, organization_id=self.organization_id, agent_id=agent_id
+                )
+                # The setup card answers the turn without running the agent.
+                redacts = setup_agent is None and await self._redacts_question_secrets(
+                    chat, agent_id, data
                 )
         except AppException as exc:
             await send_event(self.websocket, "error", {"message": exc.message})
             return
+        if redacts and isinstance(user_message, str):
+            # Before anything stores, echoes, traces or answers it.
+            user_message = scrubbed(user_message)
         try:
             prompt = await persist_user_turn(
                 self.user,

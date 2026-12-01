@@ -23,11 +23,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.approval import private_approval_fields
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
+from app.agents.factory import redacts_question_secrets
+from app.agents.spec import AgentSpec
 from app.core.audit import current_impersonator, record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm, Scope
+from app.core.redaction import scrubbed
 from app.db.models.agent_run import (
     CHANNEL_SURFACES,
     AgentRun,
@@ -66,6 +69,22 @@ STRANDED_AFTER: Final = timedelta(hours=1)
 # Past this the chat is not told: a decision this old predates the safety net, and
 # announcing it would be noise nobody can act on.
 STRANDED_NOTICE_WITHIN: Final = timedelta(days=7)
+
+
+async def run_redacts_question_secrets(db: AsyncSession, run: AgentRun) -> bool:
+    """Whether the spec this run executes clears secrets from what its person writes.
+
+    Read from the copy a draft under test started with, or from the version the run
+    was stamped with; a run whose version is gone clears nothing.
+    """
+    if run.test_spec is not None:
+        return redacts_question_secrets(AgentSpec.model_validate(run.test_spec))
+    if run.agent_version_id is None:
+        return False
+    version = await agent_repo.get_version(
+        db, run.agent_version_id, organization_id=run.organization_id
+    )
+    return version is not None and redacts_question_secrets(AgentSpec.model_validate(version.spec))
 
 
 def _parked_tool_call_ids(run: AgentRun) -> list[str]:
@@ -514,6 +533,13 @@ class ApprovalService:
             self.db, approval.run_id, organization_id=ctx.organization_id
         )
         person_id = None if run is None else run.user_id
+        # A rejection's note reaches the model as the call's result.
+        if (
+            note is not None
+            and run is not None
+            and await run_redacts_question_secrets(self.db, run)
+        ):
+            note = scrubbed(note)
         if not may_decide(
             ctx,
             always_asks=approval.always_asks,

@@ -488,6 +488,7 @@ def build_agent(
         kb_collection_names=list((resources or {}).get("kb_collection_names") or []),
         kb_vector_scopes=dict((resources or {}).get("kb_vector_scopes") or {}),
         request_approval=None if isolation is not None else request_approval,
+        redacts_question_secrets=redacts_question_secrets(spec),
     )
 
     # A child spends against the run's ledger and under the run's caps, but
@@ -785,6 +786,21 @@ def _input_screen(spec: AgentSpec) -> Callable[[str], GuardrailResult] | None:
         if binding.id == "guardrails" and binding.enabled:
             return input_screen(GuardrailsConfig.model_validate(binding.config))
     return None
+
+
+def redacts_question_secrets(spec: AgentSpec) -> bool:
+    """Whether this agent's guardrail clears secrets from what a person writes to it.
+
+    True when its `guardrails` binding is on with `redact_secrets_in`. A person's turn,
+    an answer to the agent's question and a decision's note are then stored, shown
+    and sent cleared of credentials; without it they are kept as they were written.
+    """
+    return any(
+        binding.id == "guardrails"
+        and binding.enabled
+        and GuardrailsConfig.model_validate(binding.config).redact_secrets_in
+        for binding in spec.capabilities
+    )
 
 
 def _defer_for_tool_search(
