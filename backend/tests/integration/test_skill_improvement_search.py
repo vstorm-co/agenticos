@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
+    ConcurrentChangeError,
     NotFoundError,
     ValidationError,
 )
@@ -898,6 +899,39 @@ class TestChoosingAVariant:
         assert read.iterations[0].variant_search is not None
         assert read.iterations[0].variant_search.chosen_variant_id == choice.variant_id
 
+    async def test_choosing_the_variant_already_chosen_changes_nothing(self, db, monkeypatch):
+        line, run = await self._at_changes(db, monkeypatch)
+        service = SkillImprovementService(db)
+        found = (await service.read(line.ctx, line.skill.id, run.id)).iterations[0].variant_search
+        assert found is not None and found.chosen_variant_id == found.top[0].id
+        before = (await _attempt(db, run)).batch_id
+
+        read = await service.choose_variant(
+            line.ctx, line.skill.id, run.id, SearchChoice(variant_id=found.top[0].id)
+        )
+
+        assert read.iterations[0].variant_search is not None
+        assert read.iterations[0].variant_search.chosen_variant_id == found.top[0].id
+        assert (await _attempt(db, run)).batch_id == before
+
+    async def test_choosing_on_a_line_that_moved_is_refused(self, db, monkeypatch):
+        line, run = await self._at_changes(db, monkeypatch)
+        service = SkillImprovementService(db)
+        found = (await service.read(line.ctx, line.skill.id, run.id)).iterations[0].variant_search
+        assert found is not None
+        before = (await _attempt(db, run)).batch_id
+        await SkillService(db).update(
+            line.ctx, line.skill.id, SkillUpdate(content=f"{_BODY}\nBe brief.")
+        )
+
+        with pytest.raises(ConcurrentChangeError) as refused:
+            await service.choose_variant(
+                line.ctx, line.skill.id, run.id, SearchChoice(variant_id=found.top[1].id)
+            )
+
+        assert refused.value.code == "LINE_MOVED"
+        assert (await _attempt(db, run)).batch_id == before
+
 
 class TestASearchsTextGoesOnlyToWhoMayRunItsSource:
     """A search writes its text from one agent's dataset; someone who may not run that agent
@@ -1324,6 +1358,35 @@ class TestASearchThatCannotGoOn:
         run = await _row(db, run.id)
         assert (run.status, run.stop_reason) == ("stopped", "stale")
         assert run.error == "The agent chosen for the search no longer answers on this line"
+
+    async def test_an_agent_the_actor_no_longer_sees_stops_it_for_permission(self, db, monkeypatch):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _to_search(db, line)
+
+        with patch(
+            "app.services.skill_improvement_search.accessible_ids", AsyncMock(return_value=set())
+        ):
+            await SkillImprovementService(db).advance(run.id, line.ctx.organization_id)
+
+        run = await _row(db, run.id)
+        assert (run.status, run.stop_reason) == ("stopped", "permission")
+        assert run.error == (
+            "Whoever took the step can no longer see the agent chosen for the search"
+        )
+
+    async def test_a_search_with_no_progress_for_too_long_fails_as_stalled(self, db, monkeypatch):
+        line = await _line(db, monkeypatch)
+        _checked(db, monkeypatch)
+        run = await _begun(db, line)
+        long_ago = datetime.now(UTC) - timedelta(days=2)
+        run.heartbeat_at = run.stage_started_at = run.created_at = long_ago
+        await db.flush()
+
+        await SkillImprovementService(db).advance(run.id, line.ctx.organization_id)
+
+        run = await _row(db, run.id)
+        assert (run.status, run.stage, run.stop_reason) == ("failed", "searching", "stalled")
 
     async def test_questions_that_cannot_be_scored_stop_it_with_why(self, db, monkeypatch):
         line = await _line(db, monkeypatch)
