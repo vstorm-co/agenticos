@@ -401,16 +401,28 @@ test.describe("desktop pointer controls", () => {
       expect(await close.boundingBox()).toEqual(initialClose);
       expect((await composer.boundingBox())?.y).toBe(before?.y);
 
-      // Restoring the conversation list narrows the chat below the docking
-      // breakpoint, even while the window itself remains wide.
+      // At this width expansion uses a drawer, preserving room for both panes.
       await page.setViewportSize({ width: 1460, height: 1000 });
       await expect(expandConversations).toBeVisible();
+      const beforeDrawer = await dockGeometry();
       await expandConversations.click();
-      await expect(collapseConversations).toBeVisible();
+      const conversations = page.getByRole("dialog", { name: "Chats", exact: true });
+      await expect(conversations).toBeVisible();
+      await expect(
+        conversations.getByRole("button", { name: "Workspace scroll regression", exact: true }),
+      ).toBeVisible();
+      await expect.poll(dockGeometry).toEqual(beforeDrawer);
+      await conversations.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(expandConversations).toBeVisible();
+      await expect(resize).toBeVisible();
+      expect(beforeDrawer.container - beforeDrawer.files).toBeGreaterThanOrEqual(360);
+
+      // Only a genuinely narrow chat falls back to filling its own column.
+      await page.setViewportSize({ width: 900, height: 1000 });
       await expect(maximize).toBeVisible();
       await expect(resize).toBeHidden();
       const constrained = await dockGeometry();
-      expect(constrained.container).toBeLessThan(1000);
+      expect(constrained.container).toBeLessThan(900);
       await expect
         .poll(() =>
           panel.evaluate((element) => {
@@ -429,7 +441,7 @@ test.describe("desktop pointer controls", () => {
       await clickCenter(page, maximize);
       await expect
         .poll(() => panel.boundingBox())
-        .toMatchObject({ x: 0, y: 0, width: 1460, height: 1000 });
+        .toMatchObject({ x: 0, y: 0, width: 900, height: 1000 });
       await clickCenter(page, close);
       await expect(panel).toBeHidden();
     } catch (error) {

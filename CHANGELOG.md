@@ -43,6 +43,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Make mobile Chat controls easier to read with aligned model, rules and context rows, clearer section headings, and a scrollable body that keeps the close action visible.
+
 - Collapse the conversation list before the application navigation as chat space narrows. Browser, Desktop and Files keep room for the conversation; expanding an automatically collapsed sidebar opens a drawer without squeezing the chat. Saved sidebar preferences are preserved.
 
 - Keep a session started through Google or OIDC sign-in refreshing after the account's password was changed or reset. Its refresh token now carries the account's current credential version, as every other sign-in's does.
