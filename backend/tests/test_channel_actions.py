@@ -240,10 +240,34 @@ async def test_provider_failures_are_explicit_and_an_uncertain_send_is_not_retri
 
 def test_runtime_bindings_do_not_mutate_the_published_spec():
     spec = AgentSpec(name="Example")
-    changed = with_actions(spec, frozenset({"find_chat_channels"}))
+    changed = with_actions(spec, frozenset({"find_chat_channels"}), ask_before_sending=True)
     assert all(binding.id != "channel_actions" for binding in spec.capabilities)
     assert changed.capabilities[-1].config == {"tools": ["find_chat_channels"]}
-    assert with_actions(changed, frozenset()).capabilities == spec.capabilities
+    assert (
+        with_actions(changed, frozenset(), ask_before_sending=True).capabilities
+        == spec.capabilities
+    )
+
+
+@pytest.mark.security
+def test_sending_a_chat_message_asks_in_a_chat_run():
+    """A message the agent posts to a channel goes to people outside this conversation, so
+    in a run somebody is in it waits for them; finding a channel does not."""
+    from app.agents.capabilities import load_builtins
+    from app.agents.capabilities.approval import approval_required_tools
+
+    load_builtins()
+    granted = frozenset({"find_chat_channels", "send_chat_message"})
+
+    asked = approval_required_tools(
+        with_actions(AgentSpec(name="Example"), granted, ask_before_sending=True)
+    )
+    reviewed = approval_required_tools(
+        with_actions(AgentSpec(name="Example"), granted, ask_before_sending=False)
+    )
+
+    assert "send_chat_message" in asked and "find_chat_channels" not in asked
+    assert "send_chat_message" not in reviewed
 
 
 async def test_real_tool_contract_excerpts_results_and_clamps_requests():

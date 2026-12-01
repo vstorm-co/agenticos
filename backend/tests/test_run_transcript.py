@@ -18,6 +18,8 @@ import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.db.models.agent import Agent
+from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.run_manifest import RunManifest
 from app.services import agent_runner
 from app.services.agent_runner import AgentRunnerService
@@ -166,6 +168,10 @@ class TestReadingWhatTheRunHandedItsModel:
     the most misleading thing it could say.
     """
 
+    @pytest.fixture(autouse=True)
+    def _historical_agent(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(agent_runner.agent_repo, "get", AsyncMock(return_value=None))
+
     @pytest.mark.security
     async def test_a_run_in_another_tenant_reads_as_absent(
         self, monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock
@@ -253,7 +259,18 @@ class TestReadingWhatTheRunHandedItsModel:
             agent_runner.run_manifest_repo, "get_by_run", AsyncMock(return_value=recorded)
         )
         monkeypatch.setattr(
-            agent_runner.agent_repo, "get", AsyncMock(return_value=MagicMock(kind=kind))
+            agent_runner.agent_repo,
+            "get",
+            AsyncMock(
+                return_value=Agent(
+                    id=run.agent_id,
+                    organization_id=_ORG,
+                    owner_user_id=uuid4(),
+                    visibility=Visibility.ORG,
+                    kind=kind,
+                    workflow_id=None,
+                )
+            ),
         )
         owner = _ctx(role=OrgRoleName.OWNER.value)
         narrow = replace(
@@ -382,3 +399,68 @@ async def test_channel_asker_metadata_still_requires_run_view_scope(
     with pytest.raises(AuthorizationError):
         await AgentRunnerService(mock_db_session).run_chat_askers(ctx, [uuid4()])
     mock_db_session.execute.assert_not_awaited()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("grant", [None, GrantLevel.USE_ONLY, GrantLevel.READ])
+async def test_operational_run_access_does_not_disclose_agent_configuration(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock, grant: GrantLevel | None
+) -> None:
+    ctx = _ctx(role=OrgRoleName.OPERATOR)
+    agent = Agent(
+        id=uuid4(),
+        organization_id=_ORG,
+        owner_user_id=uuid4(),
+        visibility=Visibility.ORG,
+        workflow_id=None,
+    )
+    run = _run()
+    run.agent_id = agent.id
+    run.surface = "web"
+    secret = "CONFIGURATION SHOULD STAY PRIVATE"
+    recorded = RunManifest(
+        id=uuid4(),
+        run_id=run.id,
+        organization_id=_ORG,
+        payload={
+            "instructions": secret,
+            "system_prompts": [secret],
+            "tools": [{"name": secret}],
+            "tool_search": {"strategy": secret},
+            "settings": {"private": secret},
+            "messages": [{"parts": [secret]}],
+            "code_runs": [{"code": secret}],
+            "reviews": [{"steer": secret}],
+            "transcript": [{"content": secret}],
+            "future_config": secret,
+            "requests": [
+                {
+                    "index": 0,
+                    "duration_ms": 42,
+                    "input_tokens": 10,
+                    "tool_calls": ["search"],
+                    "visible_tool_names": [secret],
+                    "future_config": secret,
+                }
+            ],
+        },
+        truncated=False,
+    )
+    monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=run))
+    monkeypatch.setattr(agent_runner.agent_repo, "get", AsyncMock(return_value=agent))
+    monkeypatch.setattr(
+        agent_runner.run_manifest_repo, "get_by_run", AsyncMock(return_value=recorded)
+    )
+    monkeypatch.setattr(
+        "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=grant)
+    )
+    result = await AgentRunnerService(mock_db_session).get_run_manifest(ctx, run.id)
+    if grant is GrantLevel.READ:
+        assert result is recorded
+    else:
+        assert result.payload["configuration_redacted"] is True
+        assert result.payload["requests"][0]["duration_ms"] == 42
+        assert result.payload["requests"][0]["tool_calls"] == ["search"]
+        assert secret not in str(result.payload)
+        assert set(result.payload) == {"configuration_redacted", "requests"}
+    assert recorded.payload["instructions"] == secret

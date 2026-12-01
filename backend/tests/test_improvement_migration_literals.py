@@ -35,7 +35,7 @@ _CRITERIA = _VERSIONS / "0342_criterion_verdicts.py"
 """The revision that last changed the verdicts."""
 _SEARCH = _VERSIONS / "0356_improvement_search.py"
 """The revision that last changed the stages, the stop reasons and the modes."""
-_SKILL_SEARCH = _VERSIONS / "0397_skill_improvement_search.py"
+_SKILL_SEARCH = _VERSIONS / "0408_skill_improvement_search.py"
 """The revision that last changed a skill session's stages and modes."""
 
 

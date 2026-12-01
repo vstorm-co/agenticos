@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.100.0"
+version = "1.101.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -233,6 +233,7 @@ dependencies = [
     # MPL-2.0, reviewed in licenses/policy.toml.
     "pywebpush>=2",
     "pydantic-ai-otari>=0.1.0,<0.2",
+    "pyotp>=2.9,<3",
 ]
 
 [project.optional-dependencies]
@@ -644,12 +645,16 @@ missing-argument = "warn"
 include = [
     "app/agents/**",
     "app/schemas/token_pricing.py",
+    "app/schemas/mfa.py",
+    "app/services/mfa.py",
+    "app/api/routes/v1/mfa.py",
     "app/core/currency.py",
     "app/schemas/currency.py",
     "app/services/currency.py",
     "app/services/monetary.py",
     "app/repositories/monetary.py",
     "app/commands/bootstrap.py",
+    "app/commands/mfa_unlock.py",
     "app/commands/refresh_assistant.py",
     "app/commands/refresh_inbox.py",
     "app/commands/audit_skill_bindings.py",
@@ -1050,6 +1055,7 @@ include = [
     "app/services/context.py",
     "app/repositories/project.py",
     "app/services/project.py",
+    "app/services/project_execution_readiness.py",
     "app/db/models/project_resource.py",
     "app/schemas/project_context.py",
     "app/schemas/project_resource.py",
@@ -1150,6 +1156,10 @@ include = [
     "app/schemas/oauth_server.py",
     "app/repositories/oauth.py",
     "app/services/oauth_server.py",
+    # What acts as a person besides their sessions, revoked only by an explicit
+    # account-settings action, independently of password recovery.
+    "app/schemas/credential_revocation.py",
+    "app/services/credential_revocation.py",
     # A phone signed in from a QR the console shows: single-use, a minute, and the
     # session opened only when the phone redeems it (#2097).
     "app/services/device_pairing.py",
@@ -1660,12 +1670,16 @@ relative_files = true
 include = [
     "app/agents/**",
     "app/schemas/token_pricing.py",
+    "app/schemas/mfa.py",
+    "app/services/mfa.py",
+    "app/api/routes/v1/mfa.py",
     "app/core/currency.py",
     "app/schemas/currency.py",
     "app/services/currency.py",
     "app/services/monetary.py",
     "app/repositories/monetary.py",
     "app/commands/bootstrap.py",
+    "app/commands/mfa_unlock.py",
     "app/commands/refresh_assistant.py",
     "app/commands/refresh_inbox.py",
     "app/commands/audit_skill_bindings.py",
@@ -2099,6 +2113,7 @@ include = [
     "app/services/context.py",
     "app/repositories/project.py",
     "app/services/project.py",
+    "app/services/project_execution_readiness.py",
     "app/db/models/project_resource.py",
     "app/schemas/project_context.py",
     "app/schemas/project_resource.py",
@@ -2199,6 +2214,10 @@ include = [
     "app/schemas/oauth_server.py",
     "app/repositories/oauth.py",
     "app/services/oauth_server.py",
+    # What acts as a person besides their sessions, revoked only by an explicit
+    # account-settings action, independently of password recovery.
+    "app/schemas/credential_revocation.py",
+    "app/services/credential_revocation.py",
     # A phone signed in from a QR the console shows: single-use, a minute, and the
     # session opened only when the phone redeems it (#2097).
     "app/services/device_pairing.py",

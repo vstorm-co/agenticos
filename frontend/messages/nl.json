@@ -20,7 +20,7 @@
     "active": "Actief",
     "all": "Alle",
     "allAgents": "Alle agents",
-    "appAdmin": "App-beheerder",
+    "appAdmin": "Installatiebeheerder",
     "archived": "Gearchiveerd",
     "cancel": "Annuleren",
     "conversations": "Gesprekken",
@@ -80,7 +80,7 @@
     "suspendSignsThemOutImmediately": "Ze worden meteen uitgelogd en kunnen pas weer inloggen als iemand het account opnieuw activeert.",
     "suspendUser": "Schorsen",
     "demoteUserNamed": "Installatiebeheer afnemen van {email}?",
-    "demoteLosesEveryAdminSurface": "Ze verliezen elke /admin-pagina en de organisatieoverstijgende leesrechten die erachter zitten. Alleen een andere app-beheerder, of de CLI, kan dit teruggeven.",
+    "demoteLosesEveryAdminSurface": "Ze verliezen elke /admin-pagina en de organisatieoverstijgende leesrechten die erachter zitten. Alleen een andere installatiebeheerder, of de CLI, kan dit teruggeven.",
     "demoteUser": "Beheer afnemen",
     "emailCopied": "E-mailadres gekopieerd",
     "promoteUserNamed": "{email} installatiebeheer geven?",
@@ -173,7 +173,7 @@
     "askingService": "De service wordt bevraagd…",
     "atLeast16Characters": "Minstens 16 tekens",
     "audienceAdmins": "Beheerders",
-    "audienceAdminsHint": "De eigenaren en beheerders van deze organisatie, plus de app-beheerders van de installatie.",
+    "audienceAdminsHint": "De eigenaren en beheerders van deze organisatie, plus de installatiebeheerders.",
     "audienceChosen": "Specifieke personen",
     "audienceChosenHint": "Een vaste lijst, wie de run ook startte.",
     "audienceInitiator": "Wie de run startte",
@@ -785,7 +785,7 @@
     "moreOptions": "Meer opties",
     "botsReady": "{count, plural, =1 {1 bot klaar} other {# bots klaar}}",
     "connectABot": "Een bot koppelen",
-    "noBotAskAdmin": "Nog geen bot - een beheerder voegt er een toe",
+    "noBotAskAdmin": "Er is nog geen bot. Vraag een organisatiebeheerder om er een toe te voegen.",
     "registerPlatformBot": "Een {platform}-bot koppelen",
     "addOnPlatform": "Toevoegen op {platform}",
     "registerAnotherBot": "Nog een bot koppelen",
@@ -823,6 +823,8 @@
     "approvalForGroup": "Goedkeuring voor {group}",
     "approvalRunFreely": "Vrij uitvoeren",
     "approvalAskFirst": "Eerst vragen",
+    "runsChangesUnasked": "Wijzigingen zonder vragen",
+    "runsChangesUnaskedHint": "De tools van deze server die iets wijzigen, worden uitgevoerd zonder iemand te vragen. Kies Eerst vragen voor wijzigingen, tenzij de agent zelfstandig moet handelen.",
     "approvalForTool": "Eerst vragen voor {tool}",
     "approvalPerTool": "Per tool",
     "connectAnotherOwn": "Nog een account koppelen",
@@ -1200,6 +1202,55 @@
     "testedSpecUnread": "De versie die deze run testte, kon niet worden gelezen. {reason}"
   },
   "auth": {
+    "mfa": {
+      "columnHeading": "2FA",
+      "totpStatus": "Authenticator ingeschakeld",
+      "oidcStatus": "OIDC geverifieerd",
+      "oidcVerifiedDate": "OIDC-MFA laatst geverifieerd op {date}",
+      "unconfiguredStatus": "Niet ingesteld",
+      "requireMfa": "Tweestapsverificatie verplichten",
+      "organizationPolicyHint": "Leden moeten tweestapsverificatie voltooien om toegang te krijgen tot deze organisatie.",
+      "deploymentPolicyHint": "Iedereen moet tweestapsverificatie voltooien om toegang te krijgen tot deze installatie.",
+      "sessionVerified": "Deze sessie is bevestigd met tweestapsverificatie.",
+      "setupBeforePolicy": "Stel tweestapsverificatie in voor je account om deze instelling te wijzigen.",
+      "policyEditorHint": "Meld je aan met tweestapsverificatie om dit beleid te wijzigen.",
+      "enablePolicy": "Tweestapsverificatie verplichten",
+      "disablePolicy": "Vereiste verwijderen",
+      "disableOrganizationHint": "Leden krijgen toegang zonder tweede factor als deze installatie het toestaat.",
+      "accessTitle": "Tweestapsverificatie vereist",
+      "organizationBlocked": "Stel tweestapsverificatie in of meld je aan met een geverifieerde tweede factor om toegang te krijgen tot {organization}.",
+      "deploymentBlocked": "Deze installatie vereist een geverifieerde tweede factor. Stel tweestapsverificatie in of meld je aan via je identiteitsprovider.",
+      "signOutForMfa": "Afmelden",
+      "otherOrganizations": "Organisaties bekijken",
+      "providerRequiredHint": "Meld je aan met tweestapsverificatie via je identiteitsprovider of neem contact op met je beheerder.",
+      "verifyAgainHint": "Meld je af en opnieuw aan met je authenticator om deze sessie te verifiëren.",
+      "workspace": "deze organisatie",
+      "title": "Tweestapsverificatie",
+      "description": "Bescherm je account met een authenticator-app.",
+      "enable": "Tweestapsverificatie inschakelen",
+      "disable": "Tweestapsverificatie uitschakelen",
+      "currentPassword": "Huidig wachtwoord",
+      "continue": "Doorgaan",
+      "scan": "Scan deze QR-code met je authenticator-app.",
+      "qrLabel": "QR-code voor de configuratie",
+      "manualKey": "Je kunt deze sleutel ook handmatig invoeren.",
+      "code": "Zescijferige code",
+      "codeOrRecovery": "Authenticatorcode of herstelcode",
+      "verify": "Verifiëren",
+      "cancel": "Annuleren",
+      "back": "Terug naar aanmelden",
+      "recoveryHeading": "Bewaar je herstelcodes",
+      "recoveryHint": "Bewaar deze codes op een veilige plek. Je kunt elke code één keer gebruiken en je ziet ze alleen hier.",
+      "recoveryDownload": ".txt downloaden",
+      "recoveryCopyAll": "Alle codes kopiëren",
+      "recoveryDownloadFailed": "De codes konden niet worden gedownload. Kopieer ze of probeer het opnieuw.",
+      "done": "Klaar",
+      "retry": "Opnieuw proberen",
+      "expired": "Dit verzoek is verlopen. Begin opnieuw.",
+      "invalidCode": "Deze code is ongeldig of al gebruikt.",
+      "factorLocked": "{factor, select, totp {Pogingen met authenticatorcodes voor dit account zijn geblokkeerd. Gebruik een herstelcode of vraag de beheerder van je installatie om de pogingen te ontgrendelen.} recovery {Pogingen met herstelcodes voor dit account zijn geblokkeerd. Gebruik je authenticator-app of vraag de beheerder van je installatie om de pogingen te ontgrendelen.} other {Verificatiepogingen voor dit account zijn geblokkeerd. Gebruik een andere beschikbare methode of vraag de beheerder van je installatie om de pogingen te ontgrendelen.}}",
+      "wrongPassword": "Het huidige wachtwoord is onjuist."
+    },
     "agreeToTerms": "Door een account aan te maken, ga je akkoord met onze <terms>Voorwaarden</terms> en ons <privacy>Privacybeleid</privacy>.",
     "atLeast8Characters": "Minstens 8 tekens",
     "backSign": "Terug naar inloggen",
@@ -1306,8 +1357,20 @@
     "useEmailInstead": "In plaats daarvan e-mail en wachtwoord gebruiken",
     "nativeLogoutFailed": "Uitgelogd, maar de app kon de lokale toegang niet wissen.",
     "providerSignInOnly": "Meld u aan via de identiteitsprovider van uw organisatie. Lokale wachtwoorden en aanmeldlinks per e-mail zijn uitgeschakeld.",
-    "providerSignInUnavailable": "Er is geen identiteitsprovider beschikbaar. Neem contact op met uw beheerder.",
-    "chooseSignInMethod": "Een andere aanmeldmethode kiezen"
+    "providerSignInUnavailable": "Er is geen identiteitsprovider beschikbaar. Neem contact op met uw installatiebeheerder.",
+    "chooseSignInMethod": "Een andere aanmeldmethode kiezen",
+    "emailChangeCancel": {
+      "cancelling": "Wijziging wordt geannuleerd…",
+      "errorHeading": "Kon de wijziging niet annuleren",
+      "errorInvalid": "Deze link is ongeldig, verlopen of al gebruikt.",
+      "errorMissingToken": "Deze link bevat geen token.",
+      "signIn": "Naar aanmelden",
+      "success": "Wijziging geannuleerd",
+      "successHint": "Je account houdt dit adres. Heb je de wijziging niet aangevraagd, wijzig dan nu je wachtwoord.",
+      "confirmHeading": "De wijziging van het e-mailadres annuleren?",
+      "confirmHint": "Je account houdt dit adres. De link werkt één keer.",
+      "confirm": "Wijziging annuleren"
+    }
   },
   "billing": {
     "description": "Beheer je abonnement voor {org}.",
@@ -1542,7 +1605,21 @@
         "project": "Alleen projectsandbox",
         "overrideHint": "Optioneel: stel het opdrachtdoel voor deze chat vast. Automatisch begint in de eigen omgeving van de agent.",
         "noProject": "De agent gebruikt zijn ingestelde workspace. Vraag hem zo nodig een project te gebruiken.",
-        "workspace": "Agentworkspace"
+        "workspace": "Agentworkspace",
+        "checkAgain": "Opnieuw controleren",
+        "readiness": {
+          "checking": "Live projectbestanden controleren…",
+          "ready": "De verbinding met projectbestanden is geverifieerd. Opdrachten blijven de toegang controleren. Geef een projectmap op voor gedeelde resultaten.",
+          "transport_unchecked": "Deze host ondersteunt live bestanden. Werk sandboxd bij om hier het transport te controleren; elke opdracht blijft de mount controleren.",
+          "files_only": "Deze agent slaat alleen bestanden op. Vraag de eigenaar een Docker-omgeving met opdrachtuitvoering in te stellen.",
+          "private_workspace_required": "Vraag de eigenaar een privéomgeving per gesprek of uitvoering voor live projectbestanden te kiezen.",
+          "docker_required": "Vraag de beheerder een Docker-verbinding met ondersteuning voor het live projectbestandssysteem in te stellen.",
+          "mounts_disabled": "Vraag de beheerder live projectbestandsmounts op deze Docker-verbinding in te schakelen.",
+          "connection_unavailable": "De opdrachtverbinding is niet beschikbaar. Vraag de beheerder de configuratie en aanmeldgegevens te controleren.",
+          "gateway_unavailable": "De projectgateway is niet beschikbaar. Vraag de beheerder de bereikbaarheid en het vertrouwen in de organisatie-CA voor sandboxd en de exporter te controleren.",
+          "new_conversation_required": "Start een nieuw gesprek nadat mounts zijn ingeschakeld. Dit oudere gesprek en de privébestanden blijven behouden.",
+          "unavailable": "De gereedheid kon niet worden gecontroleerd. Chatten en toegestane projectbestandstools blijven beschikbaar."
+        }
       }
     },
     "conversationArchived": "Dit gesprek is gearchiveerd",
@@ -1687,7 +1764,7 @@
         },
         "micInsecure": {
           "title": "Deze pagina kan de microfoon niet gebruiken",
-          "body": "Browsers openen de microfoon alleen via HTTPS of op localhost. Vraag je beheerder om de console via HTTPS aan te bieden."
+          "body": "Browsers geven alleen toegang tot de microfoon via HTTPS of op localhost. Vraag je installatiebeheerder om de console via HTTPS aan te bieden."
         },
         "micNotFound": {
           "title": "Geen microfoon gevonden",
@@ -1695,7 +1772,7 @@
         },
         "unavailable": {
           "title": "De spraakherkenning van je browser is niet beschikbaar",
-          "body": "Deze agent heeft geen spraak-naar-tekstprovider om te dicteren, dus de browser transcribeert, en de service ervan weigerde. Vraag een beheerder om Dicteren in te stellen voor deze agent, of probeer een andere browser."
+          "body": "Deze agent heeft geen spraak-naar-tekstprovider om te dicteren, dus de browser transcribeert, en de service ervan weigerde. Vraag een organisatiebeheerder om Dicteren in te stellen voor deze agent, of probeer een andere browser."
         },
         "network": {
           "title": "Kon de spraakservice niet bereiken",
@@ -2348,6 +2425,7 @@
     "browserLineBrowsedWeb": "Op het web gesurft",
     "browserVisitSite": "Site bezoeken",
     "approvalAsk": "{action} toestaan?",
+    "approvalAgentSays": "De agent zegt:",
     "passageCount": "{count, plural, =1 {1 passage} other {# passages}}",
     "openOriginal": "Het origineel openen",
     "openOriginalNamed": "Het origineel van {name} openen",
@@ -2447,7 +2525,7 @@
       "retryCountdown": "Opnieuw over {seconds} s",
       "tryAgain": "Opnieuw proberen",
       "recordAgain": "Opnieuw opnemen",
-      "askAdmin": "Vraag een beheerder om het in te stellen.",
+      "askAdmin": "Vraag een organisatiebeheerder om dicteren in te stellen.",
       "openVoiceSettings": "Steminstellingen openen",
       "setForAgent": "Er een instellen voor deze agent",
       "announceRecording": "Opnemen",
@@ -2457,7 +2535,7 @@
       "hint": {
         "requesting": "<strong>Sta de microfoon toe</strong> in de vraag van je browser om de opname te starten.",
         "micDenied": "<strong>Microfoon geblokkeerd voor deze site.</strong> Klik op het pictogram links van de adresbalk, zet Microfoon op Toestaan en probeer het opnieuw.",
-        "micInsecure": "<strong>Deze pagina kan de microfoon niet gebruiken.</strong> Browsers openen de microfoon alleen via HTTPS of op localhost. Vraag je beheerder om de console via HTTPS aan te bieden.",
+        "micInsecure": "<strong>Deze pagina kan de microfoon niet gebruiken.</strong> Browsers geven alleen toegang tot de microfoon via HTTPS of op localhost. Vraag je installatiebeheerder om de console via HTTPS aan te bieden.",
         "micNotFound": "<strong>Geen microfoon gevonden.</strong> De browser ziet geen invoerapparaat, dus hij kan er niet om vragen. Sluit een microfoon aan, of controleer of je systeem de browser hem laat gebruiken (op Windows: Instellingen → Privacy en beveiliging → Microfoon), en probeer het opnieuw.",
         "micBusy": "<strong>De microfoon startte niet.</strong> Een andere app gebruikt hem misschien, of je systeem blokkeert de browser. Sluit de andere app of controleer de microfooninstellingen van je systeem, en probeer het opnieuw.",
         "nearLimit": "<strong>Nog {remaining}.</strong> Bij {limit} stopt de opname en wordt ze getranscribeerd.",
@@ -2468,7 +2546,7 @@
         "empty": "<strong>Geen spraak in die opname.</strong> Controleer of de microfoon niet gedempt is en neem opnieuw op.",
         "tooLarge": "<strong>Opname te groot om te transcriberen.</strong> Houd dictaten korter en voeg lange audio toe als bestand.",
         "signedOut": "<strong>Je bent uitgelogd.</strong> Log opnieuw in en neem dan opnieuw op.",
-        "forbidden": "<strong>Je mag niet dicteren aan deze agent.</strong> Vraag een beheerder om toegang.",
+        "forbidden": "<strong>Je mag niet dicteren aan deze agent.</strong> Vraag een organisatiebeheerder om toegang.",
         "unsupported": "<strong>De opname van deze browser heeft een formaat dat de server niet accepteert.</strong> Werk de browser bij, of probeer Chrome of Firefox.",
         "failedTitle": "Transcriptie niet voltooid.",
         "providerErrorBody": "De spraak-naar-tekstprovider antwoordde met een fout.",
@@ -2579,7 +2657,7 @@
         "unavailable": "Deze assistent kan nu geen gesprekken aannemen. Typ je bericht in plaats daarvan."
       },
       "failure": {
-        "micInsecure": "<strong>Deze pagina kan de microfoon niet gebruiken.</strong> Browsers openen de microfoon alleen via HTTPS of op localhost. Vraag je beheerder om de console via HTTPS aan te bieden.",
+        "micInsecure": "<strong>Deze pagina kan de microfoon niet gebruiken.</strong> Browsers geven alleen toegang tot de microfoon via HTTPS of op localhost. Vraag je installatiebeheerder om de console via HTTPS aan te bieden.",
         "micDenied": "<strong>Microfoon geblokkeerd voor deze site.</strong> Klik op het pictogram links van de adresbalk, zet Microfoon op Toestaan en probeer het opnieuw. Er is niets opgenomen en er zijn geen minuten gebruikt.",
         "micNotFound": "<strong>Geen microfoon gevonden.</strong> Sluit er een aan, of controleer of je systeem de browser hem laat gebruiken, en probeer het opnieuw.",
         "micBusy": "<strong>De microfoon startte niet.</strong> Een andere app gebruikt hem misschien. Sluit die app of controleer de microfooninstellingen van je systeem, en probeer het opnieuw.",
@@ -2819,7 +2897,7 @@
     "routineContinueChat": "Verder in een nieuwe chat",
     "approvalOthersWait": "Je antwoord geldt alleen voor je eigen platformaanroepen. De andere wachten op iemand die over goedkeuringen mag beslissen.",
     "approvalNeedsItsPerson": "Alleen de persoon voor wie deze run handelt, kan dit goedkeuren. Je kunt het afwijzen.",
-    "approvalNeedsItsAdminPerson": "Alleen de persoon namens wie deze run werkt, aangemeld als applicatiebeheerder, kan dit goedkeuren. Je kunt het afwijzen.",
+    "approvalNeedsItsAdminPerson": "Alleen de persoon namens wie deze run werkt, aangemeld als installatiebeheerder, kan dit goedkeuren. Je kunt het afwijzen.",
     "workspace": {
       "title": "Workspace",
       "visuals": "Visuals",
@@ -5240,6 +5318,10 @@
         "title": "Testkoppelingen",
         "body": "Een benoemde omgeving kan de MCP-servers en vault-sleutels van de agent vervangen door testversies - een sandbox-CRM, een testmailbox. Evals draaien daar, en een tool die schrijft zonder testkoppeling wordt tegengehouden en vastgelegd in plaats van uitgevoerd."
       },
+      "agent-chat-profile": {
+        "title": "Chat met deze agent",
+        "body": "Dit openbare profiel stelt de agent voor. Open een chat om hem te gebruiken; je team beheert toegang tot de configuratie."
+      },
       "agent-instructions": {
         "title": "Instructies zijn het gedrag",
         "body": "Open een agent en je komt in de Builder, waar hij tabblad voor tabblad wordt samengesteld. Bouwen komt eerst: de instructies zijn zijn gedrag, geschreven in gewone Markdown in plaats van code."
@@ -5410,7 +5492,7 @@
       },
       "flow-agent-model-none": {
         "title": "Nog geen model in deze organisatie",
-        "body": "Een agent heeft een model nodig om te draaien, en deze organisatie heeft er geen. Er een toevoegen vereist het recht voor koppelingen, en dat heb je niet - vraag een beheerder om een model toe te voegen, dan kan deze agent het gebruiken. Kies Volgende om voorlopig de rest te bekijken."
+        "body": "Een agent heeft een model nodig om te draaien, en deze organisatie heeft er geen. Er een toevoegen vereist het recht voor koppelingen, en dat heb je niet - vraag een organisatiebeheerder om een model toe te voegen, dan kan deze agent het gebruiken. Kies Volgende om voorlopig de rest te bekijken."
       },
       "flow-agent-model-pick": {
         "title": "Kies zijn model",
@@ -5586,7 +5668,7 @@
       },
       "notification-bell": {
         "title": "Blijf op de hoogte",
-        "body": "Een mislukte run, een goedkeuring die op je wacht, een budget dat bijna op is, een bericht van een app-beheerder - het komt allemaal hier terecht, met een schakelaar voor in de app en per e-mail voor de soorten die je in Instellingen kunt uitzetten."
+        "body": "Een mislukte run, een goedkeuring die op je wacht, een budget dat bijna op is, een bericht van een installatiebeheerder - het komt allemaal hier terecht, met een schakelaar voor in de app en per e-mail voor de soorten die je in Instellingen kunt uitzetten."
       },
       "org-assistant": {
         "title": "De AI-Architect",
@@ -6495,7 +6577,7 @@
       },
       "deployment-password-sign-in": {
         "title": "Aanmeldmethoden",
-        "body": "Vereis de ingestelde identiteitsprovider of sta lokale wachtwoorden en aanmeldlinks per e-mail toe. Alleen de beheerder kan dit beleid wijzigen."
+        "body": "Vereis de ingestelde identiteitsprovider of sta lokale wachtwoorden en aanmeldlinks per e-mail toe. Alleen de installatiebeheerder kan dit beleid wijzigen."
       },
       "deployment-chat-costs": {
         "title": "Chatkosten",
@@ -7622,7 +7704,7 @@
       "noLimit": "Geen limiet",
       "noMcpServersAttached": "Geen MCP-servers gekoppeld",
       "noModel": "Geen model",
-      "noModelNeedsConnections": "Je organisatie heeft nog geen model, en een agent heeft er een nodig om te publiceren. Een model toevoegen vereist het recht \"Koppelingen beheren\" - vraag een beheerder om er een toe te voegen.",
+      "noModelNeedsConnections": "Je organisatie heeft nog geen model, en een agent heeft er een nodig om te publiceren. Een model toevoegen vereist het recht \"Koppelingen beheren\" - vraag een organisatiebeheerder om er een toe te voegen.",
       "noSkillsAttached": "Geen skills gekoppeld",
       "nobodyHasSharedAgent": "Niemand heeft nog een agent met je gedeeld.",
       "nothingMatches": "Niets gevonden",
@@ -7650,7 +7732,7 @@
       "surfaceSocket": "WebSocket",
       "surfaceWidget": "Widget · {name}",
       "toolbox": "Toolbox",
-      "twoLimitsWorthKnowing": "Per server kan deze agent worden beperkt tot een deel van de tools - binnen wat de koppeling toestaat - en worden ingesteld om te stoppen voor de goedkeuring van een persoon voor zijn schrijfacties of voor elke aanroep. Niets wacht op goedkeuring tenzij je het hier instelt.",
+      "twoLimitsWorthKnowing": "Beperk deze agent per server tot tools die de verbinding toestaat. Nieuwe koppelingen vragen standaard toestemming voor aanroepen die de server niet als alleen-lezen markeert, ook als die aanduiding ontbreekt, tenzij je voor een tool een uitzondering instelt. Bestaande koppelingen behouden hun opgeslagen goedkeuringsinstellingen; controleer en wijzig ze hier.",
       "unnamedSpecialist": "Naamloze specialist",
       "unsaved": "Niet opgeslagen",
       "uploadAvatar": "Avatar uploaden",
@@ -8091,7 +8173,7 @@
       "permissionMatrix": "Rechtenmatrix",
       "permissionMatrix2": "Rechtenmatrix",
       "personal": "Persoonlijk",
-      "platformSuperadmin": " (platform-superbeheerder - alles is toegestaan)",
+      "platformSuperadmin": " (installatiebeheerder met alle rechten in deze organisatie)",
       "revoke": "Intrekken",
       "role2": "Rol",
       "roleFor": "Rol voor {email}",
@@ -8116,6 +8198,7 @@
       "workspaces": "Organisaties",
       "you": "(jij)",
       "yourRoleHere": "Je rol hier is <badge>{role}</badge>",
+      "tabSecurity": "Beveiliging",
       "tabGovernance": "Budget en goedkeuringen",
       "tabAssistant": "AI en services",
       "editWorkspace": "Workspace bewerken",
@@ -8130,7 +8213,8 @@
       "assistantServices": "Assistent en gesprekken",
       "assistantServicesHint": "Kies hoe mensen hulp krijgen, updates ontvangen en spraak gebruiken.",
       "backgroundServices": "Achtergrondservices",
-      "backgroundServicesHint": "Modellen en budgetten voor het interne werk van het platform."
+      "backgroundServicesHint": "Modellen en budgetten voor het interne werk van het platform.",
+      "deploymentAdminHint": "Heeft alle rechten in deze organisatie, ongeacht de toegewezen rol."
     },
     "rag": {
       "active": "Actief",
@@ -8241,6 +8325,7 @@
       "lastDays": "Afgelopen {days} dagen.",
       "lastRequestContext": "Wat het model het laatst zag",
       "loosenAFilterAbove": "Maak een filter hierboven ruimer en de geschiedenis komt terug.",
+      "configurationPrivate": "Je kunt de duur en het verbruik van deze run bekijken. Voor prompts, toolconfiguratie en modelcontext is toegang tot de agentconfiguratie vereist.",
       "manifestCouldNotBeRead": "Wat erin ging, kon niet worden gelezen",
       "messagesCount": "{count, plural, =1 {1 bericht} other {# berichten}}",
       "milliseconds": "{ms} ms",
@@ -8303,6 +8388,7 @@
       "codeRuns": "{count, plural, =1 {1 script} other {# scripts}}",
       "codeRunCalls": "{count, plural, =0 {Het riep geen tools aan} =1 {Het deed 1 toolaanroep} other {Het deed # toolaanroepen}}",
       "codeRunOmittedCalls": "{count, plural, =1 {en nog 1 aanroep, niet vermeld} other {en nog # aanroepen, niet vermeld}}",
+      "codeCallState": "{status, select, held {{reason, select, writes {niet uitgevoerd (zou gegevens hebben geschreven)} external {niet uitgevoerd (zou naar buiten hebben gereikt)} needs_approval {niet uitgevoerd (vereist goedkeuring)} other {niet uitgevoerd}}} replayed {uit opname} divergent {niet in opname} other {Onbekend}}",
       "cacheBust": "prefix gewijzigd",
       "cacheExpired": "cache verlopen",
       "cacheBustDetail": "{missed, number} gecachete tokens niet uit de cache teruggelezen - iets ervoor in de prompt is veranderd",
@@ -8402,6 +8488,8 @@
       "spendOverTimeHint": "Wat elke dag van de periode kostte, in UTC-dagen.",
       "actionInService": "{action} in {service}",
       "approvalDetails": "Details",
+      "approvalAgentSays": "De agent zegt",
+      "approvalDestination": "Waar dit naartoe gaat",
       "approvalNoArguments": "Zonder argumenten.",
       "approvalQuotedPrice": "Opgegeven schatting: {price}",
       "cache": {
@@ -8520,7 +8608,7 @@
       "inputTokenCacheWrite": "Geschreven naar cache",
       "inputTokenHint": "Totalen over de vastgelegde modelverzoeken. Cachetokens zitten in de invoer, ze worden er niet bij opgeteld.",
       "systemRoleChannelDecision": "Beslissing over deelname aan een kanaal (systeem)",
-      "approveNeedsItsAdminPerson": "Alleen de persoon namens wie deze run werkt, aangemeld als applicatiebeheerder, kan dit goedkeuren. Je kunt het afwijzen."
+      "approveNeedsItsAdminPerson": "Alleen de persoon namens wie deze run werkt, aangemeld als installatiebeheerder, kan dit goedkeuren. Je kunt het afwijzen."
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",
@@ -8542,7 +8630,7 @@
     "settings": {
       "absencesWorthStatingBecause": "Afwezigheden die het vermelden waard zijn, omdat een instellingenpagina het tegendeel suggereert.",
       "accountDeleted": "Account verwijderd",
-      "admin": "Beheerder · ",
+      "admin": "Installatiebeheerder · ",
       "agentActivity": "Activiteit van agents",
       "allConversationsKnowledgeBase": "Alle gesprekken, inhoud van kennisbanken, API-sleutels en persoonlijke gegevens worden definitief verwijderd. Actieve abonnementen worden opgezegd.",
       "alwaysSent": "Altijd verstuurd",
@@ -8605,7 +8693,7 @@
       "prefAgentUsageReport": "Gebruiksrapport per agent",
       "prefAgentUsageReportTrigger": "De eigen wekelijkse of maandelijkse uitgaven van één agent, als die onder Limieten om een eigen rapport heeft gevraagd.",
       "prefAnnouncement": "Mededelingen",
-      "prefAnnouncementTrigger": "Een app-beheerder stuurt een bericht naar een gekozen doelgroep binnen de installatie.",
+      "prefAnnouncementTrigger": "Een installatiebeheerder stuurt een bericht naar een geselecteerde doelgroep in de hele installatie.",
       "prefWorkflowNotification": "Workflowmeldingen",
       "prefWorkflowNotificationTrigger": "Een workflow die je kunt zien, stuurt je een bericht vanuit een van zijn stappen.",
       "prefWorkflowLogAlert": "Waarschuwingen uit workflowlogs",
@@ -9656,6 +9744,8 @@
     "editDataConfirmGroup": "Iedereen die nu of later lid is van {name}, kan zonder jouw toestemming de gegevens wijzigen die iedereen op deze pagina ziet, en nieuwe tabellen en kolommen toevoegen. Dit geldt ook voor API-runs van deze groepsleden.",
     "editDataConfirmAction": "Toegang geven",
     "levelRead": "Kan bekijken",
+    "levelReadConfiguration": "Mag configuratie bekijken",
+    "levelReadConfigurationOnly": "Mag alleen configuratie bekijken",
     "levelUse": "Kan gebruiken",
     "levelUseNoEffect": "Kan gebruiken - geen effect: evals uitvoeren vereist het recht om runs te lezen",
     "notSharedWithAnyone": "Nog met niemand gedeeld.",
@@ -10556,7 +10646,12 @@
     "chatgptDeviceOpen": "ChatGPT openen",
     "chatgptDeviceWaiting": "Wachten op je goedkeuring…",
     "chatgptDeviceApproved": "Goedgekeurd.",
-    "chatgptPasteInstead": "In plaats daarvan een adres plakken"
+    "chatgptPasteInstead": "In plaats daarvan een adres plakken",
+    "endpointsLabel": "Adressen waar deze sleutel naartoe mag worden gestuurd",
+    "endpointsHelp": "Alleen voor een adres dat iemand naast de sleutel invult: een gateway, een eigen server, een sandboxdienst. Eén per regel, inclusief pad. De eigen API van een provider heeft er geen nodig.",
+    "endpointsLine": "Regel {line}: {message}",
+    "sentTo": "Gestuurd naar {endpoints}",
+    "storedForEndpoint": "Opgeslagen voor {endpoint}, het adres waar dit formulier hem naartoe stuurt."
   },
   "context": {
     "created": "{name} aangemaakt",
@@ -11565,8 +11660,8 @@
       "description": "Wat er klaar is op deze computer en voor je account op deze server. Schakel alleen in wat je wilt gebruiken.",
       "refresh": "Opnieuw controleren",
       "requestFailed": "Kon het systeemrecht niet wijzigen. Open Systeeminstellingen en controleer opnieuw.",
-      "askAdmin": "Vraag een beheerder om een model in te stellen voor deze organisatie.",
-      "askAgentAdmin": "Vraag een beheerder om een agent te publiceren of te delen die je kunt gebruiken.",
+      "askAdmin": "Vraag een organisatiebeheerder om een model in te stellen voor deze organisatie.",
+      "askAgentAdmin": "Vraag een organisatiebeheerder om een agent te publiceren of met je te delen.",
       "permissionNote": "Deze controles leggen geen scherm, audio of klembord vast. Rechten zijn optioneel en worden alleen gevraagd als je klikt.",
       "screenCaptureDenied": "macOS heeft deze draaiende app geen schermtoegang gegeven. Als AgenticOS al is ingeschakeld in Systeeminstellingen, sluit dan deze kopie van de app af, open hem opnieuw en vernieuw. Een andere geïnstalleerde kopie kan andere rechten hebben.",
       "retryScreenshot": "De screenshot opnieuw proberen",
@@ -13894,7 +13989,7 @@
     "emptyTitle": "Geen gekoppelde applicaties",
     "emptyWhy": "Voeg AgenticOS toe aan Claude Code of een andere MCP-client en log in. De applicatie verschijnt dan hier.",
     "deploymentAdminTitle": "De hele installatie beheren",
-    "deploymentAdminHint": "Geeft toegang tot installatie-instellingen en updates buiten de gekozen organisatie. Alleen een applicatiebeheerder kan deployment:admin toekennen; het zit nooit in een voorinstelling van een organisatie.",
+    "deploymentAdminHint": "Geeft toegang tot installatie-instellingen en updates buiten de gekozen organisatie. Alleen een installatiebeheerder kan deployment:admin toekennen; het zit nooit in een voorinstelling van een organisatie.",
     "loadFailed": "Het inlogverzoek kon niet worden gelezen."
   },
   "liveUpdates": {
@@ -14848,6 +14943,10 @@
       "blocked_domains": {
         "title": "Geblokkeerde domeinen",
         "description": "Kale hostnamen die de agent nooit mag ophalen; ze moeten exact overeenkomen."
+      },
+      "named_pages_without_approval": {
+        "title": "Een pagina waarvan de persoon het adres schreef zonder vragen ophalen",
+        "description": "Als ophalen om goedkeuring vraagt, wordt een pagina waarvan de persoon het exacte adres in dit gesprek schreef zonder vragen opgehaald. Een andere pagina op dezelfde site vraagt nog steeds, net als een doorverwijzing naar een andere site."
       }
     },
     "web_research": {
@@ -15836,7 +15935,7 @@
       "aiOff": {
         "body": "AI-ondersteuning staat uit in deze organisatie, dus de beoordelaar en de vergelijking met de referentie worden overgeslagen en alleen de regelgebaseerde scorers scoren.",
         "enable": "AI-ondersteuning inschakelen",
-        "askAdmin": "Vraag een beheerder om AI-ondersteuning in te schakelen."
+        "askAdmin": "Vraag een organisatiebeheerder om AI-ondersteuning in te schakelen."
       },
       "findDataset": "Een dataset zoeken",
       "question": "Vraag",
@@ -16475,7 +16574,7 @@
     "draftUnverified": "{count, plural, =1 {Eén bron die het noemde, kon niet worden geverifieerd en is weggelaten.} other {# bronnen die het noemde, konden niet worden geverifieerd en zijn weggelaten.}}",
     "aiOff": "AI-ondersteuning staat uit in deze organisatie, dus er kan geen concept worden geschreven. Lacunes vinden en groeperen werkt nog steeds.",
     "enableAi": "AI-ondersteuning inschakelen",
-    "askAdmin": "Vraag een beheerder om het in te schakelen.",
+    "askAdmin": "Vraag een organisatiebeheerder om AI-ondersteuning in te schakelen.",
     "statusCovered": "Beantwoord",
     "emptyCovered": "Geen beantwoorde onderwerpen",
     "emptyCoveredBody": "Onderwerpen waarvan de inhoud aan de kennisbank is toegevoegd, verschijnen hier, tot dat document wordt verwijderd.",
@@ -17324,7 +17423,7 @@
     "aiOff": {
       "body": "AI-ondersteuning staat uit voor deze organisatie, dus de assistent kan niet draaien.",
       "enable": "Inschakelen",
-      "askAdmin": "Vraag een beheerder om het in te schakelen."
+      "askAdmin": "Vraag een organisatiebeheerder om AI-ondersteuning in te schakelen."
     },
     "skill": {
       "check": "Controleren met evals"
@@ -18624,7 +18723,7 @@
     "disconnect": "Ontkoppelen",
     "loadFailed": "Je abonnementsaccounts konden niet worden geladen",
     "disabledTitle": "Abonnementen zijn hier niet ingeschakeld",
-    "disabledDescription": "Voor deze installatie is geen abonnementsgateway ingesteld. Vraag de beheerder deze in te schakelen voordat je een persoonlijk abonnement koppelt.",
+    "disabledDescription": "Voor deze installatie is geen abonnementsgateway ingesteld. Vraag een installatiebeheerder deze in te schakelen voordat je een persoonlijk abonnement koppelt.",
     "retry": "Opnieuw proberen",
     "dialogTitle": "{name} koppelen",
     "deviceHelp": "Open de inlogpagina, voer deze code in en keur goed. Dit venster rondt vanzelf af.",
@@ -18694,7 +18793,7 @@
       "loadFailed": "We konden de beschikbare providers niet laden. Probeer het opnieuw.",
       "noProviders": "Er zijn geen modelproviders beschikbaar op deze installatie.",
       "existingModels": "Kies een model dat al aan je workspace is gekoppeld.",
-      "noExistingModels": "Er zijn nog geen workspacemodellen klaar. Vraag een beheerder er een te koppelen, of gebruik je eigen abonnement in de vorige stap."
+      "noExistingModels": "Er zijn nog geen modellen beschikbaar in de werkruimte. Vraag een organisatiebeheerder om er een te koppelen of gebruik je eigen abonnement in de vorige stap."
     },
     "sidebarReminder": {
       "title": "Instellen afronden",
@@ -18712,7 +18811,7 @@
     "administration": {
       "title": "Je organisatie klaarmaken voor je team",
       "intro": "Maak een bedrijfsorganisatie aan, nodig mensen uit en stel de installatie in. Je kunt later naar elke instelling terugkeren.",
-      "applicationAdmin": "Applicatiebeheerder",
+      "applicationAdmin": "Installatiebeheerder",
       "organizationAdmin": "Organisatiebeheerder",
       "openApp": "De app openen",
       "steps": "Organisatie instellen",
@@ -18885,7 +18984,7 @@
     "repeat": "Een terugkerende taak instellen",
     "team": "Voorbereiden voor je team",
     "teamHint": "Controleer vóór het uitnodigen dat een lid de gedeelde agent kan uitvoeren en dat je serveradres bereikbaar is vanaf hun computer. Een localhost-adres werkt alleen op je eigen computer.",
-    "localTeamWarning": "Deze link gebruikt een lokaal adres. Teamgenoten op andere computers kunnen hem niet gebruiken. Vraag de beheerder van je installatie om een bereikbaar serveradres voordat je deelt.",
+    "localTeamWarning": "Deze link gebruikt een lokaal adres. Teamgenoten op andere computers kunnen hem niet gebruiken. Vraag je installatiebeheerder om een bereikbaar serveradres voordat je deelt.",
     "optionalHint": "Teksttaken vereisen geen schermtoegang, microfoon, meldingen of sneltoetsen. Je kunt deze optionele functies inschakelen wanneer je ze nodig hebt.",
     "invitationFailure": "We konden deze uitnodiging niet aanvaarden. Ze is misschien verlopen, ingetrokken, al aanvaard of hoort bij een ander e-mailadres. Controleer met welk account je bent aangemeld en vraag de afzender zo nodig om een nieuwe link.",
     "examples": {
@@ -19097,7 +19196,7 @@
       "loadFailed": "Configuratie kon niet worden geladen",
       "deployment": {
         "title": "Implementatie instellen",
-        "hint": "Gedeeld voor deze hele implementatie. Een applicatiebeheerder voltooit deze fase één keer.",
+        "hint": "Gedeeld voor deze hele implementatie. Een installatiebeheerder voltooit deze fase één keer.",
         "short": "Implementatie"
       },
       "organization": {
@@ -22494,7 +22593,7 @@
     "custom": "Geavanceerd / eigen endpoint",
     "gateway": "Abonnementsgateway (eigen endpoint)",
     "subscriptionHint": "Modellen van dit account gebruiken de instructies en tools van AgenticOS in je eigen chats.",
-    "unavailable": "Inloggen met een abonnement is niet ingeschakeld op deze installatie. Vraag een beheerder het in te schakelen.",
+    "unavailable": "Inloggen met een abonnement is niet ingeschakeld voor deze installatie. Vraag een installatiebeheerder om het in te schakelen.",
     "loading": "Je accounts laden…",
     "connected": "Gekoppeld",
     "reconnect": "Opnieuw koppelen",
@@ -22853,5 +22952,38 @@
     "eventPreset": "Gebeurtenissen voor deze routine",
     "currentFilters": "Huidige of standaardfilters",
     "presetError": "De voorinstellingen voor gebeurtenissen konden niet worden geladen."
+  },
+  "stepUp": {
+    "title": "Bevestig dat jij het bent",
+    "passwordDescription": "Deze wijziging duurt langer dan je sessie, dus typ je wachtwoord opnieuw om haar door te voeren.",
+    "signInDescription": "Deze wijziging duurt langer dan je sessie. Meld je opnieuw aan en voer haar daarna nog een keer door.",
+    "password": "Wachtwoord",
+    "wrongPassword": "Dat wachtwoord klopt niet.",
+    "failed": "Kon niet bevestigen dat jij het bent. Probeer het opnieuw.",
+    "cancel": "Annuleren",
+    "confirm": "Bevestigen",
+    "signInAgain": "Opnieuw aanmelden"
+  },
+  "actingCredentials": {
+    "title": "Wat namens jou handelt",
+    "description": "API-sleutels, gekoppelde applicaties, gekoppelde chataccounts en routines die als jou draaien, blijven werken nadat je je overal hebt afgemeld.",
+    "none": "Buiten je sessies handelt niets namens jou.",
+    "kind": {
+      "api_key": "API-sleutel",
+      "connected_app": "Gekoppelde applicatie",
+      "chat_account": "Chataccount",
+      "routine_secret": "Ondertekeningsgeheim van een routine",
+      "workflow_secret": "Ondertekeningsgeheim van een workflow",
+      "event_source": "Gebeurtenisbron",
+      "source_subscription": "Routine op een gedeelde bron"
+    },
+    "inOrganization": "in {organization}",
+    "revokeAll": "Alles intrekken",
+    "confirmTitle": "Alles intrekken wat namens jou handelt?",
+    "confirmDescription": "Sleutels en applicaties werken niet meer, chataccounts worden ontkoppeld en elke routine krijgt een nieuw ondertekeningsgeheim, dat je leest door opnieuw te roteren. Alles wat je ermee hebt ingesteld, moet opnieuw worden ingesteld.",
+    "cancel": "Annuleren",
+    "revoked": "{count, plural, =0 {Niets in te trekken} =1 {1 referentie ingetrokken} other {# referenties ingetrokken}}",
+    "failedRevoke": "Intrekken mislukt. Probeer het opnieuw.",
+    "failedLoad": "Kon niet laden wat namens jou handelt."
   }
 }

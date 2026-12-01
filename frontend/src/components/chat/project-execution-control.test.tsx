@@ -4,6 +4,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { ProjectExecutionControl } from "./project-execution-control";
 import { useConversationStore } from "@/stores";
 import { useWorkOnStore } from "@/stores/work-on-store";
+import { useAgentSelectionStore } from "@/stores/agent-selection-store";
+import type { ProjectExecutionReadiness } from "@/types/projects";
 import { useChatControlsStore } from "@/stores/chat-controls-store";
 const env = vi.hoisted(() => ({
   project: {
@@ -18,10 +20,18 @@ const env = vi.hoisted(() => ({
     isError: false,
     refetch: vi.fn(),
   },
+  readiness: {
+    data: undefined as ProjectExecutionReadiness | undefined,
+    isError: false,
+    refetch: vi.fn(),
+  },
   desktop: false,
 }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => env.details }));
-vi.mock("@/hooks/use-projects", () => ({ useProjectOfConversation: () => env.project }));
+vi.mock("@/hooks/use-projects", () => ({
+  useProjectOfConversation: () => env.project,
+  useProjectExecutionReadiness: () => env.readiness,
+}));
 vi.mock("@/hooks/use-shell", () => ({
   useShell: () => (env.desktop ? { kind: "desktop" } : null),
 }));
@@ -29,6 +39,8 @@ vi.mock("@/lib/desktop/shell", () => ({ isDesktopShell: () => env.desktop }));
 beforeEach(() => {
   env.project = { data: "project", isPending: false, isError: false, refetch: vi.fn() };
   env.desktop = false;
+  env.readiness = { data: undefined, isError: false, refetch: vi.fn() };
+  useAgentSelectionStore.setState({ selectedAgentId: "agent" });
   env.details = {
     data: { backend: "service", name: "Release planning" },
     isPending: false,
@@ -125,4 +137,28 @@ it("waits for project metadata and retries failed details", async () => {
   view.rerender(<ProjectExecutionControl agentCapabilities={["sandbox"]} />);
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(env.details.refetch).toHaveBeenCalledOnce();
+});
+
+it("shows live file readiness and the explicit shared result destination", async () => {
+  env.readiness.data = { status: "ready", result_directory: "PROJECT_DIR" };
+  render(<ProjectExecutionControl agentCapabilities={["sandbox"]} />);
+  expect(screen.getByText(/Specify a project folder for shared results/)).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+  expect(env.readiness.refetch).toHaveBeenCalledOnce();
+});
+
+it("explains a gateway trust failure without blocking chat or changing the executor", () => {
+  env.readiness.data = { status: "gateway_unavailable", result_directory: "PROJECT_DIR" };
+  render(<ProjectExecutionControl agentCapabilities={["sandbox"]} />);
+  expect(screen.getByText(/organizational CA trust/)).toBeVisible();
+  expect(useWorkOnStore.getState().executionFor("chat")).toBeNull();
+  expect(screen.getByRole("radio", { name: "Automatic — let the agent choose" })).toBeEnabled();
+});
+
+it("keeps a failed readiness check visible and retryable", async () => {
+  env.readiness.isError = true;
+  render(<ProjectExecutionControl agentCapabilities={["sandbox"]} />);
+  expect(screen.getByText(/You can still chat/)).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+  expect(env.readiness.refetch).toHaveBeenCalledOnce();
 });

@@ -403,6 +403,7 @@ export function ServiceConnectionDialog({
                       ? t("apiStyleDocling")
                       : t("embeddingsKeyName", { provider: t("apiStyleOpenAICompatible") })
                   }
+                  endpoint={trimmedUrl}
                   onCreated={(id) => {
                     setSecretId(id);
                     setTestResult(null);

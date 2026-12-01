@@ -27,8 +27,8 @@ their attempt goes - reads a `searching` skill session as `proposing`, adds each
 attempt's search cost to its `cost_usd` so the session's spend keeps it, and drops
 the mode, the search, its cost and the check's evidence and search source columns.
 
-Revision ID: 0397_skill_improvement_search
-Revises: 0392_mcp_app_approvals
+Revision ID: 0408_skill_improvement_search
+Revises: 0399_account_sessions
 Create Date: 2026-11-30
 """
 
@@ -37,8 +37,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0397_skill_improvement_search"
-down_revision: str = "0392_mcp_app_approvals"
+revision: str = "0408_skill_improvement_search"
+down_revision: str = "0399_account_sessions"
 branch_labels: None = None
 depends_on: None = None
 

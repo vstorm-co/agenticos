@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { ProfileIdentitySettings } from "./profile-identity-settings";
 import { apiClient } from "@/lib/api-client";
+import { formatDate } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import type { User } from "@/types";
 
@@ -26,6 +27,18 @@ const USER: User = {
 beforeEach(() => {
   vi.clearAllMocks();
   useAuthStore.setState({ user: USER });
+});
+
+it("prefixes the member-since date for a deployment admin only", () => {
+  useAuthStore.setState({ user: { ...USER, is_app_admin: true } });
+  render(<ProfileIdentitySettings unifiedSave />);
+
+  const memberSince = screen.getByText(/Member since/, { selector: "p" });
+  const date = formatDate(USER.created_at, "en");
+  expect(memberSince.textContent).toBe(`Deployment admin · Member since ${date}`);
+
+  act(() => useAuthStore.setState({ user: { ...USER, is_app_admin: false } }));
+  expect(memberSince.textContent).toBe(`Member since ${date}`);
 });
 
 it("freezes both forms for a refused context save and retries the unchanged draft", async () => {

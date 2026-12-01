@@ -20,7 +20,7 @@
     "active": "Actif",
     "all": "Tous",
     "allAgents": "Tous les agents",
-    "appAdmin": "Admin de l’application",
+    "appAdmin": "Administrateur du déploiement",
     "archived": "Archivé",
     "cancel": "Annuler",
     "conversations": "Conversations",
@@ -80,7 +80,7 @@
     "suspendSignsThemOutImmediately": "L’utilisateur est déconnecté immédiatement et ne peut plus se reconnecter tant que quelqu’un n’a pas réactivé le compte.",
     "suspendUser": "Suspendre",
     "demoteUserNamed": "Retirer l’administration du déploiement à {email} ?",
-    "demoteLosesEveryAdminSurface": "L’utilisateur perd l’accès à toutes les pages /admin et aux lectures inter-tenants qui en dépendent. Seul un autre administrateur de l’application, ou la CLI, peut le lui rendre.",
+    "demoteLosesEveryAdminSurface": "L’utilisateur perd l’accès à toutes les pages /admin et aux lectures inter-tenants qui en dépendent. Seul un autre administrateur du déploiement, ou la CLI, peut le lui rendre.",
     "demoteUser": "Retirer l’admin",
     "emailCopied": "E-mail copié",
     "promoteUserNamed": "Donner l’administration du déploiement à {email} ?",
@@ -174,7 +174,7 @@
     "askingService": "Interrogation du service…",
     "atLeast16Characters": "Au moins 16 caractères",
     "audienceAdmins": "Administrateurs",
-    "audienceAdminsHint": "Les propriétaires et administrateurs de cette organisation, ainsi que les administrateurs de l’application du déploiement.",
+    "audienceAdminsHint": "Les propriétaires et les administrateurs de cette organisation, ainsi que les administrateurs du déploiement.",
     "audienceChosen": "Personnes précises",
     "audienceChosenHint": "Une liste permanente, quelle que soit la personne qui a lancé le run.",
     "audienceInitiator": "La personne qui a lancé le run",
@@ -788,7 +788,7 @@
     "moreOptions": "Plus d’options",
     "botsReady": "{count, plural, =1 {1 bot prêt} other {# bots prêts}}",
     "connectABot": "Connecter un bot",
-    "noBotAskAdmin": "Aucun bot pour l’instant - un administrateur en ajoute un",
+    "noBotAskAdmin": "Aucun bot pour l’instant. Demandez à un administrateur de l’organisation d’en ajouter un.",
     "registerPlatformBot": "Connecter un bot {platform}",
     "addOnPlatform": "Ajouter sur {platform}",
     "registerAnotherBot": "Connecter un autre bot",
@@ -826,6 +826,8 @@
     "approvalForGroup": "Approbation pour {group}",
     "approvalRunFreely": "Exécuter librement",
     "approvalAskFirst": "Demander d’abord",
+    "runsChangesUnasked": "Modifications sans demande",
+    "runsChangesUnaskedHint": "Les outils de ce serveur qui modifient quelque chose s’exécutent sans demander à personne. Choisissez « Demander d’abord » pour les modifications, sauf si l’agent doit agir seul.",
     "approvalForTool": "Demander d’abord avant {tool}",
     "approvalPerTool": "Par outil",
     "connectAnotherOwn": "Connecter un autre compte",
@@ -1206,6 +1208,55 @@
     "pricedModelConnectionLocked": "Modifier la clé ou le point de terminaison d’un modèle avec des tarifs personnalisés nécessite l’autorisation de gérer les budgets."
   },
   "auth": {
+    "mfa": {
+      "columnHeading": "2FA",
+      "totpStatus": "Application activée",
+      "oidcStatus": "OIDC vérifié",
+      "oidcVerifiedDate": "Dernière vérification MFA par OIDC le {date}",
+      "unconfiguredStatus": "Non configurée",
+      "requireMfa": "Exiger la vérification en deux étapes",
+      "organizationPolicyHint": "Les membres doivent terminer la vérification en deux étapes pour accéder à cette organisation.",
+      "deploymentPolicyHint": "La vérification en deux étapes est obligatoire pour accéder à cette installation.",
+      "sessionVerified": "Cette session est confirmée par la vérification en deux étapes.",
+      "setupBeforePolicy": "Configurez la vérification en deux étapes sur votre compte pour modifier cette exigence.",
+      "policyEditorHint": "Connectez-vous avec la vérification en deux étapes pour modifier cette règle.",
+      "enablePolicy": "Exiger la vérification en deux étapes",
+      "disablePolicy": "Supprimer l’exigence",
+      "disableOrganizationHint": "Les membres peuvent accéder à cette organisation sans deuxième facteur si l’installation le permet.",
+      "accessTitle": "Vérification en deux étapes requise",
+      "organizationBlocked": "Pour accéder à {organization}, configurez la vérification en deux étapes ou connectez-vous avec un deuxième facteur vérifié.",
+      "deploymentBlocked": "Cette installation exige un deuxième facteur vérifié. Configurez la vérification en deux étapes ou connectez-vous via votre fournisseur d’identité.",
+      "signOutForMfa": "Se déconnecter",
+      "otherOrganizations": "Voir les organisations",
+      "providerRequiredHint": "Connectez-vous avec la vérification en deux étapes via votre fournisseur d’identité ou contactez votre administrateur.",
+      "verifyAgainHint": "Déconnectez-vous, puis reconnectez-vous avec votre application d’authentification pour vérifier cette session.",
+      "workspace": "cette organisation",
+      "title": "Vérification en deux étapes",
+      "description": "Protégez votre compte avec une application d’authentification.",
+      "enable": "Activer la vérification en deux étapes",
+      "disable": "Désactiver la vérification en deux étapes",
+      "currentPassword": "Mot de passe actuel",
+      "continue": "Continuer",
+      "scan": "Scannez ce code QR avec votre application d’authentification.",
+      "qrLabel": "Code QR de configuration",
+      "manualKey": "Vous pouvez aussi saisir cette clé manuellement.",
+      "code": "Code à six chiffres",
+      "codeOrRecovery": "Code d’authentification ou de récupération",
+      "verify": "Vérifier",
+      "cancel": "Annuler",
+      "back": "Retour à la connexion",
+      "recoveryHeading": "Enregistrez vos codes de récupération",
+      "recoveryHint": "Conservez ces codes en lieu sûr. Chaque code est à usage unique et ne s’affiche qu’ici.",
+      "recoveryDownload": "Télécharger le fichier .txt",
+      "recoveryCopyAll": "Copier tous les codes",
+      "recoveryDownloadFailed": "Impossible de télécharger les codes. Copiez-les ou réessayez.",
+      "done": "Terminé",
+      "retry": "Réessayer",
+      "expired": "La demande a expiré. Recommencez.",
+      "invalidCode": "Ce code est invalide ou a déjà été utilisé.",
+      "factorLocked": "{factor, select, totp {Les tentatives de codes de l’application d’authentification sont bloquées pour ce compte. Utilisez un code de récupération ou demandez à l’opérateur du déploiement de débloquer les tentatives.} recovery {Les tentatives de codes de récupération sont bloquées pour ce compte. Utilisez votre application d’authentification ou demandez à l’opérateur du déploiement de débloquer les tentatives.} other {Les tentatives de vérification sont bloquées pour ce compte. Utilisez une autre méthode disponible ou demandez à l’opérateur du déploiement de débloquer les tentatives.}}",
+      "wrongPassword": "Le mot de passe actuel est incorrect."
+    },
     "agreeToTerms": "En créant un compte, vous acceptez nos <terms>Conditions d’utilisation</terms> et notre <privacy>Politique de confidentialité</privacy>.",
     "atLeast8Characters": "Au moins 8 caractères",
     "backSign": "Retour à la connexion",
@@ -1313,7 +1364,19 @@
     "nativeLogoutFailed": "Déconnecté, mais l’application n’a pas pu effacer l’accès local.",
     "providerSignInOnly": "Connectez-vous via le fournisseur d’identité de votre organisation. Les mots de passe locaux et les liens de connexion par e-mail sont désactivés.",
     "providerSignInUnavailable": "Aucun fournisseur d’identité n’est disponible. Contactez l’administrateur du déploiement.",
-    "chooseSignInMethod": "Choisir une autre méthode de connexion"
+    "chooseSignInMethod": "Choisir une autre méthode de connexion",
+    "emailChangeCancel": {
+      "cancelling": "Annulation de la modification…",
+      "errorHeading": "Impossible d'annuler la modification",
+      "errorInvalid": "Ce lien est invalide, a expiré ou a déjà été utilisé.",
+      "errorMissingToken": "Aucun jeton dans ce lien.",
+      "signIn": "Aller à la connexion",
+      "success": "Modification annulée",
+      "successHint": "Votre compte conserve cette adresse. Si vous n'avez pas demandé la modification, changez votre mot de passe maintenant.",
+      "confirmHeading": "Annuler le changement d’adresse e-mail ?",
+      "confirmHint": "Votre compte garde cette adresse. Le lien ne fonctionne qu’une fois.",
+      "confirm": "Annuler le changement"
+    }
   },
   "billing": {
     "description": "Gérez votre abonnement pour {org}.",
@@ -1523,7 +1586,21 @@
         "project": "Sandbox du projet uniquement",
         "overrideHint": "Facultatif : fixez la destination des commandes pour ce chat. Le mode automatique commence dans l’environnement propre de l’agent.",
         "noProject": "L’agent utilise son workspace configuré. Demandez-lui d’utiliser un projet si nécessaire.",
-        "workspace": "Workspace de l’agent"
+        "workspace": "Workspace de l’agent",
+        "checkAgain": "Vérifier à nouveau",
+        "readiness": {
+          "checking": "Vérification des fichiers du projet en direct…",
+          "ready": "La connexion aux fichiers du projet est vérifiée. Les commandes contrôlent toujours l’accès. Indiquez un dossier du projet pour les résultats partagés.",
+          "transport_unchecked": "Cet hôte prend en charge les fichiers en direct. Mettez sandboxd à jour pour vérifier ici le transport ; chaque commande vérifie toujours son montage.",
+          "files_only": "Cet agent stocke uniquement des fichiers. Demandez à son propriétaire de configurer un environnement Docker exécutant des commandes.",
+          "private_workspace_required": "Demandez au propriétaire un environnement privé par conversation ou exécution pour les fichiers du projet en direct.",
+          "docker_required": "Demandez à votre administrateur une connexion Docker prenant en charge le système de fichiers du projet en direct.",
+          "mounts_disabled": "Demandez à votre administrateur d’activer les montages de fichiers du projet sur cette connexion Docker.",
+          "connection_unavailable": "La connexion des commandes est indisponible. Demandez à votre administrateur de vérifier sa configuration et ses identifiants.",
+          "gateway_unavailable": "La passerelle du projet est indisponible. Demandez à votre administrateur de vérifier son accessibilité et la confiance dans l’AC de l’organisation pour sandboxd et son exportateur.",
+          "new_conversation_required": "Démarrez une nouvelle conversation après activation des montages. Cette ancienne conversation et ses fichiers privés sont conservés.",
+          "unavailable": "La disponibilité n’a pas pu être vérifiée. Le chat et les outils de fichiers du projet autorisés restent disponibles."
+        }
       }
     },
     "conversationArchived": "Cette conversation est archivée",
@@ -1668,7 +1745,7 @@
         },
         "micInsecure": {
           "title": "Cette page ne peut pas utiliser le microphone",
-          "body": "Les navigateurs n’ouvrent le microphone que sur HTTPS ou sur localhost. Demandez à votre administrateur de servir la console en HTTPS."
+          "body": "Les navigateurs autorisent le microphone uniquement en HTTPS ou sur localhost. Demandez à l’administrateur du déploiement de rendre la console accessible en HTTPS."
         },
         "micNotFound": {
           "title": "Aucun microphone trouvé",
@@ -1676,7 +1753,7 @@
         },
         "unavailable": {
           "title": "La reconnaissance vocale de votre navigateur n’est pas disponible",
-          "body": "Cet agent n’a pas de provider de reconnaissance vocale pour la dictée ; le navigateur transcrit donc, et son service a refusé. Demandez à un administrateur de configurer la Dictée pour cet agent, ou essayez un autre navigateur."
+          "body": "Cet agent n’a pas de provider de reconnaissance vocale pour la dictée ; le navigateur transcrit donc, et son service a refusé. Demandez à un administrateur de l’organisation de configurer la Dictée pour cet agent, ou essayez un autre navigateur."
         },
         "network": {
           "title": "Impossible de joindre le service vocal",
@@ -2315,6 +2392,7 @@
     "browserLineBrowsedWeb": "A navigué sur le web",
     "browserVisitSite": "Visiter le site",
     "approvalAsk": "Autoriser {action} ?",
+    "approvalAgentSays": "L’agent dit :",
     "passageCount": "{count, plural, =1 {1 passage} other {# passages}}",
     "openOriginal": "Ouvrir l’original",
     "openOriginalNamed": "Ouvrir l’original de {name}",
@@ -2414,7 +2492,7 @@
       "retryCountdown": "Réessayer dans {seconds} s",
       "tryAgain": "Réessayer",
       "recordAgain": "Enregistrer à nouveau",
-      "askAdmin": "Demandez à un administrateur de la configurer.",
+      "askAdmin": "Demandez à un administrateur de l’organisation de configurer la dictée.",
       "openVoiceSettings": "Ouvrir les paramètres Voix",
       "setForAgent": "En définir un pour cet agent",
       "announceRecording": "Enregistrement",
@@ -2424,7 +2502,7 @@
       "hint": {
         "requesting": "<strong>Autorisez le microphone</strong> dans l’invite de votre navigateur pour démarrer l’enregistrement.",
         "micDenied": "<strong>Microphone bloqué pour ce site.</strong> Cliquez sur l’icône à gauche de la barre d’adresse, réglez Microphone sur Autoriser, puis réessayez.",
-        "micInsecure": "<strong>Cette page ne peut pas utiliser le microphone.</strong> Les navigateurs n’ouvrent le microphone que sur HTTPS ou sur localhost. Demandez à votre administrateur de servir la console en HTTPS.",
+        "micInsecure": "<strong>Cette page ne peut pas utiliser le microphone.</strong> Les navigateurs autorisent le microphone uniquement en HTTPS ou sur localhost. Demandez à l’administrateur du déploiement de rendre la console accessible en HTTPS.",
         "micNotFound": "<strong>Aucun microphone trouvé.</strong> Le navigateur ne voit aucun périphérique d’entrée ; il ne peut donc pas en demander un. Branchez un microphone, ou vérifiez que votre système autorise le navigateur à l’utiliser (sous Windows : Paramètres → Confidentialité et sécurité → Microphone), puis réessayez.",
         "micBusy": "<strong>Le microphone ne s’est pas lancé.</strong> Une autre application l’utilise peut-être, ou votre système bloque le navigateur. Fermez l’autre application ou vérifiez les paramètres de microphone de votre système, puis réessayez.",
         "nearLimit": "<strong>{remaining} restantes.</strong> À {limit}, l’enregistrement s’arrête et est transcrit.",
@@ -2435,7 +2513,7 @@
         "empty": "<strong>Aucune parole dans cet enregistrement.</strong> Vérifiez que le microphone n’est pas coupé, puis enregistrez à nouveau.",
         "tooLarge": "<strong>Enregistrement trop volumineux pour être transcrit.</strong> Faites des dictées plus courtes, et joignez les longs audios sous forme de fichier.",
         "signedOut": "<strong>Vous êtes déconnecté.</strong> Reconnectez-vous, puis enregistrez à nouveau.",
-        "forbidden": "<strong>Vous n’avez pas le droit de dicter à cet agent.</strong> Demandez l’accès à un administrateur.",
+        "forbidden": "<strong>Vous n’avez pas le droit de dicter à cet agent.</strong> Demandez l’accès à un administrateur de l’organisation.",
         "unsupported": "<strong>L’enregistrement de ce navigateur n’est pas dans un format que le serveur accepte.</strong> Mettez le navigateur à jour, ou essayez Chrome ou Firefox.",
         "failedTitle": "La transcription ne s’est pas terminée.",
         "providerErrorBody": "Le provider de reconnaissance vocale a répondu par une erreur.",
@@ -2546,7 +2624,7 @@
         "unavailable": "Cet assistant ne peut pas prendre d’appels pour le moment. Veuillez plutôt saisir votre message."
       },
       "failure": {
-        "micInsecure": "<strong>Cette page ne peut pas utiliser le microphone.</strong> Les navigateurs n’ouvrent le microphone que sur HTTPS ou sur localhost. Demandez à votre administrateur de servir la console en HTTPS.",
+        "micInsecure": "<strong>Cette page ne peut pas utiliser le microphone.</strong> Les navigateurs autorisent le microphone uniquement en HTTPS ou sur localhost. Demandez à l’administrateur du déploiement de rendre la console accessible en HTTPS.",
         "micDenied": "<strong>Microphone bloqué pour ce site.</strong> Cliquez sur l’icône à gauche de la barre d’adresse, réglez Microphone sur Autoriser, puis réessayez. Rien n’a été enregistré et aucune minute n’a été utilisée.",
         "micNotFound": "<strong>Aucun microphone trouvé.</strong> Branchez-en un, ou vérifiez que votre système autorise le navigateur à l’utiliser, puis réessayez.",
         "micBusy": "<strong>Le microphone ne s’est pas lancé.</strong> Une autre application l’utilise peut-être. Fermez-la ou vérifiez les paramètres de microphone de votre système, puis réessayez.",
@@ -2782,7 +2860,7 @@
     },
     "approvalOthersWait": "Votre réponse ne concerne que vos propres appels à la plateforme. Les autres attendent une personne habilitée à décider des approbations.",
     "approvalNeedsItsPerson": "Seule la personne pour qui ce run agit peut approuver ceci. Vous pouvez le rejeter.",
-    "approvalNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur de l’application, peut approuver. Vous pouvez refuser.",
+    "approvalNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser.",
     "workspace": {
       "title": "Workspace",
       "visuals": "Visuels",
@@ -5140,6 +5218,10 @@
         "title": "Connexions de test",
         "body": "Un environnement nommé peut répondre aux serveurs MCP et aux clés du vault de l’agent avec des équivalents de test (un CRM sandbox, une boîte mail de test). Les évals s’y exécutent, et un outil qui écrit sans connexion de test est retenu et consigné au lieu d’être exécuté."
       },
+      "agent-chat-profile": {
+        "title": "Discuter avec cet agent",
+        "body": "Ce profil public présente l’agent. Ouvrez un chat pour l’utiliser ; votre équipe gère l’accès à sa configuration."
+      },
       "agent-instructions": {
         "title": "Les instructions font le comportement",
         "body": "Ouvrez un agent et vous arrivez dans le Builder, où il s’assemble onglet par onglet. Construire vient en premier : les instructions sont son comportement, écrites en Markdown simple plutôt qu’en code."
@@ -5310,7 +5392,7 @@
       },
       "flow-agent-model-none": {
         "title": "Aucun modèle dans cette organisation pour l’instant",
-        "body": "Un agent a besoin d’un modèle pour s’exécuter, et cette organisation n’en a aucun. En ajouter un nécessite la permission de connexions que vous n’avez pas : demandez à un administrateur d’ajouter un modèle, et cet agent pourra l’utiliser. Choisissez Suivant pour voir le reste pour l’instant."
+        "body": "Un agent a besoin d’un modèle pour s’exécuter, et cette organisation n’en a aucun. En ajouter un nécessite la permission de connexions que vous n’avez pas : demandez à un administrateur de l’organisation d’ajouter un modèle, et cet agent pourra l’utiliser. Choisissez Suivant pour voir le reste pour l’instant."
       },
       "flow-agent-model-pick": {
         "title": "Choisissez son modèle",
@@ -5486,7 +5568,7 @@
       },
       "notification-bell": {
         "title": "Restez informé",
-        "body": "Un run en échec, une approbation qui vous attend, un budget sur le point d’être épuisé, un message d’un administrateur de l’app : tout arrive ici, avec un interrupteur dans l’app et par e-mail pour les types que vous pouvez désactiver dans Paramètres."
+        "body": "Un run en échec, une approbation qui vous attend, un budget sur le point d’être épuisé, un message d’un administrateur du déploiement : tout arrive ici, avec un interrupteur dans l’app et par e-mail pour les types que vous pouvez désactiver dans Paramètres."
       },
       "org-assistant": {
         "title": "L’AI Architect",
@@ -7250,7 +7332,7 @@
       "agents2": "Agents",
       "all": "Tous",
       "allAgents": "Tous les agents",
-      "app": "Administration du déploiement",
+      "app": "Administrateur du déploiement",
       "archived": "Archivés",
       "autoRefreshOff": "Actualisation auto désactivée",
       "autoRefreshOn": "Actualisation auto activée",
@@ -7506,7 +7588,7 @@
       "noLimit": "Aucune limite",
       "noMcpServersAttached": "Aucun serveur MCP rattaché",
       "noModel": "Aucun modèle",
-      "noModelNeedsConnections": "Votre organisation n’a pas encore de modèle, et un agent en a besoin pour être publié. Ajouter un modèle demande la permission « Gérer les connexions » - demandez à un administrateur d’en ajouter un.",
+      "noModelNeedsConnections": "Votre organisation n’a pas encore de modèle, et un agent en a besoin pour être publié. Ajouter un modèle demande la permission « Gérer les connexions » - demandez à un administrateur de l’organisation d’en ajouter un.",
       "noSkillsAttached": "Aucune skill rattachée",
       "nobodyHasSharedAgent": "Personne n’a encore partagé d’agent avec vous.",
       "nothingMatches": "Aucun résultat",
@@ -7534,7 +7616,7 @@
       "surfaceSocket": "WebSocket",
       "surfaceWidget": "Widget · {name}",
       "toolbox": "Boîte à outils",
-      "twoLimitsWorthKnowing": "Par serveur, cet agent peut être restreint à certains de ses outils - dans les limites de ce que la connexion autorise - et configuré pour s’arrêter en attendant l’approbation d’une personne avant ses écritures ou avant chaque appel. Rien n’attend d’approbation tant que vous ne le réglez pas ici.",
+      "twoLimitsWorthKnowing": "Pour chaque serveur, limitez cet agent aux outils autorisés par la connexion. Par défaut, les nouvelles liaisons demandent une approbation pour les appels que le serveur ne déclare pas en lecture seule, y compris sans indication, sauf exception définie pour un outil. Les liaisons existantes conservent leurs réglages d’approbation enregistrés ; vérifiez-les et modifiez-les ici.",
       "unnamedSpecialist": "Spécialiste sans nom",
       "unsaved": "Non enregistré",
       "uploadAvatar": "Téléverser un avatar",
@@ -7977,7 +8059,7 @@
       "permissionMatrix": "Matrice des permissions",
       "permissionMatrix2": "Matrice des permissions",
       "personal": "Personnel",
-      "platformSuperadmin": " (superadmin de la plateforme - tout est permis)",
+      "platformSuperadmin": " (administrateur du déploiement avec toutes les autorisations dans cette organisation)",
       "revoke": "Révoquer",
       "role2": "Rôle",
       "roleFor": "Rôle pour {email}",
@@ -8002,6 +8084,7 @@
       "workspaces": "Organisations",
       "you": "(vous)",
       "yourRoleHere": "Votre rôle ici est <badge>{role}</badge>",
+      "tabSecurity": "Sécurité",
       "tabGovernance": "Budget et approbations",
       "tabAssistant": "IA et services",
       "editWorkspace": "Modifier le workspace",
@@ -8016,7 +8099,8 @@
       "assistantServices": "Assistant et conversations",
       "assistantServicesHint": "Choisissez comment les personnes obtiennent de l’aide, reçoivent des mises à jour et utilisent la voix.",
       "backgroundServices": "Services en arrière-plan",
-      "backgroundServicesHint": "Modèles et budgets pour le travail interne de la plateforme."
+      "backgroundServicesHint": "Modèles et budgets pour le travail interne de la plateforme.",
+      "deploymentAdminHint": "Dispose de toutes les autorisations dans cette organisation, quel que soit le rôle attribué."
     },
     "rag": {
       "active": "Actif",
@@ -8125,6 +8209,7 @@
       "lastDays": "{days} derniers jours.",
       "lastRequestContext": "Ce que le modèle a vu en dernier",
       "loosenAFilterAbove": "Assouplissez un filtre ci-dessus et l’historique revient.",
+      "configurationPrivate": "Vous pouvez consulter la durée et la consommation de ce run. Ses prompts, la configuration des outils et le contexte du modèle nécessitent un accès à la configuration de l’agent.",
       "manifestCouldNotBeRead": "Ce qui est entré n’a pas pu être lu",
       "messagesCount": "{count, plural, =1 {1 message} other {# messages}}",
       "milliseconds": "{ms} ms",
@@ -8187,6 +8272,7 @@
       "codeRuns": "{count, plural, =1 {1 script} other {# scripts}}",
       "codeRunCalls": "{count, plural, =0 {Il n’a appelé aucun outil} =1 {Il a fait 1 appel d’outil} other {Il a fait # appels d’outils}}",
       "codeRunOmittedCalls": "{count, plural, =1 {et 1 appel de plus, non listé} other {et # appels de plus, non listés}}",
+      "codeCallState": "{status, select, held {{reason, select, writes {non exécuté (aurait écrit des données)} external {non exécuté (aurait atteint l’extérieur)} needs_approval {non exécuté (exige une approbation)} other {non exécuté}}} replayed {d’après l’enregistrement} divergent {absent de l’enregistrement} other {Inconnu}}",
       "cacheBust": "invalidation du cache",
       "cacheExpired": "cache expiré",
       "cacheBustDetail": "{missed, number} tokens en cache non relus depuis le cache - quelque chose avant eux dans le prompt a changé",
@@ -8286,6 +8372,8 @@
       "spendOverTimeHint": "Ce qu’a coûté chaque jour de la période, en jours UTC.",
       "actionInService": "{action} dans {service}",
       "approvalDetails": "Détails",
+      "approvalAgentSays": "L’agent dit",
+      "approvalDestination": "Destination",
       "approvalNoArguments": "Il ne prend rien.",
       "approvalQuotedPrice": "Estimation annoncée : {price}",
       "cache": {
@@ -8402,7 +8490,7 @@
       "inputTokenCacheWrite": "Écriture du cache",
       "inputTokenHint": "Totaux sur les requêtes au modèle consignées. Les tokens de cache sont inclus dans l’entrée, pas ajoutés en plus.",
       "systemRoleChannelDecision": "Décision de participation au canal (système)",
-      "approveNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur de l’application, peut approuver. Vous pouvez refuser."
+      "approveNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser."
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
@@ -8424,7 +8512,7 @@
     "settings": {
       "absencesWorthStatingBecause": "Des absences qui méritent d’être dites, car une page de paramètres laisse entendre le contraire.",
       "accountDeleted": "Compte supprimé",
-      "admin": "Admin · ",
+      "admin": "Administrateur du déploiement · ",
       "agentActivity": "Activité des agents",
       "allConversationsKnowledgeBase": "Toutes les conversations, tout le contenu des bases de connaissances, les clés API et les données personnelles seront définitivement supprimés. Les abonnements actifs seront résiliés.",
       "alwaysSent": "Toujours envoyé",
@@ -8487,7 +8575,7 @@
       "prefAgentUsageReport": "Rapport d’utilisation par agent",
       "prefAgentUsageReportTrigger": "La dépense hebdomadaire ou mensuelle d’un agent, s’il a demandé son propre rapport sous Limites.",
       "prefAnnouncement": "Annonces",
-      "prefAnnouncementTrigger": "Un administrateur de l’application envoie un message à un public choisi sur l’ensemble du déploiement.",
+      "prefAnnouncementTrigger": "Un administrateur du déploiement envoie un message à des destinataires sélectionnés dans le déploiement.",
       "prefWorkflowNotification": "Notifications de workflow",
       "prefWorkflowNotificationTrigger": "Un workflow que vous pouvez voir vous envoie un message depuis l’une de ses étapes.",
       "prefWorkflowLogAlert": "Alertes de journal de workflow",
@@ -9536,6 +9624,8 @@
     "editDataConfirmGroup": "Toute personne de {name}, maintenant ou plus tard, peut modifier les données que tout le monde voit sur cette page, y compris de nouvelles tables et colonnes, sans vous demander. Cela couvre aussi ses runs via l’API.",
     "editDataConfirmAction": "Donner l’accès",
     "levelRead": "Peut voir",
+    "levelReadConfiguration": "Peut consulter la configuration",
+    "levelReadConfigurationOnly": "Peut uniquement consulter la configuration",
     "levelUse": "Peut utiliser",
     "levelUseNoEffect": "Peut utiliser - sans effet : exécuter des évals exige la permission de lire les runs",
     "notSharedWithAnyone": "Pas encore partagé.",
@@ -10420,7 +10510,12 @@
       "chatGPTSignIn": "{name} est une connexion ChatGPT pour accéder aux modèles via un abonnement ChatGPT. Les fonctions vocales exigent une clé API OpenAI ; cette connexion ne peut pas être utilisée ici."
     },
     "notRecorded": "Non enregistré",
-    "googleAccount": "Compte Google"
+    "googleAccount": "Compte Google",
+    "endpointsLabel": "Adresses auxquelles cette clé peut être envoyée",
+    "endpointsHelp": "Uniquement pour une adresse saisie à côté de la clé : une passerelle, un serveur auto-hébergé, un service de sandbox. Une par ligne, chemin compris. L'API propre d'un fournisseur n'en demande aucune.",
+    "endpointsLine": "Ligne {line} : {message}",
+    "sentTo": "Envoyée à {endpoints}",
+    "storedForEndpoint": "Enregistrée pour {endpoint}, l'adresse à laquelle ce formulaire l'envoie."
   },
   "context": {
     "created": "{name} créé",
@@ -11340,8 +11435,8 @@
       "description": "Ce qui est prêt sur cet ordinateur et pour votre compte sur ce serveur. Activez uniquement ce que vous voulez utiliser.",
       "refresh": "Vérifier à nouveau",
       "requestFailed": "Impossible de modifier la permission système. Ouvrez les Réglages Système et vérifiez à nouveau.",
-      "askAdmin": "Demandez à un administrateur de configurer un modèle pour cette organisation.",
-      "askAgentAdmin": "Demandez à un administrateur de publier ou de partager un agent que vous pouvez utiliser.",
+      "askAdmin": "Demandez à un administrateur de l’organisation de configurer un modèle pour cette organisation.",
+      "askAgentAdmin": "Demandez à un administrateur de l’organisation de publier ou de partager un agent que vous pouvez utiliser.",
       "permissionNote": "Ces vérifications ne capturent ni écran, ni audio, ni presse-papiers. Les permissions sont facultatives et demandées uniquement lorsque vous cliquez.",
       "screenCaptureDenied": "macOS n’a pas accordé l’accès à l’écran à cette application en cours d’exécution. Si AgenticOS est déjà activé dans les Réglages Système, quittez puis rouvrez cette copie de l’application, puis actualisez. Une autre copie installée peut avoir des permissions différentes.",
       "retryScreenshot": "Réessayer la capture d’écran",
@@ -13657,7 +13752,7 @@
     "emptyTitle": "Aucune application connectée",
     "emptyWhy": "Ajoutez AgenticOS à Claude Code ou à un autre client MCP et connectez-vous ; il apparaît ici.",
     "deploymentAdminTitle": "Administrer toute l’installation",
-    "deploymentAdminHint": "Autorise les paramètres et les mises à jour du déploiement au-delà de l’organisation sélectionnée. Seul un administrateur de l’application peut accorder deployment:admin ; il n’est jamais inclus dans un préréglage d’organisation.",
+    "deploymentAdminHint": "Autorise les paramètres et les mises à jour du déploiement au-delà de l’organisation sélectionnée. Seul un administrateur du déploiement peut accorder deployment:admin ; il n’est jamais inclus dans un préréglage d’organisation.",
     "loadFailed": "Impossible de lire la demande de connexion."
   },
   "liveUpdates": {
@@ -14599,6 +14694,10 @@
       "blocked_domains": {
         "title": "Domaines bloqués",
         "description": "Noms d’hôte simples que l’agent ne peut jamais récupérer, à correspondance exacte."
+      },
+      "named_pages_without_approval": {
+        "title": "Récupérer sans demander une page dont la personne a écrit l'adresse",
+        "description": "Lorsque la récupération demande une approbation, une page dont la personne a écrit l'adresse exacte dans cette conversation est récupérée sans demander. Une autre page du même site demande toujours, tout comme une redirection vers un autre site."
       }
     },
     "web_research": {
@@ -15561,7 +15660,7 @@
       "aiOff": {
         "body": "L’assistance IA est désactivée dans cette organisation, donc le juge et la comparaison avec la référence sont ignorés et seuls les évaluateurs à base de règles notent.",
         "enable": "Activer l’assistance IA",
-        "askAdmin": "Demandez à un administrateur d’activer l’assistance IA."
+        "askAdmin": "Demandez à un administrateur de l’organisation d’activer l’assistance IA."
       },
       "findDataset": "Trouver un dataset",
       "question": "Question",
@@ -16140,7 +16239,7 @@
     "draftUnverified": "{count, plural, =1 {Une source citée n’a pas pu être vérifiée et a été écartée.} other {# sources citées n’ont pas pu être vérifiées et ont été écartées.}}",
     "aiOff": "L’assistance IA est désactivée dans cette organisation : aucune ébauche ne peut être rédigée. La détection et le regroupement des lacunes fonctionnent toujours.",
     "enableAi": "Activer l’assistance IA",
-    "askAdmin": "Demandez à un administrateur de l’activer.",
+    "askAdmin": "Demandez à un administrateur de l’organisation d’activer l’assistance IA.",
     "statusCovered": "Couvert",
     "emptyCovered": "Aucun sujet couvert",
     "emptyCoveredBody": "Les sujets dont le contenu a été ajouté à la base de connaissances apparaissent ici, jusqu’à la suppression de ce document.",
@@ -16975,7 +17074,7 @@
     "aiOff": {
       "body": "L’assistance IA est désactivée pour cette organisation, l’assistant ne peut donc pas s’exécuter.",
       "enable": "L’activer",
-      "askAdmin": "Demandez à un administrateur de l’activer."
+      "askAdmin": "Demandez à un administrateur de l’organisation d’activer l’assistance IA."
     },
     "skill": {
       "check": "Vérifier avec les évals"
@@ -18307,7 +18406,7 @@
     "administration": {
       "title": "Préparez votre organisation pour votre équipe",
       "intro": "Créez une organisation d’entreprise, invitez des personnes et configurez l’installation. Vous pourrez revenir sur chaque paramètre plus tard.",
-      "applicationAdmin": "Administrateur de l’application",
+      "applicationAdmin": "Administrateur du déploiement",
       "organizationAdmin": "Administrateur de l’organisation",
       "openApp": "Ouvrir l’application",
       "steps": "Configuration de l’organisation",
@@ -18479,7 +18578,7 @@
     "repeat": "Configurer une tâche récurrente",
     "team": "Préparer votre équipe",
     "teamHint": "Avant d’inviter : vérifiez qu’un membre peut exécuter l’agent partagé et que l’adresse de votre serveur est accessible depuis son ordinateur. Une adresse localhost ne fonctionne que sur votre ordinateur.",
-    "localTeamWarning": "Ce lien utilise une adresse locale. Vos collègues sur d’autres ordinateurs ne peuvent pas l’utiliser. Demandez à l’administrateur de votre déploiement une adresse de serveur accessible avant de partager.",
+    "localTeamWarning": "Ce lien utilise une adresse locale. Vos collègues sur d’autres ordinateurs ne peuvent pas l’utiliser. Demandez à l’administrateur du déploiement une adresse de serveur accessible avant de partager.",
     "optionalHint": "Les tâches textuelles ne nécessitent ni accès à l’écran, ni micro, ni notifications, ni raccourcis. Vous pouvez activer ces fonctions facultatives au besoin.",
     "invitationFailure": "Impossible d’accepter cette invitation. Elle a peut-être expiré, été révoquée, déjà été acceptée ou appartenir à une autre adresse e-mail. Vérifiez le compte avec lequel vous êtes connecté et demandez un nouveau lien à l’expéditeur si nécessaire.",
     "examples": {
@@ -18643,7 +18742,7 @@
       "loadFailed": "Impossible de charger la configuration",
       "deployment": {
         "title": "Configurer le déploiement",
-        "hint": "Partagé par tout ce déploiement. Un administrateur de l’application termine cette étape une seule fois.",
+        "hint": "Partagé par tout ce déploiement. Un administrateur du déploiement termine cette étape une seule fois.",
         "short": "Déploiement"
       },
       "organization": {
@@ -18668,6 +18767,9 @@
       "continueShort": "Continuer",
       "skipShort": "Ignorer",
       "finishShort": "Terminer"
+    },
+    "modelSetup": {
+      "noExistingModels": "Aucun modèle n’est encore disponible dans cet espace de travail. Demandez à un administrateur de l’organisation d’en connecter un ou utilisez votre propre abonnement à l’étape précédente."
     }
   },
   "skillImprovement": {
@@ -22338,6 +22440,42 @@
   },
   "subscriptionAccounts": {
     "disabledTitle": "Les abonnements ne sont pas activés ici",
-    "disabledDescription": "Cette installation ne dispose pas de passerelle d’abonnement configurée. Demandez à l’administrateur de l’activer avant de connecter un abonnement personnel."
+    "disabledDescription": "Cette installation ne dispose pas de passerelle d’abonnement configurée. Demandez à l’administrateur du déploiement de l’activer avant de connecter un abonnement personnel."
+  },
+  "modelSources": {
+    "unavailable": "La connexion par abonnement est désactivée sur ce déploiement. Demandez à un administrateur du déploiement de l’activer."
+  },
+  "stepUp": {
+    "title": "Confirmez que c'est vous",
+    "passwordDescription": "Cette modification dure plus longtemps que votre session : saisissez à nouveau votre mot de passe pour l'effectuer.",
+    "signInDescription": "Cette modification dure plus longtemps que votre session. Reconnectez-vous, puis effectuez-la à nouveau.",
+    "password": "Mot de passe",
+    "wrongPassword": "Ce mot de passe est incorrect.",
+    "failed": "Impossible de confirmer que c'est vous. Réessayez.",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "signInAgain": "Se reconnecter"
+  },
+  "actingCredentials": {
+    "title": "Ce qui agit en votre nom",
+    "description": "Les clés API, les applications connectées, les comptes de chat liés et les routines qui s'exécutent en votre nom continuent de fonctionner après une déconnexion de partout.",
+    "none": "Rien n'agit en votre nom en dehors de vos sessions.",
+    "kind": {
+      "api_key": "Clé API",
+      "connected_app": "Application connectée",
+      "chat_account": "Compte de chat",
+      "routine_secret": "Secret de signature d'une routine",
+      "workflow_secret": "Secret de signature d'un workflow",
+      "event_source": "Source d'événements",
+      "source_subscription": "Routine sur une source partagée"
+    },
+    "inOrganization": "dans {organization}",
+    "revokeAll": "Tout révoquer",
+    "confirmTitle": "Révoquer tout ce qui agit en votre nom ?",
+    "confirmDescription": "Les clés et les applications cessent de fonctionner, les comptes de chat sont déconnectés et chaque routine reçoit un nouveau secret de signature, que vous lisez en le renouvelant à nouveau. Tout ce que vous avez configuré avec eux doit l'être de nouveau.",
+    "cancel": "Annuler",
+    "revoked": "{count, plural, =0 {Rien à révoquer} =1 {1 identifiant révoqué} other {# identifiants révoqués}}",
+    "failedRevoke": "Impossible de les révoquer. Réessayez.",
+    "failedLoad": "Impossible de charger ce qui agit en votre nom."
   }
 }

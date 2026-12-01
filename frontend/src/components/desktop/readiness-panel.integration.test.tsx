@@ -108,8 +108,8 @@ it("does not offer administrator controls to an existing member", () => {
     { key: "agent", state: "missing", href: "/agents" },
   ];
   mount(<ReadinessPanel />);
-  expect(screen.getByText(/Ask an administrator to configure/)).toBeVisible();
-  expect(screen.getByText(/Ask an administrator to publish/)).toBeVisible();
+  expect(screen.getByText(/Ask an organization admin to configure/)).toBeVisible();
+  expect(screen.getByText(/Ask an organization admin to publish/)).toBeVisible();
   expect(screen.queryByRole("button", { name: "Configure" })).not.toBeInTheDocument();
 });
 it("reports failed probes instead of pretending they are unconfigured", async () => {

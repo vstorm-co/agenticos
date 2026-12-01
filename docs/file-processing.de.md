@@ -1,5 +1,5 @@
 ---
-source_sha: "c2de5e09994d"
+source_sha: "8374a7c220ea"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1276,6 +1276,14 @@ Menschen ihre Wissensdatenbanken nennen, zu bestätigen, dass
 wird an der Collection entschieden, eine zu erreichen erreicht also jedes Dokument
 darin — und genau das ist abzuwägen, wenn man entscheidet, was wohin eingelesen
 wird.
+
+Die Suche unterscheidet Chunks nach Dokument, Seite und Chunk-Nummer.
+Wiederholte Treffer desselben Chunks werden zusammengeführt; bei der Rangfusion
+zählt er pro Rangliste höchstens einmal.
+
+Ältere Chunks ohne Seitenangabe behalten ihre dokumentbezogene Nummerierung.
+Fehlt die Chunk-Nummer, dienen Text und bekannte Dokument- und Seitenangaben
+als Ersatz. Bestehende Dokumente müssen nicht neu indexiert werden.
 
 ### Eine Suche eingrenzen { #narrowing-a-search }
 

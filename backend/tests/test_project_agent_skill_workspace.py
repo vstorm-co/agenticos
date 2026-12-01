@@ -88,6 +88,9 @@ def test_earlier_project_uploads_are_not_described_as_agent_local_files() -> Non
     result = _with_earlier_attachments_briefing(AgentSpec(name="Worker"), project_files=True)
     assert "explicit project file tools" in result.instructions
     assert "not copied into the agent's command workspace" in result.instructions
+    assert "server-provided PROJECT_DIR" in result.instructions
+    assert "no transfer or second upload is needed" in result.instructions
+    assert "Transfer a selected file explicitly" not in result.instructions
 
 
 async def test_service_project_first_use_does_not_close_its_transport(

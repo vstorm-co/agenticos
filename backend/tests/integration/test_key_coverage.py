@@ -35,7 +35,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.rag_document import RAGDocument
-from app.db.models.resource_grant import Visibility
+from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.skill import Skill
 from app.db.models.user import User
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
@@ -795,6 +795,16 @@ class TestReading:
         service = KeyCoverageService(db)
         await service.judge(report.id, owner.organization_id)
         member = await _member(db, owner.organization_id)
+        db.add(
+            ResourceGrant(
+                organization_id=member.organization_id,
+                subject_user_id=member.user_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level=GrantLevel.READ.value,
+            )
+        )
+        await db.flush()
 
         mine = await service.get(owner, dataset.id, agent.id)
         theirs = await service.get(member, dataset.id, agent.id)
@@ -849,6 +859,16 @@ class TestReading:
         )
         await db.flush()
         member = await _member(db, owner.organization_id)
+        db.add(
+            ResourceGrant(
+                organization_id=member.organization_id,
+                subject_user_id=member.user_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level=GrantLevel.READ.value,
+            )
+        )
+        await db.flush()
 
         mine = await service.get(owner, dataset.id, agent.id)
         theirs = await service.get(member, dataset.id, agent.id)

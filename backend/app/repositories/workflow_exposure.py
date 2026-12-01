@@ -7,6 +7,8 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.organization import Organization
+from app.db.models.workflow import Workflow
 from app.db.models.workflow_exposure import (
     ExposureAdapter,
     WorkflowExposure,
@@ -248,3 +250,30 @@ async def create_delivery(
     db.add(delivery)
     await db.flush()
     return delivery
+
+
+async def list_signed_run_as(
+    db: AsyncSession, *, user_id: UUID, for_update: bool = False
+) -> list[tuple[WorkflowExposure, str, str]]:
+    """The webhook and GitHub exposures that run as one person and are fired by
+    whoever holds their own signing secret, in every organization, with the
+    workflow's and the organization's names. One fed by an event source holds no
+    secret of its own."""
+    query = (
+        select(WorkflowExposure, Workflow.name, Organization.name)
+        .join(Workflow, Workflow.id == WorkflowExposure.workflow_id)
+        .join(Organization, Organization.id == WorkflowExposure.organization_id)
+        .where(
+            WorkflowExposure.execution_principal_user_id == user_id,
+            WorkflowExposure.adapter.in_(
+                [ExposureAdapter.WEBHOOK.value, ExposureAdapter.GITHUB.value]
+            ),
+            WorkflowExposure.secret_encrypted.is_not(None),
+            WorkflowExposure.source_id.is_(None),
+        )
+        .order_by(WorkflowExposure.created_at.desc())
+    )
+    if for_update:
+        query = query.with_for_update(of=WorkflowExposure).execution_options(populate_existing=True)
+    result = await db.execute(query)
+    return [(exposure, workflow, organization) for exposure, workflow, organization in result.all()]

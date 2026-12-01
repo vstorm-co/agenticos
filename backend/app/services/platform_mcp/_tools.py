@@ -256,19 +256,32 @@ class _NamedAgent:
 _NAMED_AGENTS = TypeAdapter(list[_NamedAgent])
 
 
+_BOUND_WITHOUT_ASKING = frozenset({"ask_user", "drafts"})
+"""What every draft binds so the agent can ask its person and show a draft: asking first would
+only ask whether it may ask."""
+
+
 def _merge_capabilities(
     current: list[CapabilityBindingSpec], additions: list[str | CapabilityBindingSpec]
 ) -> list[dict[str, JsonValue]]:
-    """Upsert explicit fields; bare ids preserve an existing binding's settings."""
+    """Upsert explicit fields; bare ids preserve an existing binding's settings.
+
+    A capability the draft does not bind yet asks before each of its tools unless the
+    addition states an approval, as switching one on in the Builder does.
+    """
     bindings: dict[str, dict[str, JsonValue]] = {
         binding.id: binding.model_dump(mode="json", exclude_unset=True) for binding in current
     }
     for addition in additions:
         binding = CapabilityBindingSpec(id=addition) if isinstance(addition, str) else addition
-        bindings[binding.id] = {
-            **bindings.get(binding.id, {}),
-            **binding.model_dump(mode="json", exclude_unset=True),
-        }
+        written = binding.model_dump(mode="json", exclude_unset=True)
+        if (
+            binding.id not in bindings
+            and binding.id not in _BOUND_WITHOUT_ASKING
+            and "approval" not in written
+        ):
+            written["approval"] = "required"
+        bindings[binding.id] = {**bindings.get(binding.id, {}), **written}
     return list(bindings.values())
 
 
@@ -1393,7 +1406,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         return await api.request("GET", "/agents", params={"limit": limit, "skip": skip})
 
     async def get_agent(agent_id: UUID) -> dict[str, Any]:
-        """One agent: its draft and published spec, status and labels. Needs `agents:view`.
+        """One agent: its draft and published spec, status and labels. Needs `agents:configuration`.
 
         Top-level `starters` belongs to the published version; inspect
         `draft_spec.starters` when editing an unpublished draft.

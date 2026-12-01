@@ -1,18 +1,20 @@
 """Which agents use a skill, a context file or a knowledge base (#2075)."""
 
 import uuid
+from dataclasses import replace
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.organization import Organization, OrganizationMember
-from app.db.models.resource_grant import Visibility
+from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.user import User
 from app.repositories import agent_repo
 from app.repositories.agent import BoundResourceField
+from app.services.agent_registry import AgentRegistryService
 from app.services.resource_usage import (
     agents_drafting_skills,
     agents_serving_skills,
@@ -87,6 +89,19 @@ async def _agent(
     return agent
 
 
+async def _configuration_grant(db: AsyncSession, ctx: AuthContext, agent: Agent) -> None:
+    db.add(
+        ResourceGrant(
+            organization_id=ctx.organization_id,
+            subject_user_id=ctx.user_id,
+            resource_type="agent",
+            resource_id=agent.id,
+            level=GrantLevel.READ.value,
+        )
+    )
+    await db.flush()
+
+
 async def test_each_resource_names_the_agents_binding_it_in_name_order(db: AsyncSession) -> None:
     _, owner = await _organization(db)
     refunds, unused = uuid.uuid4(), uuid.uuid4()
@@ -137,7 +152,8 @@ async def test_a_private_agent_is_not_named_to_somebody_who_cannot_see_it(
     as_member = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
     refunds = uuid.uuid4()
     await _agent(db, owner, "Private", skill_ids=[refunds], visibility=Visibility.PRIVATE)
-    await _agent(db, owner, "Shared", skill_ids=[refunds])
+    shared = await _agent(db, owner, "Shared", skill_ids=[refunds])
+    await _configuration_grant(db, as_member, shared)
 
     used = await agents_using(db, as_member, field="skill_ids", resource_ids=[refunds])
 
@@ -226,7 +242,8 @@ async def test_a_private_agents_specialist_is_not_named_to_somebody_who_cannot_s
     await _agent(
         db, owner, "Private", skill_ids=[refunds], visibility=Visibility.PRIVATE, specialist=True
     )
-    await _agent(db, owner, "Shared", skill_ids=[refunds], specialist=True)
+    shared = await _agent(db, owner, "Shared", skill_ids=[refunds], specialist=True)
+    await _configuration_grant(db, as_member, shared)
 
     drafted = await agents_drafting_skills(db, as_member, skill_ids=[refunds])
 
@@ -262,7 +279,8 @@ async def test_a_specialist_binding_is_named_only_where_the_caller_may_see_it(
     await db.flush()
     as_member = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
     handbook = uuid.uuid4()
-    await _agent(db, owner, "Shared", skill_ids=[handbook], specialist=True, field=field)
+    shared = await _agent(db, owner, "Shared", skill_ids=[handbook], specialist=True, field=field)
+    await _configuration_grant(db, as_member, shared)
     await _agent(
         db,
         owner,
@@ -308,3 +326,42 @@ async def test_the_first_pass_finds_nested_exact_ids_and_skips_ids_quoted_in_tex
         db, [str(refunds), str(quoted), str(uuid.uuid4())], organization_id=owner.organization_id
     )
     assert [agent.id for agent in found] == [support.id]
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("configuration", [False, True])
+async def test_archived_listing_totals_and_facets_follow_configuration_authority(
+    db: AsyncSession,
+    configuration: bool,
+) -> None:
+    organization, owner = await _organization(db)
+    member = await _person(db)
+    db.add(OrganizationMember(organization_id=organization.id, user_id=member.id, role="member"))
+    await db.flush()
+    ctx = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
+    active = await _agent(db, owner, "Active")
+    hidden = await _agent(db, owner, "Hidden", status=AgentStatus.ARCHIVED)
+    shared = await _agent(db, owner, "Shared", status=AgentStatus.ARCHIVED)
+    owned = await _agent(db, ctx, "Owned", status=AgentStatus.ARCHIVED)
+    _, elsewhere = await _organization(db)
+    foreign = await _agent(db, elsewhere, "Foreign", status=AgentStatus.ARCHIVED)
+    for agent in (active, hidden, shared, owned, foreign):
+        agent.categories, agent.tags = [agent.name + " category"], [agent.name + " tag"]
+    await _configuration_grant(db, ctx, shared)
+    scopes = {Perm.AGENTS_VIEW}
+    if configuration:
+        scopes.add(Perm.AGENTS_CONFIGURATION)
+    ctx = replace(ctx, api_key_id=uuid.uuid4(), key_scopes=frozenset(scopes))
+    registry = AgentRegistryService(db)
+    expected = {active.id, shared.id, owned.id} if configuration else {active.id}
+    rows, total = await registry.list_agents(ctx, include_archived=True)
+    assert {row.id for row in rows} == expected and total == len(expected)
+    categories, tags = await registry.list_labels(ctx, include_archived=True)
+    expected_names = {agent.name for agent in (active, shared, owned) if agent.id in expected}
+    assert set(categories) == {name + " category" for name in expected_names}
+    assert set(tags) == {name + " tag" for name in expected_names}
+    current, total = await registry.list_agents(ctx, include_archived=False)
+    assert [row.id for row in current] == [active.id] and total == 1
+    owner_rows, owner_total = await registry.list_agents(owner, include_archived=True)
+    assert {row.id for row in owner_rows} == {active.id, hidden.id, shared.id, owned.id}
+    assert owner_total == 4

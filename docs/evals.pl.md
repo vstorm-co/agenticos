@@ -1,5 +1,5 @@
 ---
-source_sha: "abd5a4981d1c"
+source_sha: "a82d5ceff1eb"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -186,7 +186,8 @@ bramki promocji przyjmują `quoted_usd` tak samo, a `GET .../gate/estimate` wyce
 strażników, których uruchomiłby run bramki.
 
 Run zachowuje tę cenę i zamraża koszt jednej odpowiedzi każdej strony, także
-powtórek użytego ponownie baseline'u, oraz szacunek oceny. Pod blokadą organizacji
+powtórek użytego ponownie baseline'u, oraz szacunek oceny. W sprawdzeniu wiedzy,
+które przeszukuje szkic, cena odpowiedzi kandydata obejmuje jej część tych wyszukiwań. Pod blokadą organizacji
 worker dodaje zapisany wydatek, rezerwacje trwających odpowiedzi i następną
 odpowiedź z oceną. Trwająca odpowiedź rezerwuje cenę swojej strony albo swój
 rzeczywisty zapisany koszt, jeśli jest większy, oraz ocenę.

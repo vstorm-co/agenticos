@@ -25,3 +25,5 @@ export { resetSessionState, resetTenantState } from "./session-reset";
 export { ChatScope } from "./chat-scope";
 export { useInChatScope } from "./chat-scope-context";
 export { useArchitectAskStore } from "./architect-ask-store";
+export { useStepUpStore } from "./step-up-store";
+export type { StepUpMethod } from "./step-up-store";

@@ -1,5 +1,5 @@
 ---
-source_sha: "8893d5c7fe0b"
+source_sha: "d28fbee8746c"
 ---
 
 # Der Code der Konsole { #the-consoles-code }
@@ -70,6 +70,32 @@ konsumiert.** Kein `fetch` in einer Komponente.
 Serverdaten wohnen in der Query-Schicht; **Stores halten nur UI- und flüchtigen
 State**. Registrieren Sie jeden Query Key in `query-keys.ts`, damit die
 Invalidierung nach einem Schreibvorgang konsistent bleibt.
+
+## Wiederholungen innerhalb einer Sitzung { #session-bound-retries }
+
+Der API-Client bindet eine Wiederholung nach 401 an das beobachtete Konto und eine
+lokale Sitzungsgeneration. Abmelden, ein Identitätswechsel oder der Austausch einer
+bekannten Sitzungs-ID im Zugriffstoken macht ältere Vorgänge ungültig; eine
+Profiländerung oder Token-Erneuerung mit derselben Sitzungs-ID tut dies nicht.
+Die Token-Felder `sid` und `sub` sind ungeprüfte Hinweise zum Ablehnen veralteter
+Vorgänge, niemals ein Berechtigungsnachweis. Ein erster Sitzungsabruf kann weiterhin
+ein Token erneuern, bevor Benutzer oder Sitzungs-ID geladen sind.
+
+Erneuerungen werden nur innerhalb dieses Kontexts gemeinsam genutzt. Ein
+Kontextwechsel bricht den lokalen Erneuerungsversuch ab. Prüfungen nach der
+Authentifizierungssperre und dem Lesen der Antwort verhindern, dass ein spätes
+Ergebnis ein Token installiert, ein neueres Konto abmeldet oder einen älteren
+Schreibvorgang wiederholt. Bereits vom Server oder Browser angenommene Anfragen
+oder Cookies werden dadurch nicht rückgängig gemacht. Eine Cookie-Änderung in
+einem anderen Tab wird erst erkannt, wenn dieser Tab sie beobachtet.
+
+Alle BFF-Aufrufe, die Sitzungscookies ändern, und alle Wiederholungen verwenden dieselbe HTTP-Authentifizierungssperre. Anfragen zum Ersetzen oder Löschen einer Sitzung machen ältere Vorgänge beim Eintritt in diese Sperre ungültig, bevor ihre Antwort-Cookies eintreffen; Sitzungsabrufe und Erneuerungen behalten die aktuelle Generation. Auch fehlgeschlagene Ersetzungsversuche können daher frühere Vorgänge abbrechen. Ohne Web Locks erhält eine Warteschlange die Reihenfolge im selben Tab; zwischen Tabs sind Web Locks in einem sicheren Kontext erforderlich. Ein Abbruch wegen Sitzungswechsels schützt beim Abmelden das neuere Konto; gewöhnliche Netzwerkfehler und Transportabbrüche löschen die aktuelle Sitzung weiterhin lokal.
+
+Die Anmeldefrist umfasst auch das Warten auf die Authentifizierungssperre. Wird eine wartende Anfrage abgebrochen, wird ihr Abbruch-Listener entfernt; ihr späterer Aufruf darf kein HTTP senden. Nach einem abgebrochenen Sitzungsabruf führt die Zugriffssperre genau eine maßgebliche erneute Prüfung durch, bevor sie einen weiteren Versuch anbietet. Geschützte Inhalte bleiben während dieser Prüfung unabhängig vom gespeicherten Anmeldestatus verborgen.
+
+Liefert eine Erneuerung Sitzungshinweise, die der weiterhin aktuellen Ansicht widersprechen, verwirft der Client nur diese lokale Ansicht und das Token. Er übernimmt weder den im Token behaupteten Kontoinhaber noch sendet er eine Abmeldung oder löscht gemeinsam genutzte native Zugangsdaten. Die Zugriffssperre verbirgt geschützte Inhalte, bis ein maßgeblicher Abruf von `/auth/me` den aktuellen Kontoinhaber feststellt.
+
+Ein gewöhnlicher negativer Sitzungscheck bei vollständig leerer anonymer Ansicht ist idempotent und macht eine wartende erste Anmeldung nicht ungültig. Eine ausdrückliche Abmeldung sowie der Verlust eines zuvor beobachteten Benutzers, Kontoinhabers, Tokens oder Anmeldestatus machen ausstehende Vorgänge weiterhin ungültig.
 
 ## Chatverlauf und Stream-Aktualisierungen { #chat-history-and-streamed-updates }
 

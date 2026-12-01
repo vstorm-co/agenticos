@@ -1,5 +1,5 @@
 ---
-source_sha: "75480de53aad"
+source_sha: "735043faa54d"
 ---
 
 # Słownik { #glossary }
@@ -64,6 +64,8 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | W konsoli | Co to jest | W API i spec |
 |---|---|---|
 | Organizacja | Firma albo zespół, do którego wszystko należy | `organization` |
+| Administrator wdrożenia | Konto, które zarządza wdrożeniem i ma wszystkie uprawnienia w organizacjach, do których należy | `users.is_app_admin` |
+| Admin organizacji | Członek z rolą Admin w danej organizacji | `organization_members.role = admin` |
 | Grupa | Dział albo zespół, któremu udostępnia się agentów, skille i wiedzę | `group` |
 | Lider | Członek grupy, który decyduje, kto jeszcze do niej należy | `is_lead` |
 | Zatwierdzenie | Wywołanie narzędzia czekające, aż człowiek na nie pozwoli | `approval` |

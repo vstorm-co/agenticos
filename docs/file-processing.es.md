@@ -1,5 +1,5 @@
 ---
-source_sha: "c2de5e09994d"
+source_sha: "8374a7c220ea"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1223,6 +1223,14 @@ sitio ya es información.
 **Dentro de una colección no hay aislamiento por documento.** El acceso se decide
 en la colección, así que llegar a una es llegar a todos sus documentos — que es lo
 que hay que sopesar al decidir qué se ingiere dónde.
+
+La búsqueda distingue los fragmentos por documento, página y número de
+fragmento. Los resultados repetidos del mismo fragmento se combinan; en la
+fusión de rankings cuenta como máximo una vez por lista.
+
+Los fragmentos antiguos sin página conservan su numeración dentro del documento.
+Si falta el número de fragmento, se usan el texto y el documento y la página
+conocidos. No hace falta volver a indexar los documentos existentes.
 
 ### Acotar una búsqueda { #narrowing-a-search }
 

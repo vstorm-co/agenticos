@@ -14,6 +14,7 @@ from app.db.models.background_job import BackgroundJob
 from app.db.models.case_generation import CaseGeneration, GenerationStatus
 from app.db.models.eval_run import EvalRun, EvalRunStatus
 from app.db.models.improvement import UNSETTLED_STATUSES, ImprovementRun
+from app.db.models.organization import Organization
 from app.db.models.skill_check import CheckStatus, SkillCheck
 from app.db.models.skill_improvement import SkillImprovementRun
 from app.db.models.user import User
@@ -205,3 +206,45 @@ async def revoke_for_member(
         .values(revoked_at=at)
     )
     await db.flush()
+
+
+async def list_live_issued_by(
+    db: AsyncSession, *, user_id: UUID, now: datetime
+) -> list[tuple[ApiKey, str]]:
+    """Each key one person issued that still works, in every organization, with the
+    organization's name, newest first. A connected application's tokens are listed
+    as its grant, and the platform's own short-lived keys not at all."""
+    result = await db.execute(
+        select(ApiKey, Organization.name)
+        .join(Organization, Organization.id == ApiKey.organization_id)
+        .where(
+            ApiKey.user_id == user_id,
+            ApiKey.oauth_grant_id.is_(None),
+            ApiKey.internal.is_(False),
+            ApiKey.revoked_at.is_(None),
+            or_(ApiKey.expires_at.is_(None), ApiKey.expires_at > now),
+        )
+        .order_by(ApiKey.created_at.desc())
+    )
+    return [(key, name) for key, name in result.all()]
+
+
+async def revoke_issued_by(
+    db: AsyncSession, *, user_id: UUID, at: datetime
+) -> list[tuple[UUID, UUID | None]]:
+    """Revoke every key one person issued, and every token an application they
+    connected holds, in every organization. The platform's own short-lived keys are
+    left to their run. Returns the organization and grant of each key revoked."""
+    result = await db.execute(
+        sql_update(ApiKey)
+        .where(
+            ApiKey.user_id == user_id,
+            ApiKey.internal.is_(False),
+            ApiKey.revoked_at.is_(None),
+        )
+        .values(revoked_at=at)
+        .returning(ApiKey.organization_id, ApiKey.oauth_grant_id)
+    )
+    revoked = [(organization_id, grant_id) for organization_id, grant_id in result.all()]
+    await db.flush()
+    return revoked

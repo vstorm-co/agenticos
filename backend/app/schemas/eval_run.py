@@ -30,6 +30,9 @@ CaseStateLiteral = Literal["passed", "failed", "incomplete", "ungraded"]
 
 MAX_MODELS = 4
 MAX_RERUNS = 5
+# The most `eval_runs.quoted_usd`, a `Numeric(38, 6)`, holds. A bound rather than six
+# decimal places, because an estimate's `at_most_usd` comes back unrounded.
+LARGEST_STORED_QUOTE_USD = Decimal("99999999999999999999999999999999.999999")
 
 
 class ImprovementMeasurement(BaseSchema):
@@ -160,6 +163,7 @@ class EvalRunRequest(BaseSchema):
     quoted_usd: Decimal | None = Field(
         default=None,
         ge=0,
+        le=LARGEST_STORED_QUOTE_USD,
         description="The estimate's `at_most_usd` the person agreed to; a start that could now "
         "cost more is refused, and omitted it is not checked",
     )

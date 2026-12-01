@@ -399,8 +399,8 @@ class PersonalDataPurge(BaseModel):
     )
     search_winners: int = Field(
         default=0,
-        description="Edits and checked text a skill's Improve search brought over from such a "
-        "dataset, cleared of their text.",
+        description="Edits and checked text an Improve search brought over from such a dataset, "
+        "cleared of their text.",
     )
     attempt_notes: int = Field(
         default=0,
