@@ -197,7 +197,10 @@ class TestWriting:
         assert rotated.status_code == 200
         assert "ms-secret-abcdef-123456" not in created.text
         assert service.create.call_args.kwargs["value"].kind is SecretKind.MICROSOFT_OAUTH_APP
-        assert service.update_reporting.call_args.kwargs["value"].kind is SecretKind.MICROSOFT_OAUTH_APP
+        assert (
+            service.update_reporting.call_args.kwargs["value"].kind
+            is SecretKind.MICROSOFT_OAUTH_APP
+        )
 
     async def test_a_value_that_does_not_match_its_kind_is_refused_by_the_schema(
         self, client, service
