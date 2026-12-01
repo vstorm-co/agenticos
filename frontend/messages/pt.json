@@ -1213,13 +1213,13 @@
       },
       "blocked": {
         "creator_only": "Só o criador pode ligá-la",
-        "owner_only": "Só o dono pode ligá-lo",
         "owner_at_limit": "Ainda arquivado: o dono já tem o máximo de monitoramentos permitido",
         "not_permitted": "Requer permissão para publicar o agent"
       },
       "turnAllOn": "Ligar todos",
       "turnSelectedOn": "{count, plural, =0 {Ligar selecionados} =1 {Ligar 1 selecionado} other {Ligar # selecionados}}",
       "turnedOn": "Ligado novamente",
+      "othersWatches": "{count, plural, =1 {1 monitoramento de outro membro também está desligado; só o dono pode ligá-lo} other {# monitoramentos de outros membros também estão desligados; só os donos podem ligá-los}}",
       "someRefused": "{count, plural, =1 {1 item não pôde ser ligado} other {# itens não puderam ser ligados}}"
     },
     "archiveImpact": {

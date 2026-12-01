@@ -1,5 +1,5 @@
 ---
-source_sha: "f13f0229d647"
+source_sha: "d355e93d1ccf"
 ---
 
 # Conceptos { #concepts }
@@ -212,7 +212,9 @@ rechaza todo run: sus rutinas y vigilancias se archivan (se eliminan los webhook
 en el proveedor), sus suites de eval se pausan y sus vínculos con canales y sus
 embeds se apagan. La confirmación indica qué se detendrá antes de aceptar. Solo se
 toca lo que estaba encendido, y cada elemento queda registrado. Otra persona cuya
-rutina o vigilancia se fue con él recibe un aviso en la aplicación.
+rutina o vigilancia se fue con él recibe un aviso en la aplicación. Una
+vigilancia pertenece a su dueño, así que la confirmación y la tarjeta de abajo
+cuentan las vigilancias de otros miembros sin nombrarlas.
 
 Restaurar el agent restaura el agent. Sus rutinas y vigilancias vuelven en pausa
 -una vigilancia cuyo dueño ya tiene el máximo permitido sigue archivada- y todo lo

@@ -81,6 +81,11 @@ def _is_on(row: Dependant) -> bool:
     return bool(row.is_active)
 
 
+def _mine(ctx: AuthContext, item: _Item) -> bool:
+    """Whether the viewer may see this item by name: a watch is its owner's alone."""
+    return not isinstance(item.row, Watch) or item.row.user_id == ctx.user_id
+
+
 class AgentArchiveService:
     """What an agent's archive turns off, and turning it back on after a restore."""
 
@@ -97,9 +102,11 @@ class AgentArchiveService:
         counts: dict[ArchiveStopKind, int] = dict.fromkeys(_KINDS, 0)
         for item in items:
             counts[item.kind] += 1
+        shown = [item for item in items if _mine(ctx, item)]
         return ArchiveImpact(
             counts=counts,
-            items=[ArchiveItem(kind=item.kind, id=item.row.id, name=item.name) for item in items],
+            items=[ArchiveItem(kind=item.kind, id=item.row.id, name=item.name) for item in shown],
+            others_watches=len(items) - len(shown),
         )
 
     async def cascade(self, ctx: AuthContext, agent: Agent) -> dict[ArchiveStopKind, int]:
@@ -231,7 +238,11 @@ class AgentArchiveService:
             self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT
         )
         items = []
+        others_watches = 0
         for _, item in live:
+            if not _mine(ctx, item):
+                others_watches += 1
+                continue
             blocked = self._blocked(ctx, item, publish=publish)
             items.append(
                 ArchiveStopRead(
@@ -242,7 +253,7 @@ class AgentArchiveService:
                     blocked=blocked,
                 )
             )
-        return ArchiveStopList(items=items, total=len(items))
+        return ArchiveStopList(items=items, total=len(items), others_watches=others_watches)
 
     async def enable(
         self, ctx: AuthContext, agent_id: UUID, data: ArchiveStopEnable
@@ -272,7 +283,7 @@ class AgentArchiveService:
         for stop_id, item in live:
             # Read before the savepoint: a refusal rolls it back and expires the row.
             item_id = item.row.id
-            if wanted is not None and item_id not in wanted:
+            if not _mine(ctx, item) or (wanted is not None and item_id not in wanted):
                 continue
             blocked = self._blocked(ctx, item, publish=publish)
             if blocked is not None:
@@ -337,9 +348,7 @@ class AgentArchiveService:
             acts_for_someone_else = row.runs_as_creator and row.created_by_user_id != ctx.user_id
             return "creator_only" if acts_for_someone_else else None
         if isinstance(row, Watch):
-            if row.archived_at is not None:
-                return "owner_at_limit"
-            return None if row.user_id == ctx.user_id else "owner_only"
+            return "owner_at_limit" if row.archived_at is not None else None
         if isinstance(row, AgentExposure | AgentEmbed):
             return None if publish else "not_permitted"
         return None

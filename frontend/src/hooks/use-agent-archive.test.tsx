@@ -20,19 +20,21 @@ function wrapper({ children }: { children: ReactNode }) {
 beforeEach(() => vi.clearAllMocks());
 
 it("reads the impact only for an agent being archived", async () => {
-  vi.mocked(apiClient.get).mockResolvedValue({ counts: {}, items: [] });
+  vi.mocked(apiClient.get).mockResolvedValue({ counts: {}, items: [], others_watches: 0 });
   const { result, rerender } = renderHook(({ id }) => useArchiveImpact(id), {
     wrapper,
     initialProps: { id: null as string | null },
   });
   expect(apiClient.get).not.toHaveBeenCalled();
   rerender({ id: "a1" });
-  await waitFor(() => expect(result.current.impact).toEqual({ counts: {}, items: [] }));
+  await waitFor(() =>
+    expect(result.current.impact).toEqual({ counts: {}, items: [], others_watches: 0 }),
+  );
   expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/archive-impact");
 });
 
 it("turns items on and says when some were refused", async () => {
-  vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0, others_watches: 2 });
   vi.mocked(apiClient.post)
     .mockResolvedValueOnce({ items: [{ kind: "embed", id: "e1", enabled: true, reason: null }] })
     .mockResolvedValueOnce({
@@ -42,6 +44,7 @@ it("turns items on and says when some were refused", async () => {
   const { result } = renderHook(() => useArchiveStops("a1", true), { wrapper });
   await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/archive-stops"));
   expect(result.current.stops).toEqual([]);
+  await waitFor(() => expect(result.current.othersWatches).toBe(2));
 
   await act(() => result.current.turnOn.mutateAsync(null));
   await act(() => result.current.turnOn.mutateAsync(["r1"]));

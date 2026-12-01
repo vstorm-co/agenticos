@@ -198,7 +198,8 @@ every run: its routines and watches are archived (provider webhooks removed), it
 eval suites are paused, and its channel bindings and embeds are switched off. The
 confirmation lists what will stop before you confirm. Only what was on is
 touched, and each item is recorded. Somebody else whose routine or watch went
-with it is told in the app.
+with it is told in the app. A watch belongs to its owner, so the confirmation and
+the card below count other members' watches without naming them.
 
 Restoring the agent restores the agent. Its routines and watches come back
 paused - a watch whose owner already has as many as allowed stays archived - and

@@ -9,13 +9,13 @@ from app.schemas.base import BaseSchema
 
 ArchiveStopKind = Literal["routine", "watch", "eval_suite", "exposure", "embed"]
 
-ArchiveStopBlock = Literal["creator_only", "owner_only", "owner_at_limit", "not_permitted"]
+ArchiveStopBlock = Literal["creator_only", "owner_at_limit", "not_permitted"]
 """Why the viewer cannot turn an item on from the card.
 
 `creator_only`: a routine acting as its creator, which only they resume.
-`owner_only`: somebody's own watch. `owner_at_limit`: a watch left archived on
-restore because its owner already has as many as allowed. `not_permitted`: the
-item's own permission (publishing the agent, for a binding or an embed).
+`owner_at_limit`: a watch left archived on restore because its owner already has
+as many as allowed. `not_permitted`: the item's own permission (publishing the
+agent, for a binding or an embed).
 """
 
 
@@ -31,7 +31,12 @@ class ArchiveImpact(BaseSchema):
     counts: dict[ArchiveStopKind, int] = Field(
         description="How many of each kind is on now and would be turned off"
     )
-    items: list[ArchiveItem]
+    items: list[ArchiveItem] = Field(
+        description="Each item, except other members' watches, which are only counted"
+    )
+    others_watches: int = Field(
+        description="Other members' watches among them; a watch is its owner's alone"
+    )
 
 
 class ArchiveStopRead(ArchiveItem):
@@ -42,8 +47,13 @@ class ArchiveStopRead(ArchiveItem):
 
 
 class ArchiveStopList(BaseSchema):
-    items: list[ArchiveStopRead]
+    items: list[ArchiveStopRead] = Field(
+        description="Each item still off, except other members' watches, which are only counted"
+    )
     total: int
+    others_watches: int = Field(
+        description="Other members' watches still off; only their owners turn them on"
+    )
 
 
 class ArchiveStopEnable(BaseSchema):

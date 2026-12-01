@@ -1,5 +1,5 @@
 ---
-source_sha: "f13f0229d647"
+source_sha: "d355e93d1ccf"
 ---
 
 # Begriffe { #concepts }
@@ -218,7 +218,8 @@ Agent lehnt jeden Run ab: Seine Routinen und Beobachtungen werden archiviert
 Kanalbindungen und Embeds ausgeschaltet. Die Bestätigung listet vorher auf, was
 anhält. Nur was eingeschaltet war, wird angefasst, und jedes Element wird
 festgehalten. Wer sonst eine Routine oder Beobachtung damit verliert, erfährt es
-in der App.
+in der App. Eine Beobachtung gehört ihrem Eigentümer, daher zählen die Bestätigung
+und die Karte unten Beobachtungen anderer Mitglieder, ohne sie zu nennen.
 
 Das Wiederherstellen des Agents stellt den Agent wieder her. Seine Routinen und
 Beobachtungen kommen pausiert zurück - eine Beobachtung, deren Eigentümer schon

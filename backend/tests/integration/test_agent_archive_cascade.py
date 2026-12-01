@@ -149,6 +149,19 @@ async def _dependants(db, org, owner, member, agent) -> dict[str, object]:
     return rows
 
 
+async def _grant_edit(db: AsyncSession, org: Organization, member: User, agent: Agent) -> None:
+    db.add(
+        ResourceGrant(
+            organization_id=org.id,
+            subject_user_id=member.id,
+            resource_type="agent",
+            resource_id=agent.id,
+            level="edit",
+        )
+    )
+    await db.flush()
+
+
 async def _stops(db: AsyncSession, agent: Agent) -> set[tuple[str, uuid.UUID]]:
     rows = await db.scalars(select(AgentArchiveStop).where(AgentArchiveStop.agent_id == agent.id))
     return {(row.kind, row.item_id) for row in rows}
@@ -171,7 +184,8 @@ class TestArchiving:
             "exposure": 1,
             "embed": 1,
         }
-        assert listed == await _stops(db, agent)
+        assert listed | {("watch", rows["watch"].id)} == await _stops(db, agent)  # type: ignore[attr-defined]
+        assert impact.others_watches == 1
         assert ("routine", rows["paused"].id) not in listed  # type: ignore[attr-defined]
         for name in ("mine", "theirs", "watch", "suite", "exposure", "embed"):
             row = rows[name]
@@ -276,7 +290,7 @@ class TestRestoring:
         await db.flush()
 
         await registry.unarchive(ctx, agent.id)
-        stops = await AgentArchiveService(db).stops(ctx, agent.id)
+        stops = await AgentArchiveService(db).stops(_ctx(org, member), agent.id)
 
         await db.refresh(watch)
         assert watch.archived_at is not None  # type: ignore[attr-defined]
@@ -297,8 +311,9 @@ class TestTurningBackOn:
         await registry.archive(ctx, agent.id)
         await registry.unarchive(ctx, agent.id)
 
-        listed = {item.id: item for item in (await service.stops(ctx, agent.id)).items}
-        assert listed[ids["watch"]].blocked == "owner_only"
+        stops = await service.stops(ctx, agent.id)
+        listed = {item.id: item for item in stops.items}
+        assert ids["watch"] not in listed and stops.others_watches == 1
         assert listed[ids["mine"]].can_enable is True
 
         result = await service.enable(ctx, agent.id, ArchiveStopEnable())
@@ -312,27 +327,54 @@ class TestTurningBackOn:
             assert refused.enabled is False and refused.reason is not None
             assert "sources" in refused.reason
         assert ids["watch"] not in outcomes
-        remaining = {item.id for item in (await service.stops(ctx, agent.id)).items}
-        assert remaining == {ids[name] for name in ("mine", "theirs", "watch")}
+        remaining = await service.stops(ctx, agent.id)
+        assert {item.id for item in remaining.items} == {ids["mine"], ids["theirs"]}
+        assert remaining.others_watches == 1
 
     async def test_a_selected_item_the_caller_may_not_turn_on_is_reported(self, db: AsyncSession):
         org, owner, member, agent = await _world(db)
         rows = await _dependants(db, org, owner, member, agent)
+        rows["theirs"].runs_as_creator = True  # type: ignore[attr-defined]
+        await db.flush()
+        theirs_id, embed_id = rows["theirs"].id, rows["embed"].id  # type: ignore[attr-defined]
         ctx = _ctx(org, owner)
         registry = AgentRegistryService(db)
         await registry.archive(ctx, agent.id)
         await registry.unarchive(ctx, agent.id)
 
         result = await AgentArchiveService(db).enable(
-            ctx,
-            agent.id,
-            ArchiveStopEnable(ids=[rows["watch"].id, rows["embed"].id]),  # type: ignore[attr-defined]
+            ctx, agent.id, ArchiveStopEnable(ids=[theirs_id, embed_id])
         )
 
         outcomes = {item.id: item for item in result.items}
-        assert outcomes[rows["watch"].id].enabled is False  # type: ignore[attr-defined]
-        assert outcomes[rows["watch"].id].reason == "owner_only"  # type: ignore[attr-defined]
-        assert outcomes[rows["embed"].id].enabled is True  # type: ignore[attr-defined]
+        assert outcomes[theirs_id].enabled is False
+        assert outcomes[theirs_id].reason == "creator_only"
+        assert outcomes[embed_id].enabled is True
+
+    async def test_another_members_watch_is_counted_and_never_named(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        watch_id = rows["watch"].id  # type: ignore[attr-defined]
+        service = AgentArchiveService(db)
+        registry = AgentRegistryService(db)
+
+        impact = await service.impact(_ctx(org, owner), agent.id)
+        await registry.archive(_ctx(org, owner), agent.id)
+        await registry.unarchive(_ctx(org, owner), agent.id)
+        theirs = await service.stops(_ctx(org, owner), agent.id)
+        selected = await service.enable(
+            _ctx(org, owner), agent.id, ArchiveStopEnable(ids=[watch_id])
+        )
+        own = await service.stops(_ctx(org, member), agent.id)
+
+        assert impact.counts["watch"] == 1 and impact.others_watches == 1
+        assert "Reviews" not in impact.model_dump_json()
+        assert theirs.others_watches == 1 and "Reviews" not in theirs.model_dump_json()
+        assert selected.items == []
+        assert own.others_watches == 0
+        assert [(item.id, item.name) for item in own.items if item.kind == "watch"] == [
+            (watch_id, "Reviews")
+        ]
 
     async def test_nothing_is_turned_on_while_the_agent_is_still_archived(self, db: AsyncSession):
         org, owner, member, agent = await _world(db)
@@ -415,16 +457,7 @@ class TestTheEdges:
         registry = AgentRegistryService(db)
         await registry.archive(_ctx(org, owner), agent.id)
         await registry.unarchive(_ctx(org, owner), agent.id)
-        db.add(
-            ResourceGrant(
-                organization_id=org.id,
-                subject_user_id=member.id,
-                resource_type="agent",
-                resource_id=agent.id,
-                level="edit",
-            )
-        )
-        await db.flush()
+        await _grant_edit(db, org, member, agent)
 
         result = await AgentArchiveService(db).enable(
             _ctx(org, member, OrgRoleName.MEMBER), agent.id, ArchiveStopEnable(ids=[watch_id])

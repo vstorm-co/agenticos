@@ -1213,13 +1213,13 @@
       },
       "blocked": {
         "creator_only": "Nur ihr Ersteller kann sie einschalten",
-        "owner_only": "Nur ihr Eigentümer kann sie einschalten",
         "owner_at_limit": "Noch archiviert: Der Eigentümer hat bereits die erlaubte Zahl an Beobachtungen",
         "not_permitted": "Erfordert die Berechtigung, den Agent zu veröffentlichen"
       },
       "turnAllOn": "Alle einschalten",
       "turnSelectedOn": "{count, plural, =0 {Ausgewählte einschalten} =1 {1 ausgewähltes einschalten} other {# ausgewählte einschalten}}",
       "turnedOn": "Wieder eingeschaltet",
+      "othersWatches": "{count, plural, =1 {Auch 1 Beobachtung eines anderen Mitglieds ist aus; nur ihr Eigentümer kann sie einschalten} other {Auch # Beobachtungen anderer Mitglieder sind aus; nur ihre Eigentümer können sie einschalten}}",
       "someRefused": "{count, plural, =1 {1 Element konnte nicht eingeschaltet werden} other {# Elemente konnten nicht eingeschaltet werden}}"
     },
     "archiveImpact": {

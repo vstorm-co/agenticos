@@ -11,15 +11,16 @@ import { useArchiveStops } from "@/hooks/use-agent-archive";
  * What the agent's archive turned off and is still off, after it was restored.
  *
  * One row per routine, watch, eval suite, binding or embed, with a checkbox for
- * each the viewer may turn on and, for one they may not, who can. Turning on goes
+ * each the viewer may turn on and, for one they may not, who can. Other members'
+ * watches are their owners' alone, so they are counted, never named. Turning on goes
  * through each item's own checks on the server; the card disappears once nothing
  * it turned off is still off.
  */
 export function ArchiveStopsCard({ agentId, enabled }: { agentId: string; enabled: boolean }) {
   const t = useTranslations("agents.archiveStops");
-  const { stops, turnOn } = useArchiveStops(agentId, enabled);
+  const { stops, othersWatches, turnOn } = useArchiveStops(agentId, enabled);
   const [selected, setSelected] = useState<string[]>([]);
-  if (!enabled || stops.length === 0) return null;
+  if (!enabled || (stops.length === 0 && othersWatches === 0)) return null;
   const allowed = stops.filter((stop) => stop.can_enable);
   const toggle = (id: string, on: boolean) =>
     setSelected((current) => (on ? [...current, id] : current.filter((one) => one !== id)));
@@ -62,6 +63,11 @@ export function ArchiveStopsCard({ agentId, enabled }: { agentId: string; enable
           </li>
         ))}
       </ul>
+      {othersWatches > 0 && (
+        <p className="text-muted-foreground text-xs">
+          {t("othersWatches", { count: othersWatches })}
+        </p>
+      )}
       {allowed.length > 0 && (
         <div className="flex flex-wrap gap-2">
           <Button

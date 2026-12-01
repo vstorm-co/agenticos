@@ -1,5 +1,5 @@
 ---
-source_sha: "f13f0229d647"
+source_sha: "d355e93d1ccf"
 ---
 
 # Koncepcje { #concepts }
@@ -206,7 +206,9 @@ dostawców usuwane), zestawy ewaluacji wstrzymywane, a powiązania z kanałami i
 embedy wyłączane. Potwierdzenie pokazuje, co się zatrzyma, zanim je zatwierdzisz.
 Ruszane jest tylko to, co było włączone, i każdy element zostaje zapisany. Inna
 osoba, której rutyna lub obserwacja odeszła razem z agentem, dostaje
-powiadomienie w aplikacji.
+powiadomienie w aplikacji. Obserwacja należy do swojego właściciela, więc
+potwierdzenie i opisana niżej karta liczą obserwacje innych osób, nie podając ich
+nazw.
 
 Przywrócenie agenta przywraca agenta. Jego rutyny i obserwacje wracają
 wstrzymane - obserwacja, której właściciel ma już maksymalną dozwoloną liczbę,

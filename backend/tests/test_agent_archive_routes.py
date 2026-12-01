@@ -29,8 +29,8 @@ _CTX = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgR
 
 
 async def test_each_route_answers_with_what_the_service_returned() -> None:
-    impact = ArchiveImpact(counts={}, items=[])
-    stops = ArchiveStopList(items=[], total=0)
+    impact = ArchiveImpact(counts={}, items=[], others_watches=0)
+    stops = ArchiveStopList(items=[], total=0, others_watches=0)
     enabled = ArchiveStopEnableResult(items=[])
     service = MagicMock(
         impact=AsyncMock(return_value=impact),

@@ -11163,13 +11163,13 @@
       },
       "blocked": {
         "creator_only": "Włączyć może tylko jej twórca",
-        "owner_only": "Włączyć może tylko jej właściciel",
         "owner_at_limit": "Nadal w archiwum: właściciel ma już maksymalną liczbę obserwacji",
         "not_permitted": "Wymaga uprawnienia do publikowania agenta"
       },
       "turnAllOn": "Włącz wszystkie",
       "turnSelectedOn": "{count, plural, =0 {Włącz zaznaczone} =1 {Włącz 1 zaznaczony} few {Włącz # zaznaczone} many {Włącz # zaznaczonych} other {Włącz # zaznaczonego}}",
       "turnedOn": "Włączono ponownie",
+      "othersWatches": "{count, plural, =1 {Wyłączona jest też 1 obserwacja innej osoby; włączyć może ją tylko jej właściciel} few {Wyłączone są też # obserwacje innych osób; włączyć je mogą tylko ich właściciele} many {Wyłączonych jest też # obserwacji innych osób; włączyć je mogą tylko ich właściciele} other {Wyłączonych jest też # obserwacji innych osób; włączyć je mogą tylko ich właściciele}}",
       "someRefused": "{count, plural, =1 {Nie udało się włączyć 1 elementu} few {Nie udało się włączyć # elementów} many {Nie udało się włączyć # elementów} other {Nie udało się włączyć # elementu}}"
     },
     "archiveImpact": {

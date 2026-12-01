@@ -1213,13 +1213,13 @@
       },
       "blocked": {
         "creator_only": "Only its creator can turn it on",
-        "owner_only": "Only its owner can turn it on",
         "owner_at_limit": "Still archived: its owner has the most watches allowed",
         "not_permitted": "Needs permission to publish the agent"
       },
       "turnAllOn": "Turn all on",
       "turnSelectedOn": "{count, plural, =0 {Turn on selected} =1 {Turn on 1 selected} other {Turn on # selected}}",
       "turnedOn": "Turned back on",
+      "othersWatches": "{count, plural, =1 {1 watch of another member is also off; only its owner can turn it on} other {# watches of other members are also off; only their owners can turn them on}}",
       "someRefused": "{count, plural, =1 {1 item could not be turned on} other {# items could not be turned on}}"
     },
     "archiveImpact": {

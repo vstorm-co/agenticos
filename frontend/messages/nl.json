@@ -1213,13 +1213,13 @@
       },
       "blocked": {
         "creator_only": "Alleen de maker kan haar inschakelen",
-        "owner_only": "Alleen de eigenaar kan haar inschakelen",
         "owner_at_limit": "Nog gearchiveerd: de eigenaar heeft al het toegestane aantal bewakingen",
         "not_permitted": "Vereist het recht om de agent te publiceren"
       },
       "turnAllOn": "Alles inschakelen",
       "turnSelectedOn": "{count, plural, =0 {Selectie inschakelen} =1 {1 geselecteerde inschakelen} other {# geselecteerde inschakelen}}",
       "turnedOn": "Weer ingeschakeld",
+      "othersWatches": "{count, plural, =1 {Ook 1 bewaking van een ander lid staat uit; alleen de eigenaar kan haar inschakelen} other {Ook # bewakingen van andere leden staan uit; alleen hun eigenaars kunnen ze inschakelen}}",
       "someRefused": "{count, plural, =1 {1 onderdeel kon niet worden ingeschakeld} other {# onderdelen konden niet worden ingeschakeld}}"
     },
     "archiveImpact": {

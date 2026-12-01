@@ -7,6 +7,7 @@ import { ArchiveStopsCard } from "./archive-stops-card";
 
 const state = vi.hoisted(() => ({
   stops: [] as ArchiveStop[],
+  othersWatches: 0,
   mutate: vi.fn(),
   pending: false,
   enabledArg: undefined as boolean | undefined,
@@ -14,7 +15,11 @@ const state = vi.hoisted(() => ({
 vi.mock("@/hooks/use-agent-archive", () => ({
   useArchiveStops: (_agentId: string, enabled: boolean) => {
     state.enabledArg = enabled;
-    return { stops: state.stops, turnOn: { mutate: state.mutate, isPending: state.pending } };
+    return {
+      stops: state.stops,
+      othersWatches: state.othersWatches,
+      turnOn: { mutate: state.mutate, isPending: state.pending },
+    };
   },
 }));
 
@@ -29,6 +34,7 @@ const stop = (overrides: Partial<ArchiveStop>): ArchiveStop => ({
 
 beforeEach(() => {
   state.stops = [];
+  state.othersWatches = 0;
   state.mutate.mockReset();
   state.pending = false;
 });
@@ -47,18 +53,17 @@ it("turns everything on, or only what was ticked", async () => {
     stop({}),
     stop({ kind: "embed", id: "e1", name: "Website" }),
     stop({
-      kind: "watch",
-      id: "w1",
-      name: "Reviews",
+      id: "r2",
+      name: "Member's report",
       can_enable: false,
-      blocked: "owner_only",
+      blocked: "creator_only",
     }),
   ];
   render(<ArchiveStopsCard agentId="a1" enabled />);
 
   expect(screen.getByRole("heading", { name: "Turned off when archived" })).toBeVisible();
-  expect(screen.getByText("Only its owner can turn it on")).toBeVisible();
-  expect(screen.queryByRole("checkbox", { name: "Select Reviews" })).toBeNull();
+  expect(screen.getByText("Only its creator can turn it on")).toBeVisible();
+  expect(screen.queryByRole("checkbox", { name: "Select Member's report" })).toBeNull();
   expect(screen.getByRole("button", { name: "Turn on selected" })).toBeDisabled();
 
   await userEvent.click(screen.getByRole("checkbox", { name: "Select Website" }));
@@ -75,5 +80,15 @@ it("offers no buttons when nothing listed is the viewer's to turn on", () => {
   state.stops = [stop({ can_enable: false, blocked: "owner_at_limit", kind: "watch" })];
   render(<ArchiveStopsCard agentId="a1" enabled />);
   expect(screen.getByText("Still archived: its owner has the most watches allowed")).toBeVisible();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("counts other members' watches without naming them", () => {
+  state.othersWatches = 2;
+  render(<ArchiveStopsCard agentId="a1" enabled />);
+  expect(
+    screen.getByText("2 watches of other members are also off; only their owners can turn them on"),
+  ).toBeVisible();
+  expect(screen.queryByRole("listitem")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
 });

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
-import type { ArchiveImpact, ArchiveStop, ArchiveStopOutcome } from "@/types/agent-archive";
+import type { ArchiveImpact, ArchiveStopList, ArchiveStopOutcome } from "@/types/agent-archive";
 
 /**
  * What archiving this agent would turn off, read while its confirmation is open.
@@ -33,8 +33,7 @@ export function useArchiveStops(agentId: string, enabled: boolean) {
   const tErrors = useTranslations("errors");
   const { data } = useQuery({
     queryKey: qk.agents.archiveStops(agentId),
-    queryFn: () =>
-      apiClient.get<{ items: ArchiveStop[]; total: number }>(`/agents/${agentId}/archive-stops`),
+    queryFn: () => apiClient.get<ArchiveStopList>(`/agents/${agentId}/archive-stops`),
     enabled,
   });
   const turnOn = useMutation({
@@ -59,5 +58,5 @@ export function useArchiveStops(agentId: string, enabled: boolean) {
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
-  return { stops: data?.items ?? [], turnOn };
+  return { stops: data?.items ?? [], othersWatches: data?.others_watches ?? 0, turnOn };
 }
