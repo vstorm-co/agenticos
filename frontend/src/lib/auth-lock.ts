@@ -21,24 +21,55 @@ const REFRESHED_AT_KEY = "agenticos:auth-refreshed-at";
 // this tab is about to send, so this tab's own refresh would only spend them again.
 const RECENT_REFRESH_MS = 10_000;
 
+// The longest one holder keeps the lock. The work runs under it as a network
+// request with no deadline of its own, and the lock is shared by every tab: a
+// request the server never answered held it for good, and every other tab of the
+// console waited on "Checking authentication..." until the holding tab was
+// closed. Past this the lock moves on and the holder's request goes on without it.
+export const MAX_LOCK_HOLD_MS = 20_000;
+
 let localQueue: Promise<void> = Promise.resolve();
 
+const HOLD_EXPIRED = Symbol("hold-expired");
+
+type Held<T> = { value: T } | { expired: typeof HOLD_EXPIRED; work: Promise<T> };
+
+/**
+ * Run `fn` holding the cross-tab auth lock, for at most `MAX_LOCK_HOLD_MS`.
+ *
+ * Work that finishes in time answers after the lock is released, as it always
+ * did. Work that outlives the limit releases the lock first and answers when it
+ * settles. `signal` cancels a caller still waiting for the lock.
+ */
 export function withAuthLock<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   if (signal?.aborted) return Promise.reject(signal.reason);
-  const run = async () => {
+  const hold = async (): Promise<Held<T>> => {
     signal?.throwIfAborted();
-    return fn();
+    const work = fn();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<typeof HOLD_EXPIRED>((expire) => {
+      timer = setTimeout(() => expire(HOLD_EXPIRED), MAX_LOCK_HOLD_MS);
+    });
+    try {
+      const first = await Promise.race([work, limit]);
+      return first === HOLD_EXPIRED ? { expired: HOLD_EXPIRED, work } : { value: first };
+    } finally {
+      clearTimeout(timer);
+    }
   };
+  const unwrap = (held: Held<T>): T | Promise<T> => ("value" in held ? held.value : held.work);
   if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks) {
-    return signal
-      ? navigator.locks.request(LOCK_NAME, { signal }, run)
-      : navigator.locks.request(LOCK_NAME, run);
+    const granted = signal
+      ? navigator.locks.request(LOCK_NAME, { signal }, hold)
+      : navigator.locks.request(LOCK_NAME, hold);
+    return granted.then(unwrap);
   }
-  const result = localQueue.then(run);
-  localQueue = result.then(
+  const granted = localQueue.then(hold);
+  localQueue = granted.then(
     () => undefined,
     () => undefined,
   );
+  const result = granted.then(unwrap);
   if (!signal) return result;
   return new Promise<T>((resolve, reject) => {
     const cleanup = () => signal.removeEventListener("abort", abort);
