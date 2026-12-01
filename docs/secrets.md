@@ -320,6 +320,12 @@ own key for:
 
 Those four are pinned by tests, not by convention.
 
+A credential somebody types or pastes into a chat is not a vault secret. Without a
+guardrail it is stored with the conversation and sent to the model as it was typed.
+With the [guardrails](reference/capabilities.md#guardrails) capability's
+`redact_secrets_in` on, it reaches the model and the stored conversation as a
+placeholder. A credential an agent needs belongs in the vault or a connection.
+
 ## Access
 
 | Permission | Grants |

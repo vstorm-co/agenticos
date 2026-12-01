@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- With the guardrails capability's "Hide secrets in the question" on, clear credentials from what a person writes before it is stored, shown to the conversation's other viewers or sent to the model: a chat turn, an attached file's briefing, an API run's prompt, an answer to the agent's question and a note rejecting a tool call. Without it, a pasted key is stored and sent as typed, as before.
+
 ## [1.100.0] - 2026-11-30
 
 ### Added

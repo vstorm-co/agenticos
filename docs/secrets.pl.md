@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c31419d2f8"
+source_sha: "fb99f3408aa1"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -340,6 +340,12 @@ przynieść własny klucz:
   a model nie widzi go w ogóle.
 
 Te cztery są przypięte testami, a nie konwencją.
+
+Dane uwierzytelniające, które ktoś wpisze albo wklei w czacie, nie są sekretem vaulta.
+Bez guardraila są zapisywane z rozmową i wysyłane do modelu tak, jak je wpisano. Gdy
+capability [zabezpieczeń](reference/capabilities.md#guardrails) ma włączone
+`redact_secrets_in`, docierają do modelu i do zapisanej rozmowy jako znacznik. Dane
+uwierzytelniające potrzebne agentowi należą do vaulta albo połączenia.
 
 ## Dostęp { #access }
 

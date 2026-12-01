@@ -3036,12 +3036,23 @@ long for it ends the run as the final answer would. Because the screen hooks the
 run's event stream, a guarded agent's model requests stream even through the HTTP
 API, so its model must support streaming.
 
-**The input edge changes what the model reads, not the transcript.** A redacted
-prompt reaches the model scrubbed, but the conversation stores the message as the
-person typed it, personal data included. Anyone who can read the conversation can
-read that message.
+**For personal data, the input edge changes what the model reads, not the
+transcript.** A redacted prompt reaches the model scrubbed, but the conversation
+stores the message as the person typed it, personal data included. Anyone who can
+read the conversation can read that message.
 
-The human transcript remains the original audit record. A separate screened copy, including any attachment briefing, is stored for model replay and quotations. Later turns keep that copy even if input redaction is disabled afterwards. Legacy replay is screened before the run’s context management; blocked turns still use the refusal marker.
+**`redact_secrets_in` also clears what is kept.** With it on, a credential the person
+types or pastes becomes a placeholder such as `[redacted:anthropic_key]` before it is
+stored, shown to the conversation's other viewers or sent to the model. This covers
+the message, an attached file's briefing, an answer to the agent's question and the
+note written when rejecting a tool call. Without it, a pasted key is stored and sent
+as it was typed. A workflow approval step has no guardrail of its own: its note and
+approved version are kept as written, and an agent step after it reads them through
+its own input edge. A credential an agent needs belongs in the
+[vault](../secrets.md) or a connection.
+
+The human transcript remains the original audit record, less its credentials when
+`redact_secrets_in` is on. A separate screened copy, including any attachment briefing, is stored for model replay and quotations. Later turns keep that copy even if input redaction is disabled afterwards. Legacy replay is screened before the run’s context management; blocked turns still use the refusal marker.
 
 **The input edge screens an attachment before it is written.** An attached file
 reaches the prompt as its name, its path and its first 20 lines (at most 2,000

@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c31419d2f8"
+source_sha: "fb99f3408aa1"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -356,6 +356,14 @@ Organisation ihren eigenen Key mitbringen darf:
   sieht sie überhaupt nicht.
 
 Diese vier sind durch Tests festgehalten, nicht durch Konvention.
+
+Ein Zugangsdatum, das jemand in einen Chat eingibt oder einfügt, ist kein
+Vault-Secret. Ohne Schutzregel wird es mit der Unterhaltung gespeichert und so an das
+Modell gesendet, wie es eingegeben wurde. Ist bei der Capability
+[Schutzregeln](reference/capabilities.md#guardrails) `redact_secrets_in`
+eingeschaltet, erreicht es das Modell und die gespeicherte Unterhaltung als
+Platzhalter. Zugangsdaten, die ein Agent braucht, gehören in den Vault oder eine
+Verbindung.
 
 ## Zugriff { #access }
 
