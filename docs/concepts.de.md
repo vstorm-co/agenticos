@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "f13f0229d647"
 ---
 
 # Begriffe { #concepts }
@@ -209,6 +209,25 @@ Bei Channels sind zwei Regeln für sich genommen erwähnenswert:
   unverknüpfte Chat-Identität wird abgelehnt, statt ohne Rolle ausgeführt zu
   werden, denn ein Run, für den niemand zur Rechenschaft gezogen werden kann, ist
   schlimmer als ein Run, der nicht stattgefunden hat.
+
+### Einen Agent archivieren { #archiving-an-agent }
+
+Das Archivieren eines Agents stoppt, was für ihn läuft, denn ein archivierter
+Agent lehnt jeden Run ab: Seine Routinen und Beobachtungen werden archiviert
+(Webhooks beim Anbieter entfernt), seine Eval-Suiten pausiert und seine
+Kanalbindungen und Embeds ausgeschaltet. Die Bestätigung listet vorher auf, was
+anhält. Nur was eingeschaltet war, wird angefasst, und jedes Element wird
+festgehalten. Wer sonst eine Routine oder Beobachtung damit verliert, erfährt es
+in der App.
+
+Das Wiederherstellen des Agents stellt den Agent wieder her. Seine Routinen und
+Beobachtungen kommen pausiert zurück - eine Beobachtung, deren Eigentümer schon
+die erlaubte Zahl hat, bleibt archiviert -, alles andere bleibt aus. Die Seite
+des Agents zeigt dann die Karte **Beim Archivieren ausgeschaltet**: Haken Sie an,
+was noch gebraucht wird, und schalten Sie es ein, oder schalten Sie alles ein.
+Jedes Element durchläuft seine eigenen Prüfungen, sodass eine Routine, die als
+ihr Ersteller handelt, auf ihn wartet und eine Bindung oder ein Embed die
+Berechtigung zum Veröffentlichen des Agents braucht.
 
 ## Trigger { #trigger }
 
