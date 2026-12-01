@@ -198,14 +198,18 @@ class TestAnArchivedRowIsNeverLive:
         assert {row.id for row in everything} == {kept.id, archived.id}
 
 
-async def test_archived_watches_leave_room_under_the_limit(db: AsyncSession):
+async def test_archived_watches_leave_room_under_the_limit_and_paused_ones_do_not(
+    db: AsyncSession,
+):
     org, user = await _org(db)
     for _ in range(MAX_WATCHES):
         await _watch(db, org, user, is_active=False, archived_at=datetime.now(UTC))
+    paused = await _watch(db, org, user, is_active=False)
 
-    in_use = await watch_repo.list_own(db, organization_id=org.id, user_id=user.id)
+    counted = await watch_repo.list_own(db, organization_id=org.id, user_id=user.id)
 
-    assert in_use == []
+    # A paused watch can be resumed without asking again, so it holds its place.
+    assert [watch.id for watch in counted] == [paused.id]
 
 
 class TestArchivingARoutine:
