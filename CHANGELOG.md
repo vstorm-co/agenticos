@@ -24,10 +24,6 @@ Two things are versioned separately from this file and worth knowing about:
 - **Breaking:** review a routine's access in one place. **Routine access**, opened from the shield on a routine's row, replaces the source review (**Follow agent** / **Reviewed snapshot**), **Action consent**, the per-tool restrictions added in 1.94.0 and the routine form's **Tool approvals**. Its **Tools** tab sets each tool to **Run freely**, **Ask first** or **Off**, with one row for delegate agents; its **Sources** tab lists what the routine may reach. A routine never releases an approval its agent, a connection or the platform requires. **Run freely** on a tool that changes something needs `approvals:decide` and the organization's standing consent setting, checked at each call; without them the call asks. Growth beyond the reviewed sources, a capability or MCP binding changed in anything but its approval settings, a reconnect as a different account, or a changed scope or prompt blocks the routine until its creator reviews it; removals, approval-setting, instruction and model changes, and a reconnect as the same account do not. A tool without a setting of its own takes its mode's default (in a reviewed routine a read runs and a tool that changes something asks; in a trusting one the agent decides), only a setting that differs from that default is stored, and each tool shows what a call does now - so **Ask first** saved while the agent itself asked ends when the agent stops asking, and saving the dialog unchanged changes nothing. A saved setting for a tool not offered at the time of the save, such as one on an account whose tool list is unknown, is kept. `GET` and `PUT /api/v1/agents/{agent_id}/triggers/{trigger_id}/access` read and save the review, and `access_mode` on a routine reports it.
 - Let a schedule trust its agent: **Trust the agent**, in the dialog's danger zone, follows the agent's organization sources without a new review, audits and reports their growth to the creator (`routine.access_expanded`, notification `routine_access_expanded`) and still reviews the creator's personal accounts, terminal accounts and platform identity. It needs `approvals:decide`, a console session, a schedule rather than an event routine, and the new organization switch **Routines may trust their agent** (`routines_may_trust_agent`, off by default, changed with `approvals:decide`). A routine that no longer meets them is blocked with readiness code `trust_not_allowed`.
 
-### Fixed
-
-- Clear the winner an agent's Improve search adopted when erasing a person whose words are in its dataset: its edits in Changes, a winner a person replaced with another variant included, and the instructions its check ran lose their text, as its variants already did, and a session still open goes stale. Each edit keeps its place and the check its scores. Generated Undo copies are erased and open Changes batches close; instructions already taken into the agent's draft or a version stay.
-
 ### Upgrading
 
 - **Breaking:** apply the migration chain through `backend/alembic/versions/0400_routine_access_review.py` before starting the updated API and workers, and drain old workers first. It converts every routine's source review, `action_mode`, `action_consents` and `tool_settings` into one review in `agent_triggers.approved_sources`, drops those columns and adds `organizations.routines_may_trust_agent`, off. Parked runs are converted so they can resume.
@@ -35,6 +31,22 @@ Two things are versioned separately from this file and worth knowing about:
 - No routine gains authority. A routine that ran tools as its agent allows (`action_mode = agent`, or no mode under **Follow agent**) keeps doing so, delegates included, until its creator next saves the review; from then on the permission rules apply. Legacy per-tool consent keys become **Ask first**, because the migration cannot verify their live actor, intent and instruction fingerprints. Review them again to permit unattended effects. A tool set to **Off** or **Ask first** in 1.94.0 keeps that setting. Parked runs stop before their next tool if their captured decisions no longer match the current review.
 - A routine created by a Builder or anyone else without `approvals:decide` keeps its migrated behaviour until its creator next saves the review; after that, its tools that change something ask. A migrated review does not detect a prompt change until it is saved again, and a migrated following review still blocks on an instructions-only change until it is saved again. A local routine waiting for device approval may need confirming on the desktop again.
 - Downgrading restores the old columns: grandfathered and trusting routines return to `action_mode = agent`, every other routine to per-tool approval without consents, so it asks before its tools that change something. `tool_settings` restores **Off** and **Ask first**, so downgrading does not release those restrictions.
+
+## [1.102.0] - 2026-12-01
+
+### Added
+
+- Vietnamese (`vi`) for the console, backend notifications, desktop shell and widgets, with local font subsets for Vietnamese diacritics.
+- Run agent workspaces on boxd machines. A `boxd` sandbox connection uses the organization's own boxd API key from the vault and an optional snapshot as its default runtime. Each workspace gets its own isolated machine that keeps its files between turns. A first retained open that races a provider change is refused before provisioning, so an old provider's machine ID cannot be saved under a different provider.
+
+### Fixed
+
+- Clear the winner an agent's Improve search adopted when erasing a person whose words are in its dataset: its edits in Changes, a winner a person replaced with another variant included, and the instructions its check ran lose their text, as its variants already did, and a session still open goes stale. Each edit keeps its place and the check its scores. Generated Undo copies are erased and open Changes batches close; instructions already taken into the agent's draft or a version stay.
+
+- Withdrawing a capability in the Agent Builder also stops sharing that capability
+  with delegates in the same draft edit. Existing unbound sharing entries are
+  visible and removable, and malformed saved sharing lists can be repaired
+  without losing valid choices (#3647).
 
 ## [1.101.0] - 2026-12-01
 
@@ -23603,7 +23615,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.101.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.102.0...HEAD
+[1.102.0]: https://github.com/vstorm-co/agenticos/compare/v1.101.0...v1.102.0
 [1.101.0]: https://github.com/vstorm-co/agenticos/compare/v1.100.0...v1.101.0
 [1.100.0]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...v1.100.0
 [1.99.0]: https://github.com/vstorm-co/agenticos/compare/v1.98.0...v1.99.0
