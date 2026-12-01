@@ -85,7 +85,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Pages the API serves itself load images only from the API's own origin and `data:` URLs, no longer from any HTTPS host. The API reference pages are unchanged.
 
-- The frontend's build tooling resolves `cross-spawn` 7.1 or later, which fixes advisory GHSA-ghv9-86vm-4v8m (command injection when spawning batch files on Windows).
+- The frontend's build tooling and the desktop app's bundled coding runtime resolve `cross-spawn` 7.1 or later, which fixes advisory GHSA-ghv9-86vm-4v8m (command injection when spawning batch files on Windows).
 
 - Ask for a sign-in within the last ten minutes, or the password typed again, before changing the account's email address, transferring an organization's ownership, deleting an organization, inviting people, issuing an API key or approving an application. The console asks in a dialog and then completes the action; an API client answered `STEP_UP_REQUIRED` sends the password to `POST /auth/step-up` and repeats the request.
 - List the API keys, connected applications, linked chat accounts and automation credentials acting as a person across their organizations. The separate **Revoke all** action ends them explicitly, rotates routine and workflow signing secrets, stops owned event sources and pauses their routines and workflows on other people's sources. Changing or resetting a password ends sessions while preserving these integrations.
