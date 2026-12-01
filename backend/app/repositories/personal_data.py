@@ -1178,7 +1178,8 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
     }
     cleared = 0
     if search_sessions:
-        # A search session's batches all come from its search: a proposal's carries its request.
+        # A batch with no request holds the winner: the search's own, or the part of it
+        # split off to be checked apart. A proposal's batch carries its request.
         batches = select(SpecProposalBatch.id).where(
             SpecProposalBatch.improvement_run_id.in_(search_sessions),
             SpecProposalBatch.request_id.is_(None),
