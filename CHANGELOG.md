@@ -40,6 +40,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Keep a session started through Google or OIDC sign-in refreshing after the account's password was changed or reset. Its refresh token now carries the account's current credential version, as every other sign-in's does.
+
 - A knowledge check that searches a draft prices each candidate answer with its share of the embedding searches. The price a run reserves for an answer under way, its reruns and the replacement of a lost answer now cover those searches; before, they counted only in the run's total. Prices already frozen on existing runs are unchanged.
 
 - Starting an eval run with an accepted quote larger than a run can store is refused with `422` instead of failing with a server error.

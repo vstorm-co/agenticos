@@ -60,7 +60,7 @@ def create_refresh_token(
     subject: str | Any,
     expires_delta: timedelta | None = None,
     *,
-    credential_version: int = 0,
+    credential_version: int,
     jti: str | None = None,
     expires_at: datetime | None = None,
 ) -> str:
@@ -151,7 +151,7 @@ def create_password_reset_token(
     subject: str | Any,
     expires_delta: timedelta | None = None,
     *,
-    credential_version: int = 0,
+    credential_version: int,
 ) -> str:
     """Single-use JWT for password reset.
 
