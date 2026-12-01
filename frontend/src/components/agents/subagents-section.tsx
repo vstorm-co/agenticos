@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { AlertTriangle } from "lucide-react";
 
 import { CapabilityDetail } from "@/components/agents/capability-settings";
@@ -8,7 +9,7 @@ import { RemoteDelegateList } from "@/components/agents/remote-delegate-list";
 import { useCapabilityFieldCopy } from "@/components/agents/capability-field-copy";
 import { SchemaForm } from "@/components/agents/schema-form";
 import { SpecialistList } from "@/components/agents/specialist-list";
-import { Label, Switch } from "@/components/ui";
+import { Button, Label, Switch } from "@/components/ui";
 import { useAgents, useExternalAgents, usePermissions } from "@/hooks";
 import {
   delegationNameClashes,
@@ -102,6 +103,10 @@ export function SubagentsSection({
 
   const config = readSubagentsConfig(binding);
   const enabled = binding?.enabled === true;
+  const storedSharing = binding?.config.share_with_delegates;
+  const malformedSharing =
+    storedSharing !== undefined &&
+    (!Array.isArray(storedSharing) || storedSharing.some((id: unknown) => typeof id !== "string"));
   // A delegate's own handle is what the parent's model addresses it by, so a
   // slug and a specialist's name are drawn from one namespace.
   const delegateNames = subagents.flatMap((ref) => {
@@ -198,6 +203,20 @@ export function SubagentsSection({
           />
         )}
 
+        {malformedSharing && (
+          <div className="space-y-2 rounded-md border border-amber-500/40 p-3">
+            <p className="text-sm">{t("malformedDelegateSharing")}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={disabled || readOnly}
+              onClick={() => setConfig({ share_with_delegates: config.share_with_delegates })}
+            >
+              {t("repairDelegateSharing")}
+            </Button>
+          </div>
+        )}
         <ShareWithDelegates
           shared={config.share_with_delegates}
           catalog={catalog}
@@ -210,7 +229,7 @@ export function SubagentsSection({
                 .map((entry) => entry.id),
             )
           }
-          disabled={disabled}
+          disabled={disabled || readOnly || !binding}
           onChange={(share_with_delegates) => setConfig({ share_with_delegates })}
         />
       </section>
@@ -276,25 +295,43 @@ function ShareWithDelegates({
   onChange,
 }: ShareWithDelegatesProps) {
   const t = useTranslations("agents");
+  const descriptionId = useId();
   const shareable = catalog.filter((entry) => bound.has(entry.id));
   const chosen = new Set(shared);
+  const catalogById = new Map(catalog.map((entry) => [entry.id, entry.name]));
+  const orphaned = shared
+    .filter((id) => !bound.has(id))
+    .map((id) => ({ id, name: catalogById.get(id) ?? id }));
+  const items = [...shareable, ...orphaned];
 
   return (
     <div className="space-y-1.5">
       <Label>{t("shareWithDelegates")}</Label>
       <p className="text-muted-foreground text-xs">{t("shareWithDelegatesDetail")}</p>
-      {shareable.length === 0 ? (
+      {items.length === 0 ? (
         <p className="text-muted-foreground text-xs">{t("nothingToShareWithDelegates")}</p>
       ) : (
         <div className="grid gap-1.5 sm:grid-cols-2">
-          {shareable.map((entry) => (
+          {items.map((entry, index) => (
             <div
               key={entry.id}
               className="border-border flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5"
             >
-              <span className="truncate text-sm">{entry.name}</span>
+              <div className="min-w-0">
+                <span className="block truncate text-sm">{entry.name}</span>
+                {!bound.has(entry.id) && (
+                  <p id={descriptionId + index} className="text-muted-foreground text-xs">
+                    {t(
+                      entry.id === SUBAGENTS_ID
+                        ? "delegationCannotBeShared"
+                        : "sharedCapabilityNotBound",
+                    )}
+                  </p>
+                )}
+              </div>
               <Switch
                 checked={chosen.has(entry.id)}
+                aria-describedby={!bound.has(entry.id) ? descriptionId + index : undefined}
                 disabled={disabled}
                 aria-label={t("shareCapabilityWithDelegates", { name: entry.name })}
                 onCheckedChange={(on) =>
