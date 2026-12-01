@@ -1167,3 +1167,50 @@ describe("rate limiting through the BFF", () => {
     });
   });
 });
+
+describe("an account whose address must be confirmed first", () => {
+  const refusal = () =>
+    new BackendApiError(403, "Forbidden", {
+      error: {
+        code: "EMAIL_CONFIRMATION_REQUIRED",
+        message: "Confirm your email address to continue.",
+      },
+    });
+
+  it("names the refusal when the refresh is refused for it", async () => {
+    vi.mocked(backendFetch).mockRejectedValue(refusal());
+
+    const response = await refresh(request({ agenticos_refresh_token: "rt" }));
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({ code: "EMAIL_CONFIRMATION_REQUIRED" });
+  });
+
+  it("names the refusal when reading the session with the access cookie", async () => {
+    vi.mocked(backendFetch).mockRejectedValue(refusal());
+
+    const response = await me(request({ agenticos_access_token: "at" }));
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({ code: "EMAIL_CONFIRMATION_REQUIRED" });
+  });
+
+  it("names the refusal when the session read has to refresh first", async () => {
+    vi.mocked(backendFetch).mockRejectedValue(refusal());
+
+    const response = await me(request({ agenticos_refresh_token: "rt" }));
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({ code: "EMAIL_CONFIRMATION_REQUIRED" });
+  });
+
+  it("keeps a forbidden answer that is about something else generic", async () => {
+    vi.mocked(backendFetch).mockRejectedValue(
+      new BackendApiError(403, "Forbidden", { error: { code: "FORBIDDEN", message: "No" } }),
+    );
+
+    const response = await refresh(request({ agenticos_refresh_token: "rt" }));
+
+    await expect(response.json()).resolves.toEqual({ code: "INTERNAL_SERVER_ERROR" });
+  });
+});

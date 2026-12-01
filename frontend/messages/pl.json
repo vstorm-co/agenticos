@@ -291,7 +291,8 @@
       "confirm": "Anuluj zmianę"
     },
     "confirmEmailHeading": "Potwierdź <em>swój adres.</em>",
-    "confirmEmailSent": "Wysłaliśmy link logowania na adres <strong>{email}</strong>. Otwórz go, aby potwierdzić adres i się zalogować."
+    "confirmEmailSent": "Wysłaliśmy link logowania na adres <strong>{email}</strong>. Otwórz go, aby potwierdzić adres i się zalogować.",
+    "confirmEmailToContinue": "Twój adres e-mail nie jest jeszcze potwierdzony. Zaloguj się hasłem, a wyślemy na niego link logowania. Otwarcie linku potwierdzi adres."
   },
   "profile": {
     "title": "Profil",
@@ -1911,7 +1912,8 @@
     "sessionExpired": "Sesja wygasła",
     "unexpected": "Wystąpił nieoczekiwany błąd",
     "uploadFailed": "Przesyłanie nie powiodło się",
-    "releaseCheckUnavailable": "Nie udało się sprawdzić nowych wydań. Spróbuj później."
+    "releaseCheckUnavailable": "Nie udało się sprawdzić nowych wydań. Spróbuj później.",
+    "emailConfirmationRequired": "Potwierdź adres e-mail, aby kontynuować. Otwórz wysłany na niego link logowania."
   },
   "admin": {
     "activeSessions": "Aktywne sesje",

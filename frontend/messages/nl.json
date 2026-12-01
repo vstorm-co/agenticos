@@ -1322,7 +1322,8 @@
       "confirm": "Wijziging annuleren"
     },
     "confirmEmailHeading": "Bevestig <em>je adres.</em>",
-    "confirmEmailSent": "We hebben een aanmeldlink gestuurd naar <strong>{email}</strong>. Open hem om je adres te bevestigen en aan te melden."
+    "confirmEmailSent": "We hebben een aanmeldlink gestuurd naar <strong>{email}</strong>. Open hem om je adres te bevestigen en aan te melden.",
+    "confirmEmailToContinue": "Je e-mailadres is nog niet bevestigd. Meld je aan met je wachtwoord, dan sturen we er een aanmeldlink naartoe. Door de link te openen bevestig je je adres."
   },
   "billing": {
     "description": "Beheer je abonnement voor {org}.",
@@ -4163,7 +4164,8 @@
     "sessionExpired": "Sessie verlopen",
     "unexpected": "Er is een onverwachte fout opgetreden",
     "uploadFailed": "Upload mislukt",
-    "releaseCheckUnavailable": "Kon niet controleren op een nieuwe release. Probeer het later opnieuw."
+    "releaseCheckUnavailable": "Kon niet controleren op een nieuwe release. Probeer het later opnieuw.",
+    "emailConfirmationRequired": "Bevestig je e-mailadres om door te gaan. Open de aanmeldlink die ernaar is gestuurd."
   },
   "files": {
     "couldNotBeFetched": "Dat bestand kon niet worden opgehaald",

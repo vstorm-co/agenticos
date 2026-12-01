@@ -1322,7 +1322,8 @@
       "confirm": "Cancel the change"
     },
     "confirmEmailHeading": "Confirm your <em>address.</em>",
-    "confirmEmailSent": "We sent a sign-in link to <strong>{email}</strong>. Open it to confirm your address and sign in."
+    "confirmEmailSent": "We sent a sign-in link to <strong>{email}</strong>. Open it to confirm your address and sign in.",
+    "confirmEmailToContinue": "Your email address is not confirmed yet. Sign in with your password and we will send a sign-in link to it. Opening the link confirms your address."
   },
   "billing": {
     "description": "Manage your subscription for {org}.",
@@ -4163,7 +4164,8 @@
     "sessionExpired": "Session expired",
     "unexpected": "An unexpected error occurred",
     "uploadFailed": "Upload failed",
-    "releaseCheckUnavailable": "Could not check for a new release. Try again later."
+    "releaseCheckUnavailable": "Could not check for a new release. Try again later.",
+    "emailConfirmationRequired": "Confirm your email address to continue. Open the sign-in link sent to it."
   },
   "files": {
     "couldNotBeFetched": "That file could not be fetched",

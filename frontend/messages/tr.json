@@ -128,7 +128,8 @@
       "confirm": "Değişikliği iptal et"
     },
     "confirmEmailHeading": "<em>Adresinizi</em> doğrulayın.",
-    "confirmEmailSent": "<strong>{email}</strong> adresine bir oturum açma bağlantısı gönderdik. Adresinizi doğrulamak ve oturum açmak için bağlantıyı açın."
+    "confirmEmailSent": "<strong>{email}</strong> adresine bir oturum açma bağlantısı gönderdik. Adresinizi doğrulamak ve oturum açmak için bağlantıyı açın.",
+    "confirmEmailToContinue": "E-posta adresiniz henüz doğrulanmadı. Şifrenizle oturum açın, adresinize bir oturum açma bağlantısı gönderelim. Bağlantıyı açmak adresinizi doğrular."
   },
   "approvalFeedback": {
     "savedApproval": "Zaten onaylandı: {action}",
@@ -239,7 +240,8 @@
     "sessionExpired": "Oturumun süresi doldu",
     "unexpected": "Beklenmeyen bir hata oluştu",
     "uploadFailed": "Yükleme başarısız",
-    "releaseCheckUnavailable": "Yeni sürüm kontrol edilemedi. Daha sonra tekrar deneyin."
+    "releaseCheckUnavailable": "Yeni sürüm kontrol edilemedi. Daha sonra tekrar deneyin.",
+    "emailConfirmationRequired": "Devam etmek için e-posta adresinizi doğrulayın. Adresinize gönderilen oturum açma bağlantısını açın."
   },
   "nav": {
     "searchUnavailable": "Bazı arama sonuçları yüklenemedi.",

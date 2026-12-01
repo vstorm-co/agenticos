@@ -21,7 +21,7 @@ import { useAuth } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { credentialsRejected, getErrorMessage, isTimeout } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
-import { confirmationRequired } from "@/lib/email-confirmation";
+import { CONFIRMATION_REASON, confirmationRequired } from "@/lib/email-confirmation";
 import { registerHref } from "@/lib/invitation-links";
 import { EMAIL_RE } from "@/lib/utils";
 import { useRejectedFieldMotion } from "@/hooks/use-rejected-field-motion";
@@ -43,6 +43,8 @@ export function LoginForm() {
   // A sign-in that failed away from this page - a Kerberos ticket the backend
   // refused, or a browser with none to offer - lands back here with its reason.
   const [error, setError] = useState(search.get("error") ?? "");
+  // The session ended because this deployment now requires a confirmed address.
+  const unconfirmedSession = search.get("reason") === CONFIRMATION_REASON;
   const [isLoading, setIsLoading] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [directory, setDirectory] = useState(false);
@@ -122,6 +124,15 @@ export function LoginForm() {
           </Link>
         </p>
       </div>
+
+      {unconfirmedSession && (
+        <p
+          role="status"
+          className="border-border bg-muted/50 text-foreground rounded-lg border px-3 py-2 text-sm"
+        >
+          {t("confirmEmailToContinue")}
+        </p>
+      )}
 
       {directory ? (
         <DirectoryLoginForm onBack={() => setDirectory(false)} />

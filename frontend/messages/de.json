@@ -1322,7 +1322,8 @@
       "confirm": "Änderung abbrechen"
     },
     "confirmEmailHeading": "Bestätigen Sie <em>Ihre Adresse.</em>",
-    "confirmEmailSent": "Wir haben einen Anmeldelink an <strong>{email}</strong> gesendet. Öffnen Sie ihn, um Ihre Adresse zu bestätigen und sich anzumelden."
+    "confirmEmailSent": "Wir haben einen Anmeldelink an <strong>{email}</strong> gesendet. Öffnen Sie ihn, um Ihre Adresse zu bestätigen und sich anzumelden.",
+    "confirmEmailToContinue": "Ihre E-Mail-Adresse ist noch nicht bestätigt. Melden Sie sich mit Ihrem Passwort an, dann senden wir Ihnen einen Anmeldelink. Das Öffnen des Links bestätigt Ihre Adresse."
   },
   "billing": {
     "description": "Verwalten Sie das Abonnement von {org}.",
@@ -4163,7 +4164,8 @@
     "sessionExpired": "Sitzung abgelaufen",
     "unexpected": "Ein unerwarteter Fehler ist aufgetreten",
     "uploadFailed": "Upload fehlgeschlagen",
-    "releaseCheckUnavailable": "Neue Releases konnten nicht geprüft werden. Versuche es später erneut."
+    "releaseCheckUnavailable": "Neue Releases konnten nicht geprüft werden. Versuche es später erneut.",
+    "emailConfirmationRequired": "Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren. Öffnen Sie den Anmeldelink, der an sie gesendet wurde."
   },
   "files": {
     "couldNotBeFetched": "Diese Datei konnte nicht abgerufen werden",

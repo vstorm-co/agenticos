@@ -1322,7 +1322,8 @@
       "confirm": "Cancelar a alteração"
     },
     "confirmEmailHeading": "Confirme <em>seu endereço.</em>",
-    "confirmEmailSent": "Enviamos um link de início de sessão para <strong>{email}</strong>. Abra-o para confirmar seu endereço e entrar."
+    "confirmEmailSent": "Enviamos um link de início de sessão para <strong>{email}</strong>. Abra-o para confirmar seu endereço e entrar.",
+    "confirmEmailToContinue": "Seu endereço de e-mail ainda não foi confirmado. Entre com sua senha e enviaremos um link de início de sessão para ele. Abrir o link confirma seu endereço."
   },
   "billing": {
     "description": "Gerencie sua assinatura de {org}.",
@@ -4163,7 +4164,8 @@
     "sessionExpired": "Sessão expirada",
     "unexpected": "Ocorreu um erro inesperado",
     "uploadFailed": "Falha no envio",
-    "releaseCheckUnavailable": "Não foi possível verificar se há uma nova versão. Tente novamente mais tarde."
+    "releaseCheckUnavailable": "Não foi possível verificar se há uma nova versão. Tente novamente mais tarde.",
+    "emailConfirmationRequired": "Confirme seu endereço de e-mail para continuar. Abra o link de início de sessão enviado para ele."
   },
   "files": {
     "couldNotBeFetched": "Não foi possível obter esse arquivo",

@@ -272,6 +272,17 @@ it("describes a malformed email with its field error", async () => {
 });
 
 describe("signing in with an unconfirmed address", () => {
+  it("explains why a session ended before the person signs in again", () => {
+    query.current = new URLSearchParams({ reason: "email-confirmation" });
+    mount();
+    expect(screen.getByRole("status")).toHaveTextContent(/not confirmed yet/);
+  });
+
+  it("says nothing about confirmation on an ordinary visit", () => {
+    mount();
+    expect(screen.queryByText(/not confirmed yet/)).not.toBeInTheDocument();
+  });
+
   it("says a sign-in link is on its way instead of reporting an error", async () => {
     const { toast } = await import("sonner");
     vi.mocked(apiClient.post).mockRejectedValue(
