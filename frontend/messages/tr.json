@@ -599,7 +599,8 @@
         "securityEvent": "Bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla güvenlik olayı geldi. Hepsi denetim kaydında.",
         "configurationChanged": "Dağıtımın ayarları bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla kez değiştirildi. Her değişiklik denetim kaydında.",
         "backgroundTaskPaused": "Bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla türde arka plan işi duraklatıldı. Hepsi Arka plan işleri sayfasında."
-      }
+      },
+      "routineMovedWithAgent": "{moved, select, restored {{actor}, {agent} agent’ını geri yükledi; {routine} duraklatılmış olarak geri döndü.} other {{actor}, {agent} agent’ını arşivledi; {routine} de onunla birlikte arşivlendi.}}"
     }
   },
   "billing": {
@@ -7435,7 +7436,37 @@
     "subscriptionAccountsNote": "Herkes bu modelleri kendi hesaplarıyla çalıştırır. Kendinizinkileri <link>Ayarlar → Profil</link> bölümünde bağlayın.",
     "connectionSettings": "Bağlantı ayarları · {provider} · {endpoint}",
     "customEndpoint": "Özel uç nokta",
-    "testedSpecUnread": "Bu run'ın test ettiği sürüm okunamadı. {reason}"
+    "testedSpecUnread": "Bu run'ın test ettiği sürüm okunamadı. {reason}",
+    "archiveStops": {
+      "title": "Arşivlenirken kapatılanlar",
+      "description": "Bu agent’ı arşivlemek bunları kapattı. Hâlâ gerekeni açın; her biri kendi denetimlerinden geçer.",
+      "select": "{name} seç",
+      "kind": {
+        "routine": "Routine",
+        "watch": "Watch",
+        "eval_suite": "Eval paketi",
+        "exposure": "Kanal",
+        "embed": "Embed"
+      },
+      "blocked": {
+        "creator_only": "Yalnızca oluşturanı açabilir",
+        "owner_only": "Yalnızca sahibi açabilir",
+        "owner_at_limit": "Hâlâ arşivde: sahibi izin verilen en fazla watch sayısına ulaştı",
+        "not_permitted": "Agent’ı yayımlama izni gerekir"
+      },
+      "turnAllOn": "Tümünü aç",
+      "turnSelectedOn": "{count, plural, =0 {Seçilenleri aç} =1 {Seçilen 1 öğeyi aç} other {Seçilen # öğeyi aç}}",
+      "turnedOn": "Yeniden açıldı",
+      "someRefused": "{count, plural, =1 {1 öğe açılamadı} other {# öğe açılamadı}}"
+    },
+    "archiveImpact": {
+      "stops": "Ayrıca durdurur: {list}.",
+      "routine": "{count, plural, =1 {1 routine} other {# routine}}",
+      "watch": "{count, plural, =1 {1 watch} other {# watch}}",
+      "eval_suite": "{count, plural, =1 {1 eval paketi} other {# eval paketi}}",
+      "exposure": "{count, plural, =1 {1 kanal bağlantısı} other {# kanal bağlantısı}}",
+      "embed": "{count, plural, =1 {1 embed} other {# embed}}"
+    }
   },
   "dashboard": {
     "edit": {
@@ -9427,6 +9458,10 @@
       "flow-project-tracker-create": {
         "title": "Proje takibini yapılandırın",
         "body": "Görev tablosu seçenekleri menüsünü açın ve Görev güncellemelerini otomatikleştir seçeneğini seçin. Düzenleyebildiğiniz yayımlanmış ajanı ve hesaplarını inceleyin, ardından proje tablosunu zamanlanmış olarak denetleyen özel takip ajanını açıkça yayımlayın."
+      },
+      "agent-archive-stops": {
+        "title": "Arşivlemenin kapattıkları",
+        "body": "Geri yüklemeden sonra arşivlemenin durdurduğu routine, watch, paket, kanal ve embed’ler burada listelenir. Hâlâ gerekeni yeniden açın."
       }
     }
   },

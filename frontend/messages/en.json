@@ -1199,7 +1199,37 @@
     "connectionSettings": "Connection settings · {provider} · {endpoint}",
     "customEndpoint": "Custom endpoint",
     "noMatchingModels": "No matching models.",
-    "testedSpecUnread": "The version this run tested could not be read. {reason}"
+    "testedSpecUnread": "The version this run tested could not be read. {reason}",
+    "archiveStops": {
+      "title": "Turned off when archived",
+      "description": "Archiving this agent turned these off. Turn on what is still needed; each goes through its own checks.",
+      "select": "Select {name}",
+      "kind": {
+        "routine": "Routine",
+        "watch": "Watch",
+        "eval_suite": "Eval suite",
+        "exposure": "Channel",
+        "embed": "Embed"
+      },
+      "blocked": {
+        "creator_only": "Only its creator can turn it on",
+        "owner_only": "Only its owner can turn it on",
+        "owner_at_limit": "Still archived: its owner has the most watches allowed",
+        "not_permitted": "Needs permission to publish the agent"
+      },
+      "turnAllOn": "Turn all on",
+      "turnSelectedOn": "{count, plural, =0 {Turn on selected} =1 {Turn on 1 selected} other {Turn on # selected}}",
+      "turnedOn": "Turned back on",
+      "someRefused": "{count, plural, =1 {1 item could not be turned on} other {# items could not be turned on}}"
+    },
+    "archiveImpact": {
+      "stops": "Also stops {list}.",
+      "routine": "{count, plural, =1 {1 routine} other {# routines}}",
+      "watch": "{count, plural, =1 {1 watch} other {# watches}}",
+      "eval_suite": "{count, plural, =1 {1 eval suite} other {# eval suites}}",
+      "exposure": "{count, plural, =1 {1 channel binding} other {# channel bindings}}",
+      "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+    }
   },
   "auth": {
     "mfa": {
@@ -6778,6 +6808,10 @@
       "chat-environments": {
         "title": "Open a live environment",
         "body": "Open Browser or Desktop from the workspace menu, then choose Open environment. You can use it before asking the agent. Closing the panel keeps the session; End environment releases it."
+      },
+      "agent-archive-stops": {
+        "title": "What the archive turned off",
+        "body": "After a restore, the routines, watches, suites, channels and embeds the archive stopped are listed here. Turn back on what is still needed."
       }
     },
     "chooseLanguage": "Language",
@@ -12191,7 +12225,8 @@
         "securityEvent": "More security events arrived in one minute than this inbox lists individually. Every one of them is in the audit log.",
         "configurationChanged": "The deployment's settings were changed more times in one minute than this inbox lists individually. Every change is in the audit log.",
         "backgroundTaskPaused": "More kinds of background job were paused in one minute than this inbox lists individually. Every one is on the Background jobs page."
-      }
+      },
+      "routineMovedWithAgent": "{moved, select, restored {{actor} restored the agent {agent}; {routine} is back, paused.} other {{actor} archived the agent {agent}; {routine} was archived with it.}}"
     },
     "needsAttention": "Needs attention"
   },

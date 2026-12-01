@@ -283,10 +283,23 @@ export function useAgents({
     },
   });
 
+  // Archiving and restoring an agent also archives, restores or switches off what
+  // runs for it, so those lists are read again too.
+  const refreshDependants = () =>
+    Promise.all(
+      [
+        qk.triggers.all(),
+        qk.watches.mine(),
+        qk.evalSuites.all(),
+        qk.exposures.all(),
+        qk.embeds.all(),
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    );
+
   const archive = useMutation({
     mutationFn: (id: string) => apiClient.post<Agent>(`/agents/${id}/archive`, {}),
     onSuccess: async () => {
-      await invalidate();
+      await Promise.all([invalidate(), refreshDependants()]);
       toast.success(t("archived"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
@@ -295,7 +308,7 @@ export function useAgents({
   const unarchive = useMutation({
     mutationFn: (id: string) => apiClient.post<Agent>(`/agents/${id}/unarchive`, {}),
     onSuccess: async (agent) => {
-      await invalidate();
+      await Promise.all([invalidate(), refreshDependants()]);
       toast.success(
         agent.status === "published"
           ? t("liveAgain", { name: agent.name })

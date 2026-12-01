@@ -167,6 +167,13 @@ export function wordedSummary(
         limit: amount(v("limit")),
         spent: amount(v("spent")),
       });
+    case "routine_moved_with_agent":
+      return t("kind.routineMovedWithAgent", {
+        actor: v("actor_name"),
+        agent: v("agent_name"),
+        routine: v("routine_name"),
+        moved: v("moved"),
+      });
     case "routine_blocked": {
       const code = v("routine_detail");
       if (!ROUTINE_DETAILS.includes(code)) return null;

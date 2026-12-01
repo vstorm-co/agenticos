@@ -1,6 +1,8 @@
 "use client";
 
 import { AgentAccessPage } from "@/components/agents/agent-access-page";
+import { ArchiveImpactLine } from "@/components/agents/archive-impact";
+import { ArchiveStopsCard } from "@/components/agents/archive-stops-card";
 
 import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
@@ -1754,7 +1756,9 @@ function AgentBuilderPage({ params }: PageProps) {
               await archive.mutateAsync(id);
               setConfirming(null);
             }}
-          />
+          >
+            <ArchiveImpactLine agentId={id} />
+          </ConfirmDialog>
         )}
 
         {confirming === "delete" && (
@@ -1851,6 +1855,7 @@ function AgentBuilderPage({ params }: PageProps) {
             {gapsReason}
           </span>
         )}
+        <ArchiveStopsCard agentId={id} enabled={canEdit && agent.status !== "archived"} />
         <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col">
           <TabsList>
             <TabsTrigger value="build" data-tour="agent-tab-build">

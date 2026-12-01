@@ -43,6 +43,27 @@ describe("wordedSummary", () => {
     );
   });
 
+  it("words a routine that went into or came out of the archive with its agent", () => {
+    expect(
+      say({
+        wording: "routine_moved_with_agent",
+        actor_name: "Ada",
+        agent_name: "Support",
+        routine_name: "Daily report",
+        moved: "archived",
+      }),
+    ).toBe("Ada archived the agent Support; Daily report was archived with it.");
+    expect(
+      say({
+        wording: "routine_moved_with_agent",
+        actor_name: "Ada",
+        agent_name: "Support",
+        routine_name: "Reviews",
+        moved: "restored",
+      }),
+    ).toBe("Ada restored the agent Support; Reviews is back, paused.");
+  });
+
   it("words a routine held on its budget, named or not", () => {
     expect(
       say({ wording: "routine_budget_paused", routine_kind: "watch", limit: "5", spent: "5.2" }),

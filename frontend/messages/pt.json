@@ -1199,7 +1199,37 @@
     "appWideNotForAgents": "Agentes não podem usar bases de conhecimento de toda a aplicação. Desmarque a base para removê-la.",
     "otherOrganization": "Outra organização",
     "otherOrganizationNotForAgents": "Esta base de conhecimento pertence a outra organização, então os agentes daqui não podem usá-la. Desmarque a base para removê-la.",
-    "testedSpecUnread": "Não foi possível ler a versão que este run testou. {reason}"
+    "testedSpecUnread": "Não foi possível ler a versão que este run testou. {reason}",
+    "archiveStops": {
+      "title": "Desligado ao arquivar",
+      "description": "Arquivar este agent desligou estes itens. Ligue o que ainda é necessário; cada um passa pelas próprias verificações.",
+      "select": "Selecionar {name}",
+      "kind": {
+        "routine": "Rotina",
+        "watch": "Monitoramento",
+        "eval_suite": "Suíte de avaliação",
+        "exposure": "Canal",
+        "embed": "Embed"
+      },
+      "blocked": {
+        "creator_only": "Só o criador pode ligá-la",
+        "owner_only": "Só o dono pode ligá-lo",
+        "owner_at_limit": "Ainda arquivado: o dono já tem o máximo de monitoramentos permitido",
+        "not_permitted": "Requer permissão para publicar o agent"
+      },
+      "turnAllOn": "Ligar todos",
+      "turnSelectedOn": "{count, plural, =0 {Ligar selecionados} =1 {Ligar 1 selecionado} other {Ligar # selecionados}}",
+      "turnedOn": "Ligado novamente",
+      "someRefused": "{count, plural, =1 {1 item não pôde ser ligado} other {# itens não puderam ser ligados}}"
+    },
+    "archiveImpact": {
+      "stops": "Também para {list}.",
+      "routine": "{count, plural, =1 {1 rotina} other {# rotinas}}",
+      "watch": "{count, plural, =1 {1 monitoramento} other {# monitoramentos}}",
+      "eval_suite": "{count, plural, =1 {1 suíte de avaliação} other {# suítes de avaliação}}",
+      "exposure": "{count, plural, =1 {1 vínculo de canal} other {# vínculos de canal}}",
+      "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+    }
   },
   "auth": {
     "mfa": {
@@ -6662,6 +6692,10 @@
       "chat-environments": {
         "title": "Abrir ambiente",
         "body": "Escolha Navegador ou Desktop no menu workspace e abra o ambiente. Você pode usá-lo antes de solicitar algo ao agente. Fechar o painel mantém a sessão; encerrar o ambiente a libera."
+      },
+      "agent-archive-stops": {
+        "title": "O que o arquivamento desligou",
+        "body": "Depois de uma restauração, aqui ficam as rotinas, monitoramentos, suítes, canais e embeds que o arquivamento parou. Ligue de novo o que ainda é necessário."
       }
     },
     "chooseLanguage": "Idioma",
@@ -12075,7 +12109,8 @@
         "securityEvent": "Chegaram mais eventos de segurança em um minuto do que esta caixa de entrada lista individualmente. Todos eles estão no log de auditoria.",
         "configurationChanged": "As configurações da implantação foram alteradas mais vezes em um minuto do que esta caixa de entrada lista individualmente. Todas as alterações estão no log de auditoria.",
         "backgroundTaskPaused": "Mais tipos de tarefas em segundo plano foram pausados em um minuto do que esta caixa de entrada lista individualmente. Todos eles estão na página Tarefas em segundo plano."
-      }
+      },
+      "routineMovedWithAgent": "{moved, select, restored {{actor} restaurou o agent {agent}; {routine} voltou pausada.} other {{actor} arquivou o agent {agent}; {routine} foi arquivada junto.}}"
     },
     "needsAttention": "Requer atenção"
   },

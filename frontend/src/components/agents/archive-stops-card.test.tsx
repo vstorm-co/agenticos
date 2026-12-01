@@ -1,0 +1,79 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, it, vi } from "vitest";
+
+import type { ArchiveStop } from "@/types/agent-archive";
+import { ArchiveStopsCard } from "./archive-stops-card";
+
+const state = vi.hoisted(() => ({
+  stops: [] as ArchiveStop[],
+  mutate: vi.fn(),
+  pending: false,
+  enabledArg: undefined as boolean | undefined,
+}));
+vi.mock("@/hooks/use-agent-archive", () => ({
+  useArchiveStops: (_agentId: string, enabled: boolean) => {
+    state.enabledArg = enabled;
+    return { stops: state.stops, turnOn: { mutate: state.mutate, isPending: state.pending } };
+  },
+}));
+
+const stop = (overrides: Partial<ArchiveStop>): ArchiveStop => ({
+  kind: "routine",
+  id: "r1",
+  name: "Daily report",
+  can_enable: true,
+  blocked: null,
+  ...overrides,
+});
+
+beforeEach(() => {
+  state.stops = [];
+  state.mutate.mockReset();
+  state.pending = false;
+});
+
+it("shows nothing when the archive left nothing off, or for somebody who may not edit", () => {
+  const { container, rerender } = render(<ArchiveStopsCard agentId="a1" enabled />);
+  expect(container).toBeEmptyDOMElement();
+  state.stops = [stop({})];
+  rerender(<ArchiveStopsCard agentId="a1" enabled={false} />);
+  expect(container).toBeEmptyDOMElement();
+  expect(state.enabledArg).toBe(false);
+});
+
+it("turns everything on, or only what was ticked", async () => {
+  state.stops = [
+    stop({}),
+    stop({ kind: "embed", id: "e1", name: "Website" }),
+    stop({
+      kind: "watch",
+      id: "w1",
+      name: "Reviews",
+      can_enable: false,
+      blocked: "owner_only",
+    }),
+  ];
+  render(<ArchiveStopsCard agentId="a1" enabled />);
+
+  expect(screen.getByRole("heading", { name: "Turned off when archived" })).toBeVisible();
+  expect(screen.getByText("Only its owner can turn it on")).toBeVisible();
+  expect(screen.queryByRole("checkbox", { name: "Select Reviews" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Turn on selected" })).toBeDisabled();
+
+  await userEvent.click(screen.getByRole("checkbox", { name: "Select Website" }));
+  await userEvent.click(screen.getByRole("button", { name: "Turn on 1 selected" }));
+  expect(state.mutate).toHaveBeenLastCalledWith(["e1"], expect.anything());
+
+  await userEvent.click(screen.getByRole("checkbox", { name: "Select Website" }));
+  await userEvent.click(screen.getByRole("button", { name: "Turn all on" }));
+  expect(state.mutate).toHaveBeenLastCalledWith(null, expect.anything());
+  state.mutate.mock.lastCall?.[1].onSuccess();
+});
+
+it("offers no buttons when nothing listed is the viewer's to turn on", () => {
+  state.stops = [stop({ can_enable: false, blocked: "owner_at_limit", kind: "watch" })];
+  render(<ArchiveStopsCard agentId="a1" enabled />);
+  expect(screen.getByText("Still archived: its owner has the most watches allowed")).toBeVisible();
+  expect(screen.queryByRole("button")).toBeNull();
+});
