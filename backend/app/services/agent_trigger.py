@@ -1845,8 +1845,6 @@ class AgentTriggerService:
         The agent's archive has already checked `agents:edit`, the permission that
         manages anybody's routine on it, so no per-routine check is repeated.
         """
-        if trigger.archived_at is not None:
-            return
         await self._archive_row(ctx, trigger)
         await record_audit(
             self.db,

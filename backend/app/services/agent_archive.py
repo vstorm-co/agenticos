@@ -198,7 +198,11 @@ class AgentArchiveService:
                 )
             elif stop.kind == "watch":
                 watch = await watch_repo.get_by_id(self.db, stop.item_id)
-                if watch is None or watch.organization_id != agent.organization_id:
+                if (
+                    watch is None
+                    or watch.organization_id != agent.organization_id
+                    or watch.archived_at is None
+                ):
                     continue
                 if await WatchService(self.db).restore_with_agent(ctx, watch):
                     await notices.routine_moved_with_agent(
@@ -266,14 +270,16 @@ class AgentArchiveService:
         outcomes: list[ArchiveStopOutcome] = []
         enabled: list[UUID] = []
         for stop_id, item in live:
-            if wanted is not None and item.row.id not in wanted:
+            # Read before the savepoint: a refusal rolls it back and expires the row.
+            item_id = item.row.id
+            if wanted is not None and item_id not in wanted:
                 continue
             blocked = self._blocked(ctx, item, publish=publish)
             if blocked is not None:
                 if wanted is not None:
                     outcomes.append(
                         ArchiveStopOutcome(
-                            kind=item.kind, id=item.row.id, enabled=False, reason=blocked
+                            kind=item.kind, id=item_id, enabled=False, reason=blocked
                         )
                     )
                 continue
@@ -283,12 +289,12 @@ class AgentArchiveService:
             except AppException as refusal:
                 outcomes.append(
                     ArchiveStopOutcome(
-                        kind=item.kind, id=item.row.id, enabled=False, reason=refusal.message
+                        kind=item.kind, id=item_id, enabled=False, reason=refusal.message
                     )
                 )
                 continue
             enabled.append(stop_id)
-            outcomes.append(ArchiveStopOutcome(kind=item.kind, id=item.row.id, enabled=True))
+            outcomes.append(ArchiveStopOutcome(kind=item.kind, id=item_id, enabled=True))
         await agent_archive_stop_repo.forget(
             self.db, organization_id=agent.organization_id, ids=enabled
         )

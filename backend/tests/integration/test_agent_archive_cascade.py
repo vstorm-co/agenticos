@@ -26,6 +26,7 @@ from app.db.models.eval_suite import EvalSuite
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
 from app.db.models.watch import Watch
 from app.repositories import agent_trigger_repo
@@ -50,7 +51,9 @@ async def _world(db: AsyncSession):
     owner = User(email=f"{uuid.uuid4().hex}@example.com", hashed_password="x", is_active=True)
     db.add(owner)
     await db.flush()
-    org = Organization(name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=owner.id)
+    org = Organization(
+        name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=owner.id
+    )
     db.add(org)
     await db.flush()
     db.add(OrganizationMember(organization_id=org.id, user_id=owner.id, role="owner"))
@@ -64,7 +67,9 @@ async def _world(db: AsyncSession):
     )
     db.add(agent)
     await db.flush()
-    version = AgentVersion(agent_id=agent.id, organization_id=org.id, version=1, spec={})
+    version = AgentVersion(
+        agent_id=agent.id, organization_id=org.id, version=1, spec={"name": "Support"}
+    )
     db.add(version)
     await db.flush()
     agent.current_version_id = version.id
@@ -214,7 +219,9 @@ class TestArchiving:
 
         await AgentRegistryService(db).archive(_ctx(org, owner), agent.id)
 
-        claimed = [row.id for row, _ in await agent_trigger_repo.claim_due(db, now=datetime.now(UTC))]
+        claimed = [
+            row.id for row, _ in await agent_trigger_repo.claim_due(db, now=datetime.now(UTC))
+        ]
         assert rows["mine"].id not in claimed  # type: ignore[attr-defined]
 
 
@@ -282,6 +289,8 @@ class TestTurningBackOn:
     async def test_each_item_is_turned_on_through_its_own_checks(self, db: AsyncSession):
         org, owner, member, agent = await _world(db)
         rows = await _dependants(db, org, owner, member, agent)
+        # A refused item's savepoint expires the rows; their ids are read up front.
+        ids = {name: row.id for name, row in rows.items()}  # type: ignore[attr-defined]
         ctx = _ctx(org, owner)
         registry = AgentRegistryService(db)
         service = AgentArchiveService(db)
@@ -289,17 +298,22 @@ class TestTurningBackOn:
         await registry.unarchive(ctx, agent.id)
 
         listed = {item.id: item for item in (await service.stops(ctx, agent.id)).items}
-        assert listed[rows["watch"].id].blocked == "owner_only"  # type: ignore[attr-defined]
-        assert listed[rows["mine"].id].can_enable is True  # type: ignore[attr-defined]
+        assert listed[ids["watch"]].blocked == "owner_only"
+        assert listed[ids["mine"]].can_enable is True
 
         result = await service.enable(ctx, agent.id, ArchiveStopEnable())
 
         outcomes = {item.id: item for item in result.items}
-        for name in ("mine", "theirs", "suite", "exposure", "embed"):
-            assert outcomes[rows[name].id].enabled is True, name  # type: ignore[attr-defined]
-        assert rows["watch"].id not in outcomes  # type: ignore[attr-defined]
-        remaining = (await service.stops(ctx, agent.id)).items
-        assert [item.id for item in remaining] == [rows["watch"].id]  # type: ignore[attr-defined]
+        for name in ("suite", "exposure", "embed"):
+            assert outcomes[ids[name]].enabled is True, name
+        # A routine whose sources were never reviewed answers as its own Resume does.
+        for name in ("mine", "theirs"):
+            refused = outcomes[ids[name]]
+            assert refused.enabled is False and refused.reason is not None
+            assert "sources" in refused.reason
+        assert ids["watch"] not in outcomes
+        remaining = {item.id for item in (await service.stops(ctx, agent.id)).items}
+        assert remaining == {ids[name] for name in ("mine", "theirs", "watch")}
 
     async def test_a_selected_item_the_caller_may_not_turn_on_is_reported(self, db: AsyncSession):
         org, owner, member, agent = await _world(db)
@@ -341,7 +355,9 @@ class TestTurningBackOn:
         with pytest.raises(NotFoundError):
             await AgentArchiveService(db).stops(_ctx(other, stranger), agent.id)
         with pytest.raises(NotFoundError):
-            await AgentArchiveService(db).enable(_ctx(other, stranger), agent.id, ArchiveStopEnable())
+            await AgentArchiveService(db).enable(
+                _ctx(other, stranger), agent.id, ArchiveStopEnable()
+            )
 
     async def test_an_item_turned_on_elsewhere_leaves_the_card(self, db: AsyncSession):
         org, owner, member, agent = await _world(db)
@@ -357,6 +373,64 @@ class TestTurningBackOn:
 
         assert rows["embed"].id not in listed  # type: ignore[attr-defined]
         assert ("embed", rows["embed"].id) not in await _stops(db, agent)  # type: ignore[attr-defined]
+
+
+class TestTheEdges:
+    async def test_an_agent_with_nothing_running_is_archived_and_restored_quietly(
+        self, db: AsyncSession
+    ):
+        org, owner, _, agent = await _world(db)
+        ctx = _ctx(org, owner)
+
+        impact = await AgentArchiveService(db).impact(ctx, agent.id)
+        await AgentRegistryService(db).archive(ctx, agent.id)
+        await AgentRegistryService(db).unarchive(ctx, agent.id)
+
+        assert impact.items == [] and set(impact.counts.values()) == {0}
+        assert (await AgentArchiveService(db).stops(ctx, agent.id)).total == 0
+
+    async def test_what_somebody_restored_meanwhile_is_left_as_it_is(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        ctx = _ctx(org, owner)
+        registry = AgentRegistryService(db)
+        await registry.archive(ctx, agent.id)
+        for name in ("mine", "watch"):
+            rows[name].archived_at = None  # type: ignore[attr-defined]
+        await db.flush()
+
+        await registry.unarchive(ctx, agent.id)
+
+        restored = [
+            row
+            for row in await db.scalars(select(Notification))
+            if row.render_context.get("moved") == "restored"
+        ]
+        assert {row.render_context["routine_kind"] for row in restored} == {"trigger"}
+
+    async def test_a_person_turns_their_own_watch_back_on(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        watch_id = rows["watch"].id  # type: ignore[attr-defined]
+        registry = AgentRegistryService(db)
+        await registry.archive(_ctx(org, owner), agent.id)
+        await registry.unarchive(_ctx(org, owner), agent.id)
+        db.add(
+            ResourceGrant(
+                organization_id=org.id,
+                subject_user_id=member.id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level="edit",
+            )
+        )
+        await db.flush()
+
+        result = await AgentArchiveService(db).enable(
+            _ctx(org, member, OrgRoleName.MEMBER), agent.id, ArchiveStopEnable(ids=[watch_id])
+        )
+
+        assert [(item.id, item.enabled) for item in result.items] == [(watch_id, True)]
 
 
 async def test_an_agents_records_go_with_it(db: AsyncSession):

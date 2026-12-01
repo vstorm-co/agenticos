@@ -390,8 +390,6 @@ class WatchService:
 
         The agent's archive checked `agents:edit`; the watch's person is told.
         """
-        if watch.archived_at is not None:
-            return
         await watch_repo.update_fields(
             self.db, watch=watch, changes={"is_active": False, "archived_at": datetime.now(UTC)}
         )
@@ -409,8 +407,6 @@ class WatchService:
         Returns:
             Whether it was restored. One left archived says so on the agent's page.
         """
-        if watch.archived_at is None:
-            return True
         in_use = await watch_repo.list_own(
             self.db, organization_id=watch.organization_id, user_id=watch.user_id
         )

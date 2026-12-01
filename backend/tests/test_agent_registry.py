@@ -3624,9 +3624,15 @@ class TestArchiveAndDelete:
                 f"{REGISTRY_PATH}.resource_grant_repo.delete_for_resource", new=AsyncMock()
             ) as drop_grants,
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()) as audit,
+            patch(
+                "app.services.agent_archive.AgentArchiveService.cascade",
+                new=AsyncMock(return_value={"routine": 2}),
+            ) as cascade,
         ):
             archived = await AgentRegistryService(_db()).archive(ctx, agent.id)
 
+        cascade.assert_awaited_once()
+        assert audit.call_args.kwargs["details"] == {"stopped": {"routine": 2}}
         assert update.call_args.kwargs["update_data"] == {"status": AgentStatus.ARCHIVED.value}
         assert delete.await_count == 0
         assert drop_grants.await_count == 0
@@ -4307,9 +4313,13 @@ class TestUnarchive:
                 f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock(return_value=agent)
             ) as update,
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()) as audit,
+            patch(
+                "app.services.agent_archive.AgentArchiveService.restore", new=AsyncMock()
+            ) as restore,
         ):
             await AgentRegistryService(_db()).unarchive(ctx, agent.id)
 
+        restore.assert_awaited_once()
         assert update.call_args.kwargs["update_data"] == {"status": AgentStatus.PUBLISHED.value}
         assert audit.call_args.kwargs["action"] == "agent.unarchived"
 
@@ -4326,6 +4336,7 @@ class TestUnarchive:
                 f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock(return_value=agent)
             ) as update,
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
+            patch("app.services.agent_archive.AgentArchiveService.restore", new=AsyncMock()),
         ):
             await AgentRegistryService(_db()).unarchive(ctx, agent.id)
 
