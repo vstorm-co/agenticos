@@ -23,6 +23,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - `read_run_transcript`, `read_run_tool_call`, `read_conversation` and `read_conversation_tool_call` return a message's or a call's text under `untrusted.content` instead of `content`.
 
+### Fixed
+
+- Clear the winner an agent's Improve search adopted when erasing a person whose words are in its dataset: its edits in Changes, a winner a person replaced with another variant included, and the instructions its check ran lose their text, as its variants already did, and a session still open goes stale. Each edit keeps its place and the check its scores. Generated Undo copies are erased and open Changes batches close; instructions already taken into the agent's draft or a version stay.
+
 ### Security
 
 - Fence what reaches the model from outside and name it as data, not instructions: knowledge passages, web search results, an outside MCP server's responses and attached files. A knowledge result's file name stays inside the same fence as its passage.
