@@ -21,6 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Vietnamese (`vi`) for the console, backend notifications, desktop shell and widgets, with local font subsets for Vietnamese diacritics.
 - Run agent workspaces on boxd machines. A `boxd` sandbox connection uses the organization's own boxd API key from the vault and an optional snapshot as its default runtime. Each workspace gets its own isolated machine that keeps its files between turns. A first retained open that races a provider change is refused before provisioning, so an old provider's machine ID cannot be saved under a different provider.
 
 ### Fixed
