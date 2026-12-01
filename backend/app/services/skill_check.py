@@ -35,9 +35,11 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
+from pydantic import JsonValue, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.skills import SkillBody, SkillBodyFile
+from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
     AppException,
@@ -49,12 +51,14 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
+from app.core.skill_files import ResourceEncoding
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.dataset import Dataset
 from app.db.models.eval_run import EvalRunPurpose, EvalRunStatus
 from app.db.models.skill import Skill
 from app.db.models.skill_check import (
+    SKILL_CHECK_VERDICT_VERSION,
     AgentState,
     CheckMode,
     CheckOutcome,
@@ -73,6 +77,7 @@ from app.repositories import (
     conversation_repo,
     dataset_repo,
     eval_run_repo,
+    improvement_repo,
     skill_check_repo,
     skill_improvement_repo,
     skill_proposal_repo,
@@ -81,13 +86,14 @@ from app.repositories import (
 )
 from app.schemas.dataset import AnswerAs, DatasetCreate, DatasetRead
 from app.schemas.eval_run import EvalComparisonRead, EvalRunRequest, ProposalCheckRecord
-from app.schemas.improvement import VerdictCriterion
+from app.schemas.improvement import VerdictCriterion, VerdictFamily
 from app.schemas.resource_usage import ProposalDecision
 from app.schemas.skill_check import (
     AgentRef,
     CandidateText,
     CheckStage,
     LineRef,
+    RejudgedChecks,
     SkillCheckAgentRead,
     SkillCheckApplied,
     SkillCheckApply,
@@ -116,12 +122,13 @@ from app.services.background_jobs import enqueue
 from app.services.criterion_access import readable_criterion_skill_ids
 from app.services.dataset import DatasetService
 from app.services.eval_comparison import CriterionMove
-from app.services.eval_run import EvalRunService
+from app.services.eval_run import EvalRunService, family_move
 from app.services.improvement_data import MIN_HOLDOUT_CASES
-from app.services.improvement_states import criterion_details
+from app.services.improvement_states import criterion_details, family_details
 from app.services.notifications import NotificationService
 from app.services.scoring import ScoringService
 from app.services.skill_agents import LineAgent, SkillAgentService
+from app.services.skill_proposal import PROPOSAL_QUOTES_CREDENTIAL, proposal_quotes_credential
 from app.services.skill_versions import SkillVersionService, manifest_of
 
 logger = logging.getLogger(__name__)
@@ -132,7 +139,12 @@ STALE_AFTER = timedelta(hours=24)
 TEST_SET_FROM_EVIDENCE = 12
 """How many recent answers a skill's first test questions are made from."""
 
-_SETTLED_RUNS = (EvalRunStatus.COMPLETED, EvalRunStatus.CANCELLED, EvalRunStatus.FAILED)
+_SETTLED_RUNS = (
+    EvalRunStatus.COMPLETED,
+    EvalRunStatus.CANCELLED,
+    EvalRunStatus.FAILED,
+    EvalRunStatus.BUDGET_EXCEEDED,
+)
 _AWAITING_LIMIT = 20
 """How many open checks "Waiting for you" lists; it shows the newest few."""
 
@@ -147,6 +159,7 @@ class Candidate:
     replaces: bool = False
     """`resources` is the whole set of files, so the line's others are dropped."""
     described: bool = False
+    manifest_metadata: dict[str, JsonValue] | None = None
     """`resources` carry their own descriptions, as a merge's files do; otherwise a
     replaced file keeps the line's."""
 
@@ -155,18 +168,29 @@ class Candidate:
             description=self.description,
             content=self.content,
             resources=self.resources,
+            manifest_metadata=self.manifest_metadata,
             fork_id=fork_id,
             over_pin=over_pin,
         )
 
     def digest(self) -> str:
-        document = {
+        document: dict[str, JsonValue] = {
             "description": self.description,
             "content": self.content,
             "resources": None
             if self.resources is None
-            else [[item.name, item.description, item.content] for item in self.resources],
+            else [
+                [
+                    item.name,
+                    item.description,
+                    item.content,
+                    *([item.encoding] if item.encoding != "utf8" else []),
+                ]
+                for item in self.resources
+            ],
         }
+        if self.manifest_metadata:
+            document["manifest_metadata"] = self.manifest_metadata
         return hashlib.sha256(
             json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
@@ -208,9 +232,10 @@ class Plan:
     agents: list[Planned]
     org_remaining: Decimal | None
     proposal: SkillProposal | None
+    candidate_hash: str
+    served: tuple[SkillBodyFile, ...]
     excluded: tuple[UUID, ...] = ()
     skill_set_case_ids: list[UUID] | None = None
-    served: tuple[SkillBodyFile, ...] | None = None
     agent_id: UUID | None = None
     candidate_version_id: UUID | None = None
 
@@ -284,35 +309,51 @@ class SkillCheckService:
             )
         if proposal.fork_id != data.fork_id:
             raise refused_field("fork_id", "The proposal is for another line of this skill")
+        if proposal_quotes_credential(proposal):
+            raise BadRequestError(
+                message=PROPOSAL_QUOTES_CREDENTIAL, details={"proposal_id": proposal.id}
+            )
+        from app.services.skill_proposal import PROPOSAL_HIDES_TEXT, proposal_hides_text
+
+        if proposal_hides_text(proposal):
+            raise BadRequestError(
+                message=PROPOSAL_HIDES_TEXT,
+                details={"proposal_id": proposal.id, "reason": "hidden_characters"},
+            )
         return _proposal_candidate(proposal), proposal, proposal.fork_id
 
-    async def _served(
-        self, candidate: Candidate, base: SkillVersion
-    ) -> tuple[SkillBodyFile, ...] | None:
+    async def _served(self, candidate: Candidate, base: SkillVersion) -> tuple[SkillBodyFile, ...]:
         """The files a candidate is served with: the line's, with its own replacing or added.
 
         The same files applying it writes, so the check measures what would ship.
         """
-        if candidate.resources is None:
-            return None
         files = {
-            name: SkillBodyFile(name=name, description=entry["description"], content="")
+            name: SkillBodyFile(
+                name=name,
+                description=entry["description"],
+                content="",
+                encoding=entry.get("encoding", "utf8"),
+            )
             for name, entry in base.resources.items()
         }
         for name, content in (await self.versions.files_of(base)).items():
             files[name] = SkillBodyFile(
-                name=name, description=files[name].description, content=content
+                name=name,
+                description=files[name].description,
+                content=content,
+                encoding=files[name].encoding,
             )
         # A replaced file keeps its description, on main (`put_resources`) and on a fork
         # (`_apply_to_fork`) alike; only a merge's files bring their own.
-        for item in candidate.resources:
+        for item in candidate.resources or ():
             kept = files[item.name].description if item.name in files else None
             files[item.name] = SkillBodyFile(
                 name=item.name,
                 description=item.description if candidate.described else kept,
                 content=item.content,
+                encoding=item.encoding,
             )
-        names = {item.name for item in candidate.resources} if candidate.replaces else files
+        names = {item.name for item in candidate.resources or ()} if candidate.replaces else files
         return tuple(files[name] for name in sorted(names))
 
     async def _held_out(
@@ -369,8 +410,11 @@ class SkillCheckService:
         proposal: SkillProposal | None = None
         fork: SkillFork | None = None
         target: SkillVersion | None = None
+        proposal_hash: str | None = None
         if pinned is None:
             candidate, proposal, fork_id = await self._candidate(ctx, skill, data)
+            if proposal is not None:
+                proposal_hash = _proposal_digest(proposal)
             if files is not None:
                 candidate = replace(candidate, resources=files, replaces=True, described=True)
             fork, base = await self._line(ctx, skill, fork_id)
@@ -399,7 +443,9 @@ class SkillCheckService:
         else:
             user, base, target = await self._pinned(ctx, skill, pinned)
             candidate = await self._version_candidate(target)
-            users, served = [user], candidate.resources
+            users, served = [user], candidate.resources or ()
+        if candidate.manifest_metadata is None:
+            candidate = replace(candidate, manifest_metadata=base.manifest_metadata or {})
         changed = candidate.description != base.description
         mode = CheckMode.THOROUGH if changed else data.mode
         runnable = await accessible_ids(
@@ -409,11 +455,25 @@ class SkillCheckService:
         size = rules.sample_size(
             await self._held_out(ctx, test_set, holdout or {}), minimum=MIN_HOLDOUT_CASES
         )
-        before = {} if served is None else await self.versions.files_of(base)
+        before = await self.versions.files_of(base)
         changed_words = rules.changed_words(
-            "\n".join([base.description, base.content, *before.values()]),
             "\n".join(
-                [candidate.description, candidate.content, *(item.content for item in served or ())]
+                [
+                    base.description,
+                    base.content,
+                    *(
+                        text
+                        for name, text in before.items()
+                        if base.resources[name].get("encoding", "utf8") == "utf8"
+                    ),
+                ]
+            ),
+            "\n".join(
+                [
+                    candidate.description,
+                    candidate.content,
+                    *(item.content for item in served or () if item.encoding == "utf8"),
+                ]
             ),
         )
         body = {
@@ -421,6 +481,7 @@ class SkillCheckService:
                 description=candidate.description,
                 content=candidate.content,
                 resources=served,
+                manifest_metadata=candidate.manifest_metadata,
                 fork_id=None if fork is None else fork.id,
                 over_pin=pinned is not None,
             )
@@ -461,6 +522,9 @@ class SkillCheckService:
                         purpose=EvalRunPurpose.GATE,
                         candidate_skills=body,
                         exclude_conversations=exclude_conversations,
+                        proposal_check=ProposalCheckRecord(
+                            kind="skill", base_version=user.agent_version, suggestions=1
+                        ),
                     )
                 except AuthorizationError, NotFoundError:
                     row.unknown = UnknownReason.NO_ACCESS
@@ -476,7 +540,7 @@ class SkillCheckService:
                     skipped = skipped or reason
                     continue
                 asked.append(replace(stage, asked=quote.cases))
-                row.expected += rules.expected_cost(quote.total_usd, quote.rerun_ceiling_usd)
+                row.expected += quote.expected_usd
                 row.at_most += quote.total_usd + quote.rerun_ceiling_usd
                 remaining = quote.agent_remaining_usd
                 org_remaining = quote.org_remaining_usd
@@ -511,6 +575,7 @@ class SkillCheckService:
             agents=planned,
             org_remaining=org_remaining,
             proposal=proposal,
+            candidate_hash=proposal_hash if proposal_hash is not None else candidate.digest(),
             excluded=tuple(exclude_conversations),
             skill_set_case_ids=_kept(test_set, holdout or {}),
             served=served,
@@ -577,9 +642,11 @@ class SkillCheckService:
                     name=name,
                     description=version.resources[name]["description"],
                     content=bodies[name],
+                    encoding=version.resources[name].get("encoding", "utf8"),
                 )
                 for name in sorted(bodies)
             ),
+            manifest_metadata=version.manifest_metadata or {},
         )
 
     async def _stages(
@@ -596,7 +663,14 @@ class SkillCheckService:
         *,
         excluded: Collection[UUID] = (),
     ) -> list[Stage]:
-        """The skill's questions, then the agent's own, as far as each exists."""
+        """The skill's questions, then the agent's own, as far as each exists.
+
+        The agent's own are the dataset its newest improvement session measures on,
+        when that is one of the datasets testing it: a change to a skill it uses is
+        checked on the questions its own Improve already uses, and a dataset kept
+        back for a final measurement stays unasked. Without such a session, the
+        first dataset testing it.
+        """
         stages: list[Stage] = []
         kept = _kept(test_set, holdout)
         if test_set is not None and test_set.case_count and kept != []:
@@ -611,7 +685,14 @@ class SkillCheckService:
         readable = await accessible_ids(
             self.db, ctx, own, Perm.DATASETS_VIEW, resource_type=DATASET
         )
-        dataset = next((item for item in own if item.id in readable), None)
+        sessions = await improvement_repo.list_for_agent(
+            self.db, organization_id=ctx.organization_id, agent_id=user.agent.id, limit=1
+        )
+        improving = sessions[0].dataset_id if sessions else None
+        dataset = next(
+            (item for item in own if item.id in readable and item.id == improving),
+            next((item for item in own if item.id in readable), None),
+        )
         if dataset is None:
             if mode is CheckMode.QUICK:
                 row.sample = SampleKind.SKILL_SET_ONLY
@@ -762,10 +843,22 @@ class SkillCheckService:
 
         Its result is accepted by moving the agent to main - see `checked_update` -
         never by changing the skill. Raises as :meth:`start` does, and as `_pinned`.
+
+        Raises:
+            ConcurrentChangeError: The check would now cost more than `quoted_usd`,
+                or check another version than `base_version_id`.
         """
-        return await self.start(
-            ctx, skill_id, _update_start(data), source=CheckSource.CATCH_UP, pinned=agent_id
-        )
+        plan = await self._plan(ctx, skill_id, _update_start(data), pinned=agent_id)
+        _, at_most = _priced(plan.agents)
+        if (data.base_version_id is not None and plan.base.id != data.base_version_id) or (
+            data.quoted_usd is not None and at_most > data.quoted_usd
+        ):
+            raise ConcurrentChangeError(
+                message="This check now costs more or checks another version than was "
+                "quoted; estimate it again",
+                details={"at_most_usd": str(at_most), "base_version_id": plan.base.id},
+            )
+        return await self._start(ctx, skill_id, plan, source=CheckSource.CATCH_UP, narrowed=False)
 
     async def start(
         self,
@@ -803,6 +896,21 @@ class SkillCheckService:
             pinned=pinned,
             files=files,
         )
+        return await self._start(
+            ctx, skill_id, plan, source=source, narrowed=only is not None or bool(holdout)
+        )
+
+    async def _start(
+        self,
+        ctx: AuthContext,
+        skill_id: UUID,
+        plan: Plan,
+        *,
+        source: CheckSource | None,
+        narrowed: bool,
+    ) -> SkillCheckRead:
+        """Write the check `plan` describes and start it; `narrowed` when it checks part
+        of what a whole check would."""
         expected, at_most = _priced(plan.agents)
         if plan.org_remaining is not None and at_most > plan.org_remaining:
             raise BadRequestError(
@@ -818,8 +926,7 @@ class SkillCheckService:
         )
         if (
             source in (CheckSource.MANUAL, CheckSource.CATCH_UP)
-            and only is None
-            and not holdout
+            and not narrowed
             and not plan.excluded
         ):
             await hold_subject(self.db, LockScope.SKILL_CHECK_STARTS_PER_SKILL, plan.skill.id)
@@ -830,22 +937,28 @@ class SkillCheckService:
                 fork_id=None if plan.fork is None else plan.fork.id,
                 agent_id=plan.agent_id,
                 base_version_id=plan.base.id,
-                candidate_hash=plan.candidate.digest(),
+                candidate_hash=plan.candidate_hash,
                 mode=plan.mode.value,
                 source=source.value,
             )
             if running is not None:
                 return await self.read(ctx, skill_id, running.id)
         if plan.proposal is not None:
-            await skill_proposal_repo.lock(
+            locked = await skill_proposal_repo.lock(
                 self.db, plan.proposal.id, organization_id=ctx.organization_id
             )
+            if locked is None or locked.status != ProposalStatus.PENDING.value:
+                raise NotFoundError(message="No change to this skill is waiting")
+            if _proposal_digest(locked) != plan.candidate_hash:
+                raise ConcurrentChangeError(
+                    message="The proposal changed while its check was being planned. Check the current proposal again."
+                )
             for open_check in await skill_check_repo.open_for_proposal(
                 self.db, plan.proposal.id, organization_id=ctx.organization_id
             ):
                 # A finished check the line has moved past can no longer be decided, so
                 # it does not stand in the way of checking the change again.
-                if open_check.candidate_hash == plan.candidate.digest() and (
+                if open_check.candidate_hash == plan.candidate_hash and (
                     open_check.status == CheckStatus.RUNNING.value
                     or await self._drift(ctx, plan.skill, open_check) is None
                 ):
@@ -865,7 +978,8 @@ class SkillCheckService:
                 candidate_description=plan.candidate.description,
                 candidate_content=plan.candidate.content,
                 candidate_resources=_resources_json(plan.served),
-                candidate_hash=plan.candidate.digest(),
+                candidate_manifest_metadata=plan.candidate.manifest_metadata,
+                candidate_hash=plan.candidate_hash,
                 description_changed=plan.description_changed,
                 mode=plan.mode.value,
                 source=source.value,
@@ -910,22 +1024,51 @@ class SkillCheckService:
         await self._settle(check, no_readers=not rows)
         return await self.read(ctx, skill_id, check.id)
 
+    async def _stage_body(self, check: SkillCheck) -> SkillBody:
+        """Freeze legacy missing file snapshots against their immutable recorded base.
+
+        Candidate hashes identify the submitted change, not this served-file snapshot;
+        resuming an older check must not rewrite its fingerprint or use newer live files.
+        """
+        candidate = _candidate_of(check)
+        if candidate.resources is None:
+            base = await skill_version_repo.get_version(
+                self.db,
+                check.base_version_id,
+                organization_id=check.organization_id,
+                skill_id=check.skill_id,
+            )
+            if base is None:
+                raise NotFoundError(message="The skill check's immutable base is unavailable")
+            candidate = replace(candidate, resources=await self._served(candidate, base))
+        return candidate.body(check.fork_id, over_pin=check.agent_id is not None)
+
     async def _run_stage(
         self, ctx: AuthContext, check: SkillCheck, row: SkillCheckAgent, stage: Stage
     ) -> None:
-        """Start one stage of one agent; an agent whose run cannot start is unknown."""
+        """Start one stage of one agent; an agent whose run cannot start is unknown.
+
+        The stage's run is held to what is left of the agent's accepted most once
+        its earlier stage's run is paid for.
+        """
         assert row.agent_version is not None, "only a published agent is run"
+        spent = (
+            Decimal(0)
+            if row.skill_set_run_id is None
+            else (
+                await eval_run_repo.spending(
+                    self.db, row.skill_set_run_id, organization_id=ctx.organization_id
+                )
+            ).spent_usd
+        )
         try:
+            body = await self._stage_body(check)
             run = await self.evals.start(
                 ctx,
                 row.agent_id,
                 _request(stage, row.agent_version),
                 purpose=EvalRunPurpose.GATE,
-                candidate_skills={
-                    check.skill_id: _candidate_of(check).body(
-                        check.fork_id, over_pin=check.agent_id is not None
-                    )
-                },
+                candidate_skills={check.skill_id: body},
                 exclude_conversations=check.excluded_conversation_ids,
                 proposal_check=ProposalCheckRecord(
                     kind="skill",
@@ -933,6 +1076,7 @@ class SkillCheckService:
                     suggestions=1,
                     skill_check_id=check.id,
                 ),
+                hold_usd=max(row.at_most_usd - spent, Decimal(0)),
             )
         except AppException as refused:
             logger.info(
@@ -947,11 +1091,7 @@ class SkillCheckService:
                 else (isinstance(refused, BadRequestError) and _skipped(refused))
                 or UnknownReason.FAILED
             )
-            await skill_check_repo.update_agent(
-                self.db,
-                row=row,
-                values={"state": AgentState.UNKNOWN.value, "unknown_reason": reason.value},
-            )
+            await self._end_unjudged(ctx, check, row, reason)
             return
         column = "skill_set_run_id" if stage.kind == "skill_set" else "dataset_run_id"
         await skill_check_repo.update_agent(
@@ -969,9 +1109,6 @@ class SkillCheckService:
         )
         if check is None or check.status != CheckStatus.RUNNING.value:
             return
-        if check.created_at < datetime.now(UTC) - STALE_AFTER:
-            await self._expire(check)
-            return
         try:
             ctx = await job_context(
                 self.db,
@@ -982,6 +1119,9 @@ class SkillCheckService:
         except AuthenticationError:
             # Started with a key revoked or expired since: no further stage runs on it.
             ctx = None
+        if check.created_at < datetime.now(UTC) - STALE_AFTER:
+            await self._expire(check, ctx)
+            return
         rows = await skill_check_repo.list_agents(
             self.db, [check.id], organization_id=organization_id
         )
@@ -1000,9 +1140,9 @@ class SkillCheckService:
         self, ctx: AuthContext, check: SkillCheck, row: SkillCheckAgent
     ) -> None:
         if row.dataset_version is not None and row.dataset_id is None:
-            # The agent's own dataset was deleted: a verdict from the skill's questions
-            # alone would pass for the check that was planned.
-            await self._unknown(row, UnknownReason.FAILED)
+            # The agent's own dataset was deleted: only a regression the skill's
+            # questions already confirmed is a verdict for the check that was planned.
+            await self._end_unjudged(ctx, check, row, UnknownReason.FAILED)
             return
         current = row.dataset_run_id or row.skill_set_run_id
         run = (
@@ -1012,12 +1152,12 @@ class SkillCheckService:
         )
         if current is None or run is None:
             # Deleting a dataset deletes its eval runs, so the stage has nothing to show.
-            await self._unknown(row, UnknownReason.FAILED)
+            await self._end_unjudged(ctx, check, row, UnknownReason.FAILED)
             return
         if EvalRunStatus(run.status) not in _SETTLED_RUNS:
             return
         if run.status != EvalRunStatus.COMPLETED.value:
-            await self._unknown(row, UnknownReason.FAILED)
+            await self._end_unjudged(ctx, check, row, UnknownReason.FAILED)
             return
         try:
             await self._carry_on(ctx, check, row, current)
@@ -1056,12 +1196,30 @@ class SkillCheckService:
         """Whether a first stage alone makes the agent worse, by the rule it is judged by."""
         comparison = await self.evals.compare(ctx, run_id, holdout_minimum=False)
         stage = _stage_comparison(comparison)
-        return rules.agent_state([stage], minimum=MIN_HOLDOUT_CASES) is AgentState.WORSE
+        return (
+            rules.agent_state([stage], minimum=MIN_HOLDOUT_CASES, alpha=settings.EVAL_SIGNIFICANCE)
+            is AgentState.WORSE
+        )
 
-    async def _judge(self, ctx: AuthContext, check: SkillCheck, row: SkillCheckAgent) -> None:
+    async def _judge(
+        self,
+        ctx: AuthContext,
+        check: SkillCheck,
+        row: SkillCheckAgent,
+        *,
+        unfinished: UnknownReason | None = None,
+    ) -> None:
         """An agent's result from every stage it ran, their held-out questions pooled, and
-        what each stage's questions came to on its own."""
-        runs: list[tuple[StageKind, UUID]] = [
+        what each stage's questions came to on its own.
+
+        Only stages whose run completed are judged. When a planned stage did not
+        finish - `unfinished` says why, or its run says it did not complete, or the
+        agent's own questions were planned and never asked - a regression the
+        finished stages confirmed still makes the agent worse; any other result
+        leaves it unknown, with what the finished stages counted. Read from the row
+        and its runs, so judging it again gives the same answer.
+        """
+        planned: list[tuple[StageKind, UUID]] = [
             (kind, run_id)
             for kind, run_id in (
                 ("skill_set", row.skill_set_run_id),
@@ -1069,6 +1227,12 @@ class SkillCheckService:
             )
             if run_id is not None
         ]
+        runs = [(kind, run_id) for kind, run_id in planned if await self._completed(ctx, run_id)]
+        if unfinished is None and (len(runs) < len(planned) or _own_unasked(row)):
+            unfinished = _unfinished_reason(row)
+        if not runs:
+            await self._unknown(row, unfinished or UnknownReason.FAILED)
+            return
         compared = [
             (kind, run_id, await self.evals.compare(ctx, run_id, holdout_minimum=False))
             for kind, run_id in runs
@@ -1078,13 +1242,23 @@ class SkillCheckService:
             await self._stage_counts(ctx, kind, run_id, comparison)
             for kind, run_id, comparison in compared
         ]
-        result = rules.pooled(stages, minimum=MIN_HOLDOUT_CASES)
-        state = rules.agent_state(stages, minimum=MIN_HOLDOUT_CASES)
-        reason = UnknownReason.INCONCLUSIVE if state is AgentState.UNKNOWN else None
+        result = rules.pooled(stages, minimum=MIN_HOLDOUT_CASES, alpha=settings.EVAL_SIGNIFICANCE)
+        state = rules.agent_state(
+            stages, minimum=MIN_HOLDOUT_CASES, alpha=settings.EVAL_SIGNIFICANCE
+        )
+        reason = (
+            None
+            if state is not AgentState.UNKNOWN
+            else UnknownReason.TOO_FEW_QUESTIONS
+            if rules.too_few_questions(stages, minimum=MIN_HOLDOUT_CASES)
+            else UnknownReason.INCONCLUSIVE
+        )
         if row.sample == SampleKind.OWN_NOT_ASKED.value and state is not AgentState.WORSE:
             # Its own questions were left for the regression the skill's showed; without
             # it they are what would decide the agent, and nothing asks them by itself.
             state, reason = AgentState.UNKNOWN, UnknownReason.OWN_NOT_ASKED
+        elif unfinished is not None and state is not AgentState.WORSE:
+            state, reason = AgentState.UNKNOWN, unfinished
         await skill_check_repo.update_agent(
             self.db,
             row=row,
@@ -1099,6 +1273,8 @@ class SkillCheckService:
                 "noisy": rules.noisy(result),
                 "stages": counted,
                 "criteria": criterion_details(result.check.criteria, {}),
+                "families": family_details(result.check.families, {}),
+                "verdict_version": SKILL_CHECK_VERDICT_VERSION,
             },
         )
 
@@ -1123,11 +1299,29 @@ class SkillCheckService:
             **counts.model_dump(),
         }
 
+    async def _completed(self, ctx: AuthContext, run_id: UUID) -> bool:
+        run = await eval_run_repo.get(self.db, run_id, organization_id=ctx.organization_id)
+        return run is not None and run.status == EvalRunStatus.COMPLETED.value
+
+    async def _end_unjudged(
+        self, ctx: AuthContext, check: SkillCheck, row: SkillCheckAgent, reason: UnknownReason
+    ) -> None:
+        """End an agent whose stage did not finish on the stages that did, as `_judge`
+        does, or unknown when the check's starter may not read them."""
+        try:
+            await self._judge(ctx, check, row, unfinished=reason)
+        except AuthorizationError, NotFoundError:
+            await self._unknown(row, UnknownReason.NO_ACCESS)
+
     async def _unknown(self, row: SkillCheckAgent, reason: UnknownReason) -> None:
         await skill_check_repo.update_agent(
             self.db,
             row=row,
-            values={"state": AgentState.UNKNOWN.value, "unknown_reason": reason.value},
+            values={
+                "state": AgentState.UNKNOWN.value,
+                "unknown_reason": reason.value,
+                "verdict_version": SKILL_CHECK_VERDICT_VERSION,
+            },
         )
 
     async def _settle(self, check: SkillCheck, *, no_readers: bool = False) -> None:
@@ -1159,10 +1353,16 @@ class SkillCheckService:
             )
 
     async def sweep(self, *, limit: int = 50) -> int:
-        """Queue one advance per running check, so one that fails rolls back alone."""
+        """Queue one advance per running check that can move, so one that fails rolls back
+        alone; a check waiting on runs still going leaves its place to one that can."""
         from app.worker import jobs
 
-        found = await skill_check_repo.running(self.db, limit=limit)
+        found = await skill_check_repo.needing_advance(
+            self.db,
+            settled=[status.value for status in _SETTLED_RUNS],
+            stale_before=datetime.now(UTC) - STALE_AFTER,
+            limit=limit,
+        )
         for organization_id, check_id in found:
             await enqueue(
                 self.db,
@@ -1174,12 +1374,13 @@ class SkillCheckService:
             )
         return len(found)
 
-    async def _expire(self, check: SkillCheck) -> None:
-        """End a check whose agents never settled: their runs are stopped, the agents are
-        unknown, and the check is decided on.
+    async def _expire(self, check: SkillCheck, ctx: AuthContext | None) -> None:
+        """End a check whose agents never settled: their runs are stopped, each agent is
+        judged on the stages it finished, and the check is decided on.
 
         The platform ends its own runs here, so whether the starter may still read or
-        stop them does not matter - a check stuck on that is the loop expiry ends.
+        stop them does not matter - a check stuck on that is the loop expiry ends. A
+        starter who may no longer act leaves every unsettled agent unknown.
         """
         unsettled = [
             row
@@ -1190,7 +1391,10 @@ class SkillCheckService:
         ]
         await self._end_runs(check, unsettled, now=datetime.now(UTC))
         for row in unsettled:
-            await self._unknown(row, UnknownReason.FAILED)
+            if ctx is None:
+                await self._unknown(row, UnknownReason.FAILED)
+            else:
+                await self._end_unjudged(ctx, check, row, UnknownReason.FAILED)
         await self._settle(check)
 
     async def _end_runs(
@@ -1263,7 +1467,9 @@ class SkillCheckService:
                 dedupe_key=f"{row.check_id}:{eval_run_id}",
             )
 
-    async def recompute_after_review(self, organization_id: UUID, eval_run_ids: list[UUID]) -> None:
+    async def recompute_after_review(
+        self, organization_id: UUID, eval_run_ids: list[UUID]
+    ) -> RejudgedChecks:
         """Judge again the agents whose stage runs a person's verdict just changed.
 
         Each check is read as the person who started it, never with the reviewer's
@@ -1271,14 +1477,19 @@ class SkillCheckService:
         its decision and shows what its runs now say. A check still running gets its
         verdict when its last agent settles.
         """
+        result = RejudgedChecks()
         rows = await skill_check_repo.agents_for_runs(
             self.db, eval_run_ids, organization_id=organization_id
         )
         for check_id in sorted({row.check_id for row in rows}):
+            affected = [
+                row for row in rows if row.check_id == check_id and _rejudged(row, eval_run_ids)
+            ]
             check = await skill_check_repo.get(
                 self.db, check_id, organization_id=organization_id, lock=True
             )
             if check is None or check.status == CheckStatus.CANCELLED.value:
+                result.skipped += len(affected)
                 continue
             try:
                 ctx = await job_context(
@@ -1290,6 +1501,7 @@ class SkillCheckService:
             except AuthenticationError:
                 ctx = None
             if ctx is None:
+                result.skipped += len(affected)
                 continue
             agents = await skill_check_repo.list_agents(
                 self.db, [check.id], organization_id=organization_id
@@ -1299,7 +1511,9 @@ class SkillCheckService:
                     try:
                         await self._judge(ctx, check, row)
                     except AuthorizationError, NotFoundError:
+                        result.skipped += 1
                         continue
+                    result.judged += 1
             states = [AgentState(row.state) for row in agents]
             if check.status == CheckStatus.RUNNING.value or not all(s.settled for s in states):
                 continue
@@ -1311,6 +1525,8 @@ class SkillCheckService:
                 from app.services.skill_improvement import SkillImprovementService
 
                 await SkillImprovementService(self.db).refresh_check_verdict(check, verdict)
+
+        return result
 
     async def _check(
         self, ctx: AuthContext, skill_id: UUID, check_id: UUID, *, lock: bool = False
@@ -1422,6 +1638,14 @@ class SkillCheckService:
         by_check: dict[UUID, list[SkillCheckAgent]] = {}
         for row in rows:
             by_check.setdefault(row.check_id, []).append(row)
+        moved = await agent_repo.get_many(
+            self.db,
+            sorted({check.agent_id for check in checks if check.agent_id is not None}),
+            organization_id=ctx.organization_id,
+        )
+        shown_agents = await accessible_ids(
+            self.db, ctx, list(moved.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        )
         reads: list[SkillCheckRead] = []
         for check in checks:
             mine = by_check.get(check.id, [])
@@ -1450,11 +1674,14 @@ class SkillCheckService:
                 SkillCheckRead(
                     id=check.id,
                     skill_id=check.skill_id,
+                    result_hash=result_hash(check, mine),
                     source=CheckSource(check.source),
-                    agent_id=check.agent_id,
+                    agent_id=check.agent_id if check.agent_id in shown_agents else None,
                     candidate_version_id=check.candidate_version_id,
                     candidate=CandidateText(
-                        description=check.candidate_description, content=check.candidate_content
+                        description=check.candidate_description,
+                        content=check.candidate_content,
+                        manifest_metadata=check.candidate_manifest_metadata,
                     ),
                     status=status,
                     verdict=verdict,
@@ -1591,6 +1818,7 @@ class SkillCheckService:
             }
             expected_datasets = {entry["dataset_id"] for entry in row.stages}
             criteria = [VerdictCriterion.model_validate(item) for item in row.criteria or []]
+            families = [VerdictFamily.model_validate(item) for item in row.families or []]
             if (
                 not ctx.has(Perm.RUNS_VIEW)
                 or not expected_runs
@@ -1604,6 +1832,7 @@ class SkillCheckService:
                 )
             ):
                 criteria = []
+                families = []
             reads.append(
                 SkillCheckAgentRead(
                     agent=AgentRef(id=agent.id, name=agent.name),
@@ -1617,7 +1846,7 @@ class SkillCheckService:
                     stages=[
                         CheckStage(
                             kind=stage.kind,
-                            dataset_id=stage.dataset.id,
+                            dataset_id=stage.dataset.id if stage.dataset.id in readable else None,
                             dataset_name=stage.dataset.name
                             if stage.dataset.id in readable
                             else None,
@@ -1626,7 +1855,9 @@ class SkillCheckService:
                             else len(stage.case_ids)
                             if stage.case_ids is not None
                             else stage.dataset.case_count,
-                            eval_run_id=_run_of(row, stage.kind),
+                            eval_run_id=_run_of(row, stage.kind)
+                            if stage.dataset.id in readable
+                            else None,
                             counts=StageCounts.model_validate(
                                 counted[str(_run_of(row, stage.kind))]
                             )
@@ -1643,6 +1874,7 @@ class SkillCheckService:
                     regressions_confirmed=row.regressions_confirmed or 0,
                     noisy=bool(row.noisy),
                     criteria=criteria,
+                    families=families,
                     expected_usd=row.expected_usd,
                     at_most_usd=row.at_most_usd,
                 )
@@ -1804,7 +2036,9 @@ class SkillCheckService:
         changed += list(gone.values())
         if not changed:
             return None
-        visible = await accessible_ids(self.db, ctx, changed, Perm.AGENTS_VIEW, resource_type=AGENT)
+        visible = await accessible_ids(
+            self.db, ctx, changed, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        )
         return ConcurrentChangeError(
             message=(
                 "The agents of this line changed since the check: some started or stopped "
@@ -1992,6 +2226,7 @@ class SkillCheckService:
                     base_version_id=check.base_version_id,
                     description=check.candidate_description,
                     content=check.candidate_content,
+                    manifest_metadata=check.candidate_manifest_metadata,
                 ),
             )
             version = await skill_version_repo.get_version(
@@ -2022,6 +2257,7 @@ class SkillCheckService:
             description=candidate.description,
             content=candidate.content,
             files=candidate.resources,
+            manifest_metadata=candidate.manifest_metadata,
             merged_from_id=merged_from_id,
         )
 
@@ -2174,6 +2410,7 @@ class SkillCheckService:
             fork,
             description=check.candidate_description,
             content=check.candidate_content,
+            manifest_metadata=check.candidate_manifest_metadata,
             resources=resources,
             source=version_source(proposal) if proposal is not None else _source_of(check),
             proposal_id=check.proposal_id,
@@ -2217,7 +2454,15 @@ class SkillCheckService:
         self, ctx: AuthContext, skill_id: UUID, check_id: UUID, *, from_session: bool = False
     ) -> SkillCheckRead:
         """Refuse the change; a pending proposal it checked is discarded with it."""
-        await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
+        skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
+        # The skill first, as every decision on a check takes it, so an apply and a discard
+        # queue; then the proposal before the check, as discarding the proposal does.
+        await skill_repo.lock(self.db, skill.id)
+        proposal_id = (await self._check(ctx, skill_id, check_id)).proposal_id
+        if proposal_id is not None:
+            await skill_proposal_repo.lock(
+                self.db, proposal_id, organization_id=ctx.organization_id
+            )
         check = await self._check(ctx, skill_id, check_id, lock=True)
         await self._refuse_session_owned(check, from_session=from_session)
         if CheckStatus(check.status).decided:
@@ -2367,9 +2612,13 @@ class SkillCheckService:
     ) -> DatasetRead:
         """Give the skill its test questions, empty or from recent answers that loaded it.
 
+        The set is named after the skill, numbered when a dataset already has the name -
+        a set a deleted skill of the same name left behind, say.
+
         Raises:
             AuthorizationError: The caller may not create datasets.
             AlreadyExistsError: The skill has its test questions already.
+            BadRequestError: Every name the set could take is taken.
         """
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
         if not ctx.has(Perm.DATASETS_EDIT):
@@ -2384,7 +2633,7 @@ class SkillCheckService:
         created = await self.datasets.create(
             ctx,
             DatasetCreate(
-                name=f"{skill.name} · test questions",
+                name=await self._test_set_name(ctx, skill),
                 description=f"Questions every agent using '{skill.name}' is checked on.",
                 # Every question is held out: the set measures a change, and nothing
                 # learns from it.
@@ -2400,8 +2649,51 @@ class SkillCheckService:
             return await self.datasets.read(ctx, created.id)
         return created
 
+    async def _test_set_name(self, ctx: AuthContext, skill: Skill) -> str:
+        base = f"{skill.name} · test questions"
+        for attempt in range(1, _NAME_TRIES + 1):
+            name = base if attempt == 1 else f"{base} ({attempt})"
+            if await dataset_repo.get_by_name(self.db, name, organization_id=ctx.organization_id):
+                continue
+            return name
+        raise BadRequestError(
+            message="Every name for this skill's test questions is taken. Rename one of them.",
+            details={"skill_id": skill.id},
+        )
+
+
+_NAME_TRIES = 10
+"""Names a skill's test questions may take, numbered after the first, before giving up."""
 
 _HELPED = frozenset({AgentState.BETTER.value, AgentState.CRITERIA_BETTER.value})
+
+
+def result_hash(check: SkillCheck, rows: Sequence[SkillCheckAgent]) -> str:
+    """A fingerprint of a check's verdict and every agent's judged result, whoever reads it.
+
+    A person's review of a case judges the check's agents again in place, keeping
+    the check's id, so the id alone does not say what was measured.
+    """
+    agents = [
+        {
+            "agent_id": row.agent_id,
+            "state": row.state,
+            "unknown_reason": row.unknown_reason,
+            "fixed": row.fixed,
+            "broken": row.broken,
+            "held_out": row.held_out,
+            "fixed_confirmed": row.fixed_confirmed,
+            "regressions_confirmed": row.regressions_confirmed,
+            "noisy": row.noisy,
+            "stages": row.stages,
+            "criteria": row.criteria,
+            "families": row.families,
+        }
+        for row in sorted(rows, key=lambda row: str(row.agent_id))
+    ]
+    measured = {"verdict": check.verdict, "agents": agents}
+    canonical = json.dumps(measured, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def _chosen_for_fork(
@@ -2438,15 +2730,47 @@ def _skipped(refused: BadRequestError) -> UnknownReason | None:
     return _SKIPPED_FOR.get(str((refused.details or {}).get("reason")))
 
 
+def _own_unasked(row: SkillCheckAgent) -> bool:
+    """Whether the agent's own questions were planned after the skill's and never asked,
+    other than by a quick check that stopped at the skill's regression.
+
+    A thorough check plans the dataset without a version, so the dataset's id says it
+    was planned as much as a version does.
+    """
+    return (
+        row.skill_set_run_id is not None
+        and (row.dataset_id is not None or row.dataset_version is not None)
+        and row.dataset_run_id is None
+        and row.sample != SampleKind.OWN_NOT_ASKED.value
+    )
+
+
+_MEASURED = frozenset(
+    {UnknownReason.INCONCLUSIVE, UnknownReason.TOO_FEW_QUESTIONS, UnknownReason.OWN_NOT_ASKED}
+)
+"""Reasons a check reaches from the stages it measured, rather than a stage left unfinished."""
+
+
+def _unfinished_reason(row: SkillCheckAgent) -> UnknownReason:
+    """Why a stage of this row did not finish, as judging it the first time recorded it.
+
+    A row already unknown for an unfinished stage keeps that reason when judged again;
+    one judged worse kept none, and reads as failed.
+    """
+    if row.state == AgentState.UNKNOWN.value and row.unknown_reason is not None:
+        return UnknownReason(row.unknown_reason)
+    return UnknownReason.FAILED
+
+
 def _rejudged(row: SkillCheckAgent, eval_run_ids: Collection[UUID]) -> bool:
     """Whether a verdict on one of these runs changes what this agent's row says."""
     if not {row.skill_set_run_id, row.dataset_run_id} & set(eval_run_ids):
         return False
     state = AgentState(row.state)
     if state is AgentState.UNKNOWN:
-        return row.unknown_reason in (
-            UnknownReason.INCONCLUSIVE.value,
-            UnknownReason.OWN_NOT_ASKED.value,
+        # A stage the row was judged on is stored with its counts; one ended unjudged has none.
+        return bool(row.stages) or (
+            row.unknown_reason is not None and UnknownReason(row.unknown_reason) in _MEASURED
         )
     return state.settled
 
@@ -2479,6 +2803,7 @@ def _stage_comparison(comparison: EvalComparisonRead) -> rules.StageComparison:
         candidate_pass_rate=mine.pass_rate,
         baseline_pass_rate=None if theirs is None else theirs.pass_rate,
         criteria=tuple(CriterionMove(**move.model_dump()) for move in comparison.criteria),
+        families=tuple(family_move(move) for move in comparison.families),
     )
 
 
@@ -2513,7 +2838,7 @@ def _refuse_update(check: SkillCheck) -> None:
 
 
 def _from_text(text: CandidateText) -> Candidate:
-    return Candidate(text.description, text.content)
+    return Candidate(text.description, text.content, manifest_metadata=text.manifest_metadata)
 
 
 def _candidate_of(check: SkillCheck) -> Candidate:
@@ -2524,19 +2849,32 @@ def _candidate_of(check: SkillCheck) -> Candidate:
         None
         if files is None
         else tuple(
-            SkillBodyFile(name=name, description=item.get("description"), content=item["content"])
+            SkillBodyFile(
+                name=name,
+                description=item.get("description"),
+                content=item["content"],
+                encoding=TypeAdapter(ResourceEncoding).validate_python(
+                    item.get("encoding", "utf8")
+                ),
+            )
             for name, item in sorted(files.items())
         ),
+        # Checks created before frontmatter snapshots existed had no metadata.
+        # Bind that empty snapshot explicitly rather than inherit a newer live skill.
+        manifest_metadata=check.candidate_manifest_metadata or {},
     )
 
 
 def _resources_json(
-    served: tuple[SkillBodyFile, ...] | None,
-) -> dict[str, dict[str, str | None]] | None:
-    if served is None:
-        return None
+    served: tuple[SkillBodyFile, ...],
+) -> dict[str, dict[str, str | None]]:
     return {
-        item.name: {"description": item.description, "content": item.content} for item in served
+        item.name: {
+            "description": item.description,
+            "content": item.content,
+            **({"encoding": item.encoding} if item.encoding != "utf8" else {}),
+        }
+        for item in served
     }
 
 

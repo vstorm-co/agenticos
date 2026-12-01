@@ -1,7 +1,7 @@
 "use client";
 
 import { normalizeIdentifier } from "@/lib/normalize-identifier";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Building2, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -17,6 +17,7 @@ import {
   Label,
   MoreOptions,
   Switch,
+  Textarea,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { needsGoogleOAuthClient } from "@/lib/mcp-oauth";
@@ -140,6 +141,10 @@ function ConnectionForm({
   const [includeInstructions, setIncludeInstructions] = useState(
     draft.existing?.include_instructions ?? false,
   );
+  const [mcpApps, setMcpApps] = useState(draft.existing?.mcp_apps ?? false);
+  const [mcpAppDomains, setMcpAppDomains] = useState(
+    (draft.existing?.mcp_app_domains ?? []).join("\n"),
+  );
   const [scope, setScope] = useState<Scope>(draft.scope);
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
@@ -150,6 +155,22 @@ function ConnectionForm({
   const custom = draft.row.entry === null && draft.existing === null;
   const [prefixEdited, setPrefixEdited] = useState(false);
   const [signIn, setSignIn] = useState<"checking" | McpSignInProbeResult | null>(null);
+  // Catalog sign-in can use the organization's app too; custom URLs are probed on blur.
+  useEffect(() => {
+    if (custom || draft.existing !== null || draft.row.entry?.auth !== "oauth") return;
+    let current = true;
+    void probeMcpSignIn(url).then(
+      (result) => {
+        if (current) setSignIn(result);
+      },
+      () => {
+        if (current) setSignIn(null);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [custom, draft.existing, draft.row.entry?.auth, url]);
   const recommended = recommendedScope(draft);
   const scopes = (["organization", "personal"] as const).filter(
     (option) => option !== "organization" || canManageOrganization,
@@ -233,10 +254,13 @@ function ConnectionForm({
   // A client registered at the provider by hand: optional for most servers, so
   // folded with the rest - and unfolded when the probe says this one needs it.
   const ownClient = auth === "oauth" && draft.existing === null;
-  const googleClient = ownClient && needsGoogleOAuthClient(url);
+  const sharedClient =
+    signIn !== null && signIn !== "checking" && signIn.organization_client_available === true;
+  const googleClient = ownClient && needsGoogleOAuthClient(url) && !sharedClient;
   const needsClient =
-    googleClient ||
-    (signIn !== null && signIn !== "checking" && signIn.sign_in && !signIn.registers_clients);
+    !sharedClient &&
+    (googleClient ||
+      (signIn !== null && signIn !== "checking" && signIn.sign_in && !signIn.registers_clients));
 
   // The hint under the radio group. It used to be rendered as the *key* -
   // `authTokenHint` on screen, in every locale (#446).
@@ -262,7 +286,7 @@ function ConnectionForm({
             ? t("signInChecking")
             : !signIn.sign_in
               ? t("signInNone")
-              : signIn.registers_clients
+              : signIn.registers_clients || sharedClient
                 ? t("signInSupported")
                 : t("signInNeedsClient")}
         </p>
@@ -483,6 +507,41 @@ function ConnectionForm({
             </div>
           </div>
         )}
+        {draft.existing && (
+          <div className="flex items-start gap-2">
+            <Switch
+              id="mcp-apps"
+              checked={mcpApps}
+              onCheckedChange={setMcpApps}
+              className="mt-0.5"
+            />
+            <div className="min-w-0">
+              <Label htmlFor="mcp-apps" className="leading-snug font-normal">
+                {t("showServerPages")}
+              </Label>
+              <p className="text-muted-foreground mt-0.5 text-xs">{t("showServerPagesHint")}</p>
+            </div>
+          </div>
+        )}
+
+        {draft.existing && mcpApps && (
+          <div className="space-y-2">
+            <Label htmlFor="mcp-app-domains">{t("serverPageDomains")}</Label>
+            <Textarea
+              id="mcp-app-domains"
+              aria-describedby="mcp-app-domains-hint"
+              value={mcpAppDomains}
+              onChange={(event) => setMcpAppDomains(event.target.value)}
+              rows={3}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <p id="mcp-app-domains-hint" className="text-muted-foreground text-xs">
+              {t("serverPageDomainsHint")}
+            </p>
+          </div>
+        )}
 
         {(known || ownClient) && (
           <MoreOptions
@@ -532,6 +591,15 @@ function ConnectionForm({
               auth,
               clearToken,
               includeInstructions,
+              mcpApps,
+              mcpAppDomains: [
+                ...new Set(
+                  mcpAppDomains
+                    .split(/\r?\n/)
+                    .map((origin) => origin.trim())
+                    .filter(Boolean),
+                ),
+              ],
               scope,
               clientId,
               clientSecret,

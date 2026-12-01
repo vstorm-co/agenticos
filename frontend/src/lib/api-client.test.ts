@@ -172,6 +172,83 @@ describe("apiClient", () => {
 });
 
 describe("recovering from an expired token", () => {
+  it.each([
+    "<html>Authentication required</html>",
+    JSON.stringify({ error: { code: "AUTHENTICATION_ERROR", message: "Session ended" } }),
+  ])("recovers an MFA management session whose refusal has no factor reason: %s", async (body) => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(body, { status: 401 }))
+      .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+      .mockResolvedValueOnce(ok({ enabled: true }));
+
+    await expect(apiClient.post("/auth/mfa/totp/enroll", {})).resolves.toEqual({ enabled: true });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(["enroll", "confirm", "disable"])(
+    "refreshes an expired session before retrying MFA %s",
+    async (action) => {
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ detail: "Token expired" }), { status: 401 }),
+        )
+        .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+        .mockResolvedValueOnce(ok({ enabled: true }));
+
+      await expect(apiClient.post(`/auth/mfa/totp/${action}`, {})).resolves.toEqual({
+        enabled: true,
+      });
+      expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+        `/api/auth/mfa/totp/${action}`,
+        "/api/auth/refresh",
+        `/api/auth/mfa/totp/${action}`,
+      ]);
+    },
+  );
+
+  it.each([
+    { reason: "mfa_invalid_code", factor: "totp" },
+    { reason: "mfa_wrong_password", factor: "totp" },
+    { reason: "mfa_expired", factor: "totp" },
+    { reason: "mfa_factor_locked", factor: "totp" },
+    { reason: "mfa_factor_locked", factor: "recovery" },
+  ])(
+    "does not refresh or end the session for $reason ($factor), including after token recovery",
+    async ({ reason, factor }) => {
+      const endpoint =
+        reason === "mfa_factor_locked" ? "/auth/mfa/totp/disable" : "/auth/mfa/totp/confirm";
+      const refusal = () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              code: "AUTHENTICATION_ERROR",
+              message: "Factor refused",
+              details: { reason, factor },
+            },
+          }),
+          { status: 401 },
+        );
+      useAuthStore.setState({ isAuthenticated: true });
+      fetchMock.mockResolvedValueOnce(refusal());
+      await expect(apiClient.post(endpoint, {})).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+
+      fetchMock.mockClear();
+      fetchMock
+        .mockResolvedValueOnce(new Response("{}", { status: 401 }))
+        .mockResolvedValueOnce(ok({ access_token: "fresh" }))
+        .mockResolvedValueOnce(refusal());
+      await expect(apiClient.post(endpoint, {})).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    },
+  );
+
   it("refreshes once and retries the request", async () => {
     fetchMock
       .mockResolvedValueOnce(refused(401, { detail: "Token expired" }))
@@ -408,7 +485,17 @@ describe("refreshing alongside other tabs", () => {
   // so a second tab spending it a moment after the first used to end the session.
 
   function withLocks() {
-    const request = vi.fn((_name: string, fn: () => Promise<unknown>) => fn());
+    const request = vi.fn(
+      (
+        _name: string,
+        option: LockOptions | (() => Promise<unknown>),
+        callback?: () => Promise<unknown>,
+      ) => {
+        const fn = typeof option === "function" ? option : callback;
+        if (!fn) throw new Error("Missing lock callback");
+        return fn();
+      },
+    );
     vi.stubGlobal("navigator", { ...navigator, locks: { request } });
     return request;
   }
@@ -465,15 +552,23 @@ describe("refreshing alongside other tabs", () => {
 
   it("recovers a session read's 401 outside the lock, which would otherwise wait on itself", async () => {
     let held = false;
-    const request = vi.fn(async (_name: string, fn: () => Promise<unknown>) => {
-      expect(held).toBe(false);
-      held = true;
-      try {
-        return await fn();
-      } finally {
-        held = false;
-      }
-    });
+    const request = vi.fn(
+      async (
+        _name: string,
+        option: LockOptions | (() => Promise<unknown>),
+        callback?: () => Promise<unknown>,
+      ) => {
+        const fn = typeof option === "function" ? option : callback;
+        if (!fn) throw new Error("Missing lock callback");
+        expect(held).toBe(false);
+        held = true;
+        try {
+          return await fn();
+        } finally {
+          held = false;
+        }
+      },
+    );
     vi.stubGlobal("navigator", { ...navigator, locks: { request } });
     fetchMock
       .mockResolvedValueOnce(refused(401, {}))
@@ -481,7 +576,7 @@ describe("refreshing alongside other tabs", () => {
       .mockResolvedValueOnce(ok({ id: 1 }));
 
     await expect(apiClient.get("/auth/me")).resolves.toEqual({ id: 1 });
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -716,4 +811,20 @@ describe("uploading with progress", () => {
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(FakeXhr.instances).toHaveLength(0);
   });
+});
+
+it("sends ZIP bytes without JSON encoding and keeps organization authority", async () => {
+  useOrgStore.setState({ activeOrgId: "organization" });
+  const file = new File([new Uint8Array([0, 255, 1])], "agent.zip", { type: "application/zip" });
+  await apiClient.put("/portability/id/upload", file);
+  expect(fetchMock.mock.calls[0]?.[1].body).toBe(file);
+  expect(fetchMock.mock.calls[0]?.[1].headers["Content-Type"]).toBe("application/zip");
+  expect(fetchMock.mock.calls[0]?.[1].headers["X-Organization-Id"]).toBe("organization");
+});
+
+it("preserves opaque binary bytes and supplies an octet-stream type when the Blob has none", async () => {
+  const data = new Blob([new Uint8Array([0x00, 0x7f, 0xff])]);
+  await apiClient.post("/binary", data);
+  expect(init().body).toBe(data);
+  expect(headers()["Content-Type"]).toBe("application/octet-stream");
 });

@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
+from app.schemas.improvement import ImprovementStopRead
 from app.services.improvement_pipeline import ImprovementPipelineService
 
 pytestmark = pytest.mark.anyio
@@ -43,6 +44,7 @@ _HASH = "a" * 64
         ("GET", f"{_ONE}/evidence", "evidence", None, False),
         ("GET", f"{_ONE}/skills", "skills", None, False),
         ("PUT", f"{_ONE}/selection", "choose_changes", {"hunk_ids": [str(_HUNK)]}, False),
+        ("PUT", f"{_ONE}/search/choice", "choose_variant", {"variant_id": str(_HUNK)}, False),
         ("PUT", f"{_ONE}/changes/{_HUNK}", "edit_change", {"edited_text": "Reworded"}, False),
         ("PUT", f"{_ONE}/topics/{_TOPIC}/later", "defer_topic", {"later": True}, False),
         ("GET", _ONE, "read", None, False),
@@ -66,7 +68,18 @@ _HASH = "a" * 64
         ("POST", f"{_ONE}/rounds/1/attribution/estimate", "estimate_attribution", None, True),
         ("POST", f"{_ONE}/rounds/1/attribution", "start_attribution", _CONSENT, True),
         ("POST", f"{_ONE}/retry", "retry", None, False),
-        ("POST", f"{_ONE}/finish", "finish", {"confirmed": True}, False),
+        (
+            "POST",
+            f"{_ONE}/finish",
+            "finish",
+            {
+                "confirmed": True,
+                "attempt": 1,
+                "candidate_spec_hash": "a" * 64,
+                "result_hash": "b" * 64,
+            },
+            False,
+        ),
         ("POST", f"{_ONE}/continue/estimate", "estimate_continuation", {"budget_usd": "5"}, False),
         (
             "POST",
@@ -113,6 +126,21 @@ async def test_service_refusals_keep_the_actor_and_frozen_resource_path(
         supplied = payload.model_dump(mode="json", include=set(body))
         for key, value in body.items():
             assert supplied[key] == value
+
+
+async def test_a_session_read_by_its_id_answers_the_services_refusal(
+    client: AsyncClient, mock_db_session: MagicMock
+) -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER)
+    service = ImprovementPipelineService(mock_db_session)
+    app.dependency_overrides[deps.get_auth_context] = lambda: ctx
+    app.dependency_overrides[deps.get_improvement_service] = lambda: service
+    refusal = AsyncMock(side_effect=NotFoundError(message="Improvement session not found"))
+    with patch.object(service, "read_session", refusal):
+        response = await client.get(f"{settings.API_V1_STR}/improvements/{_RUN}")
+    assert response.status_code == 404, response.text
+    call = refusal.await_args
+    assert call is not None and call.args == (ctx, _RUN)
 
 
 @pytest.mark.parametrize("target", [{}, {"dataset_id": str(_DATASET), "suite_id": str(uuid4())}])
@@ -170,3 +198,19 @@ async def test_listing_sessions_that_wait_for_a_person_needs_runs_view(
         app.dependency_overrides[deps.get_auth_context] = lambda: limited
         refused = await client.get(f"{settings.API_V1_STR}/improvements")
         assert refused.status_code == 403
+
+
+@pytest.mark.security
+async def test_stopping_without_read_access_serializes_only_a_stop_receipt(
+    client: AsyncClient, mock_db_session: MagicMock
+) -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
+    app.dependency_overrides[deps.get_auth_context] = lambda: ctx
+    service = ImprovementPipelineService(mock_db_session)
+    app.dependency_overrides[deps.get_improvement_service] = lambda: service
+    with patch.object(
+        service, "cancel", AsyncMock(return_value=ImprovementStopRead(id=_RUN, status="cancelled"))
+    ):
+        response = await client.post(f"{settings.API_V1_STR}{_ONE}/cancel", json={})
+    assert response.status_code == 200, response.text
+    assert response.json() == {"id": str(_RUN), "status": "cancelled"}

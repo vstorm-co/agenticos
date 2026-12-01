@@ -8,11 +8,20 @@ a change somewhere it was not meant to go.
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Literal, TypedDict
+from typing import Annotated, Literal, TypedDict
 from uuid import UUID
 
-from pydantic import BaseModel, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    field_validator,
+    model_validator,
+)
 
+from app.core.hidden_text import Proposed, holds_refused, unix_newlines_in, visible
 from app.schemas.base import BaseSchema
 from app.schemas.dataset_helpers import DatasetHelper
 from app.schemas.skill import skill_name_refusal
@@ -25,6 +34,58 @@ MAX_EVIDENCE_ITEMS = 12
 
 MAX_REJECTED = 20
 """How many of the changes the improver proposed and nothing recorded a report lists."""
+
+StepFailure = Literal[
+    "system_agent_not_seeded",
+    "system_agent_missing",
+    "system_agent_unpublished",
+    "system_agent_archived",
+    "system_agent_no_access",
+    "system_agent_no_model",
+    "system_agent_failed",
+    "only_anonymised",
+    "all_evidence",
+    "no_scorer",
+    "no_reruns",
+    "evidence_too_large",
+    "budget",
+    "not_found",
+    "not_allowed",
+    "changed",
+    "run_failed",
+    "refused",
+    "failed",
+]
+"""Why a background step stopped on one of the platform's own refusals.
+
+The last six name only the kind of refusal; the stored English sentence holds the
+specifics, such as which dataset or agent it was about.
+"""
+
+AuthoringFailure = Literal[
+    StepFailure,
+    "no_runs_view",
+    "evidence_erased",
+    "no_edit_agent",
+    "agent_gone",
+    "no_published_version",
+    "skill_gone",
+    "no_edit_skill",
+    "session_moved_on",
+    "conflicts_unanswered",
+    "session_stopped",
+    "context_gone",
+    "no_edit_context",
+    "unknown_skill_use",
+    "hidden_characters",
+    "no_evidence",
+    "key_revoked",
+    "not_a_member",
+    "unexpected",
+    "stalled",
+    "withdrawn",
+]
+"""Why an assistant request failed, as the code beside its English `error`."""
 
 
 class Rejection(StrEnum):
@@ -43,6 +104,8 @@ class Rejection(StrEnum):
     """It names a tool the agent does not have."""
     INVALID_TOOL_CHANGE = "invalid_tool_change"
     """A tool name or description a binding may not take."""
+    HIDDEN_CHARACTERS = "hidden_characters"
+    """Its text holds characters a person cannot see: controls, bidi or tag characters."""
     # What `authoring_fields.stage` refuses, by the names it gives.
     NOT_A_TARGET = "not_a_target"
     OPERATION = "operation"
@@ -51,6 +114,8 @@ class Rejection(StrEnum):
     UNKNOWN_CAPABILITY = "unknown_capability"
     INVALID_CONFIG = "invalid_config"
     DOES_NOT_APPLY = "does_not_apply"
+    REACHES_NETWORK = "reaches_network"
+    """It adds a capability that reaches beyond the deployment, which is added in the Builder."""
     NOT_GRANTABLE = "not_grantable"
     """It adds something the person who asked may not grant."""
     DISMISSED_BEFORE = "dismissed_before"
@@ -125,7 +190,7 @@ class InstructionChange(BaseModel):
             "long enough to occur only once. Empty to insert new text."
         )
     )
-    new_text: str = Field(description="What replaces it. Empty to delete the passage.")
+    new_text: Proposed = Field(description="What replaces it. Empty to delete the passage.")
     after: str = Field(
         default="",
         description=(
@@ -140,10 +205,10 @@ class InstructionChange(BaseModel):
 class ToolChange(BaseModel):
     capability_id: str = Field(description="The capability the tool belongs to, as listed.")
     tool_id: str = Field(description="The tool's stable id, as listed - not its name.")
-    name: str | None = Field(
+    name: Proposed | None = Field(
         default=None, description="A new name of at most 64 characters, or null to keep it."
     )
-    description: str | None = Field(
+    description: Proposed | None = Field(
         default=None,
         description="A new description of at most 1024 characters, or null to keep it.",
     )
@@ -167,7 +232,7 @@ class FieldChange(BaseModel):
             "list - a capability binding, a collection id, a context file id."
         )
     )
-    value: JsonValue = Field(
+    value: Annotated[JsonValue, AfterValidator(unix_newlines_in)] = Field(
         description=(
             "For `set`, the new value; for `add`, the item to add - a capability binding "
             "is `{id, config}`; for `remove`, the item to remove - a capability by its id."
@@ -211,9 +276,9 @@ class NewSkillChange(BaseModel):
     those require their own policy-checked configuration proposals.
     """
 
-    name: str = Field(min_length=1, max_length=64)
-    description: str = Field(min_length=1, max_length=500)
-    content: str = Field(min_length=1, max_length=20_000)
+    name: Proposed = Field(min_length=1, max_length=64)
+    description: Proposed = Field(min_length=1, max_length=500)
+    content: Proposed = Field(min_length=1, max_length=20_000)
     rationale: str
     evidence: list[EvidenceQuote] = Field(default_factory=list)
 
@@ -223,6 +288,15 @@ class SkillProblem(BaseModel):
 
     skill: str = Field(description="The skill's name, exactly as listed.")
     problem: str = Field(description="What the skill gets wrong, in terms of the evidence.")
+    skill_line: str = Field(
+        default="",
+        max_length=500,
+        description=(
+            "The line of the skill's body that states the wrong value or rule, copied "
+            "exactly. Empty when the skill is only silent or only forbids other sections: "
+            "the problem is then advice to the skill, and its criteria stay the agent's."
+        ),
+    )
     evidence: list[EvidenceQuote] = Field(default_factory=list)
     criteria: list[str] = Field(
         default_factory=list,
@@ -251,7 +325,10 @@ class ImprovementProposal(BaseModel):
     skill_problems: list[SkillProblem] = Field(
         default_factory=list,
         max_length=4,
-        description="Problems to fix in a skill rather than in the agent; never both.",
+        description=(
+            "Problems in a skill's own text. One that quotes the skill's line is fixed "
+            "in the skill rather than in the agent; one without a line is advice."
+        ),
     )
 
 
@@ -260,8 +337,8 @@ class SkillImprovement(BaseModel):
 
     summary: str
     expected_effect: str
-    description: str = Field(description="The skill's one-line description, changed or not.")
-    content: str = Field(description="The complete new body, not a diff.")
+    description: Proposed = Field(description="The skill's one-line description, changed or not.")
+    content: Proposed = Field(description="The complete new body, not a diff.")
     rationale: str
     evidence: list[EvidenceQuote] = Field(default_factory=list)
 
@@ -271,8 +348,8 @@ class ContextImprovement(BaseModel):
 
     summary: str
     expected_effect: str
-    description: str = Field(description="The file's one-line description, changed or not.")
-    content: str = Field(description="The complete new body, not a diff.")
+    description: Proposed = Field(description="The file's one-line description, changed or not.")
+    content: Proposed = Field(description="The complete new body, not a diff.")
     rationale: str
     evidence: list[EvidenceQuote] = Field(default_factory=list)
 
@@ -358,7 +435,15 @@ class AuthoringRequestRead(BaseSchema):
     skill_id: UUID | None
     context_id: UUID | None = None
     status: str
-    error: str | None
+    error: str | None = Field(description="Why the request failed, as an English sentence")
+    error_code: AuthoringFailure | None = Field(
+        default=None,
+        description="`error` as a code, for a client to put in its own words; null on a "
+        "request that failed before codes were recorded",
+    )
+    error_params: dict[str, int] | None = Field(
+        default=None, description="The numbers `error` names: `runs` for `unknown_skill_use`"
+    )
     estimate_usd: Decimal
     cost_usd: Decimal
     run_ids: list[UUID]
@@ -392,7 +477,11 @@ class HunkRead(BaseSchema):
         state: `pending`, `accepted` or `dismissed`, as decided.
         applies: For a pending hunk, whether its anchor still resolves in the
             draft; for an accepted one, whether Undo still can.
+
+    Its texts read exactly as stored: whitespace at either end is part of a passage.
     """
+
+    model_config = ConfigDict(str_strip_whitespace=False)
 
     id: UUID
     kind: str
@@ -462,6 +551,13 @@ class HunkRead(BaseSchema):
     )
     applies: bool
     decided_at: datetime | None
+    contains_credential: bool = Field(
+        default=False,
+        description=(
+            "The text Accept would write quotes a credential. The texts are shown redacted, "
+            "and Accept is refused until a person edits the credential out"
+        ),
+    )
 
 
 class BatchRead(BaseSchema):
@@ -503,9 +599,9 @@ class ProposedSkill(BaseSchema):
     What the preview shows, edited or not; the name follows the skill library's rule.
     """
 
-    name: str = Field(min_length=1, max_length=64)
-    description: str = Field(min_length=1, max_length=500)
-    content: str = Field(min_length=1, max_length=20_000)
+    name: Annotated[str, AfterValidator(visible)] = Field(min_length=1, max_length=64)
+    description: Annotated[str, AfterValidator(visible)] = Field(min_length=1, max_length=500)
+    content: Annotated[str, AfterValidator(visible)] = Field(min_length=1, max_length=20_000)
 
     @field_validator("name")
     @classmethod
@@ -535,11 +631,23 @@ class HunkDecision(BaseSchema):
         text: Accept this instead of the proposed text - the person's edit of it.
         value: Accept this instead of a field change's proposed value, for a field
             whose value is a single setting or a text.
+
+    Both are kept exactly as given: whitespace at either end is part of a passage.
     """
 
+    model_config = ConfigDict(str_strip_whitespace=False)
+
     action: Literal["accept", "dismiss", "undo"]
-    text: str | None = Field(default=None, max_length=20000)
+    text: Annotated[str, AfterValidator(visible)] | None = Field(default=None, max_length=20000)
     value: JsonValue = None
+
+    @field_validator("value")
+    @classmethod
+    def _value_is_visible(cls, value: JsonValue) -> JsonValue:
+        value = unix_newlines_in(value)
+        if holds_refused(value):
+            raise ValueError("This value holds characters that cannot be seen")
+        return value
 
 
 class ProposalCheck(BaseSchema):

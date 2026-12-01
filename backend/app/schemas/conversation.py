@@ -11,6 +11,7 @@ from uuid import UUID
 from pydantic import ConfigDict, Field, JsonValue, field_validator
 
 from app.schemas.base import BaseSchema, TimestampSchema
+from app.schemas.mcp_app import McpAppRead
 from app.schemas.mention import MentionKind
 
 if TYPE_CHECKING:
@@ -240,6 +241,10 @@ class ToolCallRead(ToolCallBase):
     started_at: datetime
     completed_at: datetime | None = None
     duration_ms: int | None = None
+    mcp_app: McpAppRead | None = Field(
+        default=None,
+        description="The page the call's MCP server shows with it, where its connection shows pages.",
+    )
 
 
 class MessageBase(BaseSchema):
@@ -446,9 +451,10 @@ class MessageRead(MessageBase, TimestampSchema):
             "the input rate. Null when not recorded"
         ),
     )
-    cost_usd: Decimal | None = None
+    cost_usd: Decimal | None = Field(default=None, exclude_if=lambda value: value is None)
     cost_is_partial: bool | None = Field(
         default=None,
+        exclude_if=lambda value: value is None,
         description=(
             "Whether `cost_usd` is a floor rather than the whole of it - true when this "
             "turn reached a model with no price entry. Null means not recorded, which is "
@@ -600,9 +606,9 @@ class ConversationRead(ConversationBase, TimestampSchema):
         default=None, description="The project this chat was started in, if any"
     )
     is_archived: bool = False
-    origin: Literal["api", "workflow"] | None = Field(
+    origin: Literal["api", "workflow", "routine"] | None = Field(
         default=None,
-        description="`api` for organization-key runs, `workflow` for private agent-step threads; null otherwise",
+        description="`api` for organization-key runs, `workflow` for private agent-step threads, `routine` for read-only shared routine histories; null otherwise",
     )
     is_favourite: bool = Field(
         default=False,
@@ -654,6 +660,10 @@ class ConversationRead(ConversationBase, TimestampSchema):
             "`GET /conversations/shared-with-me` and on a single conversation's read; "
             "null for the owner and for anyone reading it another way."
         ),
+    )
+    can_fork_routine_log: bool = Field(
+        default=False,
+        description="Whether this reader created the routine and may fork its shared history into a private chat.",
     )
     forked_from: ConversationForkOrigin | None = Field(
         default=None,
@@ -742,9 +752,10 @@ class ConversationCost(BaseSchema):
 
     input_tokens: int
     output_tokens: int
-    cost_usd: Decimal
+    cost_usd: Decimal | None = Field(default=None, exclude_if=lambda value: value is None)
     cost_is_partial: bool | None = Field(
         default=None,
+        exclude_if=lambda value: value is None,
         description=(
             "Whether the total is a floor - true when any turn reached a model with no "
             "price entry. Null where no turn recorded the flag at all, which is 'nobody "

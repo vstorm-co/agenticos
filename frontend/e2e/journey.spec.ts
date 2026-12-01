@@ -93,6 +93,9 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // whose credential is one token calls that token an API key. Scoped to the
   // textbox because the reveal button beside it is named "Show API key".
   await keyDialog.getByRole("textbox", { name: /API key/i }).fill(PROVIDER_KEY);
+  // The model in step 3 is reached at the stub, and a key is sent only to an
+  // address stored with it.
+  await keyDialog.getByLabel("Addresses this key may be sent to").fill(MODEL_ENDPOINT);
   await keyDialog.getByRole("button", { name: "Store key" }).click();
 
   // Asserted in the list rather than in the toast: a toast says the request was
@@ -485,7 +488,7 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   await expect(page).toHaveURL(/\/projects\/[^/?]+$/);
   const projectId = new URL(page.url()).pathname.split("/").pop();
   if (!projectId) throw new Error("Created project has no identity");
-  await page.getByRole("main").getByRole("link", { name: "New chat", exact: true }).click();
+  await page.getByRole("main").getByRole("link", { name: "New chat", exact: true }).first().click();
   await expect(page.getByRole("button", { name: /^Agent:/ })).toContainText(agentName);
   await expect(page.getByText("Live", { exact: true })).toBeVisible();
   const projectQuestion = `Project question ${stamp}`;

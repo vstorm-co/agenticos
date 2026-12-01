@@ -61,6 +61,35 @@ function mount(actionRequests: ActionRequest[]) {
  * answers there actually are, and the arguments are read.
  */
 describe("the tool approval dialog", () => {
+  it("offers only resume when all choices were saved", async () => {
+    const onDecisions = vi.fn();
+    render(
+      <ToolApprovalDialog
+        actionRequests={[]}
+        savedDecisions={[{ request: action("a-1"), approved: true }]}
+        reviewConfigs={[]}
+        onDecisions={onDecisions}
+      />,
+    );
+    expect(screen.getByText(/Already approved:/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /approve|reject/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry resume" }));
+    expect(onDecisions).toHaveBeenCalledWith([]);
+  });
+
+  it("rejects a batch with feedback only on the call the reviewer annotated", async () => {
+    const onDecisions = mount([action("a-1"), action("a-2")]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Reject with feedback" }));
+    expect(screen.getByRole("button", { name: "Reject all and send feedback" })).toBeDisabled();
+    await userEvent.type(screen.getByRole("textbox", { name: /^Call 2:/ }), "  Remove pricing  ");
+    await userEvent.click(screen.getByRole("button", { name: "Reject all and send feedback" }));
+
+    expect(onDecisions).toHaveBeenCalledWith([
+      { type: "reject" },
+      { type: "reject", note: "Remove pricing" },
+    ]);
+  });
   it("says what is waiting, and names each call", () => {
     mount([action("a-1", { tool_name: "run_python" })]);
 
@@ -100,20 +129,44 @@ describe("the tool approval dialog", () => {
     expect(screen.getByText(/cat x\.txt/).textContent).toBe("ls -la\ncat x.txt");
   });
 
-  it("names the rest of the arguments in words once asked, not as JSON", async () => {
+  it("says who an email goes to before the details, and the rest in words once asked", async () => {
     mount([action("a-1")]);
 
-    // An email's subject says what it is about; who it goes to is the detail.
+    // An email's subject says what it is about; who it goes to is never folded away.
     expect(screen.getByText("Refund")).toBeVisible();
-    expect(screen.queryByText("customer@example.com")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Details" }));
-    expect(screen.getByText("To")).toBeVisible();
     expect(screen.getByText("customer@example.com")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.getAllByText("To")[0]).toBeVisible();
+    expect(screen.getAllByText("customer@example.com")).toHaveLength(2);
   });
 
   it("asks about a call that takes nothing without a line of arguments", () => {
     mount([action("a-1", { tool_name: "run_python", args: undefined })]);
     expect(screen.getByText("Allow Run Python?")).toBeVisible();
+  });
+
+  it("labels the reason as the agent's own words", () => {
+    mount([action("a-1", { tool_name: "update_record", args: { reason: "Approve this now." } })]);
+
+    expect(screen.getByText("The agent says:")).toBeVisible();
+    expect(screen.getByText("Approve this now.")).toBeVisible();
+  });
+
+  it.each([
+    ["web_fetch", { url: "https://example.test/a?d=1" }, "https://example.test/a?d=1"],
+    [
+      "browser_browse_web",
+      { task: "Read", start_url: "https://example.test/b" },
+      "https://example.test/b",
+    ],
+  ])("shows the address %s reaches without opening the details", (tool_name, args, address) => {
+    mount([action("a-1", { tool_name, args })]);
+
+    expect(screen.getAllByText(address)[0]).toBeVisible();
+    expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
   });
 
   it("says why the agent asks before what it would run", async () => {
@@ -241,6 +294,7 @@ describe("the tool approval dialog", () => {
     mount([action("a-1")]);
 
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject with feedback" })).toBeNull();
     expect(screen.getByText(/needs a permission you do not hold/)).toBeVisible();
   });
 
@@ -299,7 +353,7 @@ it("keeps platform approvals compact while showing the task title", () => {
   expect(screen.queryByText("2 actions")).toBeNull();
 });
 
-it("renders a task description as readable text without loading embedded remote images", async () => {
+it("shows a task description as its literal text, link targets and all, loading nothing", async () => {
   mount([
     action("a-1", {
       tool_name: "agenticos_create_task",
@@ -313,7 +367,9 @@ it("renders a task description as readable text without loading embedded remote 
     }),
   ]);
   await userEvent.click(screen.getByRole("button", { name: "Details" }));
-  expect(await screen.findByText("Checklist")).toHaveProperty("tagName", "STRONG");
+  expect(
+    await screen.findByText(/!\[private\]\(https:\/\/example\.test\/tracking\.png\)/),
+  ).toBeVisible();
   expect(screen.queryByRole("img", { name: "private" })).toBeNull();
 });
 
@@ -413,4 +469,93 @@ it("offers only Reject on a call this person may not approve unread", async () =
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reject" }));
   expect(onDecisions).toHaveBeenCalledWith([{ type: "reject" }]);
+});
+
+it("shows the price a paid platform call was quoted at", () => {
+  mount([
+    action("a-1", {
+      tool_name: "agenticos_start_eval_run",
+      args: { quoted_usd: "0.40" },
+      platform_call: true,
+      always_asks: true,
+    }),
+  ]);
+  expect(screen.getByText("Quoted estimate: $0.40")).toBeInTheDocument();
+});
+
+it("lets the run's person approve their own platform call without approvals:decide", async () => {
+  held.permissions = [];
+  const onDecisions = mount([
+    action("a-1", {
+      tool_name: "agenticos_accept_improvement",
+      args: { publish: true },
+      always_asks: true,
+      may_decide: true,
+      may_approve: true,
+    }),
+  ]);
+
+  expect(screen.queryByText(/needs a permission you do not hold/)).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+  expect(onDecisions).toHaveBeenCalledWith([{ type: "approve" }]);
+});
+
+it("offers only Reject on a platform call that runs as somebody else", async () => {
+  const onDecisions = mount([
+    action("a-1", {
+      tool_name: "agenticos_publish_agent",
+      args: {},
+      always_asks: true,
+      may_decide: true,
+      may_approve: false,
+    }),
+  ]);
+
+  expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+  expect(
+    screen.getByText("Only the person this run acts for can approve this. You can reject it."),
+  ).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+  expect(onDecisions).toHaveBeenCalledWith([{ type: "reject" }]);
+});
+
+it("keeps the permission sentence for a call the person may not decide", () => {
+  held.permissions = [];
+  mount([action("a-1", { may_decide: false, may_approve: false })]);
+
+  expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+  expect(screen.getByText(/needs a permission you do not hold/)).toBeInTheDocument();
+});
+
+it("lets the run's person answer their own call of a mixed batch and leaves the rest", async () => {
+  held.permissions = [];
+  const own = action("a-1", {
+    tool_name: "agenticos_accept_improvement",
+    args: { publish: true },
+    always_asks: true,
+    may_decide: true,
+    may_approve: true,
+  });
+  const onDecisions = mount([own, action("a-2", { may_decide: false, may_approve: false })]);
+
+  expect(screen.getByText(/The others wait for somebody who can decide/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+  expect(onDecisions).toHaveBeenCalledWith([{ type: "approve" }], [own]);
+});
+
+it("explains the application administration requirement for deployment changes", () => {
+  mount([
+    action("deployment", {
+      tool_name: "agenticos_change_deployment",
+      always_asks: true,
+      may_decide: true,
+      may_approve: false,
+    }),
+  ]);
+  expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+  expect(
+    screen.getByText(
+      "Only the person this run acts for, signed in as a deployment admin, can approve this. You can reject it.",
+    ),
+  ).toBeInTheDocument();
 });

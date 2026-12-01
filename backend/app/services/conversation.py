@@ -11,7 +11,7 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Awaitable, Callable, Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from itertools import groupby
 from typing import Any, Literal
@@ -43,7 +43,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LOCK_NOT_AVAILABLE, lock_wait_within
 from app.db.models.agent_run import RunStatus
-from app.db.models.conversation import Conversation, Message, ToolCall
+from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolCall
 from app.db.models.user import User
 from app.db.session import get_db_context
 from app.db.updates import writable
@@ -872,6 +872,10 @@ class ConversationService:
             await self._attach_favourites([conversation], user_id=user_id)
             await self._attach_fork_origins([conversation], user_id=user_id)
             await self._attach_share_permission(conversation, user_id=user_id)
+            if conversation.origin == "routine" and user_id is not None:
+                conversation.can_fork_routine_log = await self._owns_routine_log(
+                    conversation, user_id
+                )
         return conversation
 
     async def get_metadata(
@@ -988,9 +992,10 @@ class ConversationService:
         """
         if conversation.origin == "workflow":
             return False
-
         if getattr(conversation, "project_id", None) is not None:
             return await self._project_allows(conversation, user_id, ctx, Perm.PROJECTS_VIEW)
+        if conversation.origin == "routine":
+            return await self._may_read_trigger_log(conversation, ctx)
         owner = getattr(conversation, "user_id", None)
         if owner is not None and str(owner) == str(user_id):
             return True
@@ -1098,6 +1103,16 @@ class ConversationService:
             return False
         return await resolve_access(self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
 
+    async def _owns_routine_log(self, conversation: Conversation, user_id: UUID) -> bool:
+        if conversation.origin != "routine":
+            return False
+        trigger = await agent_trigger_repo.get_by_conversation_id(self.db, conversation.id)
+        return (
+            trigger is not None
+            and trigger.organization_id == conversation.organization_id
+            and trigger.created_by_user_id == user_id
+        )
+
     async def _may_write(
         self,
         conversation: Conversation,
@@ -1139,7 +1154,7 @@ class ConversationService:
         theirs to see. An ownerless automation log can instead be managed by
         someone who may edit the project.
         """
-        if conversation.origin == "workflow":
+        if conversation.origin in ("workflow", "routine"):
             return False
 
         owner = getattr(conversation, "user_id", None)
@@ -1366,6 +1381,7 @@ class ConversationService:
         archived_only: bool = False,
         sort_by: str = "updated_at",
         sort_dir: str = "desc",
+        favourites_first: bool = True,
         hide_api: bool = False,
         hide_channels: bool = False,
         project_id: UUID | None = None,
@@ -1399,6 +1415,21 @@ class ConversationService:
             if user_id is not None and project_scope != "exclude"
             else []
         )
+        routine_access = None
+        if user_id is not None and reader is not None and not for_model:
+            ctx = reader
+            if (
+                ctx.user_id == user_id
+                and ctx.organization_id == organization_id
+                and ctx.has(Perm.RUNS_VIEW)
+            ):
+                grants = await visible_resource_ids(
+                    self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
+                )
+                routine_access = conversation_repo.RoutineLogAccess(
+                    scope=ctx.scope_for(Perm.AGENTS_VIEW),
+                    shared_agent_ids=frozenset(grants or ()),
+                )
         items = await conversation_repo.get_conversations_by_user(
             self.db,
             user_id=user_id,
@@ -1411,6 +1442,8 @@ class ConversationService:
             archived_only=archived_only,
             sort_by=sort_by,
             sort_dir=sort_dir,
+            # Flat recency opts out before paging; a client-side reorder would
+            # still leave new chats behind old favourites on later pages.
             # Only where the list is the active one. A star survives archiving -
             # the thread is still one somebody cares about - but the band is the
             # active list's, and a band inside the archive would be a second
@@ -1421,10 +1454,13 @@ class ConversationService:
             # has open, and enough old archived favourites at the top of it would
             # push the selected row off the first page.
             favourites_first_for=(
-                None if archived_only or include_archived or user_id is None else user_id
+                None
+                if not favourites_first or archived_only or include_archived or user_id is None
+                else user_id
             ),
             participant_conversation_ids=participant_ids,
             visible_project_ids=project_ids,
+            routine_access=routine_access,
             hide_api=hide_api,
             hide_channels=hide_channels,
             project_id=project_id,
@@ -1441,6 +1477,7 @@ class ConversationService:
             archived_only=archived_only,
             participant_conversation_ids=participant_ids,
             visible_project_ids=project_ids,
+            routine_access=routine_access,
             hide_api=hide_api,
             hide_channels=hide_channels,
             project_id=project_id,
@@ -1704,6 +1741,13 @@ class ConversationService:
                 origin="api",
             )
             return opened.id, None
+        await self.check_api_conversation(ctx, conversation_id)
+        return conversation_id, await self.model_history(
+            conversation_id, limit=API_HISTORY_MESSAGES
+        )
+
+    async def check_api_conversation(self, ctx: AuthContext, conversation_id: UUID) -> None:
+        """Authorize an API turn without reading the conversation's model history."""
         conversation = await self.get_conversation(
             conversation_id,
             organization_id=ctx.organization_id,
@@ -1716,9 +1760,6 @@ class ConversationService:
                 "conversation_id",
                 "Only a conversation opened over the API can be continued over the API",
             )
-        return conversation_id, await self.model_history(
-            conversation_id, limit=API_HISTORY_MESSAGES
-        )
 
     async def create_conversation(
         self,
@@ -1746,7 +1787,8 @@ class ConversationService:
     ) -> Conversation:
         """A new chat for the owner, holding this one's history up to one of its answers (#2762).
 
-        Forking is the owner's own tool: a reader holding a share, view or edit,
+        The owner may fork their own chat, and a routine creator may fork its
+        shared read-only history. A reader holding only a share, view or edit,
         cannot fork, and is told the conversation does not exist, as every other
         refusal here does. The fork stays in the source's project, so an owner
         who may no longer start chats there is refused rather than handed the
@@ -1771,7 +1813,7 @@ class ConversationService:
             include_favourite=False,
             ctx=ctx,
         )
-        if source.user_id != user_id:
+        if source.user_id != user_id and not await self._owns_routine_log(source, user_id):
             raise NotFoundError(
                 message="Conversation not found",
                 details={"conversation_id": conversation_id},
@@ -1880,6 +1922,7 @@ class ConversationService:
             self.db,
             source=source,
             through=answer,
+            owner_user_id=user_id,
             restored_summary=summary,
             copy_bytes=copy_bytes,
             copy_summary=copy_summary,
@@ -2403,6 +2446,8 @@ class ConversationService:
         mcp_connection_id: UUID | None = None,
         tool_id: str | None = None,
         presentation_kind: Literal["draft", "generic", "platform"] | None = None,
+        mcp_app: Mapping[str, Any] | None = None,
+        script_calls: ScriptCalls | None = None,
     ) -> ToolCall:
         """Write one tool call under a message.
 
@@ -2412,6 +2457,9 @@ class ConversationService:
         fact, not a caller's claim - as is `mcp_connection_id`, the organization
         MCP connection that served the call. `awaiting_answer` distinguishes
         parked questions from approvals without relying on an exposed tool name.
+        `mcp_app` is the page record the toolset kept for the call (#3450), the
+        runner's too: it names the connection the page is read through.
+        `script_calls`, what a `run_code` script called, is the runner's record too.
         """
         await self.get_message(message_id)
         return await conversation_repo.create_tool_call(
@@ -2427,6 +2475,8 @@ class ConversationService:
             mcp_connection_id=mcp_connection_id,
             tool_id=tool_id,
             presentation_kind=presentation_kind,
+            mcp_app=mcp_app,
+            script_calls=script_calls,
         )
 
     async def complete_tool_call(

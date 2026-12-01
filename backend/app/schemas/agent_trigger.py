@@ -11,6 +11,7 @@ from pydantic import (
     AwareDatetime,
     ConfigDict,
     Field,
+    JsonValue,
     computed_field,
     field_validator,
     model_validator,
@@ -20,6 +21,7 @@ from app.core.config import settings
 from app.core.cron import cron_has_next
 from app.db.models.agent_trigger import MIN_INTERVAL_SECONDS, EventSource, TriggerDeliveryStatus
 from app.schemas.base import BaseSchema, TimestampSchema
+from app.schemas.currency import MonetaryInputSchema
 from app.schemas.local_target import LocalTarget
 from app.schemas.routine_notifications import ExternalNotificationChannel
 from app.schemas.routine_sources import RoutineSourceMode
@@ -154,7 +156,7 @@ class GithubTriggerConfig(BaseSchema):
     model_config = ConfigDict(extra="forbid")
 
     event: GithubEvent = "issues"
-    actions: list[str] | None = Field(default=None, min_length=1)
+    actions: list[str] | None = None
     authors: GithubAuthors = "members"
     mention: str | None = Field(default=None, min_length=1, max_length=100)
     branches: list[str] | None = Field(default=None, min_length=1, max_length=20)
@@ -174,7 +176,9 @@ class GithubTriggerConfig(BaseSchema):
         allowed = _GITHUB_ACTIONS[self.event]
         if self.actions is None:
             self.actions = list(_DEFAULT_GITHUB_ACTIONS.get(self.event, []))
-        elif not allowed:
+        elif not self.actions and allowed:
+            raise ValueError(f"a {self.event} filter needs at least one action")
+        elif self.actions and not allowed:
             raise ValueError(f"a {self.event} has no actions to filter on")
         else:
             unknown = sorted(set(self.actions) - allowed)
@@ -432,7 +436,7 @@ _EVENT_CONFIG_MODELS: dict[str, type[BaseSchema]] = {
 }
 
 
-class TriggerCreate(BaseSchema):
+class TriggerCreate(MonetaryInputSchema):
     """A new trigger for the agent named in the path - a schedule or an event.
 
     `trigger_type` defaults to `schedule`, which is one of two cadences:
@@ -470,6 +474,7 @@ class TriggerCreate(BaseSchema):
         description="Save paused with source review required before the first activation.",
     )
     prompt: str = Field(min_length=1, max_length=10000)
+    source_id: UUID | None = None
     # An optional human title; null lists the trigger by its agent's name instead.
     name: str | None = Field(default=None, max_length=120)
     trigger_type: Literal["schedule", "event"] = "schedule"
@@ -489,15 +494,22 @@ class TriggerCreate(BaseSchema):
     monthly_budget_usd: Decimal | None = Field(
         default=None,
         gt=0,
+        max_digits=38,
+        decimal_places=6,
         description=(
             "What this routine's runs may cost in a calendar month. Once spent its fires are "
             "skipped - it shows as paused for its budget - and it starts again on the first. "
             "Narrows the agent's and the organization's limits; never lifts them (#2575)"
         ),
     )
+    chat_mode: Literal["per_run", "shared"] = Field(
+        default="shared",
+        description="A private editable chat for each execution, or one read-only shared history whose creator may fork an answer.",
+    )
+    action_mode: Literal["agent", "manual", "per_tool"] | None = None
     result_mode: Literal["report", "inbox"] = Field(
         default="report",
-        description="Report every completed run, or create deduplicated Inbox cases with a private chat per source item only when attention is needed.",
+        description="Legacy delivery compatibility: report permits answer_to delivery; inbox retains only the run log. In both modes, findings are published explicitly through publish_inbox_finding MCP, never parsed from the final answer.",
     )
     answer_to: Literal["run_log", "primary", "conversation"] = Field(
         default="primary",
@@ -519,7 +531,7 @@ class TriggerCreate(BaseSchema):
         description="A schedule stops by itself at this instant; null runs until stopped (#2575)",
     )
     runs_as_creator: bool = Field(
-        default=False,
+        default=True,
         description=(
             "Fire as the person who made the trigger: their memory and their own "
             "MCP connections, as in their own chat. Only that person may turn it "
@@ -625,6 +637,18 @@ class TriggerCreate(BaseSchema):
         # the caller's filter override and left for the service to merge and
         # validate against the source, which is unknown here until the catalog is
         # read. So its shape is checked here and the rest left to the service.
+        if self.source_id is not None:
+            if (
+                self.portal_key is not None
+                or self.preset_key is not None
+                or self.event_secret is not None
+            ):
+                raise ValueError(
+                    "source_id cannot be combined with a portal preset or event_secret"
+                )
+            if self.connection_id is not None or self.target is not None:
+                raise ValueError("source_id uses manual provider setup, not a connection or target")
+            return
         if self.portal_key is not None or self.preset_key is not None:
             if self.portal_key is None or self.preset_key is None:
                 raise ValueError("portal_key and preset_key must be given together")
@@ -651,6 +675,8 @@ class TriggerCreate(BaseSchema):
         )
 
     def _reject_event_fields(self) -> None:
+        if self.source_id is not None:
+            raise ValueError("source_id is only valid for event triggers")
         if self.event_source is not None:
             raise ValueError("event_source is not valid for a schedule")
         if self.event_secret is not None:
@@ -679,11 +705,12 @@ _UPDATE_NOT_NULLABLE = (
     "runs_as_creator",
     "overlap",
     "answer_to",
+    "chat_mode",
     "result_mode",
 )
 
 
-class TriggerUpdate(BaseSchema):
+class TriggerUpdate(MonetaryInputSchema):
     """Pause, resume, retime, rename, or reword a trigger. All fields optional.
 
     A schedule's cadence can change in place: a new interval, a new cron, or a
@@ -692,10 +719,10 @@ class TriggerUpdate(BaseSchema):
     columns the shape CHECK depends on stay consistent. An event trigger's *filter*
     can change in place too: `event_config` is re-validated against the source's
     typed model, so refiltering which issue actions fire is an edit rather than a
-    delete-and-recreate. What still cannot change is a trigger's *type* - a
-    schedule never becomes an event - nor an event's source or secret: repointing
-    an event is a different trigger, made by deleting this one and creating that,
-    so a cadence field on an event, or an `event_config` on a schedule, is refused.
+    delete-and-recreate. A routine using a reusable event source may select
+    another one; it pauses until its creator reviews and resumes it. A dedicated
+    event trigger cannot switch sources. A trigger's *type* is fixed, so a
+    cadence field on an event, or an `event_config` on a schedule, is refused.
 
     `None` means "not sent" for every field except `environment_id`, `name` and
     `teams_conversation_id`, whose null is the deliberate "back to the default" -
@@ -717,6 +744,7 @@ class TriggerUpdate(BaseSchema):
     )
 
     prompt: str | None = Field(default=None, min_length=1, max_length=10000)
+    source_id: UUID | None = None
     name: str | None = Field(default=None, max_length=120)
     schedule_kind: Literal["interval", "cron"] | None = None
     interval_seconds: int | None = Field(
@@ -753,8 +781,12 @@ class TriggerUpdate(BaseSchema):
     monthly_budget_usd: Decimal | None = Field(
         default=None,
         gt=0,
+        max_digits=38,
+        decimal_places=6,
         description="This routine's own monthly limit; null removes it",
     )
+    action_mode: Literal["agent", "manual", "per_tool"] | None = None
+    chat_mode: Literal["per_run", "shared"] | None = None
     result_mode: Literal["report", "inbox"] | None = None
     answer_to: Literal["run_log", "primary", "conversation"] | None = Field(
         default=None, description="Where each fire's answer goes; see `TriggerCreate.answer_to`"
@@ -837,6 +869,8 @@ class TriggerFilteredEventRead(BaseSchema):
 
 
 class TriggerRead(BaseSchema, TimestampSchema):
+    monetary_terms: dict[str, JsonValue] = Field(default_factory=dict)
+
     one_shot: bool = False
 
     project_id: UUID | None = None
@@ -881,6 +915,8 @@ class TriggerRead(BaseSchema, TimestampSchema):
         "A version and a named environment cannot both be selected.",
     )
     teams_conversation_id: UUID | None = None
+    action_mode: Literal["agent", "manual", "per_tool"] | None = None
+    chat_mode: Literal["per_run", "shared"] = "shared"
     result_mode: Literal["report", "inbox"] = "report"
     answer_to: Literal["run_log", "primary", "conversation"] = "run_log"
     notification_channels: list[ExternalNotificationChannel] | None = Field(
@@ -906,6 +942,7 @@ class TriggerRead(BaseSchema, TimestampSchema):
     event_source: EventSourceName | None = None
     event_config: dict[str, Any] = Field(default_factory=dict)
     prompt: str
+    source_id: UUID | None = None
     # Null on an event trigger, which has no scheduled next fire.
     next_fire_at: datetime | None = None
     last_fired_at: datetime | None = None
@@ -946,6 +983,8 @@ class TriggerRead(BaseSchema, TimestampSchema):
         """
         if self.trigger_type != "event" or self.event_source is None:
             return None
+        if self.source_id is not None:
+            return None  # The source editor supplies its permission-checked live URL.
         if self.delivery_mode == "polling":
             return None
         return webhook_url(self.event_source, self.id)

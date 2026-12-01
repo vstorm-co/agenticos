@@ -25,6 +25,7 @@ from pydantic_ai.exceptions import ModelHTTPError, ModelRetry
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
+from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.usage import RequestUsage, RunUsage
 
 from app.agents.capabilities.budget import BudgetScope, SpendLimit
@@ -516,6 +517,7 @@ class TestThinking:
             provider="anthropic",
             model="claude",
             secret_id=None,
+            params={},
         )
         resolve = (
             AsyncMock(side_effect=resolve_error)
@@ -536,6 +538,32 @@ class TestThinking:
             patch(f"{THINKER}.agent_run_repo.create_run", new=AsyncMock(return_value=run)),
             patch(f"{THINKER}.agent_run_repo.finish_run", new=AsyncMock()),
         )
+
+    async def test_background_requests_honor_the_configured_generation_parameters(self) -> None:
+        observed: list[AgentInfo] = []
+
+        def answer(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            observed.append(info)
+            return ModelResponse(parts=[TextPart("done")])
+
+        get_slug, limits, version, profiles, create, finish = self._patches(
+            FunctionModel(answer, profile=ModelProfile(supports_thinking=True))
+        )
+        with get_slug, limits, version, profiles as service, create, finish:
+            service.return_value.resolve.return_value.params = {
+                "thinking": "low",
+                "max_tokens": 6144,
+            }
+            assert (
+                await ProactiveThinker(_session()).think(
+                    _ctx(), feature="nightly", output_type=str, instructions="Read.", prompt="Read."
+                )
+                == "done"
+            )
+        assert len(observed) == 1
+        assert observed[0].model_settings is not None
+        assert observed[0].model_settings["max_tokens"] == 6144
+        assert observed[0].model_request_parameters.thinking == "low"
 
     async def test_an_answer_is_returned_and_the_run_is_written_down(self, recorded_manifest):
         get_slug, limits, version, profiles, create, finish = self._patches(TestModel())
@@ -1661,6 +1689,27 @@ class TestTheWelcome:
         assert said.startswith("Acme kuruluşuna hoş geldiniz! Ben slack bot")
         assert "konsolu açabilirsiniz: http" in said
 
+    @pytest.mark.parametrize(
+        ("locale", "opening", "console_link"),
+        [
+            ("nl", "Welkom bij Acme! Ik ben slack bot", "open de console: http"),
+            ("pt", "Bem-vindo à Acme! Sou slack bot", "abra o console: http"),
+        ],
+    )
+    async def test_new_console_languages_follow_the_member_into_chat_apps(
+        self, locale: str, opening: str, console_link: str
+    ) -> None:
+        adapters = {"slack": MagicMock(welcome=AsyncMock(return_value=True))}
+        greeted = await self._welcome(
+            {"slack": [_bot("slack")]},
+            adapters,
+            user=SimpleNamespace(email="ada@acme.com", locale=locale, is_active=True),
+        )
+        assert greeted == 1
+        said = adapters["slack"].welcome.await_args.args[2]
+        assert said.startswith(opening)
+        assert console_link in said
+
     async def test_nobody_is_greeted_where_the_organization_has_not_turned_it_on(self):
         adapters = {"slack": MagicMock(welcome=AsyncMock(return_value=True))}
 
@@ -1962,12 +2011,21 @@ class TestMemoryMaintenanceAllowance:
         originating.assert_awaited_once_with(db, source.id, organization_id=ORG)
 
 
-def test_turkish_briefing_text_keeps_the_count_and_console_link() -> None:
+@pytest.mark.parametrize(
+    "locale, heading, more",
+    [
+        ("tr", "Watch'larınızdan 7 yeni bulgu:", "…ve 2 bulgu daha."),
+        ("uk", "Нові результати ваших спостережень (7):", "…і ще 2."),  # noqa: RUF001 - Ukrainian Cyrillic
+    ],
+)
+def test_localized_briefing_keeps_the_count_and_console_link(
+    locale: str, heading: str, more: str
+) -> None:
     from app.services.proactive._briefing import _message
 
     titles = [f"Finding {index}" for index in range(7)]
-    message = _message("tr", titles, "https://console.example/inbox")
-    assert message.startswith("Watch'larınızdan 7 yeni bulgu:")
-    assert "…ve 2 bulgu daha." in message
+    message = _message(locale, titles, "https://console.example/inbox")
+    assert message.startswith(heading)
+    assert more in message
     assert "https://console.example/inbox" in message
     assert "Finding 4" in message and "Finding 5" not in message

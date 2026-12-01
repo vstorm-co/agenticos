@@ -41,6 +41,7 @@ function member(userId: string, email: string): OrganizationMember {
     organization_id: "org-1",
     user_id: userId,
     role: "member",
+    is_app_admin: false,
     email,
     full_name: null,
     avatar_url: null,
@@ -133,6 +134,30 @@ beforeEach(() => {
 });
 
 describe("SharingPanel", () => {
+  it("explains who can read historical event payloads before changing workflow access", () => {
+    sharing = { ...SHARING, resource_type: "workflow" };
+    render(<SharingPanel resourceType="workflow" resourceId="w1" canManage />);
+    const notice = screen.getByText(/may see delivered event data/);
+    expect(notice).toHaveTextContent("including in past runs");
+    expect(notice).toHaveTextContent("does not grant access to the event source");
+    expect(notice.compareDocumentPosition(screen.getByLabelText(ADD))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it.each(["private", "org"] as const)(
+    "explains unfiltered source use and %s visibility",
+    (visibility) => {
+      sharing = { ...SHARING, resource_type: "event_source", visibility };
+      render(<SharingPanel resourceType="event_source" resourceId="s1" canManage />);
+      expect(screen.getByText(/listening to the source’s unfiltered payloads/)).toBeVisible();
+      expect(
+        screen.getByText(
+          visibility === "org" ? /can view event sources/ : /finds this event source/,
+        ),
+      ).toBeVisible();
+    },
+  );
   it("keeps the add-recipient and access choices stable while sharing is pending", () => {
     share.isPending = true;
     try {
@@ -228,7 +253,9 @@ describe("SharingPanel", () => {
   it("names each person the resource is shared with, and at what level", () => {
     renderPanel();
     expect(screen.getByText("sam@example.com")).toBeInTheDocument();
-    expect(screen.getByLabelText("Access for sam@example.com")).toHaveTextContent("Can view");
+    expect(screen.getByLabelText("Access for sam@example.com")).toHaveTextContent(
+      "Can view configuration only",
+    );
     // The owner heads the list, named as the owner rather than given a level.
     expect(screen.getByText("owner@example.com")).toBeInTheDocument();
     expect(screen.getByText("Owner")).toBeInTheDocument();
@@ -300,7 +327,7 @@ describe("SharingPanel", () => {
     await userEvent.click(screen.getByRole("option", { name: "noor@other.example" }));
     expect(screen.getByLabelText(ADD)).toHaveTextContent("noor@other.example");
     await userEvent.click(screen.getByRole("button", { name: "Share" }));
-    expect(share.mutate).toHaveBeenCalledWith({ subject_user_id: "u-noor", level: "read" });
+    expect(share.mutate).toHaveBeenCalledWith({ subject_user_id: "u-noor", level: "use_only" });
   });
 
   it("says so when nobody matches", async () => {
@@ -317,7 +344,7 @@ describe("SharingPanel", () => {
     await choose(screen.getByLabelText("Access"), "Can use");
     await userEvent.click(screen.getByRole("button", { name: "Share" }));
 
-    expect(share.mutate).toHaveBeenCalledWith({ subject_user_id: "u-nina", level: "use" });
+    expect(share.mutate).toHaveBeenCalledWith({ subject_user_id: "u-nina", level: "use_only" });
   });
 
   it("offers a dataset no use level, which gives no built-in role anything", async () => {
@@ -344,7 +371,7 @@ describe("SharingPanel", () => {
 
     expect(screen.getByText("Finance")).toBeInTheDocument();
     expect(screen.getByText("Group")).toHaveClass("sr-only");
-    expect(screen.getByLabelText("Access for Finance")).toHaveTextContent("Can use");
+    expect(screen.getByLabelText("Access for Finance")).toHaveTextContent("Can view configuration");
   });
 
   it("falls back to the group id when the server could not name it", () => {
@@ -380,7 +407,7 @@ describe("SharingPanel", () => {
     await choose(screen.getByLabelText(ADD), "Ops");
     await userEvent.click(screen.getByRole("button", { name: "Share" }));
 
-    expect(share.mutate).toHaveBeenCalledWith({ subject_group_id: "g-ops", level: "read" });
+    expect(share.mutate).toHaveBeenCalledWith({ subject_group_id: "g-ops", level: "use_only" });
   });
 
   it("offers groups alone when every member already reaches it", async () => {

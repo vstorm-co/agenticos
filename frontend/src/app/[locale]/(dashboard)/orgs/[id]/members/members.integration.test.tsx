@@ -85,6 +85,7 @@ function member(
   role: string,
   canChangeRole = false,
   source: "manual" | "directory" = "manual",
+  isAppAdmin = false,
 ) {
   return {
     // `id` as well as `user_id`: the table keys its rows on it, and four rows
@@ -98,6 +99,7 @@ function member(
     avatar_url: null,
     avatar_color: null,
     role,
+    is_app_admin: isAppAdmin,
     joined_at: "2026-07-01T00:00:00Z",
     // The server's own answer to whether `change_role` would accept this, so the
     // page draws a selector only where a change would land rather than one whose
@@ -148,6 +150,14 @@ function serve(
           member(ME, "me@acme.test", role, mayChangeRole(role, role)),
           member("user-peer", "peer@acme.test", "admin", mayChangeRole(role, "admin")),
           member(
+            "user-deployment-admin",
+            "deployment@acme.test",
+            "member",
+            mayChangeRole(role, "member"),
+            "manual",
+            true,
+          ),
+          member(
             "user-builder",
             "builder@acme.test",
             "builder",
@@ -156,7 +166,7 @@ function serve(
           ),
           member("user-owner", "owner@acme.test", "owner", mayChangeRole(role, "owner")),
         ],
-        total: 4,
+        total: 5,
       });
     }
     return Promise.resolve({ items: [], total: 0 });
@@ -366,6 +376,24 @@ describe("the members table's role control", () => {
     expect(within(await roleCell("peer@acme.test")).queryByText("Directory")).toBeNull();
   });
 
+  it("shows a deployment admin badge independently of the member's organization role", async () => {
+    serve("admin");
+    await mount();
+
+    const deploymentAdmin = within(await roleCell("deployment@acme.test"));
+    expect(deploymentAdmin.getByRole("combobox")).toHaveTextContent("member");
+    expect(deploymentAdmin.getByText("Deployment admin")).toBeVisible();
+    expect(
+      deploymentAdmin.getByText(
+        "Has all organization permissions here, regardless of the assigned role.",
+      ),
+    ).toHaveClass("sr-only");
+
+    const organizationAdmin = within(await roleCell("peer@acme.test"));
+    expect(organizationAdmin.getByText("admin", { exact: true })).toBeVisible();
+    expect(organizationAdmin.queryByText("Deployment admin")).not.toBeInTheDocument();
+  });
+
   it("marks it beside the plain label too, for a caller who cannot change it", async () => {
     serve("viewer");
     await mount();
@@ -483,6 +511,7 @@ describe("organization settings tabs", () => {
     expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual([
       "Members",
       "Budget and approvals",
+      "Security",
       "AI & services",
     ]);
     await userEvent.click(screen.getByRole("tab", { name: "AI & services" }));
@@ -504,7 +533,7 @@ describe("organization settings tabs", () => {
     await userEvent.click(expand);
     expect(nightly).toBeChecked();
     expect(nightly).toBeVisible();
-    expect(limit).toHaveValue(5);
+    expect(limit).toHaveValue("5");
     expect(limit).toBeVisible();
   });
 
@@ -538,6 +567,7 @@ describe("organization settings tabs", () => {
     });
     await mount();
     await userEvent.click(await screen.findByRole("tab", { name: "AI & services" }));
+    const aiServices = screen.getByRole("tabpanel", { name: "AI & services" });
     const titles = [
       "Memory maintenance",
       "AI Architect",
@@ -549,14 +579,19 @@ describe("organization settings tabs", () => {
     ];
     const headers: HTMLElement[] = [];
     for (const title of titles) {
-      const card = await screen.findByRole("region", { name: title });
+      const card = await within(aiServices).findByRole("region", { name: title });
       expect(card).toHaveAttribute("data-slot", "service-card");
+      const chatHome = within(aiServices).getByRole("region", { name: "Chat home" });
+      expect(
+        card.compareDocumentPosition(chatHome) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
       const header = card.querySelector("header");
       expect(header).not.toBeNull();
       headers.push(header!);
       expect(header!.querySelector('[data-slot="service-icon"] > svg')).not.toBeNull();
       if (title === "AI Architect") {
-        expect(within(header!).getByRole("link", { name: "Open in Agent Builder" })).toBeVisible();
+        expect(within(card).queryByRole("link", { name: "Open in Agent Builder" })).toBeNull();
+        expect(within(header!).queryByRole("link", { name: "Open in Agent Builder" })).toBeNull();
         expect(within(header!).queryByRole("button", { name: title })).toBeNull();
         expect(within(header!).getByRole("switch")).toBeVisible();
         continue;
@@ -573,7 +608,13 @@ describe("organization settings tabs", () => {
       expect(toggle).toBeVisible();
     }
     expect(new Set(headers.map((header) => header.className)).size).toBe(1);
-    expect(document.querySelectorAll('[data-slot="service-card"]')).toHaveLength(7);
+    const serviceTitles = [...titles, "Chat home", "Setup reminders"];
+    for (const title of serviceTitles) {
+      expect(within(aiServices).getByRole("region", { name: title })).toHaveAttribute(
+        "data-slot",
+        "service-card",
+      );
+    }
   });
 
   it("groups background services without adding a second interactive disclosure", async () => {
@@ -590,7 +631,13 @@ describe("organization settings tabs", () => {
     expect(screen.queryByRole("heading", { name: "Voice" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "AI Architect" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Speech to text" })).not.toBeInTheDocument();
-    expect(document.querySelectorAll('[data-slot="service-card"]')).toHaveLength(3);
+    const services = screen.getByRole("tabpanel", { name: "AI & services" });
+    const cards = services.querySelectorAll('[data-slot="service-card"]');
+    expect(Array.from(cards, (card) => card.getAttribute("aria-label"))).toEqual([
+      "Daily briefing & suggestions",
+      "Allow read-only monitoring routines",
+      "Memory maintenance",
+    ]);
   });
 
   it("shows actionable Voice setup without warning about disabled services", async () => {
@@ -644,4 +691,28 @@ describe("organization settings tabs", () => {
       expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["Members"]);
     },
   );
+});
+
+it("shows the membership's onboarding status and readable current step", async () => {
+  serve("owner");
+  const fallback = vi.mocked(apiClient.get).getMockImplementation()!;
+  vi.mocked(apiClient.get).mockImplementation((url) =>
+    url.includes("/members")
+      ? Promise.resolve({
+          items: [
+            {
+              ...member(ME, "me@acme.test", "owner"),
+              onboarding_completed_at: null,
+              onboarding_current_step: "member.profile",
+              onboarding_updated_at: "2026-11-22T10:00:00Z",
+            },
+          ],
+          total: 1,
+        })
+      : fallback(url),
+  );
+  await mount();
+  const row = await roleCell("me@acme.test");
+  expect(within(row).getByText("In progress")).toBeVisible();
+  expect(within(row).getByText("Your profile")).toBeVisible();
 });

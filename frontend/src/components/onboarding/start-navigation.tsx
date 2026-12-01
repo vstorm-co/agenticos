@@ -13,18 +13,24 @@ const NavigationSlots = createContext<Slots | undefined>(undefined);
 export function StartNavigation({
   children,
   onBack,
+  pending = false,
 }: {
   children: ReactNode;
   onBack?: () => void;
+  pending?: boolean;
 }) {
   const [back, setBack] = useState<HTMLDivElement | null>(null);
   const [forward, setForward] = useState<HTMLDivElement | null>(null);
   return (
     <NavigationSlots.Provider value={{ back, forward }}>
       {children}
-      <footer className={styles.wizardNavigation}>
-        <div ref={setBack}>{onBack && <StartBack onClick={onBack} />}</div>
-        <div ref={setForward} className={styles.wizardForward} />
+      <footer className={styles.wizardNavigation} data-start-navigation>
+        <fieldset disabled={pending} className="contents">
+          <div ref={setBack} data-start-back>
+            {onBack && <StartBack onClick={onBack} />}
+          </div>
+          <div ref={setForward} className={styles.wizardForward} data-start-forward />
+        </fieldset>
       </footer>
     </NavigationSlots.Provider>
   );

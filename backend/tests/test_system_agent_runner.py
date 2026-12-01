@@ -135,6 +135,7 @@ class TestRun:
         ctx = _ctx()
 
         bases = [uuid.uuid4()]
+        opened = AsyncMock()
 
         await runner.run(
             ctx,
@@ -143,6 +144,7 @@ class TestRun:
             output_type=Verdict,
             model_profile_id=profile_id,
             knowledge_base_ids=bases,
+            on_run_open=opened,
         )
 
         args, kwargs = execute.call_args
@@ -156,6 +158,7 @@ class TestRun:
             "model_profile_id": profile_id,
             "candidate": None,
             "reports_failure": True,
+            "on_run_open": opened,
         }
         # Held like an eval's writes, answered from no recording, and searching
         # only the knowledge bases the caller picked for the run.
@@ -474,12 +477,14 @@ async def test_protocol_and_tool_failures_keep_their_original_cause(
 ) -> None:
     runner, execute = _runner(monkeypatch)
     cause = UnexpectedModelBehavior(message)
-    failure = RunFailedError(message="Run failed", details={"run_id": str(uuid.uuid4())})
+    run_id = uuid.uuid4()
+    failure = RunFailedError(message="Run failed", details={"run_id": str(run_id)})
     failure.__cause__ = cause
     execute.side_effect = failure
     with pytest.raises(UnexpectedModelBehavior) as raised:
         await runner.run(_ctx(), key=JUDGE.key, prompt="Grade it", output_type=Verdict)
     assert raised.value is cause
+    assert runner.failed_run_id == run_id
     system_agent_runner.agent_run_repo.set_error.assert_not_awaited()
 
 

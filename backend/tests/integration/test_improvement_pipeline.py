@@ -2,7 +2,7 @@
 
 from collections.abc import Awaitable, Callable
 from decimal import Decimal
-from typing import cast
+from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
@@ -25,10 +25,13 @@ from app.db.models.eval_run import EvalRun
 from app.db.models.improvement import ImprovementRun
 from app.db.models.notification import Notification
 from app.db.models.organization import OrganizationMember
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.repositories import authoring_repo, dataset_repo, improvement_repo
+from app.schemas.eval_run import EvalRunEstimate
 from app.schemas.improvement import (
     ContinuationConsent,
     ImprovementContinue,
+    ImprovementFinish,
     ImprovementRead,
     ImprovementStart,
     ImprovementTarget,
@@ -36,6 +39,7 @@ from app.schemas.improvement import (
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
 from app.services.authoring_worker import AuthoringWorker
+from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.knowledge_gaps import KnowledgeGapService
@@ -51,6 +55,29 @@ from tests.integration.test_authoring import (
 from tests.integration.test_eval_suites import Model, _dataset, _owner
 
 pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("_environment")]
+
+
+async def reviewed(
+    db: AsyncSession, ctx: AuthContext, agent_id: UUID, run_id: UUID, **values: Any
+) -> ImprovementFinish:
+    """An acceptance of the attempt the session holds, as a person reviewing it reads it."""
+    session = await ImprovementPipelineService(db).read(ctx, agent_id, run_id)
+    number = values.get("round")
+    chosen = next(
+        (
+            item
+            for item in session.iterations
+            if (item.number == number if number else item.id == session.best_iteration_id)
+        ),
+        None,
+    )
+    return ImprovementFinish(
+        confirmed=True,
+        attempt=1 if chosen is None else chosen.number,
+        candidate_spec_hash=(chosen and chosen.candidate_spec_hash) or "0" * 64,
+        result_hash=(chosen and chosen.result_hash) or "0" * 64,
+        **values,
+    )
 
 
 async def _started(db: AsyncSession):
@@ -285,6 +312,53 @@ async def test_a_session_waiting_for_a_person_is_listed_only_where_its_agent_is_
     assert await service.awaiting(ctx, open_sessions=True) == []
 
 
+@pytest.mark.security
+async def test_every_session_waiting_for_a_person_is_listed_past_twenty(db):
+    """An agent holds one open session, so the organization's list is every waiting
+    session; a session on an agent the caller cannot read is still left out."""
+    from datetime import timedelta
+
+    from sqlalchemy import insert
+
+    from tests.integration.test_eval_suites import _agent
+
+    ctx, agent, _, first = await _started(db)
+    row = await db.get(ImprovementRun, first.id)
+    assert row is not None
+    row.status, row.stage = "waiting", "analyzing"
+    await db.flush()
+    columns = {column.key: getattr(row, column.key) for column in ImprovementRun.__table__.columns}
+    hidden = None
+    for n in range(21):
+        other, _ = await _agent(db, ctx)
+        hidden = hidden or other.id
+        await db.execute(
+            insert(ImprovementRun).values(
+                {
+                    **columns,
+                    "id": uuid4(),
+                    "agent_id": other.id,
+                    "created_at": row.created_at - timedelta(minutes=n + 1),
+                }
+            )
+        )
+    service = ImprovementPipelineService(db)
+
+    listed = await service.awaiting(ctx)
+    real_get = service.registry.get
+
+    async def one_unreadable(caller: AuthContext, agent_id: UUID, **kwargs: Any) -> Any:
+        if agent_id == hidden:
+            raise NotFoundError(message="Agent not found")
+        return await real_get(caller, agent_id, **kwargs)
+
+    with patch.object(service.registry, "get", one_unreadable):
+        readable = await service.awaiting(ctx, open_sessions=True)
+
+    assert len(listed) == 22 and listed[0].id == first.id
+    assert len(readable) == 21 and hidden not in {item.agent_id for item in readable}
+
+
 async def test_the_before_answers_are_counted_where_a_reused_baseline_gave_them(db):
     from app.db.models.eval_run import ArmRole, EvalRunArm, EvalRunCase
     from app.repositories import eval_run_repo
@@ -375,7 +449,7 @@ async def test_an_ended_step_wakes_its_session_instead_of_waiting_for_the_sweep(
     proposing = await ImprovementPipelineService(db).read(ctx, agent.id, read.id)
     request = await db.get(AuthoringRequest, proposing.iterations[0].authoring_request_id)
     await _settle_queued_jobs(db)
-    await AuthoringWorker._fail(db, request, "The improver could not answer.")
+    await AuthoringWorker._fail(db, request, "The improver could not answer.", "unexpected")
     assert await _queued_advances(db, read.id) == 1
 
     await _settle_queued_jobs(db)
@@ -419,7 +493,6 @@ async def test_failed_paid_attempt_does_not_spend_the_confirming_measurement(db)
 
 
 async def test_confirmed_finish_accepts_and_publishes_through_normal_path(db):
-    from app.schemas.improvement import ImprovementFinish
     from app.services.eval_suite import EvalSuiteService
 
     ctx, agent, ready = await _ready_proposal(db)
@@ -430,7 +503,7 @@ async def test_confirmed_finish_accepts_and_publishes_through_normal_path(db):
         ctx,
         agent.id,
         ready.id,
-        ImprovementFinish(confirmed=True, publish=True, automatic_check=True),
+        await reviewed(db, ctx, agent.id, ready.id, publish=True, automatic_check=True),
     )
     assert result.session.status == "published"
     reopened = await ImprovementPipelineService(db).read(ctx, agent.id, ready.id)
@@ -445,17 +518,16 @@ async def test_confirmed_finish_accepts_and_publishes_through_normal_path(db):
     assert suites.items[0].threshold.max_confirmed_regressions == 0
     with pytest.raises(ConcurrentChangeError):
         await ImprovementPipelineService(db).finish(
-            ctx, agent.id, ready.id, ImprovementFinish(confirmed=True, publish=True)
+            ctx, agent.id, ready.id, await reviewed(db, ctx, agent.id, ready.id, publish=True)
         )
 
 
 async def test_keep_as_draft_never_publishes(db):
-    from app.schemas.improvement import ImprovementFinish
 
     ctx, agent, ready = await _ready_proposal(db)
     before = agent.current_version_id
     result = await ImprovementPipelineService(db).finish(
-        ctx, agent.id, ready.id, ImprovementFinish(confirmed=True)
+        ctx, agent.id, ready.id, await reviewed(db, ctx, agent.id, ready.id)
     )
     assert result.session.status == "accepted"
     assert result.version_id is None and agent.current_version_id == before
@@ -673,8 +745,22 @@ async def test_a_check_over_the_budget_is_refused_and_the_session_keeps_waiting(
         await ImprovementPipelineService(db).advance(read.id, ctx.organization_id)
     service = ImprovementPipelineService(db)
     tight = ImprovementContinue(budget_usd=Decimal("0.020001"))
-    quote = await service.estimate_continuation(ctx, agent.id, read.id, tight)
+    priced: list[EvalRunEstimate] = []
+    estimate = EvalRunService.estimate
+
+    async def kept(self: EvalRunService, *args: Any, **kwargs: Any) -> EvalRunEstimate:
+        priced.append(await estimate(self, *args, **kwargs))
+        return priced[-1]
+
+    with patch.object(EvalRunService, "estimate", kept):
+        quote = await service.estimate_continuation(ctx, agent.id, read.id, tight)
     assert quote.mode == "next_step" and not quote.affordable
+    # Most likely one check asking again about half of what it may; at most every
+    # held-out answer again, and the repeat an inconclusive result gets.
+    [check] = priced
+    assert quote.expected_usd == check.expected_usd
+    assert check.expected_usd == check.total_usd + check.rerun_ceiling_usd / 2
+    assert quote.total_usd == (check.total_usd + check.rerun_ceiling_usd) * 2
     with pytest.raises(PaymentRequiredError):
         await service.continue_run(
             ctx,
@@ -895,9 +981,14 @@ async def test_failed_proposal_needs_explicit_retry_and_repeated_click_starts_on
     assert (await service.read(ctx, agent.id, read.id)).status == "failed"
     await service.advance(read.id, ctx.organization_id)
     assert (await service.read(ctx, agent.id, read.id)).iterations[0].authoring_request_id == old_id
+    row = await db.get(ImprovementRun, read.id)
+    assert row is not None
+    row.error, row.error_code, row.error_params = "Add 2 more", "too_few_held_out", {"missing": 2}
+    await db.flush()
     retried = await service.retry(ctx, agent.id, read.id)
     new_id = retried.iterations[0].authoring_request_id
     assert new_id is not None and new_id != old_id
+    assert (retried.error, retried.error_code, retried.error_params) == (None, None, None)
     again = await service.retry(ctx, agent.id, read.id)
     assert again.iterations[0].authoring_request_id == new_id
     assert any(event.action == "improvement.retried" for event in again.timeline)
@@ -956,7 +1047,6 @@ async def test_waiting_session_tracks_human_accept_undo_dismiss_and_publish(db):
 
 async def test_existing_suite_is_not_offered_or_duplicated_on_finish(db):
     from app.schemas.eval_suite import EvalSuiteCreate
-    from app.schemas.improvement import ImprovementFinish
     from app.services.eval_suite import EvalSuiteService
 
     ctx, agent, ready = await _ready_proposal(db)
@@ -968,9 +1058,13 @@ async def test_existing_suite_is_not_offered_or_duplicated_on_finish(db):
     reopened = await service.read(ctx, agent.id, ready.id)
     assert not reopened.offer_automatic_check
     await service.finish(
-        ctx, agent.id, ready.id, ImprovementFinish(confirmed=True, automatic_check=True)
+        ctx, agent.id, ready.id, await reviewed(db, ctx, agent.id, ready.id, automatic_check=True)
     )
     assert [s.id for s in (await suites.list_for_agent(ctx, agent.id)).items] == [existing.id]
+
+
+ADMITTED = ("model_profile_id", "instructions")
+"""What a session keeps of the helper settings it was admitted with; who wrote them is the dataset's."""
 
 
 async def test_a_session_and_its_authoring_child_keep_the_admitted_dataset_instructions(db):
@@ -994,7 +1088,9 @@ async def test_a_session_and_its_authoring_child_keep_the_admitted_dataset_instr
     )
     run = await db.get(ImprovementRun, read.id)
     assert run is not None
-    assert run.helper_settings == original.model_dump(mode="json")
+    assert {key: run.helper_settings[key] for key in ADMITTED} == original.model_dump(
+        mode="json", include=set(ADMITTED)
+    )
     await DatasetService(db).update(
         ctx,
         dataset.id,
@@ -1010,7 +1106,9 @@ async def test_a_session_and_its_authoring_child_keep_the_admitted_dataset_instr
     current = await ImprovementPipelineService(db).read(ctx, agent.id, read.id)
     request = await db.get(AuthoringRequest, current.iterations[0].authoring_request_id)
     assert request is not None
-    assert request.helper_settings == original.model_dump(mode="json")
+    assert {key: request.helper_settings[key] for key in ADMITTED} == original.model_dump(
+        mode="json", include=set(ADMITTED)
+    )
 
 
 @pytest.mark.security
@@ -1044,26 +1142,69 @@ async def test_criterion_metadata_in_read_and_list_keeps_dataset_and_skill_acces
             }
         ],
         "criterion_change": 1.0,
+        "families": [
+            {
+                "family": "private family text",
+                "criteria": 1,
+                "cases": 5,
+                "before": 0,
+                "after": 5,
+                "fixed": 5,
+                "broken": 0,
+                "settled": True,
+                "better": True,
+                "worse": False,
+                "skill": skill.name,
+                "skill_id": str(skill.id),
+            }
+        ],
         "fixed": 0,
     }
     await db.flush()
     service = ImprovementPipelineService(db)
     owner = await service.read(ctx, agent.id, started.id)
     assert owner.iterations[0].verdict_detail["criteria"][0].name == "private rubric text"
+    assert owner.iterations[0].verdict_detail["families"][0].family == "private family text"
+    member = await _member(db, ctx, OrgRoleName.MEMBER)
+    viewer = await _member(db, ctx, OrgRoleName.VIEWER)
+    for subject in (member, viewer):
+        db.add(
+            ResourceGrant(
+                organization_id=ctx.organization_id,
+                subject_user_id=subject.user_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level=GrantLevel.READ.value,
+            )
+        )
+    await db.flush()
     contexts = [
-        replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW})),
-        replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.RUNS_VIEW})),
-        replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.RUNS_VIEW, Perm.DATASETS_VIEW})),
-        await _member(db, ctx, OrgRoleName.MEMBER),
-        await _member(db, ctx, OrgRoleName.VIEWER),
+        replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION})),
+        replace(
+            ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.RUNS_VIEW})
+        ),
+        replace(
+            ctx,
+            key_scopes=frozenset(
+                {Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.RUNS_VIEW, Perm.DATASETS_VIEW}
+            ),
+        ),
+        member,
+        viewer,
     ]
     for reader in contexts:
+        if not reader.has(Perm.RUNS_VIEW):
+            with pytest.raises(AuthorizationError, match="runs:view"):
+                await service.read(reader, agent.id, started.id)
+            continue
         read = await service.read(reader, agent.id, started.id)
         [listed] = await service.list_for_agent(reader, agent.id)
         for response in (read, listed):
             detail = response.iterations[0].verdict_detail
             assert "criteria" not in detail and "criterion_change" not in detail
+            assert "families" not in detail
             assert "private rubric text" not in response.model_dump_json()
+            assert "private family text" not in response.model_dump_json()
             assert "private-grading-owner" not in response.model_dump_json()
     # Redaction is per response; neither the stored detail nor an owner's later read loses it.
     assert attempt.verdict_detail["criteria"][0]["name"] == "private rubric text"
@@ -1079,13 +1220,26 @@ async def test_criterion_metadata_in_read_and_list_keeps_dataset_and_skill_acces
     await db.flush()
     assert (await service.read(ctx, agent.id, started.id)).iterations[0].verdict_detail["criteria"]
     denied_source = replace(
-        ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.RUNS_VIEW, Perm.DATASETS_VIEW})
+        ctx,
+        key_scopes=frozenset(
+            {Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.RUNS_VIEW, Perm.DATASETS_VIEW}
+        ),
     )
     for response in (
         await service.read(denied_source, agent.id, started.id),
         *(await service.list_for_agent(denied_source, agent.id)),
     ):
         assert "criteria" not in response.iterations[0].verdict_detail
+    # A family named for a skill with no identity kept fails closed, as a criterion does.
+    attempt.verdict_detail = {
+        **saved_detail,
+        "families": [
+            {key: value for key, value in saved_detail["families"][0].items() if key != "skill_id"}
+        ],
+    }
+    await db.flush()
+    unproven = (await service.read(ctx, agent.id, started.id)).iterations[0].verdict_detail
+    assert "families" not in unproven and "criteria" not in unproven
     attempt.verdict_detail = saved_detail
     await db.flush()
     original_name = skill.name
@@ -1107,3 +1261,106 @@ async def test_criterion_metadata_in_read_and_list_keeps_dataset_and_skill_acces
         "criteria"
         not in (await service.read(ctx, agent.id, started.id)).iterations[0].verdict_detail
     )
+
+
+async def _guided(db: AsyncSession, author: AuthContext, dataset_id: UUID) -> None:
+    from app.schemas.dataset import DatasetUpdate
+    from app.schemas.dataset_helpers import DatasetHelper, DatasetHelpers
+    from app.services.dataset import DatasetService
+
+    await DatasetService(db).update(
+        author,
+        dataset_id,
+        DatasetUpdate(
+            helper_settings=DatasetHelpers(
+                improver=DatasetHelper(instructions="Prefer the shortest correct answer.")
+            )
+        ),
+    )
+
+
+@pytest.mark.security
+class TestTheStartShowsTheDatasetsGuidance:
+    async def test_it_names_the_member_who_last_changed_it(self, db: AsyncSession):
+        from app.core.permissions import OrgRoleName
+        from app.db.models.user import User
+        from tests.integration.test_eval_suites import _member
+
+        ctx, agent, _run = await _setup(db)
+        dataset = await _dataset(db, ctx, cases=5)
+        author = await _member(db, ctx, OrgRoleName.ADMIN)
+        await db.execute(
+            update(User).where(User.id == author.user_id).values(full_name="Ada Lovelace")
+        )
+        await _guided(db, author, dataset.id)
+
+        estimate = await ImprovementPipelineService(db).estimate(
+            ctx, agent.id, ImprovementTarget(dataset_id=dataset.id, max_iterations=1)
+        )
+
+        assert estimate.guidance is not None
+        assert estimate.guidance.text == "Prefer the shortest correct answer."
+        assert estimate.guidance.updated_by_name == "Ada Lovelace"
+        assert estimate.guidance.updated_at is not None
+        assert not estimate.guidance.updated_by_former_member
+
+    async def test_a_member_who_left_is_a_former_member_and_not_named(self, db: AsyncSession):
+        from app.core.permissions import OrgRoleName
+        from tests.integration.test_eval_suites import _member
+
+        ctx, agent, _run = await _setup(db)
+        dataset = await _dataset(db, ctx, cases=5)
+        author = await _member(db, ctx, OrgRoleName.ADMIN)
+        await _guided(db, author, dataset.id)
+        await db.execute(
+            delete(OrganizationMember).where(OrganizationMember.user_id == author.user_id)
+        )
+
+        estimate = await ImprovementPipelineService(db).estimate(
+            ctx, agent.id, ImprovementTarget(dataset_id=dataset.id, max_iterations=1)
+        )
+
+        assert estimate.guidance is not None
+        assert estimate.guidance.updated_by_name is None
+        assert estimate.guidance.updated_by_former_member
+
+    async def test_somebody_from_another_organization_is_never_named(self, db: AsyncSession):
+        from app.db.models.dataset import Dataset
+        from app.db.models.user import User
+
+        ctx, agent, _run = await _setup(db)
+        dataset = await _dataset(db, ctx, cases=5)
+        elsewhere = await _owner(db)
+        await db.execute(
+            update(User).where(User.id == elsewhere.user_id).values(full_name="Outside Person")
+        )
+        await db.execute(
+            update(Dataset)
+            .where(Dataset.id == dataset.id)
+            .values(
+                helper_settings={
+                    "improver": {
+                        "instructions": "Prefer the shortest correct answer.",
+                        "instructions_updated_by": str(elsewhere.user_id),
+                    }
+                }
+            )
+        )
+
+        estimate = await ImprovementPipelineService(db).estimate(
+            ctx, agent.id, ImprovementTarget(dataset_id=dataset.id, max_iterations=1)
+        )
+
+        assert estimate.guidance is not None
+        assert estimate.guidance.updated_by_name is None
+        assert estimate.guidance.updated_by_former_member
+
+    async def test_a_dataset_without_guidance_shows_none(self, db: AsyncSession):
+        ctx, agent, _run = await _setup(db)
+        dataset = await _dataset(db, ctx, cases=5)
+
+        estimate = await ImprovementPipelineService(db).estimate(
+            ctx, agent.id, ImprovementTarget(dataset_id=dataset.id, max_iterations=1)
+        )
+
+        assert estimate.guidance is None

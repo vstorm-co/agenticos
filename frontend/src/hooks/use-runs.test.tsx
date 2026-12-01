@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   useApprovals,
+  useDecideApproval,
   useDelegatedRuns,
   usePrefetchRuns,
   useRunManifest,
@@ -38,6 +39,24 @@ describe("useRuns", () => {
     const { result } = renderHook(() => useRuns(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(apiClient.get).toHaveBeenCalledWith("/runs", undefined);
+  });
+
+  it("reads a routine across all of its execution chats", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    const { result } = renderHook(() => useRuns(undefined, { triggerId: "routine-1" }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(apiClient.get).toHaveBeenCalledWith("/runs", { params: { trigger_id: "routine-1" } });
+  });
+
+  it("can still narrow ordinary run history to one conversation", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    const { result } = renderHook(() => useRuns(undefined, { conversationId: "chat-1" }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(apiClient.get).toHaveBeenCalledWith("/runs", { params: { conversation_id: "chat-1" } });
   });
 
   it("narrows to one agent, and counts what it did as a delegate", async () => {
@@ -846,4 +865,25 @@ describe("useRunManifest", () => {
 
     expect(apiClient.get).not.toHaveBeenCalled();
   });
+});
+
+describe("MCP Apps approval decisions", () => {
+  it.each([true, false])(
+    "does not resume the completed source run after deciding a page request (%s)",
+    async (approved) => {
+      vi.clearAllMocks();
+      vi.mocked(apiClient.post).mockResolvedValue({
+        status: approved ? "approved" : "rejected",
+        mcp_app_tool_call_id: "source-call",
+        run_id: "completed-run",
+      });
+      const { result } = renderHook(() => useDecideApproval(), { wrapper });
+      await result.current.mutateAsync({ id: "approval", approved });
+      expect(apiClient.post).toHaveBeenCalledTimes(1);
+      expect(apiClient.post).toHaveBeenCalledWith("/approvals/approval", {
+        approved,
+        note: undefined,
+      });
+    },
+  );
 });

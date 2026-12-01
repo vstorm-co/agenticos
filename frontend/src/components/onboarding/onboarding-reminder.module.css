@@ -1,15 +1,18 @@
 .card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 0 12px 8px;
-  padding: 14px;
+  padding: 12px;
   flex-shrink: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-card);
+  border: 1px solid color-mix(in oklab, var(--color-brand) 20%, var(--color-border));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--color-brand) 4%, var(--color-popover));
 }
 .heading {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .heading h3 {
   min-width: 0;
@@ -19,48 +22,45 @@
   line-height: 1.4;
 }
 .artwork {
-  position: relative;
-  display: block;
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-}
-.artwork > div {
-  width: 100%;
-  height: 100%;
-}
-.spark {
-  position: absolute;
-  right: -1px;
-  top: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-brand);
-  box-shadow: 0 0 0 3px var(--color-card);
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--color-brand) 14%, var(--color-popover));
+  color: var(--color-brand);
 }
 .hint {
-  margin-top: 10px;
   color: var(--color-muted-foreground);
   font-size: 12px;
-  line-height: 1.65;
+  line-height: 1.5;
 }
 .action {
-  margin-top: 12px;
+  margin-block-start: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 34px;
-  border-radius: 8px;
-  padding: 7px 10px;
-  background: var(--color-secondary);
-  color: var(--color-secondary-foreground);
+  inline-size: 100%;
+  min-block-size: 32px;
+  border: 1px solid color-mix(in oklab, var(--color-brand) 24%, transparent);
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: color-mix(in oklab, var(--color-brand) 12%, var(--color-popover));
+  color: var(--color-brand);
   font-size: 12px;
   font-weight: 550;
+  line-height: 1.25;
+}
+.actionLabel {
+  text-box: trim-both cap alphabetic;
+}
+.action > svg {
+  flex-shrink: 0;
 }
 .action:hover {
-  background: var(--color-accent);
+  background: color-mix(in oklab, var(--color-brand) 20%, var(--color-popover));
 }
 .action:focus-visible,
 .dismiss:focus-visible {
@@ -97,35 +97,20 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--color-brand);
+  background: var(--color-muted-foreground);
 }
 @media (pointer: coarse) {
   .action,
   .dismiss {
-    min-height: 44px;
+    min-block-size: 44px;
   }
   .dismiss {
     min-width: 44px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="reduce"])) .artwork {
-    animation: setup-greeting 2.8s ease-in-out 2;
-  }
   :global(html:not([data-motion="reduce"])) .unfinished::after {
     animation: setup-signal 2.8s ease-in-out 2;
-  }
-}
-@keyframes setup-greeting {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0);
-  }
-  45% {
-    transform: translateY(-2px) rotate(-5deg);
-  }
-  65% {
-    transform: translateY(-1px) rotate(3deg);
   }
 }
 @keyframes setup-signal {
@@ -135,6 +120,23 @@
   }
   50% {
     opacity: 1;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand) 12%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-foreground) 8%, transparent);
   }
+}
+
+.embedded {
+  flex: 1;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.desktopArtwork {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--color-brand) 14%, var(--color-popover));
+  color: var(--color-brand);
 }

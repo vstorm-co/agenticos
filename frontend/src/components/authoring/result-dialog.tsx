@@ -21,6 +21,7 @@ import { useEvalCases, useEvalRun } from "@/hooks/use-eval-runs";
 import { DIALOG_BODY, DIALOG_CANVAS, DIALOG_FILL } from "@/lib/dialog-sizes";
 import { expectedEffect } from "@/lib/authoring-text";
 import { ROUTES } from "@/lib/constants";
+import { leadingContext, trailingContext } from "@/lib/diff";
 import type {
   AuthoringRequest,
   EvidenceSource,
@@ -178,10 +179,13 @@ export function ChangePreview({
         : hunk.kind === "tool_override"
           ? ts("tool", { tool: hunk.tool_id ?? "" })
           : t("configuration");
+  const description = hunk.kind === "skill_description";
   const before =
     hunk.kind === "tool_override"
       ? [hunk.base_name ?? hunk.tool_id, hunk.base_description].filter(Boolean).join("\n")
-      : hunk.old_text;
+      : description
+        ? hunk.old_text || (hunk.base_description ?? "")
+        : hunk.old_text;
   const after =
     hunk.kind === "tool_override"
       ? [
@@ -190,7 +194,9 @@ export function ChangePreview({
         ]
           .filter(Boolean)
           .join("\n")
-      : hunk.new_text;
+      : description
+        ? hunk.new_text || (hunk.new_description ?? "")
+        : hunk.new_text;
   const reasons = (
     <>
       <div>
@@ -209,11 +215,16 @@ export function ChangePreview({
       <div>
         <h4 className="mb-1 text-xs font-medium">{t("basedOn")}</h4>
         {wizard ? (
-          <ConversationEvidence items={hunk.evidence} sources={sources} />
+          <ConversationEvidence
+            items={hunk.evidence}
+            sources={sources}
+            hidden={hunk.evidence_hidden}
+          />
         ) : (
           <EvidenceList
             items={quotes ? hunk.evidence : hunk.evidence.map((item) => ({ ...item, quote: null }))}
             dropped={hunk.evidence_dropped}
+            hidden={hunk.evidence_hidden}
           />
         )}
       </div>
@@ -233,8 +244,8 @@ export function ChangePreview({
         <DiffView
           before={before}
           after={after}
-          context={hunk.kind === "instructions" ? hunk.context_before : ""}
-          trailing={hunk.kind === "instructions" ? hunk.context_after : ""}
+          context={hunk.kind === "instructions" ? leadingContext(hunk.context_before) : ""}
+          trailing={hunk.kind === "instructions" ? trailingContext(hunk.context_after) : ""}
           emptyLabel={t("emptyPassage")}
         />
       )}

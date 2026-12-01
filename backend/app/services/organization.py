@@ -6,7 +6,9 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import current_impersonator, record_audit
+from app.core.chat_costs import chat_cost_policy
 from app.core.config import settings
+from app.core.currency import ReportingQuote
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -27,7 +29,10 @@ from app.repositories import (
     member_repo,
     organization_repo,
 )
+from app.repositories.monetary import set_terms as set_monetary_terms
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
+from app.schemas.console_presentation import ConsoleNotices, stored_role_defaults
+from app.schemas.currency import CurrencyContext
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationList,
@@ -35,10 +40,13 @@ from app.schemas.organization import (
     OrganizationUpdate,
 )
 from app.services import skill_library, speech_to_text
+from app.services.currency import CurrencyService
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.file_storage import avatar_filename, get_file_storage
 from app.services.invitation_admission import admits
+from app.services.mfa import require_policy_editor, require_policy_session
 from app.services.model_outputs import model_outputs, not_chat_refusal
+from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
 from app.services.skills import SkillService
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
@@ -91,18 +99,24 @@ def _org_read(
         onboarding_reminders=OnboardingReminderOverrides.model_validate(org.onboarding_reminders)
         if org.onboarding_reminders is not None
         else None,
+        console_role_defaults=stored_role_defaults(org.console_role_defaults),
+        console_notices=ConsoleNotices.model_validate(org.console_notices or {}),
+        chat_cost_visibility=chat_cost_policy(org.chat_cost_visibility),
         chat_home_defaults=ChatHomeOverrides.model_validate(org.chat_home_defaults)
         if org.chat_home_defaults is not None
         else None,
         name=org.name,
         slug=org.slug,
         is_personal=org.is_personal,
+        require_mfa=org.require_mfa is True,
         is_default=is_default,
         avatar_url=org.avatar_url,
         avatar_color=org.avatar_color,
         member_count=member_count,
         role=role,
         monthly_budget_usd=org.monthly_budget_usd,
+        monetary_terms=org.monetary_terms or {},
+        currency=org.currency,
         proactive_limit_usd=org.proactive_limit_usd,
         proactive_enabled=org.proactive_enabled,
         proactive_model_profile_id=org.proactive_model_profile_id,
@@ -136,6 +150,10 @@ class OrganizationService:
         # drop the tenant's vector tables with; None everywhere else, so ordinary
         # org operations do not pay for one they never use (#9).
         self._vector_store = vector_store
+
+    async def currency_context(self, org_id: UUID, requester_id: UUID) -> CurrencyContext:
+        await self.get_for_user(org_id, requester_id)
+        return await CurrencyService(self.db).context(org_id)
 
     async def get_by_id(self, org_id: UUID) -> Organization:
         org = await organization_repo.get_by_id(self.db, org_id)
@@ -229,6 +247,9 @@ class OrganizationService:
             created_by_user_id=owner_id,
             is_personal=False,
             monthly_budget_usd=settings.DEFAULT_ORG_MONTHLY_BUDGET_USD,
+            reporting_quote=ReportingQuote.from_settings(
+                await CurrencyService(self.db).settings()
+            ).model_dump(mode="json"),
         )
         await member_repo.create(
             self.db,
@@ -425,6 +446,9 @@ class OrganizationService:
             created_by_user_id=user_id,
             is_personal=True,
             monthly_budget_usd=settings.DEFAULT_ORG_MONTHLY_BUDGET_USD,
+            reporting_quote=ReportingQuote.from_settings(
+                await CurrencyService(self.db).settings()
+            ).model_dump(mode="json"),
         )
         await member_repo.create(
             self.db,
@@ -442,6 +466,7 @@ class OrganizationService:
         data: OrganizationUpdate,
         requester_id: UUID,
         key_scopes: frozenset[Perm] | None = None,
+        mfa_verified: bool = False,
     ) -> Organization:
         """Update org metadata and settings.
 
@@ -492,6 +517,7 @@ class OrganizationService:
             - {
                 "monthly_budget_usd",
                 "proactive_limit_usd",
+                "monetary_inputs",
                 "chat_may_waive_approvals",
                 "public_live_data",
             }
@@ -522,6 +548,64 @@ class OrganizationService:
                 )
             )
 
+        if data.require_mfa is not None and data.require_mfa != org.require_mfa:
+            require_policy_editor(
+                mfa_verified and key_scopes is None and current_impersonator() is None
+            )
+            before_mfa = org.require_mfa is True
+            org = await organization_repo.set_required_mfa(self.db, org, required=data.require_mfa)
+            await record_audit(
+                self.db,
+                actor_user_id=requester_id,
+                organization_id=org.id,
+                action="organization.mfa_policy_changed",
+                target_type="organization",
+                target_id=str(org.id),
+                details={"from": before_mfa, "to": data.require_mfa},
+            )
+        if "console_role_defaults" in data.model_fields_set:
+            org = await organization_repo.set_console_role_defaults(
+                self.db,
+                org,
+                changes={
+                    role.value: value.changes() if value is not None else None
+                    for role, value in data.console_role_defaults.items()
+                }
+                if data.console_role_defaults is not None
+                else None,
+            )
+        if "console_notices" in data.model_fields_set:
+            org = await organization_repo.set_console_notices(
+                self.db,
+                org,
+                changes=data.console_notices.changes()
+                if data.console_notices is not None
+                else None,
+            )
+        console_fields = data.model_fields_set & {"console_role_defaults", "console_notices"}
+        if console_fields:
+            await record_audit(
+                self.db,
+                actor_user_id=requester_id,
+                organization_id=org.id,
+                action="organization.console_presentation_changed",
+                target_type="organization",
+                target_id=str(org.id),
+                details={"fields": sorted(console_fields)},
+            )
+        if "currency" in data.model_fields_set and data.currency != org.currency:
+            currencies = await CurrencyService(self.db).settings()
+            if data.currency is not None and data.currency not in currencies.rates:
+                raise refused_field("currency", "Choose a currency with a configured exchange rate")
+            org = await organization_repo.set_currency(
+                self.db,
+                org,
+                currency=data.currency,
+                reporting_quote=ReportingQuote.from_settings(currencies, data.currency).model_dump(
+                    mode="json"
+                ),
+            )
+
         if "onboarding_reminders" in data.model_fields_set:
             org = await organization_repo.set_onboarding_reminders(
                 self.db,
@@ -531,6 +615,22 @@ class OrganizationService:
                 else None,
             )
 
+        if "chat_cost_visibility" in data.model_fields_set:
+            before_visibility = org.chat_cost_visibility
+            org = await organization_repo.set_chat_cost_visibility(
+                self.db, org, policy=data.chat_cost_visibility
+            )
+            if before_visibility != org.chat_cost_visibility:
+                await record_audit(
+                    self.db,
+                    actor_user_id=requester_id,
+                    organization_id=org.id,
+                    action="organization.chat_cost_visibility_changed",
+                    target_type="organization",
+                    target_id=str(org.id),
+                    details={"from": before_visibility, "to": org.chat_cost_visibility},
+                )
+
         if "chat_home_defaults" in data.model_fields_set:
             org = await organization_repo.set_chat_home_defaults(
                 self.db,
@@ -539,6 +639,20 @@ class OrganizationService:
                 if data.chat_home_defaults is not None
                 else None,
             )
+
+        money_values = {}
+        if wants_budget:
+            money_values["monthly_budget_usd"] = data.monthly_budget_usd
+        if data.proactive_limit_usd is not None:
+            money_values["proactive_limit_usd"] = data.proactive_limit_usd
+        if money_values or data.monetary_inputs:
+            terms = await MonetaryService(self.db).terms(
+                org.id,
+                values=money_values,
+                inputs=data.monetary_inputs,
+                previous=org.monetary_terms,
+            )
+            await set_monetary_terms(self.db, org, terms=terms, fields=frozenset(money_values))
 
         if wants_budget:
             # Keyed on the field being named, not on its value: an explicit
@@ -778,7 +892,7 @@ class OrganizationService:
             max_seconds=max_seconds,
         )
 
-    async def delete(self, org_id: UUID, requester_id: UUID) -> None:
+    async def delete(self, org_id: UUID, requester_id: UUID, *, mfa_verified: bool = False) -> None:
         """Delete org. Requires OWNER role. Personal orgs cannot be deleted."""
         org, membership = await self.get_for_user(org_id, requester_id)
 
@@ -787,6 +901,19 @@ class OrganizationService:
         if not role_has(membership.role, Perm.ORG_DELETE):
             raise AuthorizationError(message="Only the Owner can delete the organization")
 
+        if org.require_mfa is True:
+            require_policy_session(verified=mfa_verified, organization_id=org.id)
+        # Written before the purge and kept after it: the trail is not one of the
+        # organization's rows, so the deletion stays on record once nothing else is.
+        await record_audit(
+            self.db,
+            actor_user_id=requester_id,
+            organization_id=org.id,
+            action="organization.deleted",
+            target_type="organization",
+            target_id=str(org.id),
+            details={"name": org.name, "slug": org.slug},
+        )
         await self.purge(org)
 
     async def purge(self, org: Organization) -> None:
@@ -892,6 +1019,9 @@ class OrganizationService:
         from app.services.sandbox_workspace import SandboxWorkspaceService
 
         await SandboxWorkspaceService(self.db).purge_personal_coding(organization_id=org.id)
+        from app.services.subscription_accounts import queue_organization_wipe
+
+        await queue_organization_wipe(self.db, org.id)
         await organization_repo.delete(self.db, org)
 
         restamps = [
@@ -935,6 +1065,8 @@ class OrganizationService:
         requester_id: UUID,
         file_data: bytes,
         content_type: str | None,
+        *,
+        mfa_verified: bool = False,
     ) -> Organization:
         """Replace the organization avatar. Requires ADMIN or OWNER role.
 
@@ -950,6 +1082,9 @@ class OrganizationService:
         org, membership = await self.get_for_user(org_id, requester_id)
         if not role_has(membership.role, Perm.ORG_SETTINGS):
             raise AuthorizationError(message="Only Owner or Admin can update the org")
+
+        if org.require_mfa is True:
+            require_policy_session(verified=mfa_verified, organization_id=org.id)
 
         storage = get_file_storage()
         if org.avatar_url:

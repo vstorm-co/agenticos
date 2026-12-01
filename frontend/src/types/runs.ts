@@ -38,7 +38,7 @@ export type RunSource = "conversation" | "evaluation" | "system";
 
 /** Which platform agent a run was, and where its work is read. */
 export interface RunOrigin {
-  kind: "grader" | "improve" | "knowledge_gaps" | "test_questions";
+  kind: "grader" | "improve" | "knowledge_gaps" | "test_questions" | "key_drafts" | "key_coverage";
   agent_name: string;
   /** The agent an assistant request was about. */
   agent_id?: string | null;
@@ -329,6 +329,7 @@ export interface ManifestRequest {
  * which is why the surface reading this must tell that from a failed request.
  */
 export interface RunManifest {
+  configuration_redacted?: boolean;
   tool_search?: {
     strategy: string;
     max_results: number;
@@ -373,13 +374,20 @@ export interface ManifestCodeRun {
     tool_call_id?: string;
     tool: string;
     args: string;
-    status: "returned" | "failed" | "awaiting_approval";
+    /** `held`, `replayed` and `divergent`: an isolated run answered it without running it. */
+    status: "returned" | "failed" | "awaiting_approval" | "held" | "replayed" | "divergent";
+    /** Why a `held` call was not run: `writes`, `external` or `needs_approval`. */
+    reason?: string | null;
   }[];
   /** Calls past the ones listed - a script that loops can make thousands. */
   omitted_calls?: number;
 }
 
 export interface ToolApproval {
+  /** A page request continues only in its original frame, never by resuming the agent run. */
+  mcp_app_tool_call_id?: string | null;
+  mcp_app_requester_id?: string | null;
+  mcp_app_consumed_at?: string | null;
   id: string;
   run_id: string;
   /**
@@ -429,6 +437,14 @@ export interface ToolApproval {
    * the server refuses an approval from this reader, so only Reject is offered.
    */
   always_asks?: boolean;
+  /** One of the platform's own tools, as the platform binding marked it - never by its name. */
+  platform_call?: boolean;
+  /**
+   * Whether the server would accept an approval from this reader. False with
+   * `content_hidden` on a call that always asks, and for a platform call that
+   * always asks on somebody else's run: only that run's person may approve it.
+   */
+  may_approve?: boolean;
   /**
    * Which of a service's accounts the call acts as - a labelled connection, or one of
    * several accounts on one service. Null where there is nothing to tell apart.
@@ -613,6 +629,12 @@ export interface ParkedCall {
   content_hidden?: boolean;
   /** As `ToolApproval.always_asks`. */
   always_asks?: boolean;
+  /** As `ToolApproval.platform_call`. */
+  platform_call?: boolean;
+  /** Whether the caller may answer this call at all. */
+  may_decide?: boolean;
+  /** As `ToolApproval.may_approve`. */
+  may_approve?: boolean;
 }
 
 /** One tool call an execution of a run made, and what came back from it. */
@@ -678,14 +700,14 @@ export interface ResumedRun {
   /** The questions the run is now waiting on its person to answer, if it asked again. */
   questions?: ParkedQuestion[];
   /** Serialised Decimal - never parse into a float for arithmetic. */
-  cost_usd: string;
+  cost_usd?: string | null;
   /**
    * Whether `cost_usd` is a floor rather than the whole of it.
    *
    * A resumed turn draws its cost from here, so without it a continuation would
    * report an exact-looking figure where the parked half reported a caveat.
    */
-  cost_is_partial: boolean;
+  cost_is_partial?: boolean | null;
   input_tokens: number;
   output_tokens: number;
   /** Of `input_tokens`, those read from the provider's cache. */
@@ -696,10 +718,20 @@ export interface ResumedRun {
 
 /** One question as the server carries it, before the card's own shape (#2064). */
 export interface WireQuestion {
+  multiline?: boolean;
+  initial_value?: string;
+  allow_empty?: boolean;
+  max_answer_length?: number;
   question: string;
   header?: string | null;
-  options?: { label: string; description?: string | null }[];
+  options?: {
+    label: string;
+    description?: string | null;
+    label_key?: "runtimeApprovePlan" | "runtimeRejectPlan" | "runtimeYes" | "runtimeNo";
+  }[];
   multi_select?: boolean;
+  min_selections?: number;
+  max_selections?: number;
   allow_custom: boolean;
 }
 

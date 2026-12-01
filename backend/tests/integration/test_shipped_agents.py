@@ -10,9 +10,10 @@ from app.agents.spec import AgentSpec, BudgetSpec, CapabilityBindingSpec, Subage
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.credential import ModelProfile
+from app.db.models.organization import Organization
 from app.repositories import agent_repo, skill_repo
 from app.schemas.skill import SkillUpdate
-from app.services.agent_defaults import STARTER, baseline
+from app.services.agent_defaults import STARTER, baseline, fingerprint
 from app.services.agent_registry import AgentRegistryService
 from app.services.assistant import AssistantService
 from app.services.sandbox_connection import SandboxConnectionService
@@ -128,7 +129,10 @@ async def test_upgrade_delivers_new_skills_and_keeps_edits_and_retired_skills(
 
 
 @pytest.mark.security
-async def test_refresh_keeps_published_model_and_unpublished_budget(db: AsyncSession) -> None:
+@pytest.mark.parametrize("foreign_terms", [False, True])
+async def test_refresh_keeps_published_model_and_unpublished_budget(
+    db: AsyncSession, foreign_terms: bool
+) -> None:
     ctx = await _owner(db)
     await AssistantService(db).state(ctx)
     registry = AgentRegistryService(db)
@@ -146,7 +150,23 @@ async def test_refresh_keeps_published_model_and_unpublished_budget(db: AsyncSes
     old = AgentSpec.model_validate(agent.draft_spec).model_copy(
         update={"instructions": "Old shipped prompt", "model_profile_id": profile.id}
     )
+    if foreign_terms:
+        organization = await db.get(Organization, ctx.organization_id)
+        assert organization is not None
+        organization.reporting_quote = {"currency": "PLN", "units_per_usd": "4"}
+        old = old.model_copy(
+            update={
+                "budget": BudgetSpec(
+                    monthly_usd=20,
+                    monetary_inputs={"monthly_usd": {"amount": "80", "currency": "PLN"}},
+                )
+            }
+        )
     await registry.save_draft(ctx, agent.id, old)
+    if foreign_terms:
+        old = AgentSpec.model_validate(agent.draft_spec)
+        assert old.budget.monetary_terms["monthly_usd"].currency == "PLN"
+        organization.reporting_quote = {"currency": "EUR", "units_per_usd": "0.9"}
     await registry.publish(ctx, agent.id)
     await agent_repo.update(
         db,
@@ -167,9 +187,20 @@ async def test_refresh_keeps_published_model_and_unpublished_budget(db: AsyncSes
         ctx,
         agent.id,
         old.model_copy(
-            update={"budget": BudgetSpec(monthly_usd=3), "model_profile_id": pending_model.id}
+            update={
+                "budget": BudgetSpec(
+                    monthly_usd=3,
+                    monetary_inputs={"monthly_usd": {"amount": "2.7", "currency": "EUR"}}
+                    if foreign_terms
+                    else {},
+                ),
+                "model_profile_id": pending_model.id,
+            }
         ),
     )
+    pending_budget = AgentSpec.model_validate(agent.draft_spec).budget
+    if foreign_terms:
+        assert pending_budget.monetary_terms["monthly_usd"].currency == "EUR"
     await ShippedAgentService(db).refresh(ctx, agent, "general/platform-assistant")
     version = await agent_repo.get_version(
         db, agent.current_version_id, organization_id=ctx.organization_id
@@ -181,6 +212,7 @@ async def test_refresh_keeps_published_model_and_unpublished_budget(db: AsyncSes
     assert live.model_profile_id == profile.id
     assert draft.model_profile_id == pending_model.id
     assert draft.budget.monthly_usd == 3
+    assert draft.budget == pending_budget
     assert live.budget == old.budget
 
 
@@ -629,3 +661,103 @@ async def test_bundled_context_waits_as_a_proposal_and_is_not_duplicated(
     assert file.content == existing
     await service.apply(ctx, pending[0].id, ProposalDecision(revision=pending[0].revision))
     assert file.content.endswith("New guidance.")
+
+
+@pytest.mark.parametrize(
+    "name,key", [("AgenticOS", "general/agenticos"), ("Architect", "general/platform-assistant")]
+)
+async def test_projects_reaches_existing_shipped_agents_without_replacing_their_model(
+    db: AsyncSession, name: str, key: str
+) -> None:
+    ctx = await _owner(db)
+    await AssistantService(db).state(ctx)
+    agent = (await _agents(db, ctx))[name]
+    current = AgentSpec.model_validate(agent.draft_spec)
+    assert any(binding.id == "projects" for binding in current.capabilities)
+    previous = current.model_copy(
+        update={
+            "capabilities": [
+                binding for binding in current.capabilities if binding.id != "projects"
+            ]
+        }
+    )
+    await AgentRegistryService(db).save_draft(ctx, agent.id, previous)
+    await agent_repo.update(
+        db, agent=agent, update_data={"shipped_template": baseline(key, previous)}
+    )
+    await ShippedAgentService(db).refresh(ctx, agent, key)
+    updated = AgentSpec.model_validate(agent.draft_spec)
+    assert any(binding.id == "projects" for binding in updated.capabilities)
+    assert updated.model_profile_id == previous.model_profile_id
+
+
+@pytest.mark.parametrize("lifetime", [None, "run", "conversation"])
+async def test_automatic_refresh_preserves_existing_remote_environment_lifetimes(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, lifetime: str | None
+) -> None:
+    monkeypatch.setattr(SandboxConnectionService, "can_provide", AsyncMock(return_value=False))
+    ctx = await _owner(db)
+    service = ShippedAgentService(db)
+    registry = AgentRegistryService(db)
+    agent = await service.starter(ctx)
+    profile = ModelProfile(
+        organization_id=ctx.organization_id,
+        label="Organization model",
+        provider="openai",
+        model="gpt-4.1",
+        secret_id=await provider_key(db, ctx.organization_id),
+    )
+    db.add(profile)
+    await db.flush()
+    original = AgentSpec.model_validate(agent.draft_spec)
+    bindings = []
+    for binding in original.capabilities:
+        if binding.id == "projects":
+            continue
+        if binding.id not in {"browser_use", "computer_use"}:
+            bindings.append(binding)
+            continue
+        config = dict(binding.config)
+        config.pop("session_lifetime", None)
+        config.pop("session_idle_seconds", None)
+        if lifetime is not None:
+            config.update(session_lifetime=lifetime, session_idle_seconds=1234)
+        bindings.append(binding.model_copy(update={"config": config}))
+    old = original.model_copy(update={"capabilities": bindings, "model_profile_id": profile.id})
+    await registry.save_draft(ctx, agent.id, old)
+    await registry.publish(ctx, agent.id)
+    await agent_repo.update(
+        db, agent=agent, update_data={"shipped_template": baseline(STARTER, old)}
+    )
+
+    await service.refresh(ctx, agent, STARTER)
+
+    _, published, _ = await registry.get_runnable_spec(ctx, agent.id)
+    assert any(binding.id == "projects" for binding in published.capabilities)
+    assert agent.shipped_template is not None
+    assert agent.shipped_template["capabilities"] == fingerprint(published, "capabilities")
+    for spec in (AgentSpec.model_validate(agent.draft_spec), published):
+        remote = {
+            binding.id: binding.config
+            for binding in spec.capabilities
+            if binding.id in {"browser_use", "computer_use"}
+        }
+        assert set(remote) == {"browser_use", "computer_use"}
+        for config in remote.values():
+            if lifetime is None:
+                assert "session_lifetime" not in config
+                assert "session_idle_seconds" not in config
+            else:
+                assert config["session_lifetime"] == lifetime
+                assert config["session_idle_seconds"] == 1234
+        assert spec.model_profile_id == profile.id
+
+    # A publisher reviewing the catalog update may deliberately adopt the new defaults.
+    preview = await service.review_update(ctx, agent.id)
+    assert preview.changes
+    await service.apply_update(ctx, agent.id, preview.revision)
+    _, adopted, _ = await registry.get_runnable_spec(ctx, agent.id)
+    for binding in adopted.capabilities:
+        if binding.id in {"browser_use", "computer_use"}:
+            assert binding.config["session_lifetime"] == "conversation"
+            assert binding.config["session_idle_seconds"] == 900

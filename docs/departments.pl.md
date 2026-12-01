@@ -1,5 +1,5 @@
 ---
-source_sha: "4bd4dc67a376"
+source_sha: "d315648a5edf"
 ---
 
 # Działy i grupy { #departments-and-groups }
@@ -104,12 +104,27 @@ Strony Apps, Skills, Context i Knowledge bases mają filtr **grupy**. Wybranie
 Finance zawęża listę do tego, co udostępniono grupie Finance, a wybór zostaje w
 adresie, więc widok jest linkiem, który można komuś wysłać. Grupa to jedyny
 sposób grupowania - folderów nie ma - bo grupa już decyduje, do kogo trafia
-zasób, a druga hierarchia byłaby drugą odpowiedzią na to samo pytanie.
+zasób, a druga hierarchia byłaby drugą odpowiedzią na to samo pytanie. Stronę
+Skills można też [ułożyć według agenta, pochodzenia lub
+kategorii](skills.md#finding-a-skill); to porządkuje to, co czytający już widzi,
+i niczego nie udostępnia.
 
 Filtr
 nigdy nie poszerza listy: czego czytający nie może otworzyć, tego nie widzi.
 Pickery w Builderze pokazują przy każdym zasobie jego działy, a cztery endpointy
 list przyjmują `group_id`, żeby zawęzić tak samo przez API.
+
+Datasety nie są grupowane po dziale. Lista datasetów nie ma filtra grupy ani
+plakietek działów, a dataset nie ma akcji Add to an agent ani listy `used_by`:
+do zestawu testowego agenta dochodzi się od agenta - z jego karty **Ewaluacje**
+i z **Popraw** - albo z **Ustawień** datasetu. Dataset udostępnia się jednak jak każdy
+inny zasób, więc dział dostaje do niego dostęp przez grant na samym datasecie;
+zobacz [Datasety](datasets.md#access).
+
+Grupowanie po dziale nie służy do wyboru sędziego datasetu. Ocenianie konfiguruje
+się w **Ustawieniach** datasetu. Własny sędzia datasetu jest agentem typu `judge`;
+w przeciwnym razie działa domyślny sędzia ewaluacji platformy. Utworzenie własnego
+sędziego wymaga również `agents:edit`. Zobacz [Sędzia](datasets.md#judge).
 
 ## Budżet działu { #a-departments-budget }
 

@@ -9,6 +9,18 @@ reaches one API this deployment picked; a fetch dereferences whatever URL the
 model asks for, from inside the container, so the two are separate decisions and
 an operator can allow searching without allowing that.
 
+## A page the person wrote
+
+`named_pages_without_approval` lets a binding that asks before every fetch fetch
+a page unasked when the run's person wrote its exact address - in this
+conversation or in a correction sent while the run works. The address is
+compared whole, as `app.agents.named_urls.page_address` spells it: a host match
+would let a fetched page steer the next request to the same host with whatever
+the conversation holds in its path or query. The runner collects the addresses
+(`AgentDeps.person_pages`), only where a person typed what the run reads. A
+released fetch is held to its own host, so a redirect elsewhere is refused and
+fetching it asks.
+
 ## What it deliberately does not do
 
 **It does not fetch through code written here.** The request is Pydantic AI's
@@ -43,6 +55,15 @@ this can guess, and guessing wrong in the other direction is an agent reading
 pages nobody approved. A version published before that refusal existed is refused
 again when it is assembled, because nothing re-validates a frozen version
 (`approval.refuse_ungateable_approvals`, #871).
+
+**It does not run in an eval.** An isolated run executes text nobody has
+reviewed, and a fetch sends whatever the model put into the URL, so the guard
+holds every `web_fetch` with the reason `external` - with `allowed_domains` or
+without, since a listed site can still receive the query string. A `native` or
+`auto` binding is built as `local` for such a run (`kept_local` in
+`app/agents/isolation.py`, from `ProviderExecuted.kept_local`), which is the
+one switch to `local` that is safe: the call reaches the guard and goes no
+further.
 
 Without `offset`, the page arrives as Markdown truncated at `max_content_chars`.
 Local fetchers also accept a character `offset` and `limit`, starting at zero.

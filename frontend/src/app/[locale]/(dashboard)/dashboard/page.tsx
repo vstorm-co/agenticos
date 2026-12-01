@@ -1,9 +1,15 @@
 "use client";
 
-import { type CSSProperties, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronDown, ChevronRight, LayoutGrid, MessageSquarePlus } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  LayoutGrid,
+  MessageSquarePlus,
+  MoreHorizontal,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -22,8 +28,9 @@ import { StartChecklist } from "@/components/dashboard/start-checklist";
 import { ViewSwitcher } from "@/components/dashboard/view-switcher";
 import { WIDGET_COMPONENTS } from "@/components/dashboard/widgets";
 import { MySummaryWidget } from "@/components/dashboard/widgets/my-summary";
-import { Button } from "@/components/ui";
-import { EmptyState } from "@/components/states";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { useConsolePresentation } from "@/components/settings/console-experience-provider";
+import { ErrorState, EmptyState } from "@/components/states";
 import { useDashboardLayout, useDashboardPresets, useGroups, usePermissions } from "@/hooks";
 import type { DashboardPreset } from "@/lib/dashboard-preset-api";
 import { useOrgStore } from "@/stores";
@@ -64,6 +71,7 @@ import { accentDecoration, isAccentColour, WIDGETS } from "@/lib/dashboard/regis
 import { ROUTES } from "@/lib/constants";
 import { cn, setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
+import styles from "./dashboard.module.css";
 
 /**
  * The role-aware dashboard, now arrangeable. Three layers decide what renders,
@@ -83,13 +91,33 @@ import { Perm } from "@/types/permissions";
  */
 export default function DashboardPage() {
   const t = useTranslations("dashboard");
+  const common = useTranslations("common");
   const { can, role, isAppAdmin, isLoading } = usePermissions();
-  const { storedEntries, isLoading: layoutLoading, save, reset } = useDashboardLayout();
+  const {
+    storedEntries,
+    isLoading: layoutLoading,
+    error: layoutError,
+    refetch: retryLayout,
+    save,
+    reset,
+  } = useDashboardLayout();
+  const presentation = useConsolePresentation();
+  const sourceEntries = storedEntries ?? presentation.dashboardDefault ?? null;
+  const configuredHome = presentation.dashboardDefault != null;
   const searchParams = useSearchParams();
   const periodParam = searchParams.get("period");
   const period = useMemo(() => parsePeriodParam(periodParam), [periodParam]);
   const sectionsParam = searchParams.get("sections");
   const [editing, setEditing] = useState(false);
+  const [animatedPanel, setAnimatedPanel] = useState<{
+    key: string;
+    direction: "forward" | "back";
+  } | null>(null);
+  useEffect(() => {
+    const restore = () => setAnimatedPanel(null);
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
   // Whether edit mode opened on a blank grid ("New blank layout") rather than on
   // the current arrangement. Composing from nothing and saving under a name is
   // how a person builds a preset that shares no cards with what they see today.
@@ -102,9 +130,9 @@ export default function DashboardPage() {
   // different one. A new `storedEntries` identity is exactly that renumbering, so
   // reset the map with it — during render, the pattern React recommends over an
   // effect for state that follows a changing value.
-  const [overridesFor, setOverridesFor] = useState(storedEntries);
-  if (overridesFor !== storedEntries) {
-    setOverridesFor(storedEntries);
+  const [overridesFor, setOverridesFor] = useState(sourceEntries);
+  if (overridesFor !== sourceEntries) {
+    setOverridesFor(sourceEntries);
     setCollapseOverrides({});
   }
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
@@ -112,7 +140,7 @@ export default function DashboardPage() {
   const viewParam = searchParams.get("view");
   const { presets, savePreset, removePreset } = useDashboardPresets(viewParam === "org");
   const groupParam = searchParams.get("group");
-  const personal = viewParam === null || viewParam === "me";
+  const personal = (viewParam === null && !configuredHome) || viewParam === "me";
   const start = useStart(personal);
   const briefing = useSuggestions(personal && can(Perm.agentsRun));
   const openingLoading =
@@ -127,7 +155,24 @@ export default function DashboardPage() {
   // would open the organization's view for a moment and ask all of its
   // questions unnarrowed before the group arrived.
   // Retain the header instance so resolving the layout does not close page help.
-  if (isLoading || layoutLoading || (viewParam === "group" && groupsLoading)) {
+  if (layoutError || presentation.problem)
+    return (
+      <ErrorState
+        cta={{
+          label: common("retry"),
+          onClick: () => {
+            retryLayout();
+            if (presentation.problem) presentation.retry();
+          },
+        }}
+      />
+    );
+  if (
+    isLoading ||
+    layoutLoading ||
+    presentation.pending ||
+    (viewParam === "group" && groupsLoading)
+  ) {
     return (
       <div className="space-y-4">
         {personal ? (
@@ -152,22 +197,23 @@ export default function DashboardPage() {
   // is theirs to keep reading - a group's for that and a group to read, and the
   // deployment's for the app admin flag. Their own is everybody's.
   const available = DASHBOARD_VIEWS.filter((option) => {
-    if (option === "org") return can(Perm.runsView) || isCustom;
+    if (option === "org") return can(Perm.runsView) || isCustom || configuredHome;
     if (option === "group") return can(Perm.runsView) && groups.length > 0;
     if (option === "deployment") return isAppAdmin;
     return true;
   });
-  // Everybody opens on their own view - the greeting, their activity and the
-  // tips - and switches to the organization's from there.
-  const fallbackView: DashboardView = "me";
+  // A configured role layout becomes the landing view; otherwise retain the
+  // personal greeting, activity and tips. Explicit view links still win.
+  const fallbackView: DashboardView = configuredHome ? "org" : "me";
   const view: DashboardView = available.includes(viewParam as DashboardView)
     ? (viewParam as DashboardView)
     : fallbackView;
   const group = groups.find((entry) => entry.id === groupParam) ?? groups[0] ?? null;
+  const panelKey = `${view}:${view === "group" ? (group?.id ?? "") : ""}`;
   const arrangeable = view === "org";
 
   const effective = arrangeable
-    ? resolveEffectiveLayout(audience, storedEntries)
+    ? resolveEffectiveLayout(audience, sourceEntries)
     : viewLayout(view, audience);
   const visible = visibleSections(effective, can, isAppAdmin);
 
@@ -175,11 +221,25 @@ export default function DashboardPage() {
     setUrlParam("period", formatPeriodParam(next));
   };
   const changeView = (next: DashboardView) => {
+    if (next !== view)
+      setAnimatedPanel({
+        key: `${next}:${next === "group" ? (group?.id ?? "") : ""}`,
+        direction: available.indexOf(next) > available.indexOf(view) ? "forward" : "back",
+      });
     setUrlParam("view", next === fallbackView ? null : next);
     // A section chosen on one view names nothing on another.
     setUrlParam("sections", null);
   };
   const changeGroup = (next: string) => {
+    if (next !== group?.id)
+      setAnimatedPanel({
+        key: `group:${next}`,
+        direction:
+          groups.findIndex((entry) => entry.id === next) >
+          groups.findIndex((entry) => entry.id === group?.id)
+            ? "forward"
+            : "back",
+      });
     setUrlParam("group", next);
   };
   const changeSections = (selected: string[] | null) => {
@@ -235,8 +295,8 @@ export default function DashboardPage() {
   // sections arrive as real, editable headings a person can rename and recolour.
   const initialItems = startBlank
     ? []
-    : storedEntries !== null
-      ? visibleItems(sanitizeEntries(storedEntries), can, isAppAdmin)
+    : sourceEntries !== null
+      ? visibleItems(sanitizeEntries(sourceEntries), can, isAppAdmin)
       : flattenDefaultToItems(visible, resolveSectionTitle);
 
   if (editing) {
@@ -260,28 +320,47 @@ export default function DashboardPage() {
   // The arrange controls, then the page's one primary action - the position
   // every other page in the product puts its primary in (`New agent` on
   // Agents, `New collection` on Knowledge bases).
-  const arrangeActions = (
-    <>
-      {/* Arranging belongs to the organization's view: the others are fixed
-          pages, each made of the cards that answer its question. */}
-      {arrangeable ? (
-        <div data-tour="dashboard-customize" className="flex flex-wrap items-center gap-2">
-          <DashboardPresetMenu
-            presets={presets}
-            isCustom={isCustom}
-            onApply={handleApplyPreset}
-            onUseDefault={handleReset}
-            onNewBlank={() => openEditor(true)}
-            onDelete={removePreset}
-          />
-          <Button variant="outline" className="gap-1.5" onClick={() => openEditor(false)}>
+  const presetActions = {
+    presets,
+    isCustom,
+    onApply: handleApplyPreset,
+    onUseDefault: handleReset,
+    onNewBlank: () => openEditor(true),
+    onDelete: removePreset,
+  };
+  const arrangeActions = arrangeable ? (
+    <div data-tour="dashboard-customize">
+      <div className="hidden items-center gap-2 sm:flex">
+        <DashboardPresetMenu {...presetActions} />
+        <Button variant="outline" className="gap-1.5" onClick={() => openEditor(false)}>
+          <LayoutGrid className="size-4" aria-hidden />
+          {t("edit.customize")}
+        </Button>
+      </div>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-11 sm:hidden"
+            aria-label={t("morePageActions")}
+          >
+            <MoreHorizontal className="size-4" aria-hidden />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="w-64 space-y-2 p-2 [&_button]:min-h-11 [&_button]:w-full [&_button]:justify-start"
+        >
+          <DashboardPresetMenu {...presetActions} />
+          <Button variant="ghost" onClick={() => openEditor(false)}>
             <LayoutGrid className="size-4" aria-hidden />
             {t("edit.customize")}
           </Button>
-        </div>
-      ) : null}
-    </>
-  );
+        </PopoverContent>
+      </Popover>
+    </div>
+  ) : null;
 
   const headerActions = (
     // Wrapping, because three buttons are wider than a phone (#2075).
@@ -446,10 +525,16 @@ export default function DashboardPage() {
         }
       />
       <div
-        key={`${view}:${view === "group" ? (group?.id ?? "") : ""}`}
-        className="tab-panel flex flex-1 flex-col"
-        data-state="active"
+        key={panelKey}
+        className={cn(styles.panel, "flex flex-1 flex-col gap-6 [&>*]:mt-0")}
+        // Only an explicit scope change enters; arriving at the dashboard or
+        // restoring its URL must not animate the whole working surface.
+        data-state={animatedPanel?.key === panelKey ? "active" : undefined}
+        data-direction={animatedPanel?.key === panelKey ? animatedPanel.direction : undefined}
         data-dashboard-view={view}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) setAnimatedPanel(null);
+        }}
       >
         {visible.length === 0 ? (
           <EmptyState
@@ -466,7 +551,7 @@ export default function DashboardPage() {
           numbers. */}
             {activeOrgId && view === "org" && <StartChecklist orgId={activeOrgId} />}
             {personalSummary && (
-              <div className="mt-6 min-h-64 lg:h-[18.5rem]">
+              <div className="min-h-64 lg:h-[18.5rem]">
                 <MySummaryWidget
                   title={t(personalSummary.titleKey ?? "widgets.my-summary.title")}
                   hint={t("widgets.my-summary.description")}
@@ -486,7 +571,8 @@ export default function DashboardPage() {
             {view === "me" && <DiscoverTips />}
             {/* The bands own a rhythm of their own, four times the gap between two
           cards, which is what makes a band read as a band. The header and the
-          control strip above keep the 24px every other page uses. */}
+          control strip stays 16px above the first surface; the panel owns
+          24px between its rendered children, even when an optional one disappears. */}
             {view === "group" && group !== null ? (
               <QuietGroup
                 group={group}

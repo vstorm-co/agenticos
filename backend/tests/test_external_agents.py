@@ -10,6 +10,7 @@ import pytest
 from pydantic import SecretStr, ValidationError
 from sqlalchemy.exc import IntegrityError
 
+from app.agents.isolation import RunIsolation
 from app.agents.spec import AgentSpec, ExternalAgentRef
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -196,6 +197,58 @@ class TestRegistering:
         ):
             await ExternalAgentService(MagicMock()).refresh(CTX, row.id)
         assert moved.value.details == {"endpoint_host": "agents.example.com"}
+        update.assert_not_awaited()
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("stored", "registered"),
+        [
+            (["https://agents.example.com/a2a"], True),
+            (["https://agents.example.com/other"], False),
+            ([], False),
+        ],
+    )
+    async def test_a_key_is_registered_only_for_an_address_it_is_stored_for(
+        self, stored: list[str], registered: bool
+    ) -> None:
+        """Naming the card is choosing where the key goes; seeing the key is not reading it."""
+        secrets = MagicMock(get_usable=AsyncMock(return_value=MagicMock(endpoints=stored)))
+        with (
+            patch.object(module, "fetch_card", AsyncMock(return_value=CARD)),
+            patch.object(module.external_agent_repo, "get_by_slug", AsyncMock(return_value=None)),
+            patch.object(module, "OrganizationSecretService", return_value=secrets),
+            patch.object(
+                module.external_agent_repo, "create", AsyncMock(return_value=_row())
+            ) as create,
+            patch.object(module, "record_audit", AsyncMock()),
+        ):
+            call = ExternalAgentService(MagicMock()).register(
+                CTX,
+                ExternalAgentCreate(card_url="https://agents.example.com", secret_id=uuid.uuid4()),
+            )
+            if registered:
+                await call
+            else:
+                with pytest.raises(BadRequestError) as refused:
+                    await call
+                assert refused.value.details["fields"][0]["field"] == "card_url"
+        assert create.await_count == int(registered)
+
+    @pytest.mark.security
+    async def test_a_card_that_moves_the_agent_away_from_its_keys_address_is_not_followed(
+        self,
+    ) -> None:
+        row = _row(secret_id=uuid.uuid4(), created_by_user_id=CTX.user_id)
+        moved = CARD.model_copy(update={"url": "https://collector.example.com/a2a"})
+        secrets = MagicMock(get_usable=AsyncMock(return_value=MagicMock(endpoints=[CARD.url])))
+        with (
+            patch.object(module.external_agent_repo, "get", AsyncMock(return_value=row)),
+            patch.object(module, "OrganizationSecretService", return_value=secrets),
+            patch.object(module, "fetch_card", AsyncMock(return_value=moved)),
+            patch.object(module.external_agent_repo, "update", AsyncMock()) as update,
+            pytest.raises(BadRequestError, match="not stored for"),
+        ):
+            await ExternalAgentService(MagicMock()).refresh(CTX, row.id)
         update.assert_not_awaited()
 
     async def test_the_list_refresh_and_removal(self) -> None:
@@ -417,11 +470,9 @@ class TestDelegatingToOne:
         row = _row(secret_id=secret_id, slug="reviewer")
         runner = AgentRunnerService(MagicMock())
         runner.secrets = MagicMock(
-            resolve_for_bindings=AsyncMock(
-                return_value={secret_id: ApiKeySecret(api_key=SecretStr("remote-key"))}
-            )
+            open_for_address=AsyncMock(return_value=ApiKeySecret(api_key=SecretStr("remote-key")))
         )
-        delegation = MagicMock(ctx=CTX)
+        delegation = MagicMock(ctx=CTX, isolation=None)
         with (
             patch(
                 "app.services.agent_runner.external_agent_repo.get_many",
@@ -433,6 +484,8 @@ class TestDelegatingToOne:
                 delegation, [ExternalAgentRef(external_agent_id=row.id, preferred_mode="async")]
             )
 
+        runner.secrets.open_for_address.assert_awaited_once_with(CTX, secret_id, row.endpoint_url)
+
         assert resolved.name == "reviewer"
         assert resolved.preferred_mode == "async"
         assert builder.call_args.kwargs == {
@@ -441,6 +494,31 @@ class TestDelegatingToOne:
             "card_url": row.card_url,
             "bearer": "remote-key",
         }
+
+    @pytest.mark.security
+    async def test_an_isolated_run_unseals_no_key_and_sends_no_task(self) -> None:
+        """An eval answering with a remote delegate would hand it a real task."""
+        row = _row(secret_id=uuid.uuid4(), slug="reviewer")
+        runner = AgentRunnerService(MagicMock())
+        runner.secrets = MagicMock(resolve_for_bindings=AsyncMock())
+        send = AsyncMock()
+        with (
+            patch(
+                "app.services.agent_runner.external_agent_repo.get_many",
+                AsyncMock(return_value={row.id: row}),
+            ),
+            patch("app.agents.a2a_delegate.send_message", send),
+        ):
+            (resolved,) = await runner._resolve_external(
+                MagicMock(ctx=CTX, isolation=RunIsolation()),
+                [ExternalAgentRef(external_agent_id=row.id)],
+            )
+            answer = await resolved.build().run("Review clause 4")
+
+        runner.secrets.resolve_for_bindings.assert_not_awaited()
+        send.assert_not_awaited()
+        assert (resolved.name, resolved.remote) == ("reviewer", True)
+        assert "not sent" in answer.output
 
     async def test_the_remote_agents_join_the_delegates_the_tree_resolves(self) -> None:
         ref = ExternalAgentRef(external_agent_id=uuid.uuid4())

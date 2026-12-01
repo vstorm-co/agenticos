@@ -72,8 +72,9 @@ import json
 from dataclasses import replace
 from enum import StrEnum
 from typing import Annotated, Any, Literal
-from urllib.parse import urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
+import httpx
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -97,18 +98,21 @@ class SecretKind(StrEnum):
 
     NONE = "none"
     API_KEY = "api_key"
+    WEBHOOK_CREDENTIALS = "webhook_credentials"
     AZURE_OPENAI = "azure_openai"
     AWS_CREDENTIALS = "aws_credentials"
     GCP_SERVICE_ACCOUNT = "gcp_service_account"
     GITHUB_OAUTH_APP = "github_oauth_app"
     GITHUB_APP = "github_app"
     GOOGLE_OAUTH_APP = "google_oauth_app"
+    MCP_OAUTH_CLIENT = "mcp_oauth_client"
     GIT_TOKEN = "git_token"
     ENTRA_APP = "entra_app"
     HTTP_CREDENTIAL = "http_credential"
     SMTP_ACCOUNT = "smtp_account"
     MICROSOFT_OAUTH_APP = "microsoft_oauth_app"
     OPENAI_CODEX = "openai_codex"
+    OPENAI_CHATGPT = "openai_chatgpt"
 
 
 def _reveal(value: SecretStr) -> str:
@@ -190,6 +194,25 @@ class ApiKeySecret(_SecretBase):
     @property
     def hint(self) -> str:
         return self.api_key.get_secret_value()[-4:]
+
+
+class WebhookCredentialsSecret(_SecretBase):
+    """Basic authentication checked on inbound webhooks, never an outbound token."""
+
+    kind: Literal[SecretKind.WEBHOOK_CREDENTIALS] = SecretKind.WEBHOOK_CREDENTIALS
+    username: SealedStr = Field(min_length=1, max_length=255, title="Username")
+    password: SealedStr = Field(min_length=1, title="Password")
+
+    @field_validator("username")
+    @classmethod
+    def valid_username(cls, value: SecretStr) -> SecretStr:
+        if ":" in value.get_secret_value():
+            raise ValueError("Basic authentication usernames cannot contain ':'")
+        return value
+
+    @property
+    def hint(self) -> str:
+        return ""
 
 
 class AzureOpenAISecret(_SecretBase):
@@ -332,6 +355,157 @@ class GitTokenSecret(_SecretBase):
         host = f"[{hostname}]" if ":" in hostname else hostname
         expected = host if port in (None, 443) else f"{host}:{port}"
         return self.host.lower().removesuffix(":443") == expected.lower()
+
+
+MAX_SECRET_ENDPOINTS = 20
+"""How many base URLs one key may be stored with."""
+
+NOT_STORED_FOR_ADDRESS = (
+    "A key is sent only to the addresses stored with it. To send it here, replace its "
+    "value in the vault and add this address, or choose a key stored for it."
+)
+
+_PATH_SAFE = "!$&'()*+,;=:@-._~"
+
+_DEFAULT_PORTS = {"http": 80, "https": 443, "ws": 80, "wss": 443, "socks5": 1080}
+"""The schemes a key can be sent over to a typed address: HTTP, a browser's
+WebSocket, and a proxy's SOCKS."""
+
+
+def stored_endpoint(url: str) -> str:
+    """The base URL a key may be sent under, in the one spelling comparisons use.
+
+    Scheme and host lower-cased, an internationalized host IDNA-encoded, a trailing
+    dot and a default port dropped, empty path segments collapsed and each segment
+    percent-encoded one way. Query and fragment say nothing about where a request
+    goes, so they are dropped.
+
+    Raises:
+        ValueError: For anything but an http(s), ws(s) or socks5 URL with a host,
+            for credentials in it, and for a path segment a server could read as
+            leaving the prefix: `.`, `..`, or one hiding a slash behind
+            percent-encoding.
+    """
+    return _spelled(*_endpoint_parts(url))
+
+
+def endpoint_origin(endpoint: str) -> str:
+    """The scheme, host and port of a stored endpoint, for an audit entry."""
+    scheme, host, port, _ = _endpoint_parts(endpoint)
+    return _spelled(scheme, host, port, ())
+
+
+def may_send(endpoints: list[str], url: str) -> bool:
+    """Whether a key stored with `endpoints` may be sent to a request under `url`.
+
+    The scheme, host and port must match one stored endpoint, and the path must
+    continue its path whole segments at a time: `/v1/acc` covers `/v1/acc/chat`
+    and not `/v1/accX`, because one gateway host can keep each tenant under its
+    own prefix. Nothing is sent to a URL that does not parse.
+    """
+    try:
+        scheme, host, port, segments = _endpoint_parts(url)
+    except ValueError:
+        return False
+    for endpoint in endpoints:
+        try:
+            stored = _endpoint_parts(endpoint)
+        except ValueError:
+            continue
+        if stored[:3] == (scheme, host, port) and segments[: len(stored[3])] == stored[3]:
+            return True
+    return False
+
+
+def _endpoint_parts(url: str) -> tuple[str, str, int | None, tuple[str, ...]]:
+    try:
+        parts = urlsplit(url.strip())
+        port = parts.port
+    except ValueError:
+        raise ValueError("Use a valid http(s) URL") from None
+    scheme = parts.scheme.lower()
+    if scheme not in _DEFAULT_PORTS or not parts.hostname:
+        raise ValueError("Use an http(s), ws(s) or socks5 URL with a host")
+    if parts.username is not None or parts.password is not None:
+        raise ValueError("Leave credentials out of the URL")
+    host = parts.hostname.rstrip(".")
+    if ":" not in host:
+        host = _ascii_host(host)
+    if port == _DEFAULT_PORTS[scheme]:
+        port = None
+    segments: list[str] = []
+    for raw in parts.path.split("/"):
+        if not raw:
+            continue
+        decoded = unquote(raw)
+        if decoded in (".", "..") or "/" in decoded or "\\" in decoded:
+            raise ValueError("Use a URL path without '.', '..' or encoded slashes")
+        segments.append(quote(decoded, safe=_PATH_SAFE))
+    return scheme, host, port, tuple(segments)
+
+
+def _ascii_host(host: str) -> str:
+    try:
+        legacy = host.encode("idna").decode("ascii").lower()
+        if host.isascii():
+            return legacy
+        wire = httpx.URL(f"http://{host}/").raw_host.decode("ascii")
+    except UnicodeError, httpx.InvalidURL:
+        raise ValueError("Use a valid host name") from None
+    # Python's codec is IDNA 2003 and the HTTP clients encode with IDNA 2008, which
+    # spell some names differently: such a host would be checked as one and reached as another.
+    if wire != legacy:
+        raise ValueError("Write this host name in its ASCII (xn--) form")
+    return wire
+
+
+def _spelled(scheme: str, host: str, port: int | None, segments: tuple[str, ...]) -> str:
+    authority = f"[{host}]" if ":" in host else host
+    if port is not None:
+        authority = f"{authority}:{port}"
+    return f"{scheme}://{authority}" + "".join(f"/{segment}" for segment in segments)
+
+
+def normalized_mcp_server(url: str) -> str:
+    """A server identity, including its path, without credentials or redirect fragments."""
+    try:
+        parts = urlsplit(url.strip())
+        port = parts.port
+    except ValueError:
+        raise ValueError("Use a valid HTTP(S) MCP server URL") from None
+    if (
+        parts.scheme not in {"https", "http"}
+        or not parts.hostname
+        or parts.username is not None
+        or parts.password is not None
+        or parts.query
+        or parts.fragment
+    ):
+        raise ValueError("Use an HTTP(S) MCP server URL without credentials, query or fragment")
+    host = parts.hostname.lower()
+    if ":" in host:
+        host = f"[{host}]"
+    if port is not None and port != (443 if parts.scheme == "https" else 80):
+        host = f"{host}:{port}"
+    return f"{parts.scheme}://{host}{parts.path.rstrip('/')}"
+
+
+class McpOAuthClientSecret(_SecretBase):
+    """The organization's pre-registered app for exactly one MCP endpoint."""
+
+    kind: Literal[SecretKind.MCP_OAUTH_CLIENT] = SecretKind.MCP_OAUTH_CLIENT
+    server_url: str = Field(min_length=1, max_length=2048, title="MCP server URL")
+    client_id: str = Field(min_length=1, max_length=2048, title="Client ID")
+    client_secret: SealedStr | None = Field(default=None, title="Client secret")
+
+    @field_validator("server_url")
+    @classmethod
+    def server_identity(cls, value: str) -> str:
+        return normalized_mcp_server(value)
+
+    @property
+    def hint(self) -> str:
+        return self.client_id[-4:]
 
 
 class SmtpAccountSecret(_SecretBase):
@@ -508,6 +682,21 @@ class OpenAICodexSecret(_SecretBase):
         return self.account_id[-4:]
 
 
+class OpenAIChatGPTSecret(_SecretBase):
+    """An application-specific public Responses API grant; never a Codex token."""
+
+    kind: Literal[SecretKind.OPENAI_CHATGPT] = SecretKind.OPENAI_CHATGPT
+    client_id: str = Field(min_length=1, max_length=512)
+    access_token: CredentialStr
+    refresh_token: CredentialStr
+    id_token: SealedStr | None = None
+    scope: str = Field(max_length=4096)
+
+    @property
+    def hint(self) -> str:
+        return self.client_id[-4:]
+
+
 class GithubOAuthAppSecret(_SecretBase):
     """A GitHub OAuth App's credentials: a public client id and a secret."""
 
@@ -647,12 +836,15 @@ StorableSecret = Annotated[
     | GithubOAuthAppSecret
     | GithubAppSecret
     | GoogleOAuthAppSecret
+    | McpOAuthClientSecret
     | GitTokenSecret
     | EntraAppSecret
     | SmtpAccountSecret
+    | WebhookCredentialsSecret
     | HttpCredentialSecret
     | MicrosoftOAuthAppSecret
-    | OpenAICodexSecret,
+    | OpenAICodexSecret
+    | OpenAIChatGPTSecret,
     Field(discriminator="kind"),
 ]
 """Every shape a person can actually save."""
@@ -665,10 +857,13 @@ TypedSecret = Annotated[
     | GithubOAuthAppSecret
     | GithubAppSecret
     | GoogleOAuthAppSecret
+    | McpOAuthClientSecret
     | GitTokenSecret
     | EntraAppSecret
     | SmtpAccountSecret
-    | HttpCredentialSecret,
+    | WebhookCredentialsSecret
+    | HttpCredentialSecret
+    | MicrosoftOAuthAppSecret,
     Field(discriminator="kind"),
 ]
 """What a person may type into the vault: :data:`StorableSecret` but a ChatGPT sign-in.
@@ -688,12 +883,15 @@ SecretValue = Annotated[
     | GithubOAuthAppSecret
     | GithubAppSecret
     | GoogleOAuthAppSecret
+    | McpOAuthClientSecret
     | GitTokenSecret
     | EntraAppSecret
     | SmtpAccountSecret
+    | WebhookCredentialsSecret
     | HttpCredentialSecret
     | MicrosoftOAuthAppSecret
-    | OpenAICodexSecret,
+    | OpenAICodexSecret
+    | OpenAIChatGPTSecret,
     Field(discriminator="kind"),
 ]
 """What the runtime holds - :data:`StorableSecret` plus "there is no credential"."""
@@ -788,21 +986,36 @@ class SecretKindInfo(BaseModel):
 
 _KIND_MODELS: dict[SecretKind, type[BaseModel]] = {
     SecretKind.API_KEY: ApiKeySecret,
+    SecretKind.WEBHOOK_CREDENTIALS: WebhookCredentialsSecret,
     SecretKind.AZURE_OPENAI: AzureOpenAISecret,
     SecretKind.AWS_CREDENTIALS: AwsCredentialsSecret,
     SecretKind.GCP_SERVICE_ACCOUNT: GcpServiceAccountSecret,
     SecretKind.GITHUB_OAUTH_APP: GithubOAuthAppSecret,
     SecretKind.GITHUB_APP: GithubAppSecret,
     SecretKind.GOOGLE_OAUTH_APP: GoogleOAuthAppSecret,
+    SecretKind.MCP_OAUTH_CLIENT: McpOAuthClientSecret,
     SecretKind.GIT_TOKEN: GitTokenSecret,
     SecretKind.ENTRA_APP: EntraAppSecret,
     SecretKind.HTTP_CREDENTIAL: HttpCredentialSecret,
     SecretKind.SMTP_ACCOUNT: SmtpAccountSecret,
     SecretKind.MICROSOFT_OAUTH_APP: MicrosoftOAuthAppSecret,
     SecretKind.OPENAI_CODEX: OpenAICodexSecret,
+    SecretKind.OPENAI_CHATGPT: OpenAIChatGPTSecret,
 }
 
 _KIND_LABELS: dict[SecretKind, tuple[str, str]] = {
+    SecretKind.WEBHOOK_CREDENTIALS: (
+        "Webhook credentials",
+        "A username and password for verifying incoming webhooks only.",
+    ),
+    SecretKind.MCP_OAUTH_CLIENT: (
+        "MCP OAuth client",
+        "A pre-registered OAuth application for one MCP server. Store it organization-visible so each member only signs in.",
+    ),
+    SecretKind.OPENAI_CHATGPT: (
+        "ChatGPT plan usage (official)",
+        "An application-specific ChatGPT grant for the public Responses API. Requires an eligible deployment; independent of Codex sign-in.",
+    ),
     SecretKind.SMTP_ACCOUNT: (
         "SMTP account",
         "Send workflow emails through your own mail server. Server, sender and credentials are stored together.",
@@ -939,6 +1152,21 @@ class PurposesByValue(BaseModel):
     )
 
 
+class SentTo(BaseModel):
+    """A config field holding an address the capability sends its key to.
+
+    Typed by whoever edits the spec, so the key goes there only when it is stored
+    for it - publish and the build both ask `SecretRequirement.addresses`.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    field: str = Field(description="The config field holding the address")
+    when: SecretCondition | None = Field(
+        default=None, description="The configurations that send the key there; null means all"
+    )
+
+
 class SecretRequirement(BaseModel):
     """A secret a capability needs, as it declares it in `register(...)`.
 
@@ -992,6 +1220,24 @@ class SecretRequirement(BaseModel):
             "agent takes an API key or a ChatGPT sign-in, and the Builder offers both."
         ),
     )
+    sent_to: tuple[SentTo, ...] = Field(
+        default=(),
+        description=(
+            "Config fields naming an address the key is sent to - a gateway, a hosted "
+            "browser, a proxy. The key goes there only when it is stored for it."
+        ),
+    )
+
+    def addresses(self, config: BaseModel | None) -> list[str]:
+        """The addresses this configuration sends the key to, as typed."""
+        if config is None:
+            return []
+        return [
+            str(address)
+            for target in self.sent_to
+            if (target.when is None or target.when.is_met(config))
+            and (address := getattr(config, target.field, None))
+        ]
 
     def accepts(self, kind: str) -> bool:
         """Whether a secret of `kind` satisfies this requirement."""

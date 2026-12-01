@@ -82,6 +82,7 @@ function mockApi(kbList: KnowledgeBase[] | Error) {
             provider: "openrouter",
             name: "OpenRouter",
             keyless: false,
+            any_model: false,
             models: [{ model: "text-embedding-3-large", dim: 3072 }],
           },
         ],
@@ -365,7 +366,9 @@ describe("search", () => {
     await waitFor(() => expect(screen.getByText("handbook.pdf")).toBeInTheDocument());
     expect(screen.getByText("0.874")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Handbook/ })).toHaveAttribute("href", "/rag/kb-1");
-    expect(screen.getByText("Vacations are requested through the portal.")).toBeInTheDocument();
+    // The query's word is marked inside the chunk, and the chunk still reads whole.
+    const marked = screen.getByText("Vacation", { selector: "mark" });
+    expect(marked.parentElement).toHaveTextContent("Vacations are requested through the portal.");
     expect(screen.getByText("rag.search.page")).toBeInTheDocument();
   });
 
@@ -461,4 +464,27 @@ it("keeps semantic search editable and preserves its draft while bases load", as
   );
   expect(screen.getByRole("textbox", { name: "rag.search.queryLabel" })).toBe(input);
   expect(input).toHaveValue("vacation");
+});
+
+describe("knowledge count beside the tabs", () => {
+  it("shows one count in the tab row and removes it when switching to search", async () => {
+    mockApi([kb("kb-1", "Handbook", "handbook")]);
+    render(<RAGPage />, { wrapper });
+    const count = await screen.findByText("pages.kb.storedCount");
+    expect(count.parentElement).toBe(screen.getByRole("tablist").parentElement);
+    expect(screen.getAllByText("pages.kb.storedCount")).toHaveLength(1);
+    await openSearchTab();
+    expect(screen.queryByText("pages.kb.storedCount")).toBeNull();
+  });
+  it("does not claim a count after a failed list or when the list is empty", async () => {
+    mockApi(new Error("Unavailable"));
+    const view = render(<RAGPage />, { wrapper });
+    await screen.findByText("pages.kb.listFailedTitle");
+    expect(screen.queryByText("pages.kb.storedCount")).toBeNull();
+    view.unmount();
+    mockApi([]);
+    render(<RAGPage />, { wrapper });
+    await screen.findByText("pages.kb.noKnowledgeBasesYet");
+    expect(screen.queryByText("pages.kb.storedCount")).toBeNull();
+  });
 });

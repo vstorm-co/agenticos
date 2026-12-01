@@ -1,5 +1,5 @@
 ---
-source_sha: "6aec4865a6f4"
+source_sha: "ab7263439ab0"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -9,8 +9,8 @@ Ein **Event-Trigger** löst einen Agent aus, wenn woanders etwas passiert.
 Es gibt zwei Wege, auf denen das bei uns ankommt, und welchen eine Quelle nutzt,
 ist die Sache der Quelle und nicht Ihre:
 
-- **Geschoben.** Ein Provider schickt per POST eine signierte Payload: **GitHub**,
-  **HubSpot**, **Zendesk**, oder alles, was signiertes JSON senden kann (die
+- **Geschoben.** Ein Provider schickt per POST eine authentifizierte Payload: **GitHub**,
+  **HubSpot**, **Zendesk**, **Linear** oder alles, was authentifiziertes JSON senden kann (die
   Quelle **API**).
 - **Abgefragt.** Die Plattform liest ein verbundenes Konto nach einem Zeitplan: die
   Postfächer (**Gmail**, **Outlook**), die Dateien (**Google Drive**, **OneDrive &
@@ -49,6 +49,21 @@ und der Run wandert mit. Ein Zeitplan, der gespeichert wurde, bevor Zeitpläne
 Zeitzonen hatten, wird wie immer in UTC gelesen, bis jemand ihm eine Zone wählt.
 Ein Intervall-Zeitplan hat keine Uhrzeit und keine Zone.
 
+## Rohe Cron-Ausdrücke { #raw-cron-expressions }
+
+Neue und ausdrücklich bearbeitete Zeitpläne verwenden fünf Felder nach croniter 7.
+Ein Schritt ab dem Feldmaximum wählt nur diesen Wert: `59/15 * * * *` bedeutet
+Minute 59, während `*/15 * * * *` alle 15 Minuten bedeutet. Verwenden Sie die zweite Form für Wiederholungen.
+
+Die Migration `0376_croniter7_schedules.py` schreibt bestehende Schritte ab dem
+Maximum so um, dass ihr bisheriger Rhythmus erhalten bleibt. Das umfasst Routinen,
+Workflow-Exposures, gespeicherte Workflow-Graphen und Eval-Suites. Zeitzonen und
+anstehende nächste Ausführungen bleiben erhalten. Stoppen Sie vorher alte API und
+Worker. Ein nicht darstellbarer ausführbarer Zeitplan bricht die Transaktion mit
+Angabe seiner Zeile ab; korrigieren Sie ihn vor dem nächsten Versuch. Unfertige
+Entwürfe bleiben bearbeitbar. Beim Downgrade werden neue Maximum-Schritte als
+Einzelwerte gespeichert. Nicht existierende Uhrzeiten bei Zeitumstellungen werden übersprungen.
+
 ## Ein Zeitplan, dessen letzter Run noch läuft { #a-schedule-whose-last-run-is-still-going }
 
 Ein Zeitplan kann fällig werden, während der Run, den er beim letzten Mal
@@ -75,6 +90,11 @@ zusätzlich an die Person geht, die ihn angelegt hat (#2575): `primary`, der Sta
 Unterhaltung mit dem Agenten, sodass alles, was er ihr sagt, an einem Ort steht; `conversation` ist einer
 ihrer anderen Chats (`delivery_conversation_id`), für eine in diesem Chat angelegte Routine; `run_log`
 postet sonst nirgends.
+
+Öffnet eine Routine, die in einem privaten Chat in einer Chat-App angelegt wurde, für jeden
+Lauf einen neuen Chat (`chat_mode=per_run`), postet der Bot jede Antwort auch in diesen Chat (siehe
+[Routine-Antworten in einem privaten Chat](channels.md#routine-answers-in-a-private-chat)); der Status
+lautet `pending`, bis sie gesendet ist.
 
 Nur ein abgeschlossener Lauf mit Antwort wird zugestellt, und eine Zustellung, die
 nicht ankommen kann - der Chat wurde gelöscht - lässt den Lauf im Protokoll, statt ihn scheitern zu lassen.
@@ -121,9 +141,64 @@ Standardanordnung unter **Needs attention**. Sie liest dieselbe organisationswei
 Liste, wer also die Agents sehen darf, sieht ihre Routinen; Ausgang und Kosten in
 jeder Zeile brauchen `runs:view` und fehlen ohne es schlicht.
 
+## Wiederverwendbare Ereignisquellen { #reusable-event-sources }
+
+Öffnen Sie **Ereignisquellen (Event sources)** unter **Erstellen und verwalten (Build & manage)** in der Seitenleiste. Die Verwaltung unter `/event-sources` ist auch in der Quellenauswahl von Routinen und Workflows verlinkt.
+
+Fügen Sie Ihrem Dashboard das Widget **Ereignisquellen** hinzu. Es zeigt, wie viele der für Sie sichtbaren Quellen aktiv oder pausiert sind.
+
+Öffnen Sie **Ereignisquellen**, oder wählen Sie **Vorhandene auswählen / Neu erstellen** im Webhook-Editor einer Routine oder eines Workflows. Jede Quelle hat eigene Zugangsdaten, eine Provider-Konfiguration und genau eine Zustellungs-URL: `{PUBLIC_BASE_URL}{API_V1_STR}/webhooks/{source_id}`. Dabei ist `source_id` die UUID der Quelle. Kopieren Sie diese URL aus der Konsole. Sie ist unabhängig vom Provider und davon, welche Workflows die Quelle abonnieren.
+
+`API_V1_STR` ist standardmäßig `/api/v1`. Bei der Einstellung `/custom/v2` empfängt die Quelle Ereignisse unter `/custom/v2/webhooks/{source_id}`. Ein abschließender Schrägstrich in `PUBLIC_BASE_URL` wird vor dem Anhängen des Präfixes entfernt.
+
+Absender senden POST-Anfragen an die Quelle, nicht an einzelne Workflows oder direkte Routinen-Trigger. Mehrere Routinen und veröffentlichte Workflow-Einstiege können die Quelle abonnieren. Filter, Ausführungsidentität, Berechtigungen, Einwilligungen und Budgets bleiben pro Ziel erhalten.
+
+Verwenden Sie die separate Verwaltungs-API unter `{API_V1_STR}/event-sources`, um Quellen zu konfigurieren, nicht um Ereignisse zuzustellen. Die Verwaltungs-API erfordert eine Authentifizierung.
+
+!!! warning "Vorhandene Absender-URLs aktualisieren"
+
+    Die bisherige URL `{API_V1_STR}/webhooks/sources/{source_id}` entfällt ohne Alias oder Weiterleitung. Stellen Sie die Absender beim Umstieg auf `{API_V1_STR}/webhooks/{source_id}` um und passen Sie pfadbasierte Ingress-Regeln gleichzeitig an. Bestehende Quellen-IDs und Abonnements bleiben unverändert. Senden Sie ein neues signiertes Ereignis über den öffentlichen Ingress und prüfen Sie `202 Accepted` (`200 OK` bei Linear) sowie den Start eines abonnierten Workflows.
+
+Quellen sind standardmäßig **Privat**. **Organisation** gibt eine Quelle gemäß den Organisationsberechtigungen frei. Mit dem Leserecht sehen Sie die Konfiguration. Mit dem Nutzungsrecht können Sie eingehende Ereignisdaten vor der Filterung durch die Abonnenten einsehen, auch ohne Routine oder Workflow. Nur wer den Empfang gestartet hat und die Quelle weiterhin nutzen darf, kann das Beispiel abrufen. Zum Verknüpfen müssen Sie das Ziel auch bearbeiten und ausführen dürfen. Worker prüfen die Rechte vor der Ausführung erneut.
+
+Wählen Sie GitHub, Linear, HubSpot oder Zendesk für die jeweilige Provider-Prüfung, oder **Benutzerdefinierter Webhook** für eine der folgenden Methoden. Die Registrierung bleibt manuell: Kopieren Sie die Quellen-URL in die Provider-Konfiguration.
+
+| Benutzerdefinierte Authentifizierung | Konfiguration |
+| --- | --- |
+| Benutzerdefinierter HMAC | SHA-256, Headername, optionales Signaturpräfix und Hex-, Base64- oder Base64url-Kodierung; die bisherige Zeitstempelsignatur ist ebenfalls verfügbar |
+| Basic Auth | Benutzername und Passwort |
+| API-Schlüssel | Headername, geheimer Schlüssel und optionales Präfix |
+| Standard Webhooks | Symmetrische `v1`-Signaturen über ID, Zeitstempel und Body; Signaturlisten, fünf Minuten Zeitstempeltoleranz und Base64-kodierte Schlüssel mit 24–64 Byte |
+
+Wählen Sie im Quellenformular einen organisationsweit sichtbaren Vault-Schlüssel oder erstellen Sie ihn direkt dort. Die Quelle speichert `credentials.vault_secret_id`, keine Kopie des Werts. HMAC-, API-Schlüssel- und Provider-Authentifizierung verwenden `api_key`; eingehende Basic Auth verwendet `webhook_credentials` mit Benutzername und Passwort. Kombinieren Sie `vault_secret_id` nicht mit direkt übergebenen Feldern `secret`, `username` oder `password`. Die Bindung erfordert `secrets:view`; persönliche, organisationsfremde und inkompatible Geheimnisse werden abgelehnt.
+
+Jeder eingehende Webhook liest den aktuellen Vault-Wert erneut. Rotieren Sie den Schlüssel im Vault, ohne jede darauf verweisende Quelle erneut zu speichern. Ein gelöschter Schlüssel oder entzogene Organisationssichtbarkeit verhindert die Authentifizierung; die Quelle greift nicht auf eine ältere Zugangsdatenkopie zurück. Bestehende direkt per API übergebene und automatisch erzeugte Quellenzugangsdaten bleiben kompatibel.
+
+Senden Sie per POST ein JSON-Objekt; die bisherige Anpassung für HubSpot-Stapel bleibt erhalten. Die Quelle prüft Signaturen anhand des unveränderten Request-Body, bevor sie das JSON parst. Zugangsdaten werden nur geschrieben und im Organisations-Vault gespeichert. Bewahren Sie sie im Vault oder an der Quelle auf, niemals in einer Workflow-Definition oder einem Beispiel. Provider-Zustellungs-IDs oder ein konfigurierter Zustellungs-ID-Header erkennen Wiederholungen. Basic-Auth- und API-Schlüssel-Zugangsdaten sind keine Ereignis-IDs. Ohne Ereignis-ID können Wiederholungen zusätzliche Läufe starten.
+
+Eine authentifizierte Zustellung und ihre Versandaufträge werden gemeinsam gespeichert, bevor die Quelle den Empfang bestätigt. Fehler eines Abonnenten beeinflussen andere nicht. Bei vorübergehenden Raten- oder Kapazitätsgrenzen eines Abonnenten versucht der Worker die Zustellung erneut. Für ein eingereihtes Ereignis gilt nur die beim Empfang erteilte Quellenfreigabe der Routine. Ein Quellenwechsel pausiert die Routine. Vor dem Fortsetzen muss die Person, der die Routine gehört, die neue Quelle prüfen.
+
+Eine gemeinsame URL bestätigt den dauerhaften Empfang asynchron mit `202 Accepted` (bei Linear mit `200 OK`) und liefert keine benutzerdefinierte Workflow-Antwort. Ein Workflow mit gemeinsamer Quelle darf **Auf Webhook antworten** nicht erreichen. Dedizierte Workflow-Endpunkte behalten synchrone Antworten.
+
+**Quelle pausieren** verhindert den Start von Abonnenten für neue Zustellungen. Eine pausierte Quelle prüft und speichert weiterhin jede Zustellung. Eine laufende Erfassung empfängt sie ebenfalls. Das Pausieren einer Routine oder eines Workflows betrifft nur dieses Ziel. Die Nutzdaten abgeschlossener Zustellungen folgen der Aufbewahrungsregel für Hintergrundjobs.
+
+Wählen Sie bei einer Quelle **Abonnenten**, um zu sehen, welche Routinen und Workflows sie verwenden. Wählen Sie einen Eintrag mit Namen, um die Routine oder den Workflow direkt zu öffnen. Abonnenten, für die Sie kein Leserecht haben, erscheinen als privat, ohne Namen oder Link. Trennen Sie alle Abonnenten, bevor Sie die Quelle löschen.
+
+Wählen Sie in der Zeile einer Quelle **Letzte Zustellungen (Recent deliveries)**, um bis zu 20 angenommene Zustellungen zu sehen, die neueste zuerst. Jeder Eintrag zeigt die Empfangszeit, eine interne Empfangs-ID und die Anzahl der Weiterleitungen je Status: ausstehend, weitergeleitet, übersprungen oder fehlgeschlagen. **Weitergeleitet (Handed off)** bedeutet, dass ein Abonnent das Ereignis angenommen hat, nicht dass sein Run erfolgreich war. Abgelehnte Anfragen werden nicht aufgezeichnet. Doppelte Anfragen erzeugen keinen zusätzlichen Empfangsbeleg.
+
+Wenn Sie die Quelle nutzen dürfen, wählen Sie neben einem Empfangsbeleg **Prüfen (Inspect)**. Unter **Anfrage (Request)** sehen Sie die Methode `POST` und bei GitHub-Zustellungen den Header `X-GitHub-Event`, solange er noch gespeichert ist. Der Inhalt liegt als normalisiertes JSON vor, nicht in Form der ursprünglichen Anfragebytes. Authentifizierungs-Header und vom Absender gelieferte Deduplizierungs-IDs werden nicht angezeigt. Nach der Bereinigung bleibt der Empfangsbeleg erhalten, aber Inhalt und Ereignis-Header sind nicht mehr abrufbar.
+
+Unter **Antwort (Response)** sehen Sie die Empfangsbestätigung des Endpunkts: `202 Accepted` (bei Linear `200 OK`) mit `content-length: 0` und leerem Inhalt. Die Ansicht zeigt weder Proxy-Header noch das Ergebnis der Routine oder des Workflows. Der **Weiterleitungsstatus (Dispatch outcomes)** zeigt pro Weiterleitung den Status sowie gegebenenfalls Fehlercode und Abschlusszeitpunkt, ohne den Abonnenten zu nennen. Sie können in dieser Ansicht kein Ereignis erneut zustellen.
+
+### Auf der Live-URL auf ein Ereignis warten { #listen-on-the-live-url }
+
+Wählen Sie an der Quelle oder im Webhook-Editor **Auf Ereignis warten** und senden Sie innerhalb von zwei Minuten ein authentifiziertes Ereignis an die angezeigte Live-URL. Das nächste Ereignis wird als Beispiel erfasst, ohne den Versand zu unterbrechen: **aktive Abonnenten werden weiter ausgeführt**. Die Erfassung startet keinen zusätzlichen Lauf. Das Beispiel bleibt zehn Minuten erhalten und unterliegt dem bisherigen 64-KB-Pin-Limit. Fehler, Übergröße oder Ablauf beeinflussen die Live-Verarbeitung nicht.
+
+Im Workflow-Editor können Sie alternativ Beispiel-JSON einfügen. Beispiele sind weder zum Speichern einer Routine noch zum Veröffentlichen eines Workflows erforderlich. Workflow-Beispiele verwenden weiterhin `{body, delivery_id}`, Pins, Bindings und Schritttests. Wählen Sie bei mehreren Triggern den gewünschten Webhook-Einstieg; es gibt keine zusätzliche Payload-Transformation. Siehe [Workflows](workflows.md#reusable-webhook-sources).
+
 ## Die Mechanik, einmal { #the-mechanism-once }
 
-Ein Event-Trigger verwendet zwei Dinge: eine **Webhook-URL** und ein
+Ein dedizierter Event-Trigger verwendet zwei Dinge: eine **Webhook-URL** und ein
 **Signatur-Secret**. Ein Provider schickt seine Payload per POST an die URL und
 signiert die Anfrage; die Plattform berechnet die Signatur neu und löst den Agent
 nur aus, wenn beide übereinstimmen.

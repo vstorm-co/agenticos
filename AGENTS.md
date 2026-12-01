@@ -62,7 +62,10 @@ template-inherited subsystems have different coverage gates, described below.
   connects and `VoiceCallSession` commits again in its teardown (per-turn
   messages, heartbeats and approval writes use their own `get_db_context()`
   sessions); `SessionService.detect_refresh_reuse` commits the security
-  response its caller is about to raise past; and `WorkflowExposureService._answer`
+  response its caller is about to raise past; `MfaService._consume_factor` records
+  failure counters and lock-transition audits in a bounded independent NullPool
+  transaction before refusing verification, never committing request writes;
+  and `WorkflowExposureService._answer`
   commits a webhook's admission before waiting for its Respond to webhook step. See
   `docs/architecture.md#the-requests-transaction`.
 - Queue background work that must happen as a job with
@@ -79,6 +82,11 @@ template-inherited subsystems have different coverage gates, described below.
 - Store credentials through `app/core/vault.py`. Connector sources reference vault
   secret IDs; do not put credentials in a connector's `CONFIG_MODEL` or introduce
   deployment-wide Fernet keys, `CHANNEL_ENCRYPTION_KEY` or `app/core/crypto.py`.
+  Maintainer-approved exception (2026-11-23): CLIProxyAPI subscription accounts
+  retain their native token store, refresh journal and process keys on the
+  `subscription_accounts` volume. Preserve its atomic refresh/recovery contract;
+  do not describe it as Vault-encrypted or extend the exception to other keys.
+  See `docs/design/subscription-native-credentials.md` and `docs/secrets.md`.
 - Organization authority comes from membership and the permission catalog. Do not
   restore `UserRole`, `User.has_role()`, `RoleChecker`, `CurrentAdmin`,
   `CurrentSuperuser` or the old `users.role` column.
@@ -252,6 +260,7 @@ retranslated is how a stale translation stops being visible.
 | Agent and team tasks: research and proposal only | `docs/design/agent-tasks.md` (repo only) |
 | Workflows — the visual editor: canvas, palette, bindings, autosave, publish, versions | `docs/workflows.md` |
 | Projects: shared files, instructions and chats | `docs/projects.md` |
+| Planned project file/execution separation and selectable dependency bundles | `docs/design/project-runtime-and-portability.md` (repo only; implementation status recorded there) |
 | Knowledge gaps — questions the knowledge base could not answer, grouped into topics | `docs/knowledge-gaps.md` |
 | Named environments, promotion, per-environment tracing, test connections, isolated (eval) runs | `docs/environments.md` |
 | Surfaces: widget, WebSocket, Slack, Telegram | `docs/channels.md` |
@@ -288,6 +297,8 @@ retranslated is how a stale translation stops being visible.
 | Help, contributing, extending the platform | `docs/resources/index.md` |
 | Why it exists, and what it is not | `docs/about/index.md` |
 | How it compares with other products, and its own gaps | `docs/about/comparison.md` |
+| One comparison guide per product or category: open-source platforms, self-hosted chats, European vendors, agents in Slack, a DIY stack | `docs/about/<product>.md`, linked from `docs/about/comparison.md` |
+| Which rivals' licences carry conditions, with the clauses quoted | `docs/about/licence-terms.md` |
 | The six decisions that shape the codebase | `docs/about/design.md` (repo only) |
 | Delivery state and what is left | `docs/ROADMAP.md` (repo only) |
 | Every notable change | `docs/release-notes.md` (reads `CHANGELOG.md`) |
@@ -322,6 +333,8 @@ retranslated is how a stale translation stops being visible.
   `.claude/references/issue-triage.md` for the repository's board conventions.
 
 ## Releases
+
+Release cadence follows the [maintainer decision in discussion #3208](https://github.com/vstorm-co/agenticos/discussions/3208#discussioncomment-19796269): merge reviewed, green PRs independently and prepare one manual combined cut per day. Do not restore a one-release-per-PR requirement. Urgent hotfixes may ship separately through the same checks and production approval.
 
 Versions follow [Semantic Versioning](https://semver.org) from 1.0.0 onwards, except
 that the major stays 1 (below); every release before 1.0.0 was `0.0.N`. CHANGELOG.md

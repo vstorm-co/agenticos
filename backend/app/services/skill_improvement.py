@@ -27,12 +27,13 @@ import json
 import logging
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
+from pydantic import JsonValue
 from pydantic.main import IncEx
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,6 +42,7 @@ from app.agents.capabilities.skills import SkillBodyFile
 from app.core.audit import record_audit
 from app.core.exceptions import (
     AlreadyExistsError,
+    AppException,
     AuthenticationError,
     AuthorizationError,
     BadRequestError,
@@ -49,7 +51,9 @@ from app.core.exceptions import (
     PaymentRequiredError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.hidden_text import holds_refused
+from app.core.permissions import AuthContext, Perm, Scope
+from app.core.skill_files import same_skill_metadata
 from app.db.models.authoring import (
     AuthoringKind,
     AuthoringRequest,
@@ -82,12 +86,14 @@ from app.repositories import (
     agent_repo,
     agent_run_repo,
     authoring_repo,
+    dataset_repo,
     skill_check_repo,
     skill_improvement_repo,
     skill_repo,
     skill_version_repo,
     user_repo,
 )
+from app.repositories.monetary import set_terms as set_monetary_terms
 from app.schemas.authoring import EvidenceItemRead, HunkRead
 from app.schemas.improvement import (
     ChangeEdit,
@@ -133,16 +139,19 @@ from app.schemas.skill_improvement import (
 from app.schemas.skill_version import PersonRef, ReturnToMain
 from app.services import authoring_hunks
 from app.services import improvement_states as rules
-from app.services.access import AGENT, SKILL, accessible_ids, resolve_access
+from app.services.access import AGENT, DATASET, SKILL, accessible_ids, resolve_access
 from app.services.api_key import job_context
 from app.services.authoring import AuthoringService
 from app.services.authoring_evidence import EvidencePack
 from app.services.background_jobs import enqueue
+from app.services.dataset import redact_credentials
+from app.services.improvement_data import quotes_a_question
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.improvement_skills import SkillSeed
+from app.services.monetary import MonetaryService
 from app.services.skill_agents import SkillAgentService
 from app.services.skill_catch_up import MergeSides, SkillCatchUpService
-from app.services.skill_check import SkillCheckService
+from app.services.skill_check import SkillCheckService, result_hash
 from app.services.skill_versions import SkillVersionService
 from app.worker.jobs import ADVANCE_SKILL_IMPROVEMENT, AdvanceSkillImprovement
 
@@ -246,7 +255,15 @@ def merge_hash(
             {
                 "description": start.candidate.description,
                 "content": start.candidate.content,
-                "files": [[item.name, item.description, item.content] for item in files],
+                "files": [
+                    [
+                        item.name,
+                        item.description,
+                        item.content,
+                        *([item.encoding] if item.encoding != "utf8" else []),
+                    ]
+                    for item in files
+                ],
                 "plan": check.model_dump(mode="json", exclude=_UNPRICED),
             }
         )
@@ -259,14 +276,20 @@ def _same_skill(
     files: Sequence[SkillBodyFile],
     version: SkillVersion,
     version_files: Sequence[SkillBodyFile],
+    *,
+    manifest_metadata: Mapping[str, JsonValue] | None = None,
 ) -> bool:
-    def keyed(items: Sequence[SkillBodyFile]) -> dict[str, tuple[str | None, str]]:
-        return {item.name: (item.description, item.content) for item in items}
+    def keyed(items: Sequence[SkillBodyFile]) -> dict[str, tuple[str | None, str, str]]:
+        return {item.name: (item.description, item.content, item.encoding) for item in items}
 
     return (
         description == version.description
         and content == version.content
         and keyed(files) == keyed(version_files)
+        and (
+            manifest_metadata is None
+            or same_skill_metadata(manifest_metadata, version.manifest_metadata or {})
+        )
     )
 
 
@@ -309,14 +332,22 @@ def candidate_text(base: SkillVersion, hunks: Sequence[SpecProposalHunk]) -> tup
     return description, content
 
 
+def shown(hunk: SpecProposalHunk) -> bool:
+    """Whether an edit has text a person reads before it is checked or applied."""
+    if hunk.kind == HunkKind.SKILL_DESCRIPTION.value:
+        return bool((hunk.edited_text or hunk.new_description or "").strip())
+    return bool((hunk.old_text or "").strip() or (hunk.edited_text or hunk.new_text or "").strip())
+
+
 def filtered(
     hunks: Sequence[SpecProposalHunk], base: SkillVersion
 ) -> tuple[list[SpecProposalHunk], list[DroppedHunk]]:
     """The edits a session offers, and the ones its policy drops with why.
 
     An edit repeating one already kept is dropped, and so is one whose passage an
-    edit kept before it already changed - both cannot be applied - and every
-    description after the first.
+    edit kept before it already changed - both cannot be applied - every
+    description after the first, an edit with no text to show, and an edit holding
+    characters a person cannot see.
     """
     kept: list[SpecProposalHunk] = []
     dropped: list[DroppedHunk] = []
@@ -325,7 +356,11 @@ def filtered(
     described = False
     for hunk in hunks:
         reason: str | None = None
-        if hunk.kind == HunkKind.SKILL_DESCRIPTION.value:
+        if not shown(hunk):
+            reason = "nothing_to_show"
+        elif holds_refused([hunk.new_text, hunk.edited_text, hunk.new_description]):
+            reason = "hidden_characters"
+        elif hunk.kind == HunkKind.SKILL_DESCRIPTION.value:
             reason = "repeated" if described else None
             described = True
         elif (hunk.old_text, hunk.new_text) in seen:
@@ -342,6 +377,12 @@ def filtered(
         else:
             dropped.append(DroppedHunk(hunk_id=str(hunk.id), reason=reason))
     return kept, dropped
+
+
+def _handed_from(run: SkillImprovementRun) -> UUID | None:
+    """The agent's improvement session that handed this skill over, when one did."""
+    handed = (run.seed or {}).get("improvement_run_id")
+    return None if handed is None else UUID(handed)
 
 
 class SkillImprovementService:
@@ -384,7 +425,9 @@ class SkillImprovementService:
         line = await self._line(ctx, skill_id, fork_id, Perm.SKILLS_EDIT)
         if line.archived:
             raise refused_field("fork_id", "An archived fork cannot be improved")
-        pack = await self._evidence(ctx, line, target.window_days)
+        pack = await self._evidence(
+            ctx, line, target.window_days, handed_from=None if seed is None else target.from_run
+        )
         priced = await self.authoring.estimate_pack(
             ctx, pack, improver_agent_id=target.improver_agent_id
         )
@@ -471,10 +514,20 @@ class SkillImprovementService:
                     if seed is None
                     else {
                         "agent_id": str(seed.agent_id),
+                        "improvement_run_id": str(data.from_run),
                         "run_ids": [str(run_id) for run_id in seed.run_ids],
                         "problems": list(seed.problems),
                         "quotes": list(seed.quotes),
+                        "withheld": seed.withheld,
                     },
+                )
+                terms = await MonetaryService(self.db).terms(
+                    ctx.organization_id,
+                    values={"budget_usd": data.budget_usd},
+                    inputs=data.monetary_inputs,
+                )
+                await set_monetary_terms(
+                    self.db, run, terms=terms, fields=frozenset({"budget_usd"})
                 )
         except IntegrityError as exc:
             # The skill and its fork were read in this transaction, so the open-session
@@ -554,6 +607,14 @@ class SkillImprovementService:
                     seed=None,
                     purpose=purpose.value,
                     source_fork_id=source.fork_id if purpose is Purpose.TO_MAIN else None,
+                )
+                terms = await MonetaryService(self.db).terms(
+                    ctx.organization_id,
+                    values={"budget_usd": data.budget_usd},
+                    inputs=data.monetary_inputs,
+                )
+                await set_monetary_terms(
+                    self.db, run, terms=terms, fields=frozenset({"budget_usd"})
                 )
         except IntegrityError as exc:
             raise AlreadyExistsError(
@@ -736,7 +797,9 @@ class SkillImprovementService:
         visible = await accessible_ids(
             self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
         )
-        shown = {run_id for run_id, agent_id in owners.items() if agent_id in visible}
+        shown = await self._without_eval_answers(
+            ctx, {run_id for run_id, agent_id in owners.items() if agent_id in visible}
+        )
         problems: list[SkillProblemRead] = []
         for item in found:
             if item.get("cause") != "skill":
@@ -746,8 +809,8 @@ class SkillImprovementService:
             )
             problems.append(
                 SkillProblemRead(
-                    title=str(item.get("title", "")),
-                    summary=str(item.get("summary", "")),
+                    title=redact_credentials(str(item.get("title", "")))[0] or "",
+                    summary=redact_credentials(str(item.get("summary", "")))[0] or "",
                     runs=len(item.get("run_ids", [])),
                     agents=[
                         ProblemAgent(id=agent_id, name=agents[agent_id].name, runs=count)
@@ -756,7 +819,10 @@ class SkillImprovementService:
                     ],
                     hidden_agents=sum(1 for agent_id in per_agent if agent_id not in visible),
                     examples=[
-                        SkillProblemExample(run_id=UUID(quote["run_id"]), quote=quote["quote"])
+                        SkillProblemExample(
+                            run_id=UUID(quote["run_id"]),
+                            quote=redact_credentials(quote["quote"])[0] or "",
+                        )
                         for quote in item.get("evidence", [])
                         if UUID(quote["run_id"]) in shown
                     ],
@@ -871,6 +937,18 @@ class SkillImprovementService:
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
         if Status(run.status).active:
             return await self._read(ctx, run, line)
+        requested_terms = await MonetaryService(self.db).terms(
+            ctx.organization_id,
+            values={"budget_usd": consent.budget_usd}
+            if consent.budget_usd != run.budget_usd or consent.monetary_inputs
+            else {},
+            inputs=consent.monetary_inputs,
+            previous=run.monetary_terms,
+        )
+        if consent.budget_usd >= run.budget_usd:
+            await set_monetary_terms(
+                self.db, run, terms=requested_terms, fields=frozenset({"budget_usd"})
+            )
         if run.purpose != Purpose.IMPROVE.value:
             await self._continue_merge(ctx, line, run, consent)
             return await self._read(ctx, run, line)
@@ -905,6 +983,12 @@ class SkillImprovementService:
             "actor_api_key_id": ctx.api_key_id,
         }
         if quote.mode == "next_round":
+            if consent.note is not None and quotes_a_question(
+                consent.note, await self._measured_questions(ctx, line, run)
+            ):
+                raise refused_field(
+                    "note", "The note quotes a question this attempt is measured on"
+                )
             await self._set_aside_checks(run)
             number = run.iteration + 1
             await skill_improvement_repo.create_iteration(
@@ -943,7 +1027,9 @@ class SkillImprovementService:
         newest; a move to main makes it main's newest version, taken in from the fork.
         """
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
-        check_id = await self._decidable(run)
+        check = await self._decidable(run)
+        await self._refuse_unreviewed(data, check)
+        check_id = check.id
         if run.purpose == Purpose.CATCH_UP.value:
             return await self._catch_up(ctx, line, run, check_id, data)
         merged_from_id = None
@@ -1007,6 +1093,7 @@ class SkillImprovementService:
             )
         await self._decidable(run)
         await self._refuse_merge_moved(run, line.skill)
+        alone = await self._main_alone_check(run, lock=True)
         read = await self._read(ctx, run, line)
         if "return_to_main" not in read.outcomes:
             raise BadRequestError(
@@ -1015,8 +1102,8 @@ class SkillImprovementService:
                 details={"main_alone": read.main_alone},
             )
         assert run.fork_id is not None, "a catch-up runs on its fork"
-        alone = await self._main_alone_check(run)
         assert alone is not None, "return to main is offered after main alone was checked"
+        await self._refuse_unreviewed(data, alone)
         await self.checks.decidable_for_session(ctx, run.skill_id, alone.id)
         measured = await self.checks.read(ctx, run.skill_id, alone.id)
         unknown = measured.hidden_unknown + sum(
@@ -1105,7 +1192,9 @@ class SkillImprovementService:
                 message="A merge is taken in or moved back, not made a fork",
                 details={"purpose": run.purpose},
             )
-        check_id = await self._decidable(run)
+        check = await self._decidable(run)
+        await self._refuse_unreviewed(data, check)
+        check_id = check.id
         forked = await self.checks.fork(
             ctx,
             skill_id,
@@ -1155,6 +1244,14 @@ class SkillImprovementService:
             PaymentRequiredError: The spending limit does not cover the check.
         """
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
+        requested_terms = await MonetaryService(self.db).terms(
+            ctx.organization_id,
+            values={"budget_usd": consent.budget_usd}
+            if consent.budget_usd != run.budget_usd or consent.monetary_inputs
+            else {},
+            inputs=consent.monetary_inputs,
+            previous=run.monetary_terms,
+        )
         mode = consent.mode or await self._mode_of(run)
         quote = await self._recheck_quote(ctx, line, run, mode, budget=consent.budget_usd)
         if consent.candidate_hash != quote.candidate_hash or consent.estimate_usd < quote.total_usd:
@@ -1170,6 +1267,10 @@ class SkillImprovementService:
             raise PaymentRequiredError(
                 message="The spending limit does not cover this check",
                 details={"estimate_usd": str(quote.total_usd), "budget_usd": str(budget)},
+            )
+        if consent.budget_usd >= run.budget_usd:
+            await set_monetary_terms(
+                self.db, run, terms=requested_terms, fields=frozenset({"budget_usd"})
             )
         previous = await self._check(run)
         assert previous is not None, "a result is the outcome of its check"
@@ -1265,7 +1366,11 @@ class SkillImprovementService:
         await skill_improvement_repo.update_run(
             self.db,
             run=run,
-            values={"actor_user_id": ctx.user_id, "actor_api_key_id": ctx.api_key_id},
+            values={
+                "actor_user_id": ctx.user_id,
+                "actor_api_key_id": ctx.api_key_id,
+                "error": None,
+            },
         )
         await self._move(run, rules.Transition(Status.RUNNING, stage), actor_user_id=ctx.subject_id)
         return await self._read(ctx, run, line)
@@ -1411,6 +1516,7 @@ class SkillImprovementService:
                     values={
                         "status": AuthoringStatus.FAILED.value,
                         "error": "The improvement session stopped.",
+                        "error_code": "session_stopped",
                         "finished_at": datetime.now(UTC),
                     },
                 )
@@ -1567,10 +1673,37 @@ class SkillImprovementService:
             await self._stop_check(run)
             await self._move(run, moved)
             return
+        try:
+            await self._step(ctx, run, line, stage)
+        except PaymentRequiredError:
+            await self._stop_check(run)
+            await self._move(run, rules.Transition(Status.STOPPED, stage, StopReason.BUDGET))
+        except AppException as refused:
+            await skill_improvement_repo.update_run(
+                self.db, run=run, values={"error": refused.message}
+            )
+            await self._stop_check(run)
+            await self._move(
+                run,
+                rules.Transition(
+                    Status.FAILED,
+                    stage,
+                    StopReason.EVAL if stage == Stage.EVALUATING else StopReason.PROPOSAL,
+                ),
+            )
+
+    async def _step(
+        self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine, stage: Stage | None
+    ) -> None:
+        """Take the session's next step.
+
+        A step's refusals - its helper or the evidence it reads, a spending limit - come
+        from pricing or reading, before the step writes anything, so `advance` records
+        them on the session as they are.
+        """
         if run.purpose != Purpose.IMPROVE.value:
             await self._advance_merge(ctx, run, line, stage)
-            return
-        if stage in (None, Stage.ANALYZING):
+        elif stage in (None, Stage.ANALYZING):
             await self._analyze(ctx, run, line)
         elif stage == Stage.CLASSIFYING:
             await self._classified(run)
@@ -1582,16 +1715,17 @@ class SkillImprovementService:
             await self._judge(run)
 
     async def _analyze(self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine) -> None:
-        pack = await self._evidence(ctx, line, run.window_days)
+        pack = await self._evidence(ctx, line, run.window_days, handed_from=_handed_from(run))
         if not pack.runs:
             await self._move(
                 run, rules.Transition(Status.STOPPED, Stage.ANALYZING, StopReason.NO_DATA)
             )
             return
-        price = (
-            await self.authoring.estimate_pack(ctx, pack, improver_agent_id=run.improver_agent_id)
-        ).estimate_usd
-        if not await self._affordable(run, price):
+        estimate = await self.authoring.estimate_pack(
+            ctx, pack, improver_agent_id=run.improver_agent_id
+        )
+        price = estimate.estimate_usd
+        if not estimate.affordable or not await self._affordable(run, price):
             await self._move(
                 run, rules.Transition(Status.STOPPED, Stage.ANALYZING, StopReason.BUDGET)
             )
@@ -1665,12 +1799,11 @@ class SkillImprovementService:
             merge = await self._merge(run)
             if merge.conflicts:
                 prompt = MERGE_ASK + self.merges.conflicts_prompt(merge)
-                price = (
-                    await self.authoring.estimate_call(
-                        ctx, chars=len(prompt), improver_agent_id=run.improver_agent_id
-                    )
-                ).estimate_usd
-                if await self._affordable(run, price):
+                estimate = await self.authoring.estimate_call(
+                    ctx, chars=len(prompt), improver_agent_id=run.improver_agent_id
+                )
+                price = estimate.estimate_usd
+                if estimate.affordable and await self._affordable(run, price):
                     request = await self.authoring.start_for_skill_session(
                         ctx,
                         kind=AuthoringKind.IMPROVE,
@@ -1734,25 +1867,26 @@ class SkillImprovementService:
             details={"moved": moved},
         )
 
-    async def _main_alone_check(self, run: SkillImprovementRun) -> SkillCheck | None:
+    async def _main_alone_check(
+        self, run: SkillImprovementRun, *, lock: bool = False
+    ) -> SkillCheck | None:
         """A catch-up's second check, of main's newest version alone, once it started."""
         iteration = await self._iteration(run)
         if iteration.main_alone_check_id is None:
             return None
         return await skill_check_repo.get(
-            self.db, iteration.main_alone_check_id, organization_id=run.organization_id
+            self.db, iteration.main_alone_check_id, organization_id=run.organization_id, lock=lock
         )
 
     async def _propose(self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine) -> None:
         iteration = await self._iteration(run)
         if iteration.authoring_request_id is None:
-            pack = await self._evidence(ctx, line, run.window_days)
-            price = (
-                await self.authoring.estimate_pack(
-                    ctx, pack, improver_agent_id=run.improver_agent_id
-                )
-            ).estimate_usd
-            if not await self._affordable(run, price):
+            pack = await self._evidence(ctx, line, run.window_days, handed_from=_handed_from(run))
+            estimate = await self.authoring.estimate_pack(
+                ctx, pack, improver_agent_id=run.improver_agent_id
+            )
+            price = estimate.estimate_usd
+            if not estimate.affordable or not await self._affordable(run, price):
                 await self._move(
                     run, rules.Transition(Status.STOPPED, Stage.PROPOSING, StopReason.BUDGET)
                 )
@@ -1844,7 +1978,21 @@ class SkillImprovementService:
         *,
         base: SkillVersion | None = None,
     ) -> SkillCheckStart:
-        text = candidate_text(base or await self.base_of(run), await self._chosen(ctx, iteration))
+        chosen = await self._chosen(ctx, iteration)
+        authoring_hunks.refuse_quoted_credentials(chosen)
+        if not all(shown(hunk) for hunk in chosen):
+            raise refused_field(
+                "hunk_ids",
+                "A chosen change has no text to show, so it is neither checked nor applied; "
+                "leave it out",
+            )
+        if any(holds_refused([h.new_text, h.edited_text, h.new_description]) for h in chosen):
+            raise refused_field(
+                "hunk_ids",
+                "A chosen change holds characters a person cannot see, so it is neither "
+                "checked nor applied; leave it out",
+            )
+        text = candidate_text(base or await self.base_of(run), chosen)
         if text is None:
             raise refused_field(
                 "hunk_ids",
@@ -1939,6 +2087,43 @@ class SkillImprovementService:
         )
         await self._move(run, rules.Transition(Status.READY, Stage.JUDGING))
 
+    async def recount_check_cost(self, organization_id: UUID, iteration_id: UUID) -> bool:
+        """Count the judge's gradings in an attempt that counted only its check's answers.
+
+        An attempt's cost was its checks' answers before the judge was counted. One
+        whose cost is still exactly that, for the checks it names now, takes their
+        gradings too; one that also paid for a check a retry replaced cannot be told
+        apart, and is left. True when the cost changed.
+        """
+        iteration = await skill_improvement_repo.get_iteration_by_id(
+            self.db, iteration_id, organization_id=organization_id
+        )
+        if iteration is None:
+            return False
+        await skill_improvement_repo.get_run(
+            self.db, iteration.run_id, organization_id=organization_id, lock=True
+        )
+        iteration = await skill_improvement_repo.get_iteration_by_id(
+            self.db, iteration_id, organization_id=organization_id
+        )
+        if iteration is None or iteration.ended_at is None:
+            return False
+        parts = [
+            await skill_improvement_repo.check_cost_parts(
+                self.db, check_id, organization_id=organization_id
+            )
+            for check_id in (iteration.skill_check_id, iteration.main_alone_check_id)
+            if check_id is not None
+        ]
+        answers = sum((answer for answer, _ in parts), Decimal(0))
+        gradings = sum((graded for _, graded in parts), Decimal(0))
+        if not gradings or iteration.cost_usd != answers:
+            return False
+        await skill_improvement_repo.update_iteration(
+            self.db, iteration=iteration, values={"cost_usd": answers + gradings}
+        )
+        return True
+
     async def _stop_check(self, run: SkillImprovementRun) -> None:
         """Stop the checks of a session that stops while they run, and keep what they cost."""
         if run.stage != Stage.EVALUATING:
@@ -1983,25 +2168,92 @@ class SkillImprovementService:
                 details={"base_version_id": run.base_version_id, "latest": line.latest},
             )
 
-    async def _check(self, run: SkillImprovementRun) -> SkillCheck | None:
+    async def _measured_questions(
+        self, ctx: AuthContext, line: SessionLine, run: SkillImprovementRun
+    ) -> list[str]:
+        """The questions the next check may grade that the caller may read.
+
+        The next check asks the skill's own test questions, every one held out, and for
+        each agent the line serves now, the held-out questions of a dataset testing it
+        that its starter may read - so every such dataset is read here. A question the
+        caller may not read is left out: refusing a note for one would confirm a guess.
+        """
+        org = run.organization_id
+        test_set = await dataset_repo.for_skill(self.db, run.skill_id, organization_id=org)
+        candidates = [] if test_set is None else [test_set]
+        for reached in await self.skill_agents.line_agents(line.skill, line.fork_id):
+            candidates.extend(
+                item
+                for item in await dataset_repo.testing_agent(
+                    self.db, reached.agent.id, organization_id=org
+                )
+                if item.skill_id is None
+            )
+        readable = await accessible_ids(
+            self.db, ctx, candidates, Perm.DATASETS_VIEW, resource_type=DATASET
+        )
+        sets = [
+            (item.id, item.latest_version, item.skill_id is not None)
+            for item in candidates
+            if item.id in readable
+        ]
+        questions: list[str] = []
+        for dataset_id, number, whole in dict.fromkeys(sets):
+            version = await dataset_repo.get_version(
+                self.db, dataset_id, number, organization_id=org
+            )
+            if version is None:
+                continue
+            questions.extend(
+                case.input
+                for case in await dataset_repo.list_cases(
+                    self.db, version.id, organization_id=org, limit=None
+                )
+                if whole or case.improvement_partition == "holdout"
+            )
+        return questions
+
+    async def _check(self, run: SkillImprovementRun, *, lock: bool = False) -> SkillCheck | None:
         """The current attempt's check, once it started."""
         iteration = await self._iteration(run)
         if iteration.skill_check_id is None:
             return None
         return await skill_check_repo.get(
-            self.db, iteration.skill_check_id, organization_id=run.organization_id
+            self.db, iteration.skill_check_id, organization_id=run.organization_id, lock=lock
         )
 
-    async def _decidable(self, run: SkillImprovementRun) -> UUID:
+    async def _refuse_unreviewed(
+        self,
+        data: SkillImprovementApply | SkillImprovementFork | SkillImprovementReturn,
+        current: SkillCheck,
+    ) -> None:
+        """Refuse a decision on any result but the one the person reviewed, as judged then.
+
+        `current` is held locked: a review that judges its agents again does so under the
+        check's lock, so the result hashed here is the one the decision is made on.
+        """
+        rows = await skill_check_repo.list_agents(
+            self.db, [current.id], organization_id=current.organization_id
+        )
+        if data.check_id != current.id or data.result_hash != result_hash(current, rows):
+            raise ConcurrentChangeError(
+                message=(
+                    "The result waiting to be decided changed since you reviewed it. "
+                    "Refresh the session and review it again."
+                ),
+                details={"check_id": current.id, "reviewed_check_id": data.check_id},
+            )
+
+    async def _decidable(self, run: SkillImprovementRun) -> SkillCheck:
         """The check a person decides on: the result the session waits with."""
         if run.status != Status.READY:
             raise ConcurrentChangeError(
                 message="The session has no result to decide on now",
                 details={"status": run.status},
             )
-        check = await self._check(run)
+        check = await self._check(run, lock=True)
         assert check is not None, "a session waits with a result only after its check"
-        return check.id
+        return check
 
     async def _decide(
         self,
@@ -2154,7 +2406,11 @@ class SkillImprovementService:
             (
                 SkillCheckStart(
                     fork_id=line.fork_id,
-                    candidate=CandidateText(description=merged.description, content=merged.content),
+                    candidate=CandidateText(
+                        description=merged.description,
+                        content=merged.content,
+                        manifest_metadata=merged.manifest_metadata,
+                    ),
                     mode=mode,
                 ),
                 merged.files,
@@ -2163,7 +2419,14 @@ class SkillImprovementService:
         if run.purpose == Purpose.CATCH_UP.value and main_alone:
             main = await self._main_latest(line.skill)
             files = await self._files_of(main)
-            if not _same_skill(merged.description, merged.content, merged.files, main, files):
+            if not _same_skill(
+                merged.description,
+                merged.content,
+                merged.files,
+                main,
+                files,
+                manifest_metadata=merged.manifest_metadata,
+            ):
                 starts.append(
                     (
                         SkillCheckStart(
@@ -2225,7 +2488,12 @@ class SkillImprovementService:
         """A version's files in full, as a check serves them."""
         contents = await self.versions.files_of(version)
         return tuple(
-            SkillBodyFile(name=name, description=entry["description"], content=contents[name])
+            SkillBodyFile(
+                name=name,
+                description=entry["description"],
+                content=contents[name],
+                encoding=entry.get("encoding", "utf8"),
+            )
             for name, entry in sorted(version.resources.items())
         )
 
@@ -2306,7 +2574,7 @@ class SkillImprovementService:
                 message="The session has no step for a person to take now",
                 details={"status": run.status, "stage": run.stage},
             )
-        pack = await self._evidence(ctx, line, run.window_days)
+        pack = await self._evidence(ctx, line, run.window_days, handed_from=_handed_from(run))
         priced = await self.authoring.estimate_pack(
             ctx, pack, improver_agent_id=run.improver_agent_id
         )
@@ -2355,6 +2623,7 @@ class SkillImprovementService:
             None if base is None else SkillVersionRef(id=base.id, number=base.number)
         )
         result.agents, result.hidden_agents = visible, hidden
+        result.seed_withheld = (run.seed or {}).get("withheld", 0)
         if people is None:
             people = await self.versions.people(ctx, [run.created_by_user_id])
         result.created_by = _starter(people, run.created_by_user_id)
@@ -2425,7 +2694,12 @@ class SkillImprovementService:
         merged = await self.merges.candidate_of(merge)
         main = await self._main_latest(line.skill)
         if merged is not None and _same_skill(
-            merged.description, merged.content, merged.files, main, await self._files_of(main)
+            merged.description,
+            merged.content,
+            merged.files,
+            main,
+            await self._files_of(main),
+            manifest_metadata=merged.manifest_metadata,
         ):
             return "same"
         return "off"
@@ -2463,7 +2737,8 @@ class SkillImprovementService:
         return timeline
 
     async def _shown_runs(self, ctx: AuthContext, run_ids: set[UUID]) -> set[UUID]:
-        """The runs a reader may see quoted: those of agents they may view."""
+        """The runs a reader may see quoted: those of agents they may view, less the eval
+        answers a reader of fewer than every dataset may not."""
         owners = await agent_run_repo.agents_of_runs(
             self.db, list(run_ids), organization_id=ctx.organization_id
         )
@@ -2473,7 +2748,21 @@ class SkillImprovementService:
         visible = await accessible_ids(
             self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
         )
-        return {run_id for run_id, agent_id in owners.items() if agent_id in visible}
+        return await self._without_eval_answers(
+            ctx, {run_id for run_id, agent_id in owners.items() if agent_id in visible}
+        )
+
+    async def _without_eval_answers(self, ctx: AuthContext, run_ids: set[UUID]) -> set[UUID]:
+        """These runs, less the eval answers when the reader may not view every dataset.
+
+        An eval answer quotes a dataset's question, and a run does not record which
+        dataset it answered.
+        """
+        if ctx.scope_for(Perm.DATASETS_VIEW) is Scope.ALL:
+            return run_ids
+        return run_ids - await agent_run_repo.eval_answers(
+            self.db, list(run_ids), organization_id=ctx.organization_id
+        )
 
     @staticmethod
     def _hunk(hunk: SpecProposalHunk, base: SkillVersion, shown: set[UUID]) -> HunkRead:
@@ -2483,10 +2772,13 @@ class SkillImprovementService:
             kind=hunk.kind,
             origin=hunk.origin,
             status=hunk.status,
-            old_text=hunk.old_text,
-            new_text=hunk.new_text,
-            edited_text=hunk.edited_text,
-            accepted_text=hunk.accepted_text,
+            old_text=(hunk.base_description or "") if description else hunk.old_text,
+            new_text=redact_credentials(
+                (hunk.new_description or "") if description else hunk.new_text
+            )[0]
+            or "",
+            edited_text=redact_credentials(hunk.edited_text)[0],
+            accepted_text=redact_credentials(hunk.accepted_text)[0],
             context_before=hunk.context_before,
             context_after=hunk.context_after,
             capability_id=None,
@@ -2494,13 +2786,13 @@ class SkillImprovementService:
             base_name=None,
             base_description=hunk.base_description,
             new_name=None,
-            new_description=hunk.new_description,
-            rationale=hunk.rationale,
-            expected_effect=hunk.expected_effect,
+            new_description=redact_credentials(hunk.new_description)[0],
+            rationale=redact_credentials(hunk.rationale)[0] or hunk.rationale,
+            expected_effect=redact_credentials(hunk.expected_effect)[0] or hunk.expected_effect,
             evidence=[
                 EvidenceItemRead(
                     run_id=UUID(item["run_id"]),
-                    quote=item.get("quote"),
+                    quote=redact_credentials(item.get("quote"))[0],
                     source=item.get("source"),
                     number=item.get("number"),
                 )
@@ -2512,6 +2804,7 @@ class SkillImprovementService:
             applies=description
             or authoring_hunks.apply_text(base.content, hunk, hunk.new_text) is not None,
             decided_at=hunk.decided_at,
+            contains_credential=authoring_hunks.hunk_quotes_credential(hunk),
         )
 
     async def _at_changes(
@@ -2581,7 +2874,7 @@ class SkillImprovementService:
         self, ctx: AuthContext, line: SessionLine, run: SkillImprovementRun
     ) -> EvidencePack:
         """What the session's analysis and proposals read."""
-        return await self._evidence(ctx, line, run.window_days)
+        return await self._evidence(ctx, line, run.window_days, handed_from=_handed_from(run))
 
     async def _line_of(self, skill: Skill, run: SkillImprovementRun) -> SessionLine:
         if run.fork_id is None:
@@ -2600,12 +2893,18 @@ class SkillImprovementService:
         return len(visible), len(agents) - len(visible)
 
     async def _evidence(
-        self, ctx: AuthContext, line: SessionLine, window_days: int
+        self,
+        ctx: AuthContext,
+        line: SessionLine,
+        window_days: int,
+        *,
+        handed_from: UUID | None = None,
     ) -> EvidencePack:
         """The bad answers of the line's agents that loaded a version of this line.
 
         A fork with no version of its own serves its base, a main version, and is read
-        through it.
+        through it. `handed_from` is the agent's improvement session that handed the
+        skill over: the failed training answers it read that used the skill count too.
         """
         versions, _ = await skill_version_repo.list_versions(
             self.db,
@@ -2621,9 +2920,20 @@ class SkillImprovementService:
             reached.agent.id
             for reached in await self.skill_agents.line_agents(line.skill, line.fork_id)
         ]
-        return await self.authoring.evidence.for_skill(
+        pack = await self.authoring.evidence.for_skill(
             ctx, line.skill.id, window_days=window_days, versions=ids, readers=readers
         )
+        if handed_from is None:
+            return pack
+        read = {run.run_id for run in pack.runs}
+        handed = [
+            run
+            for run in await self.authoring.evidence.for_skill_handoff(
+                ctx, line.skill.id, handed_from
+            )
+            if run.run_id not in read
+        ]
+        return replace(pack, runs=[*pack.runs, *handed])
 
     async def _base(self, line: SessionLine) -> SkillVersion:
         latest = line.latest

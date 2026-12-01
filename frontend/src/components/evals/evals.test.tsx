@@ -17,14 +17,13 @@ import { ArmsTable } from "./arms-table";
 import { CaseDetail } from "./case-detail";
 import { ComparisonCard } from "./comparison-card";
 import { EstimateSummary } from "./estimate-summary";
-import { EvalRunVerdict } from "./eval-run-verdict";
 import { EvalStatusBadge } from "./eval-status-badge";
 import { EvalsPanel } from "./evals-panel";
 import { RunsTable } from "./runs-table";
 import { VerdictChip } from "./run-row";
 import { sideName } from "./names";
 import { PassRateChart, passRateLines, trendRange } from "./pass-rate-chart";
-import { limitText, limitValue, percent, seconds, usd } from "./format";
+import { limitValue, percent, seconds } from "./format";
 
 const evalRuns = vi.hoisted(() => ({
   value: {} as Record<string, unknown>,
@@ -35,13 +34,11 @@ vi.mock("@/components/charts/pass-rate-lines.impl", () => ({
     <p>{`drawn: ${lines.map((l) => `${l.key}×${l.points.length}`).join(" ")}`}</p>
   ),
 }));
-const oneRun = vi.hoisted(() => ({ run: undefined as unknown }));
 vi.mock("@/hooks/use-eval-runs", () => ({
   useEvalRuns: (...args: unknown[]) => {
     evalRuns.asked.push(args);
     return evalRuns.value;
   },
-  useEvalRun: () => ({ run: oneRun.run }),
 }));
 const datasets = vi.hoisted(() => ({
   items: [] as unknown[],
@@ -72,52 +69,11 @@ beforeEach(() => {
 
 describe("format", () => {
   it("reads money, shares and durations, and a dash for nothing", () => {
-    expect(usd("0.013333", "en")).toBe("$0.0133");
-    expect(usd("12.5", "en")).toBe("$12.50");
-    expect(usd(null, "en")).toBe("—");
-    expect(usd("0.005", "en")).toBe("$0.0050");
-    expect(usd("0", "en")).toBe("$0.00");
-    expect(limitText("0.850000", "en")).toBe("0.85");
-    expect(limitText("0.9101", "pl")).toBe("0,92");
-    expect(limitText("0.560000", "en")).toBe("0.56");
-    expect(limitText("1.1", "en")).toBe("1.10");
     expect(limitValue(" 0,92 ")).toBe("0.92");
     expect(percent(0.75, "en")).toBe("75%");
     expect(percent(null, "en")).toBe("—");
     expect(seconds(1500, "en")).toBe("1.5s");
     expect(seconds(null, "en")).toBe("—");
-  });
-});
-
-describe("EvalRunVerdict", () => {
-  it("shows the run's verdict chip once it is read, and nothing before", () => {
-    oneRun.run = undefined;
-    const { container, rerender } = render(<EvalRunVerdict runId="run-1" />);
-    expect(container).toBeEmptyDOMElement();
-
-    oneRun.run = worse();
-    rerender(<EvalRunVerdict runId="run-1" />);
-    expect(screen.getByText("Breaks 4")).toBeInTheDocument();
-  });
-
-  it("calls a run with a case left undecided inconclusive unless something broke", () => {
-    const run = worse();
-    const undecided = (verdict: "better" | "worse" | null) => ({
-      ...run,
-      outcome: { ...run.outcome!, verdict, regressions_confirmed: 0, candidate_undecided: 3 },
-    });
-    oneRun.run = undecided("better");
-    const { rerender } = render(<EvalRunVerdict runId="run-1" />);
-    expect(screen.getByText("Inconclusive")).toBeInTheDocument();
-    expect(screen.queryByText(/Fixes/)).toBeNull();
-
-    oneRun.run = undecided(null);
-    rerender(<EvalRunVerdict runId="run-1" />);
-    expect(screen.getByText("Inconclusive")).toBeInTheDocument();
-
-    oneRun.run = undecided("worse");
-    rerender(<EvalRunVerdict runId="run-1" />);
-    expect(screen.queryByText("Inconclusive")).toBeNull();
   });
 });
 
@@ -612,8 +568,8 @@ describe("EstimateSummary", () => {
         "Graded by expected tool calls, the reference answer, and Eval judge on Policy and Tone.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("20 cases in total")).toBeInTheDocument();
-    expect(screen.getByText(/can add up to \$0.60/)).toBeInTheDocument();
+    expect(screen.getByText("20 cases, most likely")).toBeInTheDocument();
+    expect(screen.getByText(/would cost at most \$0.90/)).toBeInTheDocument();
     expect(screen.getByText("$9.80")).toBeInTheDocument();
     expect(screen.getByText("$99.70")).toBeInTheDocument();
     expect(screen.queryByText(/more than a budget has left/)).not.toBeInTheDocument();
@@ -657,6 +613,40 @@ describe("ComparisonCard", () => {
       />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("tables each family of criteria over the whole run, and none under a tag", () => {
+    const move = {
+      family: "price break",
+      criteria: ["Points out 1,000"],
+      cases: 28,
+      baseline_passed: 3,
+      candidate_passed: 28,
+      fixed: 25,
+      broken: 0,
+      fixed_confirmed: 0,
+      broken_confirmed: 0,
+      p_value: 0,
+      settled: true,
+      better: true,
+      worse: false,
+    };
+    const { rerender } = render(
+      <ComparisonCard agentId="agent-1" comparison={comparison({ families: [move] })} tag={null} />,
+    );
+
+    const row = screen.getByText("price break").closest("tr")!;
+    expect(row).toHaveTextContent("3 of 28");
+    expect(row).toHaveTextContent("28 of 28");
+    expect(row).toHaveTextContent("+25 fixed");
+    rerender(
+      <ComparisonCard
+        agentId="agent-1"
+        comparison={comparison({ families: [move] })}
+        tag="refunds"
+      />,
+    );
+    expect(screen.queryByText("price break")).toBeNull();
   });
 
   it("shows both sides, the changes with what confirmed means, and the efficiency axis", () => {
@@ -748,7 +738,25 @@ describe("ArmsTable", () => {
       "href",
       "/agents/agent-1/evals/run-0",
     );
-    expect(baseline.getAllByText("—")).toHaveLength(2);
+    // No pass rate, no criteria, no cost per pass on a side with nothing decided.
+    expect(baseline.getAllByText("—")).toHaveLength(3);
+  });
+
+  it("shows each side's criteria passed beside its pass rate", () => {
+    const candidate = arm({ summary: { ...SUMMARY, pass_rate: 0.25, partial_credit: 0.875 } });
+    render(
+      <ArmsTable
+        agentId="agent-1"
+        tag={null}
+        live={false}
+        baseline={null}
+        baselineSummary={null}
+        arms={[candidate, arm({ id: "arm-2", role: "baseline", version_number: 6 })]}
+      />,
+    );
+
+    expect(screen.getByRole("columnheader", { name: "Criteria passed" })).toBeInTheDocument();
+    expect(screen.getByText("88%")).toBeInTheDocument();
   });
 
   it("says a reused result was reused when its run has not finished", () => {
@@ -797,9 +805,50 @@ describe("VerdictChip", () => {
     render(<VerdictChip run={overall("better")} />);
     expect(screen.getByText("Better overall · 4 broke, 1 fixed")).toBeInTheDocument();
   });
+
+  it("calls a run with a case left undecided inconclusive unless something broke", () => {
+    const run = worse();
+    const undecided = (verdict: "better" | "worse" | null) => ({
+      ...run,
+      outcome: { ...run.outcome!, verdict, regressions_confirmed: 0, candidate_undecided: 3 },
+    });
+    const { rerender } = render(<VerdictChip run={undecided("better")} />);
+    expect(screen.getByText("Inconclusive")).toBeInTheDocument();
+    expect(screen.queryByText(/Fixes/)).toBeNull();
+
+    rerender(<VerdictChip run={undecided(null)} />);
+    expect(screen.getByText("Inconclusive")).toBeInTheDocument();
+
+    rerender(<VerdictChip run={undecided("worse")} />);
+    expect(screen.queryByText("Inconclusive")).toBeNull();
+  });
 });
 
 describe("CaseDetail", () => {
+  it.each([
+    ["external", "not executed (would have reached outside)"],
+    ["needs_approval", "not executed (needs approval)"],
+    ["writes", "not executed (would have written data)"],
+    [null, "not executed (would have written data)"],
+  ] as const)("names the actual %s reason a call was held", (reason, label) => {
+    render(
+      <CaseDetail
+        arms={[arm()]}
+        attempts={[
+          attempt({
+            calls: [{ tool: "lookup", args: { query: "kept" }, outcome: "blocked", reason }],
+          }),
+        ]}
+        expectation={null}
+        datasetId="ds-1"
+        caseId="case-1"
+      />,
+    );
+    expect(screen.getByText(label)).toBeVisible();
+    if (reason === "external" || reason === "needs_approval")
+      expect(screen.queryByText("not executed (would have written data)")).not.toBeInTheDocument();
+    expect(screen.getByText('lookup({"query":"kept"})')).toBeVisible();
+  });
   it("shows each arm's answers, calls and scorer reasons side by side", () => {
     render(
       <CaseDetail
@@ -888,6 +937,51 @@ describe("CaseDetail", () => {
     // Not graded is not undecided: the judge failed, and says why.
     expect(screen.getByText("not graded: The judge's run did not finish.")).toBeInTheDocument();
     expect(screen.getByText("not graded: judge_new_reason")).toBeInTheDocument();
+  });
+
+  it("lists the calls a code-mode script made under the script", () => {
+    render(
+      <CaseDetail
+        arms={[arm()]}
+        attempts={[
+          attempt({
+            calls: [
+              {
+                tool: "run_code",
+                args: { code: "await lookup()" },
+                outcome: "executed",
+                reason: null,
+                script: true,
+              },
+              {
+                tool: "lookup",
+                args: { q: "returns" },
+                outcome: "executed",
+                reason: null,
+                parent: "c1",
+              },
+              {
+                tool: "web_fetch",
+                args: { url: "u" },
+                outcome: "blocked",
+                reason: "external",
+                parent: "c1",
+              },
+              { tool: "answer", args: {}, outcome: "executed", reason: null },
+            ],
+          }),
+        ]}
+        expectation={null}
+        datasetId="ds-1"
+        caseId="case-1"
+      />,
+    );
+
+    const script = screen.getByText('run_code({"code":"await lookup()"})').closest("li")!;
+    expect(within(script).getByText('lookup({"q":"returns"})')).toBeInTheDocument();
+    expect(within(script).getByText('web_fetch({"url":"u"})')).toBeInTheDocument();
+    expect(within(script).queryByText("answer({})")).toBeNull();
+    expect(screen.getByText("answer({})")).toBeInTheDocument();
   });
 
   it("heads a skill check's answers with the agent and which skill each side read", () => {
@@ -1058,4 +1152,18 @@ it("keeps dataset identity on sparse run links with the same candidate", () => {
   expect(
     screen.getByText("2 runs so far. A trend needs at least three; run another to see one."),
   ).toBeInTheDocument();
+});
+
+it("does not show numeric quality metrics when the entire execution failed", () => {
+  const { container } = render(
+    <ArmsTable
+      agentId="agent-1"
+      arms={[arm({ failed_alike: "Workspace unavailable" })]}
+      tag={null}
+      live={false}
+      baseline={null}
+      baselineSummary={null}
+    />,
+  );
+  expect(container).toBeEmptyDOMElement();
 });

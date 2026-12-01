@@ -101,12 +101,26 @@ filter. Choosing Finance narrows the list to what is shared with Finance, and th
 choice stays in the address, so the view is a link somebody can send. A group is
 the only grouping there is - there are no folders - because a group already
 decides who a resource reaches, and a second hierarchy would be a second answer
-to the same question.
+to the same question. The Skills page can also be
+[arranged by agent, origin or category](skills.md#finding-a-skill); that orders
+what a reader already sees and grants nothing.
 
 The filter never widens a list: what the reader cannot
 open is not shown. The Builder's pickers name each resource's departments beside
 it, and the four list endpoints take `group_id` for the same narrowing over the
 API.
+
+Datasets are not grouped by department. The Datasets list has no group filter
+and no department badges, and a dataset has no Add to an agent action or
+`used_by` list: an agent's test set is reached from the agent - its Evals tab
+and Improve - or from the dataset's Settings. A dataset is still shared like any other
+resource, so a department reaches it through a grant on the dataset itself; see
+[Datasets](datasets.md#access).
+
+Department grouping is not used to select a dataset's judge. Configure grading
+in the dataset's **Settings**. A dataset-specific judge is an agent of kind
+`judge`; otherwise the platform's default eval judge applies. Creating a
+dataset-specific judge also requires `agents:edit`. See [The judge](datasets.md#judge).
 
 ## A department's budget
 

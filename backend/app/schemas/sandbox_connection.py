@@ -204,6 +204,13 @@ class SandboxPolicyRead(BaseSchema):
     idle_timeout: int | None = None
     workspace_root: str | None = None
     persist_containers: bool | None = None
+    interactive_environments: bool = False
+    persist_browser_profiles: bool = False
+    persist_desktop_home: bool = False
+    filesystem_readiness: bool = False
+    filesystem_additional_ca: bool = False
+    filesystem_mounts: bool = False
+    filesystem_mount_path: str | None = None
 
 
 class SandboxSessionUsage(BaseSchema):
@@ -353,3 +360,11 @@ class SandboxEventList(BaseSchema):
     events: list[SandboxEventRead] = Field(default_factory=list)
     latest_seq: int = 0
     """Pass back as `after` to poll without re-reading the whole log."""
+
+
+class SandboxFilesystemReadiness(BaseSchema):
+    """Transport diagnostic from an authenticated sandbox host, without mount admission."""
+
+    configured: bool
+    gateway_transport_ready: bool
+    additional_ca: bool = False

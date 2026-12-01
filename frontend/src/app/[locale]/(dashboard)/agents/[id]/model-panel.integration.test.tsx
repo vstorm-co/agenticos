@@ -51,6 +51,14 @@ const state = {
   permissionsLoaded: true,
 };
 
+vi.mock("@/components/agents/agent-access-page", () => ({
+  AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
+vi.mock("@/hooks/use-subscription-accounts", () => ({
+  useSubscriptionAccounts: () => ({ accounts: { data: { enabled: true, items: [] } } }),
+}));
+
 vi.mock("@/hooks", async () => {
   // The real one: the Builder keeps its tab in `?tab=`, as local state here.
   const { useUrlState } =
@@ -149,7 +157,8 @@ vi.mock("@/hooks/use-context", () => ({
   useContextFiles: () => ({ files: [], total: 0 }),
 }));
 
-vi.mock("@/stores", () => ({
+vi.mock("@/stores", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/stores")>()),
   useAgentSelectionStore: (select: (state: { select: () => void }) => unknown) =>
     select({ select: vi.fn() }),
   useConversationStore: (select: (state: { reset: () => void }) => unknown) =>
@@ -403,7 +412,7 @@ it("keeps sharing and export available to a reader through More actions", async 
   expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "More actions" }));
   expect(screen.getByRole("menuitem", { name: "Share" })).toBeVisible();
-  expect(screen.getByRole("menuitem", { name: /Export YAML/ })).toBeVisible();
+  expect(screen.getByRole("menuitem", { name: /^Export agent/ })).toBeVisible();
   expect(screen.queryByRole("menuitem", { name: /Upload avatar/ })).toBeNull();
 });
 

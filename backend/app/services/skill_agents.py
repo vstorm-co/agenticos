@@ -204,7 +204,7 @@ class SkillAgentService:
         drafts = {
             agent.id: lines
             for agent in await agent_repo.drafts_mentioning(
-                self.db, str(skill.id), organization_id=org
+                self.db, [str(skill.id)], organization_id=org
             )
             if (lines := lines_of(agent.draft_spec, skill.id))
         }
@@ -349,12 +349,12 @@ class SkillAgentService:
         ]
 
     async def agents(self, ctx: AuthContext, skill_id: UUID) -> SkillAgentList:
-        """The agents that use the skill, as the caller may see them, and how many more."""
+        """The configuration-readable agents that use the skill, and how many more."""
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
         uses = await self._uses(skill)
         everyone = [use.agent for use in uses]
         visible = await accessible_ids(
-            self.db, ctx, everyone, Perm.AGENTS_VIEW, resource_type=AGENT
+            self.db, ctx, everyone, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
         )
         shown = [use for use in uses if use.agent.id in visible]
         items = await self._rows(ctx, skill, shown)
@@ -519,7 +519,13 @@ class SkillAgentService:
                     if lines_of(agent.draft_spec, skill.id)
                     else f"'{agent.name}' does not use '{skill.name}'."
                 ),
-                details={"agent_id": agent.id, "skill_id": skill.id},
+                details={
+                    "agent_id": agent.id,
+                    "skill_id": skill.id,
+                    "reason": "via_specialist"
+                    if lines_of(agent.draft_spec, skill.id)
+                    else "not_bound",
+                },
             )
         binding = (
             None
@@ -545,7 +551,7 @@ class SkillAgentService:
             if problems:
                 raise BadRequestError(
                     message=f"'{skill.name}' cannot be bound that way",
-                    details={"problems": problems},
+                    details={"reason": "binding_problems", "problems": problems},
                 )
             await self.registry.save_draft(ctx, agent.id, moved_draft)
             return SkillBindingChanged(published=False, usage=await self._row(ctx, skill, agent.id))
@@ -590,7 +596,9 @@ class SkillAgentService:
                 promotion moves it, and that is its owner's decision. `details`
                 names each, beside the agents and hidden count a plain refusal gives.
         """
-        visible = await accessible_ids(self.db, ctx, using, Perm.AGENTS_VIEW, resource_type=AGENT)
+        visible = await accessible_ids(
+            self.db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        )
         editable = await accessible_ids(self.db, ctx, using, Perm.AGENTS_EDIT, resource_type=AGENT)
         named = [agent for agent in using if agent.id in visible]
         hidden = len(using) - len(named)

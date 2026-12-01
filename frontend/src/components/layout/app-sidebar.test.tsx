@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ConsolePresentationContext } from "@/components/settings/console-experience-provider";
 import { scrollWithin } from "@/lib/scroll-within";
 import { NAV_GROUPS, SidebarNav, isActive } from "./app-sidebar";
 
@@ -121,11 +122,14 @@ describe("SidebarNav", () => {
   it("hides what the caller's role does not allow", () => {
     // Presentation, not enforcement - but a link that can only refuse them is
     // an invitation to try something that cannot work.
-    can.mockImplementation((permission) => permission !== "skills:view");
+    can.mockImplementation(
+      (permission) => permission !== "skills:view" && permission !== "event_sources:view",
+    );
 
     renderNav();
 
     expect(screen.queryByRole("link", { name: "skills" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "eventSources" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "agents" })).toBeInTheDocument();
   });
 
@@ -405,35 +409,33 @@ describe("daily-work navigation", () => {
     sidebar.openGroups = [];
     renderNav();
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.slice(0, 6)).toEqual([
+    expect(hrefs.slice(0, 8)).toEqual([
       "/dashboard",
       "/chat",
       "/inbox",
+      "/projects",
       "/agents",
       "/workflows",
       "/routines",
+      "/event-sources",
     ]);
     expect(screen.queryByRole("link", { name: "backgroundWork" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "monitoring" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
-    expect(hrefs.indexOf("/documents")).toBeGreaterThan(hrefs.indexOf("/rag"));
+    expect(screen.getByRole("button", { name: "knowledge" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     expect(screen.queryByRole("button", { name: "build" })).not.toBeInTheDocument();
   });
 
-  it("opens knowledge by default but respects an explicit saved closure", () => {
+  it("folds knowledge until opened and always reveals its active destination", () => {
     can.mockReturnValue(true);
     currentPath.mockReturnValue("/chat");
     sidebar.openGroups = [];
     const { rerender } = renderNav();
-    expect(screen.getByRole("button", { name: "knowledge" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(screen.getByRole("link", { name: "skills" })).toBeInTheDocument();
-    sidebar.closedGroups = ["knowledge"];
-    rerender(<SidebarNav />);
     expect(screen.getByRole("button", { name: "knowledge" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -442,10 +444,14 @@ describe("daily-work navigation", () => {
     const hiddenLink = screen.getByRole("link", { name: "skills", hidden: true });
     expect(hiddenLink.closest("[inert]")).toHaveAttribute("aria-hidden", "true");
     sidebar.openGroups = ["knowledge"];
-    sidebar.closedGroups = [];
     rerender(<SidebarNav />);
     expect(screen.getByRole("link", { name: "skills" })).toBe(hiddenLink);
     expect(hiddenLink.closest("[inert]")).toBeNull();
+    sidebar.openGroups = [];
+    currentPath.mockReturnValue("/skills");
+    rerender(<SidebarNav />);
+    expect(screen.getByRole("link", { name: "skills" })).toBe(hiddenLink);
+    expect(screen.getByRole("button", { name: "knowledge" })).toBeDisabled();
   });
 });
 
@@ -461,4 +467,27 @@ it("keeps the active destination in view when collapsing the navigation", () => 
     "instant",
   );
   currentPath.mockReturnValue("/dashboard");
+});
+
+it("reports a failed navigation policy and lets the reader retry", () => {
+  const retry = vi.fn();
+  render(
+    <ConsolePresentationContext.Provider
+      value={{
+        navigation: [],
+        dashboardDefault: null,
+        pending: false,
+        desktopInstallPrompt: false,
+        productNotices: false,
+        problem: true,
+        retry,
+      }}
+    >
+      <SidebarNav />
+    </ConsolePresentationContext.Provider>,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("loadError");
+  expect(screen.queryByRole("link", { name: "chat" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "retry" }));
+  expect(retry).toHaveBeenCalledOnce();
 });

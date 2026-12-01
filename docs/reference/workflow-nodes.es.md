@@ -1,5 +1,5 @@
 ---
-source_sha: "b5a555f17ceb"
+source_sha: "bd8c2f68cde3"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -682,6 +682,12 @@ búsqueda correcta. Una colección que ya no existe, o que el principal del run 
 no puede leer, hace fallar el paso con `COLLECTION_NOT_ACCESSIBLE`. El paso nunca
 busca en menos colecciones de las que nombra el grafo.
 
+Las colecciones que comparten nombre de colección se buscan juntas, cada una
+dentro de su propia base. Una que comparte el nombre con otra de distinto
+ámbito - una colección de todo el despliegue y una de la organización - no puede
+buscarse así, de modo que publicar rechaza el paso y un run lo hace fallar con
+`COLLECTIONS_SHARE_STORAGE`; búscalas en pasos separados.
+
 ::: app.workflows.nodes.knowledge_search._handler.KnowledgeSearchConfig
 
 ::: app.workflows.contracts.io.SourceRef
@@ -1170,6 +1176,8 @@ modo que quien responda pueda seguir con la ejecución. Cada ejecución tiene la
 hecha con su id bajo el secreto del despliegue y no mostrada a nadie más: tenerla es lo
 que permite reanudar la ejecución, así que se envía solo adonde debe llegar la respuesta.
 
+Un reintento inicia otra ejecución. El paso de enlace de reanudación genera un enlace para la nueva ejecución, incluso cuando se llama desde Python. Esto no redirige el enlace anterior ni reenvía un mensaje que ya lo haya entregado.
+
 ::: app.workflows.nodes.flow_resume_link._handler.ResumeLinkOutput
 
 ## Gestión de errores { #error-handling }
@@ -1402,7 +1410,55 @@ Las salidas del sandbox también se limitan durante su descarga en streaming. Un
 
 ## Python { #python }
 
-Dos nodos ejecutan Python, para dos tipos de trabajo.
+**Python con acciones** (`code.python.actions`) ejecuta tu script sin un modelo. Puedes llamar a las herramientas disponibles directamente con argumentos con nombre.
+
+- `mcp__github__search_issues(query="repo:org/project is:open")` llama a una herramienta de la conexión `github`. El flujo usa la última lista de herramientas detectadas en las conexiones activas a las que tiene acceso quien publica y aplica la lista de herramientas permitidas de cada conexión. Prueba una conexión para detectar sus herramientas o actualizar la lista.
+- `workflow__table_record_get(table={...}, external_id="ticket-42")` y `workflow__agent_run(agent={...}, prompt="Summarize this")` llaman a acciones del catálogo. Pasa los ajustes, como la referencia a la tabla o al agente, junto con los datos de entrada. **Insertar llamada a función en el cursor** te permite partir de la firma de la acción.
+- `step__save_customer(values={...})` llama a un paso compatible llamado **Save customer** con sus ajustes fijos.
+
+Los nombres usan letras minúsculas, dígitos y guiones bajos. El flujo añade un sufijo si coinciden dos nombres. La publicación fija los nombres y las acciones disponibles. Las pruebas del borrador usan el catálogo actual. Cada llamada comprueba los permisos vigentes y aplica las reglas de aprobación, presupuesto y reintento de la acción. Si el script selecciona un recurso, la llamada comprueba el acceso de la identidad que ejecuta el flujo y de quien lo publicó. Las llamadas directas a MCP mantienen la aprobación para las escrituras.
+
+Ejemplo de consulta de un registro sin vinculación manual:
+
+```python
+record = workflow__table_record_get(
+    table={"table_id": args["table_id"], "schema_version": 1},
+    external_id="ticket-42",
+)
+record["found"]
+```
+
+Las vinculaciones de funciones guardadas siguen funcionando. Puedes editar sus ajustes fijos o eliminarlas en el editor. Pasa como argumentos con nombre los campos de entrada y los campos que se pueden vincular, como un nombre de archivo o una URL. La función devuelve el mismo objeto de salida que el paso del lienzo.
+
+Si guardaste la comparación de textos como `compare`, la expresión `compare(a=args["expected"], b=args["actual"])["score"]` pasa solo la puntuación de similitud al siguiente paso como `result`.
+
+Si guardaste una vinculación de una herramienta MCP como `lookup`, usa `lookup(arguments={"hostname": "leaf-01"})` y lee el campo `structured` o `text`. Si falla una acción, se aplica la política de errores del paso de Python, no una cláusula `except` del script. Usa un resultado, como la decisión de aprobación, para las bifurcaciones previstas.
+
+Las llamadas se ejecutan en orden, hasta 100 por script. El intérprete guarda su posición antes de cada llamada (hasta 512 KiB de estado). La aprobación se aplica solo a esa llamada. Si no se conoce el resultado de una escritura, se aplican las reglas de recuperación de la acción. Al reintentar una ejecución fallida, se reutilizan las llamadas completadas con los mismos argumentos, sin repetir automáticamente una escritura no confirmada. Los disparadores, las bifurcaciones y los dos pasos de finalización permanecen en el lienzo.
+
+Reutilizar un resultado guardado no reserva presupuesto. Si la misma acción pura o petición HTTP GET recibe argumentos distintos al reintentar, se ejecuta de nuevo con los nuevos valores. Una escritura fallida puede volver a ejecutarse si todos los intentos anteriores registraron que se detuvieron antes del envío. No se repite automáticamente si se agotó el tiempo de espera después del envío o si falta esa prueba en un intento anterior.
+
+El tiempo límite abarca toda la ejecución de Python a lo largo de todos los segmentos del script. La espera de una acción, una aprobación o una respuesta no cuenta. El límite de memoria restringe la memoria dinámica del intérprete mientras se ejecuta.
+
+Un paso **Python con acciones** en pausa solo puede reanudarse con la versión de Monty que guardó su estado. Antes de desplegar una versión que cambie la versión fijada de `pydantic-monty`, deja que los scripts en pausa terminen con la versión anterior. Si un script sigue en pausa al hacer el cambio, falla con `PYTHON_CHECKPOINT_INVALID`. En la ejecución, usa la opción para reintentar desde el paso fallido.
+
+| Qué ocurrió | Resultado |
+|---|---|
+| Una llamada usa una función no vinculada o un método de un objeto | `PYTHON_ACTION_UNKNOWN` |
+| Una llamada usa argumentos posicionales o valores que no son JSON | `PYTHON_ACTION_ARGUMENTS` |
+| Los argumentos por nombre no coinciden con la acción vinculada | `INVALID_BINDING` |
+| El script espera varias llamadas a la vez | `PYTHON_ACTION_ASYNC` |
+| El script hace una llamada número 101 | `PYTHON_ACTION_LIMIT` |
+| Los argumentos de la llamada superan el límite de bytes de los datos en línea | `PYTHON_ACTION_INPUT_TOO_LARGE` |
+| El estado del intérprete en una llamada supera los 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
+| El intérprete no puede restaurar un estado guardado | `PYTHON_CHECKPOINT_INVALID`, nunca se omite |
+| Una acción vinculada o sus recursos ya no están disponibles para la ejecución | `SCRIPT_ACTION_UNAVAILABLE`, la ejecución termina |
+| Un reintento no puede demostrar que no se envió una escritura anterior | `SCRIPT_ACTION_RETRY_UNSAFE`, la ejecución termina |
+| El script agota su límite de tiempo o de memoria de Python | `PYTHON_ERROR` |
+
+::: app.workflows.python_actions.PythonActionsConfig
+    options:
+      show_bases: false
 
 `code.python.simple` ejecuta un script corto en el sandbox de Monty, que no tiene
 sistema de archivos, ni red, y tiene una biblioteca estándar pequeña. El script lee los

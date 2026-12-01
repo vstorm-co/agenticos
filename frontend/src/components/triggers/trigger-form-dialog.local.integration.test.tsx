@@ -67,8 +67,8 @@ beforeEach(() => {
         accounts: [],
         unavailable_sources: [],
       };
-    if (path.endsWith("/action-consents"))
-      return { can_waive: true, review_token: "actions", items: [] };
+    if (path.endsWith("/tools"))
+      return { items: [], unavailable_settings: [], unavailable_sources: [] };
     return path === "/me/permissions"
       ? { role: "viewer", permissions: [] }
       : { items: [], total: 0 };
@@ -99,9 +99,7 @@ async function configure() {
   const identity = dialog.getByRole("checkbox", { name: /Run as me/ });
   await waitFor(() => expect(identity).toBeChecked());
   await user.click(dialog.getByRole("button", { name: /Choose a folder/ }));
-  await user.click(dialog.getByRole("button", { name: "Continue" }));
   fireEvent.change(dialog.getByLabelText("Message"), { target: { value: "Read the report" } });
-  await user.click(dialog.getByRole("button", { name: "Continue" }));
   return { user, dialog, onCreated, onOpenChange, ...view };
 }
 describe("local routine creation", () => {

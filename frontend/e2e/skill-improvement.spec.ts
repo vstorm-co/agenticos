@@ -112,17 +112,19 @@ async function seedSkillsLab(page: Page) {
   const api = page.request;
   const stamp = Date.now().toString(36);
   await write(api, "patch", `/orgs/${organizationId}`, headers, { ai_assistance_enabled: true });
+  const stubModel = `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`;
   const secret = await write(api, "post", "/secrets", headers, {
     name: `skills-lab-${stamp}`,
     purpose: "openai",
     value: { kind: "api_key", api_key: "sk-e2e-stub-not-a-real-key" },
+    endpoints: [stubModel],
   });
   const model = await write(api, "post", "/providers/model-profiles", headers, {
     label: `Skills lab model ${stamp}`,
     provider: "openai",
     model: "gpt-4.1-mini",
     secret_id: id(secret),
-    base_url: `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`,
+    base_url: stubModel,
     api: "chat",
   });
   const helper = await write(api, "post", "/agents/system", headers, {
@@ -407,7 +409,7 @@ test("a shared skill improves on main, pins the agent a change breaks and catche
     expect(record(session.check).verdict).toBe("blocked");
     expect(session.outcomes).toEqual(expect.arrayContaining(["apply_and_pin", "fork_for_helped"]));
     await page.goto(`/skills/${skillId}/improve/${id(session)}`);
-    await expect(page.getByRole("heading", { name: "How each agent did" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Impact on agents" })).toBeVisible();
     await expect(
       page.getByRole("listitem").filter({ hasText: String(online.agent.name) }),
     ).toContainText("Better");
@@ -440,6 +442,8 @@ test("a shared skill improves on main, pins the agent a change breaks and catche
     expect(record(session.check).verdict).toBe("passed");
     await write(api, "post", `${path}/apply`, headers, {
       confirmed: true,
+      check_id: record(session.check).id,
+      result_hash: record(session.check).result_hash,
       acknowledge_unknown: false,
       pin_worse: false,
     });
@@ -480,6 +484,8 @@ test("a shared skill improves on main, pins the agent a change breaks and catche
     expect(result.outcomes).not.toContain("return_to_main");
     await write(api, "post", `${path}/apply`, headers, {
       confirmed: true,
+      check_id: record(result.check).id,
+      result_hash: record(result.check).result_hash,
       acknowledge_unknown: false,
       pin_worse: false,
     });

@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { TRANSLATIONS } from "../../../desktop/ui/translations.js";
 import { languageOf, startLanguage, translated } from "../../../desktop/ui/language.js";
 
 afterEach(() => {
@@ -9,10 +10,15 @@ afterEach(() => {
 it("recognizes supported languages without accepting a URL as a locale", () => {
   expect(languageOf("pl-PL")).toBe("pl");
   expect(languageOf("TR-tr")).toBe("tr");
+  expect(languageOf("nl-BE")).toBe("nl");
+  expect(languageOf("uk-UA")).toBe("uk");
+  expect(languageOf("VI-vn")).toBe("vi");
   expect(languageOf("https://example.com")).toBe("en");
   expect(translated("Get started", "pl")).toBe("Zacznij");
   expect(translated(" Get started ", "pl")).toBe(" Zacznij ");
   expect(translated("Preparing AgenticOS… 50%", "de")).toBe("AgenticOS wird vorbereitet… 50%");
+  expect(translated("Welcome to AgenticOS", "nl")).toBe("Welkom bij AgenticOS");
+  expect(translated("Welcome to AgenticOS", "uk")).toBe("Вітаємо в AgenticOS");
   expect(translated("Provider detail", "pl")).toBe("Provider detail");
 });
 it("localizes shell controls and passes the language to the native connection", async () => {
@@ -27,4 +33,40 @@ it("localizes shell controls and passes the language to the native connection", 
   expect(document.querySelector(".instance-list")?.textContent).toBe("Get started");
   expect(document.querySelector(".error")?.textContent).toBe("Get started");
   expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "pl" });
+});
+
+it("uses Ukrainian system preferences in the native start", async () => {
+  vi.spyOn(window.navigator, "language", "get").mockReturnValue("uk-UA");
+  document.body.innerHTML =
+    '<select id="language"><option value="en">English</option><option value="uk">Українська</option></select><h1>Get started</h1>';
+  const invoke = vi.fn().mockResolvedValue(undefined);
+
+  await startLanguage(invoke);
+
+  expect(document.documentElement.lang).toBe("uk");
+  expect(document.querySelector("h1")?.textContent).toBe("Почати");
+  expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "uk" });
+});
+
+it.each(["pl", "de", "tr", "pt", "nl", "uk", "vi"] as const)(
+  "translates the complete native catalog in %s",
+  (locale) => {
+    for (const [source, translations] of Object.entries(TRANSLATIONS)) {
+      expect(translations, source).toHaveProperty(locale);
+      expect(translated(source, locale), source).toBeTruthy();
+    }
+  },
+);
+
+it("keeps Vietnamese native copy and connection language together", async () => {
+  vi.spyOn(window.navigator, "language", "get").mockReturnValue("vi-VN");
+  document.body.innerHTML =
+    '<select id="language"><option value="en">English</option><option value="vi">Tiếng Việt</option></select><h1>Get started</h1>';
+  const invoke = vi.fn().mockResolvedValue(undefined);
+  await startLanguage(invoke);
+  expect(document.documentElement.lang).toBe("vi");
+  expect(document.querySelector("h1")?.textContent).toBe("Bắt đầu");
+  expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "vi" });
+  expect(translated("Continue setup", "vi")).toBe("Tiếp tục thiết lập");
+  expect(translated("Your workspace could not start", "vi")).toBe("Không khởi động được workspace");
 });

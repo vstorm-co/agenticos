@@ -12,6 +12,9 @@ import { DirectoryLoginForm } from "@/components/auth/directory-login-form";
 import { OAuthBlock } from "@/components/auth/oauth-buttons";
 import { goToDestination, postSignInDestination } from "@/lib/auth-landing";
 import { returnToForAttempt } from "@/lib/oauth-return";
+import { useBranding } from "@/components/branding/branding-provider";
+import { ProviderSignIn } from "@/components/auth/provider-sign-in";
+import { MfaChallengeForm } from "@/components/auth/mfa-challenge-form";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { Button, Input, Label } from "@/components/ui";
 import { useAuth } from "@/hooks";
@@ -23,17 +26,19 @@ import { EMAIL_RE } from "@/lib/utils";
 import { useRejectedFieldMotion } from "@/hooks/use-rejected-field-motion";
 
 export function LoginForm() {
+  const branding = useBranding();
   const t = useTranslations("auth");
   const tErrors = useTranslations("errors");
   const search = useSearchParams();
   const router = useRouter();
-  const { login, isAuthenticated, isLoading: checkingSession } = useAuth();
+  const { login, completeMfa, isAuthenticated, isLoading: checkingSession } = useAuth();
   // Where "create an account" goes. An invitee with no account is bounced here by
   // `AuthGuard` with the invitation in `returnTo`, and a plain link to /register
   // would drop it - leaving an `invite_only` deployment refusing somebody who is
   // holding a valid invitation (#916).
   const signUpHref = registerHref(search.toString());
   const [email, setEmail] = useState("");
+  const [challenge, setChallenge] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   // A sign-in that failed away from this page - a Kerberos ticket the backend
   // refused, or a browser with none to offer - lands back here with its reason.
@@ -66,7 +71,13 @@ export function LoginForm() {
       // Read off the URL at submit time: useSearchParams would demand a
       // Suspense boundary around a form that renders statically.
       const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-      await login({ email, password }, returnTo);
+      const result = await login({ email, password }, returnTo);
+      if (result && "mfa_required" in result) {
+        setChallenge(result.challenge);
+        setPassword("");
+        setIsLoading(false);
+        return;
+      }
       toast.success(t("loginSuccess"));
     } catch (err) {
       if (credentialsRejected(err)) setRejectedAttempts((count) => count + 1);
@@ -82,6 +93,19 @@ export function LoginForm() {
       setIsLoading(false);
     }
   };
+
+  if (!branding.passwordSignInEnabled) return <ProviderSignIn error={error} />;
+  if (challenge) {
+    return (
+      <MfaChallengeForm
+        onBack={() => setChallenge(null)}
+        onVerify={async (code) => {
+          await completeMfa(challenge, code, search.get("returnTo"));
+          toast.success(t("loginSuccess"));
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-8">

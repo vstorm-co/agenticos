@@ -33,6 +33,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 
 from app.core.logfire_setup import instrument_app, setup_logfire
 from app.core.security import create_artifact_view_token
+from app.schemas.mfa import MfaVerify
 
 pytestmark = pytest.mark.anyio
 
@@ -141,6 +142,10 @@ def _instrumented_app() -> FastAPI:
         desktop_nonce: str | None = None,
     ) -> dict[str, str]:
         return {"provider": provider}
+
+    @router.post("/auth/mfa/verify")
+    async def verify_factor(body: MfaVerify) -> dict[str, bool]:
+        return {"verified": bool(body.challenge)}
 
     @router.get("/agents")
     async def search(q: str = "", skip: int = 0, limit: int = 50) -> dict[str, str]:
@@ -377,3 +382,24 @@ async def test_ordinary_query_parameters_keep_their_values(configured: Captured)
     assert "/api/v1/agents?q=support&skip=50&limit=25" in exported
     assert "[REDACTED]" not in exported
     assert _arguments(configured) == [{"q": "support", "skip": 50, "limit": 25}]
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("valid", [True, False])
+async def test_mfa_request_body_stays_out_of_the_request_trace(configured, valid: bool) -> None:
+    challenge = secrets.token_urlsafe(32)
+    recovery_code = "e72b0ef84f9457abb8daa890c0775266"
+    refused_value = recovery_code * 2
+    async with AsyncClient(
+        transport=ASGITransport(app=_instrumented_app()), base_url="http://test"
+    ) as client:
+        response = await client.post(
+            "/api/v1/auth/mfa/verify",
+            json={"challenge": challenge, "code": recovery_code if valid else refused_value},
+        )
+    assert response.status_code == (200 if valid else 422)
+    exported = configured.exported()
+    assert "/api/v1/auth/mfa/verify" in exported
+    assert challenge not in exported
+    assert recovery_code not in exported
+    assert challenge not in configured.console()

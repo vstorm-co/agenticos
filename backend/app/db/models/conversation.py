@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from sqlalchemy import (
     BigInteger,
@@ -41,6 +41,9 @@ class Conversation(Base, TimestampMixin):
         is_archived: Whether the conversation is archived
         messages: List of messages in this conversation
     """
+
+    if TYPE_CHECKING:
+        can_fork_routine_log: bool
 
     __tablename__ = "conversations"
     __table_args__ = (
@@ -402,7 +405,7 @@ class Message(Base, TimestampMixin):
     cache_write_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     """Of `input_tokens`, those written to the provider's cache (#2170)."""
 
-    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6), nullable=True)
+    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(38, 6), nullable=True)
     """Money, at the same scale as `agent_runs.cost_usd` and the organization's cap.
 
     Null on every message written before it was recorded, and on any turn whose cost
@@ -489,6 +492,27 @@ class Message(Base, TimestampMixin):
         return f"<Message(id={self.id}, role={self.role})>"
 
 
+class ScriptCallEntry(TypedDict):
+    """One call a `run_code` script made, as its row keeps it.
+
+    `result` is what a direct call's row would hold; `outcome` is `success`,
+    `failed` or `denied`.
+    """
+
+    tool_call_id: str
+    tool_name: str
+    args: dict[str, Any]
+    result: str
+    outcome: str
+
+
+class ScriptCalls(TypedDict):
+    """What a `run_code` script called, in the order it asked, and how many were not kept."""
+
+    calls: list[ScriptCallEntry]
+    omitted: int
+
+
 class ToolCall(Base):
     """ToolCall model - record of a tool invocation.
 
@@ -509,6 +533,10 @@ class ToolCall(Base):
             call, when one did - what a server's call log reads (#2072). Not
             inferred from the tool name: a member's own connection can share
             the server's name and so its prefix.
+        script_calls: For a `run_code` call, every call its script made, as
+            `{"calls": [...], "omitted": n}` - what an eval scores and a recording
+            answers. Not separate rows, so nothing that lists a turn's calls
+            shows them or sends them back to the model.
     """
 
     __tablename__ = "tool_calls"
@@ -526,6 +554,7 @@ class ToolCall(Base):
     presentation_kind: Mapped[str | None] = mapped_column(String(16), nullable=True)
     args: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
     result: Mapped[str | None] = mapped_column(Text, nullable=True)
+    script_calls: Mapped[ScriptCalls | None] = mapped_column(JSONB, nullable=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -536,6 +565,12 @@ class ToolCall(Base):
         nullable=True,
         index=True,
     )
+    # The MCP Apps page this call is shown with, when its connection has pages on:
+    # the page's `ui://` address, the call's input and the server's whole result,
+    # and which connection to read the page from (`app.agents.mcp_apps.McpAppRecord`).
+    # `none_as_null`: a call without a page stores SQL NULL, not JSON `null`, which
+    # `IS NOT NULL` would read as a call with one.
+    mcp_app: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
 
     message: Mapped[Message] = relationship("Message", back_populates="tool_calls")
 

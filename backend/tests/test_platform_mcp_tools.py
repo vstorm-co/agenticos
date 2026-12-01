@@ -3,7 +3,7 @@
 import json
 import uuid
 from typing import Any, ClassVar
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import httpx
 import pytest
@@ -431,7 +431,7 @@ CALLS: list[tuple[str, dict[str, Any], tuple[Any, ...]]] = [
                         "capabilities": [
                             {"id": "ask_user"},
                             {"id": "drafts"},
-                            {"id": "web_research"},
+                            {"id": "web_research", "approval": "required"},
                         ],
                     }
                 }
@@ -796,7 +796,14 @@ CALLS.extend(
             (
                 "POST",
                 f"/skills/{KB}/resources",
-                {"json": {"name": "example.md", "content": "Example", "description": None}},
+                {
+                    "json": {
+                        "name": "example.md",
+                        "content": "Example",
+                        "description": None,
+                        "encoding": "utf8",
+                    }
+                },
             ),
         ),
         (
@@ -1295,8 +1302,11 @@ class TestEditingADraft:
             "instructions": "New",
             "description": "Answers refunds",
             "model_profile_id": str(KB),
-            # A binding already there keeps its config; a new one takes defaults.
-            "capabilities": [{"id": "clock", "config": {"timezone": "UTC"}}, {"id": "knowledge"}],
+            # A binding already there keeps its config; a new one asks before its tools.
+            "capabilities": [
+                {"id": "clock", "config": {"timezone": "UTC"}},
+                {"id": "knowledge", "approval": "required"},
+            ],
             "skill_ids": [str(skill)],
             "collection_ids": [str(KB)],
             "context_ids": [str(KB)],
@@ -1421,6 +1431,31 @@ class TestWhatNeverWaitsForApproval:
             assert needs_approval(definition, "all") is True
         for name in ("get_project", "read_conversation", "get_run"):
             assert listed[name].annotations.read_only_hint is True
+
+    @pytest.mark.security
+    async def test_a_call_that_needs_its_person_is_marked_destructive_for_outside_clients(
+        self,
+    ) -> None:
+        """A client outside AgenticOS has only the annotations to decide whether to ask."""
+        from app.core.platform_tool_policy import CONDITIONAL_EXECUTION
+        from app.services.platform_mcp import build_platform_mcp
+        from app.services.platform_mcp._tools import ALWAYS_ASKS
+
+        server, _ = build_platform_mcp(MagicMock())
+        listed = {tool.name: tool.annotations for tool in await server.list_tools()}
+        irreversible = {
+            declared.name
+            for declared in platform_tool_catalog()
+            if declared.writes
+            and declared.name.split("_")[0] in {"delete", "discard", "publish", "end"}
+        }
+        assert {"delete_routine", "discard_agent_draft", "publish_inbox_finding"} <= irreversible
+        for name in ALWAYS_ASKS | CONDITIONAL_EXECUTION | irreversible:
+            assert listed[name].destructive_hint is True, name
+        for declared in platform_tool_catalog():
+            if not declared.writes:
+                assert listed[declared.name].destructive_hint is not True, declared.name
+        assert listed["create_project"].destructive_hint is False
 
     def test_the_agent_layer_names_the_same_set(self) -> None:
         from app.agents.mcp import PLATFORM_UNGATED_TOOLS
@@ -1650,6 +1685,31 @@ class TestConfiguredDrafts:
         ]
         assert spec["mcp_servers"][0]["catalog_key"] == "github"
         assert spec["skill_ids"] == spec["collection_ids"] == [str(KB)]
+
+    @pytest.mark.security
+    async def test_a_capability_the_architect_adds_asks_like_the_builders(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        """A drafted agent asks before the tools of each capability the Architect switched on,
+        as one switched on in the Builder does, unless the Architect chose otherwise."""
+        api.request.return_value = {"id": str(AGENT)}
+
+        await server.call_tool(
+            "create_agent_draft",
+            {
+                "name": "Reader",
+                "instructions": "Read pages.",
+                "capabilities": ["web_fetch", {"id": "clock", "approval": "never"}],
+            },
+        )
+
+        spec = api.request.await_args.kwargs["json"]["spec"]
+        assert spec["capabilities"] == [
+            {"id": "ask_user"},
+            {"id": "drafts"},
+            {"id": "web_fetch", "approval": "required"},
+            {"id": "clock", "approval": "never"},
+        ]
 
     async def test_configuring_an_existing_binding_preserves_other_settings(
         self, server: FastMCP, api: MagicMock
@@ -2463,3 +2523,103 @@ async def test_console_experience_mcp_refuses_other_subjects_policy_fields_and_i
     with pytest.raises(MCPValidationError):
         await server.call_tool("set_my_console_experience", {"update": update})
     api.request.assert_not_awaited()
+
+
+def test_create_routine_says_a_private_chat_routine_is_posted_there() -> None:
+    tool = next(tool for tool in platform_tool_catalog() if tool.name == "create_routine")
+    text = " ".join((tool.function.__doc__ or "").split())
+
+    assert (
+        "For per_run created in a private Telegram, Slack, Mattermost, Teams, Discord or "
+        "Matrix chat, the bot also posts each answer there while access remains"
+    ) in text
+    assert "do not duplicate this with notification_channels" in text
+
+
+OWN = uuid.UUID("00000000-0000-4000-8000-0000000000a2")
+
+
+def _routes(api: MagicMock, answers: dict[tuple[str, str], Any]) -> None:
+    async def respond(method: str, path: str, **_: Any) -> Any:
+        return answers[(method, path)]
+
+    api.request = AsyncMock(side_effect=respond)
+    api.refuse = MagicMock(side_effect=ToolError("refused"))
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("answer", [{"run_agent_id": None}, {}], ids=["null", "missing"])
+async def test_create_routine_without_an_agent_is_refused_outside_an_agent_run(
+    api: MagicMock, server: FastMCP, answer: dict[str, Any]
+) -> None:
+    _routes(api, {("GET", "/me/permissions"): {"organization_id": ORG, **answer}})
+
+    with pytest.raises(ToolError):
+        await server.call_tool("create_routine", {"prompt": "Report", "every_minutes": 60})
+
+    assert "Pass agent_id" in api.refuse.call_args.args[0]
+    assert [call.args for call in api.request.await_args_list] == [("GET", "/me/permissions")]
+
+
+async def test_create_routine_without_an_agent_schedules_the_agent_whose_run_this_is(
+    api: MagicMock, server: FastMCP
+) -> None:
+    other_person = uuid.uuid4()
+    _routes(
+        api,
+        {
+            ("GET", "/me/permissions"): {
+                "organization_id": ORG,
+                "user_id": str(other_person),
+                "run_agent_id": str(OWN),
+            },
+            ("POST", f"/agents/{OWN}/triggers"): {"id": str(RUN)},
+        },
+    )
+
+    await server.call_tool("create_routine", {"prompt": "Report", "every_minutes": 60})
+
+    assert api.request.await_args_list[-1] == call(
+        "POST",
+        f"/agents/{OWN}/triggers",
+        json={"prompt": "Report", "runs_as_creator": True, "interval_seconds": 3600},
+    )
+
+
+async def test_create_routine_with_an_agent_never_asks_who_is_calling(
+    api: MagicMock, server: FastMCP
+) -> None:
+    _routes(
+        api,
+        {
+            ("GET", "/me/permissions"): {"run_agent_id": str(OWN)},
+            ("POST", f"/agents/{AGENT}/triggers"): {"id": str(RUN)},
+        },
+    )
+
+    await server.call_tool(
+        "create_routine", {"agent_id": str(AGENT), "prompt": "Report", "every_minutes": 60}
+    )
+
+    assert [call_.args for call_ in api.request.await_args_list] == [
+        ("POST", f"/agents/{AGENT}/triggers")
+    ]
+
+
+def test_create_routine_tells_an_agent_to_omit_its_own_id() -> None:
+    tools = {tool.name: tool for tool in platform_tool_catalog()}
+    text = " ".join((tools["create_routine"].function.__doc__ or "").split())
+
+    assert "Omit `agent_id` to schedule yourself" in text
+    assert "run_agent_id" in (tools["whoami"].function.__doc__ or "")
+
+
+@pytest.mark.parametrize("tool", ["create_routine", "update_routine"])
+async def test_routine_chat_mode_reaches_the_public_api(tool: str, server: FastMCP, api: MagicMock):
+    arguments: dict[str, str] = {"agent_id": str(AGENT), "chat_mode": "shared"}
+    if tool == "create_routine":
+        arguments["prompt"] = "Prepare the weekly report"
+    else:
+        arguments["routine_id"] = str(RUN)
+    await server.call_tool(tool, arguments)
+    assert api.request.await_args.kwargs["json"]["chat_mode"] == "shared"

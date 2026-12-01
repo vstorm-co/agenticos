@@ -1,4 +1,4 @@
-"""Approval continuation adapter for harness 0.66 / Monty 1.5.
+"""Approval continuation adapter for the pinned harness and Monty runtime.
 
 The harness has no checkpoint executor extension point. This local toolset
 subclass reuses its catalog, validation, ToolManager dispatch, quotas and return
@@ -32,11 +32,11 @@ from pydantic_ai.toolsets.abstract import ToolsetTool
 from pydantic_ai_harness import CodeMode
 from pydantic_ai_harness._code_tools import run_nested_call
 from pydantic_ai_harness._monty_exec import PrintCapture
+from pydantic_ai_harness._monty_turns import model_safe_result
 from pydantic_ai_harness.code_mode._toolset import (
     _TOOL_RETURN_CONTENT_TA,
     CodeModeToolset,
     RunCodeExecution,
-    _model_safe_result,
     _resolve_resource_limits,
     _RunCodeTool,
     global_mode_is_sequential,
@@ -56,7 +56,13 @@ from pydantic_monty import (
     MontyTypingError,
 )
 
-from app.agents.code_checkpoint import CodeApprovalPause, CodeCheckpoint, CodeHostCall
+from app.agents.code_checkpoint import (
+    CodeApprovalPause,
+    CodeCheckpoint,
+    CodeContinuations,
+    CodeHostCall,
+    ScriptCall,
+)
 from app.agents.deps import AgentDeps
 from app.agents.mcp import NEEDS_APPROVAL, tool_origin
 
@@ -162,11 +168,32 @@ class DurableCodeToolset(CodeModeToolset[AgentDeps]):
         tool: _RunCodeTool[AgentDeps],
         execution: RunCodeExecution,
     ) -> object:
-        state = self._run_state
-        assert state is not None
+        """Run the script, then report each call it settled - on success, failure or park.
+
+        A delegate's script reports nothing: the delegate's calls are not this run's
+        transcript. A resumed script skips what settled before its park, which the
+        parked segment already reported.
+        """
         saved = ctx.deps.code_continuations.checkpoints.get(
             checkpoint_key(execution.parent_tool_call_id)
         )
+        reported = _settled_before(saved)
+        try:
+            return await self._execute(code, ctx, tool, execution, saved)
+        finally:
+            if code_owner() is None:
+                _report(ctx.deps.code_continuations, execution, skip=reported)
+
+    async def _execute(
+        self,
+        code: str,
+        ctx: RunContext[AgentDeps],
+        tool: _RunCodeTool[AgentDeps],
+        execution: RunCodeExecution,
+        saved: CodeCheckpoint | None,
+    ) -> object:
+        state = self._run_state
+        assert state is not None
         if saved is None and not any(
             definition.name in self.required_tool_names
             or (definition.metadata or {}).get(NEEDS_APPROVAL) is True
@@ -210,12 +237,12 @@ class DurableCodeToolset(CodeModeToolset[AgentDeps]):
             return (
                 None
                 if result is None
-                else _model_safe_result(_TOOL_RETURN_CONTENT_TA.validate_python(result))
+                else model_safe_result(_TOOL_RETURN_CONTENT_TA.validate_python(result))
             )
         except (MontySyntaxError, MontyTypingError, MontyRuntimeError) as error:
             state.has_executed_feed = True
-            if execution.usage_limit_exceeded is not None:
-                raise execution.usage_limit_exceeded from error
+            if execution.run_ending_error is not None:
+                raise execution.run_ending_error from error
             raise ModelRetry(error.display()) from error
         finally:
             await driver.close()
@@ -223,6 +250,48 @@ class DurableCodeToolset(CodeModeToolset[AgentDeps]):
 
 def _hash(code: str) -> str:
     return hashlib.sha256(code.encode()).hexdigest()
+
+
+def script_position(tool_call_id: str) -> int:
+    """Where a script's call came in the order the script asked: `<run_code id>__<n>`."""
+    return int(tool_call_id.rsplit("__", 1)[1])
+
+
+def _settled_before(saved: CodeCheckpoint | None) -> frozenset[str]:
+    if saved is None:
+        return frozenset()
+    waiting = {call.tool_call_id for call in saved.calls if not call.settled}
+    return frozenset(
+        part.tool_call_id
+        for message in ModelMessagesTypeAdapter.validate_python(saved.history)
+        for part in message.parts
+        if isinstance(part, ToolCallPart) and part.tool_call_id not in waiting
+    )
+
+
+def _report(
+    continuations: CodeContinuations, execution: RunCodeExecution, *, skip: frozenset[str]
+) -> None:
+    """Add each call the script settled, in the order it asked for them.
+
+    A call still waiting for a decision is left for the segment that settles it.
+    """
+    settled: list[ScriptCall] = []
+    for call_id, part in sorted(
+        execution.nested_calls.items(), key=lambda item: script_position(item[0])
+    ):
+        if call_id in skip:
+            continue
+        returned = execution.nested_returns.get(call_id)
+        error = execution.nested_errors.get(call_id)
+        if returned is None and error is not None:
+            returned = ToolReturnPart(
+                part.tool_name, str(error), tool_call_id=call_id, outcome="failed"
+            )
+        if returned is not None:
+            settled.append(ScriptCall(call=part, returned=returned))
+    if settled:
+        continuations.script_calls.setdefault(execution.parent_tool_call_id, []).extend(settled)
 
 
 def _definition_hash(definition: ToolDefinition) -> str:
@@ -315,8 +384,8 @@ class _Feed:
         return ExternalReturnValue(return_value=_unpack(call.value))
 
     def _save(self, progress: AsyncFunctionSnapshot | AsyncFutureSnapshot, code: str) -> None:
-        if self.execution.usage_limit_exceeded is not None:
-            raise self.execution.usage_limit_exceeded
+        if self.execution.run_ending_error is not None:
+            raise self.execution.run_ending_error
         snapshot = progress.dump()
         if len(snapshot) > _MAX_SNAPSHOT:
             raise ToolFailed(
@@ -540,6 +609,6 @@ class _Feed:
                     await self._settle(list(self.calls))
                     self._save(progress, code)
                 progress = await progress.resume({cid: self._answer(cid) for cid in ids})
-        if self.execution.usage_limit_exceeded is not None:
-            raise self.execution.usage_limit_exceeded
+        if self.execution.run_ending_error is not None:
+            raise self.execution.run_ending_error
         return progress.output

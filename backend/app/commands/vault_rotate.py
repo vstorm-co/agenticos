@@ -35,14 +35,19 @@ from app.core.vault import VaultScope, current_key_version, needs_rotation, rewr
 from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.background_job import BackgroundJob
+from app.db.models.browser_profile import BrowserProfile
 from app.db.models.browser_sign_in import BrowserSignIn
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.coding_account import CodingAccount
+from app.db.models.conversation_environment import ConversationEnvironment
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.diagnostics import DiagnosticsIdentity
+from app.db.models.event_source import EventSourceCredential
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.personal_model_key import PersonalModelKey
+from app.db.models.project_filesystem import ProjectFilesystemBinding
+from app.db.models.user import User
 from app.db.models.workflow_exposure import WorkflowExposure
 from app.db.session import get_db_context
 from app.services.mcp_connection import connection_scope
@@ -50,13 +55,27 @@ from app.worker.jobs import ChannelMessage
 
 
 def _org_scope(
-    row: OrganizationSecret | ChannelBot | AgentEmbed | AgentTrigger | WorkflowExposure,
+    row: OrganizationSecret
+    | ChannelBot
+    | AgentEmbed
+    | AgentTrigger
+    | WorkflowExposure
+    | EventSourceCredential
+    | ProjectFilesystemBinding,
 ) -> VaultScope:
     return VaultScope.organization(row.organization_id)
 
 
 def _person_scope(row: BrowserSignIn | CodingAccount | PersonalModelKey) -> VaultScope:
     return VaultScope.user(row.user_id)
+
+
+def _profile_scope(row: BrowserProfile) -> VaultScope:
+    return VaultScope.user(row.vault_user_id)
+
+
+def _environment_scope(row: ConversationEnvironment) -> VaultScope:
+    return VaultScope.organization(row.vault_organization_id)
 
 
 def _deployment_scope(_row: DeploymentSettings | DiagnosticsIdentity) -> VaultScope:
@@ -86,15 +105,24 @@ class SealedTable:
         | AgentEmbed
         | AgentTrigger
         | WorkflowExposure
+        | EventSourceCredential
+        | ProjectFilesystemBinding
         | BrowserSignIn
+        | BrowserProfile
+        | ConversationEnvironment
         | CodingAccount
         | PersonalModelKey
         | DeploymentSettings
         | DiagnosticsIdentity
+        | User
     ]
     columns: tuple[str, ...]
     version_attr: str
     scope: Callable[..., VaultScope]
+
+
+def _totp_scope(row: User) -> VaultScope:
+    return VaultScope.user(row.id)
 
 
 SEALED_TABLES: tuple[SealedTable, ...] = (
@@ -103,6 +131,13 @@ SEALED_TABLES: tuple[SealedTable, ...] = (
         model=OrganizationSecret,
         columns=("sealed_secret",),
         version_attr="key_version",
+        scope=_org_scope,
+    ),
+    SealedTable(
+        label="event_source_credentials",
+        model=EventSourceCredential,
+        columns=("sealed_secret",),
+        version_attr="secret_key_version",
         scope=_org_scope,
     ),
     SealedTable(
@@ -161,6 +196,13 @@ SEALED_TABLES: tuple[SealedTable, ...] = (
         scope=_person_scope,
     ),
     SealedTable(
+        label="browser_profiles",
+        model=BrowserProfile,
+        columns=("sealed_state",),
+        version_attr="secret_key_version",
+        scope=_profile_scope,
+    ),
+    SealedTable(
         label="browser_sign_ins",
         model=BrowserSignIn,
         columns=("sealed_state",),
@@ -188,6 +230,27 @@ SEALED_TABLES: tuple[SealedTable, ...] = (
         version_attr="apns_key_version",
         scope=_deployment_scope,
     ),
+    SealedTable(
+        label="project_filesystem_bindings",
+        model=ProjectFilesystemBinding,
+        columns=("ciphertext",),
+        version_attr="secret_key_version",
+        scope=_org_scope,
+    ),
+    SealedTable(
+        label="conversation_environments",
+        model=ConversationEnvironment,
+        columns=("resource_ciphertext",),
+        version_attr="resource_key_version",
+        scope=_environment_scope,
+    ),
+    SealedTable(
+        label="users (TOTP)",
+        model=User,
+        columns=("totp_secret",),
+        version_attr="totp_secret_key_version",
+        scope=_totp_scope,
+    ),
 )
 
 
@@ -209,7 +272,9 @@ async def _rotate_table(
     # a connection's payload between this read and the commit would be silently
     # overwritten by the sweep's stale copy - restoring an already-spent refresh
     # token. A dry run writes nothing, so it reads without blocking anybody.
-    stmt = select(spec.model) if dry_run else select(spec.model).with_for_update()
+    # Nullable eager-joined owners cannot be locked by PostgreSQL. Only the
+    # ciphertext-owning table participates in this read-modify-write lock.
+    stmt = select(spec.model) if dry_run else select(spec.model).with_for_update(of=spec.model)
     rows = (await db.execute(stmt)).scalars().all()
     for row in rows:
         version = getattr(row, spec.version_attr)

@@ -12,8 +12,9 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError, ConcurrentChangeError, NotFoundError
-from app.core.permissions import OrgRoleName
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.improvement import ImprovementIteration, ImprovementRun
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.schemas.improvement import (
     AttributionConsent,
     ContinuationConsent,
@@ -26,10 +27,11 @@ from app.schemas.improvement import (
     SelectionConsent,
     TopicDeferral,
 )
+from app.services.authoring import AuthoringService
 from app.services.improvement_pipeline import ImprovementPipelineService
 from tests.integration.test_authoring import _environment as _environment
 from tests.integration.test_eval_suites import _member
-from tests.integration.test_improvement_pipeline import _ready_proposal
+from tests.integration.test_improvement_pipeline import _ready_proposal, reviewed
 
 pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("_environment")]
 
@@ -47,7 +49,16 @@ def _changes(service: ImprovementPipelineService, ctx, agent_id, run_id):
         ),
         "cancel": lambda: service.cancel(ctx, agent_id, run_id),
         "finish": lambda: service.finish(
-            ctx, agent_id, run_id, ImprovementFinish(confirmed=True, publish=True)
+            ctx,
+            agent_id,
+            run_id,
+            ImprovementFinish(
+                confirmed=True,
+                attempt=1,
+                candidate_spec_hash=hash_,
+                result_hash=hash_,
+                publish=True,
+            ),
         ),
         "retry": lambda: service.retry(ctx, agent_id, run_id),
         "estimate_continuation": lambda: service.estimate_continuation(
@@ -115,7 +126,7 @@ async def test_repeating_the_decision_that_ended_it_answers_as_before(db, status
 async def test_a_session_kept_as_a_draft_leaves_the_agent_free_for_its_next_one(db):
     ctx, agent, ready = await _ready_proposal(db)
     service = ImprovementPipelineService(db)
-    await service.finish(ctx, agent.id, ready.id, ImprovementFinish(confirmed=True))
+    await service.finish(ctx, agent.id, ready.id, await reviewed(db, ctx, agent.id, ready.id))
     kept = await service.read(ctx, agent.id, ready.id)
 
     following = await service.start(
@@ -131,7 +142,7 @@ async def test_a_session_kept_as_a_draft_leaves_the_agent_free_for_its_next_one(
 async def test_the_changes_a_session_measured_read_as_they_were_decided(db):
     ctx, agent, ready = await _ready_proposal(db)
     service = ImprovementPipelineService(db)
-    await service.finish(ctx, agent.id, ready.id, ImprovementFinish(confirmed=True))
+    await service.finish(ctx, agent.id, ready.id, await reviewed(db, ctx, agent.id, ready.id))
     chosen = next(r for r in ready.iterations if r.id == ready.best_iteration_id)
 
     changes = await service.changes(ctx, agent.id, ready.id)
@@ -141,6 +152,24 @@ async def test_the_changes_a_session_measured_read_as_they_were_decided(db):
         chosen.included_hunk_ids or [change.id for change in changes]
     )
     assert {change.status for change in changes} == {"accepted"}
+
+
+@pytest.mark.security
+async def test_a_sessions_changes_are_read_only_by_a_reader_of_its_dataset(db):
+    ctx, agent, ready = await _ready_proposal(db)
+    service, builder = ImprovementPipelineService(db), AuthoringService(db)
+    without = frozenset(perm for perm in Perm if not perm.value.startswith("datasets:"))
+    narrow = replace(ctx, key_scopes=without)
+    reader = replace(ctx, key_scopes=without | {Perm.DATASETS_VIEW})
+
+    for attempt in (None, ready.iterations[0].number):
+        with pytest.raises(AuthorizationError, match="dataset you cannot read"):
+            await service.changes(narrow, agent.id, ready.id, attempt=attempt)
+    with pytest.raises(AuthorizationError, match="dataset you cannot read"):
+        await builder.for_agent(narrow, agent.id)
+
+    assert await service.changes(reader, agent.id, ready.id, attempt=ready.iterations[0].number)
+    assert (await builder.for_agent(reader, agent.id)).latest is not None
 
 
 async def test_every_change_an_attempt_proposed_reads_without_a_chosen_round(db):
@@ -190,10 +219,24 @@ async def test_an_attempt_in_hand_that_wrote_nothing_shows_no_changes(db):
 async def test_a_reader_of_runs_sees_a_sessions_changes_and_nobody_else_does(db):
     ctx, agent, ready = await _ready_proposal(db)
     service = ImprovementPipelineService(db)
-    # An operator reads agents and runs without editing either: the history's reader.
+    # Reading proposed configuration changes also requires a configuration grant.
     operator = await _member(db, ctx, OrgRoleName.OPERATOR)
     viewer = await _member(db, ctx, OrgRoleName.VIEWER)
     elsewhere = replace(ctx, organization_id=uuid4())
+
+    with pytest.raises(NotFoundError):
+        await service.changes(operator, agent.id, ready.id)
+    for subject in (operator, viewer):
+        db.add(
+            ResourceGrant(
+                organization_id=ctx.organization_id,
+                subject_user_id=subject.user_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level=GrantLevel.READ.value,
+            )
+        )
+    await db.flush()
 
     assert [c.id for c in await service.changes(operator, agent.id, ready.id)] == [
         c.id for c in await service.changes(ctx, agent.id, ready.id)

@@ -49,11 +49,13 @@ export function VersionField({
   value,
   onChange,
   onValidChange,
+  canViewConfiguration,
 }: {
   agentId: string;
   value: string | null;
   onChange: (value: string | null) => void;
   onValidChange: (valid: boolean) => void;
+  canViewConfiguration: boolean;
 }) {
   const t = useTranslations("triggers");
   const id = useId();
@@ -78,10 +80,14 @@ export function VersionField({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="latest">{t("followPublishedVersion")}</SelectItem>
-          <SelectItem value="pinned">{t("pinPublishedVersion")}</SelectItem>
+          {(canViewConfiguration || value !== null) && (
+            <SelectItem value="pinned" disabled={!canViewConfiguration}>
+              {t("pinPublishedVersion")}
+            </SelectItem>
+          )}
         </SelectContent>
       </Select>
-      {pinning && (
+      {pinning && canViewConfiguration && (
         <PublishedVersion
           agentId={agentId}
           value={value}

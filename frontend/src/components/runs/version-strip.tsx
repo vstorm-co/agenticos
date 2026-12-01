@@ -1,8 +1,10 @@
 "use client";
 
+import { useMoney } from "@/components/providers/currency-provider";
+
 import { useLocale, useTranslations } from "next-intl";
 
-import { formatMs, formatUsd } from "@/components/dashboard/format";
+import { formatMs } from "@/components/dashboard/format";
 import { ErrorState } from "@/components/states";
 import {
   Badge,
@@ -13,7 +15,8 @@ import {
   CardTitle,
   Skeleton,
 } from "@/components/ui";
-import { useAgent, useVersionUsage } from "@/hooks";
+import { useVersionUsage } from "@/hooks";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import type { Period } from "@/lib/dashboard/period";
 import { completedShare, formatCompletedShare, versionTally } from "@/lib/run-outcomes";
 import type { VersionUsageRow } from "@/types/stats";
@@ -36,7 +39,7 @@ import type { VersionUsageRow } from "@/types/stats";
 export function VersionStrip({ agentId, period }: { agentId: string; period: Period }) {
   const t = useTranslations("pages.runs");
   const { byVersion, isLoading, error, refetch } = useVersionUsage(agentId, period);
-  const { agent } = useAgent(agentId);
+  const { data: agent } = useAgentCard(agentId);
   const currentVersionId = agent?.current_version_id ?? null;
 
   // The empty window is the one state with nothing to frame, so it collapses to
@@ -83,9 +86,10 @@ export function VersionStrip({ agentId, period }: { agentId: string; period: Per
 function VersionCard({ row, isCurrent }: { row: VersionUsageRow; isCurrent: boolean }) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
+  const { format: formatMoney } = useMoney();
   const label = row.version !== null ? `v${row.version}` : t("deletedVersion");
   const share = formatCompletedShare(completedShare(versionTally(row)));
-  const costPerRun = row.avg_cost_usd !== null ? formatUsd(row.avg_cost_usd, locale) : "—";
+  const costPerRun = row.avg_cost_usd !== null ? formatMoney(row.avg_cost_usd, locale) : "—";
 
   return (
     <div className="border-border space-y-2 rounded-lg border p-3">

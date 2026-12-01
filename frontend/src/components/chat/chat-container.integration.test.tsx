@@ -1,7 +1,16 @@
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  configure,
+  fireEvent,
+  render as renderView,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
 
 import { announceChange } from "@/lib/live-updates";
 import type { ChangeEvent } from "@/types/change-events";
@@ -175,6 +184,17 @@ vi.mock("@/hooks/use-websocket", () => ({
   },
 }));
 
+// The current-browser admission clock uses the real locale context.
+function render(ui: ReactNode) {
+  return renderView(ui, {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider locale="en" messages={{}}>
+        {children}
+      </NextIntlClientProvider>
+    ),
+  });
+}
+
 /** Replay one server frame onto the mounted chat, the way the socket would. */
 function receive(type: string, data: Record<string, unknown>): void {
   act(() =>
@@ -302,8 +322,60 @@ beforeEach(() => {
   voiceCall.call = initialCall;
 });
 
+const composerLayouts = [
+  { layout: "standard", mainChat: false },
+  { layout: "minimal", mainChat: true },
+];
+
+it.each(composerLayouts)(
+  "keeps Stop keyboard-accessible after activating Send ($layout)",
+  async ({ mainChat }) => {
+    const user = userEvent.setup();
+    mount(undefined, mainChat);
+    const editor = await screen.findByRole("textbox", { name: "Type a message..." });
+    await user.type(editor, "First prompt");
+    const send = screen.getByRole("button", { name: "Send message" });
+    act(() => send.focus());
+    await user.keyboard("{Enter}");
+    expect(socket.send).toHaveBeenCalledWith(expect.objectContaining({ message: "First prompt" }));
+    expect(screen.getByRole("button", { name: "Stop generating" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(socket.send).toHaveBeenCalledWith({ type: "stop" });
+  },
+);
+
+it.each(composerLayouts)(
+  "keeps the draft if the turn completes mid-click on Stop ($layout)",
+  async ({ mainChat }) => {
+    const user = userEvent.setup();
+    mount(undefined, mainChat);
+    const editor = await screen.findByRole("textbox", { name: "Type a message..." });
+    await user.type(editor, "First prompt{Enter}");
+    expect(editor).toHaveFocus();
+    receive("model_request_start", {});
+    await user.type(editor, "Unsent draft");
+
+    await user.pointer({
+      keys: "[MouseLeft>]",
+      target: screen.getByRole("button", { name: "Stop generating" }),
+    });
+    // The turn is visually done but cannot accept another message until session_ready.
+    receive("complete", {});
+    const send = screen.getByRole("button", { name: "Send message" });
+    await user.pointer({ keys: "[/MouseLeft]", target: send });
+
+    expect(messageOf(editor)).toBe("Unsent draft");
+    expect(socket.send.mock.calls.some(([frame]) => frame.message === "Unsent draft")).toBe(false);
+
+    receive("session_ready", {});
+    await user.click(send);
+    expect(socket.send).toHaveBeenCalledWith(expect.objectContaining({ message: "Unsent draft" }));
+    expect(messageOf(editor)).toBe("");
+  },
+);
+
 describe("the chat container - answering a durable question", () => {
-  it("keeps a question reveal press stable until its click transfers focus", async () => {
+  it("keeps the normal draft composer below one inline question and queues follow-ups", async () => {
     useChatStore.getState().addMessage({
       id: "question-start",
       role: "user",
@@ -312,25 +384,34 @@ describe("the chat container - answering a durable question", () => {
     });
     mount(undefined, true);
     const editor = await screen.findByRole("textbox", { name: "Type a message..." });
-    editor.focus();
+    await userEvent.type(editor, "My unsent draft");
     receive("model_request_start", {});
     receive("thinking_delta", { content: "Choosing a format" });
     receive("ask_user", {
       questions: [{ question: "Which format?", options: [{ label: "List" }] }],
     });
-    const reveal = await screen.findByRole("button", { name: "Answer the agent’s question" });
-    expect(editor).toHaveAttribute("contenteditable", "false");
-    const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
-    act(() => reveal.dispatchEvent(press));
-    expect(press.defaultPrevented).toBe(true);
-    expect(editor).toHaveFocus();
-    fireEvent.click(reveal);
-    expect(screen.getByRole("group", { name: "Question from the assistant" })).toHaveFocus();
+    expect(editor).toHaveAttribute("contenteditable", "true");
+    expect(editor).toBeVisible();
+    expect(messageOf(editor)).toBe("My unsent draft");
+    expect(screen.queryByRole("button", { name: "Answer the agent’s question" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel task" })).toBeNull();
+    expect(screen.getAllByRole("group", { name: "Question from the assistant" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Stop generating" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByText("My unsent draft")).toBeVisible();
+    expect(socket.send.mock.calls.some(([frame]) => frame.message === "My unsent draft")).toBe(
+      false,
+    );
+    expect(socket.send.mock.calls.some(([frame]) => frame.type === "ask_user_response")).toBe(
+      false,
+    );
+    expect(messageOf(editor)).toBe("");
   });
 
   it("keeps the question disabled offline and resumes on the connected socket", async () => {
     mount();
-    await screen.findByRole("button", { name: "Voice input" });
+    const editor = await screen.findByRole("textbox", { name: "Type a message..." });
+    await userEvent.type(editor, "Keep this draft while I answer");
     receive("model_request_start", {});
     receive("tool_call", { tool_name: "ask_user_question", tool_call_id: "ask-1", args: {} });
     receive("user_question_required", {
@@ -351,6 +432,8 @@ describe("the chat container - answering a durable question", () => {
     });
     const answer = screen.getByRole("button", { name: /Casual/ });
     expect(answer).toBeDisabled();
+    expect(editor).toBeVisible();
+    expect(screen.getByRole("button", { name: "Stop generating" })).toBeEnabled();
     expect(answer.closest("[data-transcript]")).toBeInTheDocument();
     expect(answer.closest("[data-chat-dock]")).toBeNull();
     act(() => {
@@ -381,6 +464,40 @@ describe("the chat container - answering a durable question", () => {
     );
     expect(screen.queryByText("How formal?")).not.toBeInTheDocument();
     expect(await screen.findByText("Your answer was received.")).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: "Type a message..." })).toBe(editor);
+    expect(messageOf(editor)).toBe("Keep this draft while I answer");
+    expect(screen.queryByRole("button", { name: "Stop generating" })).toBeNull();
+  });
+
+  it("cancels a durable question over HTTP even while the chat socket is offline", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue("Not performed: the run was stopped.");
+    mount();
+    const editor = await screen.findByRole("textbox", { name: "Type a message..." });
+    await userEvent.type(editor, "Draft after cancellation");
+    receive("model_request_start", {});
+    receive("tool_call", { tool_name: "ask_user_question", tool_call_id: "ask-cancel", args: {} });
+    receive("user_question_required", {
+      run_id: "cancel-question-run",
+      questions: [
+        {
+          tool_call_id: "ask-cancel",
+          questions: [{ question: "Continue?", options: [{ label: "Yes" }] }],
+        },
+      ],
+    });
+    receive("complete", {});
+    act(() => {
+      socket.isConnected = false;
+      useChatStore.setState({ messages: [...useChatStore.getState().messages] });
+    });
+    expect(screen.getByRole("button", { name: /Yes/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Stop generating" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/runs/cancel-question-run/cancel"),
+    );
+    await waitFor(() => expect(editor).toBeVisible());
+    expect(messageOf(editor)).toBe("Draft after cancellation");
+    expect(screen.queryByRole("button", { name: "Stop generating" })).toBeNull();
   });
 });
 
@@ -510,6 +627,31 @@ describe("the chat container - following the transcript", () => {
       for (const observer of observers) if (observer.targets.includes(dock)) observer.grew();
     });
   }
+
+  it("keeps the normal composer and its transcript clearance while a question is pending", async () => {
+    const observers = observeSizes();
+    const { dock, scroller } = await scrollerAndDock(observers);
+    const region = dock.querySelector<HTMLElement>("[data-chat-composer-region]")!;
+    Object.defineProperty(dock, "offsetHeight", {
+      configurable: true,
+      get: () => (region.hidden ? 56 : 180),
+    });
+    const resize = () =>
+      act(() => {
+        for (const observer of observers) if (observer.targets.includes(dock)) observer.grew();
+      });
+    resize();
+    expect(scroller.style.paddingBottom).toBe("180px");
+    receive("model_request_start", {});
+    receive("thinking_delta", { content: "Choosing a format" });
+    receive("ask_user", {
+      questions: [{ question: "Choose a format", options: [{ label: "List" }] }],
+    });
+    expect(region).toBeVisible();
+    resize();
+    expect(scroller.style.paddingBottom).toBe("180px");
+    expect(screen.getAllByRole("group", { name: "Question from the assistant" })).toHaveLength(1);
+  });
 
   it("keeps a reader at the bottom there when the dock grows, as when a call gives the composer back", async () => {
     const observers = observeSizes();
@@ -1459,7 +1601,7 @@ describe("the chat container - @-mentions (#2189)", () => {
     // Found live: the composer held the chip, and the container's send dropped it.
     const base = get.getMockImplementation()!;
     get.mockImplementation((url: string) =>
-      url === "/agents/a-chief/mentionables"
+      url === "/agents/a-chief/chat-mentions"
         ? Promise.resolve({
             items: [{ kind: "agent", id: "a-fin", name: "Finance Analyst" }],
             total: 1,
@@ -1922,6 +2064,28 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(screen.queryByText("Could not verify access to this conversation")).toBeNull();
   });
 
+  it("keeps a shared routine history read-only and lets its creator continue through a fork", async () => {
+    openShared({ user_id: null, origin: "routine", can_fork_routine_log: true });
+    vi.mocked(apiClient.post).mockResolvedValue({
+      id: "routine-fork",
+      user_id: SIGNED_IN.id,
+      title: "Routine follow-up",
+    });
+    mount();
+    const continueButton = await screen.findByRole(
+      "button",
+      { name: "Continue in a new chat" },
+      SETTLE,
+    );
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    await userEvent.click(continueButton);
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/conversations/c-theirs/fork", {
+        message_id: "m-1",
+      }),
+    );
+  });
+
   it("offers fork controls and lineage for an owned chat beyond the sidebar page", async () => {
     openShared({
       user_id: SIGNED_IN.id,
@@ -1931,10 +2095,10 @@ describe("the chat container - a conversation shared with the reader", () => {
     });
     mount();
 
-    expect(
-      await screen.findByRole("button", { name: "Fork into a new conversation" }, SETTLE),
-    ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Earlier plan" })).toBeVisible();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Fork into a new conversation" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Earlier plan" })).toBeVisible();
+    }, SETTLE);
   });
 });
 
@@ -2238,4 +2402,170 @@ it("keeps the same composer when the first turn learns its new conversation id",
   receive("conversation_created", { conversation_id: "c-created" });
   expect(screen.queryByText("Checking conversation access…")).toBeNull();
   expect(screen.getByRole("textbox")).toBe(composer);
+});
+
+// The live environment is a private main-chat control, not a Builder/test tool.
+it.each([
+  { main: true, canRun: true, shown: true },
+  { main: true, canRun: false, shown: false },
+  { main: false, canRun: true, shown: false },
+])(
+  "gates manual environments for main=$main and can_run=$canRun",
+  async ({ main, canRun, shown }) => {
+    const base = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/agents"
+        ? Promise.resolve({
+            items: [
+              {
+                id: "environment-agent",
+                slug: "environment-agent",
+                name: "Environment agent",
+                status: "published",
+                can_run: canRun,
+                published_capabilities: ["browser_use", "computer_use"],
+              },
+            ],
+            total: 1,
+          })
+        : base(url),
+    );
+    useAgentSelectionStore.setState({ selectedAgentId: "environment-agent" });
+    mount(undefined, main);
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/agents", expect.anything()));
+    if (shown) {
+      expect(await screen.findByRole("button", { name: "Open workspace" })).toBeInTheDocument();
+    } else {
+      await waitFor(() => expect(screen.getByRole("textbox")).toBeInTheDocument());
+      expect(screen.queryByRole("button", { name: "Open workspace" })).not.toBeInTheDocument();
+    }
+    expect(vi.mocked(apiClient.post)).not.toHaveBeenCalled();
+    expect(
+      get.mock.calls.some(([url]) => typeof url === "string" && url.includes("/environments?")),
+    ).toBe(false);
+  },
+);
+
+it("opens only the rendered chat settings entry point from the slash command", async () => {
+  mount();
+  const hiddenTrigger = document.createElement("button");
+  hiddenTrigger.setAttribute("data-chat-settings-trigger", "");
+  const hiddenClick = vi.fn();
+  hiddenTrigger.addEventListener("click", hiddenClick);
+  document.body.prepend(hiddenTrigger);
+  try {
+    const triggers = document.querySelectorAll<HTMLButtonElement>("[data-chat-settings-trigger]");
+    const visible = [...triggers].find((trigger) => trigger !== hiddenTrigger);
+    if (!visible) throw new Error("Missing chat settings trigger");
+    const rect = new DOMRect(100, 10, 44, 44);
+    vi.spyOn(visible, "getClientRects").mockReturnValue(
+      Object.assign([rect], { item: (index: number) => (index === 0 ? rect : null) }),
+    );
+    const editor = screen.getByRole("textbox", { name: "Type a message..." });
+    await userEvent.type(editor, "/settings");
+    await userEvent.keyboard("{Enter}");
+    expect(visible).toHaveAttribute("data-state", "open");
+    expect(hiddenClick).not.toHaveBeenCalled();
+    expect(socket.send).not.toHaveBeenCalled();
+  } finally {
+    hiddenTrigger.remove();
+  }
+});
+
+describe("main-chat floating workspace entry", () => {
+  const agentId = "11111111-1111-4111-8111-111111111111";
+  function existingConversation(environment = false) {
+    const base = get.getMockImplementation()!;
+    get.mockImplementation((url: string) => {
+      if (url.startsWith("/conversations?"))
+        return Promise.resolve({
+          items: [{ id: "c-files", user_id: SIGNED_IN.id, agents: [] }],
+          total: 1,
+        });
+      if (url === "/conversations/c-files/metadata")
+        return Promise.resolve({ id: "c-files", user_id: SIGNED_IN.id });
+      if (url === "/agents" && environment)
+        return Promise.resolve({
+          items: [
+            {
+              id: agentId,
+              name: "Environment agent",
+              slug: "environment-agent",
+              status: "published",
+              can_run: true,
+              published_capabilities: ["browser_use"],
+            },
+          ],
+          total: 1,
+        });
+      if (url.startsWith("/conversations/c-files/environments?"))
+        return Promise.resolve({ items: [] });
+      if (url === "/conversations/c-files/workspace")
+        return Promise.resolve({
+          scope: "conversation",
+          owner_label: "This conversation",
+          backend: "state",
+          items: [],
+          total: 0,
+          bytes_total: 0,
+          truncated: false,
+        });
+      return base(url);
+    });
+    if (environment) useAgentSelectionStore.setState({ selectedAgentId: agentId });
+    useConversationStore.getState().setCurrentConversationId("c-files");
+    useConversationStore.getState().setCurrentMessages([
+      {
+        id: "saved-1",
+        conversation_id: "c-files",
+        role: "user",
+        content: "Existing prompt",
+        created_at: "2026-11-30T10:00:00Z",
+      },
+    ]);
+  }
+
+  it.each([false, true])(
+    "opens and closes from the floating host, environment=%s",
+    async (environment) => {
+      existingConversation(environment);
+      const { container } = mount(undefined, true);
+      const button = await screen.findByRole("button", {
+        name: environment ? "Open workspace" : /^Show the files/,
+      });
+      expect(button.closest("[data-chat-floating-controls]")).not.toBeNull();
+      expect(button.closest(".composer-box")).toBeNull();
+      expect(container.querySelectorAll('[data-tour="chat-workspace-open"]')).toHaveLength(1);
+      expect(button).toBeEnabled();
+      button.focus();
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "true"));
+      await userEvent.click(button);
+      expect(button).toHaveAttribute("aria-expanded", "false");
+      expect(button).toHaveFocus();
+      expect(apiClient.post).not.toHaveBeenCalledWith("/conversations", expect.anything());
+      expect(
+        vi.mocked(apiClient.post).mock.calls.some(([path]) => path.includes("/environments/")),
+      ).toBe(false);
+    },
+  );
+
+  it("keeps the empty-chat floating button disabled without creating a conversation", async () => {
+    const { container } = mount(undefined, true);
+    const button = await screen.findByRole("button", { name: /^Show the files/ });
+    expect(button.closest("[data-chat-floating-controls]")).not.toBeNull();
+    expect(button).toBeDisabled();
+    await userEvent.click(button);
+    expect(container.querySelectorAll('[data-tour="chat-workspace-open"]')).toHaveLength(1);
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(socket.send).not.toHaveBeenCalled();
+  });
+
+  it("keeps embedded file access in its existing composer host", async () => {
+    existingConversation();
+    const { container } = mount();
+    const button = await screen.findByRole("button", { name: /^Show the files/ });
+    expect(button.closest(".composer-box")).not.toBeNull();
+    expect(container.querySelector("[data-chat-floating-controls]")).toBeNull();
+  });
 });

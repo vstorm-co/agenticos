@@ -33,10 +33,10 @@ from app.commands.data_protection import (
     _conversation_of,
     _credentials,
     _external_connections,
-    _local_services,
     _model_destinations,
     _render,
     _retention,
+    _service_connections,
     _settings_section,
     _tracing,
     _unreferenced_media,
@@ -105,12 +105,15 @@ class TestWhatItReports:
 
     async def test_credentials_count_the_tables_that_seal_in_place(self) -> None:
         """A bot token is a sealed credential that has no organization_secrets row."""
-        db = _db([], counts=[3] + [0] * (SEALED_IN_PLACE - 1))
+        counts = {"channel_bots": 3, "event_source_credentials": 2}
+        db = _db([])
+        db.scalar.side_effect = lambda query: counts.get(query.get_final_froms()[0].name, 0)
 
         section = await _credentials(db)
 
         counted = {row[1].split(" (")[0]: row[3] for row in section.rows}
         assert counted["channel_bots"] == 3
+        assert counted["event_source_credentials"] == 2
         assert "organization_secrets" not in counted
 
     async def test_collections_report_an_off_site_parse_only_with_its_own_key(self) -> None:
@@ -132,20 +135,77 @@ class TestWhatItReports:
 
         assert [row[4] for row in section.rows] == ["pymupdf", "llamaparse", "llamaparse"]
         assert [row[5] for row in section.rows] == ["no", "yes", "no"]
-        assert [row[3] for row in section.rows] == ["provider API", "local service", "provider API"]
+        assert [row[3] for row in section.rows] == [
+            "provider API",
+            "service connection",
+            "provider API",
+        ]
 
-    async def test_local_services_label_a_deployment_wide_row(self) -> None:
+    async def test_docling_collection_reported_as_sending_documents(self) -> None:
         db = _db(
             [
-                (None, "embedding", "ollama", "ollama-1", "http://ollama:11434", True),
-                ("City", "ocr", "liteparse", "ocr-1", "http://ocr:8000", False),
+                (
+                    "scans",
+                    "openai",
+                    "text-embedding-3-small",
+                    None,
+                    {"pdf_parser": "docling", "docling_connection_id": str(uuid.uuid4())},
+                ),
+                ("bare", "openai", "text-embedding-3-small", None, {"pdf_parser": "docling"}),
             ]
         )
 
-        section = await _local_services(db)
+        section = await _collections(db)
+
+        assert [row[5] for row in section.rows] == ["yes", "no"]
+        assert "Docling connection" in section.note
+
+    async def test_service_connections_label_a_deployment_wide_row(self) -> None:
+        db = _db(
+            [
+                (None, "embedding", "ollama", "ollama-1", "http://ollama:11434", True, False, None),
+                ("City", "ocr", "liteparse", "ocr-1", "http://ocr:8000", False, False, None),
+            ]
+        )
+
+        section = await _service_connections(db)
 
         assert [row[0] for row in section.rows] == ["deployment-wide", "City"]
         assert [row[5] for row in section.rows] == ["yes", "no"]
+
+    async def test_a_keyed_connection_says_it_holds_a_vault_key_and_never_which(self) -> None:
+        db = _db(
+            [
+                (
+                    "City",
+                    "embedding",
+                    "openai_compatible",
+                    "gateway",
+                    "https://gateway.example.com/v1",
+                    True,
+                    True,
+                    uuid.uuid4(),
+                ),
+                (
+                    "City",
+                    "embedding",
+                    "openai_compatible",
+                    "lost",
+                    "https://x.example.com",
+                    True,
+                    True,
+                    None,
+                ),
+            ]
+        )
+
+        section = await _service_connections(db)
+
+        assert section.headers[-1] == "Vault key"
+        assert section.rows[0][-1] == "yes"
+        assert section.rows[1][-1] == "missing"
+        assert section.rows[0][2] == "openai_compatible"
+        assert len(section.rows[0]) == len(section.headers)
 
     async def test_external_connections_cover_mcp_sync_and_channels(self) -> None:
         db = _external_db(
@@ -267,6 +327,27 @@ class TestCapabilityDestinations:
         ]
         assert "directly from that computer" in row[3]
         assert "not evidence" in section.note
+
+    async def test_external_acp_reports_device_owned_destinations(self) -> None:
+        db = _db(
+            [
+                (
+                    "external",
+                    1,
+                    {"capabilities": [{"id": "external_acp", "config": {"agent_id": "my-agent"}}]},
+                )
+            ],
+            [],
+        )
+        section = await _capability_destinations(db)
+        row = section.rows[0]
+        assert row[:3] == ["agent external", "default v1", "external_acp"]
+        assert "directly from the person's computer" in row[3]
+        assert "CLI-owned modes use that program's endpoint and sign-in" in row[3]
+        assert "Selected Pi vault-key modes" in row[3]
+        assert "fixed provider endpoints" in row[3]
+        assert "independently authorized" in row[3]
+        assert "sandbox" not in row[3]
 
     def test_every_registered_capability_is_classified(self) -> None:
         """A new capability fails here rather than leaving the inventory short."""

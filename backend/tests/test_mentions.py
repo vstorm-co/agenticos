@@ -131,6 +131,12 @@ class _World:
         return [
             patch.object(module.AgentRegistryService, "get_runnable_spec", new=runnable_spec),
             patch.object(module.AgentRegistryService, "get_draft_spec", new=draft_spec),
+            patch.object(module.AgentRegistryService, "get", new=AsyncMock(return_value=self.chat)),
+            patch.object(
+                module.AgentRegistryService,
+                "may_view_configuration",
+                new=AsyncMock(return_value=True),
+            ),
             patch.object(
                 module.mcp_connection_repo,
                 "get_org_scoped_by_ids",
@@ -394,7 +400,9 @@ class TestTheRoute:
         from app.schemas.mention import Mentionable
 
         service = MagicMock(
-            available=AsyncMock(return_value=[Mentionable(kind="skill", id="s", name="refunds")])
+            configuration_available=AsyncMock(
+                return_value=[Mentionable(kind="skill", id="s", name="refunds")]
+            )
         )
         listed = await list_mentionables(CHAT_AGENT, service, _ctx())
         assert (listed.total, listed.items[0].name) == (1, "refunds")
@@ -416,6 +424,12 @@ async def test_conversation_mentions_use_authorized_recent_topics_and_never_inli
     row = SimpleNamespace(id=uuid.uuid4(), title="Earlier export investigation")
     with (
         patch.object(MentionService, "_spec", new=AsyncMock(return_value=spec)),
+        patch.object(
+            module.AgentRegistryService, "get", new=AsyncMock(return_value=_agent("Assistant"))
+        ),
+        patch.object(
+            module.AgentRegistryService, "may_view_configuration", new=AsyncMock(return_value=False)
+        ),
         patch(
             "app.services.mentions.ConversationService.list_conversations",
             new=AsyncMock(return_value=([row], 1)),

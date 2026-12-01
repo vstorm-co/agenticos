@@ -102,9 +102,11 @@ export function useDetailTargets(enabled: boolean): Record<string, ResolvedDetai
     queryFn: () => apiClient.get<AgentList>("/agents"),
     enabled,
   });
+  const configurableAgents =
+    agents.data?.items.filter((agent) => agent.can_view_configuration === true) ?? [];
   const agentId =
-    agents.data?.items.find((agent) => agent.slug === "agenticos")?.id ??
-    agents.data?.items[0]?.id ??
+    configurableAgents.find((agent) => agent.slug === "agenticos")?.id ??
+    configurableAgents[0]?.id ??
     null;
 
   const kbs = useQuery({
@@ -122,7 +124,6 @@ export function useDetailTargets(enabled: boolean): Record<string, ResolvedDetai
       skip: 0,
       limit: PAGE_SIZE,
       editable: false,
-      judge: "",
       asksRun: "",
       agent: "",
     }),
@@ -135,7 +136,7 @@ export function useDetailTargets(enabled: boolean): Record<string, ResolvedDetai
   const skills = useQuery({
     queryKey: qk.skills.list({
       search: "",
-      category: "",
+      categories: [],
       sort: "name",
       skip: 0,
       limit: PAGE_SIZE,

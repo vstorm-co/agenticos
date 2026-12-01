@@ -13,6 +13,8 @@
   evidence and no budget each refuse before anything is written.
 """
 
+import asyncio
+import contextvars
 import json
 import re
 import uuid
@@ -36,15 +38,18 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
     PaymentRequiredError,
+    RateLimitError,
 )
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.api_key import ApiKey
-from app.db.models.authoring import AuthoringRequest, SpecProposalBatch
+from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.authoring import AuthoringRequest, SpecProposalBatch, SpecProposalHunk
+from app.db.models.case_score import CaseScore
 from app.db.models.conversation import Conversation, Message
 from app.db.models.dataset import Dataset, DatasetCase
-from app.db.models.eval_run import EvalRun, EvalRunArm
+from app.db.models.eval_run import EvalRun, EvalRunArm, EvalRunCase
 from app.db.models.eval_suite import EvalSuite, EvalSuiteResult
 from app.db.models.message_rating import MessageRating
 from app.db.models.notification import Notification
@@ -52,12 +57,20 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.skill import Skill
 from app.db.models.skill_proposal import SkillProposal
 from app.db.models.user import User
-from app.repositories import authoring_repo, eval_suite_repo, skill_usage_repo
+from app.repositories import (
+    authoring_repo,
+    conversation_repo,
+    eval_run_repo,
+    eval_suite_repo,
+    skill_usage_repo,
+)
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.authoring import AuthoringStart, FileWaiting, HunkDecision, ProposalCheck
-from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
-from app.schemas.scoring import DatasetScoring
+from app.schemas.dataset import DatasetCaseCreate, DatasetCreate, DatasetRead
+from app.schemas.eval_run import EvalRunRead
+from app.schemas.scoring import CaseVerdict, DatasetScoring
 from app.schemas.skill_usage import SkillUseRecord
+from app.services import rate_limit
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import KEY_GONE, ApiKeyService
@@ -68,6 +81,7 @@ from app.services.eval_run import EvalRunService, scoring_hash
 from app.services.eval_run_worker import EvalRunWorker
 from app.services.eval_suite import EvalSuiteService
 from app.services.model_profile import ModelProfileService
+from app.services.scoring import ScoringService
 from app.services.system_agent_runner import SystemAgentRunner
 from tests.integration._keys import provider_key
 
@@ -304,6 +318,21 @@ class Improver:
         return json.dumps(answer), run
 
 
+class QuotingImprover(Improver):
+    """Quotes the first reader comment exactly as its prompt showed it."""
+
+    def _answer(self, prompt: str) -> dict[str, Any]:
+        answer = super()._answer(prompt)
+        _, marker, comment = prompt.partition("Reader comment:\n")
+        if marker and "instructions" in answer:
+            bar, _, fenced = comment.partition("\n")
+            said, closing, _ = fenced.partition(f"\n{bar}\n")
+            assert closing, "The evidence comment must have a complete Markdown fence"
+            run_id = _RUN.findall(prompt)[0]
+            answer["instructions"][0]["evidence"] = [{"run_id": run_id, "quote": said}]
+        return answer
+
+
 def _answering(model: Improver):
     async def execute(runner: Any, *args: Any, **kwargs: Any):
         return await model.execute(runner, *args, **kwargs)
@@ -333,7 +362,14 @@ def _environment():
             ModelProfileService,
             "resolve",
             new=AsyncMock(
-                return_value=SimpleNamespace(label="gpt-test", model="gpt-test", provider="openai")
+                return_value=SimpleNamespace(
+                    label="gpt-test",
+                    model="gpt-test",
+                    provider="openai",
+                    credential=SimpleNamespace(
+                        custom_pricing=None, exchange_rates={"USD": Decimal(1)}
+                    ),
+                )
             ),
         ),
         patch.object(AgentRegistryService, "validate_spec", new=AsyncMock()),
@@ -389,6 +425,151 @@ class TestImprove:
             .all()
         )
         assert {row.surface for row in improver_runs} == {"eval"}
+
+    @pytest.mark.security
+    async def test_credentials_in_the_evidence_reach_neither_the_improver_nor_its_hunks(self, db):
+        ctx, agent, run = await _setup(db)
+        password, key = "Kanar3k-DSN-pass", "Kanar3kQueryKey42"
+        comment = f"It broke on postgres://app:{password}@db.internal/app"
+        rating = await db.scalar(
+            select(MessageRating).join(Message).where(Message.run_id == run.id)
+        )
+        assert rating is not None
+        rating.comment = comment
+        answer = await db.scalar(
+            select(Message).where(Message.run_id == run.id, Message.role == "assistant")
+        )
+        assert answer is not None
+        await conversation_repo.create_tool_call(
+            db,
+            message_id=answer.id,
+            tool_call_id="call-fetch",
+            tool_name="fetch",
+            args={"url": f"https://api.example.com/v1/orders?api_key={key}&page=2"},
+            started_at=datetime.now(UTC),
+        )
+        await db.flush()
+        model = QuotingImprover(db)
+
+        request = await _improve(db, ctx, agent, model)
+
+        assert request.status == "completed", request.error
+        assert all(password not in prompt and key not in prompt for prompt in model.prompts)
+        assert "[redacted:url_credentials]" in model.prompts[0]
+        assert "[redacted:query_secret]" in model.prompts[0]
+        read = await AuthoringService(db).for_agent(ctx, agent.id)
+        assert read.batch is not None
+        [quote] = [item.quote for item in read.batch.hunks[0].evidence]
+        assert quote is not None and "[redacted:url_credentials]" in quote
+        assert password not in read.model_dump_json()
+
+    @pytest.mark.security
+    async def test_a_kept_suggestion_is_read_with_its_credentials_redacted(self, db):
+        ctx, agent, _ = await _setup(db)
+        request = await _improve(db, ctx, agent, Improver(db))
+        leaked = "postgres://app:Kanar3kKept@db/app"
+        batch = await authoring_repo.get_open_batch(
+            db, organization_id=ctx.organization_id, agent_id=agent.id
+        )
+        assert batch is not None
+        batch.expected_effect = f"Stops printing {leaked}"
+        hunks = await authoring_repo.list_hunks(
+            db, organization_id=ctx.organization_id, batch_id=batch.id
+        )
+        for hunk in hunks:
+            hunk.rationale = f"Readers saw {leaked}"
+            hunk.expected_effect = f"No more {leaked}"
+        hunks[0].accepted_value = {"endpoint": leaked, leaked: "as a key"}
+        request.report = {**(request.report or {}), "summary": f"It printed {leaked}"}
+        await db.flush()
+
+        read = await AuthoringService(db).for_agent(ctx, agent.id)
+
+        shown = read.model_dump_json()
+        assert "Kanar3kKept" not in shown
+        assert "[redacted:url_credentials]" in shown
+        assert read.batch is not None
+        [accepted] = [hunk for hunk in read.batch.hunks if hunk.id == hunks[0].id]
+        assert accepted.contains_credential
+
+    @pytest.mark.security
+    async def test_a_kept_change_quoting_a_credential_is_shown_redacted_and_refused_until_edited(
+        self, db
+    ):
+        ctx, agent, _ = await _setup(db)
+        await _improve(db, ctx, agent, Improver(db))
+        service = AuthoringService(db)
+        before = (await service.for_agent(ctx, agent.id)).batch
+        assert before is not None
+        instruction = next(hunk for hunk in before.hunks if hunk.kind == "instructions")
+        stored = await authoring_repo.get_hunk(
+            db, instruction.id, organization_id=ctx.organization_id
+        )
+        assert stored is not None
+        stored.new_text = "Be brief. Connect with postgres://app:Kanar3kAccept@db/app."
+        await db.flush()
+
+        after = (await service.for_agent(ctx, agent.id)).batch
+        assert after is not None
+        shown = next(hunk for hunk in after.hunks if hunk.id == stored.id)
+        with pytest.raises(BadRequestError, match="quotes a credential"):
+            await service.decide(ctx, agent.id, stored.id, HunkDecision(action="accept"))
+        decided = await service.decide(
+            ctx,
+            agent.id,
+            stored.id,
+            HunkDecision(action="accept", text="Be brief. Refunds take 30 days."),
+        )
+
+        assert shown.contains_credential
+        assert "Kanar3kAccept" not in shown.new_text
+        assert "[redacted:url_credentials]" in shown.new_text
+        written = str(decided.draft_spec["instructions"])
+        assert "Refunds take 30 days." in written and "Kanar3kAccept" not in written
+
+    @pytest.mark.security
+    async def test_every_kind_of_change_quoting_a_credential_is_flagged_refused_and_unchecked(
+        self, db
+    ):
+        ctx, agent, _ = await _setup(db)
+        await _improve(db, ctx, agent, Improver(db))
+        leaked = "postgres://app:Kanar3kKinds@db/app"
+        service = AuthoringService(db)
+        before = (await service.for_agent(ctx, agent.id)).batch
+        assert before is not None
+        instruction, tool = before.hunks
+        stored_tool = await authoring_repo.get_hunk(
+            db, tool.id, organization_id=ctx.organization_id
+        )
+        stored_instruction = await authoring_repo.get_hunk(
+            db, instruction.id, organization_id=ctx.organization_id
+        )
+        assert stored_tool is not None and stored_instruction is not None
+        stored_tool.new_description = f"Read the time from {leaked}."
+        await db.flush()
+        runs_before = await db.scalar(select(func.count()).select_from(EvalRun))
+
+        with pytest.raises(BadRequestError, match="quotes a credential"):
+            await service.check(ctx, agent.id, ProposalCheck(dataset_id=uuid.uuid4()))
+        with pytest.raises(BadRequestError, match="quotes a credential"):
+            await service.decide(ctx, agent.id, stored_tool.id, HunkDecision(action="accept"))
+        stored_instruction.new_value = {
+            "name": "vault",
+            "description": "Vault access",
+            "content": f"Connect to {leaked}",
+        }
+        stored_instruction.kind = "create_skill"
+        await db.flush()
+        with pytest.raises(BadRequestError, match="quotes a credential"):
+            await service.decide(
+                ctx, agent.id, stored_instruction.id, HunkDecision(action="accept")
+            )
+        after = (await service.for_agent(ctx, agent.id)).batch
+
+        assert await db.scalar(select(func.count()).select_from(EvalRun)) == runs_before
+        assert after is not None
+        assert all(hunk.contains_credential for hunk in after.hunks)
+        assert "Kanar3kKinds" not in after.model_dump_json()
 
     async def test_a_large_body_of_evidence_is_digested_before_the_proposal(self, db, monkeypatch):
         ctx, agent, _ = await _setup(db)
@@ -600,6 +781,50 @@ class TestImprove:
         old = await db.get(SpecProposalBatch, first.id)
         assert old is not None and old.status == "superseded"
 
+    async def test_a_change_dismissed_two_requests_ago_is_not_proposed_again(self, db):
+        ctx, agent, _ = await _setup(db)
+        service = AuthoringService(db)
+        await _improve(db, ctx, agent, Improver(db))
+        first = (await service.for_agent(ctx, agent.id)).batch
+        assert first is not None
+        [instructions] = [hunk for hunk in first.hunks if hunk.kind == "instructions"]
+        await service.decide(ctx, agent.id, instructions.id, HunkDecision(action="dismiss"))
+        await _improve(db, ctx, agent, Improver(db))
+
+        third = await _improve(db, ctx, agent, Improver(db))
+
+        latest = (await service.for_agent(ctx, agent.id)).batch
+        assert latest is not None
+        assert [hunk.kind for hunk in latest.hunks] == ["tool_override"]
+        assert third.report is not None
+        assert [
+            item["reason"] for item in third.report["rejected"] if item["kind"] == "instructions"
+        ] == ["dismissed_before"]
+
+    async def test_a_dismissal_from_before_the_last_publish_is_not_held_against_a_change(self, db):
+        ctx, agent, _ = await _setup(db)
+        service = AuthoringService(db)
+        await _improve(db, ctx, agent, Improver(db))
+        first = (await service.for_agent(ctx, agent.id)).batch
+        assert first is not None
+        [instructions] = [hunk for hunk in first.hunks if hunk.kind == "instructions"]
+        await service.decide(ctx, agent.id, instructions.id, HunkDecision(action="dismiss"))
+        # One transaction stamps the publish with its own start, so what came before is
+        # moved back past it.
+        row = await db.get(SpecProposalBatch, first.id)
+        dismissed = await db.get(SpecProposalHunk, instructions.id)
+        assert row is not None and dismissed is not None
+        row.created_at = dismissed.decided_at = datetime.now(UTC) - timedelta(minutes=5)
+        await AgentRegistryService(db).publish(ctx, agent.id)
+
+        request = await _improve(db, ctx, agent, Improver(db))
+
+        latest = (await service.for_agent(ctx, agent.id)).batch
+        assert latest is not None and latest.id != first.id
+        assert "instructions" in [hunk.kind for hunk in latest.hunks]
+        assert request.report is not None
+        assert "dismissed_before" not in request.report["dropped"]
+
     async def test_an_older_request_finishing_late_replaces_nothing(self, db):
         ctx, agent, _ = await _setup(db)
         service = AuthoringService(db)
@@ -670,6 +895,25 @@ class TestVerify:
 
         read = await AuthoringService(db).for_agent(ctx, agent.id)
         assert read.batch is not None and [h.origin for h in read.batch.hunks] == ["verify"]
+
+    async def test_verify_does_not_add_back_a_change_dismissed_before(self, db):
+        ctx, agent, _ = await _setup(db)
+        agent.draft_spec = {**agent.draft_spec, "instructions": "You answer refund questions."}
+        await db.flush()
+        service = AuthoringService(db)
+        await _improve(db, ctx, agent, Improver(db), kind="verify")
+        batch = (await service.for_agent(ctx, agent.id)).batch
+        assert batch is not None
+        [added] = batch.hunks
+        await service.decide(ctx, agent.id, added.id, HunkDecision(action="dismiss"))
+
+        again = await _improve(db, ctx, agent, Improver(db), kind="verify")
+
+        read = (await service.for_agent(ctx, agent.id)).batch
+        assert read is not None and read.id == batch.id
+        assert [hunk.status for hunk in read.hunks] == ["dismissed"]
+        assert again.report is not None
+        assert [item["reason"] for item in again.report["rejected"]] == ["dismissed_before"]
 
     async def test_verify_with_nothing_to_change_adds_no_batch(self, db):
         ctx, agent, _ = await _setup(db)
@@ -838,15 +1082,26 @@ class TestCheck:
         suite.name, suite.min_pass_rate = "renamed", Decimal("0")
         await db.flush()
         await _finish_eval(db, ctx, started.id, answer="Refunds take 90 days.")
-        with patch.object(
-            evals,
-            "criterion_batches",
-            side_effect=AssertionError("run reads must not aggregate criteria"),
-        ) as criterion_reads:
+        with (
+            patch.object(
+                evals,
+                "criterion_batches",
+                side_effect=AssertionError("run reads must not aggregate criteria"),
+            ) as criterion_reads,
+            patch.object(
+                EvalRunService,
+                "_comparison",
+                autospec=True,
+                side_effect=EvalRunService._comparison,
+            ) as compared,
+        ):
             judged = await evals.get(ctx, started.id)
             repeated = await evals.get(ctx, started.id)
+            await evals.get(ctx, started.id)
         criterion_reads.assert_not_called()
         assert repeated.suite_check == judged.suite_check
+        # The run's verdict and the suite's, each compared once and then read as kept.
+        assert compared.call_count == 2
         await eval_suite_repo.delete_suite(db, suite=suite)
         gone = await evals.get(ctx, started.id)
         by_dataset = await service.check(ctx, agent.id, ProposalCheck(dataset_id=dataset.id))
@@ -866,6 +1121,90 @@ class TestCheck:
         assert (await db.execute(select(func.count()).select_from(Notification))).scalar() == 0
 
     @pytest.mark.security
+    async def test_a_reviewed_check_compares_again_only_with_the_comparison_admission(self, db):
+        ctx, agent, dataset, started = await _finished_suite_check(db)
+        evals = EvalRunService(db)
+        async with _another_request_comparing(ctx):
+            unjudged = await evals.get(ctx, started.id, admission="keep")
+        first = await evals.get(ctx, started.id)
+        assert unjudged.suite_check is not None and unjudged.suite_check.status is None
+        assert first.suite_check is not None and first.suite_check.status == "failed"
+        score = await db.scalar(
+            select(CaseScore)
+            .join(EvalRunCase, EvalRunCase.case_score_id == CaseScore.id)
+            .join(EvalRunArm, EvalRunArm.id == EvalRunCase.arm_id)
+            .where(EvalRunCase.eval_run_id == started.id, EvalRunArm.role == "candidate")
+        )
+        assert score is not None
+        await ScoringService(db).set_verdict(ctx, dataset.id, score.id, CaseVerdict(passed=True))
+        async with _another_request_comparing(ctx):
+            with pytest.raises(RateLimitError):
+                await evals.get(ctx, started.id, admission="refuse")
+            kept = await evals.get(ctx, started.id, admission="keep")
+            listed = await evals.list_for_agent(ctx, agent.id)
+        again = await evals.get(ctx, started.id)
+
+        assert started.id in {run.id for run in listed.items}
+        assert kept.suite_check is not None and kept.suite_check.status == "failed"
+        assert again.suite_check is not None and again.suite_check.status == "inconclusive"
+
+    @pytest.mark.security
+    async def test_a_suite_verdict_due_on_its_own_takes_the_comparison_admission(
+        self, db, monkeypatch
+    ):
+        ctx, _, _, started = await _finished_suite_check(db)
+        evals = EvalRunService(db)
+        first = await evals.get(ctx, started.id, admission="refuse")
+        assert first.suite_check is not None and first.suite_check.status == "failed"
+        run = await db.get(EvalRun, started.id)
+        assert run is not None and run.suite_check is not None
+        run.suite_check = {**run.suite_check, "judged": None}
+        await db.flush()
+
+        async with _another_request_comparing(ctx):
+            with pytest.raises(RateLimitError):
+                await evals.get(ctx, started.id, admission="refuse")
+            kept = await evals.get(ctx, started.id, admission="keep")
+        assert kept.suite_check is not None and kept.suite_check.status is None
+
+        lock = eval_run_repo.lock
+
+        async def decided_meanwhile(session, run_id, **kwargs):
+            await session.execute(
+                update(EvalRun).where(EvalRun.id == run_id).values(outcome_at=datetime.now(UTC))
+            )
+            return await lock(session, run_id, **kwargs)
+
+        monkeypatch.setattr(eval_run_repo, "lock", decided_meanwhile)
+        judged = await evals.get(ctx, started.id)
+        await db.refresh(run)
+
+        assert judged.suite_check is not None and judged.suite_check.status == "failed"
+        assert run.suite_check is not None and run.suite_check["judged"] is None
+
+    @pytest.mark.security
+    async def test_a_suite_verdict_is_judged_again_from_the_run_verdict_a_read_recomputes(self, db):
+        ctx, _, _, started = await _finished_suite_check(db)
+        evals = EvalRunService(db)
+        first = await evals.get(ctx, started.id)
+        assert first.suite_check is not None and first.suite_check.status == "failed"
+        run = await db.get(EvalRun, started.id)
+        assert run is not None and run.outcome_at is not None
+        kept_at = run.outcome_at
+        await db.execute(
+            update(CaseScore)
+            .where(CaseScore.eval_run_id == started.id)
+            .values(human_passed=True, reviewed_at=kept_at + timedelta(seconds=1))
+        )
+
+        again = await evals.get(ctx, started.id)
+        await db.refresh(run)
+
+        assert run.outcome_at is not None and run.outcome_at > kept_at
+        assert again.suite_check is not None and again.suite_check.status == "inconclusive"
+        assert run.suite_check is not None
+        assert run.suite_check["judged"]["outcome_at"] == run.outcome_at.isoformat()
+
     async def test_another_organizations_suite_and_its_checks_read_as_missing(self, db):
         ctx, agent, _ = await _setup(db)
         await _improve(db, ctx, agent, Improver(db))
@@ -968,6 +1307,67 @@ class TestSkills:
         with pytest.raises(BadRequestError, match="no draft to verify"):
             await service.estimate_skill(ctx, skill.id, AuthoringStart(kind="verify"))
 
+    @pytest.mark.security
+    async def test_a_skill_body_with_characters_nobody_can_see_is_never_recorded_or_applied(
+        self, db
+    ):
+        """A bidi override in the new body reorders what a reviewer reads: the proposal is
+        not recorded, and a row that carries one anyway is refused at Apply."""
+        from app.schemas.resource_usage import ProposalDecision
+        from app.services.skill_proposal import SkillProposalService
+
+        class Hiding(Improver):
+            def _answer(self, prompt: str) -> dict[str, Any]:
+                answer = super()._answer(prompt)
+                if prompt.startswith("Propose an improved body for the skill"):
+                    return {**answer, "content": "Refunds take 30\u202e days."}
+                return answer
+
+        ctx, _agent, run = await _setup(db)
+        skill = Skill(
+            organization_id=ctx.organization_id,
+            owner_user_id=ctx.user_id,
+            visibility="org",
+            name="refunds",
+            description="Refunds",
+            content="Refunds take 90 days.",
+            version=3,
+        )
+        db.add(skill)
+        await db.flush()
+        await skill_usage_repo.record_uses(
+            db,
+            [SkillUseRecord(agent_id=run.agent_id, skill_id=skill.id, loaded=True)],
+            organization_id=ctx.organization_id,
+            run_id=run.id,
+            started_at=datetime.now(UTC),
+        )
+        service = AuthoringService(db)
+        proposals = select(SkillProposal).where(SkillProposal.skill_id == skill.id)
+
+        started = await service.start_skill(ctx, skill.id, AuthoringStart())
+        with _answering(Hiding(db)):
+            await AuthoringWorker(started.id, ctx.organization_id, sessions=_sessions(db)).run()
+
+        request = await db.get(AuthoringRequest, started.id)
+        assert request is not None and "cannot be seen" in (request.error or "")
+        assert request.error_code == "hidden_characters"
+        assert (await db.execute(proposals)).scalars().all() == []
+        started = await service.start_skill(ctx, skill.id, AuthoringStart())
+        with _answering(Improver(db)):
+            await AuthoringWorker(started.id, ctx.organization_id, sessions=_sessions(db)).run()
+        (proposal,) = (await db.execute(proposals)).scalars().all()
+        proposal.content = "Refunds take 30 days.\U000e0041"
+        await db.flush()
+
+        with pytest.raises(BadRequestError, match="cannot see"):
+            await SkillProposalService(db).apply(
+                ctx, proposal.id, ProposalDecision(revision=proposal.revision)
+            )
+
+        await db.refresh(skill)
+        assert skill.content == "Refunds take 90 days."
+
 
 class TestRefusals:
     @pytest.mark.security
@@ -1050,6 +1450,7 @@ class TestWorker:
         request = await db.get(AuthoringRequest, started.id)
         assert request is not None and request.status == "failed"
         assert request.error == "Whoever started this is no longer a member."
+        assert request.error_code == "not_a_member"
 
     async def test_a_refused_or_broken_call_fails_the_request_with_a_reason(self, db):
         ctx, agent, _ = await _setup(db)
@@ -1072,9 +1473,9 @@ class TestWorker:
         async def broken(*args: Any, **kwargs: Any):
             raise RuntimeError("socket closed")
 
-        for execute, reason in (
-            (unreadable, "could not be read"),
-            (broken, "stopped unexpectedly"),
+        for execute, reason, code in (
+            (unreadable, "could not be read", "system_agent_failed"),
+            (broken, "stopped unexpectedly", "unexpected"),
         ):
             started = await service.start_agent(ctx, agent.id, AuthoringStart())
             with patch.object(AgentRunnerService, "execute", new=execute):
@@ -1082,6 +1483,7 @@ class TestWorker:
             request = await db.get(AuthoringRequest, started.id)
             assert request is not None and request.status == "failed"
             assert request.error is not None and reason in request.error
+            assert request.error_code == code
             if execute is unreadable:
                 # The call was made and paid for, so the request owns its cost.
                 assert len(request.run_ids) == 1
@@ -1096,9 +1498,9 @@ class TestWorker:
         ).scalar_one()
         model = Improver(db)
 
-        for role, reason in (
-            (OrgRoleName.MEMBER, "may no longer read runs"),
-            (OrgRoleName.OPERATOR, "may no longer edit the agent"),
+        for role, reason, code in (
+            (OrgRoleName.MEMBER, "may no longer read runs", "no_runs_view"),
+            (OrgRoleName.OPERATOR, "may no longer edit the agent", "no_edit_agent"),
         ):
             membership.role = OrgRoleName.OWNER.value
             await db.flush()
@@ -1111,6 +1513,7 @@ class TestWorker:
             request = await db.get(AuthoringRequest, started.id)
             assert request is not None and request.status == "failed"
             assert request.error is not None and reason in request.error
+            assert request.error_code == code
         assert model.prompts == []
 
     async def test_a_gone_target_or_no_evidence_left_fails_the_request(self, db):
@@ -1125,6 +1528,7 @@ class TestWorker:
         request = await db.get(AuthoringRequest, started.id)
         assert request is not None and request.error is not None
         assert "Nothing to learn from yet" in request.error
+        assert (request.error_code, request.error_params) == ("no_evidence", None)
 
     async def test_a_request_the_worker_stopped_hearing_from_is_reported_failed(self, db):
         ctx, agent, _ = await _setup(db)
@@ -1143,6 +1547,7 @@ class TestWorker:
         await db.flush()
         read = await service.for_agent(ctx, agent.id)
         assert read.latest is not None and read.latest.status == "failed"
+        assert read.latest.error_code == "stalled"
 
     async def test_a_request_no_worker_reached_for_a_day_is_reported_failed(self, db):
         ctx, agent, _ = await _setup(db)
@@ -1156,9 +1561,30 @@ class TestWorker:
         read = await service.for_agent(ctx, agent.id)
 
         assert read.latest is not None and read.latest.status == "failed"
+        assert read.latest.error_code == "stalled"
 
 
 class TestEdges:
+    @pytest.mark.security
+    async def test_a_check_refuses_a_stored_suggestion_with_characters_nobody_can_see(self, db):
+        """A row stored before the rule, or written by hand, is refused before any model
+        reads it, not only at Accept."""
+        ctx, agent, _ = await _setup(db)
+        await _improve(db, ctx, agent, Improver(db))
+        batch = (await AuthoringService(db).for_agent(ctx, agent.id)).batch
+        assert batch is not None
+        stored = await db.get(SpecProposalHunk, batch.hunks[0].id)
+        assert stored is not None
+        stored.new_text = f"{stored.new_text}\u202e"
+        await db.flush()
+
+        with pytest.raises(BadRequestError) as refused:
+            await AuthoringService(db).estimate_check(
+                ctx, agent.id, ProposalCheck(dataset_id=uuid.uuid4())
+            )
+
+        assert refused.value.details == {"hunk_id": stored.id, "reason": "hidden_characters"}
+
     async def test_an_archived_agent_is_not_improved(self, db):
         ctx, agent, _ = await _setup(db)
         agent.status = "archived"
@@ -1244,6 +1670,44 @@ class TestEdges:
 
         assert read.batch is not None
         assert [hunk.status for hunk in read.batch.hunks] == ["accepted", "dismissed"]
+        dismissed = read.batch.hunks[1]
+        entries = list(
+            await db.scalars(
+                select(AppAdminAuditLog).where(
+                    AppAdminAuditLog.action == "authoring.suggestion_dismiss"
+                )
+            )
+        )
+        assert [(entry.target_id, (entry.details or {}).get("hunk_id")) for entry in entries] == [
+            (str(agent.id), str(dismissed.id))
+        ]
+
+    async def test_dismissing_all_audits_only_what_it_dismissed(self, db):
+        """A suggestion decided elsewhere after the list was read stays as it is, unaudited."""
+        ctx, agent, _ = await _setup(db)
+        service = AuthoringService(db)
+        await _improve(db, ctx, agent, Improver(db))
+        batch = (await service.for_agent(ctx, agent.id)).batch
+        assert batch is not None
+        first, second = batch.hunks
+        decide = authoring_repo.decide_hunk
+
+        async def taken_first(db, *, hunk_id, **values):
+            if hunk_id == second.id:
+                return None
+            return await decide(db, hunk_id=hunk_id, **values)
+
+        with patch("app.services.authoring.authoring_repo.decide_hunk", new=taken_first):
+            await service.dismiss_all(ctx, agent.id)
+
+        entries = list(
+            await db.scalars(
+                select(AppAdminAuditLog).where(
+                    AppAdminAuditLog.action == "authoring.suggestion_dismiss"
+                )
+            )
+        )
+        assert [(entry.details or {}).get("hunk_id") for entry in entries] == [str(first.id)]
 
     async def test_changes_that_cannot_land_are_not_proposed(self, db):
         ctx, agent, _ = await _setup(db)
@@ -1286,22 +1750,34 @@ class TestWorkerTargets:
         ctx, agent, _ = await _setup(db)
         service = AuthoringService(db)
         cases = [
-            ("improve", "app.services.authoring_worker.agent_repo.get", "The agent is gone."),
-            ("verify", "app.services.authoring_worker.agent_repo.get", "no published version"),
+            (
+                "improve",
+                "app.services.authoring_worker.agent_repo.get",
+                "The agent is gone.",
+                "agent_gone",
+            ),
+            (
+                "verify",
+                "app.services.authoring_worker.agent_repo.get",
+                "no published version",
+                "no_published_version",
+            ),
             (
                 "verify",
                 "app.services.authoring_worker.agent_repo.newest_version",
                 "no published version",
+                "no_published_version",
             ),
         ]
         agent.draft_spec = {**agent.draft_spec, "instructions": "Edited."}
         await db.flush()
-        for kind, target, reason in cases:
+        for kind, target, reason, code in cases:
             started = await service.start_agent(ctx, agent.id, AuthoringStart(kind=kind))
             with patch(target, new=AsyncMock(return_value=None)):
                 await AuthoringWorker(started.id, ctx.organization_id, sessions=_sessions(db)).run()
             request = await db.get(AuthoringRequest, started.id)
             assert request is not None and request.error is not None and reason in request.error
+            assert request.error_code == code
 
     async def test_a_skill_gone_mid_request_fails_it(self, db):
         ctx, agent, run = await _setup(db)
@@ -1332,6 +1808,7 @@ class TestWorkerTargets:
 
         request = await db.get(AuthoringRequest, started.id)
         assert request is not None and request.error == "The skill is gone."
+        assert request.error_code == "skill_gone"
 
         started = await AuthoringService(db).start_skill(ctx, skill.id, AuthoringStart())
         membership = (
@@ -1347,6 +1824,7 @@ class TestWorkerTargets:
         request = await db.get(AuthoringRequest, started.id)
         assert request is not None
         assert request.error == "Whoever started this may no longer edit the skill."
+        assert request.error_code == "no_edit_skill"
 
 
 async def test_an_agent_never_published_has_nothing_to_verify_against(db):
@@ -1359,6 +1837,59 @@ async def test_an_agent_never_published_has_nothing_to_verify_against(db):
     )
 
     assert estimate.reason == "no_draft_change" and estimate.calls == 0
+
+
+async def _finished_suite_check(
+    db: AsyncSession,
+) -> tuple[AuthContext, Agent, DatasetRead, EvalRunRead]:
+    """A check of an agent's suggestions on a one-question suite, finished and failed."""
+    ctx, agent, _ = await _setup(db)
+    await _improve(db, ctx, agent, Improver(db))
+    datasets = DatasetService(db)
+    dataset = await datasets.create(ctx, DatasetCreate(name="refunds"))
+    await datasets.add_case(
+        ctx,
+        dataset.id,
+        DatasetCaseCreate(input="Q0", checks=[{"type": "contains", "value": "30 days"}]),
+    )
+    await db.execute(
+        update(DatasetCase)
+        .where(DatasetCase.dataset_id == dataset.id)
+        .values(improvement_partition="holdout")
+    )
+    suite = await eval_suite_repo.create(
+        db,
+        organization_id=ctx.organization_id,
+        suite=EvalSuite(
+            agent_id=agent.id,
+            dataset_id=dataset.id,
+            owner_user_id=ctx.user_id,
+            name="nightly",
+            min_pass_rate=Decimal("0.9"),
+        ),
+    )
+    started = await AuthoringService(db).check(ctx, agent.id, ProposalCheck(suite_id=suite.id))
+    await _finish_eval(db, ctx, started.id, answer="Refunds take 90 days.")
+    return ctx, agent, dataset, started
+
+
+@asynccontextmanager
+async def _another_request_comparing(ctx: AuthContext) -> AsyncIterator[None]:
+    """Hold the organization's comparison claim as another request would, in its own context."""
+    holding, release = asyncio.Event(), asyncio.Event()
+
+    async def hold() -> None:
+        async with rate_limit.eval_computation(ctx):
+            holding.set()
+            await release.wait()
+
+    held = asyncio.create_task(hold(), context=contextvars.Context())
+    await holding.wait()
+    try:
+        yield
+    finally:
+        release.set()
+        await held
 
 
 async def _finish_eval(db: AsyncSession, ctx: AuthContext, run_id: uuid.UUID, *, answer: str):
@@ -1436,6 +1967,27 @@ class TestSkillCheck:
             DatasetCaseCreate(input="Q", checks=[{"type": "contains", "value": "30 days"}]),
         )
         return AuthoringContext(ctx=ctx, agent=agent, dataset_id=dataset.id), skill, proposal
+
+    @pytest.mark.security
+    async def test_a_skill_change_holding_hidden_text_is_never_checked(self, db):
+        """No eval run starts, so no model reads a body a reviewer could not read whole."""
+        setup, skill, proposal = await self._proposal(db)
+        proposal.description = "Refunds\u202e, revised"
+        await db.flush()
+        service = AuthoringService(db)
+        body = ProposalCheck(
+            dataset_id=setup.dataset_id, agent_id=setup.agent.id, proposal_id=proposal.id
+        )
+
+        for start in (service.estimate_skill_check, service.check_skill):
+            with pytest.raises(BadRequestError, match="cannot see") as refused:
+                await start(setup.ctx, skill.id, body)
+            assert refused.value.details == {
+                "proposal_id": proposal.id,
+                "reason": "hidden_characters",
+            }
+
+        assert await db.scalar(select(func.count()).select_from(EvalRun)) == 0
 
     async def test_a_skill_change_is_checked_on_an_agent_that_uses_it(self, db):
         setup, skill, proposal = await self._proposal(db)
@@ -1728,7 +2280,13 @@ class TestARequestStartedWithAnApiKey:
             ctx,
             ApiKeyCreate(
                 name="ci",
-                scopes=[Perm.RUNS_VIEW, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_RUN],
+                scopes=[
+                    Perm.RUNS_VIEW,
+                    Perm.AGENTS_VIEW,
+                    Perm.AGENTS_CONFIGURATION,
+                    Perm.AGENTS_EDIT,
+                    Perm.AGENTS_RUN,
+                ],
             ),
         )
         keyed = await ApiKeyService(db).context_for_key(
@@ -1742,7 +2300,11 @@ class TestARequestStartedWithAnApiKey:
         ctx, key_id, started = await self._started(db)
         key = await db.get(ApiKey, key_id)
         assert key is not None
-        key.scopes = [Perm.AGENTS_VIEW.value, Perm.AGENTS_EDIT.value]
+        key.scopes = [
+            Perm.AGENTS_VIEW.value,
+            Perm.AGENTS_CONFIGURATION.value,
+            Perm.AGENTS_EDIT.value,
+        ]
         await db.flush()
 
         await AuthoringWorker(started.id, ctx.organization_id, sessions=_sessions(db)).run()
@@ -1769,6 +2331,7 @@ class TestARequestStartedWithAnApiKey:
         )
         assert request is not None
         assert (request.status, request.error) == ("failed", KEY_GONE)
+        assert request.error_code == "key_revoked"
 
 
 async def test_new_agent_reports_no_learning_evidence_without_running_a_model(db):

@@ -1,5 +1,7 @@
 "use client";
 
+import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
+
 import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import {
@@ -39,15 +41,17 @@ import { useConversationAgentLabel } from "@/hooks/use-conversation-agent-label"
 import { ConversationAgents } from "@/components/agents/conversation-agents";
 import { cn, setUrlParam, timeAgo } from "@/lib/utils";
 import {
+  useAuthStore,
   useAgentSelectionStore,
   useChatBandsStore,
   useChatSidebarStore,
   useWorkingStore,
 } from "@/stores";
-import { useChatPanelStore } from "@/stores/chat-panel-store";
-import { useSourcesPanelStore } from "@/stores/sources-panel-store";
-import { useChanged } from "@/hooks/use-changed";
-import { DEFAULT_COLLAPSED_BANDS, LONG_LIST } from "@/stores/chat-sidebar-store";
+import {
+  DEFAULT_COLLAPSED_BANDS,
+  LONG_LIST,
+  useChatListPreferencesStore,
+} from "@/stores/chat-sidebar-store";
 import { useFillChatBands } from "@/hooks/use-fill-chat-bands";
 import { useProjects } from "@/hooks/use-projects";
 import {
@@ -63,6 +67,8 @@ import {
   ChevronDown,
   ChevronRight,
   GitBranch,
+  List,
+  Folders,
   LogOut,
   Users,
   Loader2,
@@ -260,12 +266,19 @@ function ConversationItem({
   const renaming = useRef(false);
   const actionsButton = useRef<HTMLButtonElement>(null);
   const returnToActions = useRef(false);
+  const focusActions = useCallback(() => {
+    const sidebar = actionsButton.current?.closest<HTMLElement>("[data-conversation-sidebar]");
+    const target = sidebar?.hidden
+      ? sidebar.parentElement?.querySelector<HTMLButtonElement>("[data-conversation-expand]")
+      : actionsButton.current;
+    target?.focus({ preventScroll: true });
+  }, []);
   useLayoutEffect(() => {
     if (!isEditing && returnToActions.current) {
       returnToActions.current = false;
-      actionsButton.current?.focus({ preventScroll: true });
+      focusActions();
     }
-  }, [isEditing]);
+  }, [isEditing, focusActions]);
 
   const favouriteItem = (
     <DropdownMenuItem onSelect={() => onFavourite(conversation.is_favourite !== true)}>
@@ -498,7 +511,7 @@ function ConversationItem({
           onClick={(event) => event.stopPropagation()}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            actionsButton.current?.focus({ preventScroll: true });
+            focusActions();
           }}
         >
           <DialogHeader>
@@ -520,6 +533,7 @@ function ConversationItem({
 type ConversationView = "active" | "archived";
 
 interface ConversationListProps {
+  flat?: boolean;
   layout?: SidebarLayout;
   conversations: Conversation[];
   total: number;
@@ -660,17 +674,29 @@ function useBands(
   datedOrder: boolean,
   shared: Conversation[] = [],
   groupProjects = true,
+  flat = false,
 ): Band[] {
   const t = useTranslations("chat");
   const ts = useTranslations("chat.sidebar");
   // The names a project band is headed with. Every project the reader works in
   // fits one page; one they lost access to is headed generically by `byProject`.
-  const { projects } = useProjects({ limit: 100 });
+  const { projects } = useProjects({ limit: 100, enabled: !flat });
   const names = useMemo(
     () => new Map(projects.map((project) => [project.id, project.name])),
     [projects],
   );
   return useMemo((): Band[] => {
+    if (flat) {
+      const unique = new Map(
+        [...conversations, ...(isArchivedView ? [] : shared)].map((row) => [row.id, row]),
+      );
+      const rows = [...unique.values()].sort(
+        (a, b) =>
+          Date.parse(b.updated_at ?? b.created_at) - Date.parse(a.updated_at ?? a.created_at) ||
+          a.id.localeCompare(b.id),
+      );
+      return rows.length ? [{ key: "flat", heading: null, icon: null, rows }] : [];
+    }
     // Channel participation can also put a direct share in the ordinary list.
     // Use the shared row once, retaining its reader controls in every band.
     const sharedRows = isArchivedView ? [] : shared;
@@ -744,6 +770,7 @@ function useBands(
     t,
     ts,
     groupProjects,
+    flat,
   ]);
 }
 
@@ -813,6 +840,7 @@ function ConversationList({
   datedOrder,
   shared,
   onLeaveShared,
+  flat = false,
 }: ConversationListProps) {
   const t = useTranslations("chat");
   const ts = useTranslations("chat.sidebar");
@@ -834,6 +862,7 @@ function ConversationList({
     datedOrder,
     shared,
     layout === "workspace",
+    flat,
   );
   const scrollerRef = useRef<HTMLDivElement>(null);
   const { isFolded, flip } = useBandFolds(bands, conversations.length, scrollerRef);
@@ -1054,29 +1083,15 @@ interface ConversationSidebarProps {
 
 export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const ts = useTranslations("chat.sidebar");
-  const [preferredCollapsed, setPreferredCollapsed] = useState(false);
-  const sourcesOpen = useSourcesPanelStore((state) => state.isOpen);
-  const filesOpen = useChatPanelStore((state) => state.filesOpen);
-  const panelOpen = sourcesOpen || filesOpen;
-  const [sourcesOverride, setSourcesOverride] = useState(false);
-  const [tight, setTight] = useState(false);
-  const sidebar = useRef<HTMLElement>(null);
-  if (useChanged(panelOpen)) setSourcesOverride(false);
-  useLayoutEffect(() => {
-    const container = sidebar.current?.parentElement;
-    if (!container) return;
-    const measure = () => {
-      const width = container.getBoundingClientRect().width;
-      setTight(window.innerWidth >= 768 && width > 0 && width < 1240);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
-  const isCollapsed = preferredCollapsed || (panelOpen && tight && !sourcesOverride);
+  const [isCollapsed, setCollapsed] = useState(false);
+  const automatic = useResponsiveChatShell()?.collapseConversations ?? false;
+  const userId = useAuthStore((state) => state.user?.id);
+  const grouped = useChatListPreferencesStore((state) =>
+    userId ? (state.groupedByUser[userId] ?? true) : true,
+  );
+  const setGrouped = useChatListPreferencesStore((state) => state.setGrouped);
   const [searchOpen, setSearchOpen] = useState(false);
-  const collapse = () => setPreferredCollapsed(true);
+  const collapse = () => setCollapsed(true);
   const { isOpen, close } = useChatSidebarStore();
   // Seeded from the URL and written back to it, so a reload lands on the list
   // somebody was reading rather than on the default one. Written with
@@ -1118,8 +1133,9 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     view,
     agentId,
     hideApi,
-    projectScope: view === "active" ? "exclude" : "include",
-    ...splitSort(sort),
+    projectScope: grouped && view === "active" ? "exclude" : "include",
+    favouritesFirst: grouped,
+    ...splitSort(grouped ? sort : DEFAULT_SORT),
   });
   const projectList = useConversations(
     {
@@ -1129,7 +1145,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       projectScope: "only",
       ...splitSort(sort),
     },
-    view === "active",
+    view === "active" && grouped,
   );
   const activeProjectRows =
     view === "active"
@@ -1138,13 +1154,13 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
         )
       : [];
   const rows = [
-    ...activeProjectRows,
-    ...conversations.filter((row) => view !== "active" || !row.project_id),
+    ...(grouped ? activeProjectRows : []),
+    ...conversations.filter((row) => !grouped || view !== "active" || !row.project_id),
   ];
   const fetchMore = useCallback(() => {
     void fetchMoreConversations();
-    if (view === "active") void projectList.fetchMoreConversations();
-  }, [fetchMoreConversations, projectList.fetchMoreConversations, view]);
+    if (view === "active" && grouped) void projectList.fetchMoreConversations();
+  }, [fetchMoreConversations, projectList.fetchMoreConversations, view, grouped]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1201,7 +1217,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const listProps = {
     layout,
     conversations: rows,
-    total: total + (view === "active" ? projectList.total : 0),
+    total: total + (view === "active" && grouped ? projectList.total : 0),
     view,
     onViewChange: changeView,
     // The sort is not a filter: it reorders the same threads, so an empty list
@@ -1210,7 +1226,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     isFiltered: agentId !== null,
     onClearFilters: clearFilters,
     currentConversationId,
-    isLoading: isLoading || (view === "active" && projectList.isLoading),
+    isLoading: isLoading || (view === "active" && grouped && projectList.isLoading),
     onSelect: selectConversation,
     onDelete: deleteConversation,
     onArchive: archiveConversation,
@@ -1219,6 +1235,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     onRename: renameConversation,
     onLoadMore: fetchMore,
     datedOrder: sort === DEFAULT_SORT,
+    flat: !grouped,
     shared,
     onLeaveShared: (id: string) => void leave(id),
   };
@@ -1233,7 +1250,8 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     <ConversationFilters
       agentId={agentId}
       onAgentChange={changeAgent}
-      sort={sort}
+      sort={grouped ? sort : DEFAULT_SORT}
+      sortDisabled={!grouped}
       onSortChange={changeSort}
       hideApi={hideApi}
       onHideApiChange={changeHideApi}
@@ -1268,6 +1286,19 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
         <Search />
       </IconButton>
       {filters(column)}
+      <IconButton
+        size="icon"
+        aria-label={grouped ? ts("flatView") : ts("groupedView")}
+        title={grouped ? ts("flatView") : ts("groupedView")}
+        aria-pressed={!grouped}
+        disabled={!userId}
+        onClick={() => {
+          if (userId) setGrouped(userId, !grouped);
+        }}
+        className={HEADER_ICON}
+      >
+        {grouped ? <List /> : <Folders />}
+      </IconButton>
       {column && sharedState.failed && (
         <IconButton
           size="icon"
@@ -1305,57 +1336,52 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     />
   );
 
-  if (isCollapsed) {
-    return (
-      <>
-        {searchDialog}
+  return (
+    <>
+      {(isCollapsed || automatic) && (
         <CollapsedSidebar
           {...listProps}
           toolbar={toolbar(undefined, true)}
-          onExpand={() => {
-            setPreferredCollapsed(false);
-            setSourcesOverride(true);
-          }}
+          onExpand={() => (automatic ? useChatSidebarStore.getState().open() : setCollapsed(false))}
           className={className}
         />
-      </>
-    );
-  }
-
-  return (
-    <>
-      <aside
-        ref={sidebar}
-        data-conversation-sidebar={layout}
-        className={cn(
-          "bg-sidebar-secondary hidden min-h-0 w-64 shrink-0 flex-col md:flex xl:w-72",
-          layout === "compact" && "xl:w-64",
-          layout === "comfortable" && "w-72 xl:w-80",
-          layout === "workspace" && "w-72",
-          className,
-        )}
-      >
-        <div
-          className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-4"
-          data-tauri-drag-region="deep"
+      )}
+      {!isCollapsed && (
+        <aside
+          hidden={automatic}
+          inert={automatic}
+          style={{ display: automatic ? "none" : undefined }}
+          data-conversation-sidebar={layout}
+          className={cn(
+            "bg-sidebar-secondary hidden min-h-0 w-64 shrink-0 flex-col md:flex xl:w-72",
+            layout === "compact" && "xl:w-64",
+            layout === "comfortable" && "w-72 xl:w-80",
+            layout === "workspace" && "w-72",
+            className,
+          )}
         >
-          <h2 data-tauri-drag-region className="min-w-0 flex-1 truncate text-sm font-semibold">
-            {ts("title")}
-          </h2>
-          {toolbar()}
-          <IconButton
-            size="icon"
-            onClick={collapse}
-            aria-label={ts("collapse")}
-            title={ts("collapse")}
-            className={HEADER_ICON}
+          <div
+            className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-4"
+            data-tauri-drag-region="deep"
           >
-            <ChevronLeft />
-          </IconButton>
-        </div>
-        {sharedNotice}
-        <ConversationList {...listProps} />
-      </aside>
+            <h2 data-tauri-drag-region className="min-w-0 flex-1 truncate text-sm font-semibold">
+              {ts("title")}
+            </h2>
+            {toolbar()}
+            <IconButton
+              size="icon"
+              onClick={collapse}
+              aria-label={ts("collapse")}
+              title={ts("collapse")}
+              className={HEADER_ICON}
+            >
+              <ChevronLeft />
+            </IconButton>
+          </div>
+          {sharedNotice}
+          <ConversationList {...listProps} />
+        </aside>
+      )}
 
       {searchDialog}
 
@@ -1438,12 +1464,16 @@ function CollapsedSidebar({
   const { isFolded, flip } = useBandFolds(bands, conversations.length, scrollerRef);
 
   return (
-    <div className={cn("bg-sidebar-secondary hidden w-12 shrink-0 flex-col md:flex", className)}>
+    <div
+      data-conversation-sidebar="collapsed"
+      className={cn("bg-sidebar-secondary hidden w-12 shrink-0 flex-col md:flex", className)}
+    >
       {/* The same 48px header the list has, with its chevron where the list's is. */}
       <div className="flex h-12 shrink-0 items-center justify-center" data-tauri-drag-region="deep">
         <IconButton
           size="icon"
           onClick={onExpand}
+          data-conversation-expand
           aria-label={ts("expand")}
           title={ts("expand")}
           className={HEADER_ICON}

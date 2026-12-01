@@ -1,5 +1,5 @@
 ---
-source_sha: "1ff509a177a4"
+source_sha: "4c177ac13838"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -263,18 +263,28 @@ Per profil, nadpisywalne per agent przez `model_settings` w specu:
 ustawienie `cache` z Pydantic AI. Każde żądanie runu wysyła ponownie instrukcje,
 schematy narzędzi i całą historię, więc stały prefiks i rozmowa są oznaczane jako
 punkty cache, a każde żądanie czyta poprzednie z cache. Działa wszędzie, gdzie
-dostawca przyjmuje jawne cache'owanie - Anthropic, modele Anthropic i Nova w
-Bedrock, modele Anthropic i Gemini w OpenRouter, OpenAI od GPT-5.6 - i niczego
-nie zmienia u dostawcy, który cache'uje sam, jak Google. Profil wyłącza je
-ustawieniem `cache: false` albo cache'uje tylko instrukcje i narzędzia przez
-`cache: {"messages": false}`. Flaga konkretnego dostawcy, którą profil już
-ustawia, np. `anthropic_cache_messages`, nadal ma dla niego pierwszeństwo.
+dostawca przyjmuje jawne cache'owanie - Anthropic, modele Anthropic w Bedrock,
+modele Anthropic i Gemini w OpenRouter, OpenAI od GPT-5.6 - i niczego nie zmienia
+u dostawcy, który cache'uje sam, jak Google. Pozostałe modele Bedrock, w tym Nova,
+odrzucają punkt cache wewnątrz wiadomości, więc u nich cache obejmuje tylko
+instrukcje i narzędzia. Jeśli łańcuch modeli zapasowych zawiera taki model,
+wszyscy kandydaci korzystają tylko z cache prefiksu, także gdy profil żąda
+pełnego cache. Jawne `cache: false` nadal wyłącza cache; sprzeczne ustawienie
+`bedrock_cache_messages` jest wyłączane.
 
-Nakładu rozumowania **nie** ma tutaj. Jest nim
-[capability `thinking`](reference/capabilities.md#thinking), bo „myśl mocniej” to
-decyzja o tym, do *czego* agent służy, a nie pokrętło na połączeniu — i dlatego,
-że spec, który ustawia to jako ustawienie modelu, przestaje być przenośny przy
-zmianie modelu.
+Profil wyłącza je
+ustawieniem `cache: false` albo cache'uje tylko instrukcje i narzędzia przez
+`cache: {"messages": false}`. Inne flagi konkretnego dostawcy, które profil już
+ustawia, np. `anthropic_cache_messages`, nadal mają dla niego pierwszeństwo.
+
+Codzienny briefing, sugestie i utrzymanie pamięci udostępniają te parametry oraz
+poziom rozumowania w selektorze modelu organizacji. Zmiany wymagają jawnego zapisu
+do współdzielonego profilu i dotyczą wszystkich miejsc, które go używają.
+Nieustawiona kontrolka nie wysyła nadpisania; dla nieobsługiwanych parametrów
+pozostaw wartości dostawcy. Agenci mogą nadpisać poziom rozumowania przez
+[capability `thinking`](reference/capabilities.md#thinking), korzystającą z ustawienia
+Pydantic AI niezależnego od dostawcy. Role działające w tle nie mają speca agenta
+i korzystają bezpośrednio z domyślnego `thinking` w profilu.
 
 ### Responses czy Chat Completions { #responses-or-chat-completions }
 
@@ -319,8 +329,15 @@ Ustawia się go w **Agents → add a model → Region**. Formularz startuje od `
 pominięty region zapisywany jest jako `eu`, więc profil opuszcza UE tylko wtedy,
 gdy zapisano go z `eea` lub `global`.
 
+Integracja używa `StavProvider` z Pydantic AI, który nadaje każdemu modelowi profil jego twórcy
+(reguły schematów, znaczniki rozumowania, które funkcje wyłącznie OpenAI mają zastosowanie), a nie profil OpenAI.
+
 Region jest wysyłany przy każdym żądaniu jako nagłówek `X-Stav-Runs-In`, a nie w
 treści, więc `extra_body` w ustawieniach profilu nie może go zastąpić.
+
+Lista modeli w formularzu jest pobierana z tym samym nagłówkiem, więc pokazuje
+tylko modele, których może używać uruchomienie w wybranym regionie, a zmiana
+regionu pobiera listę ponownie. `global` pokazuje każdy model dostępny dla klucza.
 
 Własny katalog Stav używa klucza wybranego w formularzu. Użytkownik musi mieć do niego dostęp; aplikacja nie wybiera ukrytego klucza organizacji dla własnego adresu URL. Cache uwierzytelnionych katalogów jest rozdzielony według poświadczeń. `extra_headers` w ustawieniach żądania nie może nadpisać ograniczenia profilu do EU lub EEA.
 
@@ -338,7 +355,7 @@ Bezpośrednie selektory `provider:model` korzystają w budżetach AgenticOS z ka
 
 ## Providery { #providers }
 
-Providery czatu obsługiwane przez Pydantic AI oraz Otari przez jego pakiet integracyjny i Stav z routingiem regionalnym.
+Providery czatu obsługiwane przez Pydantic AI, w tym Stav z routingiem regionalnym, oraz Otari przez jego pakiet integracyjny i MiniMax przez zgodne API.
 
 Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic AI. Platforma opisuje kształt poświadczeń i w razie potrzeby integruje pakiety providerów.
 
@@ -351,6 +368,10 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
     To pole na **profilu**, a nie na kluczu. Klucz mówi, co uwierzytelnia,
     endpoint mówi, dokąd idzie żądanie — więc ten sam klucz może stać przed proxy
     stagingowym i produkcyjnym jako dwa profile.
+
+    Klucz jest wysyłany tylko do endpointu, dla którego jest zapisany. Dopisz
+    endpoint do klucza w vaulcie albo dodaj klucz z tego formularza, który zapisuje
+    go dla wpisanego tu endpointu ([Gdzie wolno wysłać klucz](secrets.md#where-a-key-may-be-sent)).
 
     Ustawisz to w **Agents → add a model → Endpoint**, które pojawia się tylko dla
     providerów oznaczonych poniżej. Zapisanie endpointu dla providera, który go
@@ -371,10 +392,23 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | DeepSeek | `deepseek` | klucz API | |
 | Fireworks AI | `fireworks` | klucz API | |
 | GitHub Models | `github` | klucz API | |
+| GitHub Copilot | `github_copilot` | token konta / osobiste logowanie | |
 | Groq | `groq` | klucz API | |
 | Heroku AI | `heroku` | klucz API | ✓ |
 | LLMTR | `llmtr` | klucz API | |
+| MartLLM | `martllm` | klucz API | ✓ |
 | Mistral | `mistral` | klucz API | |
+| MiniMax | `minimax` | klucz API | ✓ |
+| Kimi Code (plan) | `kimi_code` | klucz API | ✓ |
+| Alibaba Coding Plan | `alibaba_coding_plan` | klucz API | ✓ |
+| OpenCode Go | `opencode_go` | klucz API | ✓ |
+| Ollama Cloud | `ollama_cloud` | klucz API | ✓ |
+| Nous Portal | `nous_portal` | klucz API | ✓ |
+| Inception | `inception` | klucz API | ✓ |
+| Cline | `cline` | klucz API | ✓ |
+| Chutes | `chutes` | klucz API | ✓ |
+| Synthetic | `synthetic` | klucz API | ✓ |
+| CLIProxyAPI (subscription gateway) | `cliproxyapi` | klucz API | ✓ |
 | Moonshot AI | `moonshotai` | klucz API | |
 | Nebius AI Studio | `nebius` | klucz API | |
 | OVHcloud AI Endpoints | `ovhcloud` | klucz API | |
@@ -382,12 +416,105 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | Stav.ai | `stav` | klucz API | ✓ |
 | Together AI | `together` | klucz API | |
 | Vercel AI Gateway | `vercel` | klucz API | |
-| Z.AI | `zai` | klucz API | |
+| Z.AI | `zai` | klucz API | ✓ |
 | xAI (Grok) | `xai` | klucz API | ✓ (`api_host`) |
 | Cohere | `cohere` | klucz API | |
 | Hugging Face | `huggingface` | klucz API | ✓ |
 
 LLMTR pokazuje tylko modele deklarujące `CHAT_COMPLETIONS`. Model bez zweryfikowanej ceny we wbudowanym zestawie może działać tylko bez aktywnego limitu wydatków w dolarach; zapisany koszt pozostaje niepełny. Przy aktywnym limicie kolejne wywołanie LLMTR jest też odrzucane, jeśli koszt wcześniejszego użycia jest nieznany.
+
+Wybierz **MiniMax**, aby użyć jego API Chat Completions zgodnego z OpenAI. Zapisz klucz API M Plan jako klucz MiniMax w sejfie; zwykły klucz API korzysta z własnego rozliczenia. Pusty Endpoint oznacza `https://api.minimax.io/v1`; własny adres ustaw tylko dla regionu lub bramy właściwych dla klucza. Wpisz dokładny identyfikator modelu z konta, np. `MiniMax-M3.1-Flash`; integracja nie pobiera katalogu planu. Historia MiniMax ma osobną tożsamość dostawcy, więc nie wysyłamy tam zaszyfrowanego rozumowania OpenAI. Znane ceny tokenów służą do szacowania budżetu, a nie rachunku za subskrypcję.
+
+Dla **Z.AI GLM Coding Plan** wybierz **Z.AI** i ustaw **Endpoint** na `https://api.z.ai/api/coding/paas/v4` (globalny) lub `https://open.bigmodel.cn/api/coding/paas/v4` (Chiny), używając klucza właściwego dla planu i regionu. Puste pole Endpoint zachowuje zwykłe API rozliczane według użycia; istniejące profile się nie zmieniają.
+
+**Klucze planów subskrypcyjnych.** Czterech kolejnych dostawców rozlicza plan subskrypcyjny przez klucz planu do endpointu zgodnego z OpenAI. Zapisz klucz planu w skarbcu z odpowiadającym przeznaczeniem; lista modeli pochodzi z katalogu tego klucza, a puste pole Endpoint używa domyślnego adresu planu.
+
+| Provider | Domyślny endpoint | Inny region lub uwaga |
+|---|---|---|
+| Kimi Code (plan) | `https://api.kimi.ai/coding/v1` | Chiny: `https://api.kimi.com/coding/v1` |
+| Alibaba Coding Plan | `https://coding-intl.dashscope.aliyuncs.com/v1` | Chiny: `https://coding.dashscope.aliyuncs.com/v1` |
+| OpenCode Go | `https://opencode.ai/inference/go/openai/v1` | Modele nieobsługiwane w tym protokole endpoint odrzuca |
+| Ollama Cloud | `https://ollama.com/v1` | Modele chmurowe Twojego konta Ollama |
+
+Klucz planu nie jest zamienny z kluczem zwykłego API rozliczanego według użycia. Niektórzy dostawcy ograniczają klucze planów do narzędzi programistycznych; użycie ich z platformy agentów to Twoja decyzja i może skutkować ograniczeniem lub zawieszeniem planu. Budżety AgenticOS traktują to zużycie jako niewycenione użycie subskrypcji.
+
+**Sesje OpenCode Go.** AgenticOS wysyła `x-opencode-session` i własny user agent `agenticos/<version>` w żądaniach modeli Go. Opublikowany agent używa trwałego ID w obrębie rozmowy, więc zmiana nazwy nie zmienia sesji. Specjaliści inline i dynamiczni mają osobne zakresy rodzica i nazwy; reviewerzy mają własny zakres. Bez rozmowy używamy ID uruchomienia; modele budowane poza uruchomieniem zachowują jedną wygenerowaną sesję w całym łańcuchu fallbacków. Jawne `extra_headers` nadal nadpisują oba nagłówki.
+
+OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nagłówki routingu nie zmieniają dozwolonego użycia subskrypcji; konfiguracja profilu Go nie daje nieograniczonego API ogólnego przeznaczenia.
+
+**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są traktowane jako niewyceniane; kredyty Cline oraz użycie Inception są wyceniane tylko tam, gdzie AgenticOS zna cenę modelu.
+
+| Provider | Domyślny endpoint |
+|---|---|
+| Nous Portal | `https://inference-api.nousresearch.com/v1` |
+| Inception | `https://api.inceptionlabs.ai/v1` |
+| Cline | `https://api.cline.bot/api/v1` |
+| MartLLM | `https://api.martllm.com/v1` |
+| Chutes | `https://llm.chutes.ai/v1` |
+| Synthetic | `https://api.synthetic.new/openai/v1` |
+
+**Ceny MartLLM.** Stawki marketplace’u zależą od trasy. AgenticOS nie wylicza rachunku z cennika producenta modelu ani ze średniej w katalogu. Dla uruchomień z limitem kosztu ustaw własne ceny tokenów w profilu; bez nich dostępne są uruchomienia bez limitu, a koszt pozostaje niewyceniony. Własne stawki są Twoją polityką rozliczeń, a nie potwierdzonym rachunkiem marketplace’u. Zobacz [rozliczenia i limity cen MartLLM](https://martllm.com/docs/pricing).
+
+**Własna brama CLIProxyAPI.** Konta, do których dostawcy nie wydają klucza planu (Antigravity, Grok Build, Devin, Muse Code, logowanie Kimi Code i inne), można używać przez bramę [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) uruchomioną przez Ciebie lub operatora poza stosem. [Konta subskrypcyjne](#subscription-accounts) to ten sam pomysł wbudowany w platformę, z kontami każdej osoby trzymanymi osobno. Zaloguj konta w bramie jej własnymi poleceniami logowania, dodaj klucz klienta w `access.api-keys`, a potem utwórz profil **CLIProxyAPI (subscription gateway)** z jej Endpointem (na przykład `http://cliproxyapi:8317/v1` dla kontenera bramy w sieci wdrożenia) i tym kluczem klienta. Każde konto trzymane przez bramę jest dostępne dla każdego, kto może użyć profilu, więc dla konta osobistego uruchom osobistą bramę. Dodaj host bramy do `OUTBOUND_PRIVATE_ALLOWLIST`; adresy pętli zwrotnej nigdy nie są osiągalne z serwera. Dostawcy mogą ograniczyć lub zawiesić konta używane w ten sposób; to ryzyko ponosi właściciel konta.
+
+Scope obejmuje także identyfikator członkostwa: ponowne dołączenie tworzy nowy scope, więc stare zadanie sprzątania nie usunie nowo połączonych kont. Usunięcie danych logowania trafia do kolejki również przy wyłączonym gatewayu. Wyłączony lub niesprawny gateway pozostawia widoczne nieudane zadanie zamiast potwierdzenia usunięcia; po przywróceniu gatewaya ponów zadanie. Błąd odczytu statusu logowania pokazuje komunikat i przycisk ponowienia.
+
+Przed wczytaniem modeli wybierz klucz z sejfu i potwierdź adres docelowy. Własny katalog korzysta tylko z tego klucza i endpointu; brak listy pozwala wpisać model ręcznie, bez zastępowania jej katalogiem zwykłego API. Szacunki budżetu AgenticOS nie określają pozostałego limitu subskrypcji.
+
+### Konta subskrypcyjne { #subscription-accounts }
+
+Jeśli instalacja nie ma skonfigurowanej bramy subskrypcji, **Ustawienia → Subskrypcje** wyjaśniają, że subskrypcje nie są włączone, zamiast pokazywać pustą stronę. **Ponów** odświeża dostępność po konfiguracji bramy przez administratora; nie rozpoczyna logowania u dostawcy. Nieudany odczyt pokazuje błąd z możliwością ponowienia.
+
+W edytorze agenta i selektorze modeli czatu zacznij od **Twoje subskrypcje**, wybierz rozpoznawalnego dostawcę, np. **Claude Code (Pro, Max)** lub **ChatGPT (Codex)**, i kliknij **Połącz**. Logowanie otwiera się w tym miejscu i wraca do selektora; lista modeli pochodzi z połączonych kont wybranego dostawcy, bez zgadywania na podstawie nazw modeli. Niedostępne konta oferują ponowne logowanie. Kontami możesz zarządzać i rozłączać je w **Ustawienia → Subskrypcje**. Klucze API organizacji mają osobną grupę; ręcznie konfigurowane gatewaye i endpointy znajdziesz w **Zaawansowane / własny endpoint**. Dotychczasowe profile `subscription_accounts` i `cliproxyapi` zachowują swoje identyfikatory API.
+
+Katalog czatu pokazuje wszystkie pozycje obsługujące czat, zamiast bez informacji kończyć listę na 100 modelach. Selektor pokazuje liczbę opcji, źródło katalogu lub ograniczoną listę zastępczą i pozwala odświeżyć dane. OpenRouter pokazuje bieżący region katalogu; jego zmiana jest jawna, a nowy zapisany model zachowuje ten region. Zapisane modele zachowują własne ustawienia połączenia.
+
+W onboardingu sekcja **Z których subskrypcji już korzystasz?** pozwala zaznaczyć posiadane subskrypcje i zalogować się przed pierwszym czatem. Jest opcjonalna i dostępna dla członków; konta pozostają prywatne i nie konfigurują wspólnego modelu startowego organizacji.
+
+W nowej organizacji możesz korzystać z wbudowanego AgenticOS po wybraniu własnego modelu w czacie. Agent używa dostarczonych ustawień; wspólny model i nieopublikowane zmiany w Builderze pozostają bez zmian. Bez modelu wybranego w czacie lub skonfigurowanego dla organizacji nadal wyświetla się karta konfiguracji. Pozostałe agenty wymagają publikacji przed zwykłą rozmową.
+
+Przy kilku podłączonych kontach osobistych otwórz zakładkę **Konto** i wybierz konto, tak jak zapisany klucz API. Modele subskrypcyjne korzystają z tej samej przeszukiwalnej listy co dostawcy API; kliknięcie modelu od razu go wybiera. Zatwierdzenie modelu przypisuje go do tego konta przez niejawny identyfikator trasy; nie przełącza automatycznie na inne konto. Profil przypisany do konta wymaga, aby osoba uruchamiająca miała to konto podłączone. Selektor po ponownym otwarciu odtwarza konto i model, a identyfikatorów tras nie pokazuje w nazwach modeli.
+
+**Ustawienia → Subskrypcje** pokazują każde podłączone konto osobno: okna limitów, pozostały procent, paski zużycia i terminy resetu. Zakładka **Konto** w selektorze modeli korzysta z tego samego widoku dla wszystkich kont wybranego dostawcy.
+
+Claude, Codex, Antigravity i oba regiony Kimi Code odczytują metadane limitów bez wywołania modelu. Claude pokazuje okna pięciogodzinne, tygodniowe i rodzin modeli. Antigravity zachowuje osobne grupy modeli, a Kimi — limity tygodniowe i kroczące. Devin pokazuje zgłoszone dane dzienne i tygodniowe. Odczyt limitów Groka i Meta nie jest dostępny przez to połączenie gatewaya.
+
+Dane odświeżają się co minutę w otwartym widoku, a dla Claude’a co pięć minut; można też odświeżyć je ręcznie. Starsze obserwacje są oznaczone jako nieaktualne. Błędy pozostają widoczne; brak danych nigdy nie oznacza pełnego limitu. Kimi Code (kimi.com) i Kimi Code (kimi.ai) to osobne logowania regionalne, a nie plany czatu konsumenckiego.
+
+Wszystkie grupy połączeń są od razu widoczne. Podłączone subskrypcje pokazują plakietkę stanu i dane konta; dodanie kolejnego konta jest akcją drugorzędną. Ponowne otwarcie selektora odtwarza źródło subskrypcji i model z zapisanego profilu subskrypcji.
+
+Modele subskrypcji korzystają z instrukcji i narzędzi AgenticOS w runtime Pydantic AI. Nie uruchamiają Claude Code ani innego harnessu programistycznego. W Capabilities grupa **Delegowanie do agentów** łączy subagentów, **Claude Code i Codex** oraz **Inne zainstalowane agenty**. Coding Agent pozostaje włączony w domyślnym szablonie AgenticOS. Kolejność grup to codzienna praca, wiedza, research, wyniki, delegowanie, automatyzacja i kanały, a zaawansowane ustawienia są zwinięte na końcu. W każdej grupie najpierw są włączone capability, potem zalecane.
+
+Osoby logują się do własnych subskrypcji z konsoli, a modele dostawcy
+**Subscription accounts** działają na nich. W **Ustawienia → Subskrypcje** każda osoba łączy konta Claude (Pro, Max), ChatGPT (Codex),
+Google Antigravity, Grok, Kimi, Devin lub Meta AI. Logowanie pokazuje kod do
+wpisania na stronie dostawcy albo prosi o adres, na którym przeglądarka
+skończyła po zatwierdzeniu.
+
+Profil tego dostawcy przyjmuje tylko identyfikator modelu, bez klucza i bez
+endpointu. **Add model** pokazuje modele, które serwują Twoje własne konta. Gdy
+osoba rozmawia z agentem na takim profilu, uruchomienie korzysta z kont tej
+osoby i niczyich innych. Uruchomienie rozpoczęte kluczem API, przez gościa
+opublikowanego agenta albo przez pracę w tle nie ma za sobą osoby, więc jest
+odrzucane. Z tego samego powodu platforma nigdy nie wybiera takiego modelu dla
+nowego agenta.
+
+Usługa `subscription-gateway` jest częścią stosu i uruchamia
+[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) (MIT) osobno dla
+każdej osoby w każdej organizacji. Proces danej osoby startuje przy pierwszym
+użyciu i zatrzymuje się po dziesięciu minutach bezczynności. Każdy proces
+nasłuchuje na pętli zwrotnej z własnymi kluczami i katalogiem logowań, a API
+wyznacza, do którego trafia żądanie, z organizacji i osoby; przeglądarka nigdy
+go nie wskazuje. Gdy członek odchodzi, zadanie w tle usuwa jego logowania;
+usunięcie organizacji usuwa logowania wszystkich członków. Zalogowanie się do
+tego samego konta w dwóch organizacjach oznacza dwa logowania.
+
+Dostawcy mogą ograniczać używanie subskrypcji poza własnymi aplikacjami i
+zawiesić za to konto. Konsola mówi o tym ryzyku, a przyjmuje je właściciel
+konta. Cursor i Qwen Code nie mają logowania obsługiwanego przez bramę, więc nie
+są oferowane. Budżety AgenticOS zapisują te uruchomienia bez ceny, bo pozostały
+limit subskrypcji nie jest mierzony w tokenach. Uruchamianie bramy opisuje
+[konfiguracja](configuration.md#subscription-accounts).
 
 ### Samodzielnie hostowane { #self-hosted }
 
@@ -458,6 +585,12 @@ lista w polu oferuje to, co Twój serwer faktycznie udostępnia. Identyfikator
 modelu pozostaje wolnym tekstem: serwer, który nie publikuje listy, nadal da
 się użyć, wpisując identyfikator ręcznie.
 
+**Embeddingi przez ten sam gateway.** Gateway osiągany przez profil czatu `openai_compatible` może też
+embedować: zarejestruj go w Knowledge → Integrations jako **połączenie usługi** ze stylem API
+*OpenAI-compatible* i wybierz ten sam klucz z vaultu (jego przeznaczenie to `openai_compatible`). Kolekcja
+używa wtedy providera embeddingów **Custom (OpenAI-compatible)** z modelem, który wpisujesz, po Teście
+na jej zapisanych chunkach. Zobacz [Przetwarzanie plików](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
+
 ### Kiedy poświadczeniem nie jest klucz API { #when-the-credential-is-not-an-api-key }
 
 | Provider | id | Poświadczenie |
@@ -466,6 +599,8 @@ się użyć, wpisując identyfikator ręcznie.
 | AWS Bedrock | `bedrock` | access key id, klucz tajny, region, opcjonalny token sesji |
 | Google Vertex AI | `google_cloud` | JSON konta serwisowego |
 | ChatGPT (Codex subscription) | `openai_codex` | logowanie do ChatGPT, zapisywane przez zalogowanie się, a nie wpisywane |
+| ChatGPT (oficjalne użycie planu) | `openai_chatgpt` | grant aplikacji z osobną zgodą na korzystanie z planu, utworzony przez logowanie |
+| Konta subskrypcyjne | `subscription_accounts` | własne logowania każdej osoby do subskrypcji, przez dołączoną bramę; bez klucza |
 
 Pierwsze trzy są powodem, dla którego sekret w ogóle ma *rodzaj*. Formularz, który
 zbierałby dla Azure jeden nieprzejrzysty token, zbierałby coś, co da się wypełnić
@@ -489,18 +624,22 @@ ChatGPT, a nie przez rozliczany za użycie klucz API. Jest przeznaczony do
 **użytku osobistego**: logowanie to subskrypcja jednej osoby, a każdy run na
 profilu, który go używa, wlicza się do limitów ChatGPT tej osoby.
 
-Nikt nie może wpisać tego poświadczenia. Zamiast tego logujesz się do ChatGPT:
+Nikt nie może wpisać tego poświadczenia. Zamiast tego logujesz się do ChatGPT,
+domyślnie krótkim kodem:
 
 1. W **Vault → add a secret** (albo w **Agents → add a model**, z wybranym
-   **ChatGPT (Codex subscription)**) wybierz **Sign in with ChatGPT**. Logowanie
-   do ChatGPT otwiera się w nowej karcie.
-2. Zatwierdź je. ChatGPT przekieruje wtedy przeglądarkę na
-   `http://localhost:1455/...`, który się nie załaduje. Tak ma być: OpenAI
-   przypina ten adres dla każdego klienta poza własnym.
-3. Skopiuj cały adres z paska adresu i wklej go z powrotem do formularza.
+   **ChatGPT (Codex subscription)**, albo w **Settings → Coding accounts**)
+   wybierz **Sign in with a code**. Strona urządzeń ChatGPT otwiera się w nowej
+   karcie, a formularz pokazuje kod.
+2. Wpisz kod na tej stronie i zatwierdź logowanie. Formularz sam zauważy
+   zatwierdzenie i dokończy; niczego nie trzeba wklejać.
 
-Kod w tym adresie działa raz, tylko dla osoby, która rozpoczęła logowanie,
-i tylko przez 15 minut.
+Kod działa przez 15 minut, tylko dla osoby, która rozpoczęła logowanie. Jeśli
+Twoje konto nie obsługuje kodów urządzeń, otwórz **Paste an address instead**:
+wybierz **Sign in with ChatGPT**, zatwierdź logowanie i wklej do formularza adres,
+na który ChatGPT przekieruje przeglądarkę (`http://localhost:1455/...`, który się
+nie załaduje). Ten adres też działa raz, tylko dla osoby, która rozpoczęła
+logowanie, i tylko przez 15 minut.
 
 Token dostępu wygasa i jest odświeżany w trakcie działania modeli. Każde
 odświeżenie zużywa refresh token, więc nowa para jest od razu zapieczętowywana
@@ -599,12 +738,13 @@ siedmiu providerów, co odpowiedź mówi wprost.
 
 ### Żywe { #live }
 
-Dwudziestu providerów publikuje endpoint listy i jest to jedyne źródło, które wie
-o modelu wypuszczonym dziś rano:
+Endpointy katalogów udostępniają aktualne listy modeli tych providerów:
 
 `anthropic`, `openai`, `google`, `openrouter`, `groq`, `mistral`, `together`,
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
-`cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`.
+`cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
+`kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
+`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Kształty odpowiedzi się różnią — tablica siedzi w `data`, w `models` albo w
 korzeniu dokumentu; id to `id`, `name` albo `model`; Gemini poprzedza je
@@ -613,20 +753,33 @@ procesie przez godzinę; te listy ruszają się w skali tygodni.
 
 **Pięć z nich nie potrzebuje żadnego poświadczenia** — `openrouter`, `sambanova`,
 `vercel`, `ovhcloud` i `huggingface` — i to właśnie czyni je wartymi posiadania:
-picker wypełnia się, zanim ktokolwiek zapisał klucz dla tego providera. Pozostałych
-piętnastu pytanych jest własnym kluczem organizacji, kiedy taki jest.
+picker wypełnia się, zanim ktokolwiek zapisał klucz dla tego providera. Pozostali providerzy są pytani własnym kluczem organizacji, kiedy taki jest.
 
-Sześciu providerów wciąż nie publikuje niczego, co da się tu odczytać: `github`
-(jego ścieżka katalogu zniknęła), `heroku`, `azure`, `bedrock`, `google_cloud`
-oraz proxy `litellm`, którego lista jest tym, co deployment za nim postawił.
-`ollama` odpowiada we własnej sieci deploymentu, a nie pod stałym hostem, więc też
-nie jest wymieniony.
+Pięciu providerów wciąż nie publikuje niczego, co da się tu odczytać: `github`
+(jego ścieżka katalogu zniknęła), `heroku`, `azure`, `google_cloud` oraz proxy
+`litellm`, którego lista jest tym, co deployment za nim postawił. `ollama`
+odpowiada we własnej sieci deploymentu, a nie pod stałym hostem, więc też nie jest
+wymieniony.
+
+**Bedrock odczytuje metadane dostępności przy użyciu wybranej pary kluczy.** Para kluczy AWS nie jest tokenem bearer. Picker wywołuje `ListInferenceProfiles`, `ListFoundationModels` i `GetFoundationModelAvailability` w regionie wybranego klucza. Zachowuje aktywne profile systemowe zwrócone dla tego regionu źródłowego, w tym profile `au.` z Sydney, bez wnioskowania o dostępności z prefiksu ID. Zobacz [profile regionu źródłowego w AWS](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
+
+Model każdego profilu identyfikują ARN-y modeli bazowych w regionach docelowych. Brak spójnej tożsamości modelu profilu powoduje błąd metadanych. Modele bezpośrednie są oferowane tylko wtedy, gdy metadane podają `ON_DEMAND`, nie obejmuje ich żaden zachowany profil i potwierdzono dostępność w lokalnym regionie. Niedostępność konta lub umowy wyklucza oba rodzaje wpisów; profil systemowy może kierować do innych regionów, gdy bezpośrednia inferencja jest lokalnie niedostępna.
+
+Katalog modeli bazowych jest odczytywany bez filtra `TEXT`. Profile dziedziczą modalności wyjściowe tylko z pasujących metadanych modelu. Wpisy deklarujące wyłącznie `EMBEDDING` lub `IMAGE` są oznaczane jako nieobsługujące chatu. Brak modalności pozostaje informacją nieznaną i nie potwierdza obsługi `Converse`. Listing nie wywołuje `Converse` ani `InvokeModel`, nie wysyła promptu i nie tworzy umowy Marketplace.
+
+Metadane dostępności **nie dowodzą** uprawnień IAM/SCP do inferencji, możliwości
+routingu cross-Region ani dostępności limitów. Zweryfikuj wybrany profil przez
+jawny test agenta lub uruchomienie, zanim zaczniesz na nim polegać. Wynik trafia
+na godzinę do cache osobnego dla organizacji i pełnej wersji credentiali;
+odświeżenie ponownie odczytuje metadane. Bez wybranej pary kluczy Bedrock pozostaje
+`unlisted`.
 
 !!! warning "Pusta lista modalności znaczy *niepodane*, nigdy „tylko tekst”"
 
     `openrouter` i router Hugging Face oba niosą
     `architecture.output_modalities`, a wpis listingu może nazwać tę ścieżkę.
-    Nikt inny tego nie podaje.
+    Bedrock odczytuje też `outputModalities` z metadanych modeli bazowych.
+    Profile wnioskowania dziedziczą je tylko wtedy, gdy pasujące metadane je podają.
 
     Klient filtrujący po tym musi traktować brak jako nieznane, bo inaczej ukrywa
     modele, które działają. To metadana, po której klient może zawężać; to *nie*
@@ -677,9 +830,10 @@ Selektor subskrypcji pobiera po otwarciu listę dostarczaną z wdrożeniem. Nie 
 
 ### Ani jedno, ani drugie — i mówi to wprost { #neither-and-it-says-so }
 
-Siedmiu providerów nie publikuje listingu, który ta platforma potrafiłaby
+Sześciu providerów nie publikuje listingu, który ta platforma potrafiłaby
 odczytać, i nie ma kuratorowanego wpisu — `github`, `heroku`, `ollama`,
-`litellm`, `azure`, `bedrock` i `google_cloud`.
+`litellm`, `azure` i `google_cloud` — tak samo `bedrock`, dopóki nie wybrano pary
+kluczy.
 
 Pole `source` odpowiedzi ma dla nich wartość `unlisted`, **a nie** `curated`.
 Pusta krótka lista nie jest krótką listą, a twierdzenie, że jest, zamienia „ta
@@ -741,14 +895,55 @@ do domu, co oznacza dwie rzeczy warte wiedzenia:
   z Anthropic.
 - Aktualizacja cen to podbicie zależności.
 
-!!! warning "Provider bez klucza nie zapisuje żadnego wydatku"
+W sekcji **Cennik** profilu modelu możesz zastąpić automatyczne ceny tokenów.
+Ustaw stawki wejścia i wyjścia za milion tokenów w wybranej walucie (domyślnie USD). Stawki odczytu i zapisu
+cache są opcjonalne; puste dziedziczą cenę wejścia. Jawne zero jest ceną.
+API udostępnia ten sam dokument jako `custom_pricing`: pominięcie przy aktualizacji
+zachowuje ustawienie, a `null` przywraca wycenę automatyczną.
 
-    Wydatek przypisywany jest [sekretowi w vault](secrets.md), do którego run się
-    rozwiązał, a provider bez klucza nie ma żadnego, któremu można by go
-    przypisać.
+Zmiana cen lub przywrócenie cen automatycznych wymaga `budgets:manage` oraz uprawnienia do zarządzania połączeniami modeli. To uprawnienie jest też wymagane przy zmianie klucza, endpointu, `extra_body` lub `extra_headers` profilu z własnymi cenami: surowe ustawienia żądania mogą podmienić model lub konto obciążane kosztami. Pozostałe ustawienia generowania, np. temperatura, zachowują dotychczasowe uprawnienia.
+
+Profile subskrypcji obsługują te same opcjonalne ceny tokenów: służą do rozliczania budżetu, a nie limitu subskrypcji. Gdy własne ceny zastępują koszt w rozliczeniach, pierwotny rachunek dostawcy pozostaje w metadanych użycia.
+
+Własne stawki mają pierwszeństwo przed katalogiem i rachunkiem dostawcy.
+Podążają za profilem, który faktycznie odpowiada, również w fallbackach,
+delegacjach i modelach bez klucza. Tokeny cache są rozliczane raz, według
+znormalizowanego zużycia. Estymacje korzystają ze stawek profilu tam, gdzie
+wcześniej używały katalogu. Estymacje historyczne nadal używają zapisanych kosztów.
+
+Zmiana ceny obejmuje nowo rozwiązywane użycie i nie nadpisuje historycznych
+kosztów wykonań ani wiadomości. Błędne liczniki tokenów lub brak danych o zużyciu
+oznaczają częściową wycenę. Znana część kosztów pozostaje zapisana, a aktywny budżet
+w dolarach blokuje dalsze żądania po niepełnym użyciu wycenianym własnymi stawkami.
+Tryb automatyczny zachowuje dotychczasowy katalog i rachunki dostawcy.
+Formularz pokazuje orientacyjne stawki podstawowego progu, jeśli są dostępne;
+faktyczny rachunek dostawcy jest znany po żądaniu. Własny cennik nie konfiguruje
+głosu realtime ani generowania obrazów, audio i wideo rozliczanego jednostkowo.
+
+Wycenione żądania modelu bez klucza wliczają się do wydatków i budżetów organizacji.
+Nie mają [sekretu w vault](secrets.md) do przypisania w raporcie według klucza.
 
 Koszt sprawdzany jest *przed* każdym żądaniem do modelu i zapisywany nawet wtedy,
 gdy run się nie powiedzie. Zobacz [Budżety](governance.md#budgets).
+
+Własny cennik zawiera kod `currency`, niezależny od organizacji i języka interfejsu.
+Administrator wdrożenia ustawia ręczne kursy w sekcji **Waluty i kursy wymiany**
+ustawień administracyjnych. Kurs oznacza jednostki waluty za USD: przy EUR równym
+`0.9` koszt `9 EUR` zapisuje się jako `10 USD`. Zużycie zachowuje pierwotną kwotę,
+walutę i zastosowany kurs; późniejsze zmiany nie nadpisują kosztu w USD. Koszt
+zerowy jest zapisywany jako `0 USD` nawet bez kursu. Jeśli obowiązuje limit
+wydatków, przed inferencją wymagany jest kurs wymiany, gdy dowolna stawka
+profilu może naliczyć opłatę za tokeny. Dotyczy to też odczytów i zapisów cache.
+
+Zapisanie własnych cen w walucie innej niż USD wymaga skonfigurowanego kursu.
+Administrator nie może usunąć kursu używanego przez profil modelu, także podczas
+przywracania domyślnych ustawień ze środowiska. Najpierw zmień walutę tych profili
+lub przywróć wycenę automatyczną. Zmiana kursu dotyczy przyszłych kosztów modeli;
+zapisane koszty i kursy raportowania organizacji pozostają bez zmian.
+
+Statystyki workflow, wydatki na pulpicie, historia uruchomień, koszty rozmów i pozostały budżet używają zapisanego kursu raportowania organizacji. Kurs jest ustalany przy tworzeniu organizacji, jawnej zmianie preferowanej lub domyślnej waluty oraz uzgodnieniu po migracji lub uruchomieniu. Zmiana kursów cenowych go nie odświeża. Jawna zmiana preferowanej waluty zmienia wyświetlane odpowiedniki, lecz nie zapisane koszty ani limity USD. Brak kursu raportowania pozostaje widoczny jako nieznana kwota.
+
+Formularze limitów używają tego samego kursu. Pierwotna kwota, waluta i kurs są zachowywane obok limitu księgowego USD; niezwiązane zmiany ich nie zastępują. Limity workflow, budżety Improve i kryteria kosztu zachowują dotychczasową semantykę. Starszy format agenta nadal przechowuje budżet USD jako float i odrzuca deklarację, której nie da się na tej granicy przedstawić dokładnie. Kontrakt API opisuje [waluta limitów](governance.md#limit-currency).
 
 ### Delegacja rozwiązuje własny profil { #a-delegation-resolves-its-own-profile }
 
@@ -861,3 +1056,25 @@ Automatyczne dołączanie do rozmów na kanałach może korzystać z modelu naty
 ElevenLabs Realtime udostępnia `eleven_realtime_v1_mini` oraz `eleven_realtime_v1_max` przez relay PCM 24 kHz, z domyślnym głosem `brian` i semantycznym wykrywaniem tur.
 
 SDK nie raportuje opłat za tokeny. Połączenia z ustawionym budżetem wydatków są odrzucane przed nawiązaniem; połączenia bez takiego budżetu zachowują limit czasu i zapisują koszt audio jako dolną granicę, a nie pełny rachunek. Stawka katalogowa audio wynosi 0,08 USD/minutę (0,16 USD w trybie burst); tokeny kosztują dodatkowo. Wartość kontekstu 16k jest ostrożnym limitem historii przyjętym przez platformę, a nie oknem kontekstu ogłoszonym przez dostawcę. Integrację sprawdzono offline na konstrukcji modeli SDK i kontrolowanych transportach, bez testów na rzeczywistym koncie. [SDK](https://pydantic.dev/docs/ai/api/realtime/elevenlabs/), [ElevenLabs API pricing](https://elevenlabs.io/pricing/api).
+
+## Konta GitHub Copilot { #github-copilot-accounts }
+
+**GitHub Copilot** (`github_copilot`) używa dialektu modeli Copilot z Pydantic AI, odrębnego od GitHub Models (`github`). Wysyła jawnie wybrane poświadczenia vaultu do stałej bramy `https://api.githubcopilot.com`, z tożsamością integracji AgenticOS i bez nagłówków edytora VS Code. Ustawienia żądania nie mogą zastąpić konta ani tożsamości integracji. Własne bramy i bramy Enterprise nie są tu obsługiwane.
+
+Administrator modeli może skonfigurować zatwierdzony profil z tokenem bearer Copilot w vaulcie. Ogólny token API GitHub nie potwierdza dostępu do Copilot. Wybierz osobiste poświadczenia modelu we współdzielonym agencie, aby każdy członek mógł połączyć własne konto w ustawieniach czatu. Administrator wdrożenia musi ustawić `GITHUB_COPILOT_OAUTH_CLIENT_ID` na identyfikator własnej aplikacji OAuth AgenticOS z włączonym device flow. Członek otwiera stronę GitHub, zatwierdza kod widoczny w AgenticOS i sprawdza autoryzację. Kod urządzenia i token nie trafiają do URL. Ponowne połączenie powtarza ten proces; odłączenie usuwa prywatny zapisany token, a zgodę OAuth cofa się osobno w GitHub.
+
+Samo logowanie GitHub nie wystarcza: przed zapisem tokenu AgenticOS sprawdza, czy konto i aplikacja oferują wybrany model przez `/chat/completions`. Katalog zależy od konta, filtruje obsługiwane endpointy i nie korzysta ze wspólnego katalogu zastępczego. Interfejsy Responses, Messages, embeddings i realtime Copilot nie są oferowane. Osobiste połączenia zachowują ograniczenie do zalogowanych czatów WWW, bez przełączania na klucz organizacji lub innego dostawcę.
+
+Device flow przyjmuje niewygasające zgody OAuth App. Wygasające zgody GitHub App lub zgody z refresh tokenem są jawnie odrzucane; ich odnawianie nie jest zaimplementowane i refresh tokeny nie są po cichu pomijane. Brak uprawnień, zasady konta, cofnięcie zgody i limity wymagają ponownego połączenia lub działania na koncie. Nazwa modelu nie ustala opłaty subskrypcji: użycie planu Copilot pozostaje bez wyceny do weryfikacji rozliczania w USD; wartości limitów nie są interpretowane jako dolary. Odbiór na prawdziwym koncie z własną aplikacją i tożsamością AgenticOS pozostaje otwarty. Zobacz [Pydantic AI Copilot](https://pydantic.dev/docs/ai/models/github-copilot/) i [konfigurację OAuth GitHub](https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/github-oauth).
+
+## Oficjalne użycie planu ChatGPT { #official-chatgpt-plan-usage }
+
+**ChatGPT plan usage (official)** używa grantu dla aplikacji i publicznego Responses API. **ChatGPT (Codex subscription)** pozostaje osobną integracją backendu Codex. Logowania, rodzaje sekretów i tokeny tych ścieżek nie są zamienne.
+
+Funkcja jest domyślnie wyłączona. Operator musi sprawdzić warunki wdrożenia, ustawić `OPENAI_CHATGPT_PLAN_USAGE_ENABLED=true` i zachować jeden UUID w `OPENAI_CHATGPT_HOST_ID` między restartami i replikami. Płatna lub zdalnie hostowana aplikacja wymaga zgody OpenAI. Ustawienia potwierdzają decyzję operatora, ale nie uzyskują zgody. Przy ponownym łączeniu przywróć oryginalny UUID instalacji.
+
+Wybierz oficjalnego dostawcę w skarbcu lub wyborze modelu, zaloguj się i wklej końcowy adres `http://127.0.0.1:1455/auth/callback?...`. Grant jest prywatny. Może go używać tylko właściciel; współdzielone profile, klucze API i zadania w tle nie pożyczają go innej osobie. Odmowa udostępnienia planu zachowuje rejestrację i grant, wyświetla ostrzeżenie i nie pozwala na inferencję. Połącz ponownie, by poprosić o zgodę. Rejestracja klienta przeżywa błąd wymiany tokenów. Callback jest jednorazowy i związany z osobą oraz organizacją; nowe logowanie unieważnia wcześniejsze.
+
+Wybierz model z bieżącego katalogu wybranego konta. Lista nie jest zastępowana globalnym katalogiem kluczy API. Rotacja tokenów używa zapisu warunkowego w skarbcu. Każde wywołanie sprawdza cofnięcie grantu i aktualne członkostwo właściciela. Usuń grant ze skarbca, by rozłączyć lokalnie; dostęp w OpenAI cofniesz w ustawieniach ChatGPT. Metadane rejestracji pozostają na kolejne połączenie.
+
+Pydantic AI wymusza strumieniowanie, `store=false`, lokalną historię i obsługiwany protokół preview. Odtwarzanie zawieszonej odpowiedzi, Batch API i nieobsługiwane narzędzia hostowane są niedostępne. Oficjalny plan nie bierze udziału w automatycznych fallbackach modeli. Koszt w AgenticOS pozostaje nieznany: cena API nie dowodzi opłaty planu. Uprawnienia konta, limity i rozliczenie wymagają testu na uprawnionym koncie. Zobacz [przepływ OpenAI](https://developers.openai.com/siwc/token-sharing-open-source) i [adapter Pydantic AI](https://pydantic.dev/docs/ai/models/openai-chatgpt/).

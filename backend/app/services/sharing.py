@@ -89,6 +89,8 @@ def register_sharing_guard(resource_type: ResourceType, guard: SharingGuard) -> 
 
 def _require_level_for(resource_type: ResourceType, level: GrantLevel) -> None:
     """`edit_data` is a page's level: nothing else has a data owner to consent for it."""
+    if level is GrantLevel.USE_ONLY and resource_type.key != "agent":
+        raise refused_field("level", "This level is for agents only.")
     if level is GrantLevel.EDIT_DATA and resource_type.key != "artifact":
         raise refused_field("level", "This level is for pages only.")
 
@@ -113,6 +115,7 @@ _CONSOLE_PATHS = {
     "project": "/projects/{id}",
     "table": "/tables/{id}",
     "workflow": "/workflows/{id}",
+    "event_source": "/event-sources",
 }
 """Where the console opens a shared resource of each kind."""
 
@@ -484,6 +487,8 @@ class SharingService:
         answer.
         """
         await self._require_edit(ctx, resource, resource_type)
+        if visibility not in resource_type.visibilities:
+            raise BadRequestError(message="This visibility is not supported for this resource")
         guard = _GUARDS.get(resource_type.key)
         if guard is not None:
             await guard.before_visibility(self.db, ctx, resource, visibility)

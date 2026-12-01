@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 
 import { CHAT_NOTIFICATION_CHANNELS } from "../src/lib/notification-preferences-api";
@@ -7,6 +8,10 @@ import de from "./de.json";
 import en from "./en.json";
 import pl from "./pl.json";
 import tr from "./tr.json";
+import fr from "./fr.json";
+import nl from "./nl.json";
+import pt from "./pt.json";
+import uk from "./uk.json";
 import vi from "./vi.json";
 
 /**
@@ -158,6 +163,10 @@ describe.each([
   ["pl.json", pl],
   ["de.json", de],
   ["tr.json", tr],
+  ["fr.json", fr],
+  ["nl.json", nl],
+  ["pt.json", pt],
+  ["uk.json", uk],
   ["vi.json", vi],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
@@ -340,6 +349,132 @@ function icuContract(message: string): IcuContract {
   };
 }
 
+it("French covers the visual workspace, preview tool and onboarding messages", () => {
+  const translated = new Map(entries(fr));
+  const prefixes = [
+    "chat.workspace.",
+    "chat.visuals.",
+    "capabilityConfig.visuals.",
+    "onboarding.steps.chat-workspace-tabs.",
+    "onboarding.steps.chat-visual-workspace.",
+  ];
+  const missing = entries(en)
+    .map(([key]) => key)
+    .filter(
+      (key) =>
+        prefixes.some((prefix) => key.startsWith(prefix)) ||
+        key === "chat.tools.previewVisual" ||
+        key === "chat.tools.previewingVisual",
+    )
+    .filter((key) => !translated.has(key));
+  expect(missing).toEqual([]);
+});
+
+it("French preserves the arguments, rich-text links and selector values supplied by callers", () => {
+  const translated = new Map(entries(fr));
+  const mismatches = entries(en).flatMap(([key, message]) => {
+    const value = translated.get(key);
+    if (value === undefined) return [];
+    return JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value)) ? [] : [key];
+  });
+  expect(mismatches).toEqual([]);
+});
+
+it.each([
+  ["Dutch", nl],
+  ["Portuguese", pt],
+  ["Ukrainian", uk],
+])(
+  "%s preserves the arguments, rich-text links and selector values supplied by callers",
+  (_language, catalog) => {
+    const translated = new Map(entries(catalog));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      if (value === undefined) return [];
+      return JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  },
+);
+
+describe.each([
+  ["Dutch", nl],
+  ["Portuguese", pt],
+])("%s catalog completeness", (_language, catalog) => {
+  it("covers every current console message without obsolete keys", () => {
+    const expected = entries(en)
+      .map(([key]) => key)
+      .filter((key) => !key.startsWith("legal.pl."))
+      .sort();
+    expect(
+      entries(catalog)
+        .map(([key]) => key)
+        .sort(),
+    ).toEqual(expected);
+  });
+});
+
+it("covers the Ukrainian console and consent controls", () => {
+  const sourceKeys = new Set(entries(en).map(([key]) => key));
+  const translatedKeys = new Set(entries(uk).map(([key]) => key));
+  expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
+  expect(
+    [...sourceKeys].filter((key) => !key.startsWith("legal.") && !translatedKeys.has(key)),
+  ).toEqual([]);
+
+  const t = createTranslator({ locale: "uk", messages: uk.legal });
+  expect(t("acceptAll")).toBe("Прийняти всі");
+  expect(t("rejectOptional")).toBe("Відхилити необов’язкові");
+  expect(t("savePreferences")).toBe("Зберегти налаштування");
+});
+
+it("keeps technical identifiers and all choices in the Ukrainian onboarding example", () => {
+  expect(uk.eventSources.auth.hmac).toContain("SHA-256");
+  expect(uk.start.examples.compare.prompt.match(/€\d+/g)).toEqual(
+    en.start.examples.compare.prompt.match(/€\d+/g),
+  );
+});
+
+it("formats Ukrainian plural branches with the actual count", () => {
+  const t = createTranslator({ locale: "uk", messages: { inboxCount: uk.nav.inboxCount } });
+
+  expect(t("inboxCount", { count: 1 })).toBe("1 очікує");
+  expect(t("inboxCount", { count: 21 })).toBe("21 очікує");
+  expect(t("inboxCount", { count: 22 })).toBe("22 очікують");
+  expect(t("inboxCount", { count: 25 })).toBe("25 очікують");
+  expect(t("inboxCount", { count: 1.5 })).toBe("1,5 очікує");
+});
+
+describe.each([
+  ["French", fr],
+  ["Turkish", tr],
+])("%s catalog for Improve, the assistant and evals", (_language, catalog) => {
+  it("covers every message of those screens without obsolete keys", () => {
+    const screens = ["improvement.", "skillImprovement.", "authoring.", "evals."];
+    const ofScreens = (messages: unknown) =>
+      entries(messages)
+        .map(([key]) => key)
+        .filter((key) => screens.some((prefix) => key.startsWith(prefix)))
+        .sort();
+    expect(ofScreens(catalog)).toEqual(ofScreens(en));
+  });
+  it("preserves the current screen arguments and selector branches", () => {
+    const translated = new Map(entries(catalog));
+    const prefixes = ["improvement.", "skillImprovement.", "authoring.", "evals."];
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      if (!prefixes.some((prefix) => key.startsWith(prefix))) return [];
+      const value = translated.get(key);
+      return value !== undefined &&
+        JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+});
+
 describe("Turkish ICU contracts", () => {
   it("preserves the arguments, rich-text links and selector values supplied by callers", () => {
     const translated = new Map(entries(tr));
@@ -395,3 +530,79 @@ it.each([en, pl, de, tr])(
     }
   },
 );
+
+describe.each([
+  ["en", en],
+  ["pl", pl],
+  ["de", de],
+  ["fr", fr],
+  ["nl", nl],
+  ["pt", pt],
+  ["tr", tr],
+])("%s protected-source copy", (_locale, catalog) => {
+  it("provides localized masked labels for both case lists and answer review", () => {
+    const messages = new Map(entries(catalog));
+    for (const key of ["datasets.maskedConversation", "datasets.scoring.maskedConversation"]) {
+      expect(messages.get(key), key).toBeTruthy();
+    }
+  });
+});
+
+it("names Ukrainian breadcrumb navigation accessibly", () => {
+  const t = createTranslator({ locale: "uk", messages: uk });
+  expect(t("dashboard.breadcrumb")).toBe("Навігаційний шлях");
+  expect(t("layout.breadcrumb")).toBe("Навігаційний шлях");
+  expect(t("workflows.scopeBreadcrumbLabel")).toBe("Область робочого процесу");
+});
+
+it("describes Ukrainian agent edits and archival without changing their meaning", () => {
+  const t = createTranslator({ locale: "uk", messages: uk.agents });
+  expect(t("editedWhen", { when: "30 листопада" })).toBe("Змінено 30 листопада");
+  expect(t("menuArchiveHint")).toBe("Приховує зі списків вибору; історія залишається");
+});
+
+it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", () => {
+  const t = createTranslator({ locale: "uk", messages: uk.start.sidebarReminder });
+  expect(t("heading")).toBe("Налаштуйте робочий простір під себе");
+  expect(t("manualTitle")).toBe("Покрокове налаштування");
+  expect(t("snoozeDays", { days: 1 })).toBe("Нагадати через 1 день");
+  expect(t("snoozeDays", { days: 21 })).toBe("Нагадати через 21 день");
+  expect(t("snoozeDays", { days: 22 })).toBe("Нагадати через 22 дні");
+  expect(t("snoozeDays", { days: 25 })).toBe("Нагадати через 25 днів");
+});
+
+describe("Vietnamese catalogue", () => {
+  it("covers the current English catalogue without fallback or removed keys", () => {
+    expect(
+      entries(vi)
+        .map(([key]) => key)
+        .sort(),
+    ).toEqual(
+      entries(en)
+        .map(([key]) => key)
+        .sort(),
+    );
+  });
+
+  it("preserves every caller argument, rich-text tag and selector", () => {
+    const translated = new Map(entries(vi));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      return value !== undefined &&
+        JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("translates readable labels while keeping product names and identifiers", () => {
+    expect(vi.agents.signingSecret).toBe("Bí mật ký");
+    expect(vi.pages.runs.systemPrompt).toBe("Prompt hệ thống");
+    expect(vi.tables.cells.true).toBe("Đúng");
+    expect(vi.tables.cells.false).toBe("Sai");
+    expect(vi.desktop.blobby.lines.byte["1"]).toBe("Mã thoát 0.");
+    expect(vi.artifacts.embedSnippet).toContain("embed");
+    expect(vi.notifications.kind.routineBudgetPaused).toContain("budget");
+  });
+});

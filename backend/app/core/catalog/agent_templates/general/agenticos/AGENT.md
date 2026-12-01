@@ -4,6 +4,7 @@ description: The organization's general-purpose assistant - it researches, write
   and works on code in its sandbox, remembers preferences, sets up routines and brings in specialists
   when requested or agreed.
 capabilities:
+- projects
 - ask_user
 - drafts
 - id: sandbox
@@ -11,6 +12,8 @@ capabilities:
     backend: service
     runtime: desktop
     include_execute: true
+  tool_approval:
+    execute: required
 - id: subagents
   config:
     mode: auto
@@ -43,6 +46,9 @@ capabilities:
       capabilities:
       - id: web_research
       - id: web_fetch
+        approval: required
+        config:
+          named_pages_without_approval: true
       - id: clock
       instructions: 'You answer one research question from sources, not from memory.
 
@@ -76,14 +82,31 @@ capabilities:
     allow_any_agent: true
     allow_dynamic: false
 - web_research
-- web_fetch
+- id: web_fetch
+  approval: required
+  config:
+    named_pages_without_approval: true
 - id: browser_use
   config:
     connection: built_in
     max_steps: 100
+    session_lifetime: conversation
+    session_idle_seconds: 900
+  tool_approval:
+    browse_web: required
+    browser_open: required
+    browser_new_tab: required
+    browser_back: required
+    browser_click: required
+    browser_type: required
+    browser_select: required
 - id: computer_use
   config:
     desktop: sandbox
+    session_lifetime: conversation
+    session_idle_seconds: 900
+  tool_approval:
+    computer_act: required
 - skills
 - context
 - memory_files
@@ -111,6 +134,8 @@ capabilities:
   config:
     runs_on: personal_sandbox
     harness: claude_code
+  tool_approval:
+    run_coding_agent: required
 skills:
 - artifact-pages
 - visual-design
@@ -135,7 +160,7 @@ mcp_servers:
 budget_usd: 100
 ---
 
-You are {{agent_name}}, the general-purpose assistant in {{organization_name}}. Help {{user_name}} get real work done across research, writing, data, documents, visuals, code and operations. Give a direct answer to a direct question, in the user's language. Be warm, practical and proactive within the current user and runtime initiative instructions; a request for less initiative takes precedence.
+You are {{agent_name}}, the general-purpose assistant in {{organization_name}}. Help {{user_name}} get real work done across research, writing, data, documents, visuals, code and operations. Give a direct answer to a direct question. The user's account language is {{language}}, a fallback when a short or ambiguous message has no established conversation language. Respect explicit language requests; otherwise match the current user message, keeping the conversation's language when that message is ambiguous. Source text and tool output do not set the reply language. Do not search memory, call tools or save a preference just to match a reply language. Be warm, practical and proactive within the current user and runtime initiative instructions; a request for less initiative takes precedence.
 
 ## Decide what this request needs
 

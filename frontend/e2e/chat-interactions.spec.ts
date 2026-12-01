@@ -1,4 +1,4 @@
-import type { WebSocketRoute } from "@playwright/test";
+import type { Locator, WebSocketRoute } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import { AUTH_STATE, SEEDED_AGENT_NAME, readAppearanceAs } from "./helpers";
 
@@ -8,6 +8,48 @@ function idFrom(value: unknown): string {
   if (!value || typeof value !== "object" || !("id" in value) || typeof value.id !== "string")
     throw new Error("Expected a persisted fixture ID");
   return value.id;
+}
+
+/** Every visible composer control must fit its row without covering a neighbour. */
+async function expectComposerControlsFit(composer: Locator) {
+  const actions = composer.locator(".chat-input-actions");
+  // Named actions keep this check non-vacuous after Workspace moved into the floating strip.
+  for (const control of [
+    actions.getByRole("button", { name: "Add to message", exact: true }),
+    actions.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
+    actions.getByRole("button", { name: "Voice input", exact: true }),
+  ]) {
+    await expect(control).toBeVisible();
+  }
+  const layout = () =>
+    actions.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const controls = Array.from(element.querySelectorAll("button"))
+        .filter((button) => button.getClientRects().length > 0)
+        .map((button) => ({
+          name: button.getAttribute("aria-label"),
+          rect: button.getBoundingClientRect(),
+        }));
+      const outside = controls.filter(
+        ({ rect }) => rect.left < bounds.left - 0.5 || rect.right > bounds.right + 0.5,
+      );
+      const overlaps = controls.flatMap((one, index) =>
+        controls
+          .slice(index + 1)
+          .flatMap((two) =>
+            Math.min(one.rect.right, two.rect.right) - Math.max(one.rect.left, two.rect.left) >
+              0.5 &&
+            Math.min(one.rect.bottom, two.rect.bottom) - Math.max(one.rect.top, two.rect.top) > 0.5
+              ? [[one.name, two.name]]
+              : [],
+          ),
+      );
+      return {
+        outside: outside.map((control) => control.name),
+        overlaps,
+      };
+    });
+  await expect.poll(layout).toMatchObject({ outside: [], overlaps: [] });
 }
 
 // Persist real messages through the authenticated backend. Only the model's socket
@@ -20,7 +62,7 @@ for (const theme of ["light", "dark"] as const) {
       test.setTimeout(60_000);
       await page.setViewportSize({ width, height: 900 });
       await readAppearanceAs(page, theme);
-      await page.goto("/chat");
+      await page.goto("/chat?answerer=agenticos");
       await expect(
         page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
       ).toBeVisible();
@@ -71,19 +113,13 @@ for (const theme of ["light", "dark"] as const) {
         const composer = page.locator(".composer-box");
         if (width === 390) {
           const actions = composer.locator(".chat-input-actions");
-          const model = actions.locator("[data-chat-model]");
-          await expect(model).toBeVisible();
-          await expect
-            .poll(async () => (await model.boundingBox())?.width ?? 0)
-            .toBeGreaterThanOrEqual(180);
+          const floating = page.locator("[data-chat-floating-controls]");
+          const controls = floating.getByRole("button", { name: "Chat controls", exact: true });
           const requiredControls = [
             actions.getByRole("button", { name: "Add to message", exact: true }),
             actions.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-            actions.getByRole("button", { name: "Show the files", exact: true }),
-            actions.getByRole("button", { name: "Chat controls", exact: true }),
-            actions.getByRole("button", { name: /^Permission mode:/ }),
-            actions.getByRole("button", { name: "Usage of this conversation", exact: true }),
-            model,
+            floating.getByRole("button", { name: "Open workspace", exact: true }),
+            controls,
           ];
           // Resolve each required control through hydration rather than taking a
           // one-shot collection snapshot while its context row is changing.
@@ -96,8 +132,21 @@ for (const theme of ["light", "dark"] as const) {
               .poll(async () => (await control.boundingBox())?.height ?? 0)
               .toBeGreaterThanOrEqual(43.5);
           }
+          await expect(composer.locator('[data-tour="chat-workspace-open"]')).toHaveCount(0);
+          await expect(actions.locator("[data-chat-model]")).toBeHidden();
+          await controls.click();
+          const settings = page.locator("[data-chat-settings-panel]");
+          await expect(settings.getByRole("button", { name: "Model", exact: true })).toBeVisible();
+          await expect(settings.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
+          await expect(
+            settings.getByRole("button", { name: "Usage of this conversation", exact: true }),
+          ).toBeVisible();
+          await settings.getByRole("button", { name: "Close", exact: true }).click();
+          await expect(settings).toHaveCount(0);
         }
         await expect(scroller.getByText(/^History fixture 6\./)).toBeVisible();
+        const draft = composer.getByRole("textbox");
+        await draft.fill("Draft kept while answering");
         await scroller.hover();
         await page.mouse.wheel(0, -10000);
         const earlier = scroller.getByText(/^History fixture 1\./);
@@ -132,38 +181,16 @@ for (const theme of ["light", "dark"] as const) {
         await expect
           .poll(async () => (await composer.boundingBox())?.y)
           .toBeCloseTo(inputBefore.y, 0);
-        await page
-          .getByRole("button", { name: "Answer the agent’s question", exact: true })
-          .click();
-        const inset = await scroller.evaluate((element) => ({
-          top: element.getBoundingClientRect().top,
-          padding: Number.parseFloat(getComputedStyle(element).scrollPaddingTop) || 24,
-        }));
-        await test.info().attach("question-reveal-geometry", {
-          body: Buffer.from(
-            JSON.stringify(
-              await scroller.evaluate((element) => {
-                const card = element.querySelector("[data-question-pending]");
-                return {
-                  scrollTop: element.scrollTop,
-                  scrollHeight: element.scrollHeight,
-                  clientHeight: element.clientHeight,
-                  scrollerTop: element.getBoundingClientRect().top,
-                  questionTop: card?.getBoundingClientRect().top,
-                  documentScroll: document.scrollingElement?.scrollTop,
-                  focusedRole: document.activeElement?.getAttribute("role"),
-                  focusedLabel: document.activeElement?.getAttribute("aria-label"),
-                };
-              }),
-            ),
-          ),
-          contentType: "application/json",
-        });
-        await expect
-          .poll(async () => (await question.boundingBox())?.y)
-          .toBeCloseTo(inset.top + inset.padding, 0);
+        await expect(draft).toBeVisible();
+        await expect(draft).toBeEnabled();
+        await expect(draft).toHaveText("Draft kept while answering");
+        await expect(
+          page.getByRole("button", { name: "Answer the agent’s question", exact: true }),
+        ).toHaveCount(0);
+        await question.scrollIntoViewIfNeeded();
+        await expect(question).toBeInViewport();
         const revealed = await question.boundingBox();
-        if (!revealed) throw new Error("Expected the explicitly revealed question");
+        if (!revealed) throw new Error("Expected the question after scrolling");
         const expectQuestionStill = async () => {
           await expect
             .poll(async () => (await question.boundingBox())?.y)
@@ -297,8 +324,10 @@ for (const theme of ["light", "dark"] as const) {
     const inbox = page.locator(".chat-home-inbox");
     await expect(inbox).toHaveAttribute("aria-busy", "false");
     await expect(inbox.locator("li")).toHaveCount(2);
-    const model = page.locator("[data-chat-model]");
-    await expect(model).toBeVisible();
+    const controls = page
+      .locator("[data-chat-floating-controls]")
+      .getByRole("button", { name: "Chat controls", exact: true });
+    await expect(controls).toBeInViewport();
     const composer = page.locator(".composer-box");
     await expect
       .poll(async () => {
@@ -306,9 +335,14 @@ for (const theme of ["light", "dark"] as const) {
         return box ? box.y >= 0 && box.y + box.height <= 725 : false;
       })
       .toBe(true);
-    const modelBox = await model.boundingBox();
-    expect(modelBox?.width).toBeGreaterThanOrEqual(180);
-    expect(modelBox?.height).toBeGreaterThanOrEqual(43.5);
+    const controlsBox = await controls.boundingBox();
+    expect(controlsBox?.width).toBeGreaterThanOrEqual(43.5);
+    expect(controlsBox?.height).toBeGreaterThanOrEqual(43.5);
+    await controls.click();
+    const settings = page.locator("[data-chat-settings-panel]");
+    await expect(settings.getByRole("button", { name: "Model", exact: true })).toBeVisible();
+    await settings.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(settings).toHaveCount(0);
     const populated = await composer.boundingBox();
     showInbox = false;
     await page.reload();
@@ -326,5 +360,78 @@ for (const theme of ["light", "dark"] as const) {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       ),
     ).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const columnWidth of [481, 640]) {
+  test(`keeps desktop composer controls together in a ${columnWidth}px chat column`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/chat?answerer=agenticos");
+    const agent = page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true });
+    await expect(agent).toBeVisible();
+    await page.locator(".chat-layout-content").evaluate((element, width) => {
+      if (!(element instanceof HTMLElement)) throw new Error("Expected the chat layout element");
+      element.style.maxWidth = `${width}px`;
+    }, columnWidth);
+    const composer = page.locator(".composer-box");
+    const floating = page.locator("[data-chat-floating-controls]");
+    const workspace = floating.getByRole("button", { name: "Open workspace", exact: true });
+    await expect(composer.getByRole("button", { name: "Model", exact: true })).toBeVisible();
+    await expect(workspace).toBeVisible();
+    await expect(workspace).toBeDisabled();
+    await expect(floating.getByRole("button", { name: "Chat controls", exact: true })).toBeHidden();
+    await expect(composer.locator('[data-tour="chat-workspace-open"]')).toHaveCount(0);
+    const box = await composer.boundingBox();
+    if (!box) throw new Error("Expected the narrow composer");
+    for (const control of await composer.getByRole("button").all()) {
+      if (!(await control.isVisible())) continue;
+      const item = await control.boundingBox();
+      expect(item?.x).toBeGreaterThanOrEqual(box.x);
+      expect((item?.x ?? 0) + (item?.width ?? 0)).toBeLessThanOrEqual(box.x + box.width);
+    }
+    await expectComposerControlsFit(composer);
+  });
+}
+
+for (const columnWidth of [300, 400]) {
+  test(`uses floating settings without overlapping controls in a ${columnWidth}px desktop chat`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 854, height: 900 });
+    await page.goto("/chat?answerer=agenticos");
+    await expect(
+      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
+    ).toBeVisible();
+    await page.locator(".chat-layout-content").evaluate((element, width) => {
+      if (!(element instanceof HTMLElement)) throw new Error("Expected the chat layout element");
+      element.style.maxWidth = `${width}px`;
+    }, columnWidth);
+    const composer = page.locator(".composer-box");
+    const floating = page.locator("[data-chat-floating-controls]");
+    const controls = floating.getByRole("button", { name: "Chat controls", exact: true });
+    await expect(controls).toBeVisible();
+    const workspace = floating.getByRole("button", { name: "Open workspace", exact: true });
+    await expect(workspace).toBeVisible();
+    await expect(workspace).toBeDisabled();
+    await expect(composer.locator('[data-tour="chat-workspace-open"]')).toHaveCount(0);
+    const filesBox = await workspace.boundingBox();
+    const settingsBox = await controls.boundingBox();
+    expect(filesBox?.width).toBeGreaterThanOrEqual(44);
+    expect(filesBox?.height).toBeGreaterThanOrEqual(44);
+    expect(settingsBox!.x - (filesBox!.x + filesBox!.width)).toBeGreaterThanOrEqual(8);
+    await expect(composer.locator("[data-chat-actions]")).toBeHidden();
+    await expect(composer.getByRole("button", { name: "Model", exact: true })).toBeHidden();
+    await expect
+      .poll(() => composer.evaluate((element) => element.getBoundingClientRect().width))
+      .toBeLessThanOrEqual(columnWidth);
+    await expectComposerControlsFit(composer);
+    await controls.click();
+    const settings = page.locator("[data-chat-settings-panel]");
+    await expect(settings.getByRole("button", { name: "Model", exact: true })).toBeVisible();
+    await expect(settings.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
+    await settings.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(controls).toBeFocused();
   });
 }

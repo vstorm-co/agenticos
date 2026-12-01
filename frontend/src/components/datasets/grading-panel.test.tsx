@@ -88,6 +88,7 @@ const JUDGED: DatasetScoring = {
 function dataset(scoring: DatasetScoring, overrides: Partial<Dataset> = {}): Dataset {
   return {
     id: "d1",
+    import_max_bytes: 10_485_760,
     name: "Refunds",
     description: "Returns and refunds",
     visibility: "org",
@@ -574,6 +575,26 @@ it("writes a length check: what it counts, its bounds and where", async () => {
   await waitFor(() => expect(state.save).toHaveBeenCalled());
   expect(saved().checks.defaults).toEqual([
     { type: "length", unit: "words", min: 10, max: 20, path: "summary" },
+  ]);
+});
+
+it("writes a keys check: a label and a value per fact", async () => {
+  panel(JUDGED);
+  await userEvent.click(screen.getByRole("combobox", { name: "Check 1: type" }));
+  await userEvent.click(screen.getByRole("option", { name: "Keys covered" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add key" }));
+  await userEvent.click(saveAll());
+  expect(await screen.findByText("Say what each check checks, or remove it.")).toBeInTheDocument();
+  expect(state.save).not.toHaveBeenCalled();
+  await userEvent.type(screen.getByRole("textbox", { name: "Key 1 of check 1" }), "Company");
+  await userEvent.type(
+    screen.getByRole("textbox", { name: "Value of key 1 of check 1" }),
+    "Fernhill Ltd",
+  );
+  await userEvent.click(saveAll());
+  await waitFor(() => expect(state.save).toHaveBeenCalled());
+  expect(saved().checks.defaults).toEqual([
+    { type: "keys", keys: [{ key: "Company", value: "Fernhill Ltd" }] },
   ]);
 });
 

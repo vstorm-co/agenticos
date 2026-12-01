@@ -26,12 +26,13 @@ taken from the conversations the hunks were derived from.
 """
 
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any, NamedTuple
 from uuid import UUID
 
+from pydantic import JsonValue, TypeAdapter
 from pydantic_ai.usage import RunUsage
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,7 +40,7 @@ from app.agents.capabilities.budget import price_request
 from app.agents.capabilities.context import ContextBody
 from app.agents.capabilities.skills import SkillBody
 from app.agents.spec import AgentSpec
-from app.agents.system_agents import IMPROVER, refuse_system_agent, steps
+from app.agents.system_agents import IMPROVER, refuse_system_agent, steps, with_dataset_guidance
 from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import (
@@ -49,7 +50,9 @@ from app.core.exceptions import (
     NotFoundError,
     PaymentRequiredError,
 )
+from app.core.hidden_text import holds_refused
 from app.core.permissions import AuthContext, Perm
+from app.core.redaction import holds_credential
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.authoring import (
     AuthoringKind,
@@ -57,6 +60,7 @@ from app.db.models.authoring import (
     AuthoringStatus,
     AuthoringTarget,
     BatchStatus,
+    FieldOp,
     HunkKind,
     HunkStatus,
     SpecProposalBatch,
@@ -71,6 +75,7 @@ from app.repositories import (
     agent_run_repo,
     authoring_repo,
     context_proposal_repo,
+    dataset_repo,
     eval_run_repo,
     improvement_repo,
     organization_repo,
@@ -110,15 +115,27 @@ from app.schemas.eval_threshold import EvalSuiteCheck
 from app.schemas.scoring import DatasetScoring
 from app.schemas.skill import SkillCreate
 from app.services import authoring_fields, authoring_hunks
-from app.services.access import AGENT, CONTEXT, SKILL, OwnedResource, ResourceType, accessible_ids
+from app.services.access import (
+    AGENT,
+    CONTEXT,
+    DATASET,
+    SKILL,
+    OwnedResource,
+    ResourceType,
+    accessible_ids,
+    resolve_access,
+)
 from app.services.agent_registry import AgentRegistryService
-from app.services.authoring_config import ConfigurationService
+from app.services.authoring_config import ConfigurationService, published_spec
 from app.services.authoring_evidence import EvidencePack, EvidenceService
 from app.services.background_jobs import enqueue
 from app.services.context import ContextService
-from app.services.eval_run import EvalRunService, spec_hash
+from app.services.context_proposal import context_quotes_credential
+from app.services.dataset import redact_credentials, redact_json
+from app.services.eval_run import Admission, EvalRunService, spec_hash
 from app.services.eval_suite import EvalSuiteService
 from app.services.model_profile import ModelProfileService
+from app.services.skill_proposal import PROPOSAL_QUOTES_CREDENTIAL, proposal_quotes_credential
 from app.services.skills import SkillService, improver_skill_chars
 from app.services.spend import month_start, organization_monthly_spend
 from app.services.system_agent_runner import SystemAgentRunner
@@ -164,6 +181,19 @@ _STANDING_REFUSALS = {
         "This suggestion removes or reconfigures a safeguard, which the assistant may not "
         "propose. Change safeguards in the Builder, or dismiss it."
     ),
+    "hidden_characters": (
+        "This suggestion holds characters a person cannot see, so it is never accepted. "
+        "Dismiss it, or write the change in the Builder."
+    ),
+    "reaches_network": (
+        "This suggestion adds a capability that reaches beyond this deployment, which the "
+        "assistant may not propose. Add it in the Builder, where its limits are set, or "
+        "dismiss it."
+    ),
+    "loosens_approval": (
+        "This suggestion adds back a capability asking for less approval than the published "
+        "version does. Change approval in the Builder, or dismiss it."
+    ),
 }
 
 _GATE_MESSAGES = {
@@ -186,6 +216,31 @@ _GATE_MESSAGES = {
         "failed, then run the check again."
     ),
 }
+
+
+def refuse_never_accepted(hunk: SpecProposalHunk) -> None:
+    """Refuse a stored change the assistant may never propose, whatever the draft holds.
+
+    Raises:
+        BadRequestError: Its text holds characters a person cannot see, it is not a
+            change the assistant may propose, or it removes or reconfigures a safeguard.
+    """
+    if holds_refused(
+        [hunk.new_text, hunk.edited_text, hunk.new_name, hunk.new_description, hunk.new_value]
+    ):
+        raise BadRequestError(
+            message=_STANDING_REFUSALS["hidden_characters"],
+            details={"hunk_id": hunk.id, "reason": "hidden_characters"},
+        )
+    if hunk.kind != HunkKind.SPEC_FIELD.value:
+        return
+    refused = authoring_fields.standing_refusal(
+        hunk.path or "", hunk.op or "", hunk.base_value, hunk.new_value
+    )
+    if refused is not None:
+        raise BadRequestError(
+            message=_STANDING_REFUSALS[refused], details={"hunk_id": hunk.id, "reason": refused}
+        )
 
 
 def _changes_model(hunk: SpecProposalHunk) -> bool:
@@ -265,6 +320,35 @@ class AuthoringService:
                 message="The assistant reads runs, which needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},
             )
+
+    async def require_session_datasets(
+        self, ctx: AuthContext, session_ids: Iterable[UUID | None]
+    ) -> None:
+        """Refuse a reader who may not view the dataset one of these Improve sessions used.
+
+        A session's changes and reports are written from its dataset's questions and
+        reference answers, so reading them needs what reading that dataset needs. A
+        dataset deleted since has no readers left to keep them from.
+
+        Raises:
+            AuthorizationError: A session's dataset exists and the caller may not view it.
+        """
+        dataset_ids = await improvement_repo.datasets_of(
+            self.db,
+            [item for item in session_ids if item is not None],
+            organization_id=ctx.organization_id,
+        )
+        for dataset_id in sorted(dataset_ids):
+            dataset = await dataset_repo.get(
+                self.db, dataset_id, organization_id=ctx.organization_id
+            )
+            if dataset is not None and not await resolve_access(
+                self.db, ctx, dataset, Perm.DATASETS_VIEW, resource_type=DATASET
+            ):
+                raise AuthorizationError(
+                    message="These changes were written from a dataset you cannot read",
+                    details={"permission": Perm.DATASETS_VIEW.value},
+                )
 
     async def _editable(self, ctx: AuthContext, agent_id: UUID) -> Agent:
         agent = await self.registry.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
@@ -498,14 +582,20 @@ class AuthoringService:
         published = await self._improver_spec(ctx, improver)
         if helper is not None and helper.model_profile_id is not None:
             published = published.model_copy(update={"model_profile_id": helper.model_profile_id})
-            chars += len(helper.instructions or IMPROVER.instructions)
+            chars += len(with_dataset_guidance(IMPROVER.instructions, helper.instructions))
         if published.model_profile_id is not None:
             model = await self.models.resolve(ctx, profile_id=published.model_profile_id)
             usage = RunUsage(
                 input_tokens=chars // _CHARS_PER_TOKEN + _PROMPT_TOKENS,
                 output_tokens=_OUTPUT_TOKENS,
             )
-            priced = price_request(usage, model.model, model.provider)
+            priced = price_request(
+                usage,
+                model.model,
+                model.provider,
+                custom_pricing=model.credential.custom_pricing,
+                exchange_rates=model.credential.exchange_rates,
+            )
             if priced is not None:
                 return Decimal(priced) * steps(published)
         return settings.EVAL_FALLBACK_CASE_COST_USD * steps(published)
@@ -535,10 +625,13 @@ class AuthoringService:
         *,
         excluded_message_ids: Sequence[UUID] = (),
         improvement_run_id: UUID | None = None,
+        train_case_ids: Sequence[UUID] | None = None,
     ) -> AuthoringRequestRead:
         """Queue an Improve or Verify on an agent, after the same checks its estimate makes.
 
         `excluded_message_ids` is kept on the request, as :meth:`estimate_agent` reads it.
+        `train_case_ids` are the learning questions of the session's attempt, which the
+        estimate is admitted on as the helper later reads them.
 
         Raises:
             BadRequestError: Nothing to read (`no_evidence`), or nothing to verify
@@ -552,6 +645,7 @@ class AuthoringService:
             body,
             excluded_message_ids=excluded_message_ids,
             improvement_run_id=improvement_run_id,
+            train_case_ids=train_case_ids,
         )
         return await self._start(
             ctx,
@@ -640,10 +734,7 @@ class AuthoringService:
             raise NotFoundError(message="The improvement helper has no published version")
         spec = AgentSpec.model_validate(version.spec)
         helper = helper.model_copy(
-            update={
-                "model_profile_id": helper.model_profile_id or spec.model_profile_id,
-                "instructions": helper.instructions or IMPROVER.instructions,
-            }
+            update={"model_profile_id": helper.model_profile_id or spec.model_profile_id}
         )
         request = await authoring_repo.create_request(
             self.db,
@@ -696,12 +787,18 @@ class AuthoringService:
             values={
                 "status": AuthoringStatus.FAILED.value,
                 "error": "The assistant stopped without finishing. Try again.",
+                "error_code": "stalled",
                 "finished_at": datetime.now(UTC),
             },
         )
 
     async def for_agent(self, ctx: AuthContext, agent_id: UUID) -> AgentAuthoringRead:
-        """The open batch - or the last one - and the newest requests, for the Builder."""
+        """The open batch - or the last one - and the newest requests, for the Builder.
+
+        Raises:
+            AuthorizationError: No `runs:view`, or the batch or requests shown came
+                from an Improve session on a dataset the caller may not view.
+        """
         self._require_runs_view(ctx)
         agent = await self.registry.get(ctx, agent_id)
         return await self._read(ctx, agent)
@@ -862,6 +959,14 @@ class AuthoringService:
             ),
             None,
         )
+        await self.require_session_datasets(
+            ctx,
+            [
+                None if batch is None else batch.improvement_run_id,
+                *(request.improvement_run_id for request in requests[:1]),
+                None if verify is None else verify.improvement_run_id,
+            ],
+        )
         has_evidence = None
         if not requests and batch is None:
             has_evidence = bool((await self.evidence.for_agent(ctx, agent.id, window_days=30)).runs)
@@ -877,7 +982,7 @@ class AuthoringService:
     ) -> AuthoringRequestRead:
         """A request as a reader sees it: nothing drawn from one of the agent's skills
         the reader may not see."""
-        read = AuthoringRequestRead.model_validate(request)
+        read = _redacted_report(AuthoringRequestRead.model_validate(request))
         if read.report is None:
             return read
         report = await self._without_hidden_skills(ctx, agent, read.report)
@@ -944,6 +1049,7 @@ class AuthoringService:
                     ],
                 )[0],
                 skills=authoring_hunks.projected_skills(selected),
+                admission="keep",
             )
             for hunk in waiting
             if _changes_model(hunk)
@@ -960,7 +1066,7 @@ class AuthoringService:
             id=batch.id,
             agent_id=agent.id,
             status=batch.status,
-            expected_effect=batch.expected_effect,
+            expected_effect=redact_credentials(batch.expected_effect)[0] or batch.expected_effect,
             request_id=batch.request_id,
             hunks=[
                 self._hunk(spec, hunk, names=names, blocked=gates.get(hunk.id)) for hunk in hunks
@@ -992,6 +1098,7 @@ class AuthoringService:
         combination: AgentSpec,
         *,
         skills: Mapping[UUID, SkillBody] | None = None,
+        admission: Admission = "none",
     ) -> str | None:
         """Why a change of model may not be accepted yet, or `None` when it may.
 
@@ -1002,13 +1109,19 @@ class AuthoringService:
         until a check ran the model, `check_outdated` when the checks that did
         measured something else, `inconclusive` when it decided nothing,
         `regression` when it broke cases, `crashed` when the agent crashed.
+
+        Showing the gate reads each check with `admission` `keep`, so it keeps the
+        verdict a check has while another request compares; Accept compares as it
+        needs, so it never rests on a verdict a person's decision has since changed.
+        A measured check's crashed and undecided held-out cases come from that kept
+        verdict, so showing the gate compares nothing the read has not kept.
         """
         evals = EvalRunService(self.db)
         wanted = spec_hash(combination, skills)
         ran_model = False
         for run_id in reversed(batch.check_eval_run_ids):
             try:
-                run = await evals.get(ctx, run_id)
+                run = await evals.get(ctx, run_id, admission=admission)
             except AuthorizationError, NotFoundError:
                 continue
             candidate = next((arm for arm in run.arms if arm.role == ArmRole.CANDIDATE), None)
@@ -1023,19 +1136,21 @@ class AuthoringService:
             ran_model = True
             if candidate.spec_hash != wanted:
                 continue
-            summary = (
-                (await evals.compare(ctx, run.id, include_criteria=False)).candidate_summary
-                if run.proposal_check is not None and run.proposal_check.measurement is not None
-                else candidate.summary
-            )
-            if summary.crashed:
+            outcome = run.outcome
+            if run.proposal_check is not None and run.proposal_check.measurement is not None:
+                if outcome is None:
+                    return "inconclusive"
+                crashed, undecided = outcome.candidate_crashed, outcome.candidate_undecided
+            else:
+                summary = candidate.summary
+                crashed, undecided = summary.crashed, summary.incomplete + summary.ungraded
+            if crashed:
                 return "crashed"
-            if run.outcome is not None and (
-                run.outcome.regressions_confirmed or run.outcome.verdict in ("worse", "mixed")
+            if outcome is not None and (
+                outcome.regressions_confirmed or outcome.verdict in ("worse", "mixed")
             ):
                 return "regression"
-            undecided = summary.incomplete + summary.ungraded
-            if undecided or run.outcome is None or run.outcome.verdict in (None, "invalid"):
+            if undecided or outcome is None or outcome.verdict in (None, "invalid"):
                 return "inconclusive"
             return None
         return "check_outdated" if ran_model else "check_first"
@@ -1055,31 +1170,33 @@ class AuthoringService:
             origin=hunk.origin,
             status=hunk.status,
             old_text=hunk.old_text,
-            new_text=hunk.new_text,
-            edited_text=hunk.edited_text,
-            accepted_text=hunk.accepted_text,
+            new_text=redact_credentials(hunk.new_text)[0] or hunk.new_text,
+            edited_text=redact_credentials(hunk.edited_text)[0],
+            accepted_text=redact_credentials(hunk.accepted_text)[0],
             context_before=hunk.context_before,
             context_after=hunk.context_after,
             capability_id=hunk.capability_id,
             tool_id=hunk.tool_id,
             base_name=hunk.base_name,
             base_description=hunk.base_description,
-            new_name=hunk.new_name,
-            new_description=hunk.new_description,
+            new_name=redact_credentials(hunk.new_name)[0],
+            new_description=redact_credentials(hunk.new_description)[0],
             path=hunk.path,
             op=hunk.op,
             base_value=hunk.base_value,
-            new_value=hunk.new_value,
-            accepted_value=hunk.accepted_value,
+            new_value=redact_json(
+                authoring_fields.as_accepted(hunk.path or "", hunk.op or "", hunk.new_value)
+            )[0],
+            accepted_value=redact_json(hunk.accepted_value)[0],
             effect=hunk.effect,
             names={key: name for key, name in names.items() if _refers_to(hunk, key)},
             blocked=blocked,
-            rationale=hunk.rationale,
-            expected_effect=hunk.expected_effect,
+            rationale=redact_credentials(hunk.rationale)[0] or hunk.rationale,
+            expected_effect=redact_credentials(hunk.expected_effect)[0] or hunk.expected_effect,
             evidence=[
                 EvidenceItemRead(
                     run_id=UUID(item["run_id"]),
-                    quote=item.get("quote"),
+                    quote=redact_credentials(item.get("quote"))[0],
                     source=item.get("source"),
                     number=item.get("number"),
                 )
@@ -1088,6 +1205,7 @@ class AuthoringService:
             evidence_dropped=hunk.evidence_dropped,
             applies=authoring_hunks.applies(spec, hunk),
             decided_at=hunk.decided_at,
+            contains_credential=authoring_hunks.hunk_quotes_credential(hunk),
         )
 
     async def _locked(self, ctx: AuthContext, agent: Agent) -> Agent:
@@ -1133,6 +1251,18 @@ class AuthoringService:
         batch = await self._open_batch_of(ctx, agent, hunk.batch_id)
         spec = AgentSpec.model_validate(agent.draft_spec)
         written: AgentSpec | None = None
+        if decision.action == "accept":
+            supplied = decision.text if decision.text is not None else decision.value
+            quoted = (
+                authoring_hunks.hunk_quotes_credential(hunk)
+                if supplied is None
+                else holds_credential(supplied)
+            )
+            if quoted:
+                raise BadRequestError(
+                    message=authoring_hunks.QUOTES_CREDENTIAL, details={"hunk_id": hunk.id}
+                )
+            refuse_never_accepted(hunk)
         if decision.action == "accept" and hunk.kind == HunkKind.CREATE_SKILL.value:
             if not ctx.has(Perm.SKILLS_EDIT):
                 raise AuthorizationError(message="Creating this skill requires skills:edit")
@@ -1380,13 +1510,24 @@ class AuthoringService:
             AuthorizationError: It adds something the person accepting it may not
                 grant: a capability, a collection, a context file, a model, MCP tools.
         """
-        refused = authoring_fields.standing_refusal(
-            hunk.path or "", hunk.op or "", hunk.base_value, hunk.new_value
-        )
-        if refused is not None:
-            raise BadRequestError(
-                message=_STANDING_REFUSALS[refused], details={"hunk_id": hunk.id, "reason": refused}
+        refuse_never_accepted(hunk)
+        if hunk.path == "capabilities" and hunk.op == FieldOp.ADD.value:
+            assert batch.agent_id is not None, "a field change belongs to an agent's batch"
+            published = await published_spec(
+                self.db, agent_id=batch.agent_id, organization_id=ctx.organization_id
             )
+            refused = authoring_fields.readd_refusal(
+                published,
+                spec,
+                hunk.path,
+                hunk.op,
+                authoring_fields.as_accepted(hunk.path, hunk.op, hunk.new_value),
+            )
+            if refused is not None:
+                raise BadRequestError(
+                    message=_STANDING_REFUSALS[refused],
+                    details={"hunk_id": hunk.id, "reason": refused},
+                )
         value = hunk.new_value
         if decision.value is not None:
             if hunk.path not in _EDITABLE and not (hunk.path or "").endswith("/description"):
@@ -1485,7 +1626,7 @@ class AuthoringService:
         return moved
 
     async def dismiss_all(self, ctx: AuthContext, agent_id: UUID) -> AgentAuthoringRead:
-        """Dismiss every pending hunk of the open batch."""
+        """Dismiss every pending hunk of the open batch, each audited as one dismissal is."""
         agent = await self._editable(ctx, agent_id)
         batch = await authoring_repo.get_open_batch(
             self.db, organization_id=ctx.organization_id, agent_id=agent.id, lock=True
@@ -1494,14 +1635,25 @@ class AuthoringService:
             for hunk in await authoring_repo.list_hunks(
                 self.db, organization_id=ctx.organization_id, batch_id=batch.id
             ):
-                if hunk.status == HunkStatus.PENDING.value:
-                    await authoring_repo.decide_hunk(
+                if hunk.status != HunkStatus.PENDING.value:
+                    continue
+                dismissed = await authoring_repo.decide_hunk(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    hunk_id=hunk.id,
+                    expected=HunkStatus.PENDING,
+                    status=HunkStatus.DISMISSED,
+                    decided_by=ctx.user_id,
+                )
+                if dismissed is not None:
+                    await record_audit(
                         self.db,
+                        actor_user_id=ctx.subject_id,
                         organization_id=ctx.organization_id,
-                        hunk_id=hunk.id,
-                        expected=HunkStatus.PENDING,
-                        status=HunkStatus.DISMISSED,
-                        decided_by=ctx.user_id,
+                        action="authoring.suggestion_dismiss",
+                        target_type="agent",
+                        target_id=str(agent.id),
+                        details={"hunk_id": str(hunk.id), "kind": hunk.kind},
                     )
         return await self._read(ctx, agent)
 
@@ -1526,6 +1678,9 @@ class AuthoringService:
                 message="No suggestion is waiting to be checked",
                 details={"agent_id": agent.id},
             )
+        authoring_hunks.refuse_quoted_credentials(pending)
+        for hunk in pending:
+            refuse_never_accepted(hunk)
         projected, skipped = authoring_hunks.projection(
             AgentSpec.model_validate(agent.draft_spec), pending
         )
@@ -1696,6 +1851,17 @@ class AuthoringService:
             raise NotFoundError(
                 message="No change to this skill is waiting", details={"skill_id": skill.id}
             )
+        if proposal_quotes_credential(proposal):
+            raise BadRequestError(
+                message=PROPOSAL_QUOTES_CREDENTIAL, details={"proposal_id": proposal.id}
+            )
+        from app.services.skill_proposal import PROPOSAL_HIDES_TEXT, proposal_hides_text
+
+        if proposal_hides_text(proposal):
+            raise BadRequestError(
+                message=PROPOSAL_HIDES_TEXT,
+                details={"proposal_id": proposal.id, "reason": "hidden_characters"},
+            )
         if body.agent_id is None:
             raise BadRequestError(
                 message="Pick an agent that uses this skill to check the change on",
@@ -1814,6 +1980,17 @@ class AuthoringService:
                 message="No change to this context file is waiting",
                 details={"context_id": file.id},
             )
+        if context_quotes_credential(proposal):
+            raise BadRequestError(
+                message=PROPOSAL_QUOTES_CREDENTIAL, details={"proposal_id": proposal.id}
+            )
+        from app.services.context_proposal import CONTEXT_HIDES_TEXT, context_hides_text
+
+        if context_hides_text(proposal):
+            raise BadRequestError(
+                message=CONTEXT_HIDES_TEXT,
+                details={"proposal_id": proposal.id, "reason": "hidden_characters"},
+            )
         if body.agent_id is None:
             raise BadRequestError(
                 message="Pick an agent that uses this context file to check the change on",
@@ -1920,17 +2097,27 @@ class AuthoringService:
             baseline_spec=checked.baseline_spec,
             proposal_check=checked.proposal,
         )
-        await authoring_repo.update_batch(
-            self.db,
-            batch=batch,
-            values={"check_eval_run_ids": [*batch.check_eval_run_ids, started.id]},
+        await authoring_repo.append_check_run(
+            self.db, organization_id=ctx.organization_id, batch=batch, run_id=started.id
         )
         return started
 
 
+_JSON_OBJECT: TypeAdapter[dict[str, JsonValue]] = TypeAdapter(dict[str, JsonValue])
+
+
+def _redacted_report(read: AuthoringRequestRead) -> AuthoringRequestRead:
+    """The request with every string of its report redacted, whenever it was written."""
+    if read.report is None:
+        return read
+    report, _ = redact_json(_JSON_OBJECT.validate_python(read.report))
+    assert isinstance(report, dict)
+    return read.model_copy(update={"report": report})
+
+
 def _skill_request(request: AuthoringRequest, shown: set[UUID]) -> AuthoringRequestRead:
     """A skill's request as one reader sees it: evidence from the runs in `shown` only."""
-    read = AuthoringRequestRead.model_validate(request)
+    read = _redacted_report(AuthoringRequestRead.model_validate(request))
     if read.report is None:
         return read
     report = dict(read.report) | {

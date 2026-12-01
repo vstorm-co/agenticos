@@ -1,5 +1,5 @@
 ---
-source_sha: "fa596edf1ff5"
+source_sha: "50e271ed8da9"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -19,7 +19,11 @@ redespliegue, sin variable de entorno, sin reconstrucción.
     Es la misma autoridad que ya administra usuarios y tenants en toda la
     instalación.
 
-La consola agrupa los ajustes en Identidad, Acceso y cuentas, Anuncios y modo de mantenimiento, Voz y móvil, y Actualizaciones y diagnóstico. Cada sección tiene una URL que puedes compartir con `?section=`. Abrir otro enlace de sección conserva los cambios sin guardar. Guardar aplica los campos editados de todas las secciones; Descartar cambios restaura sus valores guardados. Las imágenes y las credenciales de notificaciones móviles mantienen su guardado independiente.
+La consola agrupa los ajustes en Identidad, Acceso y cuentas, Anuncios y modo de mantenimiento, Servicios y costes, y Actualizaciones y diagnóstico. Cada sección tiene una URL que puedes compartir con `?section=`. Abrir otro enlace de sección conserva los cambios sin guardar. Guardar aplica los campos editados de todas las secciones; Descartar cambios restaura sus valores guardados. Las imágenes y las credenciales de notificaciones móviles mantienen su guardado independiente.
+
+Servicios y costes también contiene tipos manuales y la preferencia monetaria predeterminada de la organización. Los tipos son unidades de moneda por USD; USD debe ser exactamente 1. Borrar la sustitución restaura `DEFAULT_ORG_CURRENCY` y `CURRENCY_RATES`. No se reinterpretan precios guardados ni límites USD existentes.
+
+Los costes de informes, las estimaciones y los formularios de límites comparten una cotización fijada por organización. Cambiar los tipos manuales afecta a futuras conversiones de precios, no a esa cotización. Cambiar explícitamente la moneda de organización o la predeterminada del despliegue fija otra cotización sin reescribir recibos ni límites USD. Se conservan las declaraciones originales; consulta [moneda del límite](governance.es.md#limit-currency).
 
 ## Identidad { #identity }
 
@@ -135,6 +139,56 @@ origen, para el dictado por voz del chat.
     valores. El `nginx/nginx.conf` incluido fija únicamente
     `Strict-Transport-Security`, que pertenece a lo que termine TLS; una
     configuración de proxy ya existente que añada las demás debería quitarlas.
+
+## Acceso solo mediante el proveedor de identidad { #provider-only-sign-in }
+
+En **Admin → Despliegue →
+Acceso y cuentas**, desactive el acceso local después de configurar un proveedor.
+Esto desactiva las contraseñas locales, el registro local, el restablecimiento de
+contraseñas y los enlaces de acceso por correo tanto en las páginas como en la
+API. Las sesiones existentes siguen siendo válidas. LDAP verifica las contraseñas
+del directorio como método independiente. La creación de cuentas por SSO sigue
+sujeta a las reglas de registro e invitaciones del despliegue.
+
+La respuesta pública de marca enumera solo los proveedores configurados. La
+consola los filtra mediante `OAUTH_PROVIDERS`; el valor predeterminado permite
+`google,oidc,ldap,kerberos`. Nunca aparece un botón de Google sin configurar.
+Si establece un filtro explícito, incluya el proveedor deseado antes de desactivar
+el acceso local. La consola impide desactivar el último método visible; la API
+exige al menos un proveedor configurado.
+
+**Recuperación por el operador:** establezca
+`AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED=true` en el entorno de la API y reinicie
+todas sus réplicas. El acceso local vuelve a funcionar, la política guardada no
+cambia y la administración muestra la anulación. Use una contraseña local de
+administrador existente o el formulario habitual para restablecerla tras activar
+la anulación. Repare el
+proveedor, retire la anulación y reinicie las réplicas. La variable por sí sola
+no concede ninguna cuenta, rol ni sesión.
+
+## Verificación en dos pasos para cuentas locales { #local-two-step-verification }
+
+Ve a **Ajustes → Perfil → Verificación en dos pasos** e introduce tu contraseña actual. Escanea el código QR con la aplicación de autenticación o introduce la clave manualmente. Introduce el primer código de seis dígitos y guarda los diez códigos de recuperación en un lugar seguro. Cada código funciona una sola vez.
+
+Usa **Descargar .txt** para guardarlos en un archivo de texto o **Copiar todos los códigos** para copiarlos al portapapeles. Ambas acciones se realizan localmente en el navegador, sin otra petición a la API. Guarda el archivo o los códigos en un lugar seguro antes de elegir **Listo**; no se podrán volver a mostrar.
+
+Después de activarla, tanto la contraseña como el enlace de correo requieren el segundo paso. Para desactivarla, introduce tu contraseña actual y un código de autenticación o de recuperación. Cambiar o restablecer la contraseña conserva la verificación. Activarla o desactivarla cierra la sesión de los demás dispositivos e invalida los códigos de emparejamiento emitidos.
+
+Cada cuenta tiene dos límites duraderos e independientes: 100 intentos fallidos del autenticador y 100 intentos fallidos de códigos de recuperación. Al agotarse un límite, ese método se bloquea antes de comprobar otro código. Un enlace nuevo, otra ventana de tiempo, otra dirección IP o sustituir el autenticador no reinician el contador. Una verificación correcta con el otro método desbloqueado reinicia ambos límites. Las contraseñas incorrectas no consumen intentos del segundo factor.
+
+Si ambos métodos están bloqueados, el operador del despliegue debe verificar al titular mediante un proceso de recuperación adecuado y ejecutar desde el directorio backend `uv run agenticos cmd mfa-unlock --user ACCOUNT_UUID --reason "Owner identity verified"`. El motivo no debe incluir credenciales. El comando registra la recuperación en la auditoría y solo reinicia los contadores: no elimina el autenticador, no sustituye los códigos de recuperación ni relaja la política de MFA.
+
+Una cuenta con autenticador local también puede iniciar sesión por OIDC si el despliegue comprueba un contexto de MFA aceptado. Los demás proveedores remiten esa cuenta al acceso local. Guarda un código de recuperación por si pierdes el autenticador.
+
+Los administradores de la instalación pueden exigir la verificación en dos pasos en **Administración → Despliegue → Acceso y cuentas**. Los propietarios y administradores de una organización pueden exigirla en **Seguridad**. Inicia sesión con un segundo factor verificado antes de cambiar cualquiera de las políticas. La política del despliegue se aplica en todas partes. La de la organización se aplica solo a esa organización.
+
+La administración y las acciones de compartir desde una sesión personal siguen la política de la organización propietaria del recurso, aunque esté seleccionada otra. Sigue siendo posible rechazar una invitación propia cuando solo la organización exige MFA; el requisito de MFA para todo el despliegue sigue aplicándose. La exportación de datos propios que incluya cualquier contenido de una organización protegida requiere una sesión verificada y se rechaza por completo si no la hay. Sigue disponible una exportación que contenga únicamente metadatos de la cuenta, la mera pertenencia o contenido de organizaciones sin ese requisito.
+
+Una sesión existente sin MFA verificada permite configurar la aplicación de autenticación. El acceso se recupera al configurarla o al volver a iniciar sesión con MFA verificada. Con OIDC, AgenticOS comprueba el contexto aceptado en el token de ID. Las claves de API y las identidades de servicio conservan sus permisos. Los enlaces públicos diseñados para el acceso anónimo siguen siendo públicos.
+
+La lista de usuarios del despliegue y la lista de miembros para los administradores de la organización muestran la aplicación local y la verificación previa de MFA mediante OIDC. La insignia de OIDC indica la última verificación. El control de acceso se basa en la sesión actual.
+
+En la configuración guiada puedes añadir una aplicación de autenticación al configurar tu perfil. Cuando MFA es opcional, puedes continuar sin configurarla. Los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
 
 ## Quién puede registrarse { #who-may-register }
 

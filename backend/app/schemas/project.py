@@ -30,8 +30,8 @@ class ProjectCreate(AudienceChoice):
         ),
     )
     backend: Literal["auto", "service", "state"] = Field(
-        default="auto",
-        description="Automatic sandbox selection, a service container, or stored files without a shell",
+        default="state",
+        description="Shared stored files by default; explicitly choose automatic sandbox selection or a service container",
     )
     sandbox_connection_id: UUID | None = Field(
         default=None, description="The organization's sandbox connection; omitted uses its default"
@@ -147,3 +147,26 @@ class ProjectFileEdit(BaseSchema):
     model_config = {"str_strip_whitespace": False}
     content: str = Field(max_length=1_048_576)
     revision: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+ProjectExecutionStatus = Literal[
+    "ready",
+    "transport_unchecked",
+    "files_only",
+    "private_workspace_required",
+    "docker_required",
+    "mounts_disabled",
+    "connection_unavailable",
+    "gateway_unavailable",
+    "new_conversation_required",
+]
+
+
+class ProjectExecutionReadiness(BaseSchema):
+    """Safe configuration and transport status; each operation still reauthorizes its lease.
+
+    No connection address, agent spec, host path or credential is disclosed.
+    """
+
+    status: ProjectExecutionStatus
+    result_directory: Literal["PROJECT_DIR"] = "PROJECT_DIR"

@@ -27,6 +27,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
+from pydantic import JsonValue
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -47,6 +48,9 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+
+SKILL_CHECK_VERDICT_VERSION = 1
+"""Stored verdicts older than this are eligible for the operator rejudge sweep."""
 
 
 class CheckMode(StrEnum):
@@ -138,6 +142,9 @@ class UnknownReason(StrEnum):
     OWN_NOT_ASKED = "own_not_asked"
     """A quick check left its own questions unasked once the skill's made it worse, and a
     person's verdict has since taken that back: its own questions would decide it."""
+    TOO_FEW_QUESTIONS = "too_few_questions"
+    """Its runs graded every answer, but its held-out questions fell short of the
+    minimum a result needs, so whatever they showed cannot make it better."""
 
 
 class SampleKind(StrEnum):
@@ -192,6 +199,9 @@ class SkillCheck(Base):
     """The main version a pinned agent's update would move it to; `None` for a new text."""
     candidate_description: Mapped[str] = mapped_column(String(500), nullable=False)
     candidate_content: Mapped[str] = mapped_column(Text, nullable=False)
+    candidate_manifest_metadata: Mapped[dict[str, JsonValue] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     candidate_resources: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
@@ -221,8 +231,8 @@ class SkillCheck(Base):
     acknowledged_unknown_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    expected_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
-    at_most_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
+    expected_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False)
+    at_most_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False)
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -274,6 +284,10 @@ class SkillCheck(Base):
             "ix_skill_checks_running",
             "status",
             postgresql_where=text(f"status = '{CheckStatus.RUNNING.value}'"),
+        ),
+        CheckConstraint(
+            "candidate_manifest_metadata IS NULL OR jsonb_typeof(candidate_manifest_metadata) = 'object'",
+            name="ck_skill_check_manifest_metadata",
         ),
         CheckConstraint(f"mode IN ({_values(CheckMode)})", name="ck_skill_check_mode"),
         CheckConstraint(f"source IN ({_values(CheckSource)})", name="ck_skill_check_source"),
@@ -338,8 +352,8 @@ class SkillCheckAgent(Base):
     fixed_confirmed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     regressions_confirmed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     noisy: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    expected_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
-    at_most_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
+    expected_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False)
+    at_most_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False)
     stages: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
     )
@@ -353,6 +367,15 @@ class SkillCheckAgent(Base):
     """Each criterion over the stages' held-out questions taken together: its `scorer`
     and `name`, how many `graded`, passed `before` and `after`, and the flips the
     re-asks confirmed, `fixed` and `broken`. Empty until judged."""
+    verdict_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    families: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    """Each family of criteria over the stages' held-out questions taken together, as
+    an improvement attempt's verdict keeps them (`FamilyDetail`). Empty until judged,
+    and for an agent judged before families were kept."""
 
     __table_args__ = (
         ForeignKeyConstraint(

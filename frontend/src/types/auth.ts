@@ -1,6 +1,8 @@
 import type { Locale } from "@/lib/locales";
 
 export interface User {
+  mfa_verified?: boolean;
+  mfa_required?: boolean;
   id: string;
   email: string;
   /** This session proved this exact mailbox through a trusted sign-in. */
@@ -104,6 +106,8 @@ export interface DirectoryLoginRequest {
 }
 
 export interface LoginResponse {
+  /** True only when the authenticated sign-in created this account. */
+  is_new_user?: boolean;
   access_token: string;
   refresh_token: string;
   token_type: string;

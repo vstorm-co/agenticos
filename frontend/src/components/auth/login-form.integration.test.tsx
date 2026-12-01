@@ -3,6 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { BrandingProvider } from "@/components/branding/branding-provider";
+import { BUILT_IN_BRANDING } from "@/lib/branding";
 import { LoginForm } from "./login-form";
 import { PublicConfigProvider } from "@/components/public-config/public-config-provider";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -37,7 +39,9 @@ function mount() {
           ldapDisplayName: "Active Directory",
         }}
       >
-        <LoginForm />
+        <BrandingProvider branding={{ ...BUILT_IN_BRANDING, signInProviders: ["ldap", "google"] }}>
+          <LoginForm />
+        </BrandingProvider>
       </PublicConfigProvider>
     </QueryClientProvider>,
   );
@@ -265,4 +269,95 @@ it("describes a malformed email with its field error", async () => {
   await userEvent.tab();
   expect(email).toHaveAttribute("aria-invalid", "true");
   expect(email).toHaveAccessibleDescription("Please enter a valid email address");
+});
+
+it("keeps the user signed out until the authenticator or recovery code is accepted", async () => {
+  vi.mocked(apiClient.post)
+    .mockResolvedValueOnce({ mfa_required: true, challenge: "pending-proof" })
+    .mockRejectedValueOnce(
+      new ApiError(401, "Incorrect code", {
+        error: {
+          code: "AUTHENTICATION_ERROR",
+          message: "Incorrect code",
+          details: { reason: "mfa_invalid_code" },
+        },
+      }),
+    )
+    .mockResolvedValueOnce({
+      user: { id: "u-1", email: "member@example.com", is_active: true, created_at: "" },
+      access_token: "verified-token",
+    });
+  mount();
+  await userEvent.type(screen.getByLabelText("Email"), "member@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "local-password");
+  await userEvent.click(screen.getByRole("button", { name: "Login" }));
+
+  const code = await screen.findByRole("textbox", { name: "Authenticator code or recovery code" });
+  expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+  expect(code).toHaveFocus();
+  await userEvent.type(code, "123456");
+  await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This code is invalid or has already been used.",
+  );
+
+  await userEvent.clear(code);
+  await userEvent.type(code, "a".repeat(32));
+  await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+  expect(apiClient.post).toHaveBeenLastCalledWith(
+    "/auth/mfa/verify",
+    {
+      challenge: "pending-proof",
+      code: "a".repeat(32),
+    },
+    { signal: expect.any(AbortSignal) },
+  );
+});
+
+it.each([
+  [
+    "totp",
+    "Authenticator code attempts for this account are locked. Use a recovery code or ask your deployment operator to unlock attempts.",
+  ],
+  [
+    "recovery",
+    "Recovery code attempts for this account are locked. Use your authenticator app or ask your deployment operator to unlock attempts.",
+  ],
+])("keeps the challenge usable after %s attempts are locked", async (factor, message) => {
+  vi.mocked(apiClient.post)
+    .mockResolvedValueOnce({ mfa_required: true, challenge: "pending-proof" })
+    .mockRejectedValueOnce(
+      new ApiError(401, "Factor locked", {
+        error: {
+          code: "AUTHENTICATION_ERROR",
+          message: "Factor locked",
+          details: { reason: "mfa_factor_locked", factor },
+        },
+      }),
+    )
+    .mockResolvedValueOnce({
+      user: { id: "u-1", email: "member@example.com", is_active: true, created_at: "" },
+      access_token: "verified-token",
+    });
+  mount();
+  await userEvent.type(screen.getByLabelText("Email"), "member@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "local-password");
+  await userEvent.click(screen.getByRole("button", { name: "Login" }));
+  const code = await screen.findByRole("textbox", { name: "Authenticator code or recovery code" });
+  const rejected = factor === "totp" ? "123456" : "a".repeat(32);
+  await userEvent.type(code, rejected);
+  await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  expect(code).toHaveValue(rejected);
+  expect(code).toHaveAccessibleDescription(message);
+  expect(screen.getByRole("button", { name: "Verify" })).toBeEnabled();
+  await userEvent.clear(code);
+  const alternative = factor === "totp" ? "b".repeat(32) : "654321";
+  await userEvent.type(code, alternative);
+  await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+  expect(apiClient.post).toHaveBeenLastCalledWith(
+    "/auth/mfa/verify",
+    { challenge: "pending-proof", code: alternative },
+    { signal: expect.any(AbortSignal) },
+  );
 });

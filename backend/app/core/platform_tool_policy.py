@@ -18,6 +18,7 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "accept_improvement",
         "accept_skill_improvement",
         "add_document",
+        "add_skill_resource",
         "change_deployment",
         "change_organization",
         "change_skill_version",
@@ -61,10 +62,12 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "test_my_connection",
         "test_workflow_draft",
         "update_agent_environment",
+        "update_context_file",
         "update_eval_suite",
         "update_model_profile",
         "update_proactivity_settings",
         "update_routine",
+        "update_skill",
         "update_virtual_table_schema",
         "update_watch",
         "use_attempt",
@@ -75,7 +78,6 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
 DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
     {
         "add_dataset_case",
-        "add_skill_resource",
         "add_virtual_table_record",
         "answer_agent_questions",
         "create_agent_draft",
@@ -90,10 +92,9 @@ DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
         "create_workflow_draft",
         "ensure_task_board",
         "prepare_solution",
+        "publish_inbox_finding",
         "prepare_workflow_draft",
         "update_agent_draft",
-        "update_context_file",
-        "update_skill",
         "update_task",
         "update_virtual_table_record",
         "update_workflow_draft",
@@ -112,3 +113,17 @@ CONDITIONAL_EXECUTION: frozenset[str] = frozenset(
     }
 )
 """Default-free writes that still ask when they may schedule fresh agent work."""
+
+
+_IRREVERSIBLE = ("delete_", "discard_", "end_", "publish_")
+
+
+def confirms_with_its_person(name: str) -> bool:
+    """Whether a client should confirm this call with its person before making it.
+
+    Every call that always asks inside AgenticOS, every write that asks when it may
+    start agent work - an annotation cannot depend on the arguments - and every
+    delete, discard, end or publish. A client outside AgenticOS has no approval gate
+    of ours, so the platform server marks these `destructiveHint` for it to ask on.
+    """
+    return name in ALWAYS_ASKS or name in CONDITIONAL_EXECUTION or name.startswith(_IRREVERSIBLE)

@@ -53,6 +53,8 @@ REPO = "https://github.com/vstorm-co/agenticos.git"
 RELEASES = "/repos/vstorm-co/agenticos/releases/tags/"
 VERSION = re.compile(r"^1\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$")
 ID = re.compile(r"^[a-f0-9]{32}$")
+# Releases version sandboxd together with the backend's sandbox client.
+SANDBOXD = re.compile(r"^ghcr\.io/vstorm-co/sandboxd:[0-9]+\.[0-9]+\.[0-9]+$")
 
 
 class Refused(Exception):
@@ -225,6 +227,14 @@ class Compose:
             if not docker_gid.isdecimal():
                 raise Refused("unsupported_configuration")
             env["DOCKER_GID"] = docker_gid
+        # The gateway's address, as `scripts/deploy.sh` sets it: a host with a
+        # token runs the gateway unless its file names another address.
+        if self.values().get("SUBSCRIPTION_GATEWAY_TOKEN"):
+            env["SUBSCRIPTION_GATEWAY_URL"] = (
+                env.get("SUBSCRIPTION_GATEWAY_URL")
+                or self.values().get("SUBSCRIPTION_GATEWAY_URL")
+                or "http://subscription-gateway:8400"
+            )
         return env
 
     def values(self) -> dict[str, str]:
@@ -270,6 +280,9 @@ class Compose:
         if not frontend:
             if values.get("SANDBOXD_TOKEN"):
                 args += ["--profile", "sandbox"]
+            # Without the profile, `up -d` would stop a running gateway (#1506).
+            if values.get("SUBSCRIPTION_GATEWAY_TOKEN"):
+                args += ["--profile", "subscriptions"]
             if values.get("VISUAL_RENDER_CDP_URL", "").rstrip("/") == "http://visual-render:9222":
                 args += ["--profile", "visuals"]
             if values.get("BROWSER_SIGN_IN_CDP_URL", "").rstrip("/") == "http://browser:9222":
@@ -595,7 +608,10 @@ class Updater:
                 image = text(service.get("image", ""))
                 if not image.startswith("ghcr.io/vstorm-co/agenticos-"):
                     previous = before.get(name)
-                    if not isinstance(previous, dict) or previous.get("image") != image:
+                    bump = not frontend and name == "sandboxd" and SANDBOXD.fullmatch(image)
+                    if not isinstance(previous, dict) or (
+                        previous.get("image") != image and not bump
+                    ):
                         raise Refused("infrastructure_change_requires_pipeline")
             self.compose.run(["pull", "--quiet"], frontend=frontend, checkout=checkout, release=tag)
             pinned: dict[str, object] = {}

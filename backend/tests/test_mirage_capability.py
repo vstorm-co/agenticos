@@ -11,6 +11,7 @@ import tomllib
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pydantic import SecretStr, ValidationError
@@ -62,10 +63,66 @@ def test_the_extra_and_the_suite_pin_the_same_mirage() -> None:
 def test_a_saas_backend_offers_its_options_and_asks_the_vault_for_its_token() -> None:
     github = backend("github")
     assert github is not None and github.available and github.credential == "fields"
-    assert github.secret_fields == ("token",) and github.required_secrets == ("token",)
+    assert github.secret_fields == ("token",) and github.required_secrets == ()
     # The endpoint override is not something an author may point elsewhere.
     assert "base_url" not in github.options_schema["properties"]
     assert set(github.options_schema["properties"]) == {"owner", "repo", "ref", "timeout"}
+
+
+async def test_a_public_github_mount_never_uses_host_credentials(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from mirage.core.github import client
+    from mirage.vfs.github import GitHubVFS
+
+    monkeypatch.setenv("GITHUB_TOKEN", "synthetic-host-token")
+    monkeypatch.setenv("GH_TOKEN", "synthetic-other-host-token")
+    mount = _mount(backend="github", options={"owner": "public", "repo": "demo"})
+    assert mount.secrets == {} and mount.mode == "read"
+    vfs = (
+        ResolvedMount(mount.path, mount.backend, mount.mode, True, mount.options, "Public")
+        .build()
+        .vfs
+    )
+    assert isinstance(vfs, GitHubVFS)
+    request = AsyncMock(return_value={"public": True})
+    monkeypatch.setattr(client, "api_request", request)
+    try:
+        assert await client.github_get(vfs.accessor.account, "/repos/public/demo") == {
+            "public": True
+        }
+        assert request.await_args is not None
+        assert request.await_args.args == ("GET", "https://api.github.com/repos/public/demo")
+        assert "Authorization" not in request.await_args.kwargs["headers"]
+    finally:
+        await vfs.close()
+
+
+def test_github_app_credentials_cannot_be_stored_inside_plain_spec_options() -> None:
+    with pytest.raises(ValidationError, match="has no setting app"):
+        _mount(
+            backend="github",
+            options={
+                "owner": "public",
+                "repo": "demo",
+                "app": {
+                    "app_id": 123,
+                    "installation_id": 456,
+                    "private_key": "synthetic-private-key-never-store-in-spec",
+                },
+            },
+        )
+    github = backend("github")
+    assert github is not None
+    assert "app" not in github.options_schema["properties"]
+
+
+def test_ssh_private_key_is_not_offered_as_an_unused_vault_credential() -> None:
+    ssh = backend("ssh")
+    assert ssh is not None
+    assert "private_key" not in ssh.secret_fields
+    with pytest.raises(ValidationError, match="has no credential private_key"):
+        _mount(backend="ssh", secrets={"private_key": "00000000-0000-0000-0000-000000000001"})
 
 
 def test_a_google_backend_signs_in_with_an_account_not_with_fields() -> None:
@@ -162,7 +219,7 @@ def test_a_secret_hidden_in_an_any_of_is_still_a_secret() -> None:
         ({"backend": "nobody"}, "not a service the terminal can mount"),
         ({"backend": "s3"}, "cannot be mounted here"),
         ({"options": {"colour": "blue"}}, "has no setting colour"),
-        ({"backend": "github"}, "needs a secret for token"),
+        ({"backend": "github"}, "requires owner and repo"),
         (
             {"backend": "github", "secrets": {"password": "00000000-0000-0000-0000-000000000001"}},
             "has no credential password",
@@ -198,6 +255,28 @@ def test_a_secret_hidden_in_an_any_of_is_still_a_secret() -> None:
 def test_a_mount_that_does_not_fit_its_backend_is_refused(fields, message) -> None:
     with pytest.raises(ValidationError, match=message):
         _mount(**fields)
+
+
+@pytest.mark.parametrize(
+    ("backend_name", "message"),
+    [
+        ("ssh", "SSH needs a secret for password"),
+        ("postgres", "PostgreSQL needs a secret for dsn"),
+    ],
+)
+def test_required_vault_credentials_are_refused_before_building_a_terminal(
+    monkeypatch: pytest.MonkeyPatch, backend_name: str, message: str
+) -> None:
+    build_mount = MagicMock()
+    monkeypatch.setattr(ResolvedMount, "build", build_mount)
+
+    with pytest.raises(ValidationError, match=message) as refused:
+        MirageConfig.model_validate(
+            {"mounts": [{"path": "/private/", "backend": backend_name, "secrets": {}}]}
+        )
+
+    assert refused.value.errors()[0]["loc"] == ("mounts", 0)
+    build_mount.assert_not_called()
 
 
 def test_mounts_that_fit_their_backends_validate() -> None:

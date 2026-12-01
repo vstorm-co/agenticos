@@ -25,6 +25,7 @@ from app.db.models.channel_bot import ChannelBot
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_secret import OrganizationSecret
+from app.db.models.user import User
 from app.db.models.workflow_exposure import WorkflowExposure
 
 pytestmark = pytest.mark.anyio
@@ -281,6 +282,28 @@ class TestRotateTable:
 
         assert report.rotated == 1
         assert unseal(conn.auth_token, scope=scope, key_version=2) == "ghp-token"
+
+    @pytest.mark.security
+    async def test_authenticator_seed_is_rewrapped_for_its_own_account(self, monkeypatch):
+        monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
+        user_id = uuid.uuid4()
+        scope = VaultScope.user(user_id)
+        user = User(
+            id=user_id,
+            email="member@example.com",
+            totp_secret=seal("test-seed", scope=scope).ciphertext,
+            totp_secret_key_version=1,
+        )
+
+        monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
+        report = Report()
+        await _rotate_table(
+            _db_returning([user]), _spec("users (TOTP)"), target=2, dry_run=False, report=report
+        )
+
+        assert report.rotated == 1
+        assert user.totp_secret_key_version == 2
+        assert unseal(user.totp_secret, scope=scope, key_version=2) == "test-seed"
 
     @pytest.mark.security
     async def test_a_workflow_webhooks_signing_secret_moves_to_the_new_key(self, monkeypatch):
@@ -555,3 +578,147 @@ async def test_channel_file_rotation_preserves_current_and_reports_invalid_rows(
     assert report.current == int(state in {"current", "legacy", "no_interaction"})
     assert "signature" not in str(report.failures)
     assert row.payload == ({} if state == "malformed" else payload)
+
+
+@pytest.mark.security
+async def test_source_credentials_rotate_with_the_organization_vault(monkeypatch):
+    from app.db.models.event_source import EventSourceCredential
+
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
+    organization_id = uuid.uuid4()
+    scope = VaultScope.organization(organization_id)
+    row = EventSourceCredential(
+        id=uuid.uuid4(),
+        organization_id=organization_id,
+        sealed_secret=seal('{"secret":"source-key"}', scope=scope).ciphertext,
+        secret_key_version=1,
+    )
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
+    report = Report()
+    await _rotate_table(
+        _db_returning([row]),
+        _spec("event_source_credentials"),
+        target=2,
+        dry_run=False,
+        report=report,
+    )
+    assert report.rotated == 1 and not report.failures
+    assert row.secret_key_version == 2
+    assert unseal(row.sealed_secret, scope=scope, key_version=2) == '{"secret":"source-key"}'
+
+
+@pytest.mark.security
+async def test_project_mount_binding_survives_master_key_rotation_without_changing_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import hashlib
+
+    from app.db.models.project_filesystem import ProjectFilesystemBinding
+    from app.repositories import project_filesystem_bindings as bindings
+    from app.services.project_filesystem_bindings import ProjectFilesystemBindingService
+
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
+    organization_id = uuid.uuid4()
+    scope = VaultScope.organization(organization_id)
+    plaintext = "synthetic-immutable-binding-token"
+    row = ProjectFilesystemBinding(
+        id=uuid.uuid4(),
+        organization_id=organization_id,
+        connection_id=uuid.uuid4(),
+        session_name="rotation-proof",
+        ciphertext=seal(plaintext, scope=scope).ciphertext,
+        secret_key_version=1,
+        token_digest=hashlib.sha256(plaintext.encode()).hexdigest(),
+    )
+    digest = row.token_digest
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
+    report = Report()
+    await _rotate_table(
+        _db_returning([row]),
+        _spec("project_filesystem_bindings"),
+        target=2,
+        dry_run=False,
+        report=report,
+    )
+    assert report.rotated == 1 and not report.failures
+    assert row.secret_key_version == 2 and row.token_digest == digest
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {2: KEY_B})
+    monkeypatch.setattr(bindings, "binding_for_session", AsyncMock(return_value=row))
+    credential = await ProjectFilesystemBindingService(MagicMock()).credential(
+        organization_id=organization_id,
+        connection_id=row.connection_id,
+        session_name=row.session_name,
+        workspace_id=None,
+        conversation_id=None,
+    )
+    assert credential.binding_id == row.id
+    assert credential.token.get_secret_value() == plaintext
+    assert plaintext not in repr(credential)
+
+
+@pytest.mark.security
+async def test_retained_environment_cleanup_credentials_rotate_after_owner_scope_is_detached(
+    monkeypatch,
+):
+    from app.db.models.conversation_environment import ConversationEnvironment
+
+    organization_id = uuid.uuid4()
+    scope = VaultScope.organization(organization_id)
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
+    sealed = seal("private-provider-cleanup-credential", scope=scope)
+    row = ConversationEnvironment(
+        id=uuid.uuid4(),
+        organization_id=None,
+        user_id=None,
+        conversation_id=None,
+        vault_organization_id=organization_id,
+        kind="desktop",
+        state="expired",
+        resource_ciphertext=sealed.ciphertext,
+        resource_key_version=sealed.key_version,
+    )
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
+    report = Report()
+    await _rotate_table(
+        _db_returning([row]),
+        _spec("conversation_environments"),
+        target=2,
+        dry_run=False,
+        report=report,
+    )
+    assert report.rotated == 1 and not report.failures
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {2: KEY_B})
+    assert row.resource_key_version == 2
+    assert (
+        unseal(row.resource_ciphertext, scope=scope, key_version=2)
+        == "private-provider-cleanup-credential"
+    )
+
+
+@pytest.mark.security
+async def test_private_browser_profile_key_rotates_under_original_person_after_deletion(
+    monkeypatch,
+):
+    from app.db.models.browser_profile import BrowserProfile
+
+    owner = uuid.uuid4()
+    scope = VaultScope.user(owner)
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
+    sealed = seal("private-browser-profile-key", scope=scope)
+    row = BrowserProfile(
+        id=uuid.uuid4(),
+        organization_id=None,
+        user_id=None,
+        vault_organization_id=uuid.uuid4(),
+        vault_user_id=owner,
+        sealed_state=sealed.ciphertext,
+        secret_key_version=sealed.key_version,
+    )
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
+    report = Report()
+    await _rotate_table(
+        _db_returning([row]), _spec("browser_profiles"), target=2, dry_run=False, report=report
+    )
+    assert report.rotated == 1 and not report.failures
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {2: KEY_B})
+    assert unseal(row.sealed_state, scope=scope, key_version=2) == "private-browser-profile-key"

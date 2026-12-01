@@ -440,7 +440,7 @@ class TestUserServicePostgresql:
             patch("app.services.user.session_repo") as mock_sessions,
             patch("app.services.user.verify_password", return_value=True),
         ):
-            mock_repo.get_by_id_for_update = AsyncMock(return_value=mock_user)
+            mock_repo.get_by_id_for_no_key_update = AsyncMock(return_value=mock_user)
             mock_repo.get_by_id = AsyncMock(return_value=mock_user)
             mock_repo.update = AsyncMock(return_value=mock_user)
             mock_sessions.deactivate_all_user_sessions = AsyncMock(return_value=2)
@@ -449,7 +449,7 @@ class TestUserServicePostgresql:
                 mock_user, current_password="old-password", new_password="newpassword123"
             )
 
-            mock_repo.get_by_id_for_update.assert_awaited_once()
+            mock_repo.get_by_id_for_no_key_update.assert_awaited_once()
             mock_sessions.deactivate_all_user_sessions.assert_awaited_once_with(
                 user_service.db, mock_user.id, except_session_id=None
             )
@@ -468,7 +468,7 @@ class TestUserServicePostgresql:
             patch("app.services.user.session_repo") as mock_sessions,
             patch("app.services.user.verify_password", return_value=True) as verify,
         ):
-            mock_repo.get_by_id_for_update = AsyncMock(return_value=locked)
+            mock_repo.get_by_id_for_no_key_update = AsyncMock(return_value=locked)
             mock_repo.get_by_id = AsyncMock(return_value=locked)
             mock_repo.update = AsyncMock(return_value=locked)
             mock_sessions.deactivate_all_user_sessions = AsyncMock()
@@ -490,7 +490,7 @@ class TestUserServicePostgresql:
             patch("app.services.user.session_repo") as mock_sessions,
             patch("app.services.user.verify_password", return_value=False),
         ):
-            mock_repo.get_by_id_for_update = AsyncMock(return_value=mock_user)
+            mock_repo.get_by_id_for_no_key_update = AsyncMock(return_value=mock_user)
             mock_sessions.deactivate_all_user_sessions = AsyncMock()
             with pytest.raises(AuthenticationError):
                 await user_service.change_password(
@@ -511,7 +511,7 @@ class TestUserServicePostgresql:
             patch("app.services.user.session_repo") as mock_sessions,
             patch("app.services.user.verify_password") as verify,
         ):
-            mock_repo.get_by_id_for_update = AsyncMock(return_value=oauth_user)
+            mock_repo.get_by_id_for_no_key_update = AsyncMock(return_value=oauth_user)
             mock_sessions.deactivate_all_user_sessions = AsyncMock()
             with pytest.raises(AuthenticationError):
                 await user_service.change_password(
@@ -800,3 +800,11 @@ def discard_welcome_task(monkeypatch: pytest.MonkeyPatch) -> None:
             spawn_after_commit(session, coro, name=name)
 
     monkeypatch.setattr("app.services.user.spawn_after_commit", defer)
+
+
+@pytest.fixture(autouse=True)
+def no_subscription_memberships(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "app.services.subscription_accounts.member_repo.list_organization_ids",
+        AsyncMock(return_value=[]),
+    )

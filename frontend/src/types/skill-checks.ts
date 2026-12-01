@@ -4,7 +4,7 @@
  * Mirrors `backend/app/schemas/skill_check.py`. Money arrives as decimal strings.
  */
 
-import type { VerdictCriterion } from "@/types/improvement";
+import type { VerdictCriterion, VerdictFamily } from "@/types/improvement";
 
 export type CheckMode = "quick" | "thorough";
 export type CheckStatus = "running" | "done" | "cancelled" | "applied" | "forked" | "discarded";
@@ -29,7 +29,8 @@ export type UnknownReason =
   | "unscorable"
   | "all_evidence"
   | "cancelled"
-  | "own_not_asked";
+  | "own_not_asked"
+  | "too_few_questions";
 export type CheckOutcome =
   "improve_further" | "apply" | "apply_and_pin" | "fork_for_helped" | "discard";
 
@@ -44,8 +45,8 @@ export interface SkillCheckStart {
 
 export interface CheckStage {
   kind: "skill_set" | "dataset_sample" | "dataset";
-  dataset_id: string;
-  /** Null for a dataset the reader may not see. */
+  /** Null, with its name and eval run, for a dataset the reader may not see. */
+  dataset_id: string | null;
   dataset_name: string | null;
   cases: number;
   eval_run_id: string | null;
@@ -80,6 +81,8 @@ export interface SkillCheckAgent {
   held_out: number;
   /** Each criterion over the held-out questions, both stages together. */
   criteria?: VerdictCriterion[];
+  /** Each family of criteria over the held-out questions, both stages together. */
+  families?: VerdictFamily[];
   fixed_confirmed: number;
   regressions_confirmed: number;
   noisy: boolean;
@@ -105,6 +108,8 @@ export interface SkillCheckEstimate {
 export interface SkillCheck extends SkillCheckEstimate {
   id: string;
   skill_id: string;
+  /** A fingerprint of the verdict and every agent's result; a review judging a case again changes it. */
+  result_hash: string;
   /** `catch_up` for a pinned agent's update, accepted by moving that agent, never applied. */
   source?: "manual" | "proposal" | "session" | "catch_up";
   status: CheckStatus;

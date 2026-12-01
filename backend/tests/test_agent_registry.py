@@ -41,6 +41,7 @@ from app.core.exceptions import (
 )
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import AgentKind, AgentStatus
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.schemas.agent import AgentCreate, LocalCodingAgent, PublishedCodingAgent
 from app.schemas.deployment_settings import DeploymentLimits
@@ -683,6 +684,75 @@ class TestList:
         assert shared_ids.await_count == 0
         assert list_visible.call_args.kwargs["see_all"] is True
         assert list_visible.call_args.kwargs["shared_ids"] == []
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_chat_listing_keeps_interaction_features_without_configuration(self):
+        ctx = _ctx(role=OrgRoleName.MEMBER)
+        agent = _agent(ctx, owner_user_id=uuid.uuid4(), visibility=Visibility.ORG.value)
+        agent.status = AgentStatus.PUBLISHED.value
+        agent.current_version_id = uuid.uuid4()
+        version = agent.current_version_id
+        with (
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.resource_grant_repo.count_for_resources",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_exposure_repo.active_surfaces_for_agents",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([agent], 1))
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_capabilities",
+                new=AsyncMock(
+                    return_value={
+                        version: [
+                            "sandbox",
+                            "browser_use",
+                            "computer_use",
+                            "subagents",
+                            "visuals",
+                            "knowledge",
+                            "skills",
+                        ]
+                    }
+                ),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
+                new=AsyncMock(return_value={version: 100.0}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_model_profiles",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
+            ),
+            patch(
+                f"{REGISTRY_PATH}.resource_grant_repo.list_shared_ids",
+                new=AsyncMock(return_value=[]),
+            ),
+        ):
+            rows, total = await AgentRegistryService(_db()).list_agents(ctx)
+        assert total == 1 and rows[0].can_run
+        assert not rows[0].can_view_configuration
+        assert rows[0].published_capabilities == [
+            "sandbox",
+            "browser_use",
+            "computer_use",
+            "subagents",
+            "visuals",
+        ]
+        assert rows[0].budget_monthly_usd is None and rows[0].published_model is None
+        assert rows[0].shared_groups == [] and rows[0].channels == []
 
     @pytest.mark.anyio
     async def test_a_narrower_role_lists_what_was_shared_with_them_too(self):
@@ -1978,7 +2048,8 @@ class TestValidateSpec:
             )
 
         assert refused.value.details == {
-            "problems": ["The selected model profile no longer exists"]
+            "reason": "does_not_publish",
+            "problems": ["The selected model profile no longer exists"],
         }
 
     @pytest.mark.anyio
@@ -2316,6 +2387,29 @@ class TestValidateSpec:
                 f"{REGISTRY_PATH}.knowledge_base_repo.get_by_ids",
                 new=_batch(foreign),
             ),
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await AgentRegistryService(_db()).validate_spec(
+                ctx, _spec(collection_ids=[collection_id], model_profile_id=uuid.uuid4())
+            )
+
+        assert refused.value.details["problems"] == [f"Collection not found: {collection_id}"]
+
+    @pytest.mark.anyio
+    async def test_an_app_scoped_collection_cannot_be_bound(self):
+        """An app-scoped base belongs to no organization, so no publisher reaches it."""
+        ctx = _ctx()
+        collection_id = uuid.uuid4()
+        app_base = KnowledgeBase(
+            id=collection_id, scope=KBScope.APP.value, organization_id=None, collection_name="kb"
+        )
+
+        with (
+            patch(
+                f"{REGISTRY_PATH}.credential_repo.get_profile",
+                new=AsyncMock(return_value=MagicMock()),
+            ),
+            patch(f"{REGISTRY_PATH}.knowledge_base_repo.get_by_ids", new=_batch(app_base)),
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(
@@ -3136,6 +3230,19 @@ class TestToolOverrideValidation:
         )
 
         assert any(f"to {name}, the name of the tool" in problem for problem in problems)
+
+    @pytest.mark.security
+    def test_a_rename_onto_the_platform_s_prefix_is_refused(self):
+        """That prefix marks the platform's own tools wherever who may approve a call
+        is decided, so a capability's tool may not wear it."""
+        binding = CapabilityBindingSpec(
+            id="charts", tool_overrides={"create_chart": {"name": "agenticos_create_chart"}}
+        )
+
+        assert _tool_override_problems(binding, get_capability("charts")) == [
+            "Capability 'charts' renames a tool to agenticos_create_chart: names starting "
+            "with agenticos_ belong to this platform's own tools"
+        ]
 
     def test_a_media_tool_keeping_its_own_name_is_no_rename(self):
         binding = CapabilityBindingSpec(
@@ -5006,7 +5113,9 @@ class TestASharedWorkspaceIsAnswerableAfterwards:
         with (
             patch.object(service, "get", new=AsyncMock(return_value=agent)),
             patch.object(service, "validate_spec", new=AsyncMock()),
-            patch.object(service, "_move_environments_that_follow", new=AsyncMock()),
+            patch.object(
+                service, "_move_environments_that_follow", new=AsyncMock(return_value=set())
+            ),
             patch(f"{REGISTRY_PATH}.agent_repo.next_version_number", new=AsyncMock(return_value=3)),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.create_version",
@@ -5056,7 +5165,9 @@ class TestACapabilityAgentsMayNotBind:
     @pytest.mark.anyio
     async def test_saving_a_draft_drops_it(self):
         service = AgentRegistryService(_db())
-        service.get = AsyncMock(return_value=MagicMock(kind="agent"))
+        service.get = AsyncMock(
+            return_value=MagicMock(kind="agent", draft_spec=_spec().model_dump(mode="json"))
+        )
         spec = _spec(capabilities=[{"id": "clock"}, {"id": "channel_tools"}])
 
         with patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as stored:
@@ -5070,7 +5181,9 @@ class TestACapabilityAgentsMayNotBind:
         """Which is the whole point of doing it on write. A migration cleared
         these once and the next save put one straight back."""
         service = AgentRegistryService(_db())
-        service.get = AsyncMock(return_value=MagicMock(kind="agent"))
+        service.get = AsyncMock(
+            return_value=MagicMock(kind="agent", draft_spec=_spec().model_dump(mode="json"))
+        )
 
         with patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as stored:
             await service.save_draft(
@@ -5083,7 +5196,9 @@ class TestACapabilityAgentsMayNotBind:
     async def test_a_spec_that_names_none_is_stored_unchanged(self):
         """No copy, no log line, nothing to explain - which is every save."""
         service = AgentRegistryService(_db())
-        service.get = AsyncMock(return_value=MagicMock(kind="agent"))
+        service.get = AsyncMock(
+            return_value=MagicMock(kind="agent", draft_spec=_spec().model_dump(mode="json"))
+        )
         spec = _spec(capabilities=[{"id": "clock"}])
 
         with patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as stored:
@@ -5111,7 +5226,9 @@ class TestACapabilityAgentsMayNotBind:
         """A draft naming an unknown id has to stay saveable - half-finished
         configuration is the whole reason `save_draft` does not validate."""
         service = AgentRegistryService(_db())
-        service.get = AsyncMock(return_value=MagicMock(kind="agent"))
+        service.get = AsyncMock(
+            return_value=MagicMock(kind="agent", draft_spec=_spec().model_dump(mode="json"))
+        )
 
         with patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as stored:
             await service.save_draft(

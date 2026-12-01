@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, defer, load_only, raiseload, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.core.permissions import Scope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
@@ -43,10 +44,11 @@ from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_session import ChannelMessageSource, ChannelSession
 from app.db.models.chat_file import ChatFile
-from app.db.models.conversation import Conversation, Message, ToolCall
+from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolCall
 from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.conversation_share import ConversationShare
+from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories._search import contains_ci
 from app.schemas.conversation import HistoryCheckpointFrontier
@@ -304,6 +306,27 @@ async def get_guardrail_revision(db: AsyncSession, conversation_id: UUID) -> int
     )
 
 
+async def words_of(
+    db: AsyncSession, conversation_id: UUID, *, author_user_id: UUID, limit: int
+) -> list[str]:
+    """What one member wrote in a conversation, newest first, as they wrote it.
+
+    `content` only: `model_content` is the turn as the model received it, with a
+    briefing about each attached file added by this deployment.
+    """
+    rows = await db.scalars(
+        select(Message.content)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.role == "user",
+            Message.author_user_id == author_user_id,
+        )
+        .order_by(Message.ordinal.desc())
+        .limit(limit)
+    )
+    return list(rows)
+
+
 def _list_filters(
     *,
     search: str | None = None,
@@ -404,8 +427,44 @@ async def authors_of(db: AsyncSession, identity_ids: list[UUID]) -> dict[UUID, C
     return {identity.id: identity for identity in result.scalars().all()}
 
 
+class RoutineLogAccess(NamedTuple):
+    scope: Scope
+    shared_agent_ids: frozenset[UUID]
+
+
+def _own_routine_log(user_id: UUID, access: RoutineLogAccess) -> ColumnElement[bool]:
+    allowed: ColumnElement[bool] = Agent.id.in_(access.shared_agent_ids)
+    if access.scope is Scope.ALL:
+        allowed = literal(True)
+    elif access.scope is Scope.OWN:
+        allowed = or_(allowed, Agent.owner_user_id == user_id)
+    elif access.scope in (Scope.SHARED, Scope.TEAM):
+        visibility = [Visibility.ORG.value]
+        if access.scope is Scope.TEAM:
+            visibility.append(Visibility.TEAM.value)
+        allowed = or_(allowed, Agent.owner_user_id == user_id, Agent.visibility.in_(visibility))
+    return and_(
+        Conversation.user_id.is_(None),
+        Conversation.project_id.is_(None),
+        select(AgentTrigger.id)
+        .join(Agent, Agent.id == AgentTrigger.agent_id)
+        .where(
+            AgentTrigger.conversation_id == Conversation.id,
+            AgentTrigger.organization_id == Conversation.organization_id,
+            Agent.organization_id == Conversation.organization_id,
+            AgentTrigger.created_by_user_id == user_id,
+            allowed,
+        )
+        .correlate(Conversation)
+        .exists(),
+    )
+
+
 def _reachable_by(
-    user_id: UUID, participant_ids: Collection[UUID], project_ids: Collection[UUID]
+    user_id: UUID,
+    participant_ids: Collection[UUID],
+    project_ids: Collection[UUID],
+    routine_access: RoutineLogAccess | None = None,
 ) -> ColumnElement[bool]:
     """Whose conversation list a thread appears in.
 
@@ -433,6 +492,8 @@ def _reachable_by(
         ways_in.append(Conversation.id.in_(participant_ids))
     if project_ids:
         ways_in.append(Conversation.project_id.in_(project_ids))
+    if routine_access is not None:
+        ways_in.append(_own_routine_log(user_id, routine_access))
     return or_(*ways_in)
 
 
@@ -880,6 +941,7 @@ async def get_conversations_by_user(
     favourites_first_for: UUID | None = None,
     participant_conversation_ids: Collection[UUID] = frozenset(),
     visible_project_ids: Collection[UUID] = frozenset(),
+    routine_access: RoutineLogAccess | None = None,
     hide_api: bool = False,
     hide_channels: bool = False,
     project_id: UUID | None = None,
@@ -913,7 +975,9 @@ async def get_conversations_by_user(
     )
     if user_id:
         query = query.where(
-            _reachable_by(user_id, participant_conversation_ids, visible_project_ids)
+            _reachable_by(
+                user_id, participant_conversation_ids, visible_project_ids, routine_access
+            )
         )
     for condition in _list_filters(
         search=search,
@@ -929,7 +993,7 @@ async def get_conversations_by_user(
         query = query.where(condition)
     orders = [] if favourites_first_for is None else [favourited_by(favourites_first_for).desc()]
     orders.append(_ordering(_sort_columns(), sort_by, sort_dir))
-    query = query.order_by(*orders).offset(skip).limit(limit)
+    query = query.order_by(*orders, Conversation.id.asc()).offset(skip).limit(limit)
     result = await db.execute(query)
     return list(result.scalars().all())
 
@@ -1001,6 +1065,7 @@ async def count_conversations(
     archived_only: bool = False,
     participant_conversation_ids: Collection[UUID] = frozenset(),
     visible_project_ids: Collection[UUID] = frozenset(),
+    routine_access: RoutineLogAccess | None = None,
     hide_api: bool = False,
     hide_channels: bool = False,
     project_id: UUID | None = None,
@@ -1019,7 +1084,9 @@ async def count_conversations(
     )
     if user_id:
         query = query.where(
-            _reachable_by(user_id, participant_conversation_ids, visible_project_ids)
+            _reachable_by(
+                user_id, participant_conversation_ids, visible_project_ids, routine_access
+            )
         )
     for condition in _list_filters(
         search=search,
@@ -1478,20 +1545,23 @@ async def fork_conversation(
     source: Conversation,
     through: Message,
     copy_bytes: int,
+    owner_user_id: UUID | None = None,
     restored_summary: dict[str, JsonValue] | None = None,
     copy_summary: bool = True,
 ) -> Conversation:
     """A new conversation holding `source`'s messages up to and including `through`.
 
-    Owned by the source's owner, in its organization and project, with the same
-    title. Each message is copied with its tool calls, in the order it was
+    Owned by the source's owner unless the service supplies the authorized
+    routine creator, in the source organization and project, with the same title. Each message is copied with its tool calls, in the order it was
     written, and flushed one at a time: the ordinal comes from an identity, and
     one multi-row insert does not promise to hand it out in the order of the
     rows.
 
     What a copy leaves behind is what belongs to the source's runs, readers or
     storage rather than to its history: the run and its cost, attachments, the
-    server a tool call reached, and a part's pointer at the source's workspace -
+    server a tool call reached and the MCP Apps page it was shown with (whose
+    record carries that run's connection and allowances), and a part's pointer
+    at the source's workspace -
     which would name the source to anybody the fork is shared with, and lead
     them to files they cannot open. A reply to a message that was not copied
     loses its target.
@@ -1507,7 +1577,7 @@ async def fork_conversation(
     reaches past the fork point covers turns the fork does not have, and is left behind.
     """
     fork = Conversation(
-        user_id=source.user_id,
+        user_id=owner_user_id if owner_user_id is not None else source.user_id,
         organization_id=source.organization_id,
         title=source.title,
         project_id=source.project_id,
@@ -1571,6 +1641,9 @@ async def fork_conversation(
                     started_at=call.started_at,
                     completed_at=call.completed_at,
                     duration_ms=call.duration_ms,
+                    # Not the MCP Apps page: its record carries the original run's
+                    # connection and allowances, and the fork's owner may hold
+                    # neither. The fork shows the call's text result.
                 )
                 for call in original.tool_calls
             ],
@@ -2874,6 +2947,29 @@ async def get_tool_call_by_id(db: AsyncSession, tool_call_id: UUID) -> ToolCall 
     return await db.get(ToolCall, tool_call_id)
 
 
+async def get_app_tool_call(
+    db: AsyncSession, *, conversation_id: UUID, message_id: UUID, tool_call_id: str
+) -> ToolCall | None:
+    """The exact saved turn's call, never a newer turn reusing the provider's id."""
+    query = (
+        select(ToolCall)
+        .join(Message, Message.id == ToolCall.message_id)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.id == message_id,
+            ToolCall.tool_call_id == tool_call_id,
+            ToolCall.mcp_app.is_not(None),
+        )
+    )
+    return (await db.execute(query)).scalar_one_or_none()
+
+
+async def get_app_tool_call_by_id(db: AsyncSession, tool_call_id: UUID) -> ToolCall | None:
+    """A stored call with an MCP Apps page, by its row id."""
+    query = select(ToolCall).where(ToolCall.id == tool_call_id, ToolCall.mcp_app.is_not(None))
+    return (await db.execute(query)).scalar_one_or_none()
+
+
 async def get_open_tool_call_in_run(
     db: AsyncSession, *, run_id: UUID, tool_call_id: str
 ) -> ToolCall | None:
@@ -2966,6 +3062,8 @@ async def create_tool_call(
     mcp_connection_id: UUID | None = None,
     tool_id: str | None = None,
     presentation_kind: Literal["draft", "generic", "platform"] | None = None,
+    mcp_app: Mapping[str, Any] | None = None,
+    script_calls: ScriptCalls | None = None,
 ) -> ToolCall:
     """Create a new tool call record.
 
@@ -2985,11 +3083,24 @@ async def create_tool_call(
         mcp_connection_id=mcp_connection_id,
         tool_id=tool_id,
         presentation_kind=presentation_kind,
+        mcp_app=dict(mcp_app) if mcp_app is not None else None,
+        script_calls=script_calls,
     )
     db.add(tool_call)
     await db.flush()
     await db.refresh(tool_call)
     return tool_call
+
+
+async def record_script_calls(
+    db: AsyncSession, *, db_tool_call: ToolCall, script_calls: ScriptCalls | None
+) -> ToolCall:
+    """Keep what a `run_code` script called on its row, which stays as it is otherwise."""
+    db_tool_call.script_calls = script_calls
+    db.add(db_tool_call)
+    await db.flush()
+    await db.refresh(db_tool_call)
+    return db_tool_call
 
 
 async def complete_tool_call(
@@ -2999,11 +3110,17 @@ async def complete_tool_call(
     result: str,
     completed_at: datetime,
     success: bool = True,
+    mcp_app: Mapping[str, Any] | None = None,
+    script_calls: ScriptCalls | None = None,
 ) -> ToolCall:
-    """Mark a tool call as completed."""
+    """Mark a tool call as completed, with what its script called when it is `run_code`."""
     db_tool_call.result = result
+    if mcp_app is not None:
+        db_tool_call.mcp_app = dict(mcp_app)
     db_tool_call.completed_at = completed_at
     db_tool_call.status = "completed" if success else "failed"
+    if script_calls is not None:
+        db_tool_call.script_calls = script_calls
 
     if db_tool_call.started_at:
         delta = completed_at - db_tool_call.started_at

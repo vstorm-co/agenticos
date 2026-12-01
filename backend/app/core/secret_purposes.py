@@ -70,6 +70,9 @@ class SecretPurpose:
 
 
 CUSTOM = "custom"
+LOCAL_SANDBOX_TOKEN_NAME = "Sandbox service token (this deployment)"
+"""Reserved Vault identity of the automatic deployment sandbox credential."""
+
 
 # Services that are not model providers, loaded from the deployment catalog
 # and validated against `SecretPurpose` at import. Each entry is consumed by
@@ -106,6 +109,8 @@ def _from_providers() -> tuple[SecretPurpose, ...]:
             description=f"Run models on {spec.name}.",
         )
         for spec in PROVIDERS.values()
+        # Signed in per person from the console, never a key in the vault.
+        if not spec.personal_gateway
     )
 
 

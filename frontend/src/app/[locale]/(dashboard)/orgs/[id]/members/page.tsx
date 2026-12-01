@@ -1,11 +1,14 @@
 "use client";
 
+import { OnboardingStatusCell } from "@/components/onboarding/onboarding-status-cell";
+
 import { use, useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Building2,
   Sparkles,
   Link2,
+  LockKeyhole,
   MailPlus,
   Network,
   Archive,
@@ -84,6 +87,9 @@ import { ROUTES } from "@/lib/constants";
 import { useOrgStore } from "@/stores";
 import { useAssistant } from "@/hooks/use-assistant";
 import { OrgChatHomeSettings } from "@/components/teams/org-chat-home-settings";
+import { OrgCurrency } from "@/components/teams/org-currency";
+import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
+import { OrgMfaPolicy } from "@/components/teams/org-mfa-policy";
 import { OrganizationProfileSettings } from "@/components/teams/organization-profile-settings";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
@@ -106,6 +112,9 @@ const ROLE_VARIANT: Record<OrgRole, "default" | "secondary" | "outline"> = {
 export default function OrgMembersPage({ params }: PageProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("pages.orgs");
+  const tAdmin = useTranslations("pages.admin");
+  const mfa = useTranslations("auth.mfa");
+  const onboarding = useTranslations("onboardingStatus");
   const tc = useTranslations("common");
   const tSetup = useTranslations("setupHints");
   const setupId = useId();
@@ -169,6 +178,7 @@ export default function OrgMembersPage({ params }: PageProps) {
       icon: ShieldCheck,
       visible: can(Perm.budgetsManage) || can(Perm.approvalsDecide) || canSettings,
     },
+    { id: "security", label: "tabSecurity", icon: LockKeyhole, visible: canSettings },
     {
       id: "assistant",
       label: "tabAssistant",
@@ -191,6 +201,7 @@ export default function OrgMembersPage({ params }: PageProps) {
   const tab = sections.find((section) => section.id === requestedTab)?.id ?? "members";
   const pendingInvitations = invitations.filter((i) => i.status === "pending");
 
+  const showMfaStatus = canSettings === true;
   const columns = useMemo<Column<OrganizationMember>[]>(() => {
     const cols: Column<OrganizationMember>[] = [
       {
@@ -218,6 +229,16 @@ export default function OrgMembersPage({ params }: PageProps) {
                 <p className="text-muted-foreground truncate text-xs" title={m.email}>
                   {m.email}
                 </p>
+                {m.is_app_admin && (
+                  <Badge
+                    variant="outline"
+                    title={t("deploymentAdminHint")}
+                    className="text-muted-foreground mt-1 max-w-full font-normal whitespace-normal"
+                  >
+                    <span>{tAdmin("app")}</span>
+                    <span className="sr-only">{t("deploymentAdminHint")}</span>
+                  </Badge>
+                )}
               </div>
             </div>
           );
@@ -290,6 +311,17 @@ export default function OrgMembersPage({ params }: PageProps) {
         },
       },
       {
+        key: "onboarding",
+        header: onboarding("header"),
+        cell: (member) => (
+          <OnboardingStatusCell
+            completed_at={member.onboarding_completed_at}
+            current_step={member.onboarding_current_step}
+            updated_at={member.onboarding_updated_at}
+          />
+        ),
+      },
+      {
         key: "lastAction",
         header: <span title={t("lastActionHint")}>{t("lastAction")}</span>,
         cell: (member) => (
@@ -315,6 +347,14 @@ export default function OrgMembersPage({ params }: PageProps) {
         ),
       },
     ];
+
+    if (showMfaStatus) {
+      cols.push({
+        key: "mfa",
+        header: mfa("columnHeading"),
+        cell: (m) => <MfaStatusBadge totp={m.totp_enabled} oidcVerified={m.oidc_mfa_verified_at} />,
+      });
+    }
 
     if (canManage) {
       cols.push({
@@ -349,11 +389,26 @@ export default function OrgMembersPage({ params }: PageProps) {
     }
 
     return cols;
-  }, [canManage, user?.id, assignable, changeRole, tDirectory, tDiscord, t, tc, locale]);
+  }, [
+    canManage,
+    showMfaStatus,
+    mfa,
+    user?.id,
+    assignable,
+    changeRole,
+    tDirectory,
+    tDiscord,
+    t,
+    tAdmin,
+    tc,
+    locale,
+    onboarding,
+  ]);
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
       <PageHeader
+        className="[&_.page-actions]:max-md:w-full"
         title={org?.name ?? t("members")}
         description={t("membersDescription", { count: total })}
         breadcrumbs={[
@@ -362,7 +417,7 @@ export default function OrgMembersPage({ params }: PageProps) {
         ]}
         secondaryActions={
           // Wrapping, because four links are wider than a phone (#2075).
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center max-md:[&>a]:h-auto max-md:[&>a]:min-h-11 max-md:[&>a]:whitespace-normal max-md:[&>button]:h-auto max-md:[&>button]:min-h-11 max-md:[&>button]:whitespace-normal">
             <Button variant="outline" asChild>
               <Link href={ROUTES.ORG_ROLES(id)}>
                 <ShieldCheck className="h-4 w-4" />
@@ -413,7 +468,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           </div>
         }
         actions={
-          <>
+          <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 md:contents max-md:[&>button]:h-auto max-md:[&>button]:min-h-11 max-md:[&>button]:whitespace-normal">
             <Button
               variant="outline"
               data-tour="org-tab-profile"
@@ -428,7 +483,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                 {t("inviteTeammate")}
               </Button>
             )}
-          </>
+          </div>
         }
       />
 
@@ -445,17 +500,23 @@ export default function OrgMembersPage({ params }: PageProps) {
           }
         }}
       >
-        <TabsList data-tour="org-tabs">
+        <TabsList
+          data-tour="org-tabs"
+          className="max-sm:grid max-sm:gap-1"
+          // i18n-exempt: CSS grid syntax with a numeric column count, not user-facing copy.
+          style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}
+        >
           {sections.map((section) => (
-            <div key={section.id} className="relative pt-2">
+            <div key={section.id} className="relative min-w-0 pt-2">
               <TabsTrigger
                 value={section.id}
                 data-tour={`org-tab-${section.id}`}
+                className="max-sm:h-full max-sm:w-full max-sm:flex-col max-sm:gap-1 max-sm:px-1.5 max-sm:py-2 max-sm:text-xs max-sm:whitespace-normal"
                 aria-describedby={
                   hints[section.id]?.length ? `${setupId}-${section.id}` : undefined
                 }
               >
-                <section.icon className="mr-1.5 size-4 shrink-0" aria-hidden />
+                <section.icon className="mr-1.5 size-4 shrink-0 max-sm:mr-0" aria-hidden />
                 {t(section.label)}
               </TabsTrigger>
               <span id={`${setupId}-${section.id}`} className="sr-only">
@@ -628,25 +689,28 @@ export default function OrgMembersPage({ params }: PageProps) {
           data-tour="org-governance"
           hidden={tab !== "governance"}
           forceMount
-          className="space-y-6 data-[state=inactive]:hidden"
+          className="space-y-4 data-[state=inactive]:hidden"
         >
+          {org && <OrgCurrency org={org} />}
           {org && <OrgSpendingLimit org={org} />}
           {org && <OrgApprovalWaiver org={org} />}
           {org && <OrgPublicAttribution org={org} />}
           {org && <OrgPublicLiveData org={org} />}
         </TabsContent>
+        <TabsContent value="security" className="space-y-4">
+          {org && canSettings && <OrgMfaPolicy org={org} />}
+        </TabsContent>
         <TabsContent
           value="assistant"
           hidden={tab !== "assistant"}
           forceMount
-          className="space-y-6 data-[state=inactive]:hidden"
+          className="space-y-4 data-[state=inactive]:hidden"
         >
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div className="space-y-1">
               <h2 className="text-sm font-medium">{t("assistantServices")}</h2>
               <p className="text-muted-foreground text-sm">{t("assistantServicesHint")}</p>
             </div>
-            {org && canSettings && <OrgChatHomeSettings org={org} />}
             {canConfigureAssistant && <OrgAssistant orgId={id} />}
             <div data-tour="org-proactivity">
               {org && (
@@ -658,10 +722,7 @@ export default function OrgMembersPage({ params }: PageProps) {
             )}
           </div>
           {org && canSystemServices && (
-            <section
-              className="border-border space-y-3 border-t pt-5"
-              aria-label={t("backgroundServices")}
-            >
+            <section className="space-y-4" aria-label={t("backgroundServices")}>
               <div className="space-y-1">
                 <h2 className="text-sm font-medium">{t("backgroundServices")}</h2>
                 <p className="text-muted-foreground text-sm">{t("backgroundServicesHint")}</p>
@@ -669,6 +730,7 @@ export default function OrgMembersPage({ params }: PageProps) {
               <OrgSystemAgents org={org} excludeBriefing />
             </section>
           )}
+          {org && canSettings && <OrgChatHomeSettings org={org} />}
         </TabsContent>
       </Tabs>
 

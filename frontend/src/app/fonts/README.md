@@ -5,15 +5,12 @@ point — `next/font/google` resolved the same families against `fonts.gstatic.c
 `next build` ran, so a 404 from the CDN failed the build on branches that had not touched
 the frontend at all (#572). A vendored file cannot 404.
 
-Each family is three files — the **latin**, **latin-ext** and **vietnamese** subsets of its variable font —
-declared in `layout.tsx` as two faces of one `font-family`, each face gated by the
-`unicode-range` of its subset. Per-glyph font fallback is what makes that work: `ą`
-(latin-ext) and `a` (latin) in one word resolve to different faces of the same family, so
-Polish diacritics render in the brand font instead of falling through to `system-ui`
-mid-word (#606), and a browser only fetches the latin-ext file when such a glyph actually
-appears. The ranges in `layout.tsx` are the ones Google's CSS serves for these subsets,
-identical across all three families; how the second face joins the first one's family is
-explained where it is done, in `layout.tsx`.
+Each family has **latin**, **latin-ext** and **vietnamese** files. Inter and Geist
+Mono also have a
+**cyrillic** subset. The faces declared in `layout.tsx` share one `font-family`
+per typeface and use the Google Fonts `unicode-range` for each subset. The
+browser only fetches an extra subset when it renders a matching glyph.
+Ukrainian headings use Inter because Bricolage Grotesque lacks Cyrillic.
 
 Every file carries its family's full `wght` axis: Google does not axis-subset, so
 `wght@400..700` and `wght@100..900` return the same bytes. The range in `layout.tsx` is a
@@ -25,13 +22,15 @@ with nothing to re-download.
 | ------------------------------------- | ------------------- | -------- | ---------------- | -------------------- |
 | `bricolage-grotesque-latin.woff2`     | Bricolage Grotesque | 700–800  | 200–800          | v9                   |
 | `bricolage-grotesque-latin-ext.woff2` | Bricolage Grotesque | 700–800  | 200–800          | v9                   |
+| `inter-cyrillic.woff2`                | Inter               | 400–700  | 100–900          | v20                  |
 | `inter-latin.woff2`                   | Inter               | 400–700  | 100–900          | v20                  |
 | `inter-latin-ext.woff2`               | Inter               | 400–700  | 100–900          | v20                  |
+| `geist-mono-cyrillic.woff2`           | Geist Mono          | 400–500  | 100–900          | v6                   |
 | `geist-mono-latin.woff2`              | Geist Mono          | 400–500  | 100–900          | v6                   |
 | `geist-mono-latin-ext.woff2`          | Geist Mono          | 400–500  | 100–900          | v6                   |
-| `bricolage-grotesque-vietnamese.woff2` | Bricolage Grotesque | 700–800 | 200–800         | v9                   |
-| `inter-vietnamese.woff2`              | Inter               | 400–700  | 100–900          | v20                  |
-| `geist-mono-vietnamese.woff2`         | Geist Mono          | 400–500  | 100–900          | v6                   |
+| `bricolage-grotesque-vietnamese.woff2` | Bricolage Grotesque | 700–800 | 200–800 | v9 |
+| `inter-vietnamese.woff2` | Inter | 400–700 | 100–900 | v20 |
+| `geist-mono-vietnamese.woff2` | Geist Mono | 400–500 | 100–900 | v6 |
 
 All three are SIL Open Font License 1.1 — see `OFL.txt`, which carries the copyright
 notice of each.
@@ -39,8 +38,7 @@ notice of each.
 ## Refreshing one
 
 Ask the CSS API for the family with a browser user agent (it serves `.ttf` to anything it
-does not recognise), take the URLs from the `/* latin */` and `/* latin-ext */` blocks,
-and download each under the same name. Ask for the family's full axis — any range returns
+does not recognise), take the URLs from the corresponding subset blocks and download each under the same name. Ask for the family's full axis — any range returns
 that same file, and asking for the full one keeps the request honest about what arrives:
 
 ```bash

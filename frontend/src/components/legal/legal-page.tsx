@@ -57,7 +57,12 @@ export async function LegalPage({ title, summary, lastUpdated, locale, children 
           {t("lastUpdated", { date: formatDate(lastUpdated, locale) })}
         </p>
 
-        <article className="prose-legal mt-12 wrap-anywhere">{children}</article>
+        <article
+          className="prose-legal mt-12 wrap-anywhere"
+          lang={locale === "uk" ? "en" : undefined}
+        >
+          {children}
+        </article>
 
         <nav className="border-foreground/10 mt-16 flex flex-wrap items-center gap-3 border-t pt-8">
           <p className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
@@ -90,6 +95,10 @@ const DATE_LOCALE: Record<Locale, string> = {
   pl: "pl-PL",
   de: "de-DE",
   tr: "tr-TR",
+  fr: "fr-FR",
+  nl: "nl-NL",
+  pt: "pt-BR",
+  uk: "uk-UA",
   vi: "vi-VN",
 };
 

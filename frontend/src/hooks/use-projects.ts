@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  skipToken,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -12,6 +19,7 @@ import {
   createProjectFolder,
   deleteProject,
   getProject,
+  getProjectExecutionReadiness,
   listProjectChats,
   listProjectFiles,
   listProjects,
@@ -21,6 +29,7 @@ import {
   removeProjectPath,
   updateProject,
   uploadProjectFile,
+  type ProjectChatList,
 } from "@/lib/projects-api";
 import type { UploadProgress } from "@/hooks/use-knowledge-bases";
 import { useTenantId } from "@/hooks/use-organizations";
@@ -113,6 +122,7 @@ export function useProject(projectId: string) {
     mutationFn: (target: string) => moveProjectWorkspace(projectId, target),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: qk.projects.all() });
+      await queryClient.invalidateQueries({ queryKey: qk.conversationWorkspace.all() });
     },
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
@@ -242,6 +252,17 @@ export function useProjectOfConversation(conversationId: string | null) {
   });
 }
 
+/** Observe the list's current total without fetching or starting another poller. */
+export function useProjectChatCount(projectId: string): number | undefined {
+  const { data } = useQuery<InfiniteData<ProjectChatList>, Error, number | undefined>({
+    queryKey: qk.conversations.inProject(projectId),
+    queryFn: skipToken,
+    enabled: false,
+    select: (listing) => listing.pages[0]?.total,
+  });
+  return data;
+}
+
 /**
  * The project's chats, a page at a time, most recently active first.
  *
@@ -272,4 +293,23 @@ export function useProjectChats(projectId: string) {
     loadingMore: isFetchingNextPage,
     loadMore: () => void fetchNextPage(),
   };
+}
+
+/** Configuration/transport observation only; creating a chat never provisions a sandbox. */
+export function useProjectExecutionReadiness(
+  projectId: string | null | undefined,
+  agentId: string | null,
+  conversationId: string | null,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: qk.projects.executionReadiness(projectId ?? null, agentId, conversationId),
+    queryFn:
+      projectId && agentId
+        ? () => getProjectExecutionReadiness(projectId, agentId, conversationId)
+        : skipToken,
+    enabled: enabled && Boolean(projectId && agentId),
+    retry: false,
+    staleTime: 15_000,
+  });
 }

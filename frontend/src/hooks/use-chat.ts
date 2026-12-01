@@ -1,6 +1,14 @@
 "use client";
 
+import type { McpAppData } from "@/lib/mcp-apps-api";
 import { clearApprovalNotice } from "@/lib/approval-cache";
+
+import {
+  activityPanel,
+  workspaceActivityScope,
+  type WorkspaceActivity,
+} from "@/lib/workspace-activity";
+import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
 
 import { toolLookupName } from "@/lib/tool-identity";
 
@@ -20,6 +28,7 @@ import { adoptAccountContext, contextSavedBy } from "@/lib/account-context";
 import { appearanceChosenBy } from "@/lib/account-appearance";
 import { adoptAccountLocale, localeChosenBy } from "@/lib/account-locale";
 import { ApiError, getErrorMessage, parseErrorMessage } from "@/lib/api-error";
+import { isPlatformTool } from "@/lib/approval-view";
 import { turnFileSourceFromEvent } from "@/lib/turn-file-source";
 import { clientId } from "@/lib/ids";
 import { keepOutbox, keptOutbox } from "@/lib/offline/device-cache";
@@ -36,6 +45,7 @@ import type {
   AskUserAnswer,
   AskUserQuestion,
   BrowserFrame,
+  ChatMessage,
   ChatMessageFile,
   ChatPerson,
   Compaction,
@@ -122,6 +132,7 @@ interface UseChatOptions {
    * of one environment's version. Absent everywhere else.
    */
   testing?: ChatTesting;
+  workspaceTarget?: EnvironmentExecutionTarget;
 }
 
 /** What the test panel runs: the unpublished draft, or an environment (null is the default). */
@@ -136,6 +147,13 @@ function withoutThread(threads: ReadonlySet<string>, id: string | null): Readonl
   const next = new Set(threads);
   next.delete(id);
   return next;
+}
+
+/** Finished answers the transcript holds - saved ones, not a local bubble still to be renamed. */
+function savedAnswers(messages: readonly ChatMessage[]): number {
+  return messages.filter(
+    (message) => message.role === "assistant" && !message.isStreaming && !message.isTemporaryId,
+  ).length;
 }
 
 /** How often a person still writing says so, and how long a room shows it after. */
@@ -188,6 +206,7 @@ export function useChat(options: UseChatOptions = {}) {
     onTurnSaved,
     onTurnInterrupted,
     testing,
+    workspaceTarget = "agent",
   } = options;
   // Read at send time, like the model and the approval mode below.
   const testingRef = useRef<ChatTesting | undefined>(testing);
@@ -264,6 +283,7 @@ export function useChat(options: UseChatOptions = {}) {
   // "pending" entries above the input. The ref is the source of truth for the
   // drainer effect; the parallel state triggers re-renders for the UI.
   const messageQueueRef = useRef<QueuedMessage[]>([]);
+  const queueStopVersion = useRef(0);
   const [queuedMessages, setQueuedMessages] = useState<QueuedMessage[]>([]);
   const [sentTurnId, setSentTurnId] = useState<string | null>(null);
   // In the apps the queue is also the outbox: kept sealed on the device under the
@@ -285,6 +305,18 @@ export function useChat(options: UseChatOptions = {}) {
   // which changes anything else the drainer watches.
   const [drainTick, setDrainTick] = useState(0);
   const queuedSendTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pauseQueued = useCallback(() => {
+    queueStopVersion.current += 1;
+    if (queuedSendTimer.current !== null) clearTimeout(queuedSendTimer.current);
+    queuedSendTimer.current = null;
+    setQueue(messageQueueRef.current.map((message) => ({ ...message, paused: true })));
+  }, [setQueue]);
+
+  const resumeQueued = useCallback(() => {
+    setQueue(messageQueueRef.current.map(({ paused: _paused, ...message }) => message));
+    setDrainTick((tick) => tick + 1);
+  }, [setQueue]);
+
   const sessionReadyRef = useRef(true);
   const [sessionReady, setSessionReady] = useState(true);
   // Corrections sent into the running turn, until `steer_applied` says the model
@@ -366,6 +398,7 @@ export function useChat(options: UseChatOptions = {}) {
   const parkedQuestionRunRef = useRef<string | null>(null);
   const answeringQuestionRef = useRef<object | null>(null);
   const liveQuestionRef = useRef(false);
+  const runtimeQuestionIdRef = useRef<string | null>(null);
   const liveQuestionBatchId = useRef<string | null>(null);
   const [liveQuestionTarget, setLiveQuestionTarget] = useState<{
     id: string;
@@ -428,6 +461,26 @@ export function useChat(options: UseChatOptions = {}) {
   // after `complete`, and anything hung off the streaming message would lose the
   // outcome - which for a browse is the whole answer.
   const [browses, setBrowses] = useState<Browse[]>([]);
+  const [workspaceActivity, setWorkspaceActivity] = useState<WorkspaceActivity | null>(null);
+  // A reconnect replays tool calls; it must not undo a person's dismissal.
+  const seenWorkspaceCalls = useRef(new Set<string>());
+  const replayingWorkspaceCall = useRef(false);
+  const activityOwner = useAuthStore((state) => state.sessionOwnerId ?? state.user?.id ?? null);
+  const activityActor = useAuthStore((state) => state.user?.id ?? null);
+  const activityOrg = useOrgStore((state) => state.activeOrgId);
+  const activityAgent = useAgentSelectionStore((state) => state.selectedAgentId);
+  const activityContext = JSON.stringify([
+    activityOwner,
+    activityActor,
+    activityOrg,
+    activityAgent,
+    workspaceTarget,
+  ]);
+  const [previousActivityContext, setPreviousActivityContext] = useState(activityContext);
+  if (previousActivityContext !== activityContext) {
+    setPreviousActivityContext(activityContext);
+    setWorkspaceActivity(null);
+  }
   // Selected rather than destructured, so a frame arriving does not re-render
   // this hook's whole tree every time the panel's own open state changes.
   //
@@ -487,10 +540,14 @@ export function useChat(options: UseChatOptions = {}) {
   // because reaching for state inside a setter's updater is how a side effect
   // ends up running twice.
   const interruptedForRef = useRef<ConversationRef | null>(null);
-  // How many answers the interrupted thread had finished at the moment its
-  // socket went. The turn landing takes it past this, which is the only signal
-  // this client has that the turn it lost is over.
+  // A new saved segment must land after the drop. A run may already have saved
+  // an ask_user segment before its continuation loses the socket.
   const finishedWhenInterrupted = useRef(0);
+  const savedBeforeDropRef = useRef<ReadonlySet<string>>(new Set());
+  // The question of the turn the drop interrupted. Its saved row carries the
+  // turn's run, and an answer of that run is what lands it - not any answer in
+  // the thread, which another turn still being written can save first.
+  const droppedPromptRef = useRef<string | null>(null);
   // Both notices belong to the thread the turn was interrupted in. Opening
   // another one while a reconnect is in flight used to draw the notice over a
   // thread that was never interrupted, and re-read that thread instead of the
@@ -599,6 +656,7 @@ export function useChat(options: UseChatOptions = {}) {
       questionOfferedForRef.current.add(runId);
       parkedQuestionRunRef.current = runId;
       liveQuestionRef.current = false;
+      runtimeQuestionIdRef.current = null;
       // Every call the run is waiting on, not the first: the backend answers a
       // call left out as declined, so offering one put words the person never
       // chose into the others.
@@ -754,17 +812,26 @@ export function useChat(options: UseChatOptions = {}) {
           declinedRef.current = null;
           followingRef.current = conversation_id;
           // Attachment replays the turn from its beginning. A local bubble left
-          // by the previous socket is that same unsaved stream, not another answer.
+          // by the previous socket is that same unsaved stream, not another answer
+          // - still streaming when another chat was opened, or ended on screen by
+          // a drop (`socketDropped`) when this socket is the one coming back.
           for (const message of chatApi.getState().messages) {
             if (
               message.conversationId === conversation_id &&
               message.role === "assistant" &&
               message.isTemporaryId &&
-              message.isStreaming &&
+              (message.isStreaming || message.socketDropped) &&
               !message.isLocalContinuation
             ) {
               chatApi.getState().removeMessage(message.id);
             }
+          }
+          // Following the turn again: its end re-reads the transcript like any
+          // followed turn's, so there is nothing left to say about the drop.
+          if (interruptedForRef.current?.id === conversation_id) {
+            interruptedForRef.current = null;
+            droppedPromptRef.current = null;
+            setInterruptedFor(null);
           }
           resumedRunIdRef.current = undefined;
           stoppedMessageIdRef.current = null;
@@ -1167,6 +1234,29 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "tool_call": {
+          const wire = wsEvent.data as {
+            tool_name: string;
+            tool_id?: string | null;
+            presentation_kind?: "draft" | "generic" | "platform" | null;
+            tool_call_id: string;
+          };
+          const panel = activityPanel({ ...wire, name: wire.tool_name });
+          const conversation =
+            conversationApi.getState().currentConversationId ?? activeConversationId;
+          const scope = workspaceActivityScope(
+            activityOwner,
+            activityActor,
+            activityOrg,
+            conversation,
+            turnAgentIdRef.current ?? selectionApi.getState().selectedAgentId,
+            workspaceTarget,
+          );
+          const activityId = JSON.stringify([scope, wire.tool_call_id]);
+          if (panel) replayingWorkspaceCall.current = seenWorkspaceCalls.current.has(activityId);
+          if (panel && !replayingWorkspaceCall.current) {
+            seenWorkspaceCalls.current.add(activityId);
+            setWorkspaceActivity({ id: wire.tool_call_id, scope, panel, settled: false });
+          }
           if (currentMessageIdRef.current) {
             const { tool_name, args, tool_call_id, tool_id, presentation_kind } = wsEvent.data as {
               tool_name: string;
@@ -1206,10 +1296,16 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "tool_result": {
-          const { tool_call_id, content } = wsEvent.data as {
+          const { tool_call_id, content, mcp_app } = wsEvent.data as {
             tool_call_id: string;
             content: string;
+            mcp_app?: McpAppData;
           };
+          setWorkspaceActivity((current) =>
+            current?.id === tool_call_id && !current.settled
+              ? { ...current, settled: true }
+              : current,
+          );
           // A resumed call belongs to the segment that requested approval,
           // which may precede the segment currently receiving model output.
           const owner = chatApi
@@ -1224,6 +1320,7 @@ export function useChat(options: UseChatOptions = {}) {
             updateToolCallPart(messageId, tool_call_id, {
               result: content,
               status: "completed",
+              ...(mcp_app ? { mcp_app } : {}),
             });
             const name = owner?.toolCalls?.find((call) => call.id === tool_call_id)?.name;
             const chosen = name ? localeChosenBy(name, content) : null;
@@ -1286,7 +1383,17 @@ export function useChat(options: UseChatOptions = {}) {
           // One branch for every frame: the envelope's `type` is the frame's own
           // `kind` (see `AgentSession._browser_event`), so the payload narrows
           // itself and the cases share one reducer.
-          setBrowses((current) => applyBrowserFrame(current, wsEvent.data as BrowserFrame));
+          const frame = wsEvent.data as BrowserFrame;
+          setBrowses((current) => applyBrowserFrame(current, frame));
+          if (wsEvent.type === "browser_opened" && !replayingWorkspaceCall.current) {
+            const opened = applyBrowserFrame([], frame)[0];
+            if (opened?.navigable && !opened.environmentId && !opened.nativeId)
+              setWorkspaceActivity((current) =>
+                current?.panel === "browser"
+                  ? { ...current, legacyBrowserCallId: opened.callId }
+                  : current,
+              );
+          }
           break;
         }
 
@@ -1340,6 +1447,7 @@ export function useChat(options: UseChatOptions = {}) {
           if (parkedQuestionRunRef.current === null) {
             setPendingQuestions(null);
             liveQuestionRef.current = false;
+            runtimeQuestionIdRef.current = null;
           }
           setPendingConnection(null);
           setPendingComputerAccess(null);
@@ -1544,13 +1652,40 @@ export function useChat(options: UseChatOptions = {}) {
           break;
         }
 
+        case "runtime_question_closed": {
+          const data: unknown = wsEvent.data;
+          if (
+            !data ||
+            typeof data !== "object" ||
+            !("runtime_question_id" in data) ||
+            typeof data.runtime_question_id !== "string" ||
+            data.runtime_question_id !== runtimeQuestionIdRef.current
+          )
+            break;
+          runtimeQuestionIdRef.current = null;
+          liveQuestionRef.current = false;
+          liveQuestionSubmission.current = null;
+          setSubmittingQuestions(false);
+          setPendingQuestions(null);
+          break;
+        }
+
         case "ask_user": {
           liveQuestionRef.current = true;
           liveQuestionBatchId.current = clientId();
           liveQuestionSubmission.current = null;
           setSubmittingQuestions(false);
-          const { questions } = wsEvent.data as { questions: WireQuestion[] };
-          setPendingQuestions(toAskUserQuestions(questions ?? []));
+          const { questions, runtime_question_id } = wsEvent.data as {
+            questions: WireQuestion[];
+            runtime_question_id?: unknown;
+          };
+          runtimeQuestionIdRef.current =
+            typeof runtime_question_id === "string" && runtime_question_id.length <= 128
+              ? runtime_question_id
+              : null;
+          setPendingQuestions(
+            toAskUserQuestions(questions ?? [], runtimeQuestionIdRef.current ?? undefined),
+          );
           const messageId = currentMessageIdRef.current;
           const message = chatApi.getState().messages.find((message) => message.id === messageId);
           setLiveQuestionTarget({
@@ -1641,6 +1776,7 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "complete": {
+          if ((wsEvent.data as { stopped?: boolean }).stopped) pauseQueued();
           if (
             continueAfterComputerRef.current &&
             !(wsEvent.data as { stopped?: boolean }).stopped &&
@@ -1746,6 +1882,11 @@ export function useChat(options: UseChatOptions = {}) {
     [
       chatApi,
       conversationApi,
+      selectionApi,
+      activityOwner,
+      activityActor,
+      activityOrg,
+      workspaceTarget,
       scoped,
       // currentMessageId is read via currentMessageIdRef inside the handler,
       // so we deliberately omit it here - that's the whole point of the ref.
@@ -1766,6 +1907,7 @@ export function useChat(options: UseChatOptions = {}) {
       activeConversationId,
       refreshConversationCost,
       setQueue,
+      pauseQueued,
       t,
     ],
   );
@@ -1999,6 +2141,11 @@ export function useChat(options: UseChatOptions = {}) {
         }
       }
       const local = useWorkOnStore.getState().targetFor(conversationId || null);
+      const execution = useWorkOnStore.getState().executionFor(conversationId || null, projectId);
+      // Local folder consent has its own executor; a remembered cloud selection
+      // is used again only when the person returns to the cloud.
+      if (!scoped && execution !== null && local === null)
+        payload.project_execution_target = execution;
       const localBrowser = useWorkOnStore.getState().browserFor(conversationId || null);
       const localComputer = useWorkOnStore.getState().computerFor(conversationId || null);
       const localCoding = useWorkOnStore.getState().codingFor(conversationId || null);
@@ -2067,11 +2214,13 @@ export function useChat(options: UseChatOptions = {}) {
       // The store action that shuts the browse panel when this turn ends the
       // previous one's browse. Stable, and listed rather than omitted.
       tenantId,
+      scoped,
     ],
   );
 
   const sendChatMessage = useCallback(
     (content: string, fileIds?: string[], files?: ChatMessageFile[], mentions?: Mentionable[]) => {
+      const paused = messageQueueRef.current.some((message) => message.paused);
       // While the agent works a message waits for its answer, as in any chat;
       // "Send now" on the queued message is how it joins the running task
       // instead (#2087) - see `sendQueuedNow`.
@@ -2083,12 +2232,18 @@ export function useChat(options: UseChatOptions = {}) {
         decidingApprovalRef.current !== null ||
         answeringQuestionRef.current !== null ||
         parkedQuestionRunRef.current !== null ||
+        liveQuestionRef.current ||
+        liveQuestionSubmission.current !== null ||
+        stoppingRef.current !== null ||
         !sessionReadyRef.current ||
         !isConnected ||
         (messageQueueRef.current.length > 0 && interruptedForRef.current === null)
       ) {
         const id = clientId();
-        setQueue([...messageQueueRef.current, { id, content, fileIds, files, mentions }]);
+        setQueue([
+          ...messageQueueRef.current,
+          { id, content, fileIds, files, mentions, ...(paused ? { paused: true } : {}) },
+        ]);
         return;
       }
       setSentTurnId(doSend(content, fileIds, files, mentions));
@@ -2109,6 +2264,7 @@ export function useChat(options: UseChatOptions = {}) {
       // carries text alone, so one sent now would lose what it pointed at.
       if (
         !queued ||
+        messageQueueRef.current.some((message) => message.paused) ||
         !isProcessing ||
         !isConnected ||
         queued.fileIds?.length ||
@@ -2175,11 +2331,15 @@ export function useChat(options: UseChatOptions = {}) {
       return;
     }
     let current = true;
+    const stoppedAt = queueStopVersion.current;
     void keptOutbox(activeConversationId).then((kept) => {
       if (!current || kept.length === 0) return;
       const onScreen = messageQueueRef.current.filter((q) => !kept.some((k) => k.id === q.id));
-      messageQueueRef.current = [...kept, ...onScreen];
-      setQueuedMessages([...messageQueueRef.current]);
+      const restored =
+        stoppedAt === queueStopVersion.current
+          ? kept
+          : kept.map((message) => ({ ...message, paused: true }));
+      setQueue([...restored, ...onScreen]);
       // Nothing else the drainer watches moved: with a connection up and the
       // agent idle, it is this that sends them.
       setDrainTick((tick) => tick + 1);
@@ -2187,7 +2347,7 @@ export function useChat(options: UseChatOptions = {}) {
     return () => {
       current = false;
     };
-  }, [activeConversationId]);
+  }, [activeConversationId, setQueue]);
 
   // A queued message belongs to the organization it was typed in. It sits in
   // this hook's own state until the socket comes back, so neither dropping the
@@ -2227,6 +2387,7 @@ export function useChat(options: UseChatOptions = {}) {
     answeringQuestionRef.current = null;
     abandonRunAnswer();
     liveQuestionRef.current = false;
+    runtimeQuestionIdRef.current = null;
     // A delegation belongs to a run in one organization, and to one conversation
     // inside it - the effect below is the other half of that sentence. Left on
     // screen it would show the previous tenant's specialist names and prompts to
@@ -2236,6 +2397,8 @@ export function useChat(options: UseChatOptions = {}) {
     // tenant's agent was looking at - the one piece of this state that is a
     // picture of somebody else's data.
     setBrowses([]);
+    setWorkspaceActivity(null);
+    seenWorkspaceCalls.current.clear();
     closeBrowserPanel();
   }, [tenantId, queueAccountId, clearQueued, closeBrowserPanel, abandonRunAnswer]);
 
@@ -2296,6 +2459,7 @@ export function useChat(options: UseChatOptions = {}) {
     setIsStopping(false);
     setDelegations([]);
     setBrowses([]);
+    setWorkspaceActivity(null);
     setSteers([]);
     closeBrowserPanel();
     setPendingApproval(null);
@@ -2332,11 +2496,9 @@ export function useChat(options: UseChatOptions = {}) {
     answeringQuestionRef.current = null;
     abandonRunAnswer();
     liveQuestionRef.current = false;
+    runtimeQuestionIdRef.current = null;
   }, [activeConversationId, closeBrowserPanel, sendMessage, abandonRunAnswer]);
 
-  // The caller's permissions, for the restore effect below: rebuilding the
-  // approval panel reads an endpoint gated on `approvals:decide`, so a caller
-  // without it is not asked to 403 on every reopened conversation.
   const { can, isLoaded: permissionsLoaded } = usePermissions();
   const { data: controlOrgs } = useOrganizationList();
   const savedControls = useSavedChatControls(
@@ -2363,7 +2525,12 @@ export function useChat(options: UseChatOptions = {}) {
   // read as a reloaded parked run. Empty rows are left alone - a run decided
   // elsewhere but not yet resumed has nothing left to offer.
   useEffect(() => {
-    if (pendingApproval !== null || continuingApproval || !canDecide || decidingApprovalRef.current)
+    if (
+      pendingApproval !== null ||
+      continuingApproval ||
+      !permissionsLoaded ||
+      decidingApprovalRef.current
+    )
       return;
     const candidates = [...messages].reverse().flatMap((message) => {
       const calls = (message.toolCalls ?? []).filter((call) => call.status === "awaiting_approval");
@@ -2372,6 +2539,10 @@ export function useChat(options: UseChatOptions = {}) {
         !message.runId ||
         (calls.length === 0 && message.runWaitingFor !== "approval")
       )
+        return [];
+      // Without `approvals:decide` a person answers only their own platform call; a turn
+      // showing no calls (a delegated child's approval) is still asked, and its rows say whose.
+      if (!canDecide && calls.length > 0 && !calls.some((call) => isPlatformTool(call.name)))
         return [];
       const key = JSON.stringify([
         message.runId,
@@ -2405,6 +2576,7 @@ export function useChat(options: UseChatOptions = {}) {
           offeredApprovalBatchesRef.current.add(key);
           const actionable = parked.filter((call) => !decidedApprovalIdsRef.current.has(call.id));
           if (actionable.length === 0) continue;
+          if (!canDecide && !actionable.some((call) => call.may_decide === true)) continue;
           setPendingApproval({
             actionRequests: actionable.map((call) => ({
               id: call.id,
@@ -2418,6 +2590,9 @@ export function useChat(options: UseChatOptions = {}) {
               account: call.account,
               content_hidden: call.content_hidden,
               always_asks: call.always_asks,
+              platform_call: call.platform_call,
+              may_decide: call.may_decide,
+              may_approve: call.may_approve,
             })),
             reviewConfigs: actionable.map((call) => ({
               tool_name: call.tool_name,
@@ -2427,8 +2602,12 @@ export function useChat(options: UseChatOptions = {}) {
             messageId: message.id,
           });
           return;
-        } catch {
-          // Keep the batch eligible for a later transcript refresh.
+        } catch (error) {
+          // Another person's run in a shared chat is refused for good; anything else
+          // stays eligible for a later transcript refresh.
+          if (error instanceof ApiError && error.status === 403) {
+            offeredApprovalBatchesRef.current.add(key);
+          }
         } finally {
           if (reads.get(runId) === request) reads.delete(runId);
         }
@@ -2437,16 +2616,24 @@ export function useChat(options: UseChatOptions = {}) {
     return () => {
       disposed = true;
     };
-  }, [messages, pendingApproval, continuingApproval, canDecide, activeConversationId]);
+  }, [
+    messages,
+    pendingApproval,
+    continuingApproval,
+    permissionsLoaded,
+    canDecide,
+    activeConversationId,
+  ]);
 
   const queryClient = useQueryClient();
 
   /** Record one decision on the `approvals` row it belongs to. */
   const decideApproval = useCallback(
-    (approvalId: string, approved: boolean, rememberScope?: Decision["remember_scope"]) =>
+    (approvalId: string, decision: Decision) =>
       apiClient.post<ToolApproval>(`/approvals/${approvalId}`, {
-        approved,
-        ...(rememberScope ? { remember_scope: rememberScope } : {}),
+        approved: decision.type === "approve",
+        ...(decision.remember_scope ? { remember_scope: decision.remember_scope } : {}),
+        ...(decision.type === "reject" && decision.note ? { note: decision.note } : {}),
       }),
     [],
   );
@@ -2528,7 +2715,7 @@ export function useChat(options: UseChatOptions = {}) {
         output_tokens: resumed.output_tokens,
         cache_read_tokens: resumed.cache_read_tokens ?? null,
         cache_write_tokens: resumed.cache_write_tokens ?? null,
-        cost_usd: resumed.cost_usd ?? "0",
+        cost_usd: resumed.cost_usd ?? null,
         cost_is_partial: resumed.cost_is_partial,
         // A resume is not told where the run stands against its budget, and
         // an invented percentage is worse than a bar that is not drawn.
@@ -2617,6 +2804,9 @@ export function useChat(options: UseChatOptions = {}) {
             account: call.account,
             content_hidden: call.content_hidden,
             always_asks: call.always_asks,
+            platform_call: call.platform_call,
+            may_decide: call.may_decide,
+            may_approve: call.may_approve,
           })),
           reviewConfigs: parkedAgain.map((call) => ({
             tool_name: call.tool_name,
@@ -2780,13 +2970,15 @@ export function useChat(options: UseChatOptions = {}) {
     ) ?? null;
 
   const sendResumeDecisions = useCallback(
-    async (decisions: Decision[]) => {
+    async (decisions: Decision[], requests?: ActionRequest[]) => {
       if (stoppingRef.current !== null || decidingApprovalRef.current) return;
       // Read from state and listed in the deps below. A ref would avoid
       // rebuilding this callback, but it cannot be written during render - and
       // rebuilding it is harmless: it is only ever passed down as a prop.
       const parked = pendingApproval;
-      if (parked === null) return;
+      // `requests` is the part of the batch this person may answer, when not all of it.
+      const deciding = requests ?? parked?.actionRequests ?? [];
+      if (parked === null || decisions.length !== deciding.length) return;
       // A click consumes the batch before React can render another handler.
       // HTTP continuations can park again without a WebSocket approval frame.
       const decisionToken = {};
@@ -2805,37 +2997,45 @@ export function useChat(options: UseChatOptions = {}) {
       // so the panel reported "3 approved" and nothing whatsoever happened.
       // Recording the decision on the row is also what keeps the queue, the
       // audit entry and the email honest about what was decided.
+      const savedDecisions = [...(parked.savedDecisions ?? [])];
+      let continuesInChat = parked.continuesInChat ?? false;
+      const recordDecision = (request: ActionRequest, approved: boolean) => {
+        savedDecisions.push({ request, approved });
+        decidedApprovalIdsRef.current.add(request.id);
+        // The parked turn has already ended, so the live message ref is null.
+        if (parked.messageId !== null) {
+          updateToolCallPart(parked.messageId, request.tool_call_id, {
+            status: approved ? "running" : "error",
+            result: approved ? undefined : "Refused",
+          });
+        }
+      };
       try {
         // A run asked in a chat is continued by the server, so every answer
         // here says so and the browser must not resume it as well.
-        let continuesInChat = false;
-        for (const [index, request] of parked.actionRequests.entries()) {
-          const decision = decisions[index];
-          if (decision === undefined) continue;
-          const decided = await decideApproval(
-            request.id,
-            decision.type === "approve",
-            decision.remember_scope,
-          );
-          decidedApprovalIdsRef.current.add(request.id);
+        for (const [index, request] of deciding.entries()) {
+          const decision = decisions[index]!;
+          const decided = await decideApproval(request.id, decision);
+          recordDecision(request, decision.type === "approve");
           if (decided?.continues_in_chat) continuesInChat = true;
-          // `parked.messageId`, never the live ref: the turn ended at `complete`
-          // the moment the run parked, so the ref is null by now and every one of
-          // these updates was being skipped - which is why the step stayed at
-          // "waiting for approval" after an approval that had actually worked.
-          if (parked.messageId !== null) {
-            updateToolCallPart(parked.messageId, request.tool_call_id, {
-              status: decision.type === "approve" ? "running" : "error",
-              result: decision.type === "approve" ? undefined : "Refused",
+        }
+        const waiting = parked.actionRequests.filter(
+          (request) => !decidedApprovalIdsRef.current.has(request.id),
+        );
+        if (waiting.length > 0) {
+          // The rest is for somebody who may decide it; the run continues after them.
+          if (decidingApprovalRef.current === decisionToken) {
+            setPendingApproval({
+              ...parked,
+              actionRequests: waiting,
+              savedDecisions,
+              continuesInChat,
             });
           }
+          return;
         }
-        if (
-          parked.actionRequests.every((request) => decidedApprovalIdsRef.current.has(request.id))
-        ) {
-          await clearApprovalNotice(queryClient, activeConversationId, parked.runId);
-          void queryClient.invalidateQueries({ queryKey: qk.runs.all() });
-        }
+        await clearApprovalNotice(queryClient, activeConversationId, parked.runId);
+        void queryClient.invalidateQueries({ queryKey: qk.runs.all() });
         if (continuesInChat) {
           // Approval queues the continuation; it does not complete the tool.
           // Persisted run updates replace these pending steps with their actual
@@ -2886,8 +3086,8 @@ export function useChat(options: UseChatOptions = {}) {
         const settled = new Map((resumed.settled ?? []).map((call) => [call.tool_call_id, call]));
         if (parked.messageId !== null) {
           const id = parked.messageId;
-          for (const [index, request] of parked.actionRequests.entries()) {
-            if (decisions[index]?.type === "approve") {
+          for (const { request, approved } of savedDecisions) {
+            if (approved) {
               updateToolCallPart(id, request.tool_call_id, {
                 status: "completed",
                 result: settled.get(request.tool_call_id)?.result,
@@ -2899,7 +3099,7 @@ export function useChat(options: UseChatOptions = {}) {
           showContinuation(
             resumed,
             parked.runId,
-            new Set(parked.actionRequests.map((request) => request.tool_call_id)),
+            new Set(savedDecisions.map(({ request }) => request.tool_call_id)),
           );
         }
       } catch (error) {
@@ -2916,11 +3116,28 @@ export function useChat(options: UseChatOptions = {}) {
           toast.error(getErrorMessage(error, tErrors));
           return;
         }
+        // A concurrent reviewer (or a POST whose reply was lost) may have saved
+        // a different choice. Show that outcome before letting anyone continue.
+        const details = error instanceof ApiError && error.status === 400 ? error.details : null;
+        const alreadyDecided = parked.actionRequests.find(
+          (request) => request.id === details?.approval_id,
+        );
+        if (alreadyDecided && (details?.status === "approved" || details?.status === "rejected")) {
+          recordDecision(alreadyDecided, details.status === "approved");
+          continuesInChat = details.continues_in_chat === true;
+        }
         // The decision failed to record, or the resume could not be built (a secret
         // deleted since the park): the run is still parked, so put the approval back
         // rather than swallowing it - a panel that vanished is a person believing
         // they unblocked it, and the retry can now succeed.
-        setPendingApproval(parked);
+        setPendingApproval({
+          ...parked,
+          actionRequests: parked.actionRequests.filter(
+            (request) => !decidedApprovalIdsRef.current.has(request.id),
+          ),
+          savedDecisions,
+          continuesInChat,
+        });
         toast.error(getErrorMessage(error, tErrors));
       } finally {
         if (decidingApprovalRef.current === decisionToken) {
@@ -2954,6 +3171,7 @@ export function useChat(options: UseChatOptions = {}) {
   const answerParkedQuestion = useCallback(
     async (parked: NonNullable<typeof parkedQuestion>, answers: AskUserAnswer[]) => {
       const ticket = {};
+      const questionBatch = liveQuestionBatchId.current;
       answeringQuestionRef.current = ticket;
       const conversation = activeConversationId;
       const tenant = queueBelongsTo.current;
@@ -3013,7 +3231,7 @@ export function useChat(options: UseChatOptions = {}) {
               // This marker arrives only after the runner admits the answers.
               // The correlated result follows the whole continuation, which may
               // run for minutes or ask another question in a different message.
-              setPendingQuestions(null);
+              if (liveQuestionBatchId.current === questionBatch) setPendingQuestions(null);
               setParkedQuestion(null);
               parkedQuestionRunRef.current = null;
               updateMessage(messageId(), (message) => ({
@@ -3042,10 +3260,14 @@ export function useChat(options: UseChatOptions = {}) {
         });
         if (!stillHere()) return;
         void queryClient.invalidateQueries({ queryKey: qk.conversations.waitingQuestions() });
-        setPendingQuestions(null);
+        // A continuation can ask again before the previous answer result arrives.
+        // That result owns the parked card, not the newer live question batch.
+        if (liveQuestionBatchId.current === questionBatch) {
+          setPendingQuestions(null);
+          setSubmittingQuestions(false);
+        }
         setParkedQuestion(null);
         parkedQuestionRunRef.current = null;
-        setSubmittingQuestions(false);
         updateMessage(messageId(), (message) => ({ ...message, runWaitingFor: undefined }));
         let settledOffset = 0;
         for (const call of parked.calls) {
@@ -3074,7 +3296,7 @@ export function useChat(options: UseChatOptions = {}) {
         if (error instanceof RunAnswerInterrupted) {
           // Acceptance is unknown. Reconnect restores only what the persisted
           // run is still waiting on; submitted answers are never resent.
-          setPendingQuestions(null);
+          if (liveQuestionBatchId.current === questionBatch) setPendingQuestions(null);
           setParkedQuestion(null);
           parkedQuestionRunRef.current = null;
           questionOfferedForRef.current.delete(parked.runId);
@@ -3086,9 +3308,17 @@ export function useChat(options: UseChatOptions = {}) {
         const terminalStatus = resumeFailureStatus(error);
         if (terminalRunIdsRef.current.has(parked.runId) || terminalStatus !== null) {
           terminalRunIdsRef.current.add(parked.runId);
-          setPendingQuestions(null);
-          liveQuestionRef.current = false;
-          setPendingConnection(null);
+          const currentRun = chatApi
+            .getState()
+            .messages.find((message) => message.id === currentMessageIdRef.current)?.runId;
+          if (liveQuestionBatchId.current === questionBatch || currentRun === parked.runId) {
+            setPendingQuestions(null);
+            liveQuestionRef.current = false;
+            runtimeQuestionIdRef.current = null;
+            setPendingConnection(null);
+          }
+          setParkedQuestion(null);
+          parkedQuestionRunRef.current = null;
           abandonOpenCalls(messageId());
           const streamedMessageId = stream.started ? currentMessageIdRef.current : null;
           if (streamedMessageId !== null) {
@@ -3106,20 +3336,32 @@ export function useChat(options: UseChatOptions = {}) {
         }
         // An acknowledged refusal before execution leaves the run parked, so
         // its question can be answered again after the server becomes ready.
-        setPendingQuestions(asked);
-        setParkedQuestion(parked);
-        parkedQuestionRunRef.current = parked.runId;
+        if (liveQuestionBatchId.current === questionBatch) {
+          setPendingQuestions(asked);
+          setParkedQuestion(parked);
+          parkedQuestionRunRef.current = parked.runId;
+        } else {
+          setParkedQuestion(null);
+          parkedQuestionRunRef.current = null;
+        }
         setStatus("awaiting_answer");
       } finally {
         if (answeringQuestionRef.current === ticket) {
-          setSubmittingQuestions(false);
           answeringQuestionRef.current = null;
-          const following = !stream.started && followingRef.current !== null;
-          processingRef.current = following;
-          setIsProcessing(following);
-          if (stream.started) {
-            setCurrentMessageId(null);
-            resumedRunIdRef.current = undefined;
+          const currentRun = chatApi
+            .getState()
+            .messages.find((message) => message.id === currentMessageIdRef.current)?.runId;
+          const terminalQuestion =
+            terminalRunIdsRef.current.has(parked.runId) && currentRun === parked.runId;
+          if (liveQuestionBatchId.current === questionBatch || terminalQuestion) {
+            setSubmittingQuestions(false);
+            const following = !stream.started && followingRef.current !== null;
+            processingRef.current = following;
+            setIsProcessing(following);
+            if (stream.started) {
+              setCurrentMessageId(null);
+              resumedRunIdRef.current = undefined;
+            }
           }
           setDrainTick((tick) => tick + 1);
         }
@@ -3147,7 +3389,7 @@ export function useChat(options: UseChatOptions = {}) {
   const sendAskUserResponses = useCallback(
     (answers: AskUserAnswer[]) => {
       if (stoppingRef.current !== null || !isConnected) return;
-      if (parkedQuestion !== null) {
+      if (parkedQuestion !== null && !liveQuestionRef.current) {
         if (answeringQuestionRef.current !== null) return;
         void answerParkedQuestion(parkedQuestion, answers);
         return;
@@ -3171,7 +3413,14 @@ export function useChat(options: UseChatOptions = {}) {
           .map((call) => call.id),
       };
       setSubmittingQuestions(true);
-      sendMessage({ type: "ask_user_response", request_id: requestId, answers });
+      sendMessage({
+        type: "ask_user_response",
+        request_id: requestId,
+        answers,
+        ...(runtimeQuestionIdRef.current
+          ? { runtime_question_id: runtimeQuestionIdRef.current }
+          : {}),
+      });
     },
     [parkedQuestion, answerParkedQuestion, isConnected, sendMessage, pendingQuestions, chatApi],
   );
@@ -3225,6 +3474,7 @@ export function useChat(options: UseChatOptions = {}) {
         abandonRunAnswer();
       }
       liveQuestionRef.current = false;
+      runtimeQuestionIdRef.current = null;
       processingRef.current = false;
       if (currentMessageIdRef.current) {
         updateMessage(currentMessageIdRef.current, (msg) => ({ ...msg, isStreaming: false }));
@@ -3255,6 +3505,7 @@ export function useChat(options: UseChatOptions = {}) {
 
   const stopGeneration = useCallback(() => {
     if (stoppingRef.current !== null) return;
+    pauseQueued();
     continueAfterComputerRef.current = null;
     computerRequestRef.current = null;
     const submittedAnswer = pendingRunAnswerRef.current;
@@ -3392,6 +3643,7 @@ export function useChat(options: UseChatOptions = {}) {
     updateMessage,
     tErrors,
     onTurnInterrupted,
+    pauseQueued,
   ]);
 
   const acknowledgeDetachedTurn = useCallback(() => {
@@ -3490,16 +3742,29 @@ export function useChat(options: UseChatOptions = {}) {
       const thread = { id: activeConversationId };
       interruptedRef.current = thread;
       interruptedForRef.current = thread;
+      // The half-written answer will never be renamed: its `message_saved` was
+      // due on this socket. Marked, so the transcript's saved row replaces it
+      // when the turn lands, and a replay of the turn replaces it on attachment.
+      droppedPromptRef.current =
+        chatApi.getState().messages.findLast((message) => message.role === "user")?.id ?? null;
+      if (currentMessageIdRef.current) {
+        updateMessage(currentMessageIdRef.current, (message) =>
+          message.isTemporaryId ? { ...message, socketDropped: true } : message,
+        );
+      }
       endTurnLocally(true);
       setInterruptedFor(thread);
-      // The baseline the effect below watches. Taken here, after
-      // `endTurnLocally` has stopped the half-written answer streaming: that
-      // stop makes it *finished* by the count's own definition, so a baseline
-      // read a moment earlier would be one short and the notice would clear
-      // itself immediately.
-      finishedWhenInterrupted.current = chatApi
+      // The baseline the effect below watches: the saved answers the thread had
+      // when its socket went. The half-written one is not among them - it is
+      // replaced, not joined, by the saved row it becomes.
+      const saved = chatApi
         .getState()
-        .messages.filter((message) => message.role === "assistant" && !message.isStreaming).length;
+        .messages.filter(
+          (message) =>
+            message.role === "assistant" && !message.isStreaming && !message.isTemporaryId,
+        );
+      finishedWhenInterrupted.current = saved.length;
+      savedBeforeDropRef.current = new Set(saved.map((message) => message.id));
     }
     const thread = interruptedRef.current;
     if (!returned || thread === null) return;
@@ -3514,6 +3779,7 @@ export function useChat(options: UseChatOptions = {}) {
     onTurnInterrupted,
     chatApi,
     abandonRunAnswer,
+    updateMessage,
   ]);
 
   // Coming back to the chat with a turn still drawn as streaming. The store
@@ -3599,7 +3865,11 @@ export function useChat(options: UseChatOptions = {}) {
       !sessionReady ||
       decidingApprovalRef.current ||
       answeringQuestionRef.current !== null ||
-      parkedQuestionRunRef.current !== null
+      parkedQuestionRunRef.current !== null ||
+      liveQuestionRef.current ||
+      liveQuestionSubmission.current !== null ||
+      stoppingRef.current !== null ||
+      messageQueueRef.current.some((message) => message.paused)
     )
       return;
     const next = messageQueueRef.current[0];
@@ -3618,6 +3888,10 @@ export function useChat(options: UseChatOptions = {}) {
         decidingApprovalRef.current !== null ||
         answeringQuestionRef.current !== null ||
         parkedQuestionRunRef.current !== null ||
+        liveQuestionRef.current ||
+        liveQuestionSubmission.current !== null ||
+        stoppingRef.current !== null ||
+        messageQueueRef.current.some((message) => message.paused) ||
         !sessionReadyRef.current
       )
         return;
@@ -3655,19 +3929,32 @@ export function useChat(options: UseChatOptions = {}) {
   //
   // Counted rather than matched on an id: the turn was interrupted before it
   // had one, and the count is the same question asked in a way this client can
-  // answer.
-  const finishedTurns = messages.filter(
-    (message) => message.role === "assistant" && !message.isStreaming,
-  ).length;
+  // answer. Saved answers only: counting the half-written bubble the drop left
+  // made a baseline that the saved answer replacing it could never pass.
+  const finishedTurns = savedAnswers(messages);
   useEffect(() => {
     const thread = interruptedForRef.current;
     // Only for the thread it happened in: `messages` is replaced wholesale on a
     // switch, so a busier thread would otherwise read as this one's answer.
     if (thread === null || thread.id !== activeConversationId) return;
     if (finishedTurns <= finishedWhenInterrupted.current) return;
+    const run = messages.find((message) => message.id === droppedPromptRef.current)?.runId;
+    if (
+      run &&
+      !messages.some(
+        (message) =>
+          message.role === "assistant" &&
+          !message.isStreaming &&
+          !message.isTemporaryId &&
+          message.runId === run &&
+          !savedBeforeDropRef.current.has(message.id),
+      )
+    )
+      return;
     interruptedForRef.current = null;
+    droppedPromptRef.current = null;
     setInterruptedFor(null);
-  }, [finishedTurns, activeConversationId]);
+  }, [finishedTurns, activeConversationId, messages]);
 
   const displayedDelegations = useMemo(
     () =>
@@ -3751,6 +4038,7 @@ export function useChat(options: UseChatOptions = {}) {
     delegations: displayedDelegations,
     /** The turn's browses, in the order they started. See `BrowserPanel`. */
     browses,
+    workspaceActivity,
     connect,
     disconnect,
     sendMessage: sendChatMessage,
@@ -3762,6 +4050,7 @@ export function useChat(options: UseChatOptions = {}) {
     sentTurnId,
     cancelQueued,
     retryQueued,
+    resumeQueued,
     sendQueuedNow,
     moveQueued,
     clearQueued,

@@ -37,7 +37,7 @@ import re
 import secrets
 from collections import Counter
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -66,6 +66,7 @@ from app.agents.mcp import (
     tool_prefix,
     validate_mcp_url,
 )
+from app.agents.mcp_apps import binding_key
 from app.agents.mcp_oauth import McpOAuthPayload, OAuthError
 from app.agents.spec import (
     McpServerRef,
@@ -86,7 +87,12 @@ from app.core.exceptions import (
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.sanitize import UrlRefusedError
-from app.core.secret_kinds import GithubAppSecret, MicrosoftOAuthAppSecret, SecretKind
+from app.core.secret_kinds import (
+    GithubAppSecret,
+    MicrosoftOAuthAppSecret,
+    SecretKind,
+    endpoint_origin,
+)
 from app.core.vault import SealedSecret, VaultScope, current_key_version, seal, unseal
 from app.db.locks import LockScope, hold_name
 from app.db.models.mcp_connection import AUTHORIZATION_EXPIRED, McpConnection
@@ -138,6 +144,29 @@ def _oauth_redirect_uri() -> str:
 
 def _now_epoch() -> float:
     return datetime.now(UTC).timestamp()
+
+
+def _refuse_token_left_behind(connection: McpConnection, update_data: dict[str, Any]) -> None:
+    """A stored token does not follow its connection to another host.
+
+    It was typed for one server, and a move by somebody who never saw it would
+    hand it to whatever answers at the new one. So a move to another host names
+    the token again, or clears it with an empty one; a new path on the same host
+    keeps it.
+
+    Raises:
+        BadRequestError: On `auth_token`, for a move to another host that does
+            not send it.
+    """
+    if (
+        connection.auth_token is not None
+        and "auth_token" not in update_data
+        and endpoint_origin(update_data["url"]) != endpoint_origin(connection.url)
+    ):
+        raise refused_field(
+            "auth_token",
+            "Enter the token again: moving this connection to another host sends it there",
+        )
 
 
 async def _checked_url(url: str) -> str:
@@ -192,12 +221,11 @@ def _revealed(value: SecretStr | None) -> str | None:
 def _refuse_a_client_this_server_will_not_authenticate(server: mcp_oauth.DiscoveredServer) -> None:
     """Refuse a pre-registered confidential client this flow cannot authenticate.
 
-    Dynamic registration states `client_secret_post` in `client_metadata`, so the
-    server is told how the secret will arrive. A client registered by hand was
-    not, and `exchange_code` and `refresh_tokens` only ever put `client_secret`
-    in the form body - a client configured for `client_secret_basic` would pass
-    consent and then fail every token request, which is the worst moment to find
-    out. Refused here instead, while there is still a form to say it on.
+    Dynamic registration tells the server how the client will authenticate.
+    For a client registered by hand with a secret, `exchange_code` and
+    `refresh_tokens` put `client_secret` in the form body. A client configured
+    for `client_secret_basic` would pass consent and then fail every token
+    request. Checking here lets the operator correct the client before consent.
 
     Silence is taken as consent: RFC 8414 makes
     `token_endpoint_auth_methods_supported` optional and defaults it to
@@ -579,7 +607,7 @@ async def _rotate_token(
     payload = _decode_payload(locked, locked.oauth_payload)
     if payload is None or not payload.access_token:
         return None
-    if locked.purpose == "account" and (
+    if (locked.purpose == "account" or payload.organization_oauth_client) and (
         payload.account_source_organization_id is None
         or not await McpConnectionService(db)._account_source_current(
             locked, payload, payload.account_source_organization_id
@@ -637,6 +665,12 @@ async def _oauth_access_token(connection: McpConnection) -> str | None:
     payload = _decode_payload(connection, connection.oauth_payload)
     if payload is None or not payload.access_token:
         return None  # not authorized yet, or an unreadable payload
+    if payload.organization_oauth_client:
+        async with get_worker_db_context() as db:
+            if payload.account_source_organization_id is None or not await McpConnectionService(
+                db
+            )._account_source_current(connection, payload, payload.account_source_organization_id):
+                return None
     if _token_is_fresh(payload):
         return _revealed(payload.access_token)
     if not payload.refresh_token:
@@ -969,9 +1003,13 @@ class McpConnectionService:
         update_data: dict[str, Any] = writable(
             data, over=McpConnection, exclude={"clear_allowed_tools"}
         )
+        edited_fields = set(update_data)
+        if data.clear_allowed_tools:
+            edited_fields.add("allowed_tools")
 
         if "url" in update_data:
             update_data["url"] = await _checked_url(update_data["url"])
+            _refuse_token_left_behind(db_connection, update_data)
 
         if "name" in update_data and update_data["name"] != db_connection.name:
             collision = await mcp_connection_repo.get_by_name(
@@ -1060,9 +1098,21 @@ class McpConnectionService:
 
         if not update_data:
             return db_connection
-        return await mcp_connection_repo.update(
+        connection = await mcp_connection_repo.update(
             self.db, db_connection=db_connection, update_data=update_data
         )
+        # Repointing or re-keying a member's own credential is a security event too.
+        # Field names only: the token is sealed and must not reach the log.
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            organization_id=connection.organization_id,
+            action="mcp_connection.updated",
+            target_type="mcp_connection",
+            target_id=str(connection.id),
+            details={"fields": sorted(edited_fields)},
+        )
+        return connection
 
     async def delete(self, *, user_id: UUID, connection_id: UUID) -> None:
         db_connection = await self._get_owned(user_id=user_id, connection_id=connection_id)
@@ -1092,7 +1142,7 @@ class McpConnectionService:
         await record_reachability(self.db, db_connection, reachable=error is None)
         return db_connection, tools, error
 
-    async def probe_sign_in(self, url: str) -> McpSignInProbeResult:
+    async def probe_sign_in(self, url: str, ctx: AuthContext | None = None) -> McpSignInProbeResult:
         """Whether a server added by its address lets people sign in with OAuth (#2073).
 
         The discovery `oauth_start` runs before it registers anything - RFC 9728
@@ -1105,8 +1155,24 @@ class McpConnectionService:
             server = await mcp_oauth.discover(checked)
         except OAuthError:
             return McpSignInProbeResult(sign_in=False, registers_clients=False)
+        from app.core.secret_kinds import normalized_mcp_server
+        from app.repositories import organization_secret_repo
+
+        try:
+            identity = normalized_mcp_server(checked)
+        except ValueError:
+            identity = None
+        shared = (
+            None
+            if ctx is None or server.registration_endpoint is not None or identity is None
+            else await organization_secret_repo.mcp_oauth_client(
+                self.db, organization_id=ctx.organization_id, server_url=identity
+            )
+        )
         return McpSignInProbeResult(
-            sign_in=True, registers_clients=server.registration_endpoint is not None
+            sign_in=True,
+            registers_clients=server.registration_endpoint is not None,
+            organization_client_available=shared is not None,
         )
 
     async def _refuse_an_unnamed_second_org_account(
@@ -1194,12 +1260,14 @@ class McpConnectionService:
             existing=existing,
             vault_scope=VaultScope.organization(ctx.organization_id),
             create=create,
+            ctx=ctx,
         )
 
     async def oauth_start(
         self,
         *,
         user_id: UUID,
+        ctx: AuthContext | None = None,
         name: str,
         url: str,
         catalog_key: str | None = None,
@@ -1226,6 +1294,10 @@ class McpConnectionService:
                 message=f"Unknown catalog server: {catalog_key}",
                 details={"catalog_key": catalog_key},
             )
+        if ctx is not None and ctx.user_id != user_id:
+            raise AuthorizationError(
+                message="Connect using your own active organization", details={}
+            )
         existing = await mcp_connection_repo.get_by_name(self.db, user_id=user_id, name=name)
         # Only a new row: authorizing an existing account again is not a second one.
         if existing is None and catalog_key is not None:
@@ -1243,6 +1315,7 @@ class McpConnectionService:
             client_secret=client_secret,
             existing=existing,
             vault_scope=VaultScope.user(user_id),
+            ctx=ctx,
             create=lambda **kwargs: mcp_connection_repo.create(
                 self.db,
                 user_id=user_id,
@@ -1262,6 +1335,7 @@ class McpConnectionService:
         existing: McpConnection | None,
         vault_scope: VaultScope,
         create: Callable[..., Awaitable[McpConnection]],
+        ctx: AuthContext | None = None,
         client_id: str | None = None,
         client_secret: SecretStr | None = None,
     ) -> str:
@@ -1284,19 +1358,36 @@ class McpConnectionService:
         url = await _checked_url(url)
         server = await mcp_oauth.discover(url)  # raises OAuthError if unsupported
         redirect_uri = _oauth_redirect_uri()
-        if client_id is None:
-            # The common case: the server registers this app on the spot. A
-            # server with no registration endpoint (HubSpot) refuses here, and the
-            # only way past is a client the operator registered by hand and passed
-            # in - its redirect URL must be `redirect_uri` exactly.
+        shared_client = None
+        explicit_client = client_id is not None
+        if client_id is None and server.registration_endpoint is None:
+            shared_client = (
+                await OrganizationSecretService(self.db).mcp_oauth_client_identity(ctx, url)
+                if ctx is not None
+                else None
+            )
+            if shared_client is None:
+                raise OAuthError(
+                    "This server needs a registered OAuth application. Ask an administrator to add an organization-visible MCP OAuth client for this server in Vault, or enter your own registered client under More options."
+                )
+            credentials, _, _ = shared_client
+            client_id = credentials.client_id
+            client_secret = credentials.client_secret
+        elif client_id is None:
             registered_id, registered_secret = await mcp_oauth.register_client(server, redirect_uri)
             client_id = registered_id
             client_secret = SecretStr(registered_secret) if registered_secret else None
-        elif client_secret is not None:
+        if client_secret is not None and (explicit_client or shared_client is not None):
             _refuse_a_client_this_server_will_not_authenticate(server)
         pkce = mcp_oauth.new_pkce()
         state = secrets.token_urlsafe(32)
         payload = McpOAuthPayload(
+            organization_oauth_client=shared_client is not None,
+            account_source_organization_id=ctx.organization_id
+            if ctx is not None and shared_client is not None
+            else None,
+            account_source_secret_id=shared_client[1] if shared_client is not None else None,
+            account_source_generation=shared_client[2] if shared_client is not None else None,
             server_url=url,
             started_at=_now_epoch(),
             authorization_endpoint=server.authorization_endpoint,
@@ -1394,6 +1485,11 @@ class McpConnectionService:
                 auth_type="oauth",
                 oauth_state=state,
                 oauth_pending_payload=sealed.ciphertext,
+                **(
+                    {"account_source_organization_id": payload.account_source_organization_id}
+                    if payload.organization_oauth_client
+                    else {}
+                ),
             )
 
     async def oauth_start_for_org_github(self, ctx: AuthContext, *, portal_key: str) -> str:
@@ -2133,6 +2229,19 @@ class McpConnectionService:
             )
             if membership is None:
                 return False
+        if payload.organization_oauth_client:
+            from app.core.secret_kinds import normalized_mcp_server
+
+            source = await organization_secret_repo.mcp_oauth_client(
+                self.db,
+                organization_id=organization_id,
+                server_url=normalized_mcp_server(payload.server_url),
+            )
+            return (
+                source is not None
+                and source.id == payload.account_source_secret_id
+                and source.authorization_generation == payload.account_source_generation
+            )
         return (
             await organization_secret_repo.authorization_generation(
                 self.db, payload.account_source_secret_id, organization_id=organization_id
@@ -2221,9 +2330,10 @@ class McpConnectionService:
                     raise OAuthError(
                         "Your organization access changed; start account consent again."
                     )
-        if connection.purpose == "account" and (
+        if (connection.purpose == "account" or payload.organization_oauth_client) and (
             (
-                connection.scope == "user"
+                connection.purpose == "account"
+                and connection.scope == "user"
                 and connection.account_source_organization_id
                 != payload.account_source_organization_id
             )
@@ -2298,6 +2408,11 @@ class McpConnectionService:
                 "auth_type": "oauth",
                 "auth_token": None,
                 "oauth_payload": _seal_for(connection, payload.model_dump_json()).ciphertext,
+                **(
+                    {"account_source_organization_id": payload.account_source_organization_id}
+                    if connection.purpose == "mcp"
+                    else {}
+                ),
                 "oauth_pending_payload": None,
                 "oauth_state": None,
                 # The scopes the provider actually granted, mirrored out of the
@@ -2522,6 +2637,7 @@ class McpConnectionService:
 
         if "url" in update_data:
             update_data["url"] = await _checked_url(update_data["url"])
+            _refuse_token_left_behind(db_connection, update_data)
 
         if "label" in update_data:
             update_data["label"] = _stored_label(update_data["label"])
@@ -3003,8 +3119,14 @@ async def build_toolsets_for_agent(
     organization_sources: Mapping[UUID, McpSourceIdentity] | None = None,
     taken_names: Mapping[str, str] | None = None,
     recheck_sources: bool = False,
+    agent_id: UUID | None = None,
+    allow_mcp_apps: bool = False,
 ) -> ResolvedMcpToolsets:
     """Agent toolsets for a published agent: exactly the servers its spec names.
+
+    `allow_mcp_apps` is explicit only for authenticated text web chat. Other
+    surfaces keep the ordinary MCP client and text result, even when the account
+    opted into pages, so the server sees the same host capabilities as before.
 
     Deliberately never the servers the person running the turn has enabled:
     what an agent can reach is part of the agent, and one that answers
@@ -3047,6 +3169,10 @@ async def build_toolsets_for_agent(
 
     `recheck_sources` guards delegated external runs against connected-account
     revocation or narrowing before each tool call, using a fresh session.
+
+    `agent_id` is the agent whose spec `refs` are. Each server carries it and the
+    binding it came from, so an MCP Apps page shown with one of its calls is held
+    to that binding as the agent has it now (#3450).
 
     Runs in the caller's session rather than opening its own: an OAuth refresh
     spent here has to be persisted by the same transaction that recorded the run.
@@ -3091,14 +3217,19 @@ async def build_toolsets_for_agent(
             continue
         if isinstance(ref, PersonalMcpServerRef):
             own, gap = await _personal_specs(
-                db, ref, sender_user_id=sender_user_id, approved_sources=personal_sources
+                db,
+                ref,
+                sender_user_id=sender_user_id,
+                approved_sources=personal_sources,
+                organization_id=organization_id,
             )
             for account in own:
-                specs.append(account.spec)
-                bindings[id(account.spec)] = f"each person's own {ref.catalog_key}"
-                reaches[id(account.spec)] = AccountNote(
+                own_spec = _bound(account.spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps)
+                specs.append(own_spec)
+                bindings[id(own_spec)] = f"each person's own {ref.catalog_key}"
+                reaches[id(own_spec)] = AccountNote(
                     service=ref.catalog_key,
-                    prefix=tool_prefix(account.spec.name),
+                    prefix=tool_prefix(own_spec.name),
                     account=account.label,
                     whose="personal",
                 )
@@ -3122,6 +3253,7 @@ async def build_toolsets_for_agent(
                 found=found,
             )
             if spec is not None:
+                spec = _bound(spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps)
                 specs.append(spec)
                 bindings[id(spec)] = f"the connection {spec.name!r}"
             continue
@@ -3152,7 +3284,13 @@ async def build_toolsets_for_agent(
                 connection.name,
             )
             continue
+        payload = (
+            _decode_payload(connection, connection.oauth_payload)
+            if connection.auth_type == "oauth"
+            else None
+        )
         spec = McpServerSpec(
+            recheck_source=payload is not None and payload.organization_oauth_client,
             name=(organization_sources[connection.id].tool_prefix or connection.name)
             if organization_sources is not None
             else connection.name,
@@ -3163,12 +3301,15 @@ async def build_toolsets_for_agent(
             approval=ref.approval,
             tool_approval=ref.tool_approval,
             include_instructions=connection.include_instructions,
+            mcp_apps=allow_mcp_apps and connection.mcp_apps,
             # Its label, where it has one: an organization holding two accounts on a
             # service names the second (#2125), and an approval should say which.
             account=connection.label,
             connection_id=connection.id,
             source_connection_id=connection.id,
             authorization_generation=connection.authorization_generation,
+            agent_id=agent_id,
+            binding_key=binding_key(ref),
         )
         specs.append(spec)
         bindings[id(spec)] = f"the connection {connection.name!r}"
@@ -3239,7 +3380,7 @@ async def build_toolsets_for_agent(
     toolsets: list[Any] = []
     for spec, toolset in attached:
         guarded = _guarded(toolset, spec, binding=bindings[id(spec)], taken=taken_names)
-        if recheck_sources and spec.source_connection_id is not None:
+        if (recheck_sources or spec.recheck_source) and spec.source_connection_id is not None:
             guarded = AuthorityChecked(
                 wrapped=guarded,
                 check=_delegated_source_check(
@@ -3286,6 +3427,7 @@ def _delegated_source_check(
                 or connection.url != spec.url
                 or connection.authorization_generation != spec.authorization_generation
                 or (spec.include_instructions and not connection.include_instructions)
+                or (spec.mcp_apps and not connection.mcp_apps)
                 or (spec.trust_read_only_hints and not connection.trust_read_only_hints)
                 or (
                     connection.scope == "user"
@@ -3302,6 +3444,22 @@ def _delegated_source_check(
             ):
                 raise AuthorizationError(
                     message="An MCP account changed or was disconnected. Reconnect it and start a new run."
+                )
+            payload = (
+                _decode_payload(connection, connection.oauth_payload)
+                if connection.auth_type == "oauth"
+                else None
+            )
+            if (
+                payload is not None
+                and payload.organization_oauth_client
+                and not await McpConnectionService(db)._account_source_current(
+                    connection, payload, organization_id
+                )
+            ):
+                raise AuthorizationError(
+                    message="The organization's MCP OAuth client changed. Reconnect this account.",
+                    details={},
                 )
             if spec.ceiling_source is not None:
                 ceiling_id, identity = spec.ceiling_source
@@ -3382,7 +3540,9 @@ async def _test_spec(
     ceiling = _narrowed_tools(
         production.allowed_tools if production is not None else None, ref.allowed_tools
     )
+    payload = _decode_payload(test, test.oauth_payload) if test.auth_type == "oauth" else None
     return McpServerSpec(
+        recheck_source=payload is not None and payload.organization_oauth_client,
         name=production.name if production is not None else test.name,
         url=test.url,
         headers=headers,
@@ -3392,6 +3552,7 @@ async def _test_spec(
         approval=ref.approval,
         tool_approval=ref.tool_approval,
         include_instructions=test.include_instructions,
+        mcp_apps=test.mcp_apps,
         account=test.label,
         connection_id=test.id,
         source_connection_id=test.id,
@@ -3427,12 +3588,19 @@ async def _personal_specs(
     ref: PersonalMcpServerRef,
     *,
     sender_user_id: UUID | None,
+    organization_id: UUID | None = None,
     approved_sources: Mapping[UUID, McpSourceIdentity] | None = None,
 ) -> tuple[list[_OwnAccount], PersonalServiceGapKind | None]:
     """The sender's own accounts on this service as servers, or why there are none."""
     if sender_user_id is None:
         return [], "nobody_to_speak_as"
-    own = await _own_specs(db, ref, user_id=sender_user_id, approved_sources=approved_sources)
+    own = await _own_specs(
+        db,
+        ref,
+        user_id=sender_user_id,
+        approved_sources=approved_sources,
+        organization_id=organization_id,
+    )
     return (own, None) if isinstance(own, list) else ([], own)
 
 
@@ -3441,6 +3609,7 @@ async def _own_specs(
     ref: PersonalMcpServerRef,
     *,
     user_id: UUID,
+    organization_id: UUID | None = None,
     approved_sources: Mapping[UUID, McpSourceIdentity] | None = None,
 ) -> list[_OwnAccount] | OwnAccountGap:
     """One person's own accounts on this service as servers, or why there are none.
@@ -3469,6 +3638,22 @@ async def _own_specs(
     accounts: list[_OwnAccount] = []
     taken: set[str] = set()
     for account in [primary, *(other for other in owned if other is not primary)]:
+        payload = (
+            _decode_payload(account, account.oauth_payload)
+            if account.auth_type == "oauth"
+            else None
+        )
+        if (
+            payload is not None
+            and payload.organization_oauth_client
+            and (
+                organization_id is None
+                or not await McpConnectionService(db)._account_source_current(
+                    account, payload, organization_id
+                )
+            )
+        ):
+            continue
         headers = await resolve_auth_headers(account)
         if headers is None:
             logger.info(
@@ -3489,6 +3674,7 @@ async def _own_specs(
             name = f"{name[:55]}-{account.id.hex[:8]}"
         taken.add(name)
         spec = McpServerSpec(
+            recheck_source=payload is not None and payload.organization_oauth_client,
             name=name,
             url=account.url,
             headers=headers,
@@ -3496,6 +3682,7 @@ async def _own_specs(
             approval=ref.approval,
             tool_approval=ref.tool_approval,
             include_instructions=account.include_instructions,
+            mcp_apps=account.mcp_apps,
             # Named on an approval wherever it is a question: one of several accounts
             # on the service, or one its person labelled.
             account=_account_name(account) if len(owned) > 1 else account.label,
@@ -3619,6 +3806,18 @@ def presented_tool_names(
         for tool in connection.last_tools
         if allowed is None or tool["name"] in allowed
     ]
+
+
+def _bound(
+    spec: McpServerSpec, agent_id: UUID | None, ref: McpServerRef, *, allow_mcp_apps: bool = False
+) -> McpServerSpec:
+    """`spec`, naming the agent and the binding of its spec it was attached by."""
+    return replace(
+        spec,
+        agent_id=agent_id,
+        binding_key=binding_key(ref),
+        mcp_apps=allow_mcp_apps and spec.mcp_apps,
+    )
 
 
 def _narrowed_tools(connection: list[str] | None, binding: list[str] | None) -> list[str] | None:

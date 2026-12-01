@@ -12,6 +12,7 @@ vi.mock("@/hooks", () => ({ useAuth: () => ({ user: useAuthStore((state) => stat
 vi.mock("@/lib/api-client", () => ({ apiClient: { patch: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/components/dashboard/active-sessions", () => ({ ActiveSessions: () => null }));
+vi.mock("@/components/settings/totp-settings", () => ({ TotpSettings: () => null }));
 vi.mock("@/components/settings/appearance-settings", () => ({
   AppearanceSettings: () => <h2>Appearance</h2>,
 }));
@@ -21,6 +22,9 @@ vi.mock("@/components/settings/chat-home-preferences", () => ({
 vi.mock("@/components/settings/personal-model-keys", () => ({ PersonalModelKeys: () => null }));
 vi.mock("@/components/settings/coding-accounts", () => ({
   CodingAccounts: () => <h2>Coding accounts</h2>,
+}));
+vi.mock("@/components/settings/subscription-accounts", () => ({
+  SubscriptionAccounts: () => <h2>Subscription accounts</h2>,
 }));
 vi.mock("@/components/settings/chat-accounts", () => ({
   ChatAccounts: () => <h2>Connected accounts</h2>,
@@ -111,6 +115,7 @@ it("places connected accounts before appearance in reading and keyboard order", 
     .map((heading) => heading.textContent);
   expect(headings.indexOf("Connected accounts")).toBeLessThan(headings.indexOf("Coding accounts"));
   expect(headings.indexOf("Coding accounts")).toBeLessThan(headings.indexOf("Appearance"));
+  expect(screen.queryByRole("heading", { name: "Subscription accounts" })).not.toBeInTheDocument();
 });
 
 it("keeps a manual route into guided setup alongside appearance and chat preferences", () => {

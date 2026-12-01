@@ -533,7 +533,7 @@ async def _kb_row(
         name=collection_name,
         collection_name=collection_name,
         scope=scope.value,
-        organization_id=tenant.organization.id,
+        organization_id=None if scope is KBScope.APP else tenant.organization.id,
         owner_user_id=owner_user_id,
         is_default=is_default,
         visibility=visibility,
@@ -2001,26 +2001,26 @@ class TestTheEmbeddingModelACollectionWasBuiltWith:
         assert document.embedding_model == collection.embedding_model
 
     async def test_an_update_cannot_change_it(self, db) -> None:
-        """There is no field for it on the update schema, and no back door.
+        """A model the provider does not serve at the collection's width is refused.
 
-        Asserted through the schema a client actually posts to rather than by
-        reading the model definition: a field added later "for completeness"
-        would pass a test that only looked at the service.
+        `embedding_model` is on the update schema since a custom endpoint takes a
+        typed model, so the guard is the refusal, not a missing field. Asserted
+        through the schema a client actually posts to, against a real row.
         """
         tenant = await _tenant(db, name="Persistent")
         collection = await _collection_with(db, tenant, name="persistent", config=IngestionConfig())
         built_with = collection.embedding_model
 
-        await KnowledgeBaseService(db).update(
-            collection.id,
-            KnowledgeBaseUpdate.model_validate(
-                {"name": "renamed", "embedding_model": "voyage-3", "embedding_dim": 1024}
-            ),
-            ctx=tenant.ctx,
-        )
+        with pytest.raises(BadRequestError, match="does not serve 'voyage-3'"):
+            await KnowledgeBaseService(db).update(
+                collection.id,
+                KnowledgeBaseUpdate.model_validate(
+                    {"name": "renamed", "embedding_model": "voyage-3", "embedding_dim": 1024}
+                ),
+                ctx=tenant.ctx,
+            )
 
         await db.refresh(collection)
-        assert collection.name == "renamed"
         assert collection.embedding_model == built_with
 
     async def test_changing_the_configuration_leaves_indexed_documents_alone(
@@ -2192,7 +2192,6 @@ class TestWhatACollectionReportsItHolds:
         app_kb = await _kb_row(
             db, tenant=tenant, collection_name="app_and_tenant", scope=KBScope.APP
         )
-        app_kb.organization_id = None
         # The tenant's own batch, still processing.
         busy = await _rag_document(
             db, collection_name="app_and_tenant", filename="tenant.txt", tenant=tenant
@@ -2944,8 +2943,8 @@ class TestBindingAnMcpServerToAnAgent:
                 # Null rather than a list: the binding narrows nothing, so it
                 # gets whatever the connection allows.
                 "allowed_tools": None,
-                # Nothing waits for a person until the author asks for one.
-                "approval": "none",
+                # A binding that names no approval asks before the server's writes.
+                "approval": "writes",
             }
         ]
 

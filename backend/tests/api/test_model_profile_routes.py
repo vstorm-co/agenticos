@@ -27,6 +27,15 @@ pytestmark = pytest.mark.anyio
 _V1 = settings.API_V1_STR
 
 
+@pytest.fixture(autouse=True)
+def no_deployment_maintenance(monkeypatch: pytest.MonkeyPatch) -> None:
+    # These HTTP unit tests replace services and sessions. The middleware's
+    # independent read must not depend on a worker's integration database.
+    monkeypatch.setattr(
+        "app.core.maintenance.deployment_settings_repo.get", AsyncMock(return_value=None)
+    )
+
+
 @pytest.fixture
 def created() -> AsyncMock:
     """The service's `create_profile`, answering with a profile on Responses."""
@@ -113,6 +122,7 @@ def _stored(model: str) -> MagicMock:
         api="responses",
         region=None,
         params={},
+        custom_pricing=None,
         fallback_profile_ids=[],
         context_length=None,
         runs_without_key=False,
@@ -226,3 +236,148 @@ async def test_a_model_in_use_answers_409_naming_its_agents(client: AsyncClient,
     error = response.json()["error"]
     assert error["code"] == "IN_USE"
     assert error["details"]["agents"] == [{"id": str(agent_id), "name": "Helpdesk"}]
+
+
+async def test_official_chatgpt_model_listing_never_uses_a_global_or_api_key_catalog(
+    client: AsyncClient, owner: None
+) -> None:
+    service = MagicMock(
+        chatgpt_models=AsyncMock(
+            return_value=[CatalogModel(id="account-model", name="Account model")]
+        )
+    )
+    app.dependency_overrides[deps.get_secret_service] = lambda: service
+    response = await client.get(f"{_V1}/providers/openai_chatgpt/models")
+    assert response.status_code == 200 and response.json()["items"] == []
+    service.chatgpt_models.assert_not_awaited()
+    secret_id = uuid.uuid4()
+    response = await client.get(
+        f"{_V1}/providers/openai_chatgpt/models", params={"secret_id": str(secret_id)}
+    )
+    assert response.status_code == 200 and response.json()["source"] == "live"
+    assert response.json()["items"][0]["apis"] == ["responses"]
+    assert service.chatgpt_models.call_args.args[1] == secret_id
+    for params in [{"api": "chat"}, {"base_url": "https://other.example.test"}]:
+        response = await client.get(f"{_V1}/providers/openai_chatgpt/models", params=params)
+        assert response.status_code == 400
+
+
+async def test_custom_rates_reach_creation_and_an_explicit_null_restores_automatic(
+    client: AsyncClient, created: AsyncMock
+):
+    response = await client.post(
+        f"{_V1}/providers/model-profiles",
+        json=_profile(custom_pricing={"input": "0", "output": "2", "cache_read": "0"}),
+    )
+    assert response.status_code == 201
+    rates = created.await_args.kwargs["custom_pricing"]
+    assert rates.input == 0 and rates.output == 2 and rates.cache_read == 0
+    stored = _stored("gpt-4.1")
+    update = AsyncMock(return_value=stored)
+    app.dependency_overrides[deps.get_model_profile_service] = lambda: MagicMock(
+        update_profile=update
+    )
+    response = await client.patch(
+        f"{_V1}/providers/model-profiles/{stored.id}", json={"custom_pricing": None}
+    )
+    assert response.status_code == 200
+    assert update.await_args.args[2].model_fields_set == {"custom_pricing"}
+    assert update.await_args.args[2].custom_pricing is None
+
+
+async def test_invalid_custom_rates_are_refused_before_creation(
+    client: AsyncClient, created: AsyncMock
+):
+    response = await client.post(
+        f"{_V1}/providers/model-profiles",
+        json=_profile(custom_pricing={"input": "-1", "output": "2"}),
+    )
+    assert response.status_code == 422
+    assert created.await_count == 0
+
+
+async def test_pricing_form_can_read_the_effective_currency_without_reading_credentials(
+    client: AsyncClient, owner: None
+):
+    from app.schemas.currency import CurrencyContext
+
+    context = CurrencyContext(
+        currency="PLN",
+        default_currency="USD",
+        inherited=False,
+        rates={"USD": "1", "PLN": "4", "EUR": "0.9"},
+    )
+    app.dependency_overrides[deps.get_model_profile_service] = lambda: MagicMock(
+        currency_context=AsyncMock(return_value=context)
+    )
+    response = await client.get(f"{_V1}/providers/currencies")
+    assert response.status_code == 200
+    assert response.json()["currency"] == "PLN"
+    assert response.json()["rates"]["EUR"] == "0.9"
+
+
+async def test_bedrock_models_are_listed_from_bedrock_with_the_selected_key_pair(
+    client: AsyncClient, owner: None
+) -> None:
+    """An AWS key pair is not an API key; the generic listing refused it.
+
+    With a key pair selected the route asks Bedrock through the vault service,
+    passes the picker's refresh on, and answers `live`.
+    """
+    service = MagicMock(
+        bedrock_models=AsyncMock(
+            return_value=[
+                CatalogModel(
+                    id="eu.amazon.nova-pro-v1:0", name="EU Nova Pro", output_modalities=("text",)
+                )
+            ]
+        )
+    )
+    app.dependency_overrides[deps.get_secret_service] = lambda: service
+    secret_id = uuid.uuid4()
+    response = await client.get(
+        f"{_V1}/providers/bedrock/models", params={"secret_id": str(secret_id), "refresh": "true"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["source"] == "live"
+    assert body["total"] == 1
+    assert body["items"][0]["id"] == "eu.amazon.nova-pro-v1:0"
+    assert body["items"][0]["chat_capable"] is True
+    assert service.bedrock_models.call_args.args[1] == secret_id
+    assert service.bedrock_models.call_args.kwargs == {"refresh": True}
+
+
+async def test_bedrock_without_a_selected_key_pair_is_still_unlisted(
+    client: AsyncClient, owner: None
+) -> None:
+    service = MagicMock(bedrock_models=AsyncMock(), listing_key=AsyncMock(return_value=None))
+    app.dependency_overrides[deps.get_secret_service] = lambda: service
+    response = await client.get(f"{_V1}/providers/bedrock/models")
+    assert response.status_code == 200
+    assert response.json()["source"] == "unlisted"
+    service.bedrock_models.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("modalities", "chat"),
+    [(("embedding",), False), (("image",), False), (("text",), True), ((), True)],
+)
+async def test_bedrock_distinguishes_declared_nonchat_outputs_from_unknown(
+    client: AsyncClient, owner: None, modalities: tuple[str, ...], chat: bool
+) -> None:
+    service = MagicMock(
+        bedrock_models=AsyncMock(
+            return_value=[
+                CatalogModel(id="eu.vendor.model", name="Model", output_modalities=modalities)
+            ]
+        )
+    )
+    app.dependency_overrides[deps.get_secret_service] = lambda: service
+    response = await client.get(
+        f"{_V1}/providers/bedrock/models", params={"secret_id": str(uuid.uuid4())}
+    )
+    assert response.status_code == 200
+    [choice] = response.json()["items"]
+    assert choice["chat_capable"] is chat
+    assert choice["output_modalities"] == list(modalities)

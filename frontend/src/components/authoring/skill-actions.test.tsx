@@ -79,8 +79,19 @@ describe("the assistant's Improve button", () => {
     expect(screen.getByRole("button", { name: "Reading the runs…" })).toBeDisabled();
     second.unmount();
     state.latest = authoringRequest({ status: "failed", error: "No runs opened it" });
-    render(<ImproveContextButton contextId="context-1" />);
+    const third = render(<ImproveContextButton contextId="context-1" />);
     expect(screen.getByRole("alert")).toHaveTextContent("No runs opened it");
+    third.unmount();
+    state.latest = authoringRequest({
+      status: "failed",
+      error: "Lost the right to edit it.",
+      error_code: "no_edit_context",
+    });
+    render(<ImproveContextButton contextId="context-1" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Whoever started this may no longer edit the context file.",
+    );
+    expect(screen.queryByText("Technical details")).not.toBeInTheDocument();
   });
 
   it("says when what it proposed is what the skill already says", () => {
@@ -123,6 +134,11 @@ describe("the context file buttons", () => {
     const button = screen.getByRole("button", { name: "Improve with the assistant" });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("title", expect.stringMatching(/Save your changes first/));
+  });
+
+  it("hold the check of a change that cannot be applied", () => {
+    render(<ContextCheckButton contextId="ctx-1" proposalId="change-1" agents={[]} disabled />);
+    expect(screen.getByRole("button", { name: "Check with evals" })).toBeDisabled();
   });
 
   it("check a context file change only on an agent bound to the file", async () => {

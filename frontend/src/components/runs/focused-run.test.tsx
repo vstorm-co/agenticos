@@ -24,6 +24,8 @@ import type { AgentRun } from "@/types/runs";
  * friction this view exists to remove.
  */
 
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: () => ({ data: undefined }) }));
+
 const useRunMock = vi.fn();
 const prefetched = vi.fn();
 const refetch = vi.fn();
@@ -34,7 +36,6 @@ vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: () => true, isLoading: false }),
   usePrefetchRuns: (ids: unknown[]) => prefetched(ids),
   useResumeRun: (options?: unknown) => useResumeRunMock(options),
-  useAgent: () => ({ agent: undefined }),
 }));
 vi.mock("@/components/runs/run-timeline", () => ({
   RunTimeline: ({ runId }: { runId: string }) => <div data-testid="timeline">{runId}</div>,
@@ -452,4 +453,21 @@ it("retries a run read without leaving the inspector", async () => {
   renderRun();
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(refetch).toHaveBeenCalled();
+});
+
+it("shows the recorded reason a run stopped before its timeline", () => {
+  serve({ run: run({ status: "failed", error: "Provider refused this model" }) });
+  renderRun();
+  const failure = screen.getByRole("region", { name: "Why this run stopped" });
+  expect(failure).toHaveTextContent("Provider refused this model");
+  expect(
+    failure.compareDocumentPosition(screen.getByTestId("timeline")) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+it("does not invent a failure reason for a completed run", () => {
+  serve({ run: run() });
+  renderRun();
+  expect(screen.queryByRole("region", { name: "Why this run stopped" })).not.toBeInTheDocument();
 });

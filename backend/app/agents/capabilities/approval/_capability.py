@@ -1,10 +1,11 @@
-"""Holding a side-effecting tool call until a human says yes.
+"""Holding a gated tool call until a human says yes.
 
 The gate wraps *tool execution* rather than living inside a tool, for the same
 reason the budget guard wraps model requests: enforcement that a tool has to
 remember to call is enforcement that a new tool will forget. Wrapping means a
-capability marked side-effecting is gated whether or not its author thought
-about approval.
+tool the spec gates is held whether or not its author thought about approval.
+Which tools those are is the spec's decision, read by `_policy`: a capability
+marked side-effecting is not gated for being so.
 
 Three rules the rest of the design follows from:
 
@@ -46,6 +47,7 @@ from app.agents.approval import (
     ApprovalRejected,
     ApprovalRequest,
     refusal,
+    released_call,
 )
 from app.agents.capabilities._registry import (
     FRAMEWORK_TOOL_NAMES,
@@ -53,6 +55,7 @@ from app.agents.capabilities._registry import (
     READ_SKILL,
     AlwaysAsksWhen,
     BoundDescriber,
+    BoundReleasedWhen,
 )
 from app.agents.code_checkpoint import CodeApprovalPause
 from app.agents.deps import AgentDeps
@@ -64,6 +67,7 @@ from app.agents.mcp import (
     NEEDS_APPROVAL,
     PLATFORM_TOOL,
 )
+from app.agents.platform_describers import platform_describer
 from app.agents.routine_actions import RoutineToolDecision, RoutineToolPolicy
 from app.core.exceptions import AuthorizationError
 
@@ -114,6 +118,9 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
     always_asking_tool_names: frozenset[str] = frozenset()
     # Tools that decide per call whether it always asks, from `always_asking_checks`.
     always_asking_checks: Mapping[str, AlwaysAsksWhen] = field(default_factory=dict)
+    # Tools whose gated calls may run unasked when the check says so, from
+    # `released_checks`; only the spec's own gate is ever released.
+    released_checks: Mapping[str, BoundReleasedWhen] = field(default_factory=dict)
     # Effective tool name to the capability's describer for it, resolved from the
     # spec by `approval_describers` - a renamed tool keeps its describer.
     describers: Mapping[str, BoundDescriber] = field(default_factory=dict)
@@ -214,6 +221,42 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             )
             return True
 
+    async def _released(
+        self,
+        ctx: RunContext[AgentDeps],
+        tool_def: ToolDefinition,
+        args: dict[str, Any],
+        *,
+        stricter: bool,
+    ) -> bool:
+        """Whether the spec's gate is the only one on this call and its capability lifts it.
+
+        A check that fails or answers late is a no: what it guards is a call that
+        otherwise asks. A call replayed after a person decided it - the runner
+        replays a rejected one as approved too - is answered by that decision.
+        """
+        check = self.released_checks.get(tool_def.name)
+        if (
+            check is None
+            or stricter
+            or ctx.tool_call_approved
+            or self.gate_every_tool
+            or tool_def.capability_id is None
+            or tool_def.name not in self.required_tool_names
+        ):
+            return False
+        try:
+            async with asyncio.timeout(DESCRIBE_TIMEOUT_SECONDS):
+                return await check(ctx.deps, args)
+        except Exception:
+            logger.warning(
+                "Could not decide whether %s on run %s may run unasked; asking",
+                tool_def.name,
+                ctx.deps.run_id,
+                exc_info=True,
+            )
+            return False
+
     def gates(self, tool_def: ToolDefinition) -> bool:
         """Whether a call to this tool waits for a person's decision."""
         # A capability id is what tells this deployment's tool from an MCP
@@ -249,14 +292,10 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         """Ask before executing, and execute only what was asked about."""
         capability_id = tool_def.capability_id
         always_asks = await self._always_asks(ctx, tool_def, args)
-        gated = (
-            always_asks
-            or self.gates(tool_def)
-            or (
-                active_code.get() == call.tool_call_id
-                and ctx.deps.code_continuations.requires_approval(call.tool_call_id)
-            )
+        continuation = active_code.get() == call.tool_call_id and (
+            ctx.deps.code_continuations.requires_approval(call.tool_call_id)
         )
+        gated = always_asks or self.gates(tool_def) or continuation
         try:
             routine = (
                 RoutineToolDecision()
@@ -273,6 +312,14 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         consented_by = routine.consented_by if not gated else None
         if not gated and not routine.required and consented_by is None:
             return await handler(args)
+        if await self._released(
+            ctx, tool_def, args, stricter=always_asks or continuation or routine.required
+        ):
+            token = released_call.set(call.tool_call_id)
+            try:
+                return await handler(args)
+            finally:
+                released_call.reset(token)
 
         ask = ctx.deps.request_approval
         if ask is None:
@@ -291,9 +338,15 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         asked = to_jsonable_python(args)
         # Only a capability's own tool is named or described, so an MCP tool sharing
         # a name with one under `ASK_ALL` is never handed a describer written for
-        # another tool.
+        # another tool. The platform's own tools are described only when the platform
+        # binding marked them so - a connection may be named after the platform too.
         owned = capability_id is not None
-        describer = self.describers.get(tool_def.name) if owned else None
+        if owned:
+            describer = self.describers.get(tool_def.name)
+        elif (tool_def.metadata or {}).get(PLATFORM_TOOL) is True:
+            describer = platform_describer(tool_def.name)
+        else:
+            describer = None
         decision = await ask(
             ApprovalRequest(
                 capability_id=capability_id,
@@ -306,6 +359,7 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 # tool can be given an account by metadata.
                 account=(tool_def.metadata or {}).get(ACCOUNT) if capability_id is None else None,
                 capability_tool_id=self.tool_ids.get(tool_def.name) if owned else None,
+                platform_call=not owned and (tool_def.metadata or {}).get(PLATFORM_TOOL) is True,
                 # Handed over unawaited: the channel runs it only for a call it is
                 # about to record, never for one a resumed run already decided.
                 describe=(
@@ -323,7 +377,8 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             raise ApprovalRequired()
         if isinstance(decision, ApprovalRejected):
             if active_code.get() == call.tool_call_id:
-                raise RuntimeError("The tool call was not approved")
+                reason = "The tool call was not approved"
+                raise RuntimeError(f"{reason}: {decision.note}" if decision.note else reason)
             return refusal(tool_def.name, decision.note or "a reviewer rejected it")
         # The arguments approved are what runs. When they are this call's own, run
         # them as the tool validated them, so an id is a `UUID` again and not its text.

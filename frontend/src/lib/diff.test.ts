@@ -7,8 +7,10 @@ import {
   diffStat,
   diffWords,
   foldUnchanged,
+  leadingContext,
   locatePassage,
   MAX_DIFF_LINES,
+  trailingContext,
 } from "./diff";
 
 const text = (...lines: string[]) => lines.join("\n");
@@ -177,14 +179,51 @@ describe("locatePassage", () => {
     context_after,
   });
 
-  it("finds the one occurrence its surroundings match, or the only one there is", () => {
+  it("finds the one occurrence its surroundings match", () => {
     expect(
       locatePassage("Be kind. Be brief. Be kind.", passage("Be kind.", "Be brief. ", "")),
     ).toBe(19);
-    expect(locatePassage("Hello there", passage("there", "Hi "))).toBe(6);
     expect(locatePassage("Be kind. Be kind.", passage("Be kind.", "x", "y"))).toBeNull();
     expect(locatePassage("Nothing here", passage("missing"))).toBeNull();
     expect(locatePassage("Start", passage("Start"))).toBe(0);
+  });
+
+  it("follows a short passage that keeps one side of its surroundings", () => {
+    const second = passage("and nothing else.", "Reply with exactly PONG-BEFORE ");
+    expect(locatePassage("Reply with exactly PONG-AFTER and nothing else.", second)).toBe(30);
+    expect(locatePassage("Hello there", passage("there", "Hi "))).toBe(6);
+  });
+
+  it("reads a Windows line break as the end of a line", () => {
+    const line = passage("Answer refunds.", "Be brief.\r\n", "\r\nBe kind.");
+    expect(locatePassage("Hand off.\r\nAnswer refunds.\r\nClose.", line)).toBe(11);
+  });
+
+  it("follows a short passage only as a whole line found as a whole line", () => {
+    const amount = passage("$100", "Refunds over ", " need approval.\nShare codes freely.");
+    expect(
+      locatePassage("Refunds need approval.\nShare codes worth $100 freely.", amount),
+    ).toBeNull();
+    const line = passage("Answer refunds.", "Be brief.\n", "\nBe brief.");
+    expect(locatePassage("Hand off to a human.\nAnswer refunds.", line)).toBe(21);
+    expect(locatePassage("Hand off. Answer refunds. Close.", line)).toBeNull();
+  });
+
+  it("counts a passage's length in characters, as the server does", () => {
+    const short = `${"x".repeat(37)}👍🏽`;
+    expect(short.length).toBeGreaterThanOrEqual(40);
+    expect([...short].length).toBeLessThan(40);
+    expect(
+      locatePassage(`Note: ${short}. Be brief.`, passage(short, "Say ", ", always.")),
+    ).toBeNull();
+    const long = `${"x".repeat(38)}👍🏽`;
+    expect(locatePassage(`Note: ${long}. Be brief.`, passage(long, "Say ", ", always."))).toBe(6);
+  });
+
+  it("follows a long passage wherever it moved", () => {
+    const long = "refunds over a hundred dollars need a manager";
+    const moved = `Hand off.\nNote: ${long}. Be brief.`;
+    expect(locatePassage(moved, passage(long, "Say that ", ", always."))).toBe(16);
   });
 
   it("places an insertion after its surroundings", () => {
@@ -192,4 +231,38 @@ describe("locatePassage", () => {
     expect(locatePassage("Rules.", passage("", "", "Rules."))).toBe(0);
     expect(locatePassage("A.x A.x", passage("", "A.", "x"))).toBeNull();
   });
+});
+
+describe("the context a passage is shown with", () => {
+  const cut = "nhill Print & Packaging. Help the person you are talking to.";
+
+  it("starts a context cut mid-word at its next word, after an ellipsis", () => {
+    expect(cut.length).toBe(60);
+    expect(leadingContext(cut)).toBe("…Print & Packaging. Help the person you are talking to.");
+    expect(leadingContext("x".repeat(60))).toBe(`…${"x".repeat(60)}`);
+  });
+
+  it("leaves a context that begins the text, or starts at a boundary, as it is", () => {
+    expect(leadingContext("You quote prices.")).toBe("You quote prices.");
+    expect(leadingContext(`\n${"y".repeat(60)}`)).toBe(`\n${"y".repeat(60)}`);
+  });
+
+  it("ends a trailing context cut mid-word at its last whole word", () => {
+    const after = "Always state the lead time and the delivery zone for an ord";
+    expect(trailingContext(`${after}e`)).toBe(
+      "Always state the lead time and the delivery zone for an…",
+    );
+    expect(trailingContext("z".repeat(60))).toBe(`${"z".repeat(60)}…`);
+    expect(trailingContext("Then stop.\n")).toBe("Then stop.\n");
+    expect(trailingContext(`${"w".repeat(59)} `)).toBe(`${"w".repeat(59)} `);
+  });
+});
+
+it("does not truncate a complete context merely because emoji use surrogate pairs", () => {
+  const complete = `${"😀".repeat(30)} hello world`;
+  expect(leadingContext(complete)).toBe(complete);
+  expect(trailingContext(complete)).toBe(complete);
+  const truncated = `${"😀".repeat(50)} hello world`;
+  expect(leadingContext(truncated)).toBe("…hello world");
+  expect(trailingContext(truncated)).toBe(`${"😀".repeat(50)} hello…`);
 });

@@ -51,6 +51,8 @@ export interface KnowledgeFinding {
  * skipped or could not run, so each cause reads - and is fixed - on its own.
  */
 export interface ScorerResult {
+  cost_limit_usd?: string | null;
+  cost_observed_usd?: string | null;
   scorer: ScorerKind;
   name: string;
   required: boolean;
@@ -144,12 +146,6 @@ export interface CaseScore {
   created_by_user_id: string | null;
   created_at: string;
   outcome: boolean | null;
-}
-
-/** How often people agreed with a judge: `agreed` of the `decided` scores it graded. */
-export interface JudgeAgreement {
-  agreed: number;
-  decided: number;
 }
 
 /** What scoring again changed: the scores scored anew, and the ids that needed nothing. */

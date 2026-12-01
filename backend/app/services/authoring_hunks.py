@@ -35,6 +35,8 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from app.agents.capabilities import ToolOverride
 from app.agents.capabilities.skills import SkillBody
 from app.agents.spec import AgentSpec
+from app.core.exceptions import BadRequestError
+from app.core.redaction import holds_credential
 from app.db.models.authoring import HunkKind, HunkStatus, SpecProposalHunk
 from app.schemas.authoring import InstructionChange, Rejection
 from app.schemas.skill import SkillCreate
@@ -42,6 +44,12 @@ from app.services import authoring_fields
 
 CONTEXT_CHARS = 60
 """How much surrounding text an anchor keeps on either side."""
+
+MOVED_MIN_CHARS = 40
+"""How long a passage must be to be followed to a new place once its surroundings changed;
+a whole line is followed at any length."""
+
+_BREAKS = ("\n", "\r\n")
 
 
 @dataclass(frozen=True)
@@ -193,26 +201,64 @@ def anchor_change(base: str, change: InstructionChange) -> dict[str, Any] | Reje
 
 def locate(text: str, anchor: Anchor) -> int | None:
     """Where `anchor`'s passage starts in `text`, or `None` when it does not resolve."""
-
-    def surrounded(position: int) -> bool:
-        end = position + len(anchor.old_text)
-        before = text[:position].endswith(anchor.before) if anchor.before else position == 0
-        after = text[end:].startswith(anchor.after) if anchor.after else end == len(text)
-        return before and after
-
     if anchor.old_text:
         positions = _occurrences(text, anchor.old_text)
-        exact = [position for position in positions if surrounded(position)]
+        exact = [position for position in positions if all(_sides(text, position, anchor))]
         if len(exact) == 1:
             return exact[0]
-        return positions[0] if len(positions) == 1 else None
+        if len(positions) == 1 and _moved(text, positions[0], anchor):
+            return positions[0]
+        return None
     candidates = (
         [p + len(anchor.before) for p in _occurrences(text, anchor.before)]
         if anchor.before
         else [0]
     )
-    exact = [position for position in candidates if surrounded(position)]
+    exact = [position for position in candidates if all(_sides(text, position, anchor))]
     return exact[0] if len(exact) == 1 else None
+
+
+def _sides(text: str, position: int, anchor: Anchor) -> tuple[bool, bool]:
+    """Whether the text before and the text after `anchor`'s passage at `position` are
+    still what surrounded it."""
+    end = position + len(anchor.old_text)
+    before = text[:position].endswith(anchor.before) if anchor.before else position == 0
+    after = text[end:].startswith(anchor.after) if anchor.after else end == len(text)
+    return before, after
+
+
+def _moved(text: str, position: int, anchor: Anchor) -> bool:
+    """Whether the one occurrence of a passage whose surroundings changed is that passage.
+
+    A short phrase, such as an amount, can stand in another sentence that only holds
+    the same characters. A passage at least `MOVED_MIN_CHARS` long is taken to be the
+    one that moved, and so is a whole line found as a whole line. A passage that still
+    has one side of its surroundings is where a neighbouring change, accepted before
+    it, left it.
+    """
+    passage = anchor.old_text
+    if len(passage) >= MOVED_MIN_CHARS or any(_sides(text, position, anchor)):
+        return True
+    end = position + len(passage)
+    was_line = _whole_lines(
+        passage,
+        starts_line=not anchor.before or anchor.before.endswith("\n"),
+        ends_line=not anchor.after or anchor.after.startswith(_BREAKS),
+    )
+    is_line = _whole_lines(
+        passage,
+        starts_line=position == 0 or text[position - 1] == "\n",
+        ends_line=end == len(text) or text.startswith(_BREAKS, end),
+    )
+    return was_line and is_line
+
+
+def _whole_lines(passage: str, *, starts_line: bool, ends_line: bool) -> bool:
+    return (
+        bool(passage.strip())
+        and (starts_line or passage.startswith(_BREAKS))
+        and (ends_line or passage.endswith("\n"))
+    )
 
 
 def _proposed(hunk: SpecProposalHunk) -> Anchor:
@@ -323,7 +369,10 @@ def apply(spec: AgentSpec, hunk: SpecProposalHunk, *, text: str | None = None) -
             return None
         return spec.model_copy(update={"skill_ids": [*spec.skill_ids, key]})
     if hunk.kind == HunkKind.SPEC_FIELD.value:
-        return apply_field(spec, hunk, hunk.new_value)
+        refused = authoring_fields.standing_refusal(
+            hunk.path or "", hunk.op or "", hunk.base_value, hunk.new_value
+        )
+        return None if refused is not None else apply_field(spec, hunk, hunk.new_value)
     if hunk.kind == HunkKind.TOOL_OVERRIDE.value:
         applied = apply_tool(spec, hunk)
         return None if applied is None else applied[0]
@@ -403,6 +452,37 @@ def applies(spec: AgentSpec, hunk: SpecProposalHunk) -> bool:
     if hunk.status == HunkStatus.PENDING.value:
         return apply(spec, hunk) is not None
     return False
+
+
+QUOTES_CREDENTIAL = "This change quotes a credential; reject it or edit the text"
+
+
+def hunk_quotes_credential(hunk: SpecProposalHunk) -> bool:
+    """Whether anything the hunk would write, or wrote, quotes a credential: its text as a
+    person left it or accepted it, a tool's new name or description, a field's value as
+    proposed or accepted, or a new skill."""
+    return holds_credential(
+        [
+            hunk.edited_text or hunk.new_text,
+            hunk.accepted_text,
+            hunk.new_name,
+            hunk.new_description,
+            hunk.new_value,
+            hunk.accepted_value,
+        ]
+    )
+
+
+def refuse_quoted_credentials(hunks: Sequence[SpecProposalHunk]) -> None:
+    """Refuse to measure or apply changes when one of them quotes a credential: a check would
+    run, keep and send its spec to a model with the credential in it.
+
+    Raises:
+        BadRequestError: Some of `hunks` quote a credential; `hunk_ids` names them.
+    """
+    quoting = [hunk.id for hunk in hunks if hunk_quotes_credential(hunk)]
+    if quoting:
+        raise BadRequestError(message=QUOTES_CREDENTIAL, details={"hunk_ids": quoting})
 
 
 def projection(

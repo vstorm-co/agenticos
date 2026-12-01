@@ -1,24 +1,166 @@
 """Resolve presentation independently of resource permissions and agent behavior."""
 
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import current_impersonator
+from app.core.chat_costs import chat_cost_policy
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.organization import OrganizationMember
-from app.repositories import deployment_settings_repo, member_repo, organization_repo
+from app.db.models.user import User
+from app.repositories import (
+    deployment_settings_repo,
+    member_repo,
+    onboarding_repo,
+    organization_repo,
+    user_repo,
+)
 from app.schemas.console_experience import (
     ChatHomeOverrides,
     ConsoleExperienceRead,
     ConsoleExperienceUpdate,
     OnboardingReminderOverrides,
+    SidebarDesktopPromotionRead,
+    SidebarOnboardingPromotionRead,
+    SidebarPromotionClient,
+    SidebarPromotionsRead,
+    resolve_chat_costs,
     resolve_chat_home,
     resolve_onboarding_reminders,
 )
+from app.schemas.console_presentation import (
+    ConsoleNotices,
+    StoredConsolePreferences,
+    StoredRoleConsole,
+    resolve_console_presentation,
+    stored_role_defaults,
+)
+from app.services.onboarding import OnboardingService
 
 
 class ConsoleExperienceService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
+
+    async def sidebar_promotions(
+        self, actor: User, organization_id: UUID | None, client: SidebarPromotionClient
+    ) -> SidebarPromotionsRead:
+        """Read cheap completion and invitation policy, without loading agents or activity."""
+        if not actor.is_active or current_impersonator() is not None:
+            raise AuthorizationError(message="Console invitations require your own active account")
+        now = datetime.now(UTC)
+        deployment = await deployment_settings_repo.get(self.db)
+        organization = None
+        member = None
+        if organization_id is not None:
+            member = await member_repo.get_active(
+                self.db, organization_id=organization_id, user_id=actor.id
+            )
+            organization = await organization_repo.get_by_id(self.db, organization_id)
+            if member is None or organization is None:
+                raise NotFoundError(message="Organization membership not found")
+        reminders = resolve_onboarding_reminders(
+            deployment.onboarding_reminders_available if deployment else None,
+            OnboardingReminderOverrides.model_validate(
+                organization.onboarding_reminders or {} if organization else {}
+            ),
+            OnboardingReminderOverrides.model_validate(
+                member.onboarding_reminders or {} if member else {}
+            ),
+        )
+        items: list[SidebarOnboardingPromotionRead | SidebarDesktopPromotionRead] = []
+        refresh: list[datetime] = []
+        if reminders.effective.enabled:
+            if member is None:
+                if actor.is_app_admin and (
+                    deployment is None or deployment.onboarding_completed_at is None
+                ):
+                    items.append(
+                        SidebarOnboardingPromotionRead(
+                            scope="deployment", snooze_days=reminders.effective.snooze_days
+                        )
+                    )
+            else:
+                assert organization is not None
+                ctx = AuthContext(
+                    user_id=actor.id,
+                    organization_id=organization.id,
+                    role=member.role,
+                    is_app_admin=actor.is_app_admin,
+                )
+                completed = onboarding_repo.effective_completed_at(
+                    member, actor.onboarding_completed_at
+                )
+                snoozed = (
+                    member.onboarding_dismissed_at + timedelta(days=reminders.effective.snooze_days)
+                    if member.onboarding_dismissed_at is not None and completed is None
+                    else None
+                )
+                if snoozed is not None and snoozed > now:
+                    refresh.append(snoozed)
+                scopes = OnboardingService(self.db)._scopes(
+                    ctx, member, actor, organization, deployment, completed
+                )
+                active = next(
+                    (
+                        scope.scope
+                        for scope in scopes
+                        if scope.applicable
+                        and not scope.completed
+                        and (scope.scope != "personal" or snoozed is None or snoozed <= now)
+                    ),
+                    None,
+                )
+                if active is not None:
+                    items.append(
+                        SidebarOnboardingPromotionRead(
+                            scope=active, snooze_days=reminders.effective.snooze_days
+                        )
+                    )
+        available = StoredConsolePreferences.model_validate(
+            deployment.console_availability or {} if deployment else {}
+        )
+        notices = ConsoleNotices.model_validate(
+            organization.console_notices or {} if organization else {}
+        )
+        personal = StoredConsolePreferences.model_validate(
+            member.console_preferences or {} if member else {}
+        )
+        if client == "desktop-browser" and all(
+            value is not False
+            for value in (
+                available.desktop_install_prompt,
+                notices.desktop_install_prompt,
+                personal.desktop_install_prompt,
+            )
+        ):
+            snoozed_until = actor.desktop_install_snoozed_until
+            if snoozed_until is not None and snoozed_until > now:
+                refresh.append(snoozed_until)
+            else:
+                items.append(SidebarDesktopPromotionRead())
+        return SidebarPromotionsRead(
+            user_id=actor.id,
+            organization_id=organization_id,
+            server_time=now,
+            refresh_at=min(refresh) if refresh else None,
+            items=items,
+        )
+
+    async def dismiss_sidebar_desktop(
+        self, actor: User, organization_id: UUID | None, client: SidebarPromotionClient
+    ) -> SidebarPromotionsRead:
+        """Snooze the account-wide invitation for fourteen server-clock days."""
+        await self.sidebar_promotions(actor, organization_id, client)
+        updated = await user_repo.set_desktop_install_snooze(
+            self.db, user_id=actor.id, until=datetime.now(UTC) + timedelta(days=14)
+        )
+        if updated is None:
+            raise NotFoundError(message="User not found")
+        return await self.sidebar_promotions(updated, organization_id, client)
 
     async def _member(self, ctx: AuthContext) -> OrganizationMember:
         if ctx.is_anonymous or ctx.subject_is_publisher_fallback:
@@ -44,6 +186,23 @@ class ConsoleExperienceService:
         defaults = ChatHomeOverrides.model_validate(organization.chat_home_defaults or {})
         preferences = ChatHomeOverrides.model_validate(member.chat_home_preferences or {})
         return ConsoleExperienceRead(
+            presentation=resolve_console_presentation(
+                StoredConsolePreferences.model_validate(
+                    deployment.console_availability or {} if deployment else {}
+                ),
+                stored_role_defaults(organization.console_role_defaults).get(
+                    member.role, StoredRoleConsole()
+                ),
+                ConsoleNotices.model_validate(organization.console_notices or {}),
+                StoredConsolePreferences.model_validate(member.console_preferences or {}),
+            ),
+            costs=resolve_chat_costs(
+                deployment.chat_costs_available if deployment else None,
+                chat_cost_policy(organization.chat_cost_visibility),
+                member.chat_costs_visible,
+                eligible=True,
+                spend_privileged=ctx.has(Perm.BUDGETS_MANAGE) or ctx.has(Perm.RUNS_VIEW),
+            ),
             reminders=resolve_onboarding_reminders(
                 deployment.onboarding_reminders_available if deployment else None,
                 OnboardingReminderOverrides.model_validate(organization.onboarding_reminders or {}),
@@ -61,6 +220,24 @@ class ConsoleExperienceService:
         member = await self._member(ctx)
         if not data.model_fields_set:
             raise BadRequestError(message="Nothing to change", details={})
+        if "console" in data.model_fields_set:
+            updated = await member_repo.set_console_presentation(
+                self.db,
+                organization_id=ctx.organization_id,
+                user_id=member.user_id,
+                changes=data.console.changes() if data.console is not None else None,
+            )
+            if updated is None:
+                raise NotFoundError(message="Organization membership not found", details={})
+        if "chat_costs" in data.model_fields_set:
+            updated_member = await member_repo.set_chat_cost_preference(
+                self.db,
+                organization_id=ctx.organization_id,
+                user_id=member.user_id,
+                visible=data.chat_costs,
+            )
+            if updated_member is None:
+                raise NotFoundError(message="Organization membership not found", details={})
         if "preferences" in data.model_fields_set:
             await member_repo.set_console_preferences(
                 self.db,

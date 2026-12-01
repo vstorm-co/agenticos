@@ -19,6 +19,7 @@ export {
   useRevertCodingChanges,
 } from "./use-coding-changes";
 export { useConversationWorkspace } from "./use-conversation-workspace";
+export { useConversationEnvironments } from "./use-conversation-environments";
 export { useConversationSearch, useConversations } from "./use-conversations";
 export { useWaitingChatQuestions } from "./use-waiting-chat-questions";
 export { useConversationShares } from "./use-conversation-shares";
@@ -36,7 +37,7 @@ export { useNotificationInbox, useUnreadNotificationCount } from "./use-notifica
 export { useDashboardLayout } from "./use-dashboard-layout";
 export { useDashboardPresets } from "./use-dashboard-presets";
 export { useReusableIntegrations } from "./use-reusable-integrations";
-export { useLocalServices } from "./use-local-services";
+export { useServiceConnections } from "./use-service-connections";
 export { useExternalAgents } from "./use-external-agents";
 export { useMcpConnections } from "./use-mcp-connections";
 export { useOrgMcpConnections, useOrgMcpToolCalls } from "./use-org-mcp-connections";
@@ -151,6 +152,7 @@ export { useAllWorkspaceFiles, useWorkspaceFiles } from "./use-sandbox-workspace
 export { useFileActions, useFileBytes, useFileText } from "./use-file-content";
 export { useSkillChanges } from "./use-skill-changes";
 export { useSkill, useSkillResource, useSkills } from "./use-skills";
+export { useSkillSections } from "./use-skill-sections";
 export {
   useSkillAgents,
   useSkillForks,
@@ -162,7 +164,7 @@ export { useSharing } from "./use-sharing";
 export { useEmbeds } from "./use-embeds";
 export { useChannelBots } from "./use-channel-bots";
 export { useAgentEnvironments } from "./use-agent-environments";
-export { useExposures } from "./use-exposures";
+export { useBotBindings, useExposures } from "./use-exposures";
 export { usePollWhileIngesting, type IngestingDocument } from "./use-poll-while-ingesting";
 export { useResizablePanel, type ResizablePanel } from "./use-resizable-panel";
 export {
@@ -209,6 +211,7 @@ export { useRoutineActions } from "./use-routine-actions";
 export { useNotificationRoutes } from "./use-notification-routes";
 
 export { useRoutineLocalWork } from "./use-routine-local-work";
+export { useRoutinesReadiness } from "./use-routine-readiness";
 
 export { useWikiGraph } from "./use-wiki-graph";
 
@@ -216,4 +219,9 @@ export { useDurableTasks } from "./use-durable-tasks";
 
 export { useCodingAccounts } from "./use-coding-accounts";
 
+export * from "./use-event-sources";
+
 export { usePersonalModelKeys } from "./use-personal-model-keys";
+
+export { useMuseAccount } from "./use-muse-account";
+export { useSubscriptionAccounts } from "./use-subscription-accounts";

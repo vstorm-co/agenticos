@@ -1,0 +1,47 @@
+"use client";
+
+import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react";
+
+import { usePathname } from "next/navigation";
+import { stripLocale } from "@/lib/active-route";
+
+interface ChatShellLayout {
+  collapseConversations: boolean;
+  collapseNavigation: boolean;
+  setWorkspaceOpen: (open: boolean) => void;
+}
+
+const Context = createContext<ChatShellLayout | null>(null);
+
+/** Measure outside both sidebars so collapsing one cannot undo its own breakpoint. */
+export function ResponsiveChatShell({ children }: { children: ReactNode }) {
+  const chat = stripLocale(usePathname()) === "/chat";
+  const [shell, setShell] = useState<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState<number | null>(null);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  useLayoutEffect(() => {
+    const element = shell;
+    if (!element) return;
+    const measure = () => setWidth(element.getBoundingClientRect().width);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [shell]);
+  // 900px is the workspace's docking threshold; reserve the widest list,
+  // the app column and the main frame's border/inset before giving either up.
+  const content = workspaceOpen ? 900 : 600;
+  const collapseConversations = chat && width !== null && width < content + 320 + 240 + 10;
+  const collapseNavigation = chat && width !== null && width < content + 48 + 240 + 10;
+  return (
+    <Context.Provider value={{ collapseConversations, collapseNavigation, setWorkspaceOpen }}>
+      <div ref={setShell} className="bg-sidebar flex min-h-0 flex-1" data-chat-shell>
+        {children}
+      </div>
+    </Context.Provider>
+  );
+}
+
+export function useResponsiveChatShell() {
+  return useContext(Context);
+}

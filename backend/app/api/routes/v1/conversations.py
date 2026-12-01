@@ -1,17 +1,19 @@
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import (
     ActiveOrg,
     Auth,
+    ChatCostVisibilitySvc,
     CodingTaskChangeSvc,
     ConversationShareSvc,
     ConversationSvc,
     ConversationTaskSvc,
     CurrentUser,
+    McpAppSvc,
     MessageRatingSvc,
     ProjectSvc,
     VisualSvc,
@@ -19,6 +21,7 @@ from app.api.deps import (
     key_needs,
     limit_coding_revert,
     limit_fork,
+    limit_mcp_app_relay,
     require,
 )
 from app.api.public_api import INTERNAL, PUBLIC
@@ -49,12 +52,19 @@ from app.schemas.conversation_share import (
     SharedConversationRead,
 )
 from app.schemas.conversation_task import ConversationTaskRead
+from app.schemas.mcp_app import (
+    McpAppApprovalRead,
+    McpAppFrameRead,
+    McpAppResourceRead,
+    McpAppToolCall,
+)
 from app.schemas.message_rating import (
     MessageRatingCreate,
     MessageRatingRead,
 )
 from app.schemas.visual import VisualPublish, VisualPublished
 from app.schemas.workspace import (
+    ConversationWorkspaceOrigins,
     WorkspaceFileContent,
     WorkspaceFileRead,
     WorkspaceListing,
@@ -197,6 +207,9 @@ async def list_conversations(
         "updated_at", description="Sort column"
     ),
     sort_dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
+    favourites_first: bool = Query(
+        True, description="Pin favourites before the requested ordering"
+    ),
     hide_api: bool = Query(False, description="Leave out conversations opened over the API"),
     hide_channels: bool = Query(
         True,
@@ -234,6 +247,7 @@ async def list_conversations(
         archived_only=archived_only,
         sort_by=sort_by,
         sort_dir=sort_dir,
+        **({"favourites_first": False} if not favourites_first else {}),
         hide_api=hide_api,
         hide_channels=hide_channels,
         project_id=project_id,
@@ -275,6 +289,7 @@ async def get_conversation(
     current_user: CurrentUser,
     active_org: ActiveOrg,
     ctx: Auth,
+    costs: ChatCostVisibilitySvc,
     include_messages: bool = Query(True),
 ) -> Any:
     """Get a conversation, optionally including its full transcript.
@@ -302,7 +317,9 @@ async def get_conversation(
         ctx=ctx,
     )
 
-    return conversation if include_messages else ConversationRead.model_validate(conversation)
+    if not include_messages:
+        return ConversationRead.model_validate(conversation)
+    return await costs.conversation(ctx, ConversationReadWithMessages.model_validate(conversation))
 
 
 @router.post(
@@ -326,7 +343,8 @@ async def fork_conversation(
     turn continues from there. The source is unchanged. Attachments, cost and
     run records are not copied.
 
-    Only the conversation's owner may fork it; anybody else gets 404. `400`
+    Only the conversation's owner, or the creator of a shared routine history,
+    may fork it; anybody else gets 404. `400`
     when a run in the copied history is still running or parked on an
     approval or a question, or the prefix exceeds 2,000 messages, 10,000 tool
     calls or 20 MiB. Conversations with a saved checklist require their latest
@@ -514,6 +532,107 @@ async def mark_conversation_read(
     )
 
 
+@router.post(
+    "/{conversation_id}/tool-calls/{tool_call_id:path}/app",
+    response_model=McpAppFrameRead,
+    openapi_extra=INTERNAL,
+    # Each address may load the page a few times, so minting them is counted too.
+    dependencies=[Depends(limit_mcp_app_relay)],
+)
+async def mcp_app_frame(
+    conversation_id: UUID,
+    tool_call_id: str,
+    ctx: Auth,
+    service: McpAppSvc,
+    message_id: UUID = Query(description="The saved assistant message owning this call"),
+) -> Any:
+    """A signed address of the MCP Apps page a tool call is shown with (#3450).
+
+    For a reader of the conversation, while the call's connection shows pages.
+    """
+    return await service.frame(
+        ctx, conversation_id=conversation_id, message_id=message_id, tool_call_id=tool_call_id
+    )
+
+
+@router.post(
+    "/{conversation_id}/tool-calls/{tool_call_id:path}/app/tools-call",
+    response_model=dict[str, Any],
+    openapi_extra=INTERNAL,
+    dependencies=[Depends(limit_mcp_app_relay)],
+)
+async def mcp_app_tools_call(
+    conversation_id: UUID,
+    tool_call_id: str,
+    data: McpAppToolCall,
+    ctx: Auth,
+    service: McpAppSvc,
+    message_id: UUID = Query(description="The saved assistant message owning this call"),
+) -> Any:
+    """Relay a page's `tools/call` to its server and answer with its `CallToolResult`.
+
+    Held to the recorded and current binding. An action needing approval waits
+    in the existing queue, then consumes that exact decision once before dispatch.
+    """
+    return await service.call_tool(
+        ctx,
+        conversation_id=conversation_id,
+        message_id=message_id,
+        tool_call_id=tool_call_id,
+        name=data.name,
+        arguments=data.arguments,
+        approval_id=data.approval_id,
+    )
+
+
+@router.post(
+    "/{conversation_id}/tool-calls/{tool_call_id:path}/app/resources-read",
+    response_model=dict[str, Any],
+    openapi_extra=INTERNAL,
+    dependencies=[Depends(limit_mcp_app_relay)],
+)
+async def mcp_app_resources_read(
+    conversation_id: UUID,
+    tool_call_id: str,
+    data: McpAppResourceRead,
+    ctx: Auth,
+    service: McpAppSvc,
+    message_id: UUID = Query(description="The saved assistant message owning this call"),
+) -> Any:
+    """Relay a page's `resources/read` of a `ui://` resource on its server."""
+    return await service.read_resource(
+        ctx,
+        conversation_id=conversation_id,
+        message_id=message_id,
+        tool_call_id=tool_call_id,
+        uri=data.uri,
+    )
+
+
+@router.get(
+    "/{conversation_id}/tool-calls/{tool_call_id:path}/app/approvals/{approval_id}",
+    response_model=McpAppApprovalRead,
+    openapi_extra=INTERNAL,
+    dependencies=[Depends(limit_mcp_app_relay)],
+)
+async def mcp_app_action_approval(
+    conversation_id: UUID,
+    tool_call_id: str,
+    approval_id: UUID,
+    ctx: Auth,
+    service: McpAppSvc,
+    message_id: UUID = Query(description="The saved assistant message owning this call"),
+) -> Any:
+    """Read the page requester's own decision state without resuming the source run."""
+    return await service.action_approval(
+        ctx,
+        conversation_id=conversation_id,
+        message_id=message_id,
+        tool_call_id=tool_call_id,
+        approval_id=approval_id,
+    )
+
+
 @router.post("/{conversation_id}/favourite", response_model=ConversationRead)
 async def favourite_conversation(
     conversation_id: UUID,
@@ -567,6 +686,7 @@ async def list_messages(
     current_user: CurrentUser,
     active_org: ActiveOrg,
     ctx: Auth,
+    costs: ChatCostVisibilitySvc,
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
     latest: bool = False,
@@ -597,7 +717,12 @@ async def list_messages(
         user_id=current_user.id,
         ctx=ctx,
     )
-    return MessageList(items=items, total=total, cost=cost)  # ty: ignore[invalid-argument-type]
+    return await costs.transcript(
+        ctx,
+        MessageList(
+            items=[MessageRead.model_validate(item) for item in items], total=total, cost=cost
+        ),
+    )
 
 
 @router.post(
@@ -611,15 +736,19 @@ async def add_message(
     conversation_service: ConversationSvc,
     current_user: CurrentUser,
     active_org: ActiveOrg,
+    ctx: Auth,
+    costs: ChatCostVisibilitySvc,
 ) -> Any:
     """Add a message to a conversation in the caller's organization.
 
     Unscoped, this accepted a `role: "assistant"` turn into any conversation
     in the deployment, and it rendered to its owner as the agent's answer.
     """
-    return await conversation_service.add_message(
+    message = await conversation_service.add_message(
         conversation_id, data, organization_id=active_org.id, user_id=current_user.id
     )
+
+    return await costs.message(ctx, MessageRead.model_validate(message))
 
 
 @router.post(
@@ -675,6 +804,7 @@ async def remove_rating(
     status_code=status.HTTP_201_CREATED,
 )
 async def share_conversation(
+    request: Request,
     conversation_id: UUID,
     data: ConversationShareCreate,
     share_service: ConversationShareSvc,
@@ -693,18 +823,24 @@ async def share_conversation(
         shared_with_email=data.shared_with_email,
         generate_link=data.generate_link,
         permission=data.permission,
+        mfa_verified=getattr(request.state, "mfa_verified", False) is True,
     )
     return result["share"]
 
 
 @router.get("/{conversation_id}/shares", response_model=ConversationShareList)
 async def list_shares(
+    request: Request,
     conversation_id: UUID,
     share_service: ConversationShareSvc,
     current_user: CurrentUser,
 ) -> Any:
     """List all shares for a conversation (owner only)."""
-    shares = await share_service.list_shares(conversation_id, current_user.id)
+    shares = await share_service.list_shares(
+        conversation_id,
+        current_user.id,
+        mfa_verified=getattr(request.state, "mfa_verified", False) is True,
+    )
     return ConversationShareList(items=shares, total=len(shares))
 
 
@@ -738,13 +874,18 @@ async def change_share_permission(
     response_model=None,
 )
 async def revoke_share(
+    request: Request,
     conversation_id: UUID,
     share_id: UUID,
     share_service: ConversationShareSvc,
     current_user: CurrentUser,
 ) -> None:
     """Revoke a conversation share."""
-    await share_service.revoke_share(share_id, current_user.id)
+    await share_service.revoke_share(
+        share_id,
+        current_user.id,
+        mfa_verified=getattr(request.state, "mfa_verified", False) is True,
+    )
 
 
 @router.delete(
@@ -829,6 +970,17 @@ async def list_workspace_files(
         unreadable_code=contents.unreadable_code,
         truncated=contents.truncated,
     )
+
+
+@router.get("/{conversation_id}/workspace-origins", response_model=ConversationWorkspaceOrigins)
+async def list_workspace_origins(conversation_id: UUID, workspaces: WorkspaceSvc, ctx: Auth) -> Any:
+    """List actual project and agent file origins without starting any runtime.
+
+    Each origin is read through its own existing resource endpoint: project_id
+    selects project files, workspace_id selects agent files. Identical paths in
+    separate origins never fall back to one another. Access is rechecked on reads.
+    """
+    return await workspaces.origins(ctx, conversation_id=conversation_id)
 
 
 @router.get("/{conversation_id}/workspace/file", response_model=WorkspaceFileContent)

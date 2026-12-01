@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "1749ff5d3130"
+source_sha: "53435982aaa5"
 ---
 
 # Proyectos { #projects }
@@ -21,6 +21,10 @@ iniciado en él:
 Un proyecto tiene también un **agent predeterminado**, con el que empieza un chat
 nuevo en él. En un chat del proyecto puede responder cualquier agent; el
 predeterminado solo decide dónde empieza un chat.
+
+## Tabla de tareas y seguimiento automático { #task-table-and-automatic-tracking }
+
+**Task table** crea o abre directamente la tabla compartida de tareas del proyecto. El menú contiguo de opciones ofrece **Seguimiento automático del proyecto**: revisa el agente de origen y sus recursos y, después, publica expresamente un rastreador privado e inicia su rutina programada. El rastreador utiliza la misma tabla del proyecto; abrir el menú o la tabla no publica ningún agente ni inicia ninguna rutina.
 
 ## Planificar trabajo continuo con Architect { #planning-ongoing-work-with-architect }
 
@@ -72,45 +76,129 @@ Dos formas de entrar:
 Un chat se queda en el proyecto en el que empezó. La etiqueta de un chat existente
 lleva de vuelta al proyecto.
 
-Un agente con Sandbox puede llamar a `select_project_workspace` con el ID de un
-proyecto accesible para usar sus archivos y consola durante la ejecución actual,
-también desde un canal conectado. La respuesta muestra los proyectos elegidos.
-Sin ID se restaura el workspace original. Las continuaciones tras una aprobación
-conservan la selección; el siguiente mensaje empieza en el workspace original.
-La selección no mueve el historial, copia archivos privados ni cambia las
-instrucciones. Cada operación comprueba de nuevo el acceso. Las rutinas siguen
-limitadas a las fuentes revisadas; las evaluaciones aisladas no pueden seleccionar
-proyectos activos. Los archivos quedan en el proyecto; para entregarlos, publica
-una App o envía explícitamente el archivo.
+La capability **Projects** busca proyectos accesibles, selecciona un ID devuelto y
+lee o escribe sus archivos. AgenticOS y Architect la incluyen. En una conversación
+privada vinculada de Mattermost o Slack puedes pedir usar el proyecto XYZ: el agente
+lo busca y selecciona mediante herramientas; el nombre no concede acceso. Los
+remitentes no vinculados y salas con audiencia no verificada no reciben contexto
+privado. Seleccionar no inicia por sí solo un entorno de pago.
+
+La selección dura una ejecución, incluidas continuaciones tras aprobaciones y
+preguntas. El siguiente mensaje en un chat normal o canal privado comienza sin
+proyecto; un chat de proyecto empieza con el suyo. El historial queda en su
+conversación. Seleccionar no copia archivos. Los comandos compatibles usan el montaje
+en vivo descrito abajo. Cada operación comprueba membresía,
+scopes, acceso y generación del workspace actuales. Las rutinas conservan las fuentes
+revisadas; las evaluaciones aisladas no seleccionan proyectos activos.
 
 ## Lo que recibe un agent en un proyecto { #what-an-agent-gets-in-a-project }
 
-Responda el agent que responda, un run en un chat del proyecto trabaja en el
-**contenedor del proyecto** y no en un workspace propio:
+Los archivos del proyecto son compartidos; el agente conserva por defecto su propio
+entorno de ejecución, también en un chat del proyecto. Las herramientas generales de
+archivos y los comandos shell usan el mismo ejecutor elegido. Las herramientas
+explícitas de archivos del proyecto siempre usan el proyecto.
 
-- Un agent sin sandbox recibe una, la del proyecto, así que un agent de chat sin
-  más puede leer y escribir los archivos del proyecto.
-- Un agent con su propia vinculación de sandbox pasa al contenedor del proyecto.
-  Los ajustes de aprobación de la vinculación se conservan, así que un autor que
-  puso **Preguntar siempre** en la shell mantiene ese control.
-- El nombre, la descripción y las instrucciones del proyecto se añaden después de
-  las instrucciones del agent. El agent sigue siendo quien es, trabajando en esto.
+| Área | Valor predeterminado y efecto |
+|---|---|
+| Contexto del proyecto | Archivos compartidos e instrucciones de referencia; se mantienen las reglas del agente y la plataforma |
+| Workspace del agente | Predeterminado para archivos generales y comandos; conserva las herramientas configuradas |
+| Ejecutor del proyecto | Destino adicional para trabajar directamente con archivos de proyectos con sandbox |
+| Solo almacenar archivos | Herramientas de archivos sin shell; no hay ejecutor del proyecto |
+| Carpeta local | Mantiene el ejecutor local autorizado; el contexto del proyecto no lo reemplaza |
 
-El contenedor es una sesión de [sandbox](sandbox.md) cuando el despliegue tiene
-un servicio de sandbox, así que los archivos del proyecto también se pueden
-ejecutar, no solo leer. Sin él, el proyecto guarda sus archivos como un workspace
-almacenado, que lee y escribe igual pero no tiene shell; si dos chats escriben a la
-vez, cada uno conserva lo que escribió, y donde ambos cambiaron un mismo archivo
-queda la escritura posterior. Un proyecto se queda en
-la conexión de sandbox en la que se creó, así que esa conexión no se puede eliminar
-mientras un proyecto guarde archivos en ella.
+La tarjeta compacta **Herramientas y archivos** describe el proyecto activo.
+**Destino avanzado de comandos** fija Agente o Proyecto o vuelve a la selección
+automática. La elección explícita se conserva por cuenta, organización y chat y fija
+el ejecutor durante toda la ejecución. Sin fijarlo, el agente puede usar
+`select_execution_target` cuando un build u otro comando necesita el entorno del
+proyecto. No necesitas cambiar opciones para cada tarea. Seleccionar no ejecuta
+comandos ni transfiere archivos.
 
-Al crear un proyecto, **Sandbox del proyecto** permite elegir una conexión
-registrada, la selección automática o **Solo almacenar archivos**. La selección
-automática conserva la conexión elegida al crear el proyecto; si no hay ninguna,
-almacena archivos. Elegir una conexión requiere `connections:view` y una conexión
+En un workspace Docker privado compatible de conversación o ejecución, el proyecto
+seleccionado aparece en vivo en `/project/<UUID de concesión>` dentro del entorno
+propio del agente. `PROJECT_DIR` indica ese directorio para cada comando: usa
+`cd "$PROJECT_DIR" && ...` para trabajar con archivos del proyecto. Las rutas
+relativas siguen apuntando al workspace propio. Las lecturas y escrituras por el
+montaje llegan directamente al proyecto compartido, incluidos binarios; no hace
+falta copiar ni sincronizar.
+
+El montaje también admite proyectos con archivos almacenados en la base de datos.
+Un sistema de archivos nativo necesita atributos extendidos duraderos y enlaces
+duros atómicos; el sistema Linux verificado los admite, mientras los bind mounts de
+macOS pueden rechazarlos. Almacenamiento incompatible, sesiones antiguas, ejecutores
+que no sean Docker y scopes compartidos de usuario, agente o canal producen un
+error claro cuando los comandos necesitan el montaje. No sustituyen archivos
+locales ni cambian de ejecutor en silencio. Elige explícitamente el ejecutor del
+proyecto cuando su entorno compatible sea el destino deseado.
+
+El montaje usa una concesión inmutable por ejecución, renovada mientras está activa.
+Terminar, pausar o cambiar de proyecto la revoca. Cada petición comprueba acceso
+actual y generación del workspace. Se rechazan enlaces simbólicos y cambios de
+propietario. Reiniciar el exportador invalida los handles NFS: la ejecución se detiene
+hasta recuperar explícitamente el sistema de archivos del sandbox, conservando su
+workspace propio sin sustituirlo silenciosamente por uno vacío.
+
+Para un escritorio de Computer use conservado por conversación en un workspace Docker
+privado con montaje, la interfaz recibe una ruta de entorno independiente e inmutable
+desde el primer uso. La primera herramienta real de archivos o ejecución del proyecto
+puede preparar el escritorio; ver el chat o iniciar un modelo no lo hace. `PROJECT_DIR`
+indica esa misma ruta antes de abrir una aplicación gráfica desde la shell.
+
+Terminar la ejecución revoca su concesión independiente, mientras un editor abierto en
+el escritorio activo puede seguir guardando mediante la ruta del entorno. Cada solicitud
+comprueba de nuevo el propietario actual, la capability publicada, el ejecutor exacto,
+el acceso al proyecto y su generación. End, la caducidad por inactividad o la revocación
+bloquean la ruta inmediatamente. El tráfico de archivos no amplía el plazo de
+inactividad. Otro proyecto no puede sustituir al proyecto de esa ruta.
+
+Los ejecutores compartidos por agente, usuario o canal no reciben este montaje privado;
+la ejecución directa del proyecto mantiene su política explícita de uso compartido.
+
+La migración `0383_environment_project_files.py` añade este propietario independiente;
+al revertirla se eliminan las rutas de entorno sin convertirlas en permisos de
+ejecución. Termina los escritorios conservados y espera a sus tareas de limpieza antes
+de revertir; la migración lo impide mientras quede un registro de recurso de escritorio.
+Vuelve a abrir el escritorio después de actualizar o revertir, en vez de reactivar su
+ruta anterior.
+
+`transfer_project_file` sigue disponible como copia explícita opcional de bytes para
+un resultado separado u otro destino compatible. Admite binarios de hasta 8 MiB y
+devuelve rutas, tamaño y recibo SHA-256. Un destino existente necesita su
+`expected_sha256` actual. A diferencia del montaje en vivo, esta copia no propaga
+cambios posteriores; el hash no bloquea transaccionalmente escrituras shell normales.
+
+Los chats del proyecto dan acceso a archivos sin Sandbox y sus cargas permanecen en
+el proyecto. No activan Sandboxes desactivados ni herramientas shell ausentes.
+Se mantienen las aprobaciones de herramientas. El contexto privado no puede entrar en
+un workspace de agente/canal compartido con una audiencia más amplia. Usa aislamiento
+de conversación o el ejecutor del proyecto. Las credenciales personales de herramientas
+de código siguen sin estar disponibles para fuentes de proyecto o compartidas.
+
+Las herramientas de texto listan hasta 100 entradas y leen o escriben UTF-8 de hasta
+256 KB. Rechazan rutas reservadas, enlaces fuera del proyecto, texto binario y tamaños
+desconocidos; no ejecutan OCR. Las escrituras después de una lectura detectan cambios.
+Tras continuar una aprobación o pregunta, vuelve a leer cada archivo existente antes
+de reemplazarlo o borrarlo. El proyecto mantiene su conexión sandbox hasta que un
+editor lo traslada explícitamente.
+
+El trabajo delegado recibe un snapshot fijo del proyecto, generación y ejecutor.
+El primer delegado que comparte workspace bloquea estas opciones hasta terminar la
+ejecución, incluidas aprobaciones y preguntas; cambiarlas requiere un turno nuevo.
+Los hijos no reciben el puerto mutable de selección y conservan su propia protección
+contra conflictos de lectura. El root controla la limpieza y el registro de orígenes.
+Tras la limpieza se rechazan nuevas operaciones de archivos y comandos. Las operaciones
+remotas ya admitidas conservan los plazos de cancelación y vida útil del proveedor;
+la limpieza no garantiza que hayan terminado.
+
+Los proyectos nuevos usan **Solo almacenar archivos** por defecto: los archivos
+compartidos y las instrucciones no necesitan un contenedor en ejecución, aunque la
+organización tenga un sandbox disponible. Si el proyecto necesita su propio entorno
+de ejecución, elige explícitamente una conexión registrada o la selección automática
+en **Sandbox del proyecto**.
+
+La selección automática conserva la conexión elegida al crear el proyecto; si no hay ninguna, almacena archivos. Elegir una conexión requiere `connections:view` y una conexión
 activa de tu organización. Los ajustes muestran su nombre y entorno de ejecución.
-Todos los chats del proyecto usan este entorno en lugar del sandbox del agente.
+Los chats del proyecto usan archivos compartidos y mantienen por defecto el ejecutor del agente. El ejecutor del proyecto es una opción adicional si las herramientas shell están activadas.
 Los editores pueden usar **Cambiar sandbox** para trasladar un proyecto existente con sus archivos.
 
 Un trabajo duradero en segundo plano copia archivos y carpetas vacías a un espacio
@@ -126,11 +214,22 @@ simbólicos. No se copian paquetes instalados ni procesos en ejecución. El dest
 archivos almacenados también debe respetar el límite de tamaño de la plataforma.
 
 La explicación junto al selector describe almacenamiento, uso compartido y ejecución.
-El proyecto proporciona herramientas Sandbox incluso a agentes sin sandbox propio.
-Un contenedor permite ejecutar código; el almacenamiento de archivos no tiene shell.
-Los requisitos de aprobación de herramientas existentes siguen vigentes.
+Los archivos almacenados no tienen shell; contexto y ejecución siguen separados
+como se describe arriba.
+
+Al abrir un nuevo escritorio de proyecto conservado se inicia una nueva sesión gráfica para que sus programas utilicen la nueva ruta del proyecto. Guarda el trabajo antes de End: volver a abrir no restaura las ventanas de la sesión finalizada. El contenedor del espacio de trabajo y los archivos del proyecto permanecen intactos. Ocultar la vista o reconectarse mantiene la sesión gráfica actual.
+
 
 ## Archivos { #files }
+
+En **Archivos** del chat elige el origen cuando hay archivos del proyecto y un
+workspace independiente del agente. Cada uno usa sus propios endpoints autorizados;
+una ruta idéntica nunca recurre al otro origen. Por defecto se usa el proyecto de
+la conversación o el workspace disponible del agente. Ejecuciones completadas,
+fallidas y canceladas registran referencias sin copiar contenido. Revocar acceso
+elimina un origen. Los archivos con scope run son temporales y desaparecen al limpiar;
+elige un scope persistente para trabajo posterior. No se inventan orígenes para
+ejecuciones históricas sin referencias.
 
 La pestaña **Archivos** del proyecto es el contenedor para explorar: un árbol
 junto a un lector que abre Markdown, PDF, imágenes, hojas de cálculo y código en
@@ -316,3 +415,67 @@ Una conversación programada sin propietario dentro de un proyecto puede ser ren
 
 
 Eliminar un proyecto también borra sus entradas de memoria y copias compartidas derivadas e intenta retirar los webhooks registrados antes de eliminar sus rutinas en cascada. Un proveedor no disponible se registra y no bloquea la eliminación.
+
+
+## Recursos vinculados { #linked-resources }
+
+La pestaña **Recursos** agrupa agentes, workflows, aplicaciones y tablas existentes sin copiarlos. Elige **Añadir recursos existentes**, selecciona uno o varios elementos y, si quieres, marca un workflow vinculado como principal. Un recurso puede pertenecer a varios proyectos. Busca en la lista por nombre o descripción; los catálogos de agentes y workflows también ofrecen un filtro de proyecto. Los nombres de proyectos se encuentran en la paleta de comandos.
+
+Los vínculos no conceden acceso: cada recurso conserva sus propios permisos, versiones y horarios. Quitar un vínculo o eliminar un proyecto mantiene intacto el recurso original. Eliminar un recurso elimina sus vínculos. Marcar un workflow principal no lo ejecuta.
+
+Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue abriendo esa pestaña. Usa el signo más junto a un proyecto reciente en la barra lateral del chat para iniciar allí un nuevo chat. Los proyectos de solo lectura no ofrecen esta acción.
+
+## Libro compartido con una habilidad privada { #private-skill-workbook }
+
+El [ejemplo de libro](https://github.com/vstorm-co/agenticos/tree/main/examples/project-workbook)
+incluye una habilidad importable con instrucciones, generador Python, referencias,
+prueba y una plantilla XLSX binaria real. Importa `quote-builder`, mantenla privada
+y vincula su versión publicada a un agente que los usuarios puedan ejecutar. Usa
+Docker con `openpyxl`, ámbito privado por conversación o ejecución y archivos del
+proyecto en vivo. Mantén el destino **Automático** o **Agente**. La plantilla,
+los scripts, las credenciales y los archivos temporales permanecen con el agente.
+
+1. Comparte el proyecto mediante un grupo o permisos explícitos. Inicia su chat
+   y adjunta allí `Wejście/Żółć 📊.xlsx`. El ejemplo espera números en A1/B1 y
+   conserva las fórmulas de otras celdas. Esta es la entrada compartida: no hace
+   falta subirla de nuevo al agente ni usar una herramienta de transferencia.
+2. Abre **Herramientas y archivos**. El estado comprueba la configuración del
+   agente y, en servidores actualizados, el transporte verificado de la pasarela,
+   sin crear entornos ni concesiones. Si la ejecución no está disponible, indica
+   el paso del administrador. El chat de texto y las herramientas de archivos
+   autorizadas siguen disponibles. El transporte correcto no garantiza la
+   autorización del vínculo ni la salud del montaje: cada comando y operación
+   de archivos sigue verificándolas.
+3. Pide al agente usar `quote-builder` y guardar explícitamente
+   `Wyniki/Oferta v1.xlsx`. El generador resuelve ambos argumentos bajo el
+   `PROJECT_DIR` del servidor, usa su plantilla privada y crea el resultado
+   exclusivamente. Conserva la entrada y rechaza rutas existentes. Descarga
+   el resultado desde Archivos del proyecto o el selector de archivos del chat.
+4. Otro miembro autorizado inicia un chat separado en el mismo proyecto, usa
+   `Wyniki/Oferta v1.xlsx` como entrada y guarda `Wyniki/Oferta v2.xlsx`. El último
+   argumento opcional cambia el factor de la fórmula, por ejemplo a `3`. El
+   primer resultado se conserva. Compartir el proyecto no concede acceso directo
+   a la biblioteca privada de habilidades ni a los archivos temporales de otros chats.
+
+Para una pasarela firmada por una CA de la organización, el administrador necesita
+sandboxd y exportador actualizados con `SANDBOXD_FILESYSTEM_CA_BUNDLE`. Monta un
+**paquete público de CA PEM** de solo lectura en sandboxd y configura su ruta en
+el contenedor, por ejemplo `/operator-ca/organization.pem`. El límite es 64 KiB;
+se rechazan claves privadas. El intermediario amplía las raíces públicas y pasa
+las mismas raíces adicionales solo al exportador privado. Se mantienen las
+comprobaciones de nombre de host y caducidad. Activar montajes o rotar el paquete
+no sustituye silenciosamente el entorno privado: inicia un chat nuevo o recrea
+explícitamente su sistema de archivos conservando los archivos. Nunca desactives
+la verificación de certificados.
+
+La conexión HTTPS del cliente API a sandboxd es un transporte separado. Si también
+requiere esa CA, configura `SSL_CERT_FILE` con **raíces públicas y de la organización**.
+El ajuste del sistema de archivos cubre sandboxd→pasarela y exportador→pasarela.
+Ni el modelo ni un miembro del proyecto eligen esta configuración de confianza.
+
+El trabajo CI **Project files live acceptance** construye el código sandboxd revisado
+y fijado exactamente en el flujo, sin publicar una dependencia. Usa PostgreSQL real,
+pasarela HTTPS y NFS de Linux: recursos privados importados, entrada XLSX Unicode,
+fórmulas, descargas compartidas, versiones nuevas, rechazo de sobrescritura y acceso
+revocado o caducado. Esta prueba determinista del comando no afirma que un modelo
+concreto haya elegido la herramienta correcta.

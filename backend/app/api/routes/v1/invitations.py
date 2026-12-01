@@ -22,6 +22,7 @@ from app.api.deps import (
     InvitationStagingSvc,
     InvitationSvc,
     PathOrgAuth,
+    RecentSignInUnlessKey,
     enforce_auth_limit,
     require_in_path_org,
 )
@@ -51,7 +52,10 @@ token_router = APIRouter()
     status_code=status.HTTP_201_CREATED,
     # An invitation assigns a role, so it needs what a role change needs: a key
     # narrowed to membership work must not invite an Admin.
-    dependencies=[Depends(require_in_path_org(Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE))],
+    dependencies=[
+        Depends(require_in_path_org(Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE)),
+        RecentSignInUnlessKey,
+    ],
 )
 async def create_invitation(
     org_id: UUID,
@@ -91,7 +95,10 @@ async def create_invitation(
     status_code=status.HTTP_201_CREATED,
     # An invitation assigns a role, so it needs what a role change needs: a key
     # narrowed to membership work must not invite an Admin.
-    dependencies=[Depends(require_in_path_org(Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE))],
+    dependencies=[
+        Depends(require_in_path_org(Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE)),
+        RecentSignInUnlessKey,
+    ],
 )
 async def create_invite_link(
     org_id: UUID,
@@ -310,6 +317,7 @@ async def accept_invitation(
 )
 async def revoke_invitation(
     token: str,
+    request: Request,
     service: InvitationSvc,
     user: CurrentUser,
 ) -> None:
@@ -319,4 +327,8 @@ async def revoke_invitation(
     arrives by email, and they know neither its id nor the organization it is
     for. Administrators revoke by id above.
     """
-    await service.revoke(token, requester_id=user.id)
+    await service.revoke(
+        token,
+        requester_id=user.id,
+        mfa_verified=getattr(request.state, "mfa_verified", False) is True,
+    )

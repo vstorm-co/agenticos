@@ -1,5 +1,5 @@
 ---
-source_sha: "4bd4dc67a376"
+source_sha: "d315648a5edf"
 ---
 
 # Departamentos y grupos { #departments-and-groups }
@@ -109,12 +109,28 @@ Las páginas Apps, Skills, Context y Knowledge bases tienen cada una un filtro d
 la elección queda en la dirección, así que la vista es un enlace que se puede
 enviar. Un grupo es la única forma de agrupar - no hay carpetas - porque un grupo
 ya decide a quién llega un recurso, y una segunda jerarquía sería una segunda
-respuesta a la misma pregunta.
+respuesta a la misma pregunta. La página Skills también se puede
+[ordenar por agent, origen o categoría](skills.md#finding-a-skill); eso ordena lo
+que el lector ya ve y no concede nada.
 
 El filtro nunca amplía una lista: lo que quien lee
 no puede abrir no aparece. Los selectores del Builder muestran junto a cada
 recurso sus departamentos, y los cuatro endpoints de lista aceptan `group_id`
 para la misma restricción por la API.
+
+Los datasets no se agrupan por departamento. La lista de datasets no tiene filtro
+de grupo ni insignias de departamento, y un dataset no tiene la acción Add to an
+agent ni la lista `used_by`: al conjunto de pruebas de un agent se llega desde el
+agent - su pestaña **Evals** e **Improve** - o desde los **Settings** del dataset. Aun
+así, un dataset se comparte como cualquier otro recurso, de modo que un
+departamento llega a él mediante un grant sobre el propio dataset; consulte
+[Datasets](datasets.md#access).
+
+La agrupación por departamento no se utiliza para seleccionar el evaluador del
+dataset. La evaluación se configura en los **Settings** del dataset. Un evaluador
+propio del dataset es un agente de tipo `judge`; en caso contrario se usa el
+evaluador de evals predeterminado de la plataforma. Crear un evaluador propio
+requiere además `agents:edit`. Consulte [El evaluador](datasets.md#judge).
 
 ## El presupuesto de un departamento { #a-departments-budget }
 

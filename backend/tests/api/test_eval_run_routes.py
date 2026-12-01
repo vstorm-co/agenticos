@@ -23,6 +23,7 @@ from app.core.exceptions import PaymentRequiredError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.schemas.eval_run import (
+    LARGEST_STORED_QUOTE_USD,
     ArmSummaryRead,
     ComparisonSide,
     EvalCaseList,
@@ -67,6 +68,7 @@ _RUN = EvalRunRead(
     reruns=2,
     estimate_usd=Decimal("0.05"),
     rerun_ceiling_usd=Decimal("0.10"),
+    expected_usd=Decimal("0.10"),
     cost_usd=Decimal(0),
     cost_is_partial=False,
     attempts_done=0,
@@ -85,11 +87,13 @@ _RUN = EvalRunRead(
     arms=[],
 )
 _ESTIMATE = EvalRunEstimate(
+    dataset_version=1,
     cases=1,
     arms=[],
     judge_usd=Decimal(0),
     total_usd=Decimal("0.05"),
     rerun_ceiling_usd=Decimal("0.10"),
+    expected_usd=Decimal("0.10"),
     agent_remaining_usd=None,
     org_remaining_usd=Decimal("10"),
     agent_after_usd=None,
@@ -220,6 +224,34 @@ async def test_the_same_model_twice_is_refused_before_the_service(
 
     assert refused.status_code == 422
     service.estimate.assert_not_awaited()
+
+
+@pytest.mark.parametrize("quote", ["100000000000000000000000000000000", "1e40", 1e40])
+async def test_a_quote_larger_than_a_run_stores_is_refused_before_the_service(
+    client: OpenClient, service: MagicMock, quote: str | float
+) -> None:
+    async with client() as http:
+        refused = await http.post(
+            _url(f"/agents/{_RUN.agent_id}/eval-runs"),
+            json={"dataset_id": str(_RUN.dataset_id), "quoted_usd": quote},
+        )
+
+    assert refused.status_code == 422
+    service.start.assert_not_awaited()
+
+
+@pytest.mark.parametrize("quote", [str(LARGEST_STORED_QUOTE_USD), "0.0000001234"])
+async def test_a_quote_a_run_can_store_reaches_the_service_unrounded(
+    client: OpenClient, service: MagicMock, quote: str
+) -> None:
+    async with client() as http:
+        started = await http.post(
+            _url(f"/agents/{_RUN.agent_id}/eval-runs"),
+            json={"dataset_id": str(_RUN.dataset_id), "quoted_usd": quote},
+        )
+
+    assert started.status_code == 201
+    assert service.start.await_args.args[2].quoted_usd == Decimal(quote)
 
 
 @pytest.mark.security

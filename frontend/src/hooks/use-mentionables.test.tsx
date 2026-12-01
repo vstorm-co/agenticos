@@ -20,7 +20,7 @@ describe("useMentionables", () => {
 
     const { result } = renderHook(() => useMentionables("a-1"), { wrapper });
     await waitFor(() => expect(result.current.items).toEqual([item]));
-    expect(apiClient.get).toHaveBeenCalledWith("/agents/a-1/mentionables", { params: undefined });
+    expect(apiClient.get).toHaveBeenCalledWith("/agents/a-1/chat-mentions", { params: undefined });
     expect(result.current.isError).toBe(false);
   });
 

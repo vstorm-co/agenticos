@@ -1,10 +1,13 @@
 "use client";
 
+import { useMoney } from "@/components/providers/currency-provider";
+
 import { Gauge } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { AnimatedAmount, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { useChatCostsVisible } from "@/components/settings/console-experience-provider";
 import { cn } from "@/lib/utils";
 import type { ConversationWorkspace } from "@/lib/conversation-workspace-api";
 import type { ConversationCost, TurnUsage } from "@/types";
@@ -83,13 +86,19 @@ export function UsageMeter({
 }: UsageMeterProps) {
   const t = useTranslations("chat.usage");
   const controls = useTranslations("chat.controls");
+  const costsVisible = useChatCostsVisible();
+  const visibleTotal = costsVisible && total?.cost_usd != null ? total : null;
   const context = contextOf(usage, contextWindow);
   const fill = usage === null ? null : fillOf(usage, workspace, t);
-  const agentShare = usage?.agent_budget_percent ?? null;
-  const orgShare = usage?.budget_percent ?? null;
+  const agentShare = costsVisible ? (usage?.agent_budget_percent ?? null) : null;
+  const orgShare = costsVisible ? (usage?.budget_percent ?? null) : null;
   // Always there, a new chat included: before the first reply it says what it will show.
   const empty =
-    context === null && total === null && fill === null && agentShare === null && orgShare === null;
+    context === null &&
+    visibleTotal === null &&
+    fill === null &&
+    agentShare === null &&
+    orgShare === null;
 
   const contextLevel = levelOf(context?.percent ?? null, CONTEXT_ALERT);
   const otherLevel = worst([
@@ -163,7 +172,7 @@ export function UsageMeter({
               level={levelOf(context.percent, CONTEXT_ALERT)}
             />
           )}
-          {total !== null && <SpendReading total={total} />}
+          {visibleTotal !== null && <SpendReading total={visibleTotal} />}
           {agentShare !== null && (
             <Reading
               label={t("agentBudget")}
@@ -314,10 +323,12 @@ function Reading({
  */
 function SpendReading({ total }: { total: ConversationCost }) {
   const t = useTranslations("chat.usage");
+  const money = useMoney();
+  const locale = useLocale();
   const partial = total.cost_is_partial === true;
-  const cost = Number(total.cost_usd);
+  const cost = money.amount(total.cost_usd) ?? 0;
   const decimals = cost === 0 || Math.abs(cost) >= 0.01 ? 2 : 4;
-  const values = { cost: cost.toFixed(decimals) };
+  const values = { cost: money.format(total.cost_usd, locale, decimals) };
   const detail = { input: total.input_tokens, output: total.output_tokens };
 
   return (

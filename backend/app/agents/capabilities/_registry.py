@@ -295,6 +295,19 @@ does for every call of a tool. The gate treats a failure as `True`.
 """
 
 
+type ReleasedWhen = Callable[[AgentDeps, Mapping[str, Any], BaseModel | None], Awaitable[bool]]
+"""Whether one call the binding's own approval would ask about may run unasked.
+
+Handed the binding's config, so a binding chooses whether its calls can be
+released at all. It only ever answers for the binding's own gate: a tool that
+always asks, a session that asks about everything, a routine's floor and a
+pending code continuation still ask. The gate treats a failure as `False`.
+"""
+
+type BoundReleasedWhen = Callable[[AgentDeps, Mapping[str, Any]], Awaitable[bool]]
+"""A :data:`ReleasedWhen` with its binding's config already given, as the gate calls it."""
+
+
 class ProviderExecuted(BaseModel):
     """Which of a capability's tools the model provider runs itself, and when.
 
@@ -325,6 +338,12 @@ class ProviderExecuted(BaseModel):
     tools: tuple[str, ...] = Field(description="Tool ids the provider may execute")
     field: str = Field(description="Which config field decides")
     equals: tuple[str, ...] = Field(description="Values of that field that hand execution over")
+    kept_local: str = Field(
+        description=(
+            "The value of that field that keeps every tool in this deployment, which an "
+            "isolated run builds the binding with so the guard sees each call"
+        )
+    )
 
     def tools_for(self, config: BaseModel | None) -> frozenset[str]:
         """The declared tools, when this configuration hands them to the provider."""
@@ -428,6 +447,8 @@ class CapabilityDef:
     """Tool id to the :data:`ApprovalDescriber` that names a parked call's ids."""
     always_asks_when: Mapping[str, AlwaysAsksWhen] = field(default_factory=dict)
     """Tool id to the :data:`AlwaysAsksWhen` that decides it for one call."""
+    released_when: Mapping[str, ReleasedWhen] = field(default_factory=dict)
+    """Tool id to the :data:`ReleasedWhen` that may let one gated call run unasked."""
     private_approval_fields: Mapping[str, frozenset[str]] = field(default_factory=dict)
     """Tool id to the argument and context keys that quote what the run's person reads.
 
@@ -447,6 +468,19 @@ class CapabilityDef:
             return False
         condition = self.secret.required_when
         return condition is None or condition.is_met(config)
+
+    def secret_addresses(self, raw: dict[str, Any]) -> list[str]:
+        """The addresses a binding with this configuration sends its key to.
+
+        What every path that unseals a binding's key passes the vault, so a key
+        goes only where it is stored for, whichever path opens it.
+
+        Raises:
+            BadRequestError: If the configuration does not match the schema.
+        """
+        if self.secret is None or not self.secret.sent_to:
+            return []
+        return self.secret.addresses(self.validate_config(raw))
 
     @property
     def tool_ids(self) -> frozenset[str]:
@@ -549,6 +583,7 @@ def register(
     describers: Mapping[str, ApprovalDescriber] | None = None,
     private_approval_fields: Mapping[str, Iterable[str]] | None = None,
     always_asks_when: Mapping[str, AlwaysAsksWhen] | None = None,
+    released_when: Mapping[str, ReleasedWhen] | None = None,
 ) -> Callable[[CapabilityBuilder], CapabilityBuilder]:
     """Register a capability builder.
 
@@ -601,7 +636,8 @@ def register(
     `describers` maps a tool id to the :data:`ApprovalDescriber` that names the
     ids in a parked call of it. A key that is not one of `tools` is a
     `RuntimeError`: it would describe a tool that cannot be parked under that id.
-    `private_approval_fields` and `always_asks_when` are keyed and checked the same way.
+    `private_approval_fields`, `always_asks_when` and `released_when` are keyed and
+    checked the same way.
     """
     declared_tools = tuple(tools)
     declared_ids = {tool.id for tool in declared_tools}
@@ -611,6 +647,8 @@ def register(
         raise RuntimeError(f"Capability '{id}' hides fields of tools it does not declare: {stray}")
     if stray := sorted(set(always_asks_when or {}) - declared_ids):
         raise RuntimeError(f"Capability '{id}' asks about tools it does not declare: {stray}")
+    if stray := sorted(set(released_when or {}) - declared_ids):
+        raise RuntimeError(f"Capability '{id}' releases tools it does not declare: {stray}")
 
     def decorator(builder: CapabilityBuilder) -> CapabilityBuilder:
         definition = CapabilityDef(
@@ -634,6 +672,7 @@ def register(
             test_key_isolates=test_key_isolates,
             describers=dict(describers or {}),
             always_asks_when=dict(always_asks_when or {}),
+            released_when=dict(released_when or {}),
             private_approval_fields={
                 tool_id: frozenset(keys)
                 for tool_id, keys in (private_approval_fields or {}).items()
@@ -848,6 +887,7 @@ def load_builtins() -> None:
         context,
         conversation_search,
         drafts,
+        external_acp,
         follow_ups,
         guardrails,
         image_generation,
@@ -858,6 +898,7 @@ def load_builtins() -> None:
         monitor,
         phone_calls,
         planning,
+        projects,
         sandbox,
         skills,
         subagents,

@@ -1,5 +1,5 @@
 ---
-source_sha: "ef480f9f1969"
+source_sha: "735043faa54d"
 ---
 
 # Glosario { #glossary }
@@ -66,6 +66,8 @@ tal como se ven en pantalla.
 | En la consola | Qué es | En la API y el spec |
 |---|---|---|
 | Organization | La empresa o el equipo al que pertenece todo | `organization` |
+| Administrador del despliegue | Una cuenta que administra el despliegue y tiene todos los permisos en cada organización a la que pertenece | `users.is_app_admin` |
+| Administrador de la organización | Un miembro con el rol Admin en una organización concreta | `organization_members.role = admin` |
 | Group | Un departamento o equipo con el que se comparten agents, skills y conocimiento | `group` |
 | Lead | Un miembro del grupo que decide quién más está en él | `is_lead` |
 | Approval | Una llamada a herramienta que espera a que una persona la permita | `approval` |
@@ -92,6 +94,8 @@ tal como se ven en pantalla.
 | Noise | Respuestas calificadas de otra manera al preguntar de nuevo sin que nada haya cambiado; un resultado que eso podría explicar queda dentro del ruido, y **Ask each question twice** lo mide | `measurement_noise`, `purpose: stability` |
 | Review | Puntuaciones que esperan a que una persona las confirme o las cambie | `review_state` |
 | Case generator | El agent de sistema que redacta casos a partir de un agent, su conocimiento, chats reales y red teaming | `kind: generator` |
+| Key extractor | El agent de sistema que enumera los datos de la respuesta de referencia de un caso para su comprobación de claves | `kind: extractor` |
+| Source coverage | El agent de sistema que dice qué claves de un dataset no contiene ninguna fuente de un agent | `kind: coverage` |
 | Proposed case | Un caso redactado que espera en **Generated** hasta que una persona lo acepta o lo descarta | `case_proposal` |
 | Red teaming | Casos que comprueban que un agent rechaza lo que debe rechazar | etiqueta `red-team` |
 
@@ -134,6 +138,7 @@ se describe en [Capabilities](capabilities.md).
 | Date and time | `clock` |
 | Calculations | `code_execution` |
 | Coding agent | `coding_agent` |
+| Agente ACP externo | `external_acp` |
 | Long conversations | `compaction` |
 | Computer use | `computer_use` |
 | Context | `context` |
@@ -146,6 +151,7 @@ se describe en [Capabilities](capabilities.md).
 | Memory | `memory_files` |
 | Mirage (terminal virtual) | `mirage` |
 | Planning | `planning` |
+| Proyectos | `projects` |
 | Work while tools run | `background_tools` |
 | Temas en segundo plano | `background_tasks` |
 | Watch a command | `monitor` |

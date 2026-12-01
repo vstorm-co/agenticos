@@ -25,13 +25,23 @@ export const FILTER_CONTROL = `${CONTROL_FOCUS} ${SECONDARY_CONTROL} data-[state
 export const MENU_ITEM_FOCUS =
   "focus:bg-foreground/[0.09] focus:text-foreground data-[highlighted]:bg-foreground/[0.09] focus:[&_.text-muted-foreground]:text-foreground/80 data-[highlighted]:[&_.text-muted-foreground]:text-foreground/80";
 
+/** Native menu buttons cannot use muted: it equals the floating surface in dark themes. */
+export const MENU_BUTTON_HOVER = "enabled:hover:bg-foreground/[0.09] enabled:hover:text-foreground";
+
 /** Command palettes retain the same highlight while focus stays in their search field. */
 export const COMMAND_ITEM_FOCUS =
   "aria-selected:bg-foreground/[0.09] aria-selected:text-foreground data-[selected=true]:bg-foreground/[0.09] data-[selected=true]:text-foreground aria-selected:[&_.text-muted-foreground]:text-foreground/80 data-[selected=true]:[&_.text-muted-foreground]:text-foreground/80";
 
-/** Floating surfaces share their appearance across routes, including portals. */
+/**
+ * Floating surfaces share their appearance across routes, including portals.
+ *
+ * They open and close with keyframes. `transition-none` stops the duration below
+ * from also transitioning every property: a panel sized from its trigger gets that
+ * width a frame after it mounts, and would otherwise shrink visibly into place from
+ * the width of the screen.
+ */
 export const FLOATING_PANEL =
-  "panel text-popover-foreground rounded-2xl duration-[var(--duration-panel)] data-[state=closed]:duration-120";
+  "panel text-popover-foreground rounded-2xl transition-none duration-[var(--duration-panel)] data-[state=closed]:duration-120";
 
 /** Geometry and states shared by menu actions, choices and command results. */
 export const MENU_ROW =
@@ -55,3 +65,6 @@ export const NATIVE_CHOICE = `${CONTROL_FOCUS} accent-foreground shrink-0 cursor
 
 /** Page links and in-page tabs share a visual language, not ARIA roles. */
 export const TAB_TRIGGER = `${CONTROL_FOCUS} touch:min-h-11 inline-flex min-h-9 shrink-0 touch-manipulation items-center justify-center gap-2 rounded-t-lg border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-[var(--duration-fast)] hover:bg-foreground/[0.04] hover:text-foreground`;
+
+/** Primary destinations and recent projects share one navigation rhythm and selection. */
+export const SIDEBAR_NAV_LINK = `${CONTROL_FOCUS} sidebar-nav-link touch:min-h-11 relative flex h-9 shrink-0 items-center rounded-lg text-sm font-normal text-foreground/80 transition-colors duration-[var(--duration-fast)] focus-visible:-outline-offset-2 hover:bg-foreground/5 hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:hover:bg-accent`;

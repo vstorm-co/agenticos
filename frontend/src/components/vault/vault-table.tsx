@@ -1,5 +1,7 @@
 "use client";
 
+import { isChatGPTSignInKind } from "@/types/secrets";
+
 import type { ReactNode } from "react";
 import { RotateCw, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -94,7 +96,17 @@ export function VaultTable({
               {row.name}
             </p>
             {row.kind === "key" ? (
-              <p className="text-muted-foreground font-mono text-xs">····{row.secret.hint}</p>
+              <>
+                <p className="text-muted-foreground font-mono text-xs">····{row.secret.hint}</p>
+                {!!row.secret.endpoints?.length && (
+                  <p
+                    title={row.secret.endpoints.join("\n")}
+                    className="text-muted-foreground truncate text-xs"
+                  >
+                    {t("sentTo", { endpoints: row.secret.endpoints.join(", ") })}
+                  </p>
+                )}
+              </>
             ) : (
               <p
                 className={
@@ -217,19 +229,23 @@ export function VaultTable({
                 >
                   <Users className="size-4" />
                 </Button>
+                {row.secret.can_rotate !== false && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t(
+                      isChatGPTSignInKind(row.secret.kind)
+                        ? "chatgptReconnectNamed"
+                        : "rotateNamed",
+                      { name: row.name },
+                    )}
+                    onClick={() => onRotate(row.secret)}
+                  >
+                    <RotateCw className="size-4" />
+                  </Button>
+                )}
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t(
-                    row.secret.kind === "openai_codex" ? "chatgptReconnectNamed" : "rotateNamed",
-                    { name: row.name },
-                  )}
-                  onClick={() => onRotate(row.secret)}
-                >
-                  <RotateCw className="size-4" />
-                </Button>
-                <Button
-                  variant="ghost"
+                  variant="destructive-ghost"
                   size="icon"
                   aria-label={tc("deleteNamed", { name: row.name })}
                   onClick={() => onDelete(row.secret)}

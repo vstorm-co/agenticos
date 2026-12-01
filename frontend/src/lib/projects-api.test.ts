@@ -118,3 +118,12 @@ it("posts an explicit connection or stored-files destination for a project trans
     sandbox_connection_id: null,
   });
 });
+
+it("checks command readiness for the exact selected agent and optional conversation", async () => {
+  await api.getProjectExecutionReadiness("p-1", "a-1", "c-1");
+  expect(apiClient.get).toHaveBeenLastCalledWith(
+    "/projects/p-1/execution-readiness?agent_id=a-1&conversation_id=c-1",
+  );
+  await api.getProjectExecutionReadiness("p-1", "a-1", null);
+  expect(apiClient.get).toHaveBeenLastCalledWith("/projects/p-1/execution-readiness?agent_id=a-1");
+});

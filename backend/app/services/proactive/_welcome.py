@@ -52,6 +52,22 @@ GREETING = {
         "{organization} kuruluşuna hoş geldiniz! Ben {bot}, buradaki AI asistanınızım. "
         "Bu sohbette bana istediğinizi sorabilir veya konsolu açabilirsiniz: {url}"  # codespell:ignore bu
     ),
+    "fr": (
+        "Bienvenue chez {organization} ! Je suis {bot}, l'assistant IA d'ici. Posez-moi vos "
+        "questions directement dans ce chat, ou ouvrez la console : {url}"
+    ),
+    "nl": (
+        "Welkom bij {organization}! Ik ben {bot}, de AI-assistent hier. Stel me gerust je "
+        "vragen in deze chat, of open de console: {url}"
+    ),
+    "pt": (
+        "Bem-vindo à {organization}! Sou {bot}, o assistente de IA daqui. Pergunte o que "
+        "quiser neste chat — ou abra o console: {url}"
+    ),
+    "uk": (
+        "Вітаємо в організації {organization}! Я {bot}, ваш ШІ-асистент. Поставте мені запитання "
+        "в цьому чаті або відкрийте консоль: {url}"  # noqa: RUF001 - Ukrainian Cyrillic
+    ),
     "vi": (
         "Chào mừng bạn đến với {organization}! Tôi là {bot}, trợ lý AI ở đây. Hãy hỏi tôi bất cứ điều gì "
         "ngay trong cuộc trò chuyện này - hoặc mở bảng điều khiển: {url}"

@@ -61,6 +61,8 @@ rename.
 | In the console | What it is | In the API and spec |
 |---|---|---|
 | Organization | The company or team everything belongs to | `organization` |
+| Deployment admin | An account that administers the deployment and has all organization permissions wherever it holds membership | `users.is_app_admin` |
+| Organization admin | A member with the Admin role in a particular organization | `organization_members.role = admin` |
 | Group | A department or team that agents, skills and knowledge are shared with | `group` |
 | Lead | A group member who manages who else is in it | `is_lead` |
 | Approval | A tool call waiting for a person to allow it | `approval` |
@@ -87,6 +89,8 @@ rename.
 | Noise | Answers graded differently when asked again with nothing changed; a result it could explain is within noise, and **Ask each question twice** measures it | `measurement_noise`, `purpose: stability` |
 | Review | Scores waiting for a person to confirm or overrule them | `review_state` |
 | Case generator | The system agent that drafts cases from an agent, its knowledge, real chats and red teaming | `kind: generator` |
+| Key extractor | The system agent that lists the facts of a case's reference answer for its keys check | `kind: extractor` |
+| Source coverage | The system agent that says which of a dataset's keys none of an agent's sources holds | `kind: coverage` |
 | Proposed case | A drafted case waiting under **Generated** until a person accepts or dismisses it | `case_proposal` |
 | Red teaming | Cases checking that an agent refuses what it must | `red-team` tag |
 
@@ -129,6 +133,7 @@ in [Capabilities](capabilities.md).
 | Date and time | `clock` |
 | Calculations | `code_execution` |
 | Coding agent | `coding_agent` |
+| External ACP agent | `external_acp` |
 | Long conversations | `compaction` |
 | Computer use | `computer_use` |
 | Context | `context` |
@@ -141,6 +146,7 @@ in [Capabilities](capabilities.md).
 | Memory | `memory_files` |
 | Mirage (virtual terminal) | `mirage` |
 | Planning | `planning` |
+| Projects | `projects` |
 | Work while tools run | `background_tools` |
 | Background topics | `background_tasks` |
 | Watch a command | `monitor` |

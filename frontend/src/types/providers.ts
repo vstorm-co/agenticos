@@ -55,15 +55,32 @@ export interface ProviderInfo {
    * than by the person adding it. The form shows the choice instead of asking.
    */
   api_from_model?: boolean;
+  /**
+   * Whether models run on each person's own subscription accounts, signed in
+   * under Settings: no key and no endpoint, and only a person's own run uses it.
+   */
+  personal_gateway?: boolean;
 }
 
 export interface ProviderCatalog {
+  native_runtimes?: { codex: boolean; claude_code: boolean; external: boolean };
   items: ProviderInfo[];
   total: number;
 }
 
+/** Decimal strings preserve the saved price without binary float rounding. */
+export interface TokenPricing {
+  currency?: string;
+  input: string;
+  output: string;
+  cache_read?: string | null;
+  cache_write?: string | null;
+}
+
 /** One named model a provider key is behind. */
 export interface ModelProfile {
+  custom_pricing?: TokenPricing | null;
+  automatic_pricing?: TokenPricing | null;
   id: string;
   label: string;
   provider: string;
@@ -126,6 +143,7 @@ export interface ModelProfileList {
 
 /** One file a skill carries, as a listing names it - without the body. */
 export interface SkillResourceSummary {
+  encoding?: "utf8" | "base64";
   id: string;
   name: string;
   description: string | null;
@@ -177,6 +195,8 @@ export interface SkillSummary {
   file_count: number;
   /** Whether this skill shipped with the deployment, matched by library name. */
   built_in: boolean;
+  /** The skill gallery industry that ships a skill by this name; null for the library and own skills. */
+  gallery_industry?: string | null;
   /** Whether the AI Architect's template binds it: installed for the Architect, which reads it. */
   architect?: boolean;
   /** The body's first lines, front matter dropped - what the card's page shows. */
@@ -201,6 +221,47 @@ export interface SkillList {
    */
   categories: string[];
   /** The deployment's predefined shelf names - picker suggestions, never a constraint. */
+  suggested_categories: string[];
+}
+
+/** How the skills listing can be arranged into sections. */
+export type SkillArrangement = "agent" | "origin" | "category";
+
+/** What one section of an arranged skills listing holds. */
+export type SkillSectionKind =
+  | "agent"
+  | "drafted"
+  | "unused"
+  | "org"
+  | "private"
+  | "platform"
+  | "gallery"
+  | "category"
+  | "uncategorized";
+
+/** One section: what it is, how many skills it holds, and its first cards. */
+export interface SkillSection {
+  /** What `GET /skills?section=` takes to page through the whole section. */
+  key: string;
+  kind: SkillSectionKind;
+  /** How many skills the section holds - more than `items` when the cards are cut short. */
+  count: number;
+  /** The serving agent, for `agent`. */
+  agent?: AgentUsage | null;
+  /** The gallery industry, for `gallery`. */
+  industry?: string | null;
+  /** The shelf's name, for `category`. */
+  category?: string | null;
+  items: SkillSummary[];
+}
+
+/** The skills a caller may see, arranged into sections. */
+export interface SkillSections {
+  arrange: SkillArrangement;
+  sections: SkillSection[];
+  /** Distinct skills - fewer than the counts' sum when one sits under several agents. */
+  total: number;
+  categories: string[];
   suggested_categories: string[];
 }
 

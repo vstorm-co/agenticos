@@ -1,4 +1,10 @@
-import type { ChatHomeOverrides, OnboardingReminderOverrides } from "@/lib/console-experience-api";
+import type {
+  ChatHomeOverrides,
+  OnboardingReminderOverrides,
+  ChatCostVisibility,
+  ConsoleRoleDefaults,
+  ConsoleNotices,
+} from "@/lib/console-experience-api";
 // Mirrors OrgRoleName in the backend permission catalog - the roles a member
 // can hold. What each role may actually do lives in ROLE_PERMS server-side and
 // reaches the UI via /me/permissions, never hardcoded here.
@@ -41,7 +47,7 @@ export type ProactiveTiming = "fixed" | "before_work";
 export interface ProactivityChanges {
   proactive_enabled?: boolean;
   proactive_model_profile_id?: string | null;
-  proactive_limit_usd?: number;
+  proactive_limit_usd?: string | number;
   proactive_days?: number[];
   proactive_hour?: number;
   proactive_timing?: ProactiveTiming;
@@ -68,6 +74,11 @@ export interface TextToSpeechSettingsUpdate {
 }
 
 export interface Organization {
+  require_mfa?: boolean;
+  console_role_defaults?: Partial<Record<OrgRole, ConsoleRoleDefaults>>;
+  console_notices?: ConsoleNotices;
+  chat_cost_visibility?: ChatCostVisibility;
+  currency?: string | null;
   chat_home_defaults?: ChatHomeOverrides | null;
   onboarding_reminders?: OnboardingReminderOverrides | null;
   id: string;
@@ -171,10 +182,16 @@ export type VoiceSettingsUpdate = Pick<
   >;
 
 export interface OrganizationMember {
+  totp_enabled?: boolean | null;
+  oidc_mfa_verified_at?: string | null;
+  onboarding_completed_at?: string | null;
+  onboarding_current_step?: string | null;
+  onboarding_updated_at?: string | null;
   id: string;
   organization_id: string;
   user_id: string;
   role: OrgRole;
+  is_app_admin: boolean;
   email: string;
   full_name: string | null;
   avatar_url: string | null;

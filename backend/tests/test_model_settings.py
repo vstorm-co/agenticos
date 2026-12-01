@@ -15,17 +15,25 @@ asked for thinking must still think.
 
 import logging
 import uuid
+from dataclasses import replace
 
 import pytest
 from pydantic import SecretStr, ValidationError
 from pydantic_ai.capabilities import Thinking
+from pydantic_ai.settings import CacheConfig, CacheSetting, ModelSettings
 
 from app.agents.capabilities import CapabilityBinding, build, get, load_builtins
 from app.agents.capabilities.thinking import ThinkingConfig
 from app.agents.factory import build_agent
-from app.agents.model_resolver import PROMPT_CACHE, ModelRequestSpec, ResolvedCredential
+from app.agents.model_resolver import (
+    PROMPT_CACHE,
+    ModelRequestSpec,
+    ResolvedCredential,
+    is_bedrock_anthropic,
+    prompt_cache_for,
+)
 from app.agents.spec import SPEC_VERSION, AgentSpec, ModelSettingsSpec
-from app.core.secret_kinds import ApiKeySecret
+from app.core.secret_kinds import ApiKeySecret, AwsCredentialsSecret
 
 _ID = uuid.uuid4()
 _OTHER_ID = uuid.uuid4()
@@ -216,8 +224,9 @@ class TestSpecsPublishedBeforeThisExisted:
         9 added `context_ids` (#48); 10 turned `mcp_server_ids` into
         `mcp_servers` (#1341); 11 made whose account a binding speaks through
         its kind, `account`, rather than a flag on it; 12 withdrew the `skills`
-        capability's `list_skills` and `load_skill` (#1658)."""
-        assert AgentSpec(name="x").spec_version == SPEC_VERSION == 15
+        capability's `list_skills` and `load_skill` (#1658); 16 made an MCP binding
+        that states no approval ask before the server's writes."""
+        assert AgentSpec(name="x").spec_version == SPEC_VERSION == 16
 
     def test_a_version_9_spec_loads_its_mcp_ids_as_bindings(self):
         """`extra="forbid"` would otherwise refuse every stored spec that names
@@ -402,3 +411,136 @@ class TestThinkingCapability:
         settings = Thinking(effort="low").get_model_settings()
 
         assert settings == {"thinking": "low"}
+
+
+def _bedrock_spec(model: str) -> ModelRequestSpec:
+    return ModelRequestSpec(
+        profile_id=uuid.uuid4(),
+        label=model,
+        provider="bedrock",
+        model=model,
+        params={},
+        credential=ResolvedCredential(
+            provider="bedrock",
+            secret=AwsCredentialsSecret(
+                aws_access_key_id="AKIATEST",
+                aws_secret_access_key=SecretStr("test-secret-access-key"),
+                region_name="eu-central-1",
+            ),
+        ),
+        fallbacks=[],
+    )
+
+
+class TestPromptCacheOnBedrock:
+    """Bedrock's non-Anthropic models refuse a cache point inside a message.
+
+    Amazon Nova answers "extraneous key [cachePoint] is not permitted" as soon as a
+    conversation carries a tool result, so the conversation breakpoint has to go
+    while the prefix (instructions and tools) stays cached.
+    """
+
+    @pytest.mark.parametrize(
+        "model",
+        ["eu.amazon.nova-pro-v1:0", "amazon.nova-lite-v1:0", "eu.meta.llama3-2-3b-instruct-v1:0"],
+    )
+    def test_a_non_anthropic_bedrock_model_caches_only_the_prefix(self, model: str):
+        settings = build_agent(
+            AgentSpec(name="x"), _bedrock_spec(model), organization_id=uuid.uuid4()
+        ).agent.model_settings
+        assert settings is not None
+        assert settings["cache"] == {"messages": False}
+
+    @pytest.mark.parametrize(
+        "model",
+        [
+            "eu.anthropic.claude-sonnet-4-6",
+            "global.anthropic.claude-opus-4-6-v1",
+            "anthropic.claude-haiku-4-5",
+            "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-4-5",
+            "arn:aws:bedrock:eu-west-1:123456789012:inference-profile/eu.anthropic.claude-sonnet-4-6",
+        ],
+    )
+    def test_an_anthropic_bedrock_model_keeps_the_full_cache(self, model: str):
+        assert prompt_cache_for("bedrock", model) == PROMPT_CACHE
+
+    def test_other_providers_keep_the_full_cache(self):
+        assert prompt_cache_for("openai", "amazon.nova-pro-v1:0") == PROMPT_CACHE
+
+    def test_a_profile_can_still_turn_caching_off(self):
+        spec = _bedrock_spec("eu.amazon.nova-pro-v1:0")
+        settings = build_agent(
+            AgentSpec(name="x"),
+            replace(spec, params={"cache": False}),
+            organization_id=uuid.uuid4(),
+        ).agent.model_settings
+        assert settings is not None
+        assert settings["cache"] is False
+
+
+@pytest.mark.parametrize("nova_first", [False, True])
+def test_a_bedrock_fallback_chain_with_nova_defaults_to_prefix_only_cache(nova_first: bool) -> None:
+    nova = _bedrock_spec("eu.amazon.nova-pro-v1:0")
+    claude = _bedrock_spec("eu.anthropic.claude-sonnet-4-6")
+    primary, fallback = (nova, claude) if nova_first else (claude, nova)
+    spec = replace(primary, fallbacks=[(fallback.credential, fallback.model)])
+    settings = build_agent(
+        AgentSpec(name="x"), spec, organization_id=uuid.uuid4()
+    ).agent.model_settings
+    assert settings is not None
+    assert settings["cache"] == {"messages": False}
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "arn:aws:bedrock:eu-west-1:123456789012:application-inference-profile/anthropic.private",
+        "arn:aws:bedrock:eu-west-1:123456789012:custom-model/my.anthropic.name",
+        "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-pro-v1:0",
+        "arn:aws:s3:us-east-1::foundation-model/anthropic.claude-haiku-4-5",
+        "arn:aws:bedrock",
+        "arn:aws:bedrock:us-east-1::anthropic.claude-haiku-4-5",
+    ],
+)
+def test_opaque_or_unrelated_arns_do_not_claim_anthropic_cache_support(model: str) -> None:
+    assert is_bedrock_anthropic(model) is False
+
+
+@pytest.mark.parametrize("nova_first", [False, True])
+@pytest.mark.parametrize(
+    "cache,expected",
+    [
+        (True, {"messages": False}),
+        (
+            CacheConfig(messages=True, retention="1h"),
+            {"messages": False, "retention": "1h"},
+        ),
+        (False, False),
+        ("1h", {"messages": False, "retention": "1h"}),
+    ],
+)
+def test_profile_cache_settings_cannot_reenable_unsupported_nova_messages(
+    nova_first: bool, cache: CacheSetting, expected: CacheSetting
+) -> None:
+    nova = _bedrock_spec("eu.amazon.nova-pro-v1:0")
+    claude = _bedrock_spec("eu.anthropic.claude-sonnet-4-6")
+    primary, fallback = (nova, claude) if nova_first else (claude, nova)
+    spec = replace(
+        primary, params={"cache": cache}, fallbacks=[(fallback.credential, fallback.model)]
+    )
+    settings = build_agent(
+        AgentSpec(name="x"), spec, organization_id=uuid.uuid4()
+    ).agent.model_settings
+    assert settings is not None
+    assert settings["cache"] == expected
+
+
+@pytest.mark.parametrize("cache", [True, False])
+def test_native_bedrock_flags_cannot_reenable_unsupported_message_cache(cache: bool) -> None:
+    settings = prompt_cache_for(
+        "bedrock",
+        "amazon.nova-pro-v1:0",
+        settings=ModelSettings(cache=cache, bedrock_cache_messages="1h"),
+    )
+    assert settings.get("bedrock_cache_messages") is False
+    assert settings["cache"] == ({"messages": False} if cache else False)

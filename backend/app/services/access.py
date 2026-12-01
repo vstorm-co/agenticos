@@ -57,10 +57,11 @@ class ResourceType:
     key: str
     view: Perm
     edit: Perm
+    visibilities: tuple[Visibility, ...] = (Visibility.PRIVATE, Visibility.TEAM, Visibility.ORG)
 
 
 COLLECTION = ResourceType(key="collection", view=Perm.COLLECTIONS_VIEW, edit=Perm.COLLECTIONS_EDIT)
-AGENT = ResourceType(key="agent", view=Perm.AGENTS_VIEW, edit=Perm.AGENTS_EDIT)
+AGENT = ResourceType(key="agent", view=Perm.AGENTS_CONFIGURATION, edit=Perm.AGENTS_EDIT)
 SKILL = ResourceType(key="skill", view=Perm.SKILLS_VIEW, edit=Perm.SKILLS_EDIT)
 CONTEXT = ResourceType(key="context", view=Perm.CONTEXT_VIEW, edit=Perm.CONTEXT_EDIT)
 TABLE = ResourceType(key="table", view=Perm.TABLES_VIEW, edit=Perm.TABLES_EDIT)
@@ -72,6 +73,12 @@ WORKFLOW = ResourceType(key="workflow", view=Perm.WORKFLOWS_VIEW, edit=Perm.WORK
 SECRET = ResourceType(key="secret", view=Perm.SECRETS_VIEW, edit=Perm.SECRETS_EDIT)
 ARTIFACT = ResourceType(key="artifact", view=Perm.ARTIFACTS_VIEW, edit=Perm.ARTIFACTS_EDIT)
 DATASET = ResourceType(key="dataset", view=Perm.DATASETS_VIEW, edit=Perm.DATASETS_EDIT)
+EVENT_SOURCE = ResourceType(
+    key="event_source",
+    view=Perm.EVENT_SOURCES_VIEW,
+    edit=Perm.EVENT_SOURCES_EDIT,
+    visibilities=(Visibility.PRIVATE, Visibility.ORG),
+)
 PROJECT = ResourceType(key="project", view=Perm.PROJECTS_VIEW, edit=Perm.PROJECTS_EDIT)
 # An organization's MCP server. One permission both sees and manages it, as it
 # always has; what changed is that a server can be narrowed to groups (#2072).
@@ -80,8 +87,9 @@ MCP_CONNECTION = ResourceType(key="mcp_connection", view=Perm.MCP_MANAGE, edit=P
 
 # The grant level a member needs before a scope-based check is even consulted.
 _PERM_MIN_GRANT: dict[Perm, GrantLevel] = {
-    Perm.AGENTS_VIEW: GrantLevel.READ,
-    Perm.AGENTS_RUN: GrantLevel.USE,
+    Perm.AGENTS_VIEW: GrantLevel.USE_ONLY,
+    Perm.AGENTS_CONFIGURATION: GrantLevel.READ,
+    Perm.AGENTS_RUN: GrantLevel.USE_ONLY,
     Perm.AGENTS_EDIT: GrantLevel.EDIT,
     Perm.AGENTS_PUBLISH: GrantLevel.EDIT,
     Perm.COLLECTIONS_VIEW: GrantLevel.READ,
@@ -107,6 +115,9 @@ _PERM_MIN_GRANT: dict[Perm, GrantLevel] = {
     Perm.DATASETS_VIEW: GrantLevel.READ,
     Perm.DATASETS_RUN: GrantLevel.USE,
     Perm.DATASETS_EDIT: GrantLevel.EDIT,
+    Perm.EVENT_SOURCES_VIEW: GrantLevel.READ,
+    Perm.EVENT_SOURCES_USE: GrantLevel.USE,
+    Perm.EVENT_SOURCES_EDIT: GrantLevel.EDIT,
     Perm.PROJECTS_VIEW: GrantLevel.READ,
     # Working in a project - a chat, a file added - is `use`, the level a
     # project shared with a group grants, so a group can work in it without
@@ -204,8 +215,13 @@ async def resolve_access(
         subject_user_id=subject,
         resource_type=resource_type.key,
         resource_id=resource.id,
+        **(
+            {"excluded_levels": frozenset({GrantLevel.READ})}
+            if resource_type is AGENT and perm is Perm.AGENTS_RUN
+            else {}
+        ),
     )
-    if granted is None:
+    if granted is None or (perm is Perm.AGENTS_RUN and granted is GrantLevel.READ):
         return False
     return GRANT_ORDER[granted] >= GRANT_ORDER[required]
 
@@ -305,6 +321,11 @@ async def visible_resource_ids(
         subject_user_id=subject,
         resource_type=resource_type.key,
         minimum_level=required,
+        **(
+            {"excluded_levels": frozenset({GrantLevel.READ})}
+            if resource_type is AGENT and perm is Perm.AGENTS_RUN
+            else {}
+        ),
     )
 
 

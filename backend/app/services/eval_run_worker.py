@@ -13,8 +13,16 @@ a draft. What it answered and called is copied onto the attempt, because a run
 without a conversation keeps no transcript.
 
 After the first answer of every case, an improvement session's check asks once
-more the answers the infrastructure lost, then the cases whose outcome, or any one
-of whose criteria, flipped against the baseline are rerun, and the run ends.
+more the answers the infrastructure lost, then the cases whose outcome flipped
+against the baseline, or in which a family of criteria the first answers cannot
+settle flipped, are rerun, and the run ends.
+
+A run started at a price - a person's accepted quote, an eval suite's ceiling, a
+skill check's accepted most - starts no work that would take it past that price:
+not the next answer, not a grading whose frozen estimate would exceed it, not
+reruns. In-flight answers reserve their side's frozen price or actual spend,
+whichever is greater, and a grading; admitted work can exceed its estimate. This
+is not a hard cap per provider request inside the agent's answer.
 """
 
 import asyncio
@@ -30,14 +38,15 @@ from uuid import UUID
 from pydantic import JsonValue, TypeAdapter
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 from pydantic_ai.messages import ToolCallPart
-from pydantic_ai_harness.guardrails.detectors import redact_secrets
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.capabilities.budget import usd
 from app.agents.capabilities.context import ContextBody
 from app.agents.failures import run_failure_summary
 from app.agents.isolation import RunIsolation, ToolRecording, recorded_args
 from app.agents.spec import AgentSpec
 from app.core.config import settings
+from app.core.currency import sum_usd
 from app.core.exceptions import (
     AppException,
     AuthenticationError,
@@ -46,8 +55,11 @@ from app.core.exceptions import (
     NothingToScoreError,
 )
 from app.core.permissions import AuthContext, Perm
+from app.core.redaction import redact_secrets
+from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.case_score import CaseScore
+from app.db.models.conversation import ScriptCallEntry
 from app.db.models.dataset import DatasetCase
 from app.db.models.eval_run import (
     ArmRole,
@@ -76,13 +88,19 @@ from app.services.access import AGENT, DATASET, resolve_access
 from app.services.agent_registry import Candidate, PublishedCandidate, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import job_context
-from app.services.eval_comparison import Flip, classify, criterion_flipped
-from app.services.eval_run import EvalRunService, drifts, skill_body_from_json
+from app.services.eval_comparison import Flip, classify, family_flipped
+from app.services.eval_run import (
+    EvalRunService,
+    compare_batches,
+    drifts,
+    held_out_cases,
+    skill_body_from_json,
+)
 from app.services.improvement_states import affordable
 from app.services.message_history import HistoryMessage, build_message_history
 from app.services.notifications import NotificationService
 from app.services.rag.overlay import KnowledgeOverlay, OverlayDocument
-from app.services.scorers import ScoredAnswer, ScoredCall
+from app.services.scorers import ScoredAnswer, every_call_kept, scored_calls
 from app.services.scoring import ScoringService
 from app.services.transcript import RecordedToolCall
 
@@ -92,6 +110,27 @@ logger = logging.getLogger(__name__)
 _FULL_BACKOFF_SECONDS = 2.0
 _STARTER_GONE = "Whoever started this eval is no longer a member."
 _NO_LONGER_RUNS = "Whoever started this eval may no longer run its agent or its dataset."
+_BUDGET_STOP = "A case ran into the agent's or the organization's budget."
+_UNGRADED_AT_QUOTE = "Not graded: the next grading would take the run past its accepted price."
+
+
+def _at_quote(quoted_usd: Decimal) -> str:
+    return (
+        f"Stopped at the price accepted for this run ({usd(quoted_usd)}): it starts no work "
+        "that would go past it. Already admitted answers and gradings are kept and can cost more than estimated."
+    )
+
+
+_LEGACY_PRICES = (
+    "This eval has no frozen per-side prices. Start a new eval with a fresh estimate; "
+    "no further paid work was started."
+)
+
+
+@dataclass(frozen=True)
+class _QuoteStop:
+    quoted_usd: Decimal
+    missing_prices: bool = False
 
 
 _JSON = TypeAdapter(JsonValue)
@@ -204,6 +243,10 @@ def _latency_ms(run: AgentRun) -> int | None:
     return int((run.ended_at - run.started_at).total_seconds() * 1000)
 
 
+def _script_of(call: RecordedToolCall) -> list[ScriptCallEntry]:
+    return [] if call.script_calls is None else call.script_calls["calls"]
+
+
 def trajectory(
     calls: list[RecordedToolCall], intercepted: list[InterceptedToolCall]
 ) -> list[dict[str, Any]]:
@@ -211,23 +254,43 @@ def trajectory(
 
     A call isolation answered without executing it - held back because it
     writes, answered from a recording, or matching nothing recorded - carries
-    that outcome and why; everything else ran.
+    that outcome and why; everything else ran. A code-mode script is followed by
+    the calls it made, each naming the script as its `parent`, and is marked
+    `script` so a grader reads its calls in its place (:func:`scored_calls`).
     """
     held = {call.tool_call_id: call for call in intercepted}
+
+    def row(tool: str, args: dict[str, Any], tool_call_id: str) -> dict[str, Any]:
+        caught = held.get(tool_call_id)
+        return {
+            "tool": tool,
+            "args": recorded_args(ToolCallPart(tool, args, tool_call_id=tool_call_id)),
+            "outcome": caught.outcome if caught is not None else "executed",
+            "reason": caught.reason if caught is not None else None,
+        }
+
     rows = []
     for call in calls:
-        caught = held.get(call.tool_call_id)
+        script = _script_of(call)
+        omitted = 0 if call.script_calls is None else call.script_calls["omitted"]
         rows.append(
-            {
-                "tool": call.tool_name,
-                "args": recorded_args(
-                    ToolCallPart(call.tool_name, call.args, tool_call_id=call.tool_call_id)
-                ),
-                "outcome": caught.outcome if caught is not None else "executed",
-                "reason": caught.reason if caught is not None else None,
-            }
+            row(call.tool_name, call.args, call.tool_call_id)
+            | ({"script": True} if script else {})
+            | ({"omitted": omitted} if omitted else {})
+        )
+        rows.extend(
+            row(entry["tool_name"], entry["args"], entry["tool_call_id"])
+            | {"parent": call.tool_call_id}
+            for entry in script
         )
     return rows
+
+
+def held_back(intercepted: list[InterceptedToolCall]) -> frozenset[str]:
+    """The calls an isolated run kept from running, by tool call id."""
+    return frozenset(
+        call.tool_call_id for call in intercepted if call.outcome == InterceptionOutcome.BLOCKED
+    )
 
 
 _ERRORED = "This eval stopped on an error before it finished. Run it again."
@@ -278,11 +341,11 @@ class EvalRunWorker:
             return
         beating = asyncio.create_task(self._beat())
         try:
-            await self._wave(ctx)
+            await self._wave()
             if await self._ask_lost_again():
-                await self._wave(ctx)
+                await self._wave()
             if await self._queue_reruns(ctx):
-                await self._wave(ctx)
+                await self._wave()
             await self._route_to_review(ctx)
             await self._close(EvalRunStatus.COMPLETED, only_from=EvalRunStatus.RUNNING)
         finally:
@@ -430,10 +493,9 @@ class EvalRunWorker:
             and await resolve_access(db, ctx, dataset, Perm.DATASETS_RUN, resource_type=DATASET)
         )
 
-    async def _wave(self, ctx: AuthContext) -> None:
+    async def _wave(self) -> None:
         drainers = [
-            asyncio.create_task(self._drain(ctx))
-            for _ in range(max(1, settings.EVAL_RUN_CONCURRENCY))
+            asyncio.create_task(self._drain()) for _ in range(max(1, settings.EVAL_RUN_CONCURRENCY))
         ]
         try:
             await asyncio.gather(*drainers)
@@ -444,10 +506,14 @@ class EvalRunWorker:
                 drainer.cancel()
             await asyncio.gather(*drainers, return_exceptions=True)
 
-    async def _drain(self, ctx: AuthContext) -> None:
+    async def _drain(self) -> None:
         """Claim and answer attempts until none is left, or the run stops."""
         while True:
             async with self.sessions() as db:
+                quote = await self._quote_reached(db)
+                if quote is not None:
+                    await self._stop_for_price(db, quote)
+                    return
                 claimed = await eval_run_repo.claim_next(
                     db,
                     self.eval_run_id,
@@ -471,11 +537,32 @@ class EvalRunWorker:
                     return
                 await self.sleep(_FULL_BACKOFF_SECONDS)
                 continue
-            if await self._answer(ctx, attempt_id):
+            if await self._answer(attempt_id):
                 return
 
-    async def _answer(self, ctx: AuthContext, attempt_id: UUID) -> bool:
-        """Run, record and score one attempt. True when the budget stopped the run."""
+    async def _quote_reached(self, db: AsyncSession) -> _QuoteStop | None:
+        """Fence the next claim using finished spend and exact in-flight reservations."""
+        org = self.organization_id
+        run = await eval_run_repo.get(db, self.eval_run_id, organization_id=org)
+        if run is None or run.quoted_usd is None or EvalRunStatus(run.status).terminal:
+            return None
+        await hold_subject(db, LockScope.EVAL_CASES_PER_ORGANIZATION, org)
+        spending = await eval_run_repo.spending(db, run.id, organization_id=org)
+        if spending.next_usd is None:
+            return None
+        if not spending.prices_known:
+            return _QuoteStop(run.quoted_usd, missing_prices=True)
+        if sum_usd((spending.spent_usd, spending.reserved_usd, spending.next_usd)) > run.quoted_usd:
+            return _QuoteStop(run.quoted_usd)
+        return None
+
+    async def _answer(self, attempt_id: UUID) -> bool:
+        """Run, record and score one attempt. True when the budget stopped the run.
+
+        The attempt runs as its starter's authority rebuilt now, not as it was when
+        the run began: a starter removed, demoted or with a revoked key stops the
+        run before another case is answered.
+        """
         org = self.organization_id
         async with self.sessions() as db:
             attempt = await eval_run_repo.get_case(db, attempt_id, organization_id=org)
@@ -490,28 +577,27 @@ class EvalRunWorker:
             dataset = await dataset_repo.get(db, run.dataset_id, organization_id=org)
             # Each cascades to the attempt, so the attempt existing means they do.
             assert arm is not None and revision is not None and dataset is not None
-            if run.proposal_check is not None:
-                try:
-                    fresh = await job_context(
-                        db,
-                        organization_id=org,
-                        user_id=run.created_by_user_id,
-                        api_key_id=run.created_by_api_key_id,
-                    )
-                except AuthenticationError:
-                    fresh = None
-                if fresh is None or not await self._may_still_run(db, fresh, run):
-                    closed = await eval_run_repo.fail_live(
-                        db,
-                        run.id,
-                        organization_id=org,
-                        now=datetime.now(UTC),
-                        error=_NO_LONGER_RUNS,
-                    )
-                    if closed:
-                        await NotificationService(db).eval_run_finished(run)
-                    return True
-                ctx = fresh
+            try:
+                fresh = await job_context(
+                    db,
+                    organization_id=org,
+                    user_id=run.created_by_user_id,
+                    api_key_id=run.created_by_api_key_id,
+                )
+            except AuthenticationError:
+                fresh = None
+            if fresh is None or not await self._may_still_run(db, fresh, run):
+                closed = await eval_run_repo.fail_live(
+                    db,
+                    run.id,
+                    organization_id=org,
+                    now=datetime.now(UTC),
+                    error=_NO_LONGER_RUNS,
+                )
+                if closed:
+                    await NotificationService(db).eval_run_finished(run)
+                return True
+            ctx = fresh
             calls: list[RecordedToolCall] = []
             asked = _Asked(revision.id, revision.input, list(revision.history or []))
 
@@ -638,21 +724,48 @@ class EvalRunWorker:
                 db, run_id=agent_run.id, organization_id=org
             )
             rows = trajectory(calls, intercepted)
+            grading_stop = await self._graded_past_quote(db, run)
+            if grading_stop is not None:
+                if await self._erased_meanwhile(db, asked, {agent_run.id}):
+                    await self._fail(
+                        db,
+                        attempt,
+                        _ANONYMISED_MEANWHILE,
+                        agent_run,
+                        fault=AttemptFault.INFRASTRUCTURE,
+                    )
+                else:
+                    await self._fail(
+                        db,
+                        attempt,
+                        _LEGACY_PRICES if grading_stop.missing_prices else _UNGRADED_AT_QUOTE,
+                        agent_run,
+                        fault=AttemptFault.INFRASTRUCTURE,
+                        answer=output,
+                        calls=rows,
+                    )
+                await self._stop_for_price(db, grading_stop)
+                return True
             answer = ScoredAnswer(
                 text=output,
-                calls=tuple(
-                    ScoredCall(
-                        tool=call.tool_name,
-                        args=call.args,
-                        blocked=row["outcome"] == InterceptionOutcome.BLOCKED.value,
-                    )
-                    for call, row in zip(calls, rows, strict=True)
-                ),
+                calls=scored_calls(calls, blocked=held_back(intercepted)),
+                calls_kept=every_call_kept(calls),
                 cost_usd=agent_run.cost_usd,
                 latency_ms=_latency_ms(agent_run),
                 run_id=agent_run.id,
                 agent_id=agent_run.agent_id,
             )
+
+            async def judge_opened(judge: AgentRun) -> None:
+                if judge.parent_run_id is None:
+                    await eval_run_repo.record_judge_run(
+                        db,
+                        eval_run_id=run.id,
+                        eval_run_case_id=attempt.id,
+                        agent_run_id=judge.id,
+                        organization_id=org,
+                    )
+
             try:
                 score = await ScoringService(db).score_case(
                     ctx,
@@ -672,6 +785,7 @@ class EvalRunWorker:
                     ),
                     # What deserves a person is sent once the reruns are in.
                     enqueue_review=False,
+                    on_judge_open=judge_opened,
                 )
             except NothingToScoreError as exc:
                 if await self._erased_meanwhile(db, asked, {agent_run.id}):
@@ -737,6 +851,21 @@ class EvalRunWorker:
                 },
             )
             return False
+
+    async def _graded_past_quote(self, db: AsyncSession, run: EvalRun) -> _QuoteStop | None:
+        """Count all admitted answers and their grading before admitting a paid judge."""
+        if run.quoted_usd is None:
+            return None
+        scoring = DatasetScoring.model_validate(run.scoring)
+        if not (scoring.judge.enabled or scoring.reference.enabled or run.grading_estimate_usd):
+            return None
+        await hold_subject(db, LockScope.EVAL_CASES_PER_ORGANIZATION, self.organization_id)
+        spending = await eval_run_repo.spending(db, run.id, organization_id=self.organization_id)
+        if not spending.prices_known:
+            return _QuoteStop(run.quoted_usd, missing_prices=True)
+        if sum_usd((spending.spent_usd, spending.reserved_usd)) > run.quoted_usd:
+            return _QuoteStop(run.quoted_usd)
+        return None
 
     async def _erased_meanwhile(
         self,
@@ -885,7 +1014,35 @@ class EvalRunWorker:
             logger.info("No usable recording for eval case %s", revision.case_id)
             return None
 
-    async def _stop_for_budget(self, db: AsyncSession) -> None:
+    async def _stop_for_price(self, db: AsyncSession, stop: _QuoteStop) -> None:
+        """Legacy unknown prices fail explicitly; a measured ceiling keeps its budget status."""
+        if not stop.missing_prices:
+            await self._stop_for_budget(db, quoted_usd=stop.quoted_usd)
+            return
+        run = await eval_run_repo.lock(db, self.eval_run_id, organization_id=self.organization_id)
+        if run is None or EvalRunStatus(run.status).terminal:
+            return
+        await eval_run_repo.update_run(
+            db,
+            run=run,
+            values={
+                "status": EvalRunStatus.FAILED.value,
+                "error": _LEGACY_PRICES,
+                "ended_at": datetime.now(UTC),
+            },
+        )
+        await eval_run_repo.skip_pending(db, run.id, organization_id=self.organization_id)
+        await self._announce(db, run)
+
+    async def _stop_for_budget(
+        self, db: AsyncSession, *, quoted_usd: Decimal | None = None
+    ) -> None:
+        """End the run `budget_exceeded`, skipping what has not started.
+
+        A case ran into the agent's or the organization's budget - or, with
+        `quoted_usd`, the run's next work would have taken it past the price it
+        was started at. Its error and its notice say which.
+        """
         run = await eval_run_repo.lock(db, self.eval_run_id, organization_id=self.organization_id)
         if run is None or EvalRunStatus(run.status).terminal:
             return
@@ -894,12 +1051,12 @@ class EvalRunWorker:
             run=run,
             values={
                 "status": EvalRunStatus.BUDGET_EXCEEDED.value,
-                "error": "A case ran into the agent's or the organization's budget.",
+                "error": _BUDGET_STOP if quoted_usd is None else _at_quote(quoted_usd),
                 "ended_at": datetime.now(UTC),
             },
         )
         await eval_run_repo.skip_pending(db, run.id, organization_id=self.organization_id)
-        await NotificationService(db).eval_run_finished(run)
+        await self._announce(db, run, at_quote=quoted_usd is not None)
 
     async def _ask_lost_again(self) -> bool:
         """Ask once more the first answers an improvement check lost to the infrastructure.
@@ -984,11 +1141,13 @@ class EvalRunWorker:
             return True
 
     async def _queue_reruns(self, ctx: AuthContext) -> bool:
-        """Queue the confirmation reruns of every flipped case. True if any were queued.
+        """Queue the confirmation reruns of every case that decides. True if any were queued.
 
-        A case flipped when its outcome did, or when any criterion graded on both
-        sides did: a case that kept failing for one reason may pass another now,
-        and only the reruns can confirm that.
+        A case decides when its outcome flipped, or when a family of criteria
+        flipped in it that the first answers alone cannot settle: one that moved
+        on at least two cases with too few of them for an exact test to tell which
+        way. A family settled by its own spread needs no reruns, and one that
+        moved on a single case decides nothing, so neither sends a case again.
 
         A stability run compares nothing: every first answer is asked again.
 
@@ -996,11 +1155,16 @@ class EvalRunWorker:
         own baseline arm - one that ran here, or one standing in for an earlier
         run's answers, which is asked the flipped cases again here. A case whose
         content changed since the baseline answered it is not compared, so not
-        rerun.
+        rerun. A measured run is asked again on its held-out cases alone: its
+        verdict reads only those, and what learns from its training cases reads
+        their first answers.
 
         The run is locked while they are queued, as a cancel locks it: a cancel
         landing between the status check and the insert would skip the pending
         attempts it found and leave these pending in a cancelled run for good.
+
+        A run started at a price queues none when they would take it past that
+        price, and ends there instead.
         """
         org = self.organization_id
         async with self.sessions() as db:
@@ -1011,6 +1175,7 @@ class EvalRunWorker:
             attempts = await eval_run_repo.list_cases(db, run.id, organization_id=org)
             firsts = {(a.arm_id, a.case_id): a for a in attempts if a.attempt == 0}
             arms = await eval_run_repo.list_arms(db, [run.id], organization_id=org)
+            held_out = held_out_cases(run)
             # Each rerun with the first attempt it repeats: a reused baseline has
             # none of its own here, so it repeats the candidate's case revision.
             queued: dict[tuple[UUID, UUID], EvalRunCase] = {}
@@ -1046,28 +1211,44 @@ class EvalRunWorker:
                         else None
                     )
                     same, _ = await service.pairing(ctx, run, arm, baseline, attempts)
-                    criterion_flips: set[UUID] = set()
-                    async with aclosing(
+                    their_arm = baseline.here or baseline.arm
+                    compared = [
+                        case_id
+                        for case_id in mine
+                        if case_id in same
+                        and case_id in theirs
+                        and (held_out is None or case_id in held_out)
+                    ]
+                    comparison = await compare_batches(
                         service.criterion_batches(
-                            ctx,
-                            arm,
-                            attempts,
-                            baseline.here or baseline.arm,
-                            their_attempts,
-                            case_ids=[
-                                case_id for case_id in mine if case_id in same and case_id in theirs
-                            ],
+                            ctx, arm, attempts, their_arm, their_attempts, case_ids=compared
                         )
-                    ) as batches:
-                        async for batch in batches:
-                            criterion_flips.update(
-                                case_id
-                                for case_id, pair in batch
-                                if criterion_flipped(pair.baseline, pair.candidate)
+                    )
+                    family_flips: set[UUID] = set()
+                    if comparison.undecided:
+                        async with aclosing(
+                            service.criterion_batches(
+                                ctx, arm, attempts, their_arm, their_attempts, case_ids=compared
                             )
+                        ) as batches:
+                            async for batch in batches:
+                                family_flips.update(
+                                    case_id
+                                    for case_id, pair in batch
+                                    if family_flipped(
+                                        pair.baseline,
+                                        pair.candidate,
+                                        pair.named,
+                                        comparison.undecided,
+                                    )
+                                )
                     for case_id, (outcome, _, _) in mine.items():
                         first = firsts.get((arm.id, case_id))
-                        if case_id not in same or first is None:
+                        if (
+                            case_id not in same
+                            or first is None
+                            or (held_out is not None and case_id not in held_out)
+                        ):
                             continue
                         if (
                             classify(theirs[case_id][0], outcome)
@@ -1075,7 +1256,7 @@ class EvalRunWorker:
                                 Flip.REGRESSION,
                                 Flip.FIXED,
                             )
-                            and case_id not in criterion_flips
+                            and case_id not in family_flips
                         ):
                             continue
                         queued[(arm.id, case_id)] = first
@@ -1095,6 +1276,20 @@ class EvalRunWorker:
                 )
                 for attempt in range(1, run.reruns + 1)
             ]
+            if new and run.quoted_usd is not None:
+                spending = await eval_run_repo.spending(db, run.id, organization_id=org)
+                if not spending.prices_known:
+                    await self._stop_for_price(db, _QuoteStop(run.quoted_usd, missing_prices=True))
+                    return False
+                prices = {arm.id: arm.answer_usd or Decimal(0) for arm in arms}
+                asked = sum_usd(
+                    price
+                    for case in new
+                    for price in (prices[case.arm_id], run.grading_estimate_usd)
+                )
+                if sum_usd((spending.spent_usd, spending.reserved_usd, asked)) > run.quoted_usd:
+                    await self._stop_for_budget(db, quoted_usd=run.quoted_usd)
+                    return False
             await eval_run_repo.add_cases(db, organization_id=org, cases=new)
             return bool(new)
 
@@ -1176,13 +1371,18 @@ class EvalRunWorker:
             )
             if status is EvalRunStatus.COMPLETED:
                 await EvalRunService(db).forget_moved_skills(await self._reader(db, run), run)
-            await NotificationService(db).eval_run_finished(run)
-            record = (
-                None
-                if run.proposal_check is None
-                else ProposalCheckRecord.model_validate(run.proposal_check)
-            )
-            if record is not None and record.skill_check_id is not None:
-                from app.services.skill_check import SkillCheckService
+            await self._announce(db, run)
 
-                await SkillCheckService(db).after_run(run.organization_id, run.id)
+    @staticmethod
+    async def _announce(db: AsyncSession, run: EvalRun, *, at_quote: bool = False) -> None:
+        """Say the run ended, and move on the skill check it was a stage of."""
+        await NotificationService(db).eval_run_finished(run, at_quote=at_quote)
+        record = (
+            None
+            if run.proposal_check is None
+            else ProposalCheckRecord.model_validate(run.proposal_check)
+        )
+        if record is not None and record.skill_check_id is not None:
+            from app.services.skill_check import SkillCheckService
+
+            await SkillCheckService(db).after_run(run.organization_id, run.id)

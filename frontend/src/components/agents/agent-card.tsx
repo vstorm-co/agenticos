@@ -84,7 +84,7 @@ export interface AgentCardActions {
 /**
  * One agent in the gallery.
  *
- * The whole card is the link to the builder, and the menu sits outside it -
+ * The whole card links to the agent profile, and the menu sits outside it -
  * nesting a button inside an anchor produces an element that navigates when you
  * meant to open a menu, and a nested interactive is invalid to a screen reader
  * besides.
@@ -111,16 +111,14 @@ export function AgentCard({
   const tc = useTranslations("common");
   const locale = useLocale();
   const archived = agent.status === "archived";
+  const editable = agent.can_edit === true;
+  const canDuplicate = canEdit && agent.can_view_configuration === true;
 
   return (
     <div className="h-full">
       <ResourceCard className={cn(busy && "pointer-events-none opacity-50")}>
         <Link
-          href={
-            attention && !isSystemAgent(agent.kind)
-              ? `${ROUTES.AGENT_DETAIL(agent.id)}?tab=evals`
-              : ROUTES.AGENT_DETAIL(agent.id)
-          }
+          href={ROUTES.AGENT_DETAIL(agent.id)}
           className="focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2"
           aria-label={tc("openNamed", { name: agent.name })}
         />
@@ -176,17 +174,19 @@ export function AgentCard({
               : t("neverEdited")}
           </span>
 
-          {canEdit && (
+          {(editable || canDuplicate) && (
             <div className="flex items-center gap-1">
-              <IconAction
-                icon={Pencil}
-                label={tc("editNamed", { name: agent.name })}
-                href={ROUTES.AGENT_DETAIL(agent.id)}
-                // The onboarding coach's return leg points here to reopen the very
-                // agent a guided flow just built — resolved by this id, so a gallery
-                // of many still returns to the right one.
-                agentId={agent.id}
-              />
+              {editable && (
+                <IconAction
+                  icon={Pencil}
+                  label={tc("editNamed", { name: agent.name })}
+                  href={ROUTES.AGENT_DETAIL(agent.id)}
+                  // The onboarding coach's return leg points here to reopen the very
+                  // agent a guided flow just built — resolved by this id, so a gallery
+                  // of many still returns to the right one.
+                  agentId={agent.id}
+                />
+              )}
               {actions && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -199,44 +199,50 @@ export function AgentCard({
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-64">
-                    <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onDuplicate}>
-                      <Copy className="h-4 w-4" />
-                      <DropdownMenuItemText
-                        label={t("duplicate")}
-                        description={t("menuDuplicateHint")}
-                      />
-                    </DropdownMenuItem>
-                    {archived ? (
-                      <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onRestore}>
-                        <ArchiveRestore className="h-4 w-4" />
+                    {canDuplicate && (
+                      <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onDuplicate}>
+                        <Copy className="h-4 w-4" />
                         <DropdownMenuItemText
-                          label={t("restore")}
-                          description={t("menuRestoreHint")}
-                        />
-                      </DropdownMenuItem>
-                    ) : (
-                      <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onArchive}>
-                        <Archive className="h-4 w-4" />
-                        <DropdownMenuItemText
-                          label={t("archive")}
-                          description={t("menuArchiveHint")}
+                          label={t("duplicate")}
+                          description={t("menuDuplicateHint")}
                         />
                       </DropdownMenuItem>
                     )}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className={cn(
-                        DESCRIBED_ITEM,
-                        "text-destructive-ink focus:text-destructive-ink",
-                      )}
-                      onSelect={actions.onDelete}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <DropdownMenuItemText
-                        label={t("deletePermanently")}
-                        description={t("menuDeleteHint")}
-                      />
-                    </DropdownMenuItem>
+                    {editable && (
+                      <>
+                        {archived ? (
+                          <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onRestore}>
+                            <ArchiveRestore className="h-4 w-4" />
+                            <DropdownMenuItemText
+                              label={t("restore")}
+                              description={t("menuRestoreHint")}
+                            />
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={actions.onArchive}>
+                            <Archive className="h-4 w-4" />
+                            <DropdownMenuItemText
+                              label={t("archive")}
+                              description={t("menuArchiveHint")}
+                            />
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className={cn(
+                            DESCRIBED_ITEM,
+                            "text-destructive-ink focus:text-destructive-ink",
+                          )}
+                          onSelect={actions.onDelete}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          <DropdownMenuItemText
+                            label={t("deletePermanently")}
+                            description={t("menuDeleteHint")}
+                          />
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}

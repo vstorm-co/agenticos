@@ -10,6 +10,7 @@ which would confirm the id to a stranger. Only once the run is known to be the
 caller's organization's does a missing `runs:view` become a 403.
 """
 
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
@@ -17,6 +18,9 @@ import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.db.models.agent import Agent
+from app.db.models.resource_grant import GrantLevel, Visibility
+from app.db.models.run_manifest import RunManifest
 from app.services import agent_runner
 from app.services.agent_runner import AgentRunnerService
 
@@ -164,6 +168,10 @@ class TestReadingWhatTheRunHandedItsModel:
     the most misleading thing it could say.
     """
 
+    @pytest.fixture(autouse=True)
+    def _historical_agent(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(agent_runner.agent_repo, "get", AsyncMock(return_value=None))
+
     @pytest.mark.security
     async def test_a_run_in_another_tenant_reads_as_absent(
         self, monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock
@@ -211,6 +219,82 @@ class TestReadingWhatTheRunHandedItsModel:
         )
 
         assert got is recorded
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("surface", "kind", "hidden"),
+        [
+            ("eval", "agent", {"messages"}),
+            ("eval", "judge", {"messages", "prompt"}),
+            ("web", "agent", set()),
+        ],
+    )
+    async def test_what_a_run_was_sent_from_datasets_needs_every_dataset(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        mock_db_session: AsyncMock,
+        surface: str,
+        kind: str,
+        hidden: set[str],
+    ) -> None:
+        run = MagicMock(id=uuid4(), agent_id=uuid4(), surface=surface)
+        sent = [{"parts": [{"content": "What is the refund window?"}]}]
+        recorded = RunManifest(
+            id=uuid4(),
+            run_id=run.id,
+            organization_id=_ORG,
+            payload={
+                "instructions": "What you must know to grade: refunds take 30 days.",
+                "system_prompts": ["Dataset: Refunds"],
+                "messages": sent,
+                "transcript": [{"answer": "30 days"}],
+                "code_runs": [{"code": "lookup('refund window')"}],
+                "reviews": [{"reviewer": "Checker", "after_request": 1, "steer": "30 days"}],
+                "tools": [],
+            },
+            truncated=False,
+        )
+        monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=run))
+        monkeypatch.setattr(
+            agent_runner.run_manifest_repo, "get_by_run", AsyncMock(return_value=recorded)
+        )
+        monkeypatch.setattr(
+            agent_runner.agent_repo,
+            "get",
+            AsyncMock(
+                return_value=Agent(
+                    id=run.agent_id,
+                    organization_id=_ORG,
+                    owner_user_id=uuid4(),
+                    visibility=Visibility.ORG,
+                    kind=kind,
+                    workflow_id=None,
+                )
+            ),
+        )
+        owner = _ctx(role=OrgRoleName.OWNER.value)
+        narrow = replace(
+            owner, key_scopes=frozenset(p for p in Perm if not p.value.startswith("datasets:"))
+        )
+        service = AgentRunnerService(mock_db_session)
+
+        got = await service.get_run_manifest(narrow, run.id)
+        full = await service.get_run_manifest(owner, run.id)
+
+        assert full is recorded
+        assert recorded.payload["messages"] == sent
+        if not hidden:
+            assert got is recorded
+            return
+        assert got is not recorded
+        assert (got.run_id, got.payload["tools"]) == (run.id, [])
+        sent_parts = ("messages", "transcript", "code_runs", "reviews")
+        assert [got.payload[part] for part in sent_parts] == [[], [], [], []]
+        prompt = (got.payload["instructions"], got.payload["system_prompts"])
+        if "prompt" in hidden:
+            assert prompt == (None, [])
+        else:
+            assert prompt == (recorded.payload["instructions"], recorded.payload["system_prompts"])
 
 
 class TestOpeningAnAttachmentOnSomebodyElsesRun:
@@ -315,3 +399,68 @@ async def test_channel_asker_metadata_still_requires_run_view_scope(
     with pytest.raises(AuthorizationError):
         await AgentRunnerService(mock_db_session).run_chat_askers(ctx, [uuid4()])
     mock_db_session.execute.assert_not_awaited()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("grant", [None, GrantLevel.USE_ONLY, GrantLevel.READ])
+async def test_operational_run_access_does_not_disclose_agent_configuration(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock, grant: GrantLevel | None
+) -> None:
+    ctx = _ctx(role=OrgRoleName.OPERATOR)
+    agent = Agent(
+        id=uuid4(),
+        organization_id=_ORG,
+        owner_user_id=uuid4(),
+        visibility=Visibility.ORG,
+        workflow_id=None,
+    )
+    run = _run()
+    run.agent_id = agent.id
+    run.surface = "web"
+    secret = "CONFIGURATION SHOULD STAY PRIVATE"
+    recorded = RunManifest(
+        id=uuid4(),
+        run_id=run.id,
+        organization_id=_ORG,
+        payload={
+            "instructions": secret,
+            "system_prompts": [secret],
+            "tools": [{"name": secret}],
+            "tool_search": {"strategy": secret},
+            "settings": {"private": secret},
+            "messages": [{"parts": [secret]}],
+            "code_runs": [{"code": secret}],
+            "reviews": [{"steer": secret}],
+            "transcript": [{"content": secret}],
+            "future_config": secret,
+            "requests": [
+                {
+                    "index": 0,
+                    "duration_ms": 42,
+                    "input_tokens": 10,
+                    "tool_calls": ["search"],
+                    "visible_tool_names": [secret],
+                    "future_config": secret,
+                }
+            ],
+        },
+        truncated=False,
+    )
+    monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=run))
+    monkeypatch.setattr(agent_runner.agent_repo, "get", AsyncMock(return_value=agent))
+    monkeypatch.setattr(
+        agent_runner.run_manifest_repo, "get_by_run", AsyncMock(return_value=recorded)
+    )
+    monkeypatch.setattr(
+        "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=grant)
+    )
+    result = await AgentRunnerService(mock_db_session).get_run_manifest(ctx, run.id)
+    if grant is GrantLevel.READ:
+        assert result is recorded
+    else:
+        assert result.payload["configuration_redacted"] is True
+        assert result.payload["requests"][0]["duration_ms"] == 42
+        assert result.payload["requests"][0]["tool_calls"] == ["search"]
+        assert secret not in str(result.payload)
+        assert set(result.payload) == {"configuration_redacted", "requests"}
+    assert recorded.payload["instructions"] == secret

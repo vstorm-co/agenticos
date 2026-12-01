@@ -195,6 +195,7 @@ def _approval(*, always_asks: bool, capability_tool_id: str = "share_memory") ->
         context={"claim": "Anna owns invoices", "audience": "organization"},
         status=ApprovalStatus.PENDING.value,
         always_asks=always_asks,
+        platform_call=False,
     )
 
 
@@ -217,6 +218,9 @@ class TestRemembering:
             patch(
                 "app.services.approvals.voice_call_repo.is_live_run",
                 new=AsyncMock(return_value=False),
+            ),
+            patch(
+                "app.services.approvals.agent_run_repo.get_run", new=AsyncMock(return_value=None)
             ),
             patch.object(service, "hidden_fields", new=AsyncMock(return_value=frozenset())),
             patch("app.services.approvals.agent_run_repo.decide_approval") as decided,

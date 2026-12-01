@@ -23,6 +23,7 @@ from app.core.background import spawn_after_commit
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm, assignable_roles
+from app.core.secret_kinds import endpoint_origin
 from app.core.vault import SealedSecret, VaultScope, seal, unseal
 from app.db.models.agent import AgentStatus
 from app.db.models.agent_exposure import AgentExposure
@@ -504,6 +505,29 @@ class ChannelBotService:
             raise refused_field("speech_to_text_secret_id", problem)
 
     @staticmethod
+    def _refuse_token_left_behind(bot: ChannelBot, api_base_url: str | None, token: object) -> None:
+        """A self-hosted bot's token does not follow it to another server.
+
+        The token was entered for one server and goes with every reply, stream and
+        attachment fetch, so moving the bot to another host takes the token again
+        in the same request. A new path on the same host keeps it.
+
+        Raises:
+            BadRequestError: On `token`, for a move to another host without one.
+        """
+        if (
+            bot.platform in SELF_HOSTED
+            and token is None
+            and api_base_url is not None
+            and bot.api_base_url is not None
+            and endpoint_origin(api_base_url) != endpoint_origin(bot.api_base_url)
+        ):
+            raise refused_field(
+                "token",
+                "Enter the bot token again: moving the bot to another server sends it there",
+            )
+
+    @staticmethod
     def _check_server_url(platform: str, api_base_url: str | None) -> None:
         """Which platform may carry a server URL, and which may not lose one.
 
@@ -826,7 +850,7 @@ class ChannelBotService:
         return bot
 
     async def list_all(self, *, skip: int = 0, limit: int = 50) -> tuple[list[ChannelBotRead], int]:
-        """This organization's bots, with who answers on each, and the total.
+        """This organization's bots, with the binding on each (paused or not), and the total.
 
         The agents come back with the rows rather than being fetched per bot by
         the client: "registered and silent" is the state somebody opens this
@@ -836,7 +860,7 @@ class ChannelBotService:
         bots = await channel_bot_repo.list_for_org(
             self.db, organization_id=self._org_id, skip=skip, limit=limit
         )
-        answering = await agent_exposure_repo.active_agents_for_bots(
+        bound = await agent_exposure_repo.bindings_for_bots(
             self.db, channel_bot_ids=[bot.id for bot in bots]
         )
         total = await channel_bot_repo.count(self.db, organization_id=self._org_id)
@@ -854,12 +878,14 @@ class ChannelBotService:
                     "connection": connections.get(bot.id),
                     "agents": [
                         BotAgent(
+                            exposure_id=exposure.id,
+                            is_active=exposure.is_active,
                             id=agent.id,
                             name=agent.name,
                             slug=agent.slug,
                             has_avatar=agent.has_avatar,
                         )
-                        for agent in answering.get(bot.id, [])
+                        for exposure, agent in bound.get(bot.id, [])
                     ],
                 }
             )
@@ -945,6 +971,7 @@ class ChannelBotService:
             )
         if "api_base_url" in update_data:
             self._check_server_url(bot.platform, update_data["api_base_url"])
+            self._refuse_token_left_behind(bot, update_data["api_base_url"], data.token)
         await self._check_transcription(bot, update_data)
         if "slack_signing_secret" in update_data or "slack_app_token" in update_data:
             self._check_slack_fields(

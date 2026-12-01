@@ -1,5 +1,5 @@
 ---
-source_sha: "a8d4bd2b212d"
+source_sha: "7b0d98240610"
 ---
 
 # Arquitectura { #architecture }
@@ -220,6 +220,8 @@ del worker `get_worker_db_context()`; los tres pasan por el mismo
 `async with` y arrancan ahí mismo su trabajo aplazado — lo cual no tiene nada que
 ver con una respuesta.
 
+Los contadores de intentos MFA usan `get_independent_db_context()` y una fila independiente vinculada a la cuenta. Su transacción, limitada a cinco segundos, confirma solo contadores de seguridad y auditoría de cambios de bloqueo antes de rechazar la verificación. Nunca confirma escrituras pendientes ni enviadas mediante flush por la petición. El bloqueo existente `NO KEY UPDATE` del usuario serializa el consumo del factor; una conexión NullPool independiente evita el bloqueo por falta de recursos cuando la petición ocupa la última conexión del pool de la aplicación. La cancelación o un fallo de escritura de seguridad rechaza la verificación y cierra la conexión propia.
+
 ### Los dos commits del camino de un run { #the-run-paths-two-commits }
 
 Un camino hace commit deliberadamente antes que «a la salida»: **el run de un
@@ -434,6 +436,25 @@ Dos entradas de ese dict son costuras hacia otros subsistemas y no datos sin má
 | --------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
 | `WORKSPACE_RESOURCE`        | el workspace abierto, que el run también recibe como `ctx.workspace` | `tool_output_limits` y un delegado que comparte `sandbox` |
 | `SUBAGENT_RUNTIME_RESOURCE` | el árbol de delegación resuelto                                      | la capability `subagents`                                 |
+
+Los montajes en vivo usan una segunda frontera de servicio deliberadamente limitada.
+El runner inyecta un puerto de selección de proyecto; las capabilities no leen la
+base directamente. El gateway del sistema de archivos comprueba membresía, grants,
+concesión y generación del workspace en cada RPC, con su propia transacción. Una
+credencial de binding identifica un workspace privado del agente; los directorios
+inmutables de concesión identifican acceso autorizado al proyecto por ejecución.
+Las concesiones caducan a los 90 segundos, se renuevan cada 30 y se revocan al
+terminar, pausar o cambiar la selección.
+
+El broker de confianza del SDK verifica la identidad del binding antes de abrir o
+ejecutar una sesión, mantiene el exportador en un puente privado y monta solo un
+volumen NFS con nombre dentro del contenedor existente. El proveedor del proyecto
+sigue siendo la autoridad sobre archivos. State ofrece verificación transaccional
+de creación exclusiva; el almacenamiento nativo requiere atributos extendidos
+duraderos y enlaces duros atómicos. Proveedores y scopes incompatibles rechazan la
+admisión. La época del exportador es inmutable para los handles montados: cambiarla
+detiene al agente retenido hasta una recuperación explícita, sin reemplazos vacíos
+ni repetición automática de comandos interrumpidos.
 
 La delegación es el caso más afilado para la regla. Un delegado es una fila, y
 también lo son su versión fijada, sus colecciones, sus skills y sus secretos:

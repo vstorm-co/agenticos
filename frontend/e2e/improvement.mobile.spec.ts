@@ -64,17 +64,19 @@ async function seedImprovableAgent(page: Page) {
     .poll(async () => (await api.get(`/api/orgs/${organizationId}`, { headers })).status())
     .toBe(200);
   const stamp = Date.now().toString(36);
+  const stubModel = `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`;
   const secret = await write(api, "post", "/secrets", headers, {
     name: `improvement-${stamp}`,
     purpose: "openai",
     value: { kind: "api_key", api_key: "sk-e2e-stub-not-a-real-key" },
+    endpoints: [stubModel],
   });
   const model = await write(api, "post", "/providers/model-profiles", headers, {
     label: `Improvement model ${stamp}`,
     provider: "openai",
     model: "gpt-4.1-mini",
     secret_id: id(secret),
-    base_url: `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`,
+    base_url: stubModel,
     api: "chat",
   });
   const agent = await write(api, "post", "/agents", headers, {
@@ -370,7 +372,7 @@ test("test questions, review and improvement publish keep a guarded environment 
   expect(attempt?.included_hunk_ids).toHaveLength(1);
   await page.reload();
   await expect(
-    page.getByText(/^Attempt \d+ made .+ better: \d+ questions? fixed and none broke\./),
+    page.getByText(/^The updated agent answered \d+ more test questions correctly\./),
   ).toBeVisible();
   await capture(page, info, "improvement-result");
 
@@ -484,7 +486,12 @@ test("a session kept as a draft is history: Improve starts the next, and the his
   await page.goto(`/agents/${id(agent)}?tab=history`);
   await page.getByRole("link", { name: /Kept as draft/ }).click();
   await expect(page).toHaveURL(new RegExp(`/improve/${id(session)}$`));
-  await expect(page.getByText(/This improvement is finished/)).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Result", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.getByRole("button", { name: "Session details", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Decision", exact: true }).click();
   await expect(decided).toContainText("Kept as a draft");
   await expect(page.getByRole("button", { name: "Keep as draft" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Publish version/ })).toHaveCount(0);

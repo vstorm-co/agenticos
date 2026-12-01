@@ -42,6 +42,10 @@ PREVIEW_LINES: dict[PreviewLocale, str] = {
     "pl": "Cześć, tak brzmi mój głos. Zapytaj mnie o cokolwiek, a odpowiem na głos.",
     "de": "Hallo, so klingt meine Stimme. Frag mich etwas, und ich antworte laut.",
     "tr": "Merhaba, sesim böyle. Bana istediğini sor, sana sesli cevap vereyim.",
+    "fr": "Bonjour, voici ma voix. Posez-moi une question, je vous répondrai à voix haute.",
+    "nl": "Hallo, zo klinkt mijn stem. Vraag me gerust iets, dan antwoord ik hardop.",
+    "pt": "Olá, esta é a minha voz. Pergunte-me qualquer coisa e eu responderei em voz alta.",
+    "uk": "Вітаю! Це мій голос. Поставте мені будь-яке запитання, і я відповім уголос.",  # noqa: RUF001 - Ukrainian Cyrillic
     "vi": "Xin chào, đây là giọng của tôi. Hãy hỏi tôi bất cứ điều gì, tôi sẽ trả lời thành tiếng.",
 }
 

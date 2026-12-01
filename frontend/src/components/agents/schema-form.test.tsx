@@ -1589,3 +1589,33 @@ it("renders the catalog logo for Keenable in a search-engine choice", () => {
   expect(mark?.style.backgroundColor).toBe("currentcolor");
   expect(screen.getByRole("combobox")).toHaveTextContent("Keenable");
 });
+
+it.each(["", "https://approved.example"])(
+  "keeps managed CDP optional without hiding its explicit editor (%s)",
+  async (endpoint) => {
+    const onChange = vi.fn();
+    render(
+      <SchemaForm
+        schema={{
+          type: "object",
+          properties: {
+            cdp_url: {
+              type: "string",
+              title: "DevTools endpoint",
+              "x-advanced": true,
+              "x-managed-browser": true,
+            },
+          },
+        }}
+        value={{ cdp_url: endpoint }}
+        onChange={onChange}
+        idPrefix="managed"
+      />,
+    );
+    const disclosure = screen.getByText("Advanced settings").closest("details");
+    expect(disclosure?.hasAttribute("open")).toBe(Boolean(endpoint));
+    expect(screen.getByLabelText("DevTools endpoint")).toHaveValue(endpoint);
+    if (!endpoint) await userEvent.click(screen.getByText("Advanced settings"));
+    expect(screen.getByLabelText("DevTools endpoint")).toBeVisible();
+  },
+);

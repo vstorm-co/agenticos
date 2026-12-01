@@ -10,8 +10,8 @@
  * after the first tab's `Set-Cookie` has landed, so it carries the new cookie.
  *
  * `navigator.locks` exists only in a secure context. A deployment served over
- * plain HTTP runs `fn` unserialized, and the backend's reuse grace window is
- * what keeps that case signed in.
+ * plain HTTP uses a queue in this tab only. Ordering across tabs requires a
+ * secure context with Web Locks; the local queue cannot observe another tab.
  */
 
 const LOCK_NAME = "agenticos-auth-refresh";
@@ -21,11 +21,43 @@ const REFRESHED_AT_KEY = "agenticos:auth-refreshed-at";
 // this tab is about to send, so this tab's own refresh would only spend them again.
 const RECENT_REFRESH_MS = 10_000;
 
-export function withAuthLock<T>(fn: () => Promise<T>): Promise<T> {
-  if (typeof navigator === "undefined" || !("locks" in navigator) || !navigator.locks) {
+let localQueue: Promise<void> = Promise.resolve();
+
+export function withAuthLock<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (signal?.aborted) return Promise.reject(signal.reason);
+  const run = async () => {
+    signal?.throwIfAborted();
     return fn();
+  };
+  if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks) {
+    return signal
+      ? navigator.locks.request(LOCK_NAME, { signal }, run)
+      : navigator.locks.request(LOCK_NAME, run);
   }
-  return navigator.locks.request(LOCK_NAME, fn);
+  const result = localQueue.then(run);
+  localQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  if (!signal) return result;
+  return new Promise<T>((resolve, reject) => {
+    const cleanup = () => signal.removeEventListener("abort", abort);
+    const abort = () => {
+      cleanup();
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", abort, { once: true });
+    result.then(
+      (value) => {
+        cleanup();
+        resolve(value);
+      },
+      (error: unknown) => {
+        cleanup();
+        reject(error);
+      },
+    );
+  });
 }
 
 /** Record that this tab just refreshed, for the others to read. */

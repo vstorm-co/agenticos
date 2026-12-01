@@ -17,7 +17,7 @@ from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentKind, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
-from app.db.models.resource_grant import Visibility
+from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.skill import Skill
 from app.repositories import agent_repo, skill_repo, skill_version_repo
 from app.schemas.skill import SkillUpdate
@@ -197,7 +197,8 @@ class TestBehindMain:
 
         assert item.agent is not None and item.agent.name == "Odd delegation"
 
-    async def test_a_caller_sees_what_it_may_and_counts_the_agents_it_may_not(self, db):
+    @pytest.mark.security
+    async def test_a_chat_only_reader_cannot_see_agent_skill_bindings(self, db):
         owner = await _owner(db)
         shared = await _skill(db, owner)
         private = await SkillService(db).create(
@@ -217,8 +218,8 @@ class TestBehindMain:
 
         listed = await SkillCatchUpService(db).behind_main(viewer)
 
-        assert [(item.skill.name, item.can_act) for item in listed.items] == [("refunds", False)]
-        assert listed.hidden == 1
+        assert listed.items == []
+        assert listed.hidden == 2
 
     async def test_another_organizations_agents_are_not_this_ones(self, db):
         ours, theirs = await _owner(db), await _owner(db)
@@ -282,13 +283,23 @@ class TestReturnToMain:
         skill = await _skill(db, owner)
         fork = await _fork(db, owner, skill)
         on_fork = str(fork.id)
-        await _serving(
+        desk = await _serving(
             db, owner, "Desk", _with_specialist({"name": "Desk"}, skill, fork_id=on_fork)
         )
         hidden = await _serving(db, owner, "Hidden", _spec(skill, fork_id=on_fork))
         hidden.visibility = "private"
         await db.flush()
         member = await _member(db, owner, OrgRoleName.MEMBER)
+        db.add(
+            ResourceGrant(
+                organization_id=owner.organization_id,
+                subject_user_id=member.user_id,
+                resource_type="agent",
+                resource_id=desk.id,
+                level=GrantLevel.READ.value,
+            )
+        )
+        await db.flush()
 
         returned = await SkillCatchUpService(db).return_to_main(
             member, skill.id, fork.id, ReturnToMain()
@@ -296,8 +307,25 @@ class TestReturnToMain:
 
         [desk] = returned.agents
         assert desk.agent.name == "Desk" and desk.published is False
-        assert desk.refused is not None
+        assert (desk.refused, desk.refused_code) == ("Agent not found", "agent_not_found")
         assert (returned.hidden, returned.remaining, returned.archived) == (1, 2, False)
+
+    async def test_an_agent_using_the_skill_through_a_specialist_says_so_as_a_code(self, db):
+        """The editor can change the agent, but not a binding its specialist holds."""
+        owner = await _owner(db)
+        skill = await _skill(db, owner)
+        fork = await _fork(db, owner, skill)
+        await _serving(
+            db, owner, "Desk", _with_specialist({"name": "Desk"}, skill, fork_id=str(fork.id))
+        )
+
+        returned = await SkillCatchUpService(db).return_to_main(
+            owner, skill.id, fork.id, ReturnToMain()
+        )
+
+        [desk] = returned.agents
+        assert desk.refused_code == "via_specialist"
+        assert desk.refused is not None and "specialists" in desk.refused
 
     @pytest.mark.security
     async def test_a_system_agent_stays_with_its_reason_and_the_others_move(self, db):
@@ -319,6 +347,10 @@ class TestReturnToMain:
         by_name = {row.agent.name: row for row in returned.agents}
         assert by_name["Desk"].refused is None
         assert by_name["Judge"].refused is not None and "system agent" in by_name["Judge"].refused
+        assert (by_name["Desk"].refused_code, by_name["Judge"].refused_code) == (
+            None,
+            "system_agent_admin_only",
+        )
 
     async def test_a_move_an_environment_does_not_follow_leaves_the_fork_read(self, db):
         """Published, but production waits for a promotion: it still serves the fork."""

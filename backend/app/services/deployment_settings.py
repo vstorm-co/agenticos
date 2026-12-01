@@ -37,13 +37,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import AuthorizationError, BadRequestError
+from app.core.field_errors import refused_field
 from app.core.maintenance import publish as publish_maintenance
+from app.core.sign_in_methods import configured_sign_in_providers
 from app.core.vault import VaultScope, current_key_version, seal
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.updates import writable
 from app.repositories import deployment_settings_repo, organization_repo
 from app.schemas.console_experience import ChatHomeOverrides
+from app.schemas.console_presentation import StoredConsolePreferences
 from app.schemas.deployment_settings import (
     BrandingRead,
     DefaultOrganizationRole,
@@ -56,7 +59,9 @@ from app.schemas.deployment_settings import (
 )
 from app.schemas.push import ApnsKeyUpdate, ApnsRead
 from app.services.apns import ApnsService, check_key
+from app.services.currency import CurrencyService
 from app.services.file_storage import IMAGE_MIME_TYPES, MAX_AVATAR_SIZE, get_file_storage
+from app.services.mfa import require_policy_editor
 from app.services.notifications import NotificationService
 
 logger = logging.getLogger(__name__)
@@ -114,6 +119,17 @@ class DeploymentSettingsService:
         """
         return _branding(await deployment_settings_repo.get(self.db))
 
+    async def require_password_sign_in(self) -> None:
+        """Refuse local account admission, including old recovery/email tokens."""
+        if settings.AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED:
+            return
+        row = await deployment_settings_repo.get(self.db)
+        if row is not None and row.password_sign_in_enabled is False:
+            raise AuthorizationError(
+                message="Use this deployment's identity provider to sign in",
+                details={"reason": "password_sign_in_disabled"},
+            )
+
     async def notice(self) -> NoticeRead:
         """What an open page has to keep asking: the banner, and whether we are shut.
 
@@ -144,8 +160,19 @@ class DeploymentSettingsService:
     async def read(self) -> DeploymentSettingsRead:
         """The administrator's whole view, so one request fills one form."""
         row = await deployment_settings_repo.get(self.db)
+        branding = _branding(row)
+        branding.password_sign_in_enabled = row.password_sign_in_enabled if row else True
         return DeploymentSettingsRead(
-            **_branding(row).model_dump(),
+            require_mfa=row.require_mfa is True if row else False,
+            currency_settings=row.currency_settings if row else None,
+            effective_currency_settings=CurrencyService.effective(row),
+            environment_currency_settings=CurrencyService.environment(),
+            **branding.model_dump(),
+            password_sign_in_forced=settings.AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED,
+            chat_costs_available=row.chat_costs_available if row else None,
+            console_availability=StoredConsolePreferences.model_validate(row.console_availability)
+            if row and row.console_availability is not None
+            else None,
             chat_home_available=ChatHomeOverrides.model_validate(row.chat_home_available)
             if row and row.chat_home_available is not None
             else None,
@@ -214,7 +241,7 @@ class DeploymentSettingsService:
         )
 
     async def update(
-        self, *, actor_user_id: UUID, data: DeploymentSettingsUpdate
+        self, *, actor_user_id: UUID, data: DeploymentSettingsUpdate, mfa_verified: bool = False
     ) -> DeploymentSettingsRead:
         """Write the fields this request named, creating the row if there is none.
 
@@ -223,16 +250,49 @@ class DeploymentSettingsService:
         for `signup_mode` or `maintenance_mode` is the schema's "not provided"
         sentinel and is dropped rather than arriving as a `NOT NULL` violation (#637).
 
+        Currency replacements, including a reset to environment defaults, cannot
+        remove a rate used by a custom-priced profile. Existing USD receipts and
+        persisted organization reporting quotes are never repriced by a rate edit.
+
         The audit entry names the fields, never their values: an announcement and a
         domain list are both operator text, and an audit row outlives the body it
         came from.
         """
+        if data.require_mfa is not None:
+            require_policy_editor(mfa_verified)
         update_data = writable(data, over=DeploymentSettings)
+        if data.currency_settings is not None:
+            update_data["currency_settings"] = data.currency_settings.model_dump(mode="json")
         if not update_data:
             raise BadRequestError(message="Nothing to change")
         if update_data.get("default_organization_id") is not None:
             await self._check_default_organization(update_data["default_organization_id"])
+        disables_local_sign_in = update_data.get("password_sign_in_enabled") is False
+        if disables_local_sign_in and not configured_sign_in_providers(settings):
+            raise refused_field(
+                "password_sign_in_enabled",
+                "Configure an identity provider before disabling local sign-in",
+            )
+        if "currency_settings" in data.model_fields_set:
+            await CurrencyService(self.db).validate_settings(
+                data.currency_settings or CurrencyService.environment()
+            )
         row = await deployment_settings_repo.upsert(self.db, update_data=update_data)
+        # Check the resulting row under the upsert's lock. Two concurrent
+        # requests may separately enable MFA and turn off local sign-in.
+        if (
+            (data.require_mfa is True or disables_local_sign_in)
+            and row.require_mfa is True
+            and row.password_sign_in_enabled is False
+            and (
+                "oidc" not in configured_sign_in_providers(settings)
+                or not settings.OIDC_REQUIRED_ACR_VALUES.split()
+            )
+        ):
+            raise refused_field(
+                "password_sign_in_enabled" if disables_local_sign_in else "require_mfa",
+                "Keep local sign-in enabled or configure verified OIDC MFA.",
+            )
         # The middleware reads its verdict from a cache with a TTL, so a saved
         # change would otherwise take up to half a minute to close or reopen the
         # deployment - which an administrator experiences as a switch that did
@@ -257,6 +317,8 @@ class DeploymentSettingsService:
         # below reaches for the app admins' rows - the set `admin_delete`
         # takes first and the chain second (#1763).
         audience = await notifications.hold_configuration_audience()
+        if "currency_settings" in data.model_fields_set:
+            await CurrencyService(self.db).inherited_quotes(settings=CurrencyService.effective(row))
         entry = await record_audit(
             self.db,
             actor_user_id=actor_user_id,
@@ -447,7 +509,7 @@ def _branding(row: DeploymentSettings | None) -> BrandingRead:
     nothing to create and nothing to fall back through.
     """
     if row is None:
-        return BrandingRead()
+        return BrandingRead(sign_in_providers=configured_sign_in_providers(settings))
     return BrandingRead(
         app_name=row.app_name,
         tagline=row.tagline,
@@ -457,6 +519,9 @@ def _branding(row: DeploymentSettings | None) -> BrandingRead:
         footer_text=row.footer_text,
         terms_url=row.terms_url,
         privacy_url=row.privacy_url,
+        password_sign_in_enabled=settings.AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED
+        or row.password_sign_in_enabled,
+        sign_in_providers=configured_sign_in_providers(settings),
         signup_mode=_signup_mode(row.signup_mode),
         allowed_email_domains=list(row.allowed_email_domains),
         maintenance_mode=row.maintenance_mode,

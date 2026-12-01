@@ -13,8 +13,13 @@ and :meth:`OrganizationSecretService.oauth_app`, which hands
 an OAuth client's secret to the provider's own token endpoint inside the connect
 flow and to nowhere else. `smtp_email_service` opens one permitted SMTP account
 straight into its transport, never returning credentials to an API caller.
+`native_runtime_key` exports a selected key only to a native template whose initiating
+member independently has vault visibility; it is never an HTTP secret reader.
+`event_source_credentials` opens only an organization-wide ingress credential
+for the live webhook verifier, never for an API response.
 """
 
+import hashlib
 from typing import TYPE_CHECKING, cast
 from uuid import UUID, uuid4
 
@@ -22,34 +27,62 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import secret_purposes
 from app.core.audit import record_audit
-from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
+from app.core.exceptions import (
+    AlreadyExistsError,
+    AuthorizationError,
+    BadRequestError,
+    NotFoundError,
+)
+from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import (
+    NOT_STORED_FOR_ADDRESS,
     ApiKeySecret,
+    AwsCredentialsSecret,
     GithubOAuthAppSecret,
     GoogleOAuthAppSecret,
+    McpOAuthClientSecret,
     MicrosoftOAuthAppSecret,
     SecretKind,
     SecretValue,
     SmtpAccountSecret,
     StorableSecret,
+    WebhookCredentialsSecret,
     describe_kind,
+    endpoint_origin,
+    may_send,
+    normalized_mcp_server,
     seal_secret,
     unseal_kind,
     unseal_secret,
 )
-from app.core.secret_purposes import CUSTOM
+from app.core.secret_purposes import CUSTOM, LOCAL_SANDBOX_TOKEN_NAME
 from app.core.vault import VaultScope
+from app.db.locks import LockScope, hold_subject
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
-from app.repositories import member_repo, organization_secret_repo, resource_grant_repo
+from app.repositories import (
+    credential_repo,
+    member_repo,
+    organization_secret_repo,
+    resource_grant_repo,
+)
 from app.schemas.resource_grant import as_visibility
 from app.schemas.secret import SecretSummary, SecretUsage
-from app.services.access import SECRET, accessible_ids, resolve_access, visible_resource_ids
+from app.services.access import (
+    SECRET,
+    OwnedResource,
+    accessible_ids,
+    resolve_access,
+    visible_resource_ids,
+)
 from app.services.notifications import NotificationService
+from app.services.sharing import Deferred, ShareChange, register_sharing_guard
 
 if TYPE_CHECKING:
+    from app.agents.pi_keys import NativeKeyProvider, NativeRuntimeKey
     from app.services.email.service import EmailService
+    from app.services.model_catalog import CatalogModel
 
 # The credentials a connect flow spends: separate kinds even where the fields are
 # identical, because a kind names what a credential is for.
@@ -151,6 +184,13 @@ class OrganizationSecretService:
         editable = await accessible_ids(
             self.db, ctx, secrets, Perm.SECRETS_EDIT, resource_type=SECRET
         )
+        protected = (
+            set()
+            if ctx.has(Perm.BUDGETS_MANAGE)
+            else await credential_repo.custom_priced_secret_ids(
+                self.db, organization_id=ctx.organization_id, secret_ids=editable
+            )
+        )
         rows: list[SecretSummary] = []
         for secret in secrets:
             owner = people.get(secret.owner_user_id) if secret.owner_user_id else None
@@ -161,11 +201,15 @@ class OrganizationSecretService:
             rows.append(
                 SecretSummary(
                     id=secret.id,
-                    can_edit=secret.id in editable,
+                    can_edit=secret.id in editable and secret.name != LOCAL_SANDBOX_TOKEN_NAME,
+                    can_rotate=secret.id in editable
+                    and secret.id not in protected
+                    and secret.name != LOCAL_SANDBOX_TOKEN_NAME,
                     name=secret.name,
                     description=secret.description,
                     kind=SecretKind(secret.kind),
                     hint=secret.hint,
+                    endpoints=secret.endpoints,
                     purpose=secret.purpose,
                     visibility=as_visibility(secret.visibility),
                     owner_user_id=secret.owner_user_id,
@@ -192,6 +236,8 @@ class OrganizationSecretService:
         description: str | None = None,
         purpose: str = CUSTOM,
         visibility: Visibility = Visibility.ORG,
+        _deployment_managed: bool = False,
+        endpoints: list[str] | None = None,
     ) -> OrganizationSecret:
         """Seal and store a secret.
 
@@ -206,6 +252,11 @@ class OrganizationSecretService:
         different things, and forcing either into the other's shape is what the
         single-visibility vault did.
 
+        `endpoints` are the base URLs a member may later point the key at - a
+        gateway, a self-hosted server. They are taken here, from whoever types
+        the value, because pairing the key with an address afterwards would let
+        somebody who cannot read it have it sent where they can.
+
         Raises:
             AlreadyExistsError: If the name is taken. The name plus four
                 characters is the whole of what anyone can see of a stored
@@ -214,9 +265,16 @@ class OrganizationSecretService:
             BadRequestError: If the purpose is not one this deployment offers,
                 or wants a different shape of credential than was given.
         """
+        if isinstance(value, McpOAuthClientSecret) and visibility is Visibility.ORG:
+            await self._refuse_duplicate_mcp_client(ctx.organization_id, value.server_url)
+        if name == LOCAL_SANDBOX_TOKEN_NAME and not _deployment_managed:
+            raise BadRequestError(
+                message="This Vault name is reserved for the deployment's automatic sandbox credential"
+            )
         self._check_purpose(purpose, value.kind)
         await self._refuse_duplicate_name(ctx, name)
         sealed = seal_secret(value, scope=VaultScope.organization(ctx.organization_id))
+        stored_endpoints = _distinct(endpoints)
         secret = await organization_secret_repo.create(
             self.db,
             organization_id=ctx.organization_id,
@@ -233,6 +291,12 @@ class OrganizationSecretService:
             hint=sealed.hint,
             key_version=sealed.key_version,
             created_by_user_id=ctx.user_id,
+            endpoints=stored_endpoints,
+            **(
+                {"mcp_oauth_server": value.server_url}
+                if isinstance(value, McpOAuthClientSecret)
+                else {}
+            ),
         )
         notifications = NotificationService(self.db)
         # Before the audit entry, never after it: `record_audit` holds the
@@ -248,7 +312,12 @@ class OrganizationSecretService:
             target_type="secret",
             target_id=str(secret.id),
             # The value never reaches the audit log; the hint is what identifies it.
-            details={"name": name, "kind": value.kind.value, "hint": sealed.hint},
+            details={
+                "name": name,
+                "kind": value.kind.value,
+                "hint": sealed.hint,
+                "endpoints": _origins(stored_endpoints),
+            },
         )
         await notifications.security_event(entry, recipients=audience)
         return secret
@@ -261,6 +330,8 @@ class OrganizationSecretService:
         name: str | None = None,
         description: str | None = None,
         value: StorableSecret | None = None,
+        _deployment_managed: bool = False,
+        endpoints: list[str] | None = None,
     ) -> OrganizationSecret:
         """Rename, re-describe or rotate a secret.
 
@@ -269,12 +340,32 @@ class OrganizationSecretService:
         key pair under a stable id would break them at run time with nothing
         pointing back at this edit. Changing shape means a new secret.
 
+        `endpoints` change only with a new value, for the reason `create` takes
+        them from whoever types it. A rotation that omits them keeps the old ones.
+
         Raises:
             NotFoundError: If no such secret exists in this organization.
-            BadRequestError: If a rotation would change the secret's kind.
+            BadRequestError: If a rotation would change the secret's kind, or
+                endpoints arrive without a value.
+            AuthorizationError: If a rotation would change the credential of a
+                custom-priced model without budget permission.
             AlreadyExistsError: If the new name is taken.
         """
+        if endpoints is not None and value is None:
+            raise refused_field(
+                "endpoints", "Enter the key's value again to change where it may be sent"
+            )
         secret = await self._get(ctx, secret_id, perm=Perm.SECRETS_EDIT)
+        if not _deployment_managed and (
+            (
+                secret.name == LOCAL_SANDBOX_TOKEN_NAME
+                and (name not in (None, secret.name) or value is not None)
+            )
+            or (name == LOCAL_SANDBOX_TOKEN_NAME and secret.name != LOCAL_SANDBOX_TOKEN_NAME)
+        ):
+            raise BadRequestError(
+                message="The automatic deployment sandbox credential is managed by the deployment; create a separate Vault credential for another host"
+            )
         update_data: dict[str, object] = {}
 
         if name is not None and name != secret.name:
@@ -284,11 +375,30 @@ class OrganizationSecretService:
             update_data["description"] = description
         if value is not None:
             self._refuse_kind_change(secret, value)
+            if not ctx.has(Perm.BUDGETS_MANAGE):
+                # A pricing approval on this key and a credential replacement
+                # must observe each other's committed state.
+                await hold_subject(self.db, LockScope.MODEL_PRICING_PER_SECRET, secret_id)
+                if await credential_repo.custom_priced_secret_ids(
+                    self.db, organization_id=ctx.organization_id, secret_ids=[secret_id]
+                ):
+                    raise AuthorizationError(
+                        message="Rotating a key used by a custom-priced model requires budgets:manage",
+                        details={"permission": Perm.BUDGETS_MANAGE.value},
+                    )
+            if isinstance(value, McpOAuthClientSecret):
+                if secret.visibility == Visibility.ORG.value:
+                    await self._refuse_duplicate_mcp_client(
+                        ctx.organization_id, value.server_url, excluding=secret.id
+                    )
+                update_data["mcp_oauth_server"] = value.server_url
             sealed = seal_secret(value, scope=VaultScope.organization(ctx.organization_id))
             update_data["authorization_generation"] = uuid4()
             update_data["sealed_secret"] = sealed.ciphertext
             update_data["hint"] = sealed.hint
             update_data["key_version"] = sealed.key_version
+            if endpoints is not None:
+                update_data["endpoints"] = _distinct(endpoints)
 
         if not update_data:
             return secret
@@ -309,7 +419,12 @@ class OrganizationSecretService:
             action="secret.rotated" if value is not None else "secret.updated",
             target_type="secret",
             target_id=str(secret.id),
-            details={"name": secret.name, "kind": secret.kind, "hint": secret.hint},
+            details={
+                "name": secret.name,
+                "kind": secret.kind,
+                "hint": secret.hint,
+                **({"endpoints": _origins(secret.endpoints)} if value is not None else {}),
+            },
         )
         await notifications.security_event(entry, recipients=audience)
         return secret
@@ -344,7 +459,11 @@ class OrganizationSecretService:
         await notifications.security_event(entry, recipients=audience)
 
     async def resolve_for_bindings(
-        self, ctx: AuthContext, secret_ids: list[UUID]
+        self,
+        ctx: AuthContext,
+        secret_ids: list[UUID],
+        *,
+        addresses: dict[UUID, list[str]] | None = None,
     ) -> dict[UUID, StorableSecret]:
         """Unseal the secrets a run's bindings reference.
 
@@ -353,10 +472,27 @@ class OrganizationSecretService:
         absent from the result; the capability registry turns a missing *required*
         secret into a refusal, and it is the one place that knows which bindings
         actually needed one.
+
+        `addresses` are where a binding's configuration sends each key, as typed
+        by whoever edited it. A key goes to them only when stored for them.
+
+        Raises:
+            BadRequestError: If a key would be sent to an address it is not
+                stored for; nothing is unsealed.
         """
         rows = await organization_secret_repo.get_many(
             self.db, secret_ids, organization_id=ctx.organization_id
         )
+        for secret_id, urls in (addresses or {}).items():
+            row = rows.get(secret_id)
+            if row is not None and any(not may_send(row.endpoints, url) for url in urls):
+                raise BadRequestError(
+                    message=(
+                        f"The key '{row.name}' is not stored for an address this agent's "
+                        f"configuration sends it to. {NOT_STORED_FOR_ADDRESS}"
+                    ),
+                    details={"secret_id": secret_id},
+                )
         scope = VaultScope.organization(ctx.organization_id)
         return {
             secret_id: unseal_secret(
@@ -368,10 +504,114 @@ class OrganizationSecretService:
             for secret_id, row in rows.items()
         }
 
+    async def check_sendable(
+        self, ctx: AuthContext, secret_id: UUID, url: str | None, *, field: str
+    ) -> OrganizationSecret:
+        """A key the caller may see, stored for the address a member typed beside it.
+
+        For a form that pairs a key with an address. Seeing a key is what lets a
+        member lend it to the address; the address being one stored with the key
+        is what keeps a member from lending it somewhere they can read it. `None`
+        is a provider's own fixed address, which any key for it may reach.
+
+        Raises:
+            BadRequestError: Naming `secret_id` if the key is not this
+                organization's or not the caller's to see (read alike), or naming
+                `field` if the address is not under one stored with the key.
+        """
+        secret = await organization_secret_repo.get(
+            self.db, secret_id, organization_id=ctx.organization_id
+        )
+        if secret is None or not await resolve_access(
+            self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
+        ):
+            raise refused_field("secret_id", "That key is not in this organization's vault")
+        if url is not None and not may_send(secret.endpoints, url):
+            raise refused_field(field, NOT_STORED_FOR_ADDRESS)
+        return secret
+
+    async def open_for_address(
+        self, ctx: AuthContext, secret_id: UUID, url: str
+    ) -> StorableSecret | None:
+        """Unseal a key for a request to an address a member chose, at run time.
+
+        No access check, as for `resolve_for_bindings`: a run spends what its
+        configuration names. The address is checked instead, so a pairing that
+        reached the database some other way than the forms still sends nothing.
+        `None` when the key is gone.
+
+        Raises:
+            BadRequestError: If the address is not under one stored with the key.
+        """
+        secret = await organization_secret_repo.get(
+            self.db, secret_id, organization_id=ctx.organization_id
+        )
+        if secret is None:
+            return None
+        if not may_send(secret.endpoints, url):
+            raise BadRequestError(
+                message=f"The key '{secret.name}' is not stored for this address. {NOT_STORED_FOR_ADDRESS}",
+                details={"secret_id": secret.id},
+            )
+        return unseal_secret(
+            secret.sealed_secret,
+            kind=SecretKind(secret.kind),
+            scope=VaultScope.organization(ctx.organization_id),
+            key_version=secret.key_version,
+        )
+
+    async def chatgpt_models(self, ctx: AuthContext, secret_id: UUID) -> list[CatalogModel]:
+        """List only the selected visible official ChatGPT account's models."""
+        from app.services.chatgpt_plan import account_models
+
+        return await account_models(self.db, ctx, secret_id)
+
+    async def bedrock_models(
+        self, ctx: AuthContext, secret_id: UUID, *, refresh: bool = False
+    ) -> list[CatalogModel]:
+        """List Bedrock catalog availability for an AWS key pair, without invoking a model.
+
+        `listing_key` opens API keys only; an AWS key pair is a different kind,
+        so Bedrock has its own reader with the same vault and visibility checks.
+        """
+        from app.services.bedrock_models import list_bedrock_models
+
+        secret = await organization_secret_repo.get(
+            self.db, secret_id, organization_id=ctx.organization_id
+        )
+        if secret is None or not await resolve_access(
+            self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
+        ):
+            raise BadRequestError(message="That key is not in this organization's vault")
+        if secret.purpose != "bedrock" or secret.kind != SecretKind.AWS_CREDENTIALS.value:
+            raise BadRequestError(message="Choose AWS credentials for this provider")
+        value = unseal_kind(
+            secret.sealed_secret,
+            model=AwsCredentialsSecret,
+            scope=VaultScope.organization(ctx.organization_id),
+            key_version=secret.key_version,
+        )
+        return await list_bedrock_models(
+            value, organization_id=ctx.organization_id, refresh=refresh
+        )
+
     async def listing_key(
-        self, ctx: AuthContext, provider: str, *, secret_id: UUID | None = None
+        self,
+        ctx: AuthContext,
+        provider: str,
+        *,
+        secret_id: UUID | None = None,
+        sent_to: str | None = None,
     ) -> str | None:
-        """Open a visible selected key, or an organization key for a fixed provider URL."""
+        """Open a visible selected key, or an organization key for a fixed provider URL.
+
+        A listing sent to a custom address, `sent_to`, gets only a selected key
+        stored for it, never an unselected one: nobody chose to lend that key there.
+
+        Raises:
+            BadRequestError: If the selected key is not the caller's to see, not an
+                API key for this provider, or not stored for `sent_to`.
+        """
         if secret_id is not None:
             secret = await organization_secret_repo.get(
                 self.db, secret_id, organization_id=ctx.organization_id
@@ -382,6 +622,8 @@ class OrganizationSecretService:
                 raise BadRequestError(message="That key is not in this organization's vault")
             if secret.purpose != provider or secret.kind != SecretKind.API_KEY.value:
                 raise BadRequestError(message="Choose an API key for this provider")
+            if sent_to is not None and not may_send(secret.endpoints, sent_to):
+                raise refused_field("base_url", NOT_STORED_FOR_ADDRESS)
             value = unseal_kind(
                 secret.sealed_secret,
                 model=ApiKeySecret,
@@ -389,6 +631,8 @@ class OrganizationSecretService:
                 key_version=secret.key_version,
             )
             return value.api_key.get_secret_value()
+        if sent_to is not None:
+            return None
         secrets = await organization_secret_repo.list_secrets(
             self.db, organization_id=ctx.organization_id, purposes=[provider]
         )
@@ -523,6 +767,41 @@ class OrganizationSecretService:
             key_version=row.key_version,
         )
 
+    async def _refuse_duplicate_mcp_client(
+        self, organization_id: UUID, server_url: str, *, excluding: UUID | None = None
+    ) -> None:
+        await hold_subject(self.db, LockScope.MCP_OAUTH_CLIENTS_PER_ORG, organization_id)
+        row = await organization_secret_repo.mcp_oauth_client(
+            self.db, organization_id=organization_id, server_url=server_url
+        )
+        if row is not None and row.id != excluding:
+            raise AlreadyExistsError(
+                message="This organization already has an OAuth client for this MCP server. Rotate its Vault secret instead.",
+                details={},
+            )
+
+    async def mcp_oauth_client_identity(
+        self, ctx: AuthContext, server_url: str
+    ) -> tuple[McpOAuthClientSecret, UUID, UUID] | None:
+        """Spend an org-visible client only in the matching server's OAuth flow."""
+        try:
+            identity = normalized_mcp_server(server_url)
+        except ValueError:
+            return None
+        row = await organization_secret_repo.mcp_oauth_client(
+            self.db, organization_id=ctx.organization_id, server_url=identity
+        )
+        if row is None:
+            return None
+        value = unseal_secret(
+            row.sealed_secret,
+            kind=SecretKind.MCP_OAUTH_CLIENT,
+            scope=VaultScope.organization(ctx.organization_id),
+            key_version=row.key_version,
+        )
+        assert isinstance(value, McpOAuthClientSecret)
+        return value, row.id, row.authorization_generation
+
     async def oauth_app(self, ctx: AuthContext, *, kind: SecretKind) -> OAuthAppSecret:
         value, _, _ = await self.oauth_app_identity(ctx, kind=kind)
         return value
@@ -637,6 +916,70 @@ class OrganizationSecretService:
             key_version=row.key_version,
         )
 
+    async def native_runtime_key(
+        self, *, organization_id: UUID, user_id: UUID, secret_id: UUID, provider: NativeKeyProvider
+    ) -> NativeRuntimeKey:
+        """Open one visible API key for this member's explicitly consented native runtime.
+
+        This is a credential export boundary: agent run access alone is insufficient.
+        The current member must independently have vault visibility for this exact row.
+        """
+        from app.agents.pi_keys import NativeRuntimeKey
+
+        membership = await member_repo.get(
+            self.db, organization_id=organization_id, user_id=user_id
+        )
+        if membership is None:
+            raise NotFoundError(message="Secret not found")
+        ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+        row = await self.get_usable(ctx, secret_id, kind=SecretKind.API_KEY)
+        # Gemini keys are stored under the Google model-provider purpose.
+        if row.purpose not in {"google" if provider == "gemini" else provider, CUSTOM}:
+            raise BadRequestError(message="Choose a vault key for this provider")
+        value = unseal_kind(
+            row.sealed_secret,
+            model=ApiKeySecret,
+            scope=VaultScope.organization(organization_id),
+            key_version=row.key_version,
+        )
+        return NativeRuntimeKey.model_validate(
+            {
+                "provider": provider,
+                "api_key": value.api_key,
+                "revision": hashlib.sha256(row.sealed_secret.encode()).hexdigest(),
+            }
+        )
+
+    async def event_source_credentials(
+        self, organization_id: UUID, secret_id: UUID, *, lock: bool = False
+    ) -> ApiKeySecret | WebhookCredentialsSecret:
+        """Open only an organization-wide ingress credential for webhook verification.
+
+        The source's durable binding is authority; personal and team credentials
+        cannot silently become webhook infrastructure. Re-read each delivery so
+        Vault rotation and visibility revocation apply immediately.
+        """
+        row = await organization_secret_repo.event_source_secret(
+            self.db, secret_id, organization_id=organization_id, lock=lock
+        )
+        if (
+            row is None
+            or row.organization_id != organization_id
+            or row.visibility != Visibility.ORG.value
+            or row.owner_user_id is not None
+            or row.kind not in (SecretKind.API_KEY.value, SecretKind.WEBHOOK_CREDENTIALS.value)
+        ):
+            raise NotFoundError(message="Organization webhook secret not found")
+        value = unseal_secret(
+            row.sealed_secret,
+            kind=SecretKind(row.kind),
+            scope=VaultScope.organization(organization_id),
+            key_version=row.key_version,
+        )
+        if not isinstance(value, ApiKeySecret | WebhookCredentialsSecret):
+            raise BadRequestError(message="The webhook credential has an unsupported kind")
+        return value
+
     async def get_usable(
         self, ctx: AuthContext, secret_id: UUID, *, kind: SecretKind
     ) -> OrganizationSecret:
@@ -650,6 +993,14 @@ class OrganizationSecretService:
         if secret.kind != kind.value:
             raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
         return secret
+
+    async def get_metadata(self, ctx: AuthContext, secret_id: UUID) -> OrganizationSecret:
+        """Read an authorized secret reference without opening its Vault value.
+
+        Consumers must project public metadata explicitly; the returned row also
+        carries the envelope used by this service's internal credential paths.
+        """
+        return await self._get(ctx, secret_id)
 
     async def _get(
         self, ctx: AuthContext, secret_id: UUID, *, perm: Perm = Perm.SECRETS_VIEW
@@ -694,3 +1045,37 @@ class OrganizationSecretService:
                 ),
                 details={"secret_id": str(secret.id), "kind": secret.kind},
             )
+
+
+class SecretSharingGuard:
+    """Keep the organization-wide MCP client unique when a private secret is shared."""
+
+    async def before_visibility(
+        self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource, visibility: Visibility
+    ) -> None:
+        assert isinstance(resource, OrganizationSecret)
+        if visibility is Visibility.ORG and resource.kind == SecretKind.MCP_OAUTH_CLIENT.value:
+            assert resource.mcp_oauth_server is not None
+            await OrganizationSecretService(db)._refuse_duplicate_mcp_client(
+                ctx.organization_id, resource.mcp_oauth_server, excluding=resource.id
+            )
+
+    async def before_share(
+        self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource, change: ShareChange
+    ) -> Deferred | None:
+        return None
+
+    async def adopt(self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource) -> None:
+        resource.owner_user_id = ctx.user_id
+
+
+register_sharing_guard(SECRET, SecretSharingGuard())
+
+
+def _distinct(endpoints: list[str] | None) -> list[str]:
+    return list(dict.fromkeys(endpoints or []))
+
+
+def _origins(endpoints: list[str]) -> list[str]:
+    """Where a key may go, as hosts: an audit entry names servers, not tenant paths."""
+    return sorted({endpoint_origin(endpoint) for endpoint in endpoints})

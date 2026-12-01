@@ -1,5 +1,7 @@
 "use client";
 
+import { useMoney } from "@/components/providers/currency-provider";
+
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -9,7 +11,7 @@ import { useWaitingOnMe, waitingOn, type WaitingKind } from "@/hooks/use-waiting
 import { ROUTES } from "@/lib/constants";
 import { bucketLabeller, timelineOf } from "@/lib/dashboard/timeline";
 import { completedShare, formatCompletedShare, statusTally } from "@/lib/run-outcomes";
-import { formatUsd } from "../format";
+
 import { WidgetFrame } from "../widget-frame";
 import { WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
@@ -31,6 +33,7 @@ import type { DashboardWidgetProps } from "./types";
 export function MySummaryWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.my-summary");
   const locale = useLocale();
+  const { format: formatMoney } = useMoney();
   const others = useWaitingOnMe();
   const { usage, isLoading, error, refetch } = useUsageStats(
     { from: period.from, to: period.to },
@@ -39,6 +42,7 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
 
   const labels = timelineOf(usage).map(bucketLabeller(usage, locale));
   const waiting = waitingOn(usage?.pending_approvals ?? 0, others);
+  const onlyWaitingKind = waiting.length === 1 ? waiting[0]?.[0] : undefined;
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
@@ -70,7 +74,7 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
           />
           <Figure
             tone="amber"
-            label={t("waiting")}
+            label={onlyWaitingKind ? t(`waitingLabel.${onlyWaitingKind}`) : t("waiting")}
             value={<AnimatedTally value={waiting.reduce((sum, [, count]) => sum + count, 0)} />}
             caption={waiting.length > 0 ? <WaitingParts waiting={waiting} /> : t("nothingWaiting")}
           />
@@ -80,12 +84,12 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
             value={
               <AnimatedAmount
                 value={usage?.cost?.period_usd}
-                label={t("spentLabel", { amount: formatUsd(usage?.cost?.period_usd, locale) })}
+                label={t("spentLabel", { amount: formatMoney(usage?.cost?.period_usd, locale) })}
               />
             }
             spark={timelineOf(usage).map((step) => Number(step.cost_usd))}
             sparkLabels={labels}
-            sparkFormat={(value) => formatUsd(value, locale)}
+            sparkFormat={(value) => formatMoney(value, locale)}
           />
         </div>
       )}
@@ -104,7 +108,6 @@ function WaitingParts({ waiting }: { waiting: [WaitingKind, number][] }) {
   return parts.map((part, index) => {
     if (part.type !== "element") return part.value;
     const [kind] = waiting[item++]!;
-    if (kind === "suggestions") return part.value;
     return (
       <Link
         key={index}

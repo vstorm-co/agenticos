@@ -16,6 +16,8 @@ import {
   OrgAssistant,
   OrgSystemAgents,
 } from "@/components/teams";
+import { OrgMfaPolicy } from "@/components/teams/org-mfa-policy";
+import { StartAccountMfa } from "./start-account-mfa";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { Organization } from "@/types";
 import { Perm } from "@/types/permissions";
@@ -62,18 +64,18 @@ export function StartOrganizationSettings({
     <StartQuestion
       stage="organization"
       index={can(Perm.budgetsManage) ? 1 : 0}
-      total={can(Perm.budgetsManage) ? 2 : 1}
       title={t("workspaceReadyTitle")}
       message={t("workspaceReadyGuide")}
       onBack={can(Perm.budgetsManage) ? () => setBudgetDone(false) : onBack}
       onContinue={onContinue}
     >
-      <div className={styles.preview}>
-        <strong>{t("readyForPeople")}</strong>
-        <p>{t("readyForPeopleBody", { workspace: org.name })}</p>
-      </div>
-      <p className={`${styles.hint} my-6`}>{t("advancedOptional")}</p>
       <div className={styles.stack}>
+        {can(Perm.orgSettings) && (
+          <OrgMfaPolicy
+            org={org}
+            editorSetup={active ? <StartAccountMfa forPolicy /> : undefined}
+          />
+        )}
         {(can(Perm.approvalsDecide) || can(Perm.orgSettings)) && (
           <NativeDisclosure className={styles.details}>
             <summary>

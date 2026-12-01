@@ -73,7 +73,7 @@ describe("a visitor who picked nothing", () => {
   });
 
   it("is unaffected by a cookie naming a locale this deployment does not have", () => {
-    expect(redirectedTo(middleware(request("/orgs", { locale: "fr" })))).toBeNull();
+    expect(redirectedTo(middleware(request("/orgs", { locale: "es" })))).toBeNull();
     expect(redirectedTo(middleware(request("/orgs", { locale: "" })))).toBeNull();
   });
 });
@@ -85,6 +85,11 @@ describe("a path that names a locale", () => {
     // persisted nothing and reverted to English on the next plain `<Link>`.
     const response = middleware(request("/pl/orgs", { acceptLanguage: "pl-PL,pl;q=0.9" }));
     expect(cookieSetTo(response)).toBe("pl");
+  });
+
+  it("remembers Ukrainian and redirects later unprefixed links", () => {
+    expect(cookieSetTo(middleware(request("/uk/orgs")))).toBe("uk");
+    expect(redirectedTo(middleware(request("/orgs", { locale: "uk" })))).toBe("/uk/orgs");
   });
 
   it("is remembered for a browser that asked for nothing in particular", () => {

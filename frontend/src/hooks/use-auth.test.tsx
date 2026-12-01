@@ -3,7 +3,14 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
-import { readSession, useAdoptSession, useAuth, useReauthenticate } from "./use-auth";
+import {
+  SIGN_IN_TIMEOUT_MS,
+  readSession,
+  useAdoptSession,
+  useAuth,
+  useReauthenticate,
+} from "./use-auth";
+import { SessionChangedError } from "@/lib/api-error";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
 import { invokeShell } from "@/lib/desktop/shell";
@@ -69,6 +76,8 @@ beforeEach(async () => {
   vi.mocked(apiClient.post).mockResolvedValue({});
   const { result, unmount } = renderHook(() => useAuth(), { wrapper });
   await act(async () => {
+    // Settle the mount-time identity read before simulating a user signing out.
+    await readSession();
     await result.current.logout();
   });
   unmount();
@@ -517,6 +526,26 @@ describe("signing in", () => {
     );
   });
 
+  it.each([null, "/invitations/pending?flow=0123456789abcdef0123456789abcdef"])(
+    "starts a new directory account in onboarding, preserving staged flow %s",
+    async (returnTo) => {
+      vi.mocked(apiClient.post).mockResolvedValue({
+        user: user(),
+        access_token: "t-new",
+        is_new_user: true,
+      });
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await act(async () => {
+        await result.current.loginWithDirectory({ username: "jdoe", password: "pw" }, returnTo);
+      });
+      expect(push).toHaveBeenLastCalledWith(
+        returnTo
+          ? "/onboarding?welcome=1&entry=account&flow=0123456789abcdef0123456789abcdef"
+          : "/onboarding?welcome=1&entry=account",
+      );
+    },
+  );
+
   it("registers without signing anybody in", async () => {
     // Registration may need a verification step, so it does not touch the session.
     vi.mocked(apiClient.post).mockResolvedValue({ id: "u-2", email: "new@example.com" });
@@ -596,6 +625,19 @@ describe("signing out", () => {
     expect(push).toHaveBeenCalledWith(ROUTES.LOGIN);
   });
 
+  it("comes back to the page that asked when signing in again", async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(true));
+
+    await act(async () => {
+      await result.current.logout("/settings/api-keys?new=1");
+    });
+
+    expect(push).toHaveBeenCalledWith(
+      `${ROUTES.LOGIN}?returnTo=${encodeURIComponent("/settings/api-keys?new=1")}`,
+    );
+  });
+
   it("clears the session, says so, and goes to the login page", async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(true));
@@ -631,20 +673,23 @@ describe("signing out", () => {
     expect(useOrgStore.getState().activeOrgId).toBeNull();
   });
 
-  it("clears the session even when the server could not be told", async () => {
-    // A logout that fails on the network still has to end the session locally;
-    // leaving somebody signed in on a shared machine is the worse outcome.
-    vi.mocked(apiClient.post).mockRejectedValue(new Error("offline"));
-    const { result } = renderHook(() => useAuth(), { wrapper });
-    await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(true));
+  it.each([new TypeError("offline"), new DOMException("Aborted", "AbortError")])(
+    "clears the same session even when the server could not be told: %s",
+    async (failure) => {
+      // A logout that fails on the network still has to end the session locally;
+      // leaving somebody signed in on a shared machine is the worse outcome.
+      vi.mocked(apiClient.post).mockRejectedValue(failure);
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(true));
 
-    await act(async () => {
-      await result.current.logout();
-    });
+      await act(async () => {
+        await result.current.logout();
+      });
 
-    expect(useAuthStore.getState().isAuthenticated).toBe(false);
-    expect(push).toHaveBeenCalledWith(ROUTES.LOGIN);
-  });
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+      expect(push).toHaveBeenCalledWith(ROUTES.LOGIN);
+    },
+  );
 
   it("checks the session again on the next mount", async () => {
     // The once-per-session guard has to be released, or signing in as somebody
@@ -969,4 +1014,131 @@ it("ignores unrelated storage changes and shares one session read across hook co
     );
   });
   expect(apiClient.get).toHaveBeenCalledTimes(1);
+});
+
+it.each([new SessionChangedError(), new TypeError("offline"), new ApiError(401, "Expired")])(
+  "an older logout must not clear the newly observed account after %s",
+  async (failure) => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(useAuthStore.getState().user?.id).toBe("u-1"));
+    let refuseOldRequest: () => void = () => {
+      throw new Error("logout did not start");
+    };
+    vi.mocked(apiClient.post).mockReturnValueOnce(
+      new Promise<never>((_resolve, reject) => {
+        refuseOldRequest = () => reject(failure);
+      }),
+    );
+    let leaving = Promise.resolve();
+    act(() => {
+      leaving = result.current.logout();
+    });
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/logout");
+    act(() => {
+      useAuthStore.getState().setSessionOwnerId("u-2");
+      useAuthStore.getState().setUser(user({ id: "u-2", email: "second@example.com" }));
+    });
+    await act(async () => {
+      refuseOldRequest();
+      await leaving;
+    });
+    expect(useAuthStore.getState().user?.id).toBe("u-2");
+  },
+);
+
+it.each(["login", "mfa"])(
+  "does not clear an in-progress %s intent when the initial session check is cancelled",
+  async (method) => {
+    let cancelCheck: () => void = () => {};
+    const checking = new Promise<never>((_resolve, reject) => {
+      cancelCheck = () => reject(new SessionChangedError());
+    });
+    vi.mocked(apiClient.get).mockReturnValueOnce(checking);
+    useAuthStore.getState().setAccessToken("kept-token");
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/auth/me"));
+    let complete: (response: { user: User; access_token: string }) => void = () => {};
+    vi.mocked(apiClient.post).mockReturnValueOnce(
+      new Promise<{ user: User; access_token: string }>((resolve) => {
+        complete = resolve;
+      }),
+    );
+    let entering: Promise<unknown> = Promise.resolve();
+    act(() => {
+      entering =
+        method === "login"
+          ? result.current.login({ email: "second@example.com", password: "synthetic-only" })
+          : result.current.completeMfa("synthetic-challenge", "123456");
+    });
+    let admitted = 0;
+    await act(async () => {
+      admitted = useAuthStore.getState().invalidateSessionWork();
+      cancelCheck();
+      await checking.catch(() => undefined);
+    });
+    expect(useAuthStore.getState().sessionGeneration).toBe(admitted);
+    expect(useAuthStore.getState().accessToken).toBe("kept-token");
+    await act(async () => {
+      complete({ user: user({ id: "u-2", email: "second@example.com" }), access_token: "token-B" });
+      await entering;
+    });
+    expect(useAuthStore.getState().user?.id).toBe("u-2");
+    expect(useAuthStore.getState().accessToken).toBe("token-B");
+    expect(useAuthStore.getState().isLoading).toBe(false);
+  },
+);
+
+it("can check again after a cancelled session read instead of retaining a settled promise", async () => {
+  vi.mocked(apiClient.get)
+    .mockRejectedValueOnce(new SessionChangedError())
+    .mockResolvedValue(user());
+  const { result } = renderHook(() => useAuth(), { wrapper });
+  await act(async () => {
+    await Promise.resolve();
+  });
+  await act(async () => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+  expect(apiClient.get).toHaveBeenCalledTimes(2);
+});
+
+it("passes the complete sign-in deadline signal to the API client before it waits for HTTP admission", async () => {
+  const { result } = renderHook(() => useAuth(), { wrapper });
+  await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+  const controller = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  vi.mocked(apiClient.post).mockResolvedValueOnce({
+    user: user(),
+    access_token: "synthetic-token",
+  });
+  await act(async () => {
+    await result.current.login({ email: "synthetic@example.test", password: "synthetic-only" });
+  });
+  expect(timeout).toHaveBeenCalledWith(SIGN_IN_TIMEOUT_MS);
+  expect(SIGN_IN_TIMEOUT_MS).toBe(20_000);
+  expect(apiClient.post).toHaveBeenCalledWith(
+    "/auth/login",
+    { email: "synthetic@example.test", password: "synthetic-only" },
+    { signal: controller.signal },
+  );
+});
+
+it("clears A's cached data and selections when authoritative B is adopted after local isolation", () => {
+  useAuthStore.getState().setSessionOwnerId("A");
+  useAuthStore.getState().setUser(user({ id: "A" }));
+  client.setQueryData(["agents", "private-A"], { name: "Private A" });
+  useOrgStore.getState().setActiveOrgId("org-A");
+  useConversationStore.getState().setCurrentConversationId("conversation-A");
+  useAuthStore.getState().dropLocalSessionView();
+  expect(useAuthStore.getState().sessionOwnerId).toBeNull();
+  const { result } = renderHook(() => useAdoptSession(), { wrapper });
+  act(() => {
+    result.current(user({ id: "B", email: "B@example.test" }), "confirmed-B-token");
+  });
+  expect(client.getQueryData(["agents", "private-A"])).toBeUndefined();
+  expect(useOrgStore.getState().activeOrgId).toBeNull();
+  expect(useConversationStore.getState().currentConversationId).toBeNull();
+  expect(useAuthStore.getState().sessionOwnerId).toBe("B");
+  expect(useAuthStore.getState().user?.id).toBe("B");
 });

@@ -41,10 +41,13 @@ class VoiceChainRead(BaseSchema):
 class RunOriginRead(BaseSchema):
     """Which platform agent a run was, and where its work is read."""
 
-    kind: Literal["grader", "improve", "knowledge_gaps", "test_questions"] = Field(
+    kind: Literal[
+        "grader", "improve", "knowledge_gaps", "test_questions", "key_drafts", "key_coverage"
+    ] = Field(
         description=(
             "The judge grading eval cases, the assistant proposing changes, the "
-            "knowledge-gap classifier or drafter, or the case generator"
+            "knowledge-gap classifier or drafter, the case generator, the key extractor, "
+            "or the source coverage agent"
         )
     )
     agent_name: str = Field(description="The platform agent's own name")
@@ -56,7 +59,10 @@ class RunOriginRead(BaseSchema):
     knowledge_base_id: UUID | None = Field(
         default=None, description="The knowledge base whose gaps it read or drafted"
     )
-    dataset_id: UUID | None = Field(default=None, description="The dataset it wrote cases for")
+    dataset_id: UUID | None = Field(
+        default=None,
+        description="The dataset it wrote cases, drafted keys or judged key coverage for",
+    )
 
 
 class RunSkillUseRead(BaseSchema):
@@ -388,6 +394,17 @@ class ApprovalRead(BaseSchema):
             "carries the approval itself rather than the queue's projection of it"
         ),
     )
+    mcp_app_tool_call_id: UUID | None = Field(
+        default=None,
+        description="Stored MCP Apps call this approval releases; its source run must not be resumed.",
+    )
+    mcp_app_requester_id: UUID | None = Field(
+        default=None, description="The member who requested this exact page action."
+    )
+    mcp_app_consumed_at: datetime | None = Field(
+        default=None,
+        description="When this one-use page approval was claimed before dispatch; a missing answer never authorizes replay.",
+    )
     tool_id: str
     tool_args: dict[str, Any]
     capability_tool_id: str | None = Field(
@@ -411,10 +428,9 @@ class ApprovalRead(BaseSchema):
     triggered_by_user_id: UUID | None = Field(
         default=None,
         description=(
-            "Who started the run this call belongs to. Not on the approval itself: "
-            "an approval belongs to a run and a run belongs to a person. Null for "
-            "a run nobody started as themselves - an embedded widget's visitor is "
-            "anonymous - and for one whose user has since been deleted"
+            "Who initiated the action: the run's user for a model call, or the "
+            "stored requester for an MCP Apps action. Null when no member "
+            "initiated it or that member has since been deleted"
         ),
     )
     triggered_by_email: str | None = Field(
@@ -497,6 +513,22 @@ class ApprovalRead(BaseSchema):
             "Whether only a person's answer to this call could let it run - `share_memory`, "
             "or a correction of a shared fact. With `content_hidden`, the caller may "
             "reject the call but not approve it"
+        ),
+    )
+    platform_call: bool = Field(
+        default=False,
+        description=(
+            "Whether the call is one of the platform's own tools, as the platform binding "
+            "marked it when it parked - never read from its name"
+        ),
+    )
+    may_approve: bool = Field(
+        default=False,
+        description=(
+            "Whether an approval from the caller would be accepted. False for a call "
+            "whose content is hidden from them, and for a platform call that always "
+            "asks on somebody else's run: only that run's person may approve it, and "
+            "the caller may still reject it"
         ),
     )
 

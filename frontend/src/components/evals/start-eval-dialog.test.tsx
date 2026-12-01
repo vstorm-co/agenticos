@@ -61,6 +61,21 @@ const agentState = vi.hoisted(() => ({
   loading: false,
   error: null as Error | null,
 }));
+vi.mock("@/hooks/use-agent-card", () => ({
+  useAgentCard: (id: string | null) => ({
+    data:
+      id === null
+        ? undefined
+        : {
+            current_version_id: agentState.currentVersionId,
+            current_version: agentState.currentVersionId === null ? null : 7,
+            can_edit: agentState.canEdit,
+            can_view_configuration: true,
+          },
+    isLoading: agentState.loading,
+    error: agentState.error,
+  }),
+}));
 vi.mock("@/hooks", () => ({
   useAgent: (id: string | null) => ({
     isLoading: agentState.loading,
@@ -436,11 +451,30 @@ describe("StartEvalDialog", () => {
     const onOpenChange = open();
 
     expect(screen.getByText("Graded by checks and Policy judge.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Run for $0.30" }));
+    expect(screen.getByText("$0.60")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Run for $0.60" }));
 
-    expect((hooks.start as Mutation).mutateAsync).toHaveBeenCalledWith(COMPARE);
+    expect((hooks.start as Mutation).mutateAsync).toHaveBeenCalledWith({
+      ...COMPARE,
+      dataset_version: 3,
+      quoted_usd: "0.900000",
+    });
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(push).toHaveBeenCalledWith("/agents/agent-1/evals/run-1");
+  });
+
+  it("prices the run again when the server says it now costs more", async () => {
+    hooks.estimate = mutation({ data: ESTIMATE, variables: COMPARE });
+    hooks.start = mutation({
+      mutateAsync: vi.fn().mockRejectedValue(new ApiError(409, "now costs more", {})),
+    });
+    open();
+    await waitFor(() => expect(estimated()).toHaveBeenCalled());
+    estimated().mockClear();
+
+    await userEvent.click(screen.getByRole("button", { name: "Run for $0.60" }));
+
+    await waitFor(() => expect(estimated()).toHaveBeenCalledWith(COMPARE));
   });
 
   it("warns before the run that a case nothing grades leaves the result inconclusive", () => {
@@ -454,7 +488,7 @@ describe("StartEvalDialog", () => {
   it("shows no price that was asked for other fields", () => {
     hooks.estimate = mutation({ data: ESTIMATE, variables: { ...COMPARE, reruns: 3 } });
     open();
-    expect(screen.queryByRole("button", { name: "Run for $0.30" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Run for $0.60" })).toBeNull();
   });
 
   it("refuses to run what the budget cannot hold, and says why the server refused", async () => {
@@ -465,7 +499,7 @@ describe("StartEvalDialog", () => {
     });
     const onOpenChange = open();
 
-    expect(screen.getByRole("button", { name: "Run for $0.30" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Run for $0.60" })).toBeDisabled();
     expect(screen.getByRole("alert")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -476,7 +510,7 @@ describe("StartEvalDialog", () => {
     hooks.start = mutation({ mutateAsync: vi.fn().mockRejectedValue(new Error("402")) });
     const onOpenChange = open();
 
-    await userEvent.click(screen.getByRole("button", { name: "Run for $0.30" }));
+    await userEvent.click(screen.getByRole("button", { name: "Run for $0.60" }));
 
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
