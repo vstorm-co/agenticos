@@ -4400,6 +4400,9 @@ class AgentRegistryService:
         updated = await agent_repo.update(
             self.db, agent=agent, update_data={"status": AgentStatus.ARCHIVED.value}
         )
+        from app.services.agent_archive import AgentArchiveService
+
+        stopped = await AgentArchiveService(self.db).cascade(ctx, updated)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -4407,6 +4410,7 @@ class AgentRegistryService:
             action="agent.archived",
             target_type="agent",
             target_id=str(agent.id),
+            details={"stopped": stopped} if stopped else None,
         )
         return updated
 
@@ -4473,6 +4477,9 @@ class AgentRegistryService:
             else AgentStatus.DRAFT.value
         )
         updated = await agent_repo.update(self.db, agent=agent, update_data={"status": restored})
+        from app.services.agent_archive import AgentArchiveService
+
+        await AgentArchiveService(self.db).restore(ctx, updated)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,

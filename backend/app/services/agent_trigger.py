@@ -1839,6 +1839,25 @@ class AgentTriggerService:
             )
         return await self._managed_read(trigger)
 
+    async def archive_with_agent(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+        """Archive a routine because its agent is being archived, by whoever archives it.
+
+        The agent's archive has already checked `agents:edit`, the permission that
+        manages anybody's routine on it, so no per-routine check is repeated.
+        """
+        if trigger.archived_at is not None:
+            return
+        await self._archive_row(ctx, trigger)
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="agent.trigger_archived",
+            target_type="agent",
+            target_id=str(trigger.agent_id),
+            details={"trigger_id": str(trigger.id), "reason": "agent_archived"},
+        )
+
     async def _archive_row(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
         # A hook the provider did not confirm removing stays recorded: restore then
         # keeps it rather than registering a second one beside it.

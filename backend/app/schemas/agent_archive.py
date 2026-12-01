@@ -1,0 +1,67 @@
+"""What archiving an agent stops, and turning those things back on after a restore."""
+
+from typing import Literal
+from uuid import UUID
+
+from pydantic import Field
+
+from app.schemas.base import BaseSchema
+
+ArchiveStopKind = Literal["routine", "watch", "eval_suite", "exposure", "embed"]
+
+ArchiveStopBlock = Literal["creator_only", "owner_only", "owner_at_limit", "not_permitted"]
+"""Why the viewer cannot turn an item on from the card.
+
+`creator_only`: a routine acting as its creator, which only they resume.
+`owner_only`: somebody's own watch. `owner_at_limit`: a watch left archived on
+restore because its owner already has as many as allowed. `not_permitted`: the
+item's own permission (publishing the agent, for a binding or an embed).
+"""
+
+
+class ArchiveItem(BaseSchema):
+    kind: ArchiveStopKind
+    id: UUID
+    name: str
+
+
+class ArchiveImpact(BaseSchema):
+    """What archiving this agent would stop, read before somebody confirms."""
+
+    counts: dict[ArchiveStopKind, int] = Field(
+        description="How many of each kind is on now and would be turned off"
+    )
+    items: list[ArchiveItem]
+
+
+class ArchiveStopRead(ArchiveItem):
+    can_enable: bool = Field(description="Whether this caller may turn it on from the card")
+    blocked: ArchiveStopBlock | None = Field(
+        default=None, description="Why not, when `can_enable` is false"
+    )
+
+
+class ArchiveStopList(BaseSchema):
+    items: list[ArchiveStopRead]
+    total: int
+
+
+class ArchiveStopEnable(BaseSchema):
+    ids: list[UUID] | None = Field(
+        default=None,
+        max_length=200,
+        description="The items to turn on; null turns on every one the caller may",
+    )
+
+
+class ArchiveStopOutcome(BaseSchema):
+    kind: ArchiveStopKind
+    id: UUID
+    enabled: bool
+    reason: str | None = Field(
+        default=None, description="Why it was not turned on, in the platform's own words"
+    )
+
+
+class ArchiveStopEnableResult(BaseSchema):
+    items: list[ArchiveStopOutcome]

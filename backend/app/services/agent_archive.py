@@ -1,0 +1,437 @@
+"""Archiving an agent stops what runs for it, and its restore offers to turn each thing back on.
+
+An archived agent refuses every run, so whatever starts it by itself is turned off
+rather than left to be refused on every fire: its routines and watches are
+archived (provider webhooks taken down), its eval suites paused, its channel
+bindings and embeds switched off. Only what was on is touched, and each item is
+recorded (`agent_archive_stops`). Restoring the agent brings its routines and
+watches back paused; the rest stays off until somebody turns it on from the
+agent's page, through that item's own checks.
+
+Example:
+    ```python
+    impact = await AgentArchiveService(db).impact(ctx, agent_id)
+    await AgentRegistryService(db).archive(ctx, agent_id)  # runs `cascade`
+    ```
+"""
+
+import logging
+from dataclasses import dataclass
+from typing import cast
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import AppException, BadRequestError
+from app.core.permissions import AuthContext, Perm
+from app.db.models.agent import Agent, AgentStatus
+from app.db.models.agent_embed import AgentEmbed
+from app.db.models.agent_exposure import AgentExposure
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.eval_suite import EvalSuite
+from app.db.models.watch import Watch
+from app.repositories import (
+    agent_archive_stop_repo,
+    agent_embed_repo,
+    agent_exposure_repo,
+    agent_trigger_repo,
+    eval_suite_repo,
+    watch_repo,
+)
+from app.schemas.agent_archive import (
+    ArchiveImpact,
+    ArchiveItem,
+    ArchiveStopBlock,
+    ArchiveStopEnable,
+    ArchiveStopEnableResult,
+    ArchiveStopKind,
+    ArchiveStopList,
+    ArchiveStopOutcome,
+    ArchiveStopRead,
+)
+from app.services.access import AGENT, resolve_access
+
+logger = logging.getLogger(__name__)
+
+type Dependant = AgentTrigger | Watch | EvalSuite | AgentExposure | AgentEmbed
+
+_KINDS: tuple[ArchiveStopKind, ...] = ("routine", "watch", "eval_suite", "exposure", "embed")
+
+
+@dataclass(frozen=True)
+class _Item:
+    kind: ArchiveStopKind
+    row: Dependant
+    name: str
+
+
+def _name(kind: ArchiveStopKind, row: Dependant, agent: Agent) -> str:
+    if isinstance(row, AgentTrigger):
+        return row.name or agent.name
+    if isinstance(row, Watch):
+        return row.title
+    if isinstance(row, AgentExposure):
+        return row.surface.capitalize()
+    if isinstance(row, EvalSuite | AgentEmbed):
+        return row.name
+    raise AssertionError(kind)  # pragma: no cover - `_KINDS` is closed
+
+
+def _is_on(row: Dependant) -> bool:
+    return bool(row.is_active)
+
+
+class AgentArchiveService:
+    """What an agent's archive turns off, and turning it back on after a restore."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+
+    async def impact(self, ctx: AuthContext, agent_id: UUID) -> ArchiveImpact:
+        """What archiving this agent would turn off now, for the confirmation to list.
+
+        Needs what archiving needs, `agents:edit`; anybody else gets "not found".
+        """
+        agent = await self._agent(ctx, agent_id)
+        items = await self._on(ctx, agent)
+        counts: dict[ArchiveStopKind, int] = dict.fromkeys(_KINDS, 0)
+        for item in items:
+            counts[item.kind] += 1
+        return ArchiveImpact(
+            counts=counts,
+            items=[ArchiveItem(kind=item.kind, id=item.row.id, name=item.name) for item in items],
+        )
+
+    async def cascade(self, ctx: AuthContext, agent: Agent) -> dict[ArchiveStopKind, int]:
+        """Turn off everything that runs for this agent, record each, and tell the people affected.
+
+        Called by `AgentRegistryService.archive` in its own transaction, after its
+        refusals, so a refused archive turns nothing off.
+
+        Returns:
+            How many of each kind was turned off, for the archive's audit entry.
+        """
+        from app.services.agent_trigger import AgentTriggerService
+        from app.services.eval_suite import EvalSuiteService
+        from app.services.notifications import NotificationService
+        from app.services.watches import WatchService
+
+        items = await self._on(ctx, agent)
+        notices = NotificationService(self.db)
+        for item in items:
+            row = item.row
+            if isinstance(row, AgentTrigger):
+                await AgentTriggerService(self.db).archive_with_agent(ctx, row)
+                await notices.routine_moved_with_agent(
+                    organization_id=agent.organization_id,
+                    owner_user_id=row.created_by_user_id,
+                    actor_user_id=ctx.subject_id,
+                    routine_id=row.id,
+                    routine_kind="trigger",
+                    routine_name=row.name,
+                    agent=agent,
+                    restored=False,
+                )
+            elif isinstance(row, Watch):
+                await WatchService(self.db).archive_with_agent(ctx, row)
+                await notices.routine_moved_with_agent(
+                    organization_id=agent.organization_id,
+                    owner_user_id=row.user_id,
+                    actor_user_id=ctx.subject_id,
+                    routine_id=row.id,
+                    routine_kind="watch",
+                    routine_name=row.title,
+                    agent=agent,
+                    restored=False,
+                )
+            elif isinstance(row, EvalSuite):
+                await EvalSuiteService(self.db).pause_with_agent(row)
+            elif isinstance(row, AgentExposure):
+                await agent_exposure_repo.update(
+                    self.db, exposure=row, update_data={"is_active": False}
+                )
+            else:
+                await agent_embed_repo.update(
+                    self.db, db_embed=row, update_data={"is_active": False}
+                )
+        await agent_archive_stop_repo.record(
+            self.db,
+            organization_id=agent.organization_id,
+            agent_id=agent.id,
+            items=[(item.kind, item.row.id) for item in items],
+        )
+        counts: dict[ArchiveStopKind, int] = {}
+        for item in items:
+            counts[item.kind] = counts.get(item.kind, 0) + 1
+        return counts
+
+    async def restore(self, ctx: AuthContext, agent: Agent) -> None:
+        """Bring back paused the routines and watches the archive took; the rest stays off.
+
+        A watch whose person already has as many as allowed stays archived, and the
+        agent's page says why.
+        """
+        from app.services.agent_trigger import AgentTriggerService
+        from app.services.notifications import NotificationService
+        from app.services.watches import WatchService
+
+        notices = NotificationService(self.db)
+        for stop in await agent_archive_stop_repo.list_for_agent(
+            self.db, organization_id=agent.organization_id, agent_id=agent.id
+        ):
+            if stop.kind == "routine":
+                trigger = await agent_trigger_repo.get(
+                    self.db, stop.item_id, organization_id=agent.organization_id
+                )
+                if trigger is None or trigger.archived_at is None:
+                    continue
+                await AgentTriggerService(self.db).unarchive(ctx, agent.id, trigger.id)
+                await notices.routine_moved_with_agent(
+                    organization_id=agent.organization_id,
+                    owner_user_id=trigger.created_by_user_id,
+                    actor_user_id=ctx.subject_id,
+                    routine_id=trigger.id,
+                    routine_kind="trigger",
+                    routine_name=trigger.name,
+                    agent=agent,
+                    restored=True,
+                )
+            elif stop.kind == "watch":
+                watch = await watch_repo.get_by_id(self.db, stop.item_id)
+                if watch is None or watch.organization_id != agent.organization_id:
+                    continue
+                if await WatchService(self.db).restore_with_agent(ctx, watch):
+                    await notices.routine_moved_with_agent(
+                        organization_id=agent.organization_id,
+                        owner_user_id=watch.user_id,
+                        actor_user_id=ctx.subject_id,
+                        routine_id=watch.id,
+                        routine_kind="watch",
+                        routine_name=watch.title,
+                        agent=agent,
+                        restored=True,
+                    )
+
+    async def stops(self, ctx: AuthContext, agent_id: UUID) -> ArchiveStopList:
+        """What the archive turned off and is still off, each with whether this caller may turn it on.
+
+        A record whose item is on again, by the card or anywhere else, or gone, is
+        dropped here rather than shown.
+        """
+        agent = await self._agent(ctx, agent_id)
+        live, stale = await self._stopped(agent)
+        await agent_archive_stop_repo.forget(
+            self.db, organization_id=agent.organization_id, ids=stale
+        )
+        publish = await resolve_access(
+            self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT
+        )
+        items = []
+        for _, item in live:
+            blocked = self._blocked(ctx, item, publish=publish)
+            items.append(
+                ArchiveStopRead(
+                    kind=item.kind,
+                    id=item.row.id,
+                    name=item.name,
+                    can_enable=blocked is None,
+                    blocked=blocked,
+                )
+            )
+        return ArchiveStopList(items=items, total=len(items))
+
+    async def enable(
+        self, ctx: AuthContext, agent_id: UUID, data: ArchiveStopEnable
+    ) -> ArchiveStopEnableResult:
+        """Turn on what the archive turned off, each through its own path and its own checks.
+
+        Every item answers for itself: one the caller may not turn on, or that its
+        own path refuses (a routine whose sources need review), is reported and the
+        rest go ahead.
+
+        Raises:
+            BadRequestError: The agent is still archived; restore it first.
+        """
+        agent = await self._agent(ctx, agent_id)
+        if agent.status == AgentStatus.ARCHIVED.value:
+            raise BadRequestError(message="Restore the agent first", details={"agent_id": agent.id})
+        live, stale = await self._stopped(agent)
+        await agent_archive_stop_repo.forget(
+            self.db, organization_id=agent.organization_id, ids=stale
+        )
+        wanted = None if data.ids is None else set(data.ids)
+        publish = await resolve_access(
+            self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT
+        )
+        outcomes: list[ArchiveStopOutcome] = []
+        enabled: list[UUID] = []
+        for stop_id, item in live:
+            if wanted is not None and item.row.id not in wanted:
+                continue
+            blocked = self._blocked(ctx, item, publish=publish)
+            if blocked is not None:
+                if wanted is not None:
+                    outcomes.append(
+                        ArchiveStopOutcome(
+                            kind=item.kind, id=item.row.id, enabled=False, reason=blocked
+                        )
+                    )
+                continue
+            try:
+                async with self.db.begin_nested():
+                    await self._turn_on(ctx, agent, item)
+            except AppException as refusal:
+                outcomes.append(
+                    ArchiveStopOutcome(
+                        kind=item.kind, id=item.row.id, enabled=False, reason=refusal.message
+                    )
+                )
+                continue
+            enabled.append(stop_id)
+            outcomes.append(ArchiveStopOutcome(kind=item.kind, id=item.row.id, enabled=True))
+        await agent_archive_stop_repo.forget(
+            self.db, organization_id=agent.organization_id, ids=enabled
+        )
+        return ArchiveStopEnableResult(items=outcomes)
+
+    async def _turn_on(self, ctx: AuthContext, agent: Agent, item: _Item) -> None:
+        from app.schemas.agent_embed import EmbedUpdate
+        from app.schemas.agent_exposure import ExposureUpdate
+        from app.schemas.agent_trigger import TriggerUpdate
+        from app.schemas.eval_suite import EvalSuiteUpdate
+        from app.schemas.watch import WatchUpdate
+        from app.services.agent_embed import AgentEmbedService
+        from app.services.agent_exposure import AgentExposureService
+        from app.services.agent_trigger import AgentTriggerService
+        from app.services.eval_suite import EvalSuiteService
+        from app.services.watches import WatchService
+
+        row = item.row
+        if isinstance(row, AgentTrigger):
+            await AgentTriggerService(self.db).update(
+                ctx, agent.id, row.id, TriggerUpdate(is_active=True)
+            )
+        elif isinstance(row, Watch):
+            await WatchService(self.db).update(ctx, row.id, WatchUpdate(is_active=True))
+        elif isinstance(row, EvalSuite):
+            await EvalSuiteService(self.db).update(
+                ctx, agent.id, row.id, EvalSuiteUpdate(is_active=True)
+            )
+        elif isinstance(row, AgentExposure):
+            await AgentExposureService(self.db).update(
+                ctx, agent.id, row.id, ExposureUpdate(is_active=True)
+            )
+        else:
+            await AgentEmbedService(self.db).update(ctx, row.id, EmbedUpdate(is_active=True))
+
+    @staticmethod
+    def _blocked(ctx: AuthContext, item: _Item, *, publish: bool) -> ArchiveStopBlock | None:
+        row = item.row
+        if isinstance(row, AgentTrigger):
+            acts_for_someone_else = row.runs_as_creator and row.created_by_user_id != ctx.user_id
+            return "creator_only" if acts_for_someone_else else None
+        if isinstance(row, Watch):
+            if row.archived_at is not None:
+                return "owner_at_limit"
+            return None if row.user_id == ctx.user_id else "owner_only"
+        if isinstance(row, AgentExposure | AgentEmbed):
+            return None if publish else "not_permitted"
+        return None
+
+    async def _agent(self, ctx: AuthContext, agent_id: UUID) -> Agent:
+        from app.services.agent_registry import AgentRegistryService
+
+        return await AgentRegistryService(self.db).get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
+
+    async def _on(self, ctx: AuthContext, agent: Agent) -> list[_Item]:
+        """Everything that runs for this agent and is on now."""
+        organization_id = agent.organization_id
+        rows: list[tuple[ArchiveStopKind, Dependant]] = [
+            *(
+                ("routine", trigger)
+                for trigger in await agent_trigger_repo.list_for_agent(
+                    self.db, agent_id=agent.id, organization_id=organization_id
+                )
+                if trigger.one_shot is not True and trigger.archived_at is None
+            ),
+            *(
+                ("watch", watch)
+                for watch in await watch_repo.list_for_agent(
+                    self.db, organization_id=organization_id, agent_id=agent.id
+                )
+                if watch.archived_at is None
+            ),
+            *(
+                ("eval_suite", suite)
+                for suite in await eval_suite_repo.list_for_agents(
+                    self.db, [agent.id], organization_id=organization_id
+                )
+            ),
+            *(
+                ("exposure", exposure)
+                for exposure in await agent_exposure_repo.list_for_agent(
+                    self.db, agent_id=agent.id, organization_id=organization_id
+                )
+            ),
+            *(
+                ("embed", embed)
+                for embed in await agent_embed_repo.list_for_agent(
+                    self.db, agent_id=agent.id, organization_id=organization_id
+                )
+            ),
+        ]
+        return [
+            _Item(kind=kind, row=row, name=_name(kind, row, agent))
+            for kind, row in rows
+            if _is_on(row)
+        ]
+
+    async def _stopped(self, agent: Agent) -> tuple[list[tuple[UUID, _Item]], list[UUID]]:
+        """The recorded items still off, and the records whose item is on again or gone."""
+        organization_id = agent.organization_id
+        found: dict[tuple[str, UUID], Dependant] = {}
+        for kind, row in [
+            *(
+                ("routine", row)
+                for row in await agent_trigger_repo.list_for_agent(
+                    self.db, agent_id=agent.id, organization_id=organization_id
+                )
+            ),
+            *(
+                ("watch", row)
+                for row in await watch_repo.list_for_agent(
+                    self.db, organization_id=organization_id, agent_id=agent.id
+                )
+            ),
+            *(
+                ("eval_suite", row)
+                for row in await eval_suite_repo.list_for_agents(
+                    self.db, [agent.id], organization_id=organization_id
+                )
+            ),
+            *(
+                ("exposure", row)
+                for row in await agent_exposure_repo.list_for_agent(
+                    self.db, agent_id=agent.id, organization_id=organization_id
+                )
+            ),
+            *(
+                ("embed", row)
+                for row in await agent_embed_repo.list_for_agent(
+                    self.db, agent_id=agent.id, organization_id=organization_id
+                )
+            ),
+        ]:
+            found[(kind, row.id)] = row
+        live: list[tuple[UUID, _Item]] = []
+        stale: list[UUID] = []
+        for stop in await agent_archive_stop_repo.list_for_agent(
+            self.db, organization_id=organization_id, agent_id=agent.id
+        ):
+            row = found.get((stop.kind, stop.item_id))
+            if row is None or _is_on(row):
+                stale.append(stop.id)
+                continue
+            kind = cast(ArchiveStopKind, stop.kind)
+            live.append((stop.id, _Item(kind=kind, row=row, name=_name(kind, row, agent))))
+        return live, stale

@@ -385,6 +385,52 @@ class WatchService:
         await self._audit(ctx, watch, "watch.unarchived")
         return watch_read(watch, organization=organization, connection=connection)
 
+    async def archive_with_agent(self, ctx: AuthContext, watch: Watch) -> None:
+        """Archive somebody's watch because the agent executing it is being archived.
+
+        The agent's archive checked `agents:edit`; the watch's person is told.
+        """
+        if watch.archived_at is not None:
+            return
+        await watch_repo.update_fields(
+            self.db, watch=watch, changes={"is_active": False, "archived_at": datetime.now(UTC)}
+        )
+        await OutcomeService(self.db).resolve_routine_attention(
+            organization_id=watch.organization_id,
+            user_id=watch.user_id,
+            routine_id=watch.id,
+            routine_kind="watch",
+        )
+        await self._audit(ctx, watch, "watch.archived", reason="agent_archived")
+
+    async def restore_with_agent(self, ctx: AuthContext, watch: Watch) -> bool:
+        """Bring a watch back paused with its restored agent, unless its person is at the limit.
+
+        Returns:
+            Whether it was restored. One left archived says so on the agent's page.
+        """
+        if watch.archived_at is None:
+            return True
+        in_use = await watch_repo.list_own(
+            self.db, organization_id=watch.organization_id, user_id=watch.user_id
+        )
+        if len(in_use) >= MAX_WATCHES:
+            return False
+        now = datetime.now(UTC)
+        await watch_repo.update_fields(
+            self.db,
+            watch=watch,
+            changes={
+                "archived_at": None,
+                "restored_at": now,
+                "consecutive_failures": 0,
+                "health_reset_at": now,
+                "auto_stopped_at": None,
+            },
+        )
+        await self._audit(ctx, watch, "watch.unarchived", reason="agent_restored")
+        return True
+
     async def _refuse_past_the_limit(self, ctx: AuthContext, person: UUID) -> None:
         """Refuse one more watch in use; archived ones do not count, as archived agents do not."""
         mine = await watch_repo.list_own(
@@ -396,7 +442,9 @@ class WatchService:
                 details={"limit": MAX_WATCHES},
             )
 
-    async def _audit(self, ctx: AuthContext, watch: Watch, action: str) -> None:
+    async def _audit(
+        self, ctx: AuthContext, watch: Watch, action: str, *, reason: str | None = None
+    ) -> None:
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -404,6 +452,7 @@ class WatchService:
             action=action,
             target_type="watch",
             target_id=str(watch.id),
+            details=None if reason is None else {"reason": reason},
         )
 
     async def delete(self, ctx: AuthContext, watch_id: UUID) -> None:

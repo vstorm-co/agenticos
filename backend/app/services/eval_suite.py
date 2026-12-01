@@ -2044,6 +2044,10 @@ class EvalSuiteService:
         if suite.is_active and suite.owner_user_id == result.run_as_user_id:
             await self._pause(suite, reason=reason)
 
+    async def pause_with_agent(self, suite: EvalSuite) -> None:
+        """Pause a suite because its agent is being archived; resuming it is a person's call."""
+        await self._pause(suite, reason="agent_archived")
+
     async def _pause(self, suite: EvalSuite, *, reason: str) -> None:
         """Stop a suite the platform can no longer run as its owner, saying why."""
         await eval_suite_repo.update(

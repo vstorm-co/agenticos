@@ -1,0 +1,372 @@
+"""Archiving an agent turns off what runs for it; restoring offers to turn it back on.
+
+Against a real database, because what is checked is which rows changed: what
+the preview listed is exactly what the archive turned off, nothing already off is
+recorded, a restore brings routines and watches back paused and leaves the rest
+off, and turning things on goes through each item's own checks.
+"""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent_archive_stop import AgentArchiveStop
+from app.db.models.agent_embed import AgentEmbed
+from app.db.models.agent_exposure import AgentExposure
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.channel_bot import ChannelBot
+from app.db.models.dataset import Dataset
+from app.db.models.eval_suite import EvalSuite
+from app.db.models.mcp_connection import McpConnection
+from app.db.models.notification import Notification
+from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.user import User
+from app.db.models.watch import Watch
+from app.repositories import agent_trigger_repo
+from app.schemas.agent_archive import ArchiveStopEnable
+from app.services.agent_archive import AgentArchiveService
+from app.services.agent_registry import AgentRegistryService
+from app.services.watches import MAX_WATCHES
+
+pytestmark = pytest.mark.anyio
+
+
+async def _person(db: AsyncSession, org: Organization, role: str) -> User:
+    user = User(email=f"{uuid.uuid4().hex}@example.com", hashed_password="x", is_active=True)
+    db.add(user)
+    await db.flush()
+    db.add(OrganizationMember(organization_id=org.id, user_id=user.id, role=role))
+    await db.flush()
+    return user
+
+
+async def _world(db: AsyncSession):
+    owner = User(email=f"{uuid.uuid4().hex}@example.com", hashed_password="x", is_active=True)
+    db.add(owner)
+    await db.flush()
+    org = Organization(name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=owner.id)
+    db.add(org)
+    await db.flush()
+    db.add(OrganizationMember(organization_id=org.id, user_id=owner.id, role="owner"))
+    member = await _person(db, org, "member")
+    agent = Agent(
+        organization_id=org.id,
+        name="Support",
+        created_by_user_id=owner.id,
+        slug=f"s-{uuid.uuid4().hex[:8]}",
+        draft_spec={"name": "Support"},
+    )
+    db.add(agent)
+    await db.flush()
+    version = AgentVersion(agent_id=agent.id, organization_id=org.id, version=1, spec={})
+    db.add(version)
+    await db.flush()
+    agent.current_version_id = version.id
+    agent.status = "published"
+    await db.flush()
+    return org, owner, member, agent
+
+
+def _ctx(org: Organization, user: User, role: OrgRoleName = OrgRoleName.OWNER) -> AuthContext:
+    return AuthContext(user_id=user.id, organization_id=org.id, role=role.value)
+
+
+def _trigger(org, agent, creator, **fields) -> AgentTrigger:
+    defaults: dict[str, object] = {
+        "organization_id": org.id,
+        "agent_id": agent.id,
+        "created_by_user_id": creator.id,
+        "is_active": True,
+        "schedule_kind": "interval",
+        "interval_seconds": 3600,
+        "prompt": "report",
+        "next_fire_at": datetime.now(UTC) + timedelta(hours=1),
+    }
+    return AgentTrigger(**(defaults | fields))
+
+
+async def _dependants(db, org, owner, member, agent) -> dict[str, object]:
+    connection = McpConnection(
+        scope="user",
+        user_id=member.id,
+        organization_id=org.id,
+        name=f"c-{uuid.uuid4().hex[:6]}",
+        url="https://mcp.example.com/sse",
+        secret_key_version=1,
+    )
+    dataset = Dataset(organization_id=org.id, name=f"d-{uuid.uuid4().hex[:6]}")
+    bot = ChannelBot(organization_id=org.id, platform="slack", name="Bot", token_encrypted="x")
+    db.add_all([connection, dataset, bot])
+    await db.flush()
+    rows: dict[str, object] = {
+        "mine": _trigger(org, agent, owner),
+        "theirs": _trigger(org, agent, member, name="Member's report"),
+        "paused": _trigger(org, agent, owner, is_active=False),
+        "watch": Watch(
+            organization_id=org.id,
+            user_id=member.id,
+            connection_id=connection.id,
+            agent_id=agent.id,
+            approved_sources={},
+            title="Reviews",
+            instructions="Waiting on me",
+            exclusions=[],
+            interval_minutes=60,
+            next_run_at=datetime.now(UTC),
+        ),
+        "suite": EvalSuite(
+            organization_id=org.id,
+            agent_id=agent.id,
+            dataset_id=dataset.id,
+            owner_user_id=owner.id,
+            name="nightly",
+        ),
+        "exposure": AgentExposure(
+            organization_id=org.id, agent_id=agent.id, surface="slack", channel_bot_id=bot.id
+        ),
+        "embed": AgentEmbed(
+            organization_id=org.id,
+            agent_id=agent.id,
+            name="Website",
+            public_key=uuid.uuid4().hex,
+            kind="widget",
+            config={"kind": "widget"},
+        ),
+    }
+    db.add_all(list(rows.values()))
+    await db.flush()
+    return rows
+
+
+async def _stops(db: AsyncSession, agent: Agent) -> set[tuple[str, uuid.UUID]]:
+    rows = await db.scalars(select(AgentArchiveStop).where(AgentArchiveStop.agent_id == agent.id))
+    return {(row.kind, row.item_id) for row in rows}
+
+
+class TestArchiving:
+    async def test_the_preview_lists_exactly_what_the_archive_turns_off(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        ctx = _ctx(org, owner)
+
+        impact = await AgentArchiveService(db).impact(ctx, agent.id)
+        await AgentRegistryService(db).archive(ctx, agent.id)
+
+        listed = {(item.kind, item.id) for item in impact.items}
+        assert impact.counts == {
+            "routine": 2,
+            "watch": 1,
+            "eval_suite": 1,
+            "exposure": 1,
+            "embed": 1,
+        }
+        assert listed == await _stops(db, agent)
+        assert ("routine", rows["paused"].id) not in listed  # type: ignore[attr-defined]
+        for name in ("mine", "theirs", "watch", "suite", "exposure", "embed"):
+            row = rows[name]
+            await db.refresh(row)
+            assert row.is_active is False, name  # type: ignore[attr-defined]
+        assert rows["mine"].archived_at is not None  # type: ignore[attr-defined]
+        assert rows["watch"].archived_at is not None  # type: ignore[attr-defined]
+        assert rows["suite"].paused_reason == "agent_archived"  # type: ignore[attr-defined]
+        await db.refresh(rows["paused"])
+        assert rows["paused"].archived_at is None  # type: ignore[attr-defined]
+
+    async def test_the_people_whose_routines_went_are_told_and_the_archiver_is_not(
+        self, db: AsyncSession
+    ):
+        org, owner, member, agent = await _world(db)
+        await _dependants(db, org, owner, member, agent)
+
+        await AgentRegistryService(db).archive(_ctx(org, owner), agent.id)
+
+        told = list(await db.scalars(select(Notification)))
+        recipients = {row.recipient_user_id for row in told}
+        assert recipients == {member.id}
+        assert all(row.render_context["wording"] == "routine_moved_with_agent" for row in told)
+        assert {row.render_context["routine_kind"] for row in told} == {"trigger", "watch"}
+
+    async def test_a_refused_archive_turns_nothing_off(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        other, stranger, _, _ = await _world(db)
+
+        with pytest.raises(NotFoundError):
+            await AgentArchiveService(db).impact(_ctx(other, stranger), agent.id)
+        with pytest.raises(NotFoundError):
+            await AgentRegistryService(db).archive(_ctx(other, stranger), agent.id)
+
+        await db.refresh(rows["mine"])
+        assert rows["mine"].is_active is True  # type: ignore[attr-defined]
+        assert await _stops(db, agent) == set()
+
+    async def test_nothing_of_an_archived_agent_is_claimed(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        rows["mine"].next_fire_at = datetime.now(UTC) - timedelta(minutes=1)  # type: ignore[attr-defined]
+        await db.flush()
+
+        await AgentRegistryService(db).archive(_ctx(org, owner), agent.id)
+
+        claimed = [row.id for row, _ in await agent_trigger_repo.claim_due(db, now=datetime.now(UTC))]
+        assert rows["mine"].id not in claimed  # type: ignore[attr-defined]
+
+
+class TestRestoring:
+    async def test_routines_and_watches_come_back_paused_and_the_rest_stays_off(
+        self, db: AsyncSession
+    ):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        ctx = _ctx(org, owner)
+        registry = AgentRegistryService(db)
+        await registry.archive(ctx, agent.id)
+
+        await registry.unarchive(ctx, agent.id)
+
+        for name in ("mine", "theirs", "watch"):
+            await db.refresh(rows[name])
+            assert rows[name].archived_at is None, name  # type: ignore[attr-defined]
+            assert rows[name].is_active is False, name  # type: ignore[attr-defined]
+        for name in ("suite", "exposure", "embed"):
+            await db.refresh(rows[name])
+            assert rows[name].is_active is False, name  # type: ignore[attr-defined]
+        restored = [
+            row
+            for row in await db.scalars(select(Notification))
+            if row.render_context.get("moved") == "restored"
+        ]
+        assert {row.recipient_user_id for row in restored} == {member.id}
+
+    async def test_a_watch_whose_person_is_at_the_limit_stays_archived(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        ctx = _ctx(org, owner)
+        registry = AgentRegistryService(db)
+        await registry.archive(ctx, agent.id)
+        watch = rows["watch"]
+        db.add_all(
+            [
+                Watch(
+                    organization_id=org.id,
+                    user_id=member.id,
+                    connection_id=watch.connection_id,  # type: ignore[attr-defined]
+                    title=f"w{index}",
+                    instructions="x",
+                    exclusions=[],
+                    interval_minutes=60,
+                    next_run_at=datetime.now(UTC),
+                )
+                for index in range(MAX_WATCHES)
+            ]
+        )
+        await db.flush()
+
+        await registry.unarchive(ctx, agent.id)
+        stops = await AgentArchiveService(db).stops(ctx, agent.id)
+
+        await db.refresh(watch)
+        assert watch.archived_at is not None  # type: ignore[attr-defined]
+        listed = {item.id: item for item in stops.items}
+        assert listed[watch.id].blocked == "owner_at_limit"  # type: ignore[attr-defined]
+        assert listed[watch.id].can_enable is False  # type: ignore[attr-defined]
+
+
+class TestTurningBackOn:
+    async def test_each_item_is_turned_on_through_its_own_checks(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        ctx = _ctx(org, owner)
+        registry = AgentRegistryService(db)
+        service = AgentArchiveService(db)
+        await registry.archive(ctx, agent.id)
+        await registry.unarchive(ctx, agent.id)
+
+        listed = {item.id: item for item in (await service.stops(ctx, agent.id)).items}
+        assert listed[rows["watch"].id].blocked == "owner_only"  # type: ignore[attr-defined]
+        assert listed[rows["mine"].id].can_enable is True  # type: ignore[attr-defined]
+
+        result = await service.enable(ctx, agent.id, ArchiveStopEnable())
+
+        outcomes = {item.id: item for item in result.items}
+        for name in ("mine", "theirs", "suite", "exposure", "embed"):
+            assert outcomes[rows[name].id].enabled is True, name  # type: ignore[attr-defined]
+        assert rows["watch"].id not in outcomes  # type: ignore[attr-defined]
+        remaining = (await service.stops(ctx, agent.id)).items
+        assert [item.id for item in remaining] == [rows["watch"].id]  # type: ignore[attr-defined]
+
+    async def test_a_selected_item_the_caller_may_not_turn_on_is_reported(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        ctx = _ctx(org, owner)
+        registry = AgentRegistryService(db)
+        await registry.archive(ctx, agent.id)
+        await registry.unarchive(ctx, agent.id)
+
+        result = await AgentArchiveService(db).enable(
+            ctx,
+            agent.id,
+            ArchiveStopEnable(ids=[rows["watch"].id, rows["embed"].id]),  # type: ignore[attr-defined]
+        )
+
+        outcomes = {item.id: item for item in result.items}
+        assert outcomes[rows["watch"].id].enabled is False  # type: ignore[attr-defined]
+        assert outcomes[rows["watch"].id].reason == "owner_only"  # type: ignore[attr-defined]
+        assert outcomes[rows["embed"].id].enabled is True  # type: ignore[attr-defined]
+
+    async def test_nothing_is_turned_on_while_the_agent_is_still_archived(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        await _dependants(db, org, owner, member, agent)
+        ctx = _ctx(org, owner)
+        await AgentRegistryService(db).archive(ctx, agent.id)
+
+        with pytest.raises(BadRequestError):
+            await AgentArchiveService(db).enable(ctx, agent.id, ArchiveStopEnable())
+
+    async def test_another_organization_cannot_read_or_turn_on_anything(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        await _dependants(db, org, owner, member, agent)
+        ctx = _ctx(org, owner)
+        registry = AgentRegistryService(db)
+        await registry.archive(ctx, agent.id)
+        await registry.unarchive(ctx, agent.id)
+        other, stranger, _, _ = await _world(db)
+
+        with pytest.raises(NotFoundError):
+            await AgentArchiveService(db).stops(_ctx(other, stranger), agent.id)
+        with pytest.raises(NotFoundError):
+            await AgentArchiveService(db).enable(_ctx(other, stranger), agent.id, ArchiveStopEnable())
+
+    async def test_an_item_turned_on_elsewhere_leaves_the_card(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        ctx = _ctx(org, owner)
+        registry = AgentRegistryService(db)
+        await registry.archive(ctx, agent.id)
+        await registry.unarchive(ctx, agent.id)
+        rows["embed"].is_active = True  # type: ignore[attr-defined]
+        await db.flush()
+
+        listed = {item.id for item in (await AgentArchiveService(db).stops(ctx, agent.id)).items}
+
+        assert rows["embed"].id not in listed  # type: ignore[attr-defined]
+        assert ("embed", rows["embed"].id) not in await _stops(db, agent)  # type: ignore[attr-defined]
+
+
+async def test_an_agents_records_go_with_it(db: AsyncSession):
+    org, owner, member, agent = await _world(db)
+    await _dependants(db, org, owner, member, agent)
+    await AgentRegistryService(db).archive(_ctx(org, owner), agent.id)
+    agent_id = agent.id
+
+    await db.delete(agent)
+    await db.flush()
+
+    rows = await db.scalars(select(AgentArchiveStop).where(AgentArchiveStop.agent_id == agent_id))
+    assert list(rows) == []
