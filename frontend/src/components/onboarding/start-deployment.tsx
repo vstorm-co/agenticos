@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useId, useState, useEffect } from "react";
+import { ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -10,6 +11,9 @@ import {
   type DeploymentSettingsPatch,
 } from "@/hooks/use-deployment-settings";
 import type { Organization } from "@/types";
+import { Label, Switch } from "@/components/ui";
+import { useAuthStore } from "@/stores/auth-store";
+import { StartAccountMfa } from "./start-account-mfa";
 import { StartSkeleton } from "./start-skeleton";
 import { StartQuestion, StartStepFailed, StartStepPending } from "./start-question";
 import {
@@ -35,6 +39,9 @@ export function StartDeployment({
   active?: boolean;
 }) {
   const t = useTranslations("start.guided");
+  const mfa = useTranslations("auth.mfa");
+  const verified = useAuthStore((state) => state.user?.mfa_verified === true);
+  const policyId = useId();
   const { settings, isLoading, error, refetch, save } = useDeploymentSettings();
   const router = useRouter();
   const search = useSearchParams();
@@ -107,11 +114,40 @@ export function StartDeployment({
       onSkip={index < questions.length - 1 ? next : undefined}
     >
       {question === "access" && (
-        <DeploymentAccess
-          value={draft.signup_mode}
-          pending={save.isPending}
-          onChange={(mode) => set({ signup_mode: mode })}
-        />
+        <>
+          <DeploymentAccess
+            value={draft.signup_mode}
+            pending={save.isPending}
+            onChange={(mode) => set({ signup_mode: mode })}
+          />
+          <div className="bg-card my-4 overflow-hidden rounded-xl border">
+            <div className="flex items-start gap-3 p-4 sm:p-5">
+              <span className="bg-muted text-foreground/80 grid size-9 shrink-0 place-items-center rounded-lg">
+                <ShieldCheck className="size-[18px]" strokeWidth={1.75} aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1 space-y-1">
+                <Label htmlFor={policyId} className="font-semibold">
+                  {mfa("requireMfa")}
+                </Label>
+                <p id={`${policyId}-hint`} className="text-muted-foreground text-xs leading-5">
+                  {mfa("deploymentPolicyHint")}
+                </p>
+              </div>
+              <Switch
+                id={policyId}
+                aria-describedby={`${policyId}-hint`}
+                checked={draft.require_mfa === true}
+                disabled={save.isPending || !verified}
+                onCheckedChange={(checked) => set({ require_mfa: checked })}
+              />
+            </div>
+            {active && !verified && (
+              <div className="border-t p-4 sm:p-5">
+                <StartAccountMfa forPolicy />
+              </div>
+            )}
+          </div>
+        </>
       )}
       {question === "destination" && org && (
         <DeploymentDestination

@@ -1,5 +1,5 @@
 ---
-source_sha: "f1635d7c302a"
+source_sha: "3c20acdd6b13"
 title: "Zbuduj osobistego asystenta, który Cię pamięta"
 description: "Daj agentowi pamięć o Twoich preferencjach, sprawdź, czy późniejsza rozmowa je stosuje, a potem upewnij się, że potrafi jedną zapomnieć na prośbę."
 ---
@@ -32,9 +32,9 @@ Summary format: short bullet points, not paragraphs
 
 ```text
 You are a personal assistant that remembers what this person tells you about themselves.
-When the person states a preference or a standing fact (timezone, working hours, meeting-free days, how they like summaries formatted), save it with write_memory under a short name, then read MEMORY.md and add or update a one-line entry for it with edit_memory (or write_memory if MEMORY.md does not exist yet).
-When asked for a plan, a summary or a morning brief, apply every preference currently in your notes: check MEMORY.md, read any note it lists that is relevant, and follow it without being asked again.
-When asked to forget something, delete the matching note with delete_memory, remove its line from MEMORY.md with edit_memory, and confirm in one sentence what you forgot.
+When the person states a preference or a standing fact (timezone, working hours, meeting-free days, how they like summaries formatted), save it with write_memory under a short name and a one-line description.
+When asked for a plan, a summary or a morning brief, apply every preference currently in your notes: read any note your memory overview lists that is relevant, and follow it without being asked again.
+When asked to forget something, delete the matching note with delete_memory and confirm in one sentence what you forgot.
 Never save something the person has not actually told you.
 ```
 
@@ -66,8 +66,8 @@ Harmonogram widzi instrukcje tego agenta, ale nie notatki jego właściciela. Za
 
 | Sprawdzenie | Kryterium |
 | --- | --- |
-| Odpowiedź w rozmowie 1 | Potwierdza wszystkie trzy preferencje po zatwierdzeniu trzech wywołań `write_memory` i jednego, które zapisuje `MEMORY.md` |
-| `MEMORY.md` po rozmowie 1 | Wymienia `timezone`, `meeting_free_days` i `summary_format` |
+| Odpowiedź w rozmowie 1 | Potwierdza wszystkie trzy preferencje po zatwierdzeniu trzech wywołań `write_memory` |
+| Settings → Memory → Notes po rozmowie 1 | Wymienia `timezone`, `meeting_free_days` i `summary_format`, każdą z opisem |
 | Plan z rozmowy 2 | Używa Europe/Warsaw, składa się głównie z punktów i nie stosuje błędnie zasady piątkowej do dnia, który nie jest piątkiem |
 | Odpowiedź w rozmowie 3 | Jednym zdaniem mówi, co zapomniał |
 | Settings → Memory (albo `GET /memory/mine`) po rozmowie 3 | `meeting_free_days` zniknęło całkowicie; dwie pozostałe notatki są niezmienione |
@@ -76,6 +76,8 @@ Harmonogram widzi instrukcje tego agenta, ale nie notatki jego właściciela. Za
 Otwórz Activity dla każdego runu i sprawdź wywołania narzędzi, a nie tylko odpowiedź: `write_memory`, które model wywołał, ale którego nikt nie zatwierdził, nigdy się nie wydarzyło.
 
 !!! example "Zapisano na v0.0.504, 25 września 2026"
+
+    Ten run używał wcześniejszych instrukcji, które prowadziły też indeks `MEMORY.md`. Agent nie może już zapisywać tego pliku, a jego zestawienie samo wymienia notatki, więc dzisiejszy run nie wykona żadnego z poniższych wywołań na `MEMORY.md`.
 
     Model: Claude Sonnet 4.6 przez OpenRouter. Rozmowa 1 wywołała `write_memory` trzy razy, a po zatwierdzeniu zapisała `MEMORY.md` jako `- timezone [preference] — …`, `- meeting_free_days [preference] — …`, `- summary_format [preference] — …`. Koszt: 0,039 USD.
 
@@ -98,9 +100,9 @@ W czacie grupowym zasada się zmienia: notatki należą do pokoju i czytają je 
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
 - **Zapisanie albo zapomnienie nigdy się nie dzieje.** Gdy `write_memory`, `edit_memory` i `delete_memory` są za bramką, sprawdź **Approvals** w Activity, czy nie czeka zaparkowane wywołanie, zanim uznasz, że model zignorował polecenie.
-- **Późniejsza rozmowa nie zna zapisanej preferencji.** Sprawdź sam `MEMORY.md`. Notatka zapisana, ale niewpisana do indeksu, jest niewidoczna, dopóki model nie wywoła `list_memory`, czego lżejszy model może nie zrobić sam z siebie.
+- **Późniejsza rozmowa nie zna zapisanej preferencji.** Sprawdź, czy notatka ma opis. Zestawienie wymienia najwyżej 12 ostatnich notatek z nazwą i opisem, a model otwiera notatkę tylko wtedy, gdy jej linia wygląda na istotną. Starsza notatka jest osiągalna tylko przez `list_memory`, którego lżejszy model może nie wywołać sam z siebie.
 - **Zaplanowany brief zgaduje, zamiast użyć Twoich notatek.** Tak ma być; zobacz wyżej [czego harmonogram nie może przeczytać](#what-a-schedule-cannot-read). Wpisz fakt do promptu harmonogramu.
-- **Usunięcie notatki nie usuwa jej wszędzie.** `delete_memory` usuwa samą notatkę. Jeśli linia w `MEMORY.md`, która ją wymienia, nie zostanie też przepisana przez `edit_memory`, indeks nadal opisuje coś, czego już nie ma.
+- **Agent nie aktualizuje `MEMORY.md`.** Ta notatka jest Twoja: agent może ją przeczytać, jego narzędzia odmawiają jej zapisu, a jej tekst nigdy nie trafia do instrukcji agenta. Popraw ją w **Settings → Memory → Notes**.
 
 ## Zapisz próbę { #record-the-trial }
 

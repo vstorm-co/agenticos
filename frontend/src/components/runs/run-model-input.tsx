@@ -25,6 +25,14 @@ const VISIBILITY_KEYS = {
 /** Recorded input, with discovery policy separated from the last request's catalog. */
 export function RunModelInput({ manifest }: { manifest: RunManifest }) {
   const t = useTranslations("pages.runs");
+  if (manifest.configuration_redacted) {
+    return (
+      <div className="space-y-4">
+        <p className="text-muted-foreground text-sm">{t("configurationPrivate")}</p>
+        <RunWaterfall requests={manifest.requests} />
+      </div>
+    );
+  }
   const last = manifest.requests.at(-1);
   return (
     <div className="min-w-0 space-y-5">

@@ -106,6 +106,7 @@ export function StartEvalDialog({
   const { datasets, isLoading: datasetsLoading, error: datasetsError } = useEveryDataset();
   const {
     currentVersion,
+    canViewConfiguration,
     draftDiffers,
     targets,
     preferred,
@@ -220,6 +221,7 @@ export function StartEvalDialog({
           )}
           <StartEvalFields
             agentId={agentId}
+            canViewConfiguration={canViewConfiguration}
             datasets={datasets.filter((item) => item.can_run)}
             loading={datasetsLoading}
             datasetId={datasetId}

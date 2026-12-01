@@ -680,7 +680,7 @@ describe("ChatInput when the browser's recognition fails", () => {
     [
       "service-not-allowed",
       "Your browser's speech recognition isn't available",
-      "This agent has no speech-to-text provider for dictation, so the browser transcribes, and its service refused. Ask an admin to set up Dictation for this agent, or try another browser.",
+      "This agent has no speech-to-text provider for dictation, so the browser transcribes, and its service refused. Ask an organization admin to set up Dictation for this agent, or try another browser.",
     ],
     [
       "network",
@@ -696,7 +696,7 @@ describe("ChatInput when the browser's recognition fails", () => {
     await dictateAndFail("not-allowed", { secure: false });
     expect(toast.error).toHaveBeenCalledWith("This page can't use the microphone", {
       description:
-        "Browsers open the microphone only on HTTPS or on localhost. Ask your administrator to serve the console over HTTPS.",
+        "Browsers open the microphone only on HTTPS or on localhost. Ask your deployment admin to serve the console over HTTPS.",
     });
   });
 

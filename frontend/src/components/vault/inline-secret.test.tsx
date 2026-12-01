@@ -175,3 +175,52 @@ describe("a surface that has gone read-only under an open form", () => {
     expect(screen.getByLabelText("Key")).toHaveAttribute("aria-invalid", "true");
   });
 });
+
+describe("a key added beside an address", () => {
+  /**
+   * The server sends a key to a typed address only when it is stored for it,
+   * and only whoever types the value may store it so. A key added inline beside
+   * a gateway or sandbox address is therefore stored for that address.
+   */
+
+  it("is stored for the address the form sends it to, and says so", async () => {
+    render(
+      <InlineSecret
+        kind="api_key"
+        purpose="openai"
+        suggestedName="Gateway"
+        endpoint=" https://gateway.example.com/v1 "
+        onCreated={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add a key: Gateway" }));
+    expect(screen.getByText(/Stored for https:\/\/gateway\.example\.com\/v1/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Key"), "sk-live-1234");
+    await userEvent.click(screen.getByRole("button", { name: "Save key" }));
+
+    expect(storeKey).toHaveBeenCalledWith(
+      expect.objectContaining({ endpoints: ["https://gateway.example.com/v1"] }),
+      expect.anything(),
+    );
+  });
+
+  it("names no address when the form has none typed yet", async () => {
+    render(
+      <InlineSecret
+        kind="api_key"
+        purpose="openai"
+        suggestedName="OpenAI"
+        endpoint="   "
+        onCreated={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add a key: OpenAI" }));
+    await userEvent.type(screen.getByLabelText("Key"), "sk-live-1234");
+    await userEvent.click(screen.getByRole("button", { name: "Save key" }));
+
+    expect(storeKey).toHaveBeenCalledWith(
+      expect.not.objectContaining({ endpoints: expect.anything() }),
+      expect.anything(),
+    );
+  });
+});

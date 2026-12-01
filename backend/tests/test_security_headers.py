@@ -13,7 +13,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api.exception_handlers import register_exception_handlers
 from app.core.config import settings
-from app.core.middleware import SecurityHeadersMiddleware
+from app.core.middleware import SecurityHeadersMiddleware, security_headers_for_error
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -27,6 +27,21 @@ async def test_an_ordinary_response_carries_the_security_headers(client: AsyncCl
     assert resp.headers["x-frame-options"] == "DENY"
     # 0 disables the deprecated legacy auditor; the CSP is the real defence.
     assert resp.headers["x-xss-protection"] == "0"
+
+
+def _directives(policy: str) -> dict[str, str]:
+    parts = (part.strip().partition(" ") for part in policy.split(";") if part.strip())
+    return {name: value for name, _, value in parts}
+
+
+async def test_api_responses_load_images_from_their_own_origin_only(client: AsyncClient) -> None:
+    resp = await client.get(f"{settings.API_V1_STR}/health")
+    directives = _directives(resp.headers["content-security-policy"])
+
+    assert directives["img-src"] == "'self' data:"
+    assert _directives(security_headers_for_error()["Content-Security-Policy"]) == directives
+    for value in directives.values():
+        assert "https:" not in value.split()
 
 
 async def test_a_per_response_x_frame_options_override_survives_the_middleware() -> None:

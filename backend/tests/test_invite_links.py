@@ -26,6 +26,12 @@ from app.services.invitation import InvitationService
 MODULE = "app.services.invitation"
 
 
+@pytest.fixture(autouse=True)
+def _no_trail(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Minting and accepting a link are audited in the session's transaction, which a mock has not."""
+    monkeypatch.setattr(f"{MODULE}.record_audit", AsyncMock())
+
+
 def _member(role: str = OrgRole.OWNER.value):
     member = MagicMock()
     member.role = role

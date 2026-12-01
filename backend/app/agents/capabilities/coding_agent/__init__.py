@@ -35,6 +35,7 @@ from app.core.secret_kinds import (
     SecretCondition,
     SecretKind,
     SecretRequirement,
+    SentTo,
 )
 from app.services.openai_codex import PURPOSE as OPENAI_CODEX_PURPOSE
 from app.services.openai_codex import VaultCodexCredentials
@@ -254,6 +255,7 @@ class CodingAgentConfig(BaseModel):
             },
             open_when_set={"claude_code": "base_url"},
         ),
+        sent_to=(SentTo(field="base_url"),),
         description=(
             "Claude Code: an Anthropic API key or a Claude subscription token. "
             "Codex: an OpenAI API key or a ChatGPT sign-in."

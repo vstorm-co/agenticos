@@ -112,17 +112,19 @@ async function seedSkillsLab(page: Page) {
   const api = page.request;
   const stamp = Date.now().toString(36);
   await write(api, "patch", `/orgs/${organizationId}`, headers, { ai_assistance_enabled: true });
+  const stubModel = `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`;
   const secret = await write(api, "post", "/secrets", headers, {
     name: `skills-lab-${stamp}`,
     purpose: "openai",
     value: { kind: "api_key", api_key: "sk-e2e-stub-not-a-real-key" },
+    endpoints: [stubModel],
   });
   const model = await write(api, "post", "/providers/model-profiles", headers, {
     label: `Skills lab model ${stamp}`,
     provider: "openai",
     model: "gpt-4.1-mini",
     secret_id: id(secret),
-    base_url: `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`,
+    base_url: stubModel,
     api: "chat",
   });
   const helper = await write(api, "post", "/agents/system", headers, {

@@ -575,7 +575,11 @@ async def mcp_account(db: AsyncSession, world: World) -> McpConnection:
     await db.flush()
     world.spec = world.spec.model_copy(
         update={
-            "mcp_servers": [OrgMcpServerRef(account="organization", connection_id=connection.id)]
+            "mcp_servers": [
+                OrgMcpServerRef(
+                    account="organization", connection_id=connection.id, approval="none"
+                )
+            ]
         }
     )
     world.version.spec = world.spec.model_dump(mode="json")
@@ -692,14 +696,22 @@ async def test_account_reconsent_invalidates_a_stale_review_without_widening_aut
     assert world.trigger.action_consents == []
 
 
-async def test_explicit_mcp_approval_and_intersected_tool_limits_cannot_be_waived(
-    db: AsyncSession, world: World, mcp_account: McpConnection
+@pytest.mark.parametrize("use_default", [False, True])
+async def test_mcp_approval_and_intersected_tool_limits_cannot_be_waived(
+    db: AsyncSession, world: World, mcp_account: McpConnection, use_default: bool
 ) -> None:
+    from app.agents.spec import OrgMcpServerRef
     from app.schemas.routine_actions import RoutineMcpActionOption
     from app.services.routine_actions import action_key
 
-    ref = world.spec.mcp_servers[0].model_copy(
-        update={"approval": "writes", "allowed_tools": ["send_mail"]}
+    ref = (
+        OrgMcpServerRef(
+            account="organization", connection_id=mcp_account.id, allowed_tools=["send_mail"]
+        )
+        if use_default
+        else world.spec.mcp_servers[0].model_copy(
+            update={"approval": "writes", "allowed_tools": ["send_mail"]}
+        )
     )
     world.spec = world.spec.model_copy(update={"mcp_servers": [ref]})
     world.version.spec = world.spec.model_dump(mode="json")
@@ -806,7 +818,11 @@ async def test_personal_account_exceptions_require_personal_authority_and_the_sa
     )
     db.add_all([own, foreign])
     world.spec = world.spec.model_copy(
-        update={"mcp_servers": [PersonalMcpServerRef(account="personal", catalog_key="github")]}
+        update={
+            "mcp_servers": [
+                PersonalMcpServerRef(account="personal", catalog_key="github", approval="none")
+            ]
+        }
     )
     world.version.spec = world.spec.model_dump(mode="json")
     await db.flush()

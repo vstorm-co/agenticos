@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OutcomesWidget } from "@/components/dashboard/widgets/outcomes";
 import { VersionStrip } from "@/components/runs/version-strip";
-import { useAgent, useUsageStats, useVersionUsage } from "@/hooks";
+import { useUsageStats, useVersionUsage } from "@/hooks";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import type { Period } from "@/lib/dashboard/period";
 import type { UsageStats, VersionUsageRow } from "@/types/stats";
 
@@ -21,8 +22,9 @@ import type { UsageStats, VersionUsageRow } from "@/types/stats";
 vi.mock("@/hooks", () => ({
   useUsageStats: vi.fn(),
   useVersionUsage: vi.fn(),
-  useAgent: vi.fn(),
 }));
+
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: vi.fn() }));
 
 // The donut paints inside recharts, which measures 0x0 in jsdom and draws no
 // SVG text - so its centre label is captured here rather than read off a chart
@@ -91,7 +93,7 @@ beforeEach(() => {
     error: null,
     refetch: vi.fn(),
   } as ReturnType<typeof useVersionUsage>);
-  vi.mocked(useAgent).mockReturnValue({ agent: undefined } as ReturnType<typeof useAgent>);
+  vi.mocked(useAgentCard).mockReturnValue({ data: undefined } as ReturnType<typeof useAgentCard>);
 });
 
 describe("the version strip and the Outcomes donut, rendered from the same rows", () => {

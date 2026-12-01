@@ -76,7 +76,9 @@ class ResourceGrantUpsert(BaseSchema):
     level: GrantLevelLiteral = Field(
         default="read",
         description=(
-            "read sees the configuration, use also runs it, edit also changes it; "
+            "For agents: use_only chats without configuration, read sees configuration, "
+            "use chats and sees configuration, edit also changes it; "
+            "for other resources read sees configuration, use also runs it, edit also changes it; "
             "edit_data, for pages only, is an edit whose republishes the owner has "
             "consented to in advance"
         ),

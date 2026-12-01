@@ -545,3 +545,26 @@ describe.each([
     }
   });
 });
+
+it("names Ukrainian breadcrumb navigation accessibly", () => {
+  const t = createTranslator({ locale: "uk", messages: uk });
+  expect(t("dashboard.breadcrumb")).toBe("Навігаційний шлях");
+  expect(t("layout.breadcrumb")).toBe("Навігаційний шлях");
+  expect(t("workflows.scopeBreadcrumbLabel")).toBe("Область робочого процесу");
+});
+
+it("describes Ukrainian agent edits and archival without changing their meaning", () => {
+  const t = createTranslator({ locale: "uk", messages: uk.agents });
+  expect(t("editedWhen", { when: "30 листопада" })).toBe("Змінено 30 листопада");
+  expect(t("menuArchiveHint")).toBe("Приховує зі списків вибору; історія залишається");
+});
+
+it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", () => {
+  const t = createTranslator({ locale: "uk", messages: uk.start.sidebarReminder });
+  expect(t("heading")).toBe("Налаштуйте робочий простір під себе");
+  expect(t("manualTitle")).toBe("Покрокове налаштування");
+  expect(t("snoozeDays", { days: 1 })).toBe("Нагадати через 1 день");
+  expect(t("snoozeDays", { days: 21 })).toBe("Нагадати через 21 день");
+  expect(t("snoozeDays", { days: 22 })).toBe("Нагадати через 22 дні");
+  expect(t("snoozeDays", { days: 25 })).toBe("Нагадати через 25 днів");
+});

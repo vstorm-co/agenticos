@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { StepUpDialog } from "@/components/auth/step-up-dialog";
 import { AccountNotices } from "@/components/layout/account-notices";
 import { BrowserTimeZone } from "@/components/layout/browser-time-zone";
 import { CookieBanner } from "@/components/legal/cookie-banner";
@@ -68,6 +69,7 @@ export default async function LocaleLayout({
           {children}
           <DesktopAccessBridge />
           <AccountNotices />
+          <StepUpDialog />
           <CookieBanner />
         </BrowserTimeZone>
       </NextIntlClientProvider>

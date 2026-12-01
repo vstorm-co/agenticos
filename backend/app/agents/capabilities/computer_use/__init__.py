@@ -17,7 +17,13 @@ from app.agents.capabilities.computer_use._backends import (
 )
 from app.agents.capabilities.computer_use._capability import ComputerUse
 from app.agents.capabilities.computer_use._toolset import ToolPolicy
-from app.core.secret_kinds import ApiKeySecret, SecretCondition, SecretKind, SecretRequirement
+from app.core.secret_kinds import (
+    ApiKeySecret,
+    SecretCondition,
+    SecretKind,
+    SecretRequirement,
+    SentTo,
+)
 
 __all__ = ["COMPUTER_USE_ID", "ComputerUse", "ComputerUseConfig", "validate_daemon_url"]
 
@@ -184,6 +190,9 @@ def validate_daemon_url(config: ComputerUseConfig) -> None:
         # name an allowed host, and only the one holding the token gets in. A
         # desktop in the sandbox runs on a connection, which has its own.
         required_when=SecretCondition(field="desktop", equals=("daemon", "e2b")),
+        sent_to=(
+            SentTo(field="daemon_url", when=SecretCondition(field="desktop", equals=("daemon",))),
+        ),
     ),
 )
 def _build(ctx: CapabilityBuildContext) -> AbstractCapability[object]:

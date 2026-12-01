@@ -111,6 +111,7 @@ async def client(service: MagicMock, staging: MagicMock) -> AsyncIterator[AsyncC
     )
     app.dependency_overrides[deps.get_invitation_service] = lambda: service
     app.dependency_overrides[deps.get_invitation_staging_service] = lambda: staging
+    app.dependency_overrides[deps.require_recent_sign_in_unless_key] = lambda: None
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
         yield http
     app.dependency_overrides.clear()

@@ -321,7 +321,7 @@ class ChannelLinkService:
                 )
         return visible
 
-    async def unlink(self, user_id: UUID, identity_id: UUID) -> bool:
+    async def unlink(self, user_id: UUID, identity_id: UUID, *, audit_changes: bool = True) -> bool:
         """Disconnect one chat account, if it is this person's.
 
         Returns whether anything was disconnected. The row survives with
@@ -342,6 +342,6 @@ class ChannelLinkService:
                 if identity.platform == DISCORD_PLATFORM:
                     # The account no longer says who this is, so a role it holds
                     # no longer places them anywhere (#2569).
-                    await DiscordRoleSync(self.db).release(user_id)
+                    await DiscordRoleSync(self.db, audit_changes=audit_changes).release(user_id)
                 return True
         return False

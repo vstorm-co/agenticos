@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c31419d2f8"
+source_sha: "125a69f31f11"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -195,13 +195,31 @@ znaki poświadczenia, więc krótsza wartość zostałaby opublikowana w całoś
 własną podpowiedź; ta dolna granica wyłapuje też ucięte wklejenie, póki formularz
 jest jeszcze otwarty.
 
+## Gdzie wolno wysłać klucz { #where-a-key-may-be-sent }
+
+Własne API providera to stały adres i klucz zapisany dla tego providera może tam
+trafić. Kilka formularzy przyjmuje zamiast tego adres obok klucza, wpisywany przez
+tego, kto je edytuje: endpoint profilu modelu, endpoint embeddingów kolekcji,
+połączenie z usługą, usługę sandboxa, zdalnego agenta, gateway agenta kodującego, hostowaną
+usługę albo proxy przeglądarki oraz daemona `computerd`. Widzieć klucz to nie to samo co go odczytać,
+więc adres wpisany obok klucza musi być zapisany razem z jego wartością.
+
+Te adresy to **endpointy** klucza: bazowe URL-e podawane razem z wartością, przy
+dodaniu klucza albo zastąpieniu jego wartości, i widoczne na liście w vaulcie.
+Żądanie wychodzi z kluczem tylko pod jednym z nich, dopasowanym po schemacie,
+hoście, porcie i pełnych segmentach ścieżki, więc
+`https://gateway.example.com/v1/acct-1` nie obejmuje `.../acct-2`. Zmiana
+endpointów bez wartości jest odrzucana dla każdej roli, a wpis w audycie podaje
+ich hosty. Klucz dodany z formularza obok adresu jest zapisywany dla tego adresu.
+
 ## Gdzie są używane { #where-they-are-used }
 
 **Providerzy modeli.** Nazywani przez [profil modelu](models.md). Wydatek jest
 przypisywany do sekretu, do którego rozwiązał się dany run, i tak właśnie pytanie
 „który klucz kosztuje najwięcej" dostaje odpowiedź. Przypisanie klucza do profilu
 pożycza go każdemu, kto na nim działa, więc utworzenie lub edycja profilu - jego
-klucza albo endpointu - wymaga `secrets:view` na tym kluczu. Usunięty klucz
+klucza albo endpointu - wymaga `secrets:view` na tym kluczu, a własny endpoint
+profilu musi być [taki, dla którego klucz jest zapisany](#where-a-key-may-be-sent). Usunięty klucz
 zostawia swoje profile oznaczone `missing_key`, dopóki nie dostaną innego, także
 profil przed gatewayem. Bez klucza dalej działa tylko profil celowo zapisany bez
 klucza ([Profil bez klucza](models.md#a-profile-without-a-key)).
@@ -340,6 +358,12 @@ przynieść własny klucz:
   a model nie widzi go w ogóle.
 
 Te cztery są przypięte testami, a nie konwencją.
+
+Dane uwierzytelniające, które ktoś wpisze albo wklei w czacie, nie są sekretem vaulta.
+Bez guardraila są zapisywane z rozmową i wysyłane do modelu tak, jak je wpisano. Gdy
+capability [zabezpieczeń](reference/capabilities.md#guardrails) ma włączone
+`redact_secrets_in`, docierają do modelu i do zapisanej rozmowy jako znacznik. Dane
+uwierzytelniające potrzebne agentowi należą do vaulta albo połączenia.
 
 ## Dostęp { #access }
 

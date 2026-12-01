@@ -95,6 +95,7 @@ from app.agents.computer_on_use import ComputerAccessRequest
 from app.agents.connect_on_use import ConnectionRequest
 from app.agents.deps import AgentDeps
 from app.agents.loop_guard import ToolLoopStopped
+from app.agents.spec import AgentSpec
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import (
     SubagentFinished,
@@ -114,6 +115,7 @@ from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
     BadRequestError,
+    NotFoundError,
     SystemAgentRestrictedError,
 )
 from app.core.permissions import AuthContext, OrgRoleName
@@ -184,6 +186,9 @@ def _frames(
     return RunFrames(emit=session._frame, timeline=timeline, tool_calls=tool_calls, prompt=prompt)
 
 
+_KEY = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+
+
 def _sent_events(session: AgentSession) -> list[tuple[str, dict]]:
     return [
         (call.args[0]["type"], call.args[0]["data"])
@@ -244,6 +249,7 @@ def _chat(
     message_id: str | None = "saved-1",
     prompt_message_id: UUID | None = None,
     stored: list[Any] | None = None,
+    redacts: bool = False,
 ) -> Iterator[SimpleNamespace]:
     """The session's collaborators, stubbed at the seam this module owns.
 
@@ -255,7 +261,8 @@ def _chat(
 
     `stored` is the thread as the database holds it, which is where the history
     handed to the model comes from since #771. Empty by default, which is what a
-    first turn reads.
+    first turn reads. `redacts` is whether the agent's guardrail clears secrets
+    from what the person writes.
 
     Yields the two persistence stubs, for the tests that read what this module
     hands them rather than what it puts on the wire.
@@ -313,6 +320,7 @@ def _chat(
         db_context.return_value.__aenter__ = AsyncMock(return_value=MagicMock())
         db_context.return_value.__aexit__ = AsyncMock(return_value=False)
         runner_cls.return_value.refuse_system_agent = AsyncMock()
+        runner_cls.return_value.turn_redacts_question_secrets = AsyncMock(return_value=redacts)
         runner_cls.return_value.run = run
         yield SimpleNamespace(
             prompt=prompt,
@@ -711,6 +719,38 @@ class TestATurnThatFinished:
     `complete` frame's usage is filed under, and `tool_approval_required` has to
     arrive while the turn is still on screen.
     """
+
+    @pytest.mark.security
+    async def test_with_the_guardrail_a_key_is_cleared_before_the_turn_is_stored_or_echoed(self):
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+
+        with _chat(run, redacts=True) as chat:
+            await session.process_message(_message(f"deploy with {_KEY}"))
+
+        stored = chat.prompt.await_args
+        assert stored is not None and "deploy with [redacted" in str(stored)
+        for seen in (stored, _sent_events(session), run.await_args):
+            assert _KEY not in str(seen)
+
+    async def test_without_the_guardrail_a_turn_is_stored_as_typed(self):
+        session = _session()
+
+        with _chat(AsyncMock(return_value=_finished_turn())) as chat:
+            await session.process_message(_message(f"deploy with {_KEY}"))
+
+        assert _KEY in str(chat.prompt.await_args)
+
+    async def test_an_agent_its_check_cannot_resolve_clears_nothing_and_the_run_decides(self):
+        session = _session()
+
+        with _chat(AsyncMock(return_value=_finished_turn())) as chat:
+            chat.runner.turn_redacts_question_secrets.side_effect = NotFoundError(
+                message="Agent not found"
+            )
+            await session.process_message(_message(f"deploy with {_KEY}"))
+
+        assert _KEY in str(chat.prompt.await_args)
 
     async def test_new_chat_starts_a_conversation_instead_of_continuing_the_open_one(self):
         """The console sends `conversation_id: null` for a new chat. The session read
@@ -1307,6 +1347,7 @@ class TestATurnThatDidNotFinish:
             db_context.return_value.__aenter__ = AsyncMock(return_value=MagicMock())
             db_context.return_value.__aexit__ = AsyncMock(return_value=False)
             runner_cls.return_value.refuse_system_agent = AsyncMock()
+            runner_cls.return_value.turn_redacts_question_secrets = AsyncMock(return_value=False)
             await session.process_message(_message(conversation_id=_CONVERSATION))
 
         assert _sent_events(session) == [
@@ -1784,6 +1825,28 @@ class TestAskingTheUser:
             ("How should it sound?", "Friendly but brief"),
         ]
         assert all(part.asked_by == "researcher" for part in stored)
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(("redacts", "cleared"), [(True, True), (False, False)])
+    async def test_a_typed_answer_is_recorded_and_returned_as_the_guardrail_says(
+        self, redacts: bool, cleared: bool
+    ):
+        session = _session()
+        session._current_timeline = TurnTimeline()
+        session._turn_redacts = redacts
+        asked = _next_frame(session)
+
+        asking = asyncio.create_task(session._ask_one("Which key?", []))
+        await _wait(asked)
+        await session.handle_frame(
+            {"type": "ask_user_response", "answers": [{"answer": f"use {_KEY}"}, "eu"]}
+        )
+        answer = await asking
+
+        stored = session._current_timeline.stored()
+        assert stored is not None
+        for kept in (answer, stored[0].answer):
+            assert (_KEY not in kept) is cleared
 
     async def test_an_answered_question_is_recorded_on_the_turns_timeline(self):
         """The whole point of #502: the question and the answer land on the running
@@ -3334,6 +3397,9 @@ class _Turn:
             members.get = AsyncMock(return_value=MagicMock())
             runner_cls.return_value.registry.get = AsyncMock(
                 return_value=MagicMock(kind=AgentKind.AGENT.value)
+            )
+            runner_cls.return_value.registry.get_runnable_spec = AsyncMock(
+                return_value=(MagicMock(), AgentSpec(name="Delegating"), None)
             )
             runner_cls.return_value.prepare = AsyncMock(return_value=self.prepared)
             runner_cls.return_value.finish = self._finish

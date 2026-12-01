@@ -26,6 +26,8 @@ function agent(overrides: Partial<Agent>): Agent {
     owner_user_id: null,
     current_version_id: null,
     can_run: false,
+    can_edit: true,
+    can_view_configuration: true,
     ...overrides,
   };
 }
@@ -255,8 +257,7 @@ describe("AgentCard", () => {
   });
 
   it("offers a reader the card and nothing to act on", () => {
-    // Duplicating, archiving and deleting are all `agents:edit` on the server.
-    mount({}, { canEdit: false });
+    mount({ can_edit: false, can_view_configuration: false }, { canEdit: false });
 
     expect(screen.getByRole("link", { name: "Open Support" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Edit Support" })).toBeNull();
@@ -383,4 +384,26 @@ it("marks archived agents without washing out their portrait", () => {
     "opacity-70",
   );
   expect(screen.getByText("archived")).toBeVisible();
+});
+
+it("hides configuration actions for a chat-only agent even when other agents may be edited", () => {
+  mount({ can_edit: false, can_view_configuration: false });
+  expect(screen.queryByRole("link", { name: "Edit Support" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /More actions/ })).not.toBeInTheDocument();
+});
+
+it("lets a configuration reader duplicate without offering edits to the source", async () => {
+  mount({ can_edit: false, can_view_configuration: true });
+  await userEvent.click(screen.getByRole("button", { name: "More actions for Support" }));
+  expect(screen.getByRole("menuitem", { name: /^Duplicate/ })).toBeVisible();
+  expect(screen.queryByRole("menuitem", { name: /^Archive/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Edit Support" })).not.toBeInTheDocument();
+});
+
+it("honors a per-agent edit grant without giving permission to create another agent", async () => {
+  mount({ can_edit: true, can_view_configuration: true }, { canEdit: false });
+  expect(screen.getByRole("link", { name: "Edit Support" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "More actions for Support" }));
+  expect(screen.getByRole("menuitem", { name: /^Archive/ })).toBeVisible();
+  expect(screen.queryByRole("menuitem", { name: /^Duplicate/ })).not.toBeInTheDocument();
 });

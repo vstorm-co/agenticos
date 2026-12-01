@@ -69,6 +69,9 @@ interface OnboardingState {
    * the coach from the builder URL and cleared at every flow start.
    */
   flowAgentId: string | null;
+  /** Whether the current agent page renders a public profile instead of the Builder. */
+  chatOnlyAgentPage: boolean;
+  setChatOnlyAgentPage: (chatOnlyAgentPage: boolean) => void;
   /**
    * Whether the page on screen is a system agent's builder, which its path cannot
    * say: the "?" walks that page's own stops and offers it no flow. Set by the
@@ -128,6 +131,8 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   offerFromTour: false,
   choices: {},
   flowAgentId: null,
+  chatOnlyAgentPage: false,
+  setChatOnlyAgentPage: (chatOnlyAgentPage) => set({ chatOnlyAgentPage }),
   systemAgentPage: false,
   setSystemAgentPage: (systemAgentPage) => set({ systemAgentPage }),
   openTour: () => set({ isOpen: true, index: 0, mode: "tour", flowId: null }),

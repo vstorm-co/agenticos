@@ -154,7 +154,12 @@ async def still_allowed(
     is_app_admin = caller.ctx.is_app_admin
     if caller.auth_token is not None:
         try:
-            user = await authenticate_socket_token(db, caller.auth_token, allow_expired=True)
+            user = await authenticate_socket_token(
+                db,
+                caller.auth_token,
+                allow_expired=True,
+                organization_id=caller.ctx.organization_id,
+            )
         except AuthenticationError:
             return None
         is_app_admin = user.is_app_admin

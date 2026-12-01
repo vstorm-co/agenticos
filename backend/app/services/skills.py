@@ -302,7 +302,7 @@ class SkillService:
             self.db, [row.agent_id for row in rows], organization_id=ctx.organization_id
         )
         visible = await accessible_ids(
-            self.db, ctx, agents.values(), Perm.AGENTS_VIEW, resource_type=AGENT
+            self.db, ctx, agents.values(), Perm.AGENTS_CONFIGURATION, resource_type=AGENT
         )
         shown = [row for row in rows if row.agent_id in visible]
         hidden = [row for row in rows if row.agent_id not in visible]
@@ -1933,7 +1933,7 @@ class SkillService:
             )
         if using:
             visible = await accessible_ids(
-                self.db, ctx, using, Perm.AGENTS_VIEW, resource_type=AGENT
+                self.db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
             )
             named = [agent for agent in using if agent.id in visible]
             raise InUseError(

@@ -96,7 +96,17 @@ export function VaultTable({
               {row.name}
             </p>
             {row.kind === "key" ? (
-              <p className="text-muted-foreground font-mono text-xs">····{row.secret.hint}</p>
+              <>
+                <p className="text-muted-foreground font-mono text-xs">····{row.secret.hint}</p>
+                {!!row.secret.endpoints?.length && (
+                  <p
+                    title={row.secret.endpoints.join("\n")}
+                    className="text-muted-foreground truncate text-xs"
+                  >
+                    {t("sentTo", { endpoints: row.secret.endpoints.join(", ") })}
+                  </p>
+                )}
+              </>
             ) : (
               <p
                 className={

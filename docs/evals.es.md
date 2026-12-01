@@ -1,5 +1,5 @@
 ---
-source_sha: "abd5a4981d1c"
+source_sha: "a82d5ceff1eb"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -182,6 +182,8 @@ conocimiento y los guardias de una puerta de promoción aceptan `quoted_usd` igu
 
 El run conserva ese precio y fija un precio de respuesta por lado, incluidas las
 posibles repeticiones de un baseline reutilizado, y una estimación de calificación.
+En una comprobación de conocimiento que busca en un borrador, el precio de respuesta
+del candidato incluye su parte de esas búsquedas.
 Bajo el bloqueo de la organización, el worker suma gasto registrado, reservas de
 respuestas en curso y la siguiente respuesta con su calificación. Una respuesta en
 curso reserva el precio de su lado o su coste real registrado, si es mayor, más

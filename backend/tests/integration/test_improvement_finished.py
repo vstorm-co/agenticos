@@ -14,6 +14,7 @@ import pytest
 from app.core.exceptions import AuthorizationError, ConcurrentChangeError, NotFoundError
 from app.core.permissions import OrgRoleName, Perm
 from app.db.models.improvement import ImprovementIteration, ImprovementRun
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.schemas.improvement import (
     AttributionConsent,
     ContinuationConsent,
@@ -218,10 +219,24 @@ async def test_an_attempt_in_hand_that_wrote_nothing_shows_no_changes(db):
 async def test_a_reader_of_runs_sees_a_sessions_changes_and_nobody_else_does(db):
     ctx, agent, ready = await _ready_proposal(db)
     service = ImprovementPipelineService(db)
-    # An operator reads agents and runs without editing either: the history's reader.
+    # Reading proposed configuration changes also requires a configuration grant.
     operator = await _member(db, ctx, OrgRoleName.OPERATOR)
     viewer = await _member(db, ctx, OrgRoleName.VIEWER)
     elsewhere = replace(ctx, organization_id=uuid4())
+
+    with pytest.raises(NotFoundError):
+        await service.changes(operator, agent.id, ready.id)
+    for subject in (operator, viewer):
+        db.add(
+            ResourceGrant(
+                organization_id=ctx.organization_id,
+                subject_user_id=subject.user_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level=GrantLevel.READ.value,
+            )
+        )
+    await db.flush()
 
     assert [c.id for c in await service.changes(operator, agent.id, ready.id)] == [
         c.id for c in await service.changes(ctx, agent.id, ready.id)

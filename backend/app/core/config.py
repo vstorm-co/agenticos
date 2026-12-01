@@ -453,6 +453,9 @@ class Settings(BaseSettings):
 
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+    # The longest a session lives from its sign-in, however often it refreshes;
+    # the device then signs in again.
+    SESSION_MAX_LIFETIME_DAYS: int = Field(default=30, ge=1)
     # How long after a rotation the refresh token it spent may still refresh
     # once, instead of reading as a replay that ends the session. A browser whose
     # refresh response never arrived - a VPN reconnecting, a laptop lid closing
@@ -562,6 +565,21 @@ class Settings(BaseSettings):
     # scope to get the claims back - Entra ID's `User.Read`, a Keycloak client
     # scope. Space-separated, as the OAuth parameter itself is.
     OIDC_SCOPES: str = "openid email profile"
+    # Space-separated, provider-specific contexts that mean MFA was completed.
+    OIDC_REQUIRED_ACR_VALUES: str = ""
+
+    @model_validator(mode="after")
+    def validate_oidc_authentication_context(self) -> Settings:
+        if self.OIDC_REQUIRED_ACR_VALUES.split() and (
+            not self.OIDC_ISSUER
+            or not self.OIDC_CLIENT_ID
+            or "openid" not in self.OIDC_SCOPES.split()
+        ):
+            raise ValueError(
+                "OIDC_REQUIRED_ACR_VALUES requires an OIDC client and the openid scope"
+            )
+        return self
+
     # A provider's own name for "this address is confirmed", beyond the two
     # recognised already (`email_verified`, and Entra ID's `xms_edov`). Empty
     # unless a deployment's provider names it something else again.

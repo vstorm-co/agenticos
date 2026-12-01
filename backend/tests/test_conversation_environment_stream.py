@@ -69,9 +69,12 @@ def case(monkeypatch):
     monkeypatch.setattr(stream, "get_db_context", session)
     monkeypatch.setattr(stream, "authenticate_socket_key", AsyncMock(return_value=None))
     monkeypatch.setattr(
-        stream, "authenticate_socket_token", AsyncMock(return_value=SimpleNamespace(id=owner))
+        stream,
+        "authenticate_socket_session",
+        AsyncMock(return_value=(SimpleNamespace(id=owner), False)),
     )
     monkeypatch.setattr(stream, "current_actor", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(stream, "require_organization_session", AsyncMock())
     monkeypatch.setattr(stream.environments, "for_socket", AsyncMock(return_value=row))
     monkeypatch.setattr(
         stream.ConversationEnvironmentService,
@@ -155,12 +158,23 @@ async def test_read_only_view_emits_stable_environment_id_and_disconnect_only_de
 async def test_api_key_cannot_reuse_issuer_identity_after_successful_handshake(case):
     stream.authenticate_socket_key.return_value = SimpleNamespace(user_id=case.ctx.user_id)
     await run(case)
-    stream.authenticate_socket_token.assert_not_awaited()
+    stream.authenticate_socket_session.assert_not_awaited()
     stream.environments.for_socket.assert_not_awaited()
     case.socket.close.assert_awaited_once_with(
         code=4403, reason="Access to this environment is no longer allowed"
     )
     assert not case.frames and not case.closed
+
+
+async def test_organization_mfa_is_checked_before_streaming(case):
+    from app.core.exceptions import MfaPolicyError
+
+    stream.require_organization_session.side_effect = MfaPolicyError(message="MFA required")
+    await run(case)
+    stream.require_organization_session.assert_awaited_once()
+    assert stream.require_organization_session.await_args.kwargs == {"verified": False}
+    stream.ConversationEnvironmentService.live.assert_not_awaited()
+    assert case.socket.close.await_args.kwargs["code"] == 4403
 
 
 async def test_unknown_environment_is_refused_without_opening_provider(case):

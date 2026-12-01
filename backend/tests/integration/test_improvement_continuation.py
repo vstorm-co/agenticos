@@ -186,6 +186,7 @@ async def test_a_different_key_takes_the_session_over_with_any_step_it_confirms(
             name="narrower",
             scopes=[
                 Perm.AGENTS_VIEW,
+                Perm.AGENTS_CONFIGURATION,
                 Perm.AGENTS_EDIT,
                 Perm.AGENTS_RUN,
                 Perm.RUNS_VIEW,
@@ -381,7 +382,9 @@ async def test_a_session_says_before_try_again_that_it_has_nothing_left_to_learn
     with patch.object(EvidenceService, "for_improvement", empty):
         blocked = await service.read(ctx, agent.id, ready.id)
         assert blocked.try_again_blocked == TryAgainBlocked(reason="nothing_to_learn")
-        viewer = replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.RUNS_VIEW}))
+        viewer = replace(
+            ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.RUNS_VIEW})
+        )
         assert (await service.read(viewer, agent.id, ready.id)).try_again_blocked is None
         row.max_iterations = 1
         await db.flush()

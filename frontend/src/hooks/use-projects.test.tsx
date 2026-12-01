@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   uploadPath,
   useProject,
+  useProjectExecutionReadiness,
   useProjectChats,
   useProjectChatCount,
   useProjectFiles,
@@ -20,6 +21,7 @@ import type { Project } from "@/types/projects";
 vi.mock("@/lib/projects-api", () => ({
   listProjects: vi.fn(),
   getProject: vi.fn(),
+  getProjectExecutionReadiness: vi.fn(),
   createProject: vi.fn(),
   updateProject: vi.fn(),
   deleteProject: vi.fn(),
@@ -273,4 +275,33 @@ it("keeps the active chat list fetching when its count observes the same query",
   expect(api.listProjectChats).toHaveBeenCalledTimes(2);
   unmount();
   client.clear();
+});
+
+describe("useProjectExecutionReadiness", () => {
+  it("checks the selected project, agent and conversation without provisioning", async () => {
+    vi.mocked(api.getProjectExecutionReadiness).mockResolvedValue({
+      status: "ready",
+      result_directory: "PROJECT_DIR",
+    });
+    const { result } = renderHook(() => useProjectExecutionReadiness("p-1", "a-1", "c-1", true), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.data?.status).toBe("ready"));
+    expect(api.getProjectExecutionReadiness).toHaveBeenCalledWith("p-1", "a-1", "c-1");
+  });
+  it.each([
+    [null, "a-1", true],
+    ["p-1", null, true],
+    ["p-1", "a-1", false],
+  ] as const)(
+    "does not request readiness for unavailable or local selection %s/%s/%s",
+    async (project, agent, enabled) => {
+      const { result } = renderHook(
+        () => useProjectExecutionReadiness(project, agent, null, enabled),
+        { wrapper },
+      );
+      expect(result.current.fetchStatus).toBe("idle");
+      expect(api.getProjectExecutionReadiness).not.toHaveBeenCalled();
+    },
+  );
 });

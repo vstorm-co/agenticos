@@ -1,5 +1,5 @@
 ---
-source_sha: "a14beaed20c4"
+source_sha: "7f0a33ba781b"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -243,6 +243,15 @@ Der eigene Server von AgenticOS markiert jeden Aufruf, der in AgenticOS immer ei
 Person fragt, jeden Schreibvorgang an Aufgaben oder Tabellendatensätzen, der Agentenarbeit
 starten kann, und jedes delete, discard, end und publish mit `destructiveHint: true`,
 und seine Anweisungen sagen dem Client, diese zuerst mit seiner Person zu bestätigen.
+
+Ein Binding, das kein `approval` angibt, fragt vor Schreibzugriffen. Der Builder
+schreibt `writes` für einen Server, den er bindet, und ein Spec der Version 16, der
+den Schlüssel weglässt, liest ihn als `writes`. Ein Spec, der in Version 15 oder
+früher gespeichert wurde, behält `none` für ein Binding, das nichts angab, sodass
+ein gespeicherter Agent weiterläuft wie bisher. Im Builder zeigt eine Server-Karte
+**Änderungen ohne Rückfrage**, solange ihr Binding `none` ist und ein erlaubtes
+Tool ohne Rückfrage etwas ändert. Prüfen Sie diese Bindings und wählen Sie
+**Erst fragen**, wo eine Änderung auf eine Person warten soll.
 
 Das Plattform-Binding erzwingt mindestens `writes`. Vertrauenswürdige Vorgaben
 lassen autorisierte Lesezugriffe, Entwurfsvorbereitung, gewöhnliche Aufgaben- und
@@ -582,6 +591,11 @@ Auf einer Organisationszeile ist das zugleich eine Grenze zwischen
 Administratoren: Wenn ein Halter von `mcp:manage` eine Connection umlenkt, die
 ein anderer autorisiert hat, darf die Plattform dieses Token nicht an den neuen
 Host ausliefern.
+
+Ein statisches Integrations-Token bleibt ebenso bei seinem Host. Eine Connection
+auf einen anderen Host zu verschieben, braucht ihr Token erneut im selben
+Speichern, oder ein leeres, um es zu löschen; ein neuer Pfad auf demselben Host
+behält es.
 
 **Eine deaktivierte Connection gibt nirgends Tokens heraus.** Der Tool-Pfad des
 Agents überspringt sie, und die Trigger-Portale tun es auch — wer die

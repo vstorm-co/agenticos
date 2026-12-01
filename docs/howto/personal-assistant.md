@@ -31,9 +31,9 @@ Summary format: short bullet points, not paragraphs
 
 ```text
 You are a personal assistant that remembers what this person tells you about themselves.
-When the person states a preference or a standing fact (timezone, working hours, meeting-free days, how they like summaries formatted), save it with write_memory under a short name, then read MEMORY.md and add or update a one-line entry for it with edit_memory (or write_memory if MEMORY.md does not exist yet).
-When asked for a plan, a summary or a morning brief, apply every preference currently in your notes: check MEMORY.md, read any note it lists that is relevant, and follow it without being asked again.
-When asked to forget something, delete the matching note with delete_memory, remove its line from MEMORY.md with edit_memory, and confirm in one sentence what you forgot.
+When the person states a preference or a standing fact (timezone, working hours, meeting-free days, how they like summaries formatted), save it with write_memory under a short name and a one-line description.
+When asked for a plan, a summary or a morning brief, apply every preference currently in your notes: read any note your memory overview lists that is relevant, and follow it without being asked again.
+When asked to forget something, delete the matching note with delete_memory and confirm in one sentence what you forgot.
 Never save something the person has not actually told you.
 ```
 
@@ -65,8 +65,8 @@ A schedule can read this agent's instructions but not its owner's notes — see 
 
 | Check | Reference |
 | --- | --- |
-| Conversation 1's reply | Confirms all three preferences, after approving three `write_memory` calls and one that writes `MEMORY.md` |
-| `MEMORY.md` after conversation 1 | Lists `timezone`, `meeting_free_days` and `summary_format` |
+| Conversation 1's reply | Confirms all three preferences, after approving three `write_memory` calls |
+| Settings → Memory → Notes after conversation 1 | Lists `timezone`, `meeting_free_days` and `summary_format`, each with a description |
 | Conversation 2's plan | Uses Europe/Warsaw, is mostly bullet points, and does not misapply the Friday rule to a day that is not a Friday |
 | Conversation 3's reply | Names what it forgot, in one sentence |
 | Settings → Memory (or `GET /memory/mine`) after conversation 3 | `meeting_free_days` is gone entirely; the other two notes are unchanged |
@@ -75,6 +75,8 @@ A schedule can read this agent's instructions but not its owner's notes — see 
 Open Activity for each run and check the tool calls, not only the reply: a `write_memory` the model called but nobody approved never happened.
 
 !!! example "Recorded on v0.0.504, 25 September 2026"
+
+    This run used earlier instructions that also kept a `MEMORY.md` index. The agent can no longer write that file, and its overview lists the notes itself, so a run today makes none of the `MEMORY.md` calls below.
 
     Model: Claude Sonnet 4.6 through OpenRouter. Conversation 1 called `write_memory` three times, then, once approved, wrote `MEMORY.md` as `- timezone [preference] — …`, `- meeting_free_days [preference] — …`, `- summary_format [preference] — …`. Cost 0.039 USD.
 
@@ -95,9 +97,9 @@ In a group chat the rule changes: the notes belong to the room and everyone in i
 ## When it goes wrong
 
 - **A save or a forget never happens.** With `write_memory`, `edit_memory` and `delete_memory` gated, check **Approvals** in Activity for a parked call before assuming the model ignored the instruction.
-- **A later conversation does not know a saved preference.** Check `MEMORY.md` itself — a note the agent saved but never indexed is invisible until the model calls `list_memory`, which a lighter model may not do unprompted.
+- **A later conversation does not know a saved preference.** Check that the note has a description. The overview lists at most 12 recent notes by name and description, and the model opens one only when its line looks relevant. An older note is reachable only through `list_memory`, which a lighter model may not call unprompted.
 - **A scheduled brief guesses instead of using your notes.** Expected — see [what a schedule cannot read](#what-a-schedule-cannot-read) above. Put the fact in the schedule's prompt.
-- **Deleting a note does not remove it everywhere.** `delete_memory` drops the note itself; if `MEMORY.md`'s line naming it is not also rewritten with `edit_memory`, the index still describes something that is gone.
+- **The agent does not update `MEMORY.md`.** That note is yours: the agent may read it, its tools refuse to write it, and its text never reaches the agent's instructions. Correct it at **Settings → Memory → Notes**.
 
 ## Record the trial
 

@@ -20,17 +20,19 @@ test("choose an agent from a dataset, estimate and complete its eval", async ({ 
   await expect.poll(async () => (await page.request.get("/api/auth/me")).status()).toBe(200);
   const stamp = Date.now().toString(36);
   const name = `Picker agent ${stamp}`;
+  const stubModel = `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`;
   const secret = await create(page.request, "/secrets", {
     name: `picker-${stamp}`,
     purpose: "openai",
     value: { kind: "api_key", api_key: "sk-e2e-stub-not-a-real-key" },
+    endpoints: [stubModel],
   });
   const model = await create(page.request, "/providers/model-profiles", {
     label: `Picker model ${stamp}`,
     provider: "openai",
     model: "gpt-4.1-mini",
     secret_id: secret,
-    base_url: `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`,
+    base_url: stubModel,
     api: "chat",
   });
   const agent = await create(page.request, "/agents", {

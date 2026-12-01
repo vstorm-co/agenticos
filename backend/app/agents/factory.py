@@ -49,6 +49,7 @@ from app.agents.capabilities.approval import (
     approval_required_tools,
     approval_tool_ids,
     refuse_ungateable_approvals,
+    released_checks,
 )
 from app.agents.capabilities.artifacts import ARTIFACTS_CAPABILITY_ID
 from app.agents.capabilities.browser_use import BROWSER_CAPABILITY_ID, WebBrowser
@@ -89,7 +90,7 @@ from app.agents.capabilities.system_reminders import (
 from app.agents.capabilities.tool_output_limits import MeteredToolOutputLimits
 from app.agents.capabilities.tool_search import ConfiguredToolSearch, ToolSearchConfig
 from app.agents.capabilities.visuals import WEB_REACH_RESOURCE, web_reach
-from app.agents.code_mode import CodeCalls, code_mode
+from app.agents.code_mode import CodeCallArguments, CodeCalls, code_mode
 from app.agents.computer_on_use import REQUEST_COMPUTER_ACCESS, RequestComputerOnUse
 from app.agents.connect_on_use import CONNECT_ACCOUNT, ConnectOnUse
 from app.agents.deps import AgentDeps, ApprovalCallback
@@ -256,6 +257,7 @@ def build_agent(
     user_name: str | None = None,
     audience: RunAudience | None = None,
     run_person: UUID | None = None,
+    person_pages: frozenset[str] | None = None,
     impersonated: bool = False,
     granted_scopes: frozenset[str] | None = None,
     resources: dict[str, Any] | None = None,
@@ -294,6 +296,9 @@ def build_agent(
             does - derived by the runner, which alone knows the request. Handed
             to `AgentDeps` unchanged and never dropped, unlike `audience`: a
             tool that needs a person refuses on `None`.
+        person_pages: The page addresses that person wrote in this conversation,
+            or `None` where nobody typed what the run reads. Handed to
+            `AgentDeps` unchanged.
         impersonated: The run was started while an administrator impersonated its
             person. Handed to `AgentDeps` unchanged.
         granted_scopes: Scopes the organization allows. Passing `None` skips
@@ -486,12 +491,14 @@ def build_agent(
         user_name=user_name,
         audience=bound_audience,
         run_person=run_person,
+        person_pages=person_pages,
         impersonated=impersonated,
         # Read from `resources` rather than a parameter of its own: two sources
         # for one list is how they drift apart.
         kb_collection_names=list((resources or {}).get("kb_collection_names") or []),
         kb_vector_scopes=dict((resources or {}).get("kb_vector_scopes") or {}),
         request_approval=None if isolation is not None else request_approval,
+        redacts_question_secrets=redacts_question_secrets(spec),
     )
 
     # A child spends against the run's ledger and under the run's caps, but
@@ -554,11 +561,15 @@ def build_agent(
         required_tool_names=approval_required,
         always_asking_tool_names=always_asking_tools(spec),
         always_asking_checks=always_asking_checks(spec),
+        released_checks=released_checks(spec),
         gate_every_tool=gate_every_tool,
         describers=approval_describers(spec),
         tool_ids=approval_tool_ids(spec),
         asking_tool_names=asking,
     )
+    # Off unless the spec asks, and never under a session that asks before every
+    # tool: nothing could be folded into a script there.
+    scripts_run = spec.code_mode.enabled and not gate_every_tool and routine_action_check is None
     capabilities: list[Any] = [
         # First, so every hook after it - the approval gate and the guardrails
         # among them - sees the arguments the tool will actually be called with.
@@ -575,6 +586,9 @@ def build_agent(
         # request from that history must find them there.
         Steering(),
         budget,
+        # Outside the isolation guard and the approval gate: the manifest lists every
+        # call a script asks for, including those the two answer without running.
+        *([CodeCalls(recorder=recorder, isolation=isolation)] if scripts_run else []),
         *(
             ()
             if isolation is None
@@ -625,9 +639,9 @@ def build_agent(
                     asking=asking,
                     max_tool_calls=spec.code_mode.max_tool_calls,
                 ),
-                CodeCalls(recorder=recorder),
+                CodeCallArguments(),
             ]
-            if spec.code_mode.enabled and not gate_every_tool and routine_action_check is None
+            if scripts_run
             else []
         ),
         # Every agent: a moved cache prefix costs the most on exactly the long,
@@ -789,6 +803,21 @@ def _input_screen(spec: AgentSpec) -> Callable[[str], GuardrailResult] | None:
         if binding.id == "guardrails" and binding.enabled:
             return input_screen(GuardrailsConfig.model_validate(binding.config))
     return None
+
+
+def redacts_question_secrets(spec: AgentSpec) -> bool:
+    """Whether this agent's guardrail clears secrets from what a person writes to it.
+
+    True when its `guardrails` binding is on with `redact_secrets_in`. A person's turn,
+    an answer to the agent's question and a decision's note are then stored, shown
+    and sent cleared of credentials; without it they are kept as they were written.
+    """
+    return any(
+        binding.id == "guardrails"
+        and binding.enabled
+        and GuardrailsConfig.model_validate(binding.config).redact_secrets_in
+        for binding in spec.capabilities
+    )
 
 
 def _defer_for_tool_search(

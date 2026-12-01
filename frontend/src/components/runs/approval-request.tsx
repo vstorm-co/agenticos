@@ -6,11 +6,11 @@ import { createElement, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { MarkdownContent } from "@/components/chat/markdown-content";
 import { TableCallReadout } from "@/components/chat/tool-results/table-call";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
 import { Monogram } from "@/components/icons/monogram";
-import { quotedPrice, serviceAction, spokenArgs } from "@/lib/approval-view";
+import { destinationArgs, quotedPrice, serviceAction, spokenArgs } from "@/lib/approval-view";
+import { writtenOut } from "@/lib/hidden-characters";
 import { Badge } from "@/components/ui/badge";
 import { MCP_LOGOS } from "@/lib/mcp-logos.generated";
 import { toolIcon } from "@/lib/step-icons";
@@ -90,20 +90,24 @@ export function AccountBadge({ account }: { account: string | null | undefined }
   );
 }
 
+/**
+ * Text the call will be given, exactly as it is: no formatting that could hide a
+ * link's target, invisible and direction-changing characters written out, and the
+ * text's own direction kept from reordering what is around it.
+ */
+function Literal({ text }: { text: string }) {
+  return (
+    <bdi dir="auto" className="break-words whitespace-pre-wrap [unicode-bidi:plaintext]">
+      {writtenOut(text)}
+    </bdi>
+  );
+}
+
 /** A value as text a person reads, nested values as lines of their own. */
-function Value({ value, field }: { value: unknown; field: string }) {
-  if (typeof value === "string") {
-    if (field === "description" || field === "notes") {
-      return (
-        <div className="text-sm leading-relaxed [&_p]:my-1 [&_ul]:my-1">
-          <MarkdownContent content={value} inertImages />
-        </div>
-      );
-    }
-    return <span className="break-words whitespace-pre-wrap">{value}</span>;
-  }
+function Value({ value }: { value: unknown }) {
+  if (typeof value === "string") return <Literal text={value} />;
   if (Array.isArray(value) && value.every((item) => typeof item !== "object" || item === null)) {
-    return <span className="break-words">{value.map(String).join(", ")}</span>;
+    return <Literal text={value.map(String).join(", ")} />;
   }
   if (value !== null && typeof value === "object" && !Array.isArray(value)) {
     return <Fields args={value as Record<string, unknown>} nested />;
@@ -124,6 +128,7 @@ function argumentOrder(name: string): number {
 
 /** Each argument as its name in words and its value as text. */
 function Fields({ args, nested = false }: { args: Record<string, unknown>; nested?: boolean }) {
+  const t = useTranslations("pages.runs");
   return (
     <dl className={cn("divide-border/60 divide-y text-sm", !nested && "rounded-lg border px-3")}>
       {Object.entries(args)
@@ -140,7 +145,7 @@ function Fields({ args, nested = false }: { args: Record<string, unknown>; neste
               )}
             >
               <dt className="text-muted-foreground text-xs leading-5 font-medium">
-                {titleWords(name)}
+                {name === "reason" ? t("approvalAgentSays") : titleWords(name)}
               </dt>
               <dd
                 className={cn(
@@ -148,7 +153,7 @@ function Fields({ args, nested = false }: { args: Record<string, unknown>; neste
                   !prose && !object && /(^id$|_id$)/.test(name) && "font-mono text-xs break-all",
                 )}
               >
-                <Value value={value} field={name} />
+                <Value value={value} />
               </dd>
             </div>
           );
@@ -170,6 +175,7 @@ export function ApprovalDetails({
   args,
   fallback,
   platformCall,
+  folded = false,
 }: {
   toolName: string;
   args: Record<string, unknown>;
@@ -177,12 +183,15 @@ export function ApprovalDetails({
   fallback?: ReactNode;
   /** One of the platform's own tools, as the server marked it; only such a call shows a quote. */
   platformCall?: boolean;
+  /** A decided record: where the call went stays under Details with the rest of its arguments. */
+  folded?: boolean;
 }) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   const money = useMoney();
   const [open, setOpen] = useState(false);
   const fields = spokenArgs(args);
+  const destinations = folded ? [] : destinationArgs(fields);
   const price = quotedPrice(toolName, args, platformCall);
   return (
     <div className="space-y-2">
@@ -190,6 +199,20 @@ export function ApprovalDetails({
         <p className="text-foreground text-xs font-medium">
           {t("approvalQuotedPrice", { price: money.cost(price, locale) })}
         </p>
+      )}
+      {destinations.length > 0 && (
+        <dl aria-label={t("approvalDestination")} className="space-y-1 text-sm">
+          {destinations.map(([name, value]) => (
+            <div key={name} className="grid gap-x-3 @sm:grid-cols-[7rem_minmax(0,1fr)]">
+              <dt className="text-muted-foreground text-xs leading-5 font-medium">
+                {name.split(".").map(titleWords).join(" › ")}
+              </dt>
+              <dd className="min-w-0">
+                <Literal text={value} />
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
       {/* A table write in the table's own labels, above the ids it will run with. */}
       <TableCallReadout toolName={toolName} args={args} fallback={fallback} />

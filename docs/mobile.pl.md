@@ -1,5 +1,5 @@
 ---
-source_sha: "e84c0975e059"
+source_sha: "7f5b36a32e11"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -62,7 +62,9 @@ w [wydaniach aplikacji](desktop.md#installers-and-updates). Zwykłe buildy CI po
 Skanowanie najpierw pokazuje nazwę i e-mail konta docelowego. Potwierdź konto, aby się zalogować; anulowanie pozostawia obecną sesję bez zmian. Podgląd nie zużywa kodu ani nie przedłuża jego minutowej ważności.
 
 **Ustawienia → Aplikacja mobilna** w konsoli pokazuje kod QR; zeskanowanie go
-aplikacją pozwala potwierdzić logowanie na Twoje konto. Kod działa raz, przez minutę, a sesja telefonu
+aplikacją pozwala potwierdzić logowanie na Twoje konto. Pokazanie go prosi o potwierdzenie, że to Ty,
+jeśli logowałeś się dawno. Kod działa raz, przez minutę, póki sesja konsoli, która go pokazała,
+jest zalogowana, a sesja telefonu
 jest otwierana dopiero po potwierdzeniu, pod własną nazwą telefonu. Wpisanie adresu
 serwera i zalogowanie się też działa. Sesja przetrwa restarty, a aplikacja
 blokuje się za Face ID, Touch ID albo odciskiem palca po pięciu minutach
