@@ -115,6 +115,8 @@ class UsageService:
         """Each of these resources' last use, in this organization only.
 
         A resource of another organization is left out rather than reported unused.
+        A person's own MCP connection belongs to no organization and is matched by id
+        alone, so a caller passes only the connections its viewer may see.
         """
         rows = await resource_last_use_repo.last_uses(
             self.db,
