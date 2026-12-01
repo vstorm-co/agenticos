@@ -372,8 +372,10 @@ async def reconnect_official_chatgpt_sign_in(
 async def update_secret(secret_id: UUID, data: SecretUpdate, service: SecretSvc, ctx: Auth) -> Any:
     """Rename, re-describe or rotate. Rotating a key with custom model prices needs budget permission.
 
-    Replacing a Dropbox credential's refresh token also asks Dropbox to revoke the
-    earlier authorization; `previous_authorization` says how that went.
+    Replacing a Dropbox credential's refresh token also revokes the earlier
+    authorization once the change is saved. `previous_authorization` is `revoking` when
+    a job asks Dropbox to, and the organization's admins are told if Dropbox never
+    confirms; `kept` when another credential here holds it.
     """
     outcome = await service.update_reporting(
         ctx,

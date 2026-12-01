@@ -7,6 +7,7 @@ import logging
 import uuid
 from collections.abc import Callable, Coroutine, Iterator
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
@@ -27,15 +28,18 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.secret_kinds import DropboxAppSecret, seal_secret
 from app.core.vault import VaultScope
+from app.db.locks import LockScope
 from app.db.models.resource_grant import Visibility
 from app.services import impersonation
 from app.services.dropbox_authorization import (
+    HELD_REVOKE_GRACE,
     HELD_TTL_SECONDS,
     PENDING_KEY,
     PENDING_TTL_SECONDS,
     DropboxAuthorizationService,
 )
 from app.services.dropbox_oauth import DropboxOAuth, PreviousAuthorization
+from app.worker.jobs import RETIRE_DROPBOX_GRANT, RetireDropboxGrant
 from tests.dropbox_fake import (
     ACCOUNT_ID,
     APP_KEY,
@@ -50,7 +54,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 @pytest.fixture(autouse=True)
-def undone(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, object]]:
+def undone(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[tuple[str, object]]]:
     """What a Save queued to undo itself if its transaction does not commit."""
     queued: list[tuple[str, object]] = []
 
@@ -58,7 +62,23 @@ def undone(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, object]]:
         queued.append((name, coro))
 
     monkeypatch.setattr("app.services.dropbox_authorization.spawn_after_rollback", spawn)
-    return queued
+    yield queued
+    for _, coro in queued:
+        cast(Coroutine[object, object, None], coro).close()
+
+
+def _drop(undone: list[tuple[str, object]]) -> None:
+    """Forget what the hold itself queued, closing it so nothing is left unawaited."""
+    for _, coro in undone:
+        cast(Coroutine[object, object, None], coro).close()
+    undone.clear()
+
+
+@pytest.fixture(autouse=True)
+def queued() -> Iterator[AsyncMock]:
+    """The retirement jobs a vault change queues in its own transaction."""
+    with patch("app.services.organization_secret.enqueue", new=AsyncMock()) as enqueue:
+        yield enqueue
 
 
 _REPO = "app.services.organization_secret.organization_secret_repo"
@@ -282,7 +302,7 @@ async def test_a_taken_name_is_refused_before_anything_is_stored() -> None:
 
 
 async def test_nothing_starts_under_an_impersonation(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(impersonation, "current_impersonation", lambda: uuid.uuid4())
+    monkeypatch.setattr(impersonation, "current_impersonation", uuid.uuid4)
     redis, ctx = _Redis(), _ctx()
     service = _service(redis, DropboxAccount())
     with _vault(_row(ctx, _stored(ctx))) as _:
@@ -330,7 +350,15 @@ async def _authorize(
     return service, _state(url), _grant_code(account, url)
 
 
-async def test_the_callback_holds_a_new_grant_and_creates_nothing() -> None:
+def _queued_job(queued: AsyncMock, index: int = -1) -> RetireDropboxGrant:
+    call = queued.await_args_list[index]
+    assert call.args[1] is RETIRE_DROPBOX_GRANT
+    return cast(RetireDropboxGrant, call.args[2])
+
+
+async def test_the_callback_holds_a_new_grant_and_creates_nothing(
+    queued: AsyncMock, undone: list[tuple[str, object]]
+) -> None:
     redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
     service, state, code = await _authorize(redis, account, ctx)
 
@@ -365,6 +393,17 @@ async def test_the_callback_holds_a_new_grant_and_creates_nothing() -> None:
     exchange = account.requests[-1].content.decode()
     for field in ("grant_type=authorization_code", "code_verifier=", "redirect_uri="):
         assert field in exchange
+    payload = _queued_job(queued)
+    assert payload.reason == "unclaimed"
+    assert payload.member_id == ctx.subject_id
+    assert payload.secret_id is None
+    assert payload.organization_id == ctx.organization_id
+    assert payload.sealed == held["sealed"]
+    assert queued.await_args.kwargs["run_after"] == (
+        datetime.fromisoformat(held["expires_at"]) + HELD_REVOKE_GRACE
+    )
+    assert timedelta(minutes=5) == HELD_REVOKE_GRACE
+    assert [name for name, _ in undone] == ["dropbox-held-revoke"]
 
 
 async def _held(
@@ -532,13 +571,18 @@ async def test_a_save_that_lost_the_claim_is_expired() -> None:
     assert (refused.value.details or {})["code"] == "expired"
 
 
-async def test_save_is_refused_under_an_impersonation(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_save_is_refused_under_an_impersonation(
+    monkeypatch: pytest.MonkeyPatch, queued: AsyncMock
+) -> None:
     redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
     service, handle = await _held(redis, account, ctx)
-    monkeypatch.setattr(impersonation, "current_impersonation", lambda: uuid.uuid4())
+    queued.reset_mock()
+    monkeypatch.setattr(impersonation, "current_impersonation", uuid.uuid4)
 
     with _vault() as spies, pytest.raises(AuthorizationError):
         await _save(service, ctx, handle)
+
+    queued.assert_not_awaited()
 
     assert spies["create"].await_count == 0
     assert _held_key(ctx) in redis.values
@@ -685,6 +729,7 @@ async def test_a_save_that_does_not_commit_revokes_the_grant(
 ) -> None:
     redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
     service, handle = await _held(redis, account, ctx)
+    _drop(undone)
     with _vault():
         await _save(service, ctx, handle)
 
@@ -697,6 +742,7 @@ async def test_a_save_that_does_not_commit_revokes_the_grant(
 async def test_a_refused_save_queues_nothing_to_undo(undone: list[tuple[str, object]]) -> None:
     redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
     service, _ = await _held(redis, account, ctx)
+    _drop(undone)
 
     with _vault(), pytest.raises(BadRequestError):
         await _save(service, ctx, "w" * 43)
@@ -727,7 +773,7 @@ async def test_nothing_secret_reaches_a_log_across_hold_save_and_discard(
     ],
 )
 async def test_a_callback_by_anyone_but_its_starter_reads_as_expired(
-    mutate: Callable[[AuthContext], tuple[AuthContext, str]],
+    mutate: Callable[[AuthContext], tuple[AuthContext, str]], queued: AsyncMock
 ) -> None:
     redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
     service, state, code = await _authorize(redis, account, ctx)
@@ -735,6 +781,8 @@ async def test_a_callback_by_anyone_but_its_starter_reads_as_expired(
 
     with _vault(), pytest.raises(BadRequestError) as refused:
         await service.complete(caller, state=state, code=code, browser_nonce=nonce)
+
+    queued.assert_not_awaited()
 
     assert refused.value.message == _EXPIRED
     assert (refused.value.details or {})["code"] == "expired"
@@ -768,13 +816,18 @@ async def test_a_wrong_nonce_still_spends_the_state() -> None:
 
 async def test_an_impersonation_is_refused_at_the_callback(
     monkeypatch: pytest.MonkeyPatch,
+    queued: AsyncMock,
+    undone: list[tuple[str, object]],
 ) -> None:
     redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
     service, state, code = await _authorize(redis, account, ctx)
-    monkeypatch.setattr(impersonation, "current_impersonation", lambda: uuid.uuid4())
+    monkeypatch.setattr(impersonation, "current_impersonation", uuid.uuid4)
 
     with _vault(), pytest.raises(AuthorizationError):
         await service.complete(ctx, state=state, code=code, browser_nonce=_NONCE)
+
+    queued.assert_not_awaited()
+    assert undone == []
 
 
 async def test_a_lost_permission_is_refused_before_the_exchange() -> None:
@@ -910,7 +963,9 @@ async def _renew(
     return service, _state(url), _grant_code(account, url)
 
 
-async def test_a_renewal_replaces_the_refresh_token_and_revokes_the_old_lineage() -> None:
+async def test_a_renewal_replaces_the_refresh_token_and_queues_the_old_lineage(
+    queued: AsyncMock,
+) -> None:
     redis, ctx = _Redis(), _ctx()
     account = DropboxAccount()
     row = _row(ctx, _stored(ctx))
@@ -920,7 +975,8 @@ async def test_a_renewal_replaces_the_refresh_token_and_revokes_the_old_lineage(
         result = await service.complete(ctx, state=state, code=code, browser_nonce=_NONCE)
 
     assert result.hold is None
-    assert result.previous_authorization is PreviousAuthorization.REVOKED
+    assert result.previous_authorization is PreviousAuthorization.REVOKING
+    assert queued.await_count == 1
     assert spies["create"].await_count == 0
     written = spies["update"].call_args.kwargs["update_data"]
     stored = json.loads(
@@ -932,7 +988,7 @@ async def test_a_renewal_replaces_the_refresh_token_and_revokes_the_old_lineage(
     )
     assert stored["refresh_token"].startswith("issued-refresh-")
     assert stored["app_secret"] == APP_SECRET
-    assert any(r.url.path.endswith("token/revoke") for r in account.requests)
+    assert _revokes(account) == 0
 
 
 async def test_a_renewal_with_no_stored_account_adopts_the_one_authorized() -> None:
@@ -977,8 +1033,8 @@ async def test_a_renewal_that_cannot_be_stored_revokes_the_grant_it_minted() -> 
         spies["update"].side_effect = RuntimeError("the write failed")
         await service.complete(ctx, state=state, code=code, browser_nonce=_NONCE)
 
-    # The earlier lineage, then the grant this renewal minted.
-    assert _revokes(account) == 2
+    # Only the grant this renewal minted: the earlier lineage waits in the rolled-back job.
+    assert _revokes(account) == 1
 
 
 async def test_a_renewal_the_caller_may_no_longer_edit_is_not_found() -> None:
@@ -991,3 +1047,143 @@ async def test_a_renewal_the_caller_may_no_longer_edit_is_not_found() -> None:
         await service.complete(ctx, state=state, code=code, browser_nonce=_NONCE)
 
     assert account.requests == []
+
+
+# -- the delayed revoke of a grant nobody saved ---------------------------------------
+
+
+async def test_a_callback_that_does_not_commit_revokes_the_grant_it_held(
+    undone: list[tuple[str, object]],
+) -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    await _held(redis, account, ctx)
+
+    # The job row is in the rolled-back transaction, so this undo is all that is left.
+    assert [name for name, _ in undone] == ["dropbox-held-revoke"]
+    assert _revokes(account) == 0
+    assert _held_key(ctx) in redis.values
+    await cast(Coroutine[object, object, None], undone[0][1])
+    assert _revokes(account) == 1
+    # A Save on the handle must not store a token that was just revoked.
+    assert _held_key(ctx) not in redis.values
+
+
+async def test_a_callback_whose_hold_cannot_be_stored_queues_nothing_that_survives(
+    queued: AsyncMock,
+) -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    service, state, code = await _authorize(redis, account, ctx)
+
+    async def broken(*_: object, **__: object) -> bool:
+        raise ConnectionError("redis is down")
+
+    redis.set = broken  # type: ignore[method-assign]
+    with _vault(), pytest.raises(ConnectionError):
+        await service.complete(ctx, state=state, code=code, browser_nonce=_NONCE)
+
+    # The job was added to the request's session, which the failed request rolls back.
+    assert queued.await_args.args[0] is service.db
+
+
+async def test_a_failing_inline_revoke_of_an_unsaved_grant_does_not_raise() -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    service, handle = await _held(redis, account, ctx)
+    account.queue("oauth2/token", server_error())
+
+    await service.discard_hold(ctx, handle=handle)
+
+    assert _held_key(ctx) not in redis.values
+
+
+async def test_two_holds_by_one_member_queue_two_jobs_with_no_dedupe_key(
+    queued: AsyncMock,
+) -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    service, _ = await _held(redis, account, ctx)
+    url = await _start_create(service, ctx)
+    with _vault():
+        await service.complete(
+            ctx, state=_state(url), code=_grant_code(account, url, "two"), browser_nonce=_NONCE
+        )
+
+    assert queued.await_count == 2
+    first, second = _queued_job(queued, 0), _queued_job(queued, 1)
+    assert first.sealed != second.sealed
+    for call in queued.await_args_list:
+        assert not {"dedupe_key", "dedupe_active", "concurrency_key"} & set(call.kwargs)
+
+
+async def test_save_takes_the_members_lock_before_it_reads_the_hold(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    service, handle = await _held(redis, account, ctx)
+    order: list[str] = []
+    real_get = redis.get
+
+    async def lock(db: object, scope: LockScope, subject: uuid.UUID) -> None:
+        assert (db, scope, subject) == (
+            service.db,
+            LockScope.DROPBOX_HOLD_PER_MEMBER,
+            ctx.subject_id,
+        )
+        order.append("lock")
+
+    async def get(key: str) -> str | None:
+        order.append("get")
+        return await real_get(key)
+
+    monkeypatch.setattr("app.services.dropbox_authorization.hold_subject", lock)
+    redis.get = get  # type: ignore[method-assign]
+    with _vault():
+        await _save(service, ctx, handle)
+
+    assert order[:2] == ["lock", "get"]
+
+
+async def test_a_save_after_the_hold_expired_is_expired_and_stores_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    service, handle = await _held(redis, account, ctx)
+    locked: list[object] = []
+
+    async def lock(db: object, scope: LockScope, subject: uuid.UUID) -> None:
+        locked.append(subject)
+
+    monkeypatch.setattr("app.services.dropbox_authorization.hold_subject", lock)
+    redis.values.clear()  # Redis dropped the key at its TTL
+
+    with _vault() as spies, pytest.raises(BadRequestError) as refused:
+        await _save(service, ctx, handle, hold_id="x" * 16)
+
+    assert (refused.value.details or {})["code"] == "expired"
+    assert spies["create"].await_count == 0
+    assert locked == [ctx.subject_id]
+
+
+async def test_save_under_an_impersonation_takes_no_lock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    service, handle = await _held(redis, account, ctx)
+    locked = AsyncMock()
+    monkeypatch.setattr("app.services.dropbox_authorization.hold_subject", locked)
+    monkeypatch.setattr(impersonation, "current_impersonation", uuid.uuid4)
+
+    with _vault(), pytest.raises(AuthorizationError):
+        await _save(service, ctx, handle)
+
+    locked.assert_not_awaited()
+
+
+async def test_the_queued_payload_never_reaches_a_log_or_its_repr(
+    queued: AsyncMock, caplog: pytest.LogCaptureFixture
+) -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    with caplog.at_level(logging.DEBUG):
+        await _held(redis, account, ctx)
+
+    job = _queued_job(queued)
+    assert job.sealed not in repr(job) + caplog.text
+    assert "issued-refresh" not in repr(job) + caplog.text

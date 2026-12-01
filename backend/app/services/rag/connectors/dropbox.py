@@ -457,7 +457,7 @@ class _Dropbox:
     async def latest_cursor(self, folder: str, *, recursive: bool) -> str:
         answer = await self._rpc(
             "files/list_folder/get_latest_cursor",
-            {"path": folder, "recursive": recursive},
+            {"path": folder, "recursive": recursive, "include_deleted": True},
             _Cursor,
             what="a folder's change feed",
         )

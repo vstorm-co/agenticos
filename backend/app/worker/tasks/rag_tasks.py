@@ -903,7 +903,8 @@ async def _run_sync(
         await _record_embedding_spend(ledger, organization_id=organization_id, rag_document_id=None)
 
         async with get_worker_db_context() as db:
-            settled = await RAGSyncService(db).complete_sync(
+            sync_svc = RAGSyncService(db)
+            settled = await sync_svc.complete_sync(
                 sync_log_id,
                 status="done" if failed == 0 else "error",
                 total_files=len(files),
@@ -913,6 +914,20 @@ async def _run_sync(
                 failed=failed,
                 error_message=policy_failure,
             )
+            if settled is None:
+                # A cancel won the compare-and-set: the status stays, and the log
+                # still says what was done before it.
+                await sync_svc.complete_sync(
+                    sync_log_id,
+                    status="cancelled",
+                    expected_status="cancelled",
+                    total_files=len(files),
+                    ingested=ingested,
+                    updated=updated,
+                    skipped=skipped,
+                    failed=failed,
+                    error_message=policy_failure,
+                )
 
         if policy_failure is not None:
             return {

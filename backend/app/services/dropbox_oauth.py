@@ -107,11 +107,14 @@ def _refusal_code(response: httpx.Response) -> str:
 
 
 class PreviousAuthorization(StrEnum):
-    """What became of the authorization a vault change replaced."""
+    """What the request knows about the authorization a vault change replaced.
 
-    REVOKED = "revoked"
-    NOT_REVOKED = "not_revoked"
+    `KEPT`: another credential holds it. `REVOKING`: a job asks Dropbox to revoke it
+    once the change commits.
+    """
+
     KEPT = "kept"
+    REVOKING = "revoking"
 
 
 class DropboxOAuth:
@@ -266,50 +269,45 @@ class DropboxOAuth:
         await self._client.aclose()
 
 
-_REFUSALS = (DropboxTokenRefused, DropboxUnavailable, ExternalServiceError)
-
-
-async def _retire(oauth: DropboxOAuth, previous: DropboxAppSecret) -> PreviousAuthorization:
+async def _revoke_lineage(oauth: DropboxOAuth, previous: DropboxAppSecret) -> None:
     try:
         token = await oauth.refresh(previous.app_key, previous.app_secret, previous.refresh_token)
     except DropboxTokenRefused as refused:
-        # An already revoked refresh token has nothing left to end.
-        return (
-            PreviousAuthorization.REVOKED
-            if refused.code == "invalid_grant"
-            else PreviousAuthorization.NOT_REVOKED
-        )
+        if refused.code == "invalid_grant":
+            # An already revoked refresh token has nothing left to end.
+            return
+        raise _unconfirmed(refused.code) from None
     except DropboxUnavailable, ExternalServiceError:
-        logger.warning("Dropbox could not be asked for the earlier access token")
-        return PreviousAuthorization.NOT_REVOKED
+        raise _unconfirmed("unavailable") from None
     try:
         await oauth.revoke(token.value)
-    except _REFUSALS:
-        logger.warning("Dropbox did not revoke the earlier authorization")
-        return PreviousAuthorization.NOT_REVOKED
-    return PreviousAuthorization.REVOKED
+    except DropboxTokenRefused as refused:
+        raise _unconfirmed(refused.code) from None
+    except DropboxUnavailable, ExternalServiceError:
+        raise _unconfirmed("unavailable") from None
 
 
-async def retire_authorization(
-    oauth: DropboxOAuth,
-    previous: DropboxAppSecret,
-    *,
-    shared: bool,
-) -> PreviousAuthorization:
-    """Revoke the refresh-token lineage a vault change replaces, if that is safe.
+def _unconfirmed(tag: str) -> ExternalServiceError:
+    return ExternalServiceError(
+        message=f"Dropbox did not confirm the revocation ({tag}).", details={"code": tag}
+    )
 
-    Best effort inside a 15 second bound, and it never raises for anything Dropbox
-    does: the vault operation goes ahead whatever the outcome. `shared` says another
-    credential holds the same token, so revoking would break it. Otherwise the
-    old lineage is revoked whether or not what replaces it works: a credential that
-    is changed to something wrong must not leave the earlier access alive at Dropbox.
-    Messages and logs carry no token and no text from Dropbox.
+
+async def revoke_authorization(oauth: DropboxOAuth, previous: DropboxAppSecret) -> None:
+    """End the refresh-token lineage `previous` holds, inside a 15 second bound.
+
+    Returns once the lineage is gone: revoked now, or already refused with
+    `invalid_grant`. Anything else raises, so the caller (a retried job) tries again;
+    the next attempt's refresh answers `invalid_grant` if an earlier revoke did land.
+    Messages and logs carry no token and no text from Dropbox, only a shape-checked tag.
+
+    Raises:
+        ExternalServiceError: Dropbox did not confirm; `details["code"]` is the tag,
+            `unavailable` or `timeout`.
     """
-    if shared:
-        return PreviousAuthorization.KEPT
     try:
         async with asyncio.timeout(RETIRE_TIMEOUT_SECONDS):
-            return await _retire(oauth, previous)
+            await _revoke_lineage(oauth, previous)
     except TimeoutError:
-        logger.warning("Revoking the earlier Dropbox authorization timed out")
-        return PreviousAuthorization.NOT_REVOKED
+        logger.warning("Revoking a Dropbox authorization timed out")
+        raise _unconfirmed("timeout") from None

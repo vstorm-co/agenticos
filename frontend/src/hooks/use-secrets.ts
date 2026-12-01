@@ -97,8 +97,8 @@ export function useSecrets() {
       // and the value it used a second ago is gone.
       toast.success(t("secretRotated", { name: secret.name, hint: secret.hint }));
       // What became of the Dropbox authorization the new value replaced.
-      if (secret.previous_authorization === "not_revoked") {
-        toast.warning(t("dropboxPreviousNotRevoked"));
+      if (secret.previous_authorization === "revoking") {
+        toast.info(t("dropboxPreviousRevoking"));
       } else if (secret.previous_authorization === "kept") {
         toast.info(t("dropboxPreviousKept"));
       }

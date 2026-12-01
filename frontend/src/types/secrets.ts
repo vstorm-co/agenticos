@@ -197,8 +197,12 @@ export interface SecretPurposeList {
 /** How far a secret reaches. The same scale every shared resource here uses. */
 export type SecretVisibility = "private" | "team" | "org";
 
-/** What became of the Dropbox authorization a rotation replaced; see `PATCH /secrets/{id}`. */
-export type PreviousAuthorization = "revoked" | "not_revoked" | "kept";
+/**
+ * What the server did about the Dropbox authorization a rotation replaced; see
+ * `PATCH /secrets/{id}`. `revoking`: a background job asks Dropbox once the change
+ * is saved. `kept`: another credential here still uses it.
+ */
+export type PreviousAuthorization = "revoking" | "kept";
 
 export interface Secret {
   /** Effective edit access in listings; absent on older deployments or write responses. */

@@ -131,9 +131,9 @@ describe("useSecrets", () => {
   });
 
   it.each([
-    ["not_revoked", toastWarning, /may still be valid at Dropbox/i],
-    ["kept", toastInfo, /left valid/i],
-  ])("says what became of a Dropbox authorization that was %s", async (outcome, toaster, text) => {
+    ["revoking", /asking Dropbox to revoke/i],
+    ["kept", /left valid/i],
+  ])("says what became of a Dropbox authorization that was %s", async (outcome, text) => {
     vi.mocked(apiClient.patch).mockResolvedValue({
       name: "Dropbox",
       hint: "h567",
@@ -144,12 +144,13 @@ describe("useSecrets", () => {
 
     await result.current.rotate.mutateAsync({ id: "s1", value: { kind: "api_key", api_key: "x" } });
 
-    expect(toaster.mock.calls.at(-1)?.[0]).toMatch(text);
+    expect(toastInfo.mock.calls.at(-1)?.[0]).toMatch(text);
+    expect(toastWarning).not.toHaveBeenCalled();
   });
 
-  it("adds nothing about Dropbox when the earlier authorization was revoked or there was none", async () => {
+  it("adds nothing about Dropbox when there was no earlier authorization or the value is an old one", async () => {
     vi.mocked(apiClient.patch)
-      .mockResolvedValueOnce({ name: "A", hint: "1", previous_authorization: "revoked" })
+      .mockResolvedValueOnce({ name: "A", hint: "1", previous_authorization: "not_revoked" })
       .mockResolvedValueOnce({ name: "A", hint: "1", previous_authorization: null });
     const { result } = renderHook(() => useSecrets(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));

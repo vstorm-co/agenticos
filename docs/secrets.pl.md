@@ -1,5 +1,5 @@
 ---
-source_sha: "0bbc2a1de485"
+source_sha: "19dc83cf457c"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -226,11 +226,10 @@ zapieczętowana, przez 15 minut:
   Poświadczenie istnieje dopiero od tej chwili.
 - **Anuluj** (Cancel) albo zamknięcie okna odrzuca zgodę i prosi Dropbox o jej
   unieważnienie.
-- Zamknięta karta zostawia zgodę nieużytą. Po 15 minutach AgenticOS zapomina ją
-  bez unieważniania, więc pozostaje ona ważna w Dropbox, nieprzechowywana przez
-  nikogo, dopóki konto nie usunie aplikacji w **Connected apps** w ustawieniach
-  Dropboxa. Rozpoczęcie kolejnej autoryzacji zastępuje i unieważnia zgodę, która
-  jeszcze czeka.
+- Zamknięta karta zostawia zgodę nieużytą. Po 15 minutach AgenticOS ją
+  zapomina, a około 5 minut później unieważnia ją w Dropbox, więc autoryzacja,
+  której nikt nie zapisał, nie pozostaje ważna. Rozpoczęcie kolejnej
+  autoryzacji zastępuje i unieważnia zgodę, która jeszcze czeka.
 
 Autoryzacja, która się nie powiedzie albo którą osoba odrzuci w Dropbox, niczego
 nie zapisuje. Okno otwiera się ponownie z wypełnioną nazwą, notatką, dostępem i
@@ -244,23 +243,30 @@ się musi to samo konto Dropbox: autoryzacja przez inne konto jest odrzucana i
 niczego nie zapisuje.
 
 Zastąpienie refresh tokenu poświadczenia - przez ponowną autoryzację albo rotację -
-lub usunięcie poświadczenia prosi Dropbox o unieważnienie wcześniejszej
-autoryzacji. Dzieje się to niezależnie od tego, czy nowy token działa, więc
-poświadczenie zmienione na coś błędnego nie zostawia przy życiu wcześniejszego
-dostępu. Jedyny wyjątek to token, który ma też inne poświadczenie w tej
-organizacji: zostaje zachowany, bo jego unieważnienie zepsułoby tamto
-poświadczenie.
+lub usunięcie poświadczenia unieważnia wcześniejszą autoryzację w Dropbox. Samo
+żądanie nie wywołuje Dropboxa. Kolejkuje zadanie w tle w tej samej transakcji,
+więc zadanie istnieje tylko wtedy, gdy zmiana zostanie zapisana. Zadanie
+unieważnia wcześniejszą autoryzację po zapisie, niezależnie od tego, czy nowy
+token działa, więc poświadczenie zmienione na coś błędnego nie zostawia przy
+życiu wcześniejszego dostępu. Próbuje do 5 razy w ciągu kilku minut. Jedyny
+wyjątek to token, który ma też inne poświadczenie w tej organizacji: zostaje
+zachowany, bo jego unieważnienie zepsułoby tamto poświadczenie.
 
-Vault mówi, która z trzech rzeczy się stała: unieważniono, zachowano albo nie
-unieważniono, bo Dropboxa nie dało się zapytać w ciągu 15 sekund. W tym ostatnim
-przypadku wcześniejsza autoryzacja może być nadal ważna w Dropbox. Nic w
-AgenticOS już jej nie przechowuje; aby ją zakończyć, odłącz aplikację w
-**Connected apps** w Dropbox, a potem autoryzuj ponownie tutaj.
+Vault mówi, która z dwóch rzeczy się stała: **unieważnianie** (revoking) albo
+**zachowano** (kept). Jeśli zadanie zawiedzie przy ostatniej próbie,
+administratorzy organizacji dostają powiadomienie bezpieczeństwa i wpis audytu
+`secret.dropbox_revocation_failed`. Wcześniejsza autoryzacja może wtedy być nadal
+ważna w Dropbox. Aby ją zakończyć, odłącz aplikację w **Connected apps** w
+Dropbox, a potem autoryzuj ponownie tutaj.
 
-Dropbox jest pytany, zanim zmiana zostanie zapisana, więc to wywołanie nigdy nie
-trzyma blokady bazy danych. Jeśli zapis potem się nie powiedzie, co zdarza się
-rzadko, poświadczenie zachowuje wcześniejszy token, który Dropbox już unieważnił:
-jego źródła zgłaszają odrzucone poświadczenie, a ponowna autoryzacja to naprawia.
+Do końca zadania vault przechowuje wcześniejszy token zapieczętowany w zadaniu.
+Zadanie czyści go po zakończeniu. Rotacja klucza głównego ponownie opakowuje
+zadania w kolejce.
+
+Nie zapisuj tego samego refresh tokenu Dropbox jako poświadczenia w dwóch
+organizacjach. Każda organizacja porównuje tokeny tylko u siebie, więc zastąpienie
+lub usunięcie tokenu w jednej organizacji unieważnia go w obu. Używaj jednej
+autoryzacji na organizację.
 
 Autoryzacja jest związana z osobą, która ją rozpoczęła: jednorazowym stanem
 (state), który wygasa po 15 minutach, nonce trzymanym w przeglądarce i

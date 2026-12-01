@@ -223,15 +223,15 @@ class SecretRead(BaseSchema, TimestampSchema):
 
 
 class SecretUpdateRead(SecretRead):
-    """A saved secret, plus what became of the authorization a rotation replaced."""
+    """A saved secret, plus what the request knows of the authorization a rotation replaced."""
 
-    previous_authorization: Literal["revoked", "not_revoked", "kept"] | None = Field(
+    previous_authorization: Literal["revoking", "kept"] | None = Field(
         default=None,
         description=(
-            "Set when a Dropbox credential's refresh token changed: `revoked` - Dropbox "
-            "ended the earlier authorization; `not_revoked` - it could not be asked, so "
-            "the earlier one may still be valid there; `kept` - it was left valid because "
-            "the new one was not accepted or another credential uses it"
+            "Set when a Dropbox credential's refresh token changed: `revoking` - a job "
+            "asks Dropbox to revoke the earlier authorization once this change is saved, "
+            "and the organization's admins are told if Dropbox never confirms; `kept` - "
+            "another credential here holds it"
         ),
     )
 
@@ -302,8 +302,13 @@ class DropboxAuthorizationResult(BaseSchema):
             "console keeps in an HttpOnly cookie and presents again to save or discard it"
         ),
     )
-    previous_authorization: Literal["revoked", "not_revoked", "kept"] | None = Field(
-        default=None, description="What became of the authorization a renewal replaced"
+    previous_authorization: Literal["revoking", "kept"] | None = Field(
+        default=None,
+        description=(
+            "`revoking`: a job asks Dropbox to revoke the earlier authorization once the "
+            "renewal is saved, and the organization's admins are told if Dropbox never "
+            "confirms. `kept`: another credential here holds it"
+        ),
     )
 
 

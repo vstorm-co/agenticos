@@ -484,6 +484,34 @@ class WipeSubscriptionAccounts(Payload):
     scopes: list[str] = Field(min_length=1)
 
 
+class RetireDropboxGrant(Payload):
+    """A Dropbox grant AgenticOS stopped using, sealed under its organization, to revoke after commit."""
+
+    organization_id: UUID
+    sealed: str = Field(repr=False)
+    """The whole credential, sealed as the vault row held it. Blanked when the job ends."""
+    key_version: int = Field(ge=1)
+    reason: Literal["replaced", "deleted", "unclaimed"]
+    name: str = Field(max_length=128)
+    """The credential's name, or the name typed before authorizing."""
+    secret_id: UUID | None = None
+    """The vault row; none for an unclaimed hold."""
+    member_id: UUID | None = None
+    """The hold's owner, only for `unclaimed`: the key of the lock a Save shares."""
+
+    @model_validator(mode="after")
+    def _an_unclaimed_grant_belongs_to_a_member_not_a_row(self) -> Self:
+        if (self.reason == "unclaimed") != (self.member_id is not None and self.secret_id is None):
+            raise ValueError("Only an unclaimed grant names its member, and it names no row")
+        return self
+
+
+class DropboxGrantRetired(Payload):
+    """What a retirement found: revoked now or earlier, or kept because a credential holds it."""
+
+    status: Literal["revoked", "kept"]
+
+
 class DiscardVectorDocument(Payload):
     """Chunks an ingest wrote for a document deleted while it indexed (#2565).
 
@@ -879,6 +907,21 @@ WIPE_SUBSCRIPTION_ACCOUNTS = Task(
     priority=Priority.SCHEDULED,
 )
 
+# Five attempts, as for the other external cleanup: Dropbox may be down for minutes, and
+# the last failure is the admins' notice, so a few retries are worth waiting for.
+RETIRE_DROPBOX_GRANT = Task(
+    kind="retire-dropbox-grant",
+    payload_type=RetireDropboxGrant,
+    pool=Pool.SYSTEM,
+    max_attempts=5,
+    timeout=timedelta(minutes=2),
+    priority=Priority.SCHEDULED,
+    retry_refusal=(
+        "The grant was blanked when this job ended; "
+        "revoke it in the Dropbox account, under Connected apps"
+    ),
+)
+
 ADVANCE_IMPROVEMENT = Task(
     kind="advance-improvement",
     payload_type=AdvanceImprovement,
@@ -1174,6 +1217,7 @@ TASKS: dict[str, TaskKind] = {
         WELCOME_MEMBER,
         CLEANUP_EXTERNAL_STATE,
         DISCARD_VECTOR_DOCUMENT,
+        RETIRE_DROPBOX_GRANT,
         CHECK_AGENT_TRIGGERS,
         POLL_PORTAL_GRANTS,
         DELIVER_NOTIFICATIONS,

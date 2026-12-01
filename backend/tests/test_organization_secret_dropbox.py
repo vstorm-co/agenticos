@@ -12,21 +12,51 @@ from pydantic import SecretStr
 
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
-from app.core.secret_kinds import ApiKeySecret, DropboxAppSecret, SecretKind, seal_secret
+from app.core.secret_kinds import (
+    ApiKeySecret,
+    DropboxAppSecret,
+    SecretKind,
+    seal_secret,
+    unseal_kind,
+)
 from app.core.vault import VaultScope
 from app.services.dropbox_oauth import DropboxOAuth, PreviousAuthorization
 from app.services.organization_secret import OrganizationSecretService
+from app.worker.jobs import RETIRE_DROPBOX_GRANT, RetireDropboxGrant
 from tests.dropbox_fake import (
     APP_KEY,
     APP_SECRET,
     REFRESH_TOKEN,
     DropboxAccount,
-    server_error,
 )
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 _REPO = "app.services.organization_secret.organization_secret_repo"
+
+
+@pytest.fixture(autouse=True)
+def queued() -> Iterator[AsyncMock]:
+    with patch("app.services.organization_secret.enqueue", new=AsyncMock()) as enqueue:
+        yield enqueue
+
+
+def _queued_payload(queued: AsyncMock, ctx: AuthContext) -> RetireDropboxGrant:
+    assert queued.await_count == 1
+    task, payload = queued.call_args.args[1:3]
+    assert task is RETIRE_DROPBOX_GRANT
+    assert isinstance(payload, RetireDropboxGrant)
+    assert payload.organization_id == ctx.organization_id
+    return payload
+
+
+def _opened(payload: RetireDropboxGrant, ctx: AuthContext) -> DropboxAppSecret:
+    return unseal_kind(
+        payload.sealed,
+        model=DropboxAppSecret,
+        scope=VaultScope.organization(ctx.organization_id),
+        key_version=payload.key_version,
+    )
 
 
 def _ctx() -> AuthContext:
@@ -106,22 +136,6 @@ def _store(row: MagicMock, others: list[MagicMock] | None = None) -> Iterator[_S
         yield _Spies(order, audit, update, delete)
 
 
-async def test_a_rotation_revokes_the_earlier_lineage_before_it_writes() -> None:
-    ctx = _ctx()
-    row = _row(ctx, _value())
-    account = DropboxAccount(other_refresh_tokens={"another-" + REFRESH_TOKEN})
-    with _store(row) as spies:
-        outcome = await _service(account).update_reporting(
-            ctx, row.id, value=_value("another-" + REFRESH_TOKEN)
-        )
-
-    assert outcome.previous_authorization is PreviousAuthorization.REVOKED
-    assert _revokes(account) == 1
-    assert spies.order == ["update", "audit"]
-    assert spies.audit.call_args.kwargs["details"]["previous_authorization"] == "revoked"
-    assert "another-" not in str(spies.update.call_args.kwargs["update_data"]["hint"])
-
-
 async def test_update_keeps_returning_the_secret_alone() -> None:
     ctx = _ctx()
     row = _row(ctx, _value())
@@ -131,32 +145,6 @@ async def test_update_keeps_returning_the_secret_alone() -> None:
         )
 
     assert secret is row
-
-
-async def test_the_old_lineage_is_revoked_while_nothing_is_written_yet() -> None:
-    """The outbound call must come before the write that takes the audit chain lock."""
-    ctx = _ctx()
-    row = _row(ctx, _value())
-    account = DropboxAccount(other_refresh_tokens={"another-" + REFRESH_TOKEN})
-    seen: list[str] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        seen.append(request.url.path)
-        return account.handler(request)
-
-    service = OrganizationSecretService(
-        _db(), dropbox_oauth=lambda: DropboxOAuth(httpx.MockTransport(handler))
-    )
-
-    async def write_recorder(*_: object, **__: object) -> MagicMock:
-        seen.append("WRITE")
-        return row
-
-    with _store(row) as spies:
-        spies.update.side_effect = write_recorder
-        await service.update(ctx, row.id, value=_value("another-" + REFRESH_TOKEN))
-
-    assert seen[-2:] == ["/2/auth/token/revoke", "WRITE"]
 
 
 async def test_a_rotation_keeping_the_refresh_token_asks_dropbox_for_nothing() -> None:
@@ -183,22 +171,6 @@ async def test_a_rename_asks_dropbox_for_nothing() -> None:
     assert account.requests == []
 
 
-async def test_a_replacement_dropbox_would_refuse_still_revokes_the_old_authorization() -> None:
-    """Changing a credential to a wrong token must not leave the earlier access alive."""
-    ctx = _ctx()
-    row = _row(ctx, _value())
-    account = DropboxAccount()
-    with _store(row) as spies:
-        outcome = await _service(account).update_reporting(
-            ctx, row.id, value=_value("another-" + REFRESH_TOKEN)
-        )
-
-    assert outcome.previous_authorization is PreviousAuthorization.REVOKED
-    assert sum(r.url.path.endswith("token/revoke") for r in account.requests) == 1
-    assert spies.update.await_count == 1
-    assert spies.audit.call_args.kwargs["details"]["previous_authorization"] == "revoked"
-
-
 async def test_a_token_another_secret_holds_is_kept_with_no_request() -> None:
     ctx = _ctx()
     row = _row(ctx, _value())
@@ -212,49 +184,6 @@ async def test_a_token_another_secret_holds_is_kept_with_no_request() -> None:
     assert outcome.previous_authorization is PreviousAuthorization.KEPT
     assert account.requests == []
     assert spies.update.await_count == 1
-
-
-async def test_a_failing_revoke_never_blocks_the_rotation() -> None:
-    ctx = _ctx()
-    row = _row(ctx, _value())
-    account = DropboxAccount(other_refresh_tokens={"another-" + REFRESH_TOKEN})
-    account.queue("auth/token/revoke", server_error())
-    with _store(row) as spies:
-        outcome = await _service(account).update_reporting(
-            ctx, row.id, value=_value("another-" + REFRESH_TOKEN)
-        )
-
-    assert outcome.previous_authorization is PreviousAuthorization.NOT_REVOKED
-    assert spies.update.await_count == 1
-    assert spies.audit.call_args.kwargs["details"]["previous_authorization"] == "not_revoked"
-
-
-async def test_a_deletion_revokes_and_the_audit_entry_says_so() -> None:
-    ctx = _ctx()
-    row = _row(ctx, _value())
-    account = DropboxAccount(other_refresh_tokens={"another-" + REFRESH_TOKEN})
-    with _store(row) as spies:
-        await _service(account).delete(ctx, row.id)
-
-    assert _revokes(account) == 1
-    assert spies.order == ["delete", "audit"]
-    assert spies.audit.call_args.kwargs["details"] == {
-        "name": row.name,
-        "kind": "dropbox_app",
-        "previous_authorization": "revoked",
-    }
-
-
-async def test_a_deletion_is_stored_when_the_revoke_fails() -> None:
-    ctx = _ctx()
-    row = _row(ctx, _value())
-    account = DropboxAccount(other_refresh_tokens={"another-" + REFRESH_TOKEN})
-    account.queue("auth/token/revoke", server_error())
-    with _store(row) as spies:
-        await _service(account).delete(ctx, row.id)
-
-    assert spies.delete.await_count == 1
-    assert spies.audit.call_args.kwargs["details"]["previous_authorization"] == "not_revoked"
 
 
 async def test_deleting_another_kind_asks_dropbox_for_nothing() -> None:
@@ -367,7 +296,9 @@ def _broken(ctx: AuthContext) -> MagicMock:
     return row
 
 
-async def test_a_credential_that_cannot_be_opened_can_still_be_deleted() -> None:
+async def test_a_credential_that_cannot_be_opened_can_still_be_deleted(
+    queued: AsyncMock,
+) -> None:
     ctx = _ctx()
     row = _broken(ctx)
     account = DropboxAccount()
@@ -376,7 +307,8 @@ async def test_a_credential_that_cannot_be_opened_can_still_be_deleted() -> None
 
     assert account.requests == []
     assert spies.order == ["delete", "audit"]
-    assert spies.audit.call_args.kwargs["details"]["previous_authorization"] == "not_revoked"
+    assert spies.audit.call_args.kwargs["details"]["previous_authorization"] == "revoking"
+    assert queued.call_count == 1
 
 
 async def test_a_sibling_that_cannot_be_opened_does_not_block_a_rotation() -> None:
@@ -392,3 +324,118 @@ async def test_a_sibling_that_cannot_be_opened_does_not_block_a_rotation() -> No
     assert outcome.previous_authorization is PreviousAuthorization.KEPT
     assert account.requests == []
     assert spies.update.await_count == 1
+
+
+# -- the earlier grant is queued in the request's transaction, never revoked inline --
+
+
+async def test_a_rotation_asks_dropbox_nothing_and_queues_the_old_grant(
+    queued: AsyncMock,
+) -> None:
+    ctx = _ctx()
+    row = _row(ctx, _value())
+    account = DropboxAccount(other_refresh_tokens={"another-" + REFRESH_TOKEN})
+    service = _service(account)
+
+    async def mutating_update(*_: object, **kwargs: dict[str, object]) -> MagicMock:
+        # The real repository writes the new envelope onto the very row that was read.
+        for field, value in kwargs["update_data"].items():  # type: ignore[attr-defined]
+            setattr(row, field, value)
+        return row
+
+    with _store(row) as spies:
+        spies.update.side_effect = mutating_update
+        outcome = await service.update_reporting(
+            ctx, row.id, value=_value("another-" + REFRESH_TOKEN)
+        )
+
+    assert outcome.previous_authorization is PreviousAuthorization.REVOKING
+    assert account.requests == []
+    assert queued.call_args.args[0] is service.db
+    payload = _queued_payload(queued, ctx)
+    assert (payload.reason, payload.secret_id, payload.name) == ("replaced", row.id, "Dropbox")
+    assert _opened(payload, ctx).refresh_token.get_secret_value() == REFRESH_TOKEN
+    assert spies.audit.call_args.kwargs["details"]["previous_authorization"] == "revoking"
+
+
+async def test_a_deletion_asks_dropbox_nothing_and_queues_the_grant(queued: AsyncMock) -> None:
+    ctx = _ctx()
+    row = _row(ctx, _value())
+    account = DropboxAccount()
+    service = _service(account)
+    with _store(row) as spies:
+        await service.delete(ctx, row.id)
+
+    assert account.requests == []
+    payload = _queued_payload(queued, ctx)
+    assert (payload.reason, payload.secret_id, payload.member_id) == ("deleted", row.id, None)
+    assert _opened(payload, ctx).refresh_token.get_secret_value() == REFRESH_TOKEN
+    assert spies.audit.call_args.kwargs["details"] == {
+        "name": row.name,
+        "kind": "dropbox_app",
+        "previous_authorization": "revoking",
+    }
+
+
+async def test_a_failing_audit_leaves_the_job_only_in_the_requests_own_transaction(
+    queued: AsyncMock,
+) -> None:
+    ctx = _ctx()
+    row = _row(ctx, _value())
+    service = _service(DropboxAccount())
+    with _store(row) as spies:
+        spies.audit.side_effect = RuntimeError("audit down")
+        with pytest.raises(RuntimeError):
+            await service.update_reporting(ctx, row.id, value=_value("another-" + REFRESH_TOKEN))
+
+    assert queued.await_count == 1
+    assert queued.call_args.args[0] is service.db
+
+
+async def test_a_token_another_secret_holds_queues_nothing(queued: AsyncMock) -> None:
+    ctx = _ctx()
+    row = _row(ctx, _value())
+    with _store(row, [_row(ctx, _value())]):
+        outcome = await _service(DropboxAccount()).update_reporting(
+            ctx, row.id, value=_value("another-" + REFRESH_TOKEN)
+        )
+
+    assert outcome.previous_authorization is PreviousAuthorization.KEPT
+    queued.assert_not_awaited()
+
+
+async def test_an_unchanged_token_and_a_rename_queue_nothing(queued: AsyncMock) -> None:
+    ctx = _ctx()
+    row = _row(ctx, _value())
+    with _store(row):
+        await _service(DropboxAccount()).update_reporting(ctx, row.id, value=_value())
+    queued.assert_not_awaited()
+
+
+async def test_a_refusal_queues_nothing(queued: AsyncMock) -> None:
+    ctx = _ctx()
+    row = _row(ctx, _value())
+    with (
+        _store(row),
+        patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=MagicMock())),
+        pytest.raises(AlreadyExistsError),
+    ):
+        await _service(DropboxAccount()).update_reporting(
+            ctx, row.id, name="Taken", value=_value("another-" + REFRESH_TOKEN)
+        )
+    queued.assert_not_awaited()
+
+
+async def test_no_token_or_ciphertext_reaches_the_audit_entry_or_the_payload_repr(
+    queued: AsyncMock,
+) -> None:
+    ctx = _ctx()
+    row = _row(ctx, _value())
+    with _store(row) as spies:
+        await _service(DropboxAccount()).update_reporting(
+            ctx, row.id, value=_value("another-" + REFRESH_TOKEN)
+        )
+
+    payload = _queued_payload(queued, ctx)
+    assert payload.sealed not in repr(payload) + str(spies.audit.call_args)
+    assert REFRESH_TOKEN not in repr(payload) + str(spies.audit.call_args)

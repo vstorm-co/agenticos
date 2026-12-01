@@ -218,12 +218,12 @@ class TestWriting:
         self, client, service
     ) -> None:
         service.update_reporting.return_value = SecretUpdateOutcome(
-            _row(), PreviousAuthorization.NOT_REVOKED
+            _row(), PreviousAuthorization.REVOKING
         )
         async with client() as opened:
             response = await opened.patch(_url(f"/{_SECRET_ID}"), json={"name": "Weather"})
 
-        assert response.json()["previous_authorization"] == "not_revoked"
+        assert response.json()["previous_authorization"] == "revoking"
 
     async def test_a_patch_with_no_authorization_to_report_says_null(self, client) -> None:
         async with client() as opened:

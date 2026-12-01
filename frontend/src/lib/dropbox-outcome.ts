@@ -21,7 +21,7 @@ export const DROPBOX_OUTCOMES = [
 
 export type DropboxOutcome = (typeof DROPBOX_OUTCOMES)[number];
 
-export const DROPBOX_PREVIOUS = ["revoked", "not_revoked", "kept"] as const;
+export const DROPBOX_PREVIOUS = ["revoking", "kept"] as const;
 
 export type DropboxPrevious = (typeof DROPBOX_PREVIOUS)[number];
 

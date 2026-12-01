@@ -730,7 +730,9 @@ class TestTheLocalDirectorySync:
 
     @staticmethod
     @asynccontextmanager
-    async def _syncing(*, result: MagicMock, cancelled_meanwhile: bool = False) -> Any:
+    async def _syncing(
+        *, result: MagicMock, cancelled_meanwhile: bool = False, writes: list[Any] | None = None
+    ) -> Any:
         store = MagicMock(get_documents=AsyncMock(return_value=[]))
         documents = MagicMock(
             create_document=AsyncMock(return_value=MagicMock(id=ROW_ID)),
@@ -743,6 +745,12 @@ class TestTheLocalDirectorySync:
         @asynccontextmanager
         async def _db() -> Any:
             yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
+
+        async def _complete_sync(*args: Any, **kwargs: Any) -> MagicMock | None:
+            if writes is not None:
+                writes.append(kwargs)
+            # `None`: the compare-and-set found the log cancelled meanwhile.
+            return None if cancelled_meanwhile else MagicMock()
 
         with (
             patch.object(rag_tasks, "VectorStore", return_value=store),
@@ -759,10 +767,7 @@ class TestTheLocalDirectorySync:
                 # so the stand-in has to answer awaitably and say it was not.
                 return_value=MagicMock(
                     get_sync_log=AsyncMock(return_value=MagicMock(status="running")),
-                    # `None`: the compare-and-set found the log cancelled meanwhile.
-                    complete_sync=AsyncMock(
-                        return_value=None if cancelled_meanwhile else MagicMock()
-                    ),
+                    complete_sync=AsyncMock(side_effect=_complete_sync),
                 ),
             ),
             patch("app.services.rag_document.RAGDocumentService", return_value=documents),
@@ -838,7 +843,8 @@ class TestTheLocalDirectorySync:
                 existing_document=AsyncMock(return_value=StoredDocument()),
             )
 
-        async with self._syncing(result=_result(), cancelled_meanwhile=cancelled):
+        writes: list[Any] = []
+        async with self._syncing(result=_result(), cancelled_meanwhile=cancelled, writes=writes):
             with (
                 patch.object(
                     rag_tasks.knowledge_base_repo, "get_by_id", new=AsyncMock(return_value=kb)
@@ -850,6 +856,13 @@ class TestTheLocalDirectorySync:
                 )
 
         assert answer["status"] == ("cancelled" if cancelled else "done")
+        if cancelled:
+            # The cancel keeps its status, and the log still counts what was done.
+            assert writes[-1]["status"] == "cancelled"
+            assert writes[-1]["expected_status"] == "cancelled"
+            assert writes[-1]["ingested"] == 1
+        else:
+            assert len(writes) == 1
 
     @pytest.mark.security
     @pytest.mark.parametrize("log_write_fails", [False, True], ids=["settled", "retried"])

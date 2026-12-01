@@ -204,7 +204,7 @@ async def test_a_renewal_reports_what_became_of_the_earlier_authorization(
     client: Any, service: MagicMock
 ) -> None:
     service.complete.return_value = AuthorizationResult(
-        secret=_row(), previous_authorization=PreviousAuthorization.REVOKED
+        secret=_row(), previous_authorization=PreviousAuthorization.REVOKING
     )
     async with client() as opened:
         response = await opened.post(
@@ -216,7 +216,7 @@ async def test_a_renewal_reports_what_became_of_the_earlier_authorization(
     assert body["hold"] is None
     assert body["credential"]["kind"] == "dropbox_app"
     assert body["credential"]["hint"] == "2345"
-    assert body["previous_authorization"] == "revoked"
+    assert body["previous_authorization"] == "revoking"
 
 
 async def test_a_refusal_reaches_the_browser_with_its_code_and_no_vendor_text(

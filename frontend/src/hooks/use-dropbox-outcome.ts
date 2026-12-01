@@ -84,8 +84,7 @@ export function useDropboxOutcome(
         break;
     }
     if (result.outcome !== "authorized") return;
-    if (result.previous === "revoked") toast.info(t("dropboxPreviousRevoked"));
-    else if (result.previous === "not_revoked") toast.warning(t("dropboxPreviousNotRevoked"));
+    if (result.previous === "revoking") toast.info(t("dropboxPreviousRevoking"));
     else if (result.previous === "kept") toast.info(t("dropboxPreviousKept"));
   }, [t]);
 }

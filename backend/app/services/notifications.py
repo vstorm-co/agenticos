@@ -136,6 +136,10 @@ _SECURITY_EVENT_SUMMARY: dict[str, str] = {
     "secret.rotated": "A vault secret was rotated.",
     "secret.updated": "A vault secret was updated.",
     "secret.deleted": "A vault secret was deleted.",
+    "secret.dropbox_revocation_failed": (
+        "Dropbox did not revoke an authorization AgenticOS stopped using. "
+        "Disconnect the app under Connected apps in that Dropbox account."
+    ),
     "sandbox_connection.created": "A sandbox connection was created.",
     "sandbox_connection.deleted": "A sandbox connection was deleted.",
 }

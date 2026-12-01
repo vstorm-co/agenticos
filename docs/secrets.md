@@ -214,10 +214,10 @@ When Dropbox sends the browser back, nothing is stored yet. The dialog says
   dialog. The credential exists only from this moment.
 - **Cancel**, or closing the dialog, discards the grant and asks Dropbox to
   revoke it.
-- A closed tab leaves the grant unused. After 15 minutes AgenticOS forgets it
-  without revoking it, so it stays valid at Dropbox, held by nobody, until the
-  account removes the app under **Connected apps** in its Dropbox settings.
-  Starting another authorization replaces and revokes a grant still waiting.
+- A closed tab leaves the grant unused. After 15 minutes AgenticOS forgets it,
+  and about 5 minutes later it revokes it at Dropbox, so an authorization
+  nobody saved does not stay valid. Starting another authorization replaces and
+  revokes a grant still waiting.
 
 An authorization that fails, or that the person declines at Dropbox, stores
 nothing. The dialog opens again with the name, the note, the access and the app
@@ -229,22 +229,28 @@ stops accepting it or after a permission was added to the app. It needs
 authorization by another account is refused and stores nothing.
 
 Replacing a credential's refresh token - by authorizing again or by rotating it -
-or deleting the credential asks Dropbox to revoke the earlier authorization. That
-happens whether or not the new token works, so a credential changed to something
-wrong does not leave the earlier access alive. The one exception is a token that
+or deleting the credential revokes the earlier authorization at Dropbox. The
+request itself does not call Dropbox. It queues a background job in the same
+transaction, so the job exists only if the change is saved. The job revokes the
+earlier authorization after the save, whether or not the new token works, so a
+credential changed to something wrong does not leave the earlier access alive.
+It tries up to 5 times over several minutes. The one exception is a token that
 another credential in this organization also holds: it is kept, because revoking
 it would break that credential.
 
-The Vault says which of the three happened: revoked, kept, or not revoked because
-Dropbox could not be asked within 15 seconds. In the last case the earlier
-authorization may still be valid at Dropbox.
-Nothing in AgenticOS holds it any more; to end it, disconnect the app under
-**Connected apps** in Dropbox, then authorize again here.
+The Vault says which of the two happened: **revoking**, or **kept**. If the job
+fails on its last attempt, the organization's admins get a security
+notification and an audit entry, `secret.dropbox_revocation_failed`. The earlier
+authorization may then still be valid at Dropbox. To end it, disconnect the app
+under **Connected apps** in Dropbox, then authorize again here.
 
-Dropbox is asked before the change is saved, so the call never holds a database
-lock. If the save then fails, which is rare, the credential keeps the earlier
-token that Dropbox has already revoked: its sources report the credential as
-refused, and authorizing it again fixes it.
+Until the job ends, the vault holds the earlier token sealed in the job. The
+job blanks it when it ends. A master-key rotation re-wraps queued jobs.
+
+Do not store the same Dropbox refresh token as a credential in two
+organizations. Each organization compares tokens only within itself, so
+replacing or deleting the token in one organization revokes it for both. Use
+one authorization per organization.
 
 The authorization is bound to the person who started it: a one-time state that
 expires after 15 minutes, a nonce held in the browser, and a PKCE verifier that

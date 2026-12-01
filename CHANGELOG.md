@@ -24,7 +24,8 @@ Two things are versioned separately from this file and worth knowing about:
 - A sync source whose credential the service refused now says so: its row in the knowledge base shows "The credential was refused on <date>. Fix it in the Vault." until a sync authenticates again (SharePoint and Dropbox).
 - Test a sync source's connection from the wizard before saving it (SharePoint and Dropbox).
 - Sync a knowledge base from Dropbox folders, from the account's personal space or its team's space: choose folders, include and exclude patterns, and a schedule; unchanged runs stop after one request per folder, unchanged files are not downloaded again, and Dropbox Paper documents are read as Markdown.
-- Replacing or deleting a Dropbox credential in the Vault revokes its earlier authorization at Dropbox.
+- Replacing or deleting a Dropbox credential in the Vault revokes its earlier authorization at Dropbox. A background job does it after the change is saved, retries, and tells the organization's admins if it fails.
+- A Dropbox authorization that was completed but never saved is revoked about 5 minutes after its 15-minute hold expires.
 - Authorize a Dropbox app from the Vault instead of pasting a refresh token (it asks to read files, their metadata and the account's info): name the credential and save it after Dropbox approves, and authorize it again in place when Dropbox stops accepting it.
 
 ### Changed

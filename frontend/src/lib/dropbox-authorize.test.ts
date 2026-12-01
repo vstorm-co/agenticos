@@ -294,14 +294,14 @@ describe("Dropbox's redirect", () => {
   });
 
   it("says what became of the earlier authorization", async () => {
-    stubBackend(jsonResponse({ previous_authorization: "not_revoked" }));
+    stubBackend(jsonResponse({ previous_authorization: "revoking" }));
 
     const response = await callback(arrival("code=abc&state=xyz"));
 
-    expect(location(response)).toBe("/pl/vault?dropbox=authorized&previous=not_revoked");
+    expect(location(response)).toBe("/pl/vault?dropbox=authorized&previous=revoking");
     expect(readDropboxOutcome(new URL(location(response) ?? "", ORIGIN).search)).toEqual({
       outcome: "authorized",
-      previous: "not_revoked",
+      previous: "revoking",
       flow: null,
     });
   });
@@ -485,11 +485,12 @@ describe("Dropbox's redirect", () => {
 
 describe("reading an outcome", () => {
   it("believes only the names it knows", () => {
-    expect(readDropboxOutcome("?dropbox=authorized&previous=revoked")).toEqual({
+    expect(readDropboxOutcome("?dropbox=authorized&previous=revoking")).toEqual({
       outcome: "authorized",
-      previous: "revoked",
+      previous: "revoking",
       flow: null,
     });
+    expect(readDropboxOutcome("?dropbox=authorized&previous=revoked")?.previous).toBeNull();
     expect(readDropboxOutcome("?dropbox=authorized&previous=whatever")).toEqual({
       outcome: "authorized",
       previous: null,

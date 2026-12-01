@@ -110,14 +110,21 @@ describe("announcing how an authorization with Dropbox ended", () => {
   });
 
   it.each([
-    ["revoked", toast.info, /was revoked/],
-    ["not_revoked", toast.warning, /may still be valid at Dropbox/],
-    ["kept", toast.info, /left valid/],
-  ])("adds what became of the earlier authorization: %s", (previous, notice, text) => {
+    ["revoking", /asking Dropbox to revoke/],
+    ["kept", /left valid/],
+  ])("adds what became of the earlier authorization: %s", (previous, text) => {
     arriveAt(`?dropbox=authorized&previous=${previous}`);
 
     expect(toast.success).toHaveBeenCalledWith("Dropbox is authorized.");
-    expect(notice).toHaveBeenCalledWith(expect.stringMatching(text));
+    expect(toast.info).toHaveBeenCalledWith(expect.stringMatching(text));
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
+
+  it.each(["revoked", "not_revoked"])("ignores the old link value %s", (previous) => {
+    arriveAt(`?dropbox=authorized&previous=${previous}`);
+
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
   });
 
   it("adds nothing about an earlier authorization it does not know of", () => {
@@ -128,7 +135,7 @@ describe("announcing how an authorization with Dropbox ended", () => {
   });
 
   it("does not report an earlier authorization when nothing was authorized", () => {
-    arriveAt("?dropbox=failed&previous=revoked");
+    arriveAt("?dropbox=failed&previous=revoking");
 
     expect(toast.info).not.toHaveBeenCalled();
   });

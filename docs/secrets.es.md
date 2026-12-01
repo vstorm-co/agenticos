@@ -1,5 +1,5 @@
 ---
-source_sha: "0bbc2a1de485"
+source_sha: "19dc83cf457c"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -228,10 +228,9 @@ minutos:
 - **Cancel**, o cerrar el diálogo, descarta la concesión y pide a Dropbox que la
   revoque.
 - Una pestaña cerrada deja la concesión sin usar. Pasados 15 minutos, AgenticOS la
-  olvida sin revocarla, así que sigue siendo válida en Dropbox, sin que nadie la
-  tenga, hasta que la cuenta quite la app en **Connected apps** de su
-  configuración de Dropbox. Empezar otra autorización reemplaza y revoca una
-  concesión que siga esperando.
+  olvida y unos 5 minutos después la revoca en Dropbox, así que una autorización
+  que nadie guardó no sigue siendo válida. Empezar otra autorización reemplaza y
+  revoca una concesión que siga esperando.
 
 Una autorización que falla, o que la persona rechaza en Dropbox, no guarda nada.
 El diálogo vuelve a abrirse con el nombre, la nota, el acceso y la clave de la app
@@ -244,23 +243,32 @@ Necesita `secrets:edit` sobre esa credencial, y tiene que aprobarla la misma
 cuenta de Dropbox: una autorización de otra cuenta se rechaza y no guarda nada.
 
 Reemplazar el refresh token de una credencial - volviendo a autorizarla o
-rotándolo - o borrar la credencial pide a Dropbox que revoque la autorización
-anterior. Ocurre funcione o no el token nuevo, para que una credencial cambiada
-por algo erróneo no deje viva la autorización anterior. La única excepción es un
-token que otra credencial de esta organización también tiene: se conserva, porque
-revocarlo rompería esa credencial.
+rotándolo - o borrar la credencial revoca la autorización anterior en Dropbox. La
+petición en sí no llama a Dropbox: pone en cola un job en segundo plano dentro de
+la misma transacción, así que el job solo existe si el cambio se guarda. El job
+revoca la autorización anterior después del guardado, funcione o no el token
+nuevo, para que una credencial cambiada por algo erróneo no deje viva la
+autorización anterior. Lo intenta hasta 5 veces a lo largo de varios minutos.
 
-El vault indica cuál de las tres cosas ocurrió: revocada, conservada, o no
-revocada porque no se pudo preguntar a Dropbox en 15 segundos. En el último caso,
-la autorización anterior puede seguir siendo válida en Dropbox. Ya nada en
-AgenticOS la tiene; para terminarla, desconecta la app en **Connected apps** de
-Dropbox y vuelve a autorizar aquí.
+La
+única excepción es un token que otra credencial de esta organización también
+tiene: se conserva, porque revocarlo rompería esa credencial.
 
-A Dropbox se le pregunta antes de guardar el cambio, para que la llamada nunca
-retenga un bloqueo de la base de datos. Si después falla el guardado, algo poco
-habitual, la credencial conserva el token anterior, que Dropbox ya ha revocado:
-sus fuentes indican que la credencial fue rechazada, y volver a autorizarla lo
-arregla.
+El vault indica cuál de las dos cosas ocurrió: **revoking** (revocando) o
+**kept** (conservada). Si el job falla en su último intento, los administradores
+de la organización reciben una notificación de seguridad y una entrada de
+auditoría, `secret.dropbox_revocation_failed`. Entonces la autorización anterior
+puede seguir siendo válida en Dropbox. Para terminarla, desconecta la app en
+**Connected apps** de Dropbox y vuelve a autorizar aquí.
+
+Hasta que el job termina, el vault guarda el token anterior sellado en el job. El
+job lo borra al terminar. Una rotación de la clave maestra vuelve a envolver los
+jobs en cola.
+
+No guardes el mismo refresh token de Dropbox como credencial en dos
+organizaciones. Cada organización compara tokens solo dentro de sí misma, así que
+reemplazar o borrar el token en una lo revoca para ambas. Usa una autorización
+por organización.
 
 La autorización queda ligada a la persona que la empezó: un state de un solo uso
 que caduca a los 15 minutos, un nonce que guarda el navegador y un verificador

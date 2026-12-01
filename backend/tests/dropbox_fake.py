@@ -699,7 +699,7 @@ class DropboxAccount:
         if refusal is not None:
             return refusal
         assert folder is not None
-        assert "include_deleted" not in body
+        assert body.get("include_deleted") is True
         cursor = self._cursor(folder, bool(body["recursive"]), self.sequence, rooted)
         return httpx.Response(200, json={"cursor": cursor})
 

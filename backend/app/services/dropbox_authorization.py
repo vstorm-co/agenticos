@@ -12,6 +12,12 @@ A browser nonce, held in an HttpOnly cookie and kept here only as a digest, must
 presented again. And the code is useless without the PKCE verifier, which stays
 here, sealed with the app secret under the organization's vault scope.
 
+A new credential's grant is held in Redis for fifteen minutes. `_hold` also queues a
+job, in the callback's own transaction, that revokes the grant five minutes after the
+hold expires unless a vault row holds it by then, so a grant nobody saves does not
+stay alive at Dropbox. Save and that job take the member's `DROPBOX_HOLD_PER_MEMBER`
+lock.
+
 Nothing is logged that could redeem or replay a step: no state, code, verifier or
 token. A refusal says what the person can do about it, never Dropbox's own words.
 """
@@ -44,6 +50,7 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import DropboxAppSecret, seal_secret, unseal_kind
 from app.core.vault import VaultScope
+from app.db.locks import LockScope, hold_subject
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.services.dropbox_oauth import (
@@ -53,7 +60,7 @@ from app.services.dropbox_oauth import (
     DropboxTokenRefused,
     DropboxUnavailable,
     PreviousAuthorization,
-    retire_authorization,
+    revoke_authorization,
 )
 from app.services.impersonation import refuse_binding_while_impersonating
 from app.services.organization_secret import OrganizationSecretService
@@ -70,6 +77,10 @@ PENDING_TTL_SECONDS = 900
 HELD_KEY = "dropbox:authorize:held:{organization_id}:{user_id}"
 # One held grant per member per organization, kept as long as a pending state lives.
 HELD_TTL_SECONDS = 900
+HELD_REVOKE_GRACE = timedelta(minutes=5)
+# A grant nobody saved is revoked by a job that runs this long after the hold's expiry:
+# the margin that keeps clock drift between the API host, Redis and Postgres from
+# revoking a grant a member is saving at that moment.
 
 _EXPIRED = "This Dropbox authorization has expired or was already used. Start again."
 
@@ -402,6 +413,9 @@ class DropboxAuthorizationService:
         Save or a discard fails after the row was written, and the request's
         transaction rolls the row back.
 
+        Takes the member's hold lock first, so the delayed revoke of an unsaved grant
+        cannot run between the read and the write.
+
         Raises:
             BadRequestError: `details["code"] == "expired"` when nothing is held for
                 this handle and `hold_id` - it expired, was used, replaced or
@@ -410,6 +424,9 @@ class DropboxAuthorizationService:
             AuthorizationError: Under an impersonation.
         """
         refuse_binding_while_impersonating("Authorizing Dropbox")
+        # The delayed revoke of an unsaved grant takes this lock too: whichever comes
+        # first decides, and a Save that began earlier is seen by the job as a stored row.
+        await hold_subject(self.db, LockScope.DROPBOX_HOLD_PER_MEMBER, ctx.subject_id)
         key = self._held_key(ctx)
         waiting = await self._waiting(key, handle)
         if waiting is None:
@@ -469,7 +486,11 @@ class DropboxAuthorizationService:
     async def _hold(
         self, ctx: AuthContext, pending: _NewCredential, value: DropboxAppSecret
     ) -> str:
-        """Keep a new grant for Save, replacing and revoking one the member already held."""
+        """Keep a new grant for Save, replacing and revoking one the member already held.
+
+        Also queues the job that revokes the grant if it is never saved or discarded,
+        and an in-process undo for a callback whose transaction does not commit.
+        """
         key = self._held_key(ctx)
         earlier = await self.redis.getdel(key)
         if earlier is not None:
@@ -487,8 +508,32 @@ class DropboxAuthorizationService:
             key_version=sealed.key_version,
             expires_at=datetime.now(UTC) + timedelta(seconds=HELD_TTL_SECONDS),
         )
-        await self.redis.set(key, held.model_dump_json(), ttl=HELD_TTL_SECONDS)
+        # The hold lives in Redis only; this job is what revokes the grant if it is never
+        # saved or discarded. It sits in the request's transaction, so it exists only if
+        # the browser is also told the handle. No dedupe key: a second hold by the same
+        # member must not drop its own job.
+        await self._secrets.queue_dropbox_retirement(
+            organization_id=ctx.organization_id,
+            sealed=sealed.ciphertext,
+            key_version=sealed.key_version,
+            reason="unclaimed",
+            name=pending.name,
+            member_id=ctx.subject_id,
+            run_after=held.expires_at + HELD_REVOKE_GRACE,
+        )
+        record = held.model_dump_json()
+        # A callback that does not commit loses the job and the handle with it, so
+        # the hold goes too: a Save on it would store a token already revoked.
+        spawn_after_rollback(
+            self.db, self._undo_hold(key, record, value), name="dropbox-held-revoke"
+        )
+        await self.redis.set(key, record, ttl=HELD_TTL_SECONDS)
         return handle
+
+    async def _undo_hold(self, key: str, record: str, value: DropboxAppSecret) -> None:
+        """Forget a hold whose callback did not commit, and revoke its grant."""
+        await self.redis.delete_if_equals(key, record)
+        await self._discard(value)
 
     async def _revoke_held(self, ctx: AuthContext, held: _Held) -> None:
         """Revoke a grant that will not be stored; one that cannot be opened is skipped."""
@@ -570,6 +615,11 @@ class DropboxAuthorizationService:
         """Revoke a grant that is not going to be stored, so it does not stay alive at Dropbox."""
         oauth = self._oauth_factory()
         try:
-            await retire_authorization(oauth, value, shared=False)
+            await revoke_authorization(oauth, value)
+        except ExternalServiceError:
+            # Best effort: the grant is in no row, so nothing else depends on this call.
+            # A grant that was held also has its delayed retirement job (queued by
+            # `_hold`) as a backstop; one refused or never stored has none.
+            logger.warning("Dropbox did not confirm the revocation of an unsaved grant")
         finally:
             await oauth.aclose()

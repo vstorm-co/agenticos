@@ -1,5 +1,5 @@
 ---
-source_sha: "0bbc2a1de485"
+source_sha: "19dc83cf457c"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -239,10 +239,9 @@ versiegelt 15 Minuten:
 - **Abbrechen** (Cancel) oder das Schließen des Dialogs verwirft die Erteilung und
   bittet Dropbox, sie zu widerrufen.
 - Ein geschlossener Tab lässt die Erteilung ungenutzt. Nach 15 Minuten vergisst
-  AgenticOS sie, ohne sie zu widerrufen, sodass sie bei Dropbox gültig bleibt, von
-  niemandem gehalten, bis das Konto die App in seinen Dropbox-Einstellungen unter
-  **Connected apps** entfernt. Eine neu gestartete Autorisierung ersetzt und
-  widerruft eine noch wartende Erteilung.
+  AgenticOS sie, und etwa 5 Minuten später widerruft es sie bei Dropbox, sodass
+  eine Autorisierung, die niemand gespeichert hat, nicht gültig bleibt. Eine neu
+  gestartete Autorisierung ersetzt und widerruft eine noch wartende Erteilung.
 
 Eine Autorisierung, die scheitert oder die die Person bei Dropbox ablehnt,
 speichert nichts. Der Dialog öffnet sich wieder mit Name, Notiz, Zugriff und
@@ -256,23 +255,33 @@ und dasselbe Dropbox-Konto muss zustimmen: Eine Autorisierung durch ein anderes
 Konto wird abgelehnt und speichert nichts.
 
 Das Ersetzen des Refresh-Tokens eines Credentials - durch erneutes Autorisieren
-oder durch Rotieren - oder das Löschen des Credentials bittet Dropbox, die
-frühere Autorisierung zu widerrufen. Das geschieht unabhängig davon, ob das neue
-Token funktioniert, damit ein auf etwas Falsches geändertes Credential den
-früheren Zugriff nicht am Leben lässt. Die eine Ausnahme ist ein Token, das ein
-anderes Credential in dieser Organisation ebenfalls hält: Es wird behalten, weil
-ein Widerruf jenes Credential brechen würde.
+oder durch Rotieren - oder das Löschen des Credentials widerruft die frühere
+Autorisierung bei Dropbox. Die Anfrage selbst ruft Dropbox nicht auf. Sie stellt
+in derselben Transaktion einen Hintergrund-Job in die Warteschlange, der also nur
+existiert, wenn die Änderung gespeichert wird. Der Job widerruft die frühere
+Autorisierung nach dem Speichern, unabhängig davon, ob das neue Token
+funktioniert, damit ein auf etwas Falsches geändertes Credential den früheren
+Zugriff nicht am Leben lässt. Er versucht es bis zu 5 Mal über mehrere Minuten.
 
-Der Vault sagt, welcher der drei Fälle eintrat: widerrufen, behalten oder nicht
-widerrufen, weil Dropbox nicht innerhalb von 15 Sekunden gefragt werden konnte. Im
-letzten Fall kann die frühere Autorisierung bei Dropbox noch gültig sein. Nichts in
-AgenticOS hält sie mehr; um sie zu beenden, trennen Sie die App in Dropbox unter
+Die eine Ausnahme ist ein Token, das ein anderes Credential in dieser
+Organisation ebenfalls hält: Es wird behalten, weil ein Widerruf jenes Credential
+brechen würde.
+
+Der Vault sagt, welcher der beiden Fälle eintrat: **Wird widerrufen** (revoking)
+oder **behalten** (kept). Scheitert der Job im letzten Versuch, erhalten die
+Admins der Organisation eine Sicherheitsbenachrichtigung und einen Audit-Eintrag,
+`secret.dropbox_revocation_failed`. Die frühere Autorisierung kann dann bei
+Dropbox noch gültig sein. Um sie zu beenden, trennen Sie die App in Dropbox unter
 **Connected apps** und autorisieren Sie dann hier erneut.
 
-Dropbox wird gefragt, bevor die Änderung gespeichert wird, sodass der Aufruf nie
-eine Datenbanksperre hält. Scheitert das Speichern danach, was selten ist, behält
-das Credential das frühere Token, das Dropbox bereits widerrufen hat: Seine
-Quellen melden das Credential als abgelehnt, und erneutes Autorisieren behebt das.
+Bis der Job endet, hält der Vault das frühere Token versiegelt im Job. Der Job
+leert es, wenn er endet. Ein Master-Key-Wechsel verpackt Jobs in der
+Warteschlange neu.
+
+Speichern Sie dasselbe Dropbox-Refresh-Token nicht als Credential in zwei
+Organisationen. Jede Organisation vergleicht Tokens nur innerhalb ihrer selbst;
+das Ersetzen oder Löschen des Tokens in einer Organisation widerruft es daher für
+beide. Verwenden Sie eine Autorisierung pro Organisation.
 
 Die Autorisierung ist an die Person gebunden, die sie gestartet hat: einen
 einmaligen State, der nach 15 Minuten abläuft, eine im Browser gehaltene Nonce und

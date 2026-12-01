@@ -354,8 +354,8 @@ class TestChangeFeed:
             if r.url.path.endswith("get_latest_cursor")
         ]
         assert bodies == [
-            {"path": "/Handbook", "recursive": True},
-            {"path": "/Policies", "recursive": True},
+            {"path": "/Handbook", "recursive": True, "include_deleted": True},
+            {"path": "/Policies", "recursive": True, "include_deleted": True},
         ]
 
     async def test_with_subfolders_off_the_cursor_is_not_recursive_and_misses_a_subfolder_change(
@@ -364,7 +364,7 @@ class TestChangeFeed:
         config = {"folders": ["/Handbook"], "include_subfolders": False}
         version = await _connector(account).remote_version(config, CREDENTIAL, None)
         body = json.loads(account.requests[-1].content)
-        assert body == {"path": "/Handbook", "recursive": False}
+        assert body == {"path": "/Handbook", "recursive": False, "include_deleted": True}
 
         account.edit("leave", b"Changed in a subfolder.")
 
@@ -402,16 +402,22 @@ class TestChangeFeed:
         assert again != version
         assert again.startswith("dropbox/1 ")
 
-    async def test_a_deletion_is_reported_without_asking_for_deleted_entries(
+    async def test_the_cursor_asks_for_deleted_entries_so_a_deletion_is_seen(
         self, account: DropboxAccount
     ) -> None:
+        """Dropbox leaves deletions out of a feed whose cursor was made without
+        `include_deleted`, so a deleted file would stay searchable."""
         version = await _connector(account).remote_version(CONFIG, CREDENTIAL, None)
         account.delete("faq")
         await _connector(account).remote_version(CONFIG, CREDENTIAL, version)
 
-        for request in account.requests:
-            if request.url.path.endswith("get_latest_cursor"):
-                assert "include_deleted" not in json.loads(request.content)
+        cursors = [
+            json.loads(request.content)
+            for request in account.requests
+            if request.url.path.endswith("get_latest_cursor")
+        ]
+        assert cursors
+        assert all(body["include_deleted"] is True for body in cursors)
 
     async def test_a_paper_edit_is_unseen_until_dropbox_saves_the_file(
         self, account: DropboxAccount
