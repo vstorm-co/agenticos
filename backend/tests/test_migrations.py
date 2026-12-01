@@ -3218,6 +3218,75 @@ def test_routine_archive_migration_dates_existing_pauses_and_tracks_new_ones() -
         engine.dispose()
 
 
+def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() -> None:
+    from app.db.models.agent import Agent
+    from app.db.models.agent_run import AgentRun
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert _alembic("downgrade", "0403_routine_archive").returncode == 0
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with DatabaseSession(engine, expire_on_commit=False) as db:
+            user_id, org_id = uuid4(), uuid4()
+            db.execute(_HISTORICAL_USER_INSERT, {"id": user_id, "email": f"{user_id}@example.com"})
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {"id": org_id, "name": "Usage", "slug": f"usage-{org_id}", "owner": user_id},
+            )
+            used, idle = (
+                Agent(
+                    organization_id=org_id,
+                    owner_user_id=user_id,
+                    name=name,
+                    slug=f"{name}-{uuid4()}",
+                )
+                for name in ("used", "idle")
+            )
+            db.add_all([used, idle])
+            db.flush()
+            for surface, is_test, days in (("web", False, 3), ("web", True, 1), ("eval", False, 1)):
+                db.add(
+                    AgentRun(
+                        organization_id=org_id,
+                        agent_id=used.id,
+                        user_id=user_id,
+                        surface=surface,
+                        is_test=is_test,
+                        status="completed",
+                        model_label="m",
+                        started_at=datetime.now(UTC) - timedelta(days=days),
+                    )
+                )
+            db.commit()
+            used_id, idle_id = used.id, idle.id
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as db:
+            rows = {
+                row.resource_id: row
+                for row in db.execute(
+                    text(
+                        "SELECT resource_id, last_used_at, last_used_by_user_id, tracked_since "
+                        "FROM resource_last_uses WHERE organization_id = :org"
+                    ),
+                    {"org": org_id},
+                )
+            }
+            watermark = db.execute(
+                text("SELECT aggregated_through FROM usage_aggregations")
+            ).scalar_one()
+            assert rows[used_id].last_used_by_user_id == user_id
+            assert (watermark - rows[used_id].last_used_at).days == 3, (
+                "a test or eval run is not a use"
+            )
+            assert rows[idle_id].last_used_at is None
+            assert abs((rows[idle_id].tracked_since - watermark).total_seconds()) < 60
+        assert _alembic("downgrade", "0403_routine_archive").returncode == 0
+        assert _alembic("upgrade", "head").returncode == 0
+    finally:
+        engine.dispose()
+
+
 def test_currency_settings_upgrade_keeps_existing_prices_and_limits_in_usd() -> None:
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
