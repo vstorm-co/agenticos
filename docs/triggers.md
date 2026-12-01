@@ -126,6 +126,35 @@ under **Needs attention**. It reads the same org-wide list, so a reader who may
 see the agents sees their routines; the outcome and cost on each row need
 `runs:view` and are simply absent without it.
 
+## Pausing and archiving a routine { #pausing-and-archiving }
+
+A routine that is not running is in one of two states, and they mean different things.
+
+**Paused** is temporary. The routine stays in the list with a **Paused** badge, and an event
+routine keeps its provider webhook, so resuming it is one click. A person pauses a routine, and the
+platform pauses one itself after repeated failures, at its end date or when its creator can no longer
+run the agent.
+
+**Archived** means it is no longer needed. The routine stops, leaves the default list (the
+**Archived** filter on the Routines page, and **Show archived** on the agent's panel, bring it back
+into view), and an auto-registered provider webhook is removed at the provider. Nothing is deleted:
+its runs, its run log, its secret and its configuration are kept. An archived routine cannot be
+edited or run now; restore it first. Watches are archived the same way.
+
+**Restore** brings it back paused, never running, so somebody turns it on on purpose. Restoring clears
+its failure count and starts its monthly budget again: spend from before the archive no longer counts
+against the month it comes back in. A webhook the archive removed is registered again; if the
+provider refuses, the routine falls back to manual delivery and shows the URL to paste.
+
+Who may archive or restore a routine is who may pause or resume it: its creator, or anyone with
+`agents:edit` on the agent. A watch is archived by the person it belongs to. The API is
+`POST /agents/{agent_id}/triggers/{trigger_id}/archive` and `/unarchive`, and
+`POST /me/watches/{watch_id}/archive` and `/unarchive`; the listings leave archived rows out unless
+asked with `include_archived=true`.
+
+The database records when each routine and watch last stopped running (`paused_at`), whichever of
+these stopped it.
+
 ## Reusable event sources { #reusable-event-sources }
 
 Open **Event sources** under **Build & manage** in the sidebar. The management page at `/event-sources` is also linked from routine and workflow source pickers.

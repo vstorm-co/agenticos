@@ -1,5 +1,5 @@
 ---
-source_sha: "ab7263439ab0"
+source_sha: "2a41b7b612a6"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -140,6 +140,37 @@ Die Dashboard-Karte lässt sich über `Customize` hinzufügen und liegt in der
 Standardanordnung unter **Needs attention**. Sie liest dieselbe organisationsweite
 Liste, wer also die Agents sehen darf, sieht ihre Routinen; Ausgang und Kosten in
 jeder Zeile brauchen `runs:view` und fehlen ohne es schlicht.
+
+## Eine Routine pausieren und archivieren { #pausing-and-archiving }
+
+Eine Routine, die nicht läuft, ist in einem von zwei Zuständen, und beide bedeuten etwas anderes.
+
+**Pausiert** ist vorübergehend. Die Routine bleibt mit dem Badge **Pausiert** in der Liste, und eine
+Ereignisroutine behält ihren Webhook beim Anbieter, sodass Fortsetzen ein Klick ist. Eine Person
+pausiert eine Routine, und die Plattform pausiert sie selbst nach wiederholten Fehlern, an ihrem
+Enddatum oder wenn ihr Ersteller den Agent nicht mehr ausführen darf.
+
+**Archiviert** heißt, sie wird nicht mehr gebraucht. Die Routine hält an, verschwindet aus der
+Standardliste (der Filter **Archiviert** auf der Seite Routinen und **Archivierte anzeigen** im Panel
+des Agents zeigen sie wieder an), und ein automatisch registrierter Webhook wird beim Anbieter
+entfernt. Nichts wird gelöscht: ihre Runs, ihr Run-Log, ihr Secret und ihre Konfiguration bleiben.
+Eine archivierte Routine lässt sich weder bearbeiten noch sofort ausführen; zuerst wiederherstellen.
+Beobachtungen (Watches) werden genauso archiviert.
+
+**Wiederherstellen** bringt sie pausiert zurück, nie laufend, damit jemand sie bewusst einschaltet.
+Das Wiederherstellen setzt den Fehlerzähler zurück und startet ihr Monatsbudget neu: Ausgaben vor der
+Archivierung zählen nicht mehr für den Monat, in dem sie zurückkommt. Ein Webhook, den die
+Archivierung entfernt hat, wird erneut registriert; lehnt der Anbieter ab, fällt die Routine auf
+manuelle Zustellung zurück und zeigt die URL zum Einfügen.
+
+Archivieren oder wiederherstellen darf, wer die Routine pausieren oder fortsetzen darf: ihr Ersteller
+oder jeder mit `agents:edit` auf dem Agent. Eine Beobachtung archiviert die Person, der sie gehört.
+Die API ist `POST /agents/{agent_id}/triggers/{trigger_id}/archive` und `/unarchive` sowie
+`POST /me/watches/{watch_id}/archive` und `/unarchive`; die Listen lassen archivierte Zeilen weg,
+außer sie werden mit `include_archived=true` angefragt.
+
+Die Datenbank hält fest, wann jede Routine und jede Beobachtung zuletzt angehalten wurde
+(`paused_at`), gleich was sie angehalten hat.
 
 ## Wiederverwendbare Ereignisquellen { #reusable-event-sources }
 
