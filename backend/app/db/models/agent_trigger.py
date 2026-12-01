@@ -240,8 +240,9 @@ class AgentTrigger(Base, TimestampMixin):
     )
     health_reset_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     auto_stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # Maintained by the database (`app/db/routine_pause.py`): when `is_active` last
-    # went false, null while it runs. Never written by the application.
+    # Maintained by the database (`app/db/routine_pause.py`): when it last stopped
+    # running or came back from the archive, null while it runs. Never written by
+    # the application.
     paused_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,

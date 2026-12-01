@@ -47,6 +47,7 @@ from app.db.models.agent_run import (
     RunSurface,
     ToolApproval,
 )
+from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.authoring import AuthoringRequest
 from app.db.models.case_generation import CaseGeneration
 from app.db.models.case_key_draft import CaseKeyDraft
@@ -1227,11 +1228,20 @@ async def spend_by_trigger_since(
     A trigger with no run in the window is absent rather than zero, so a caller asking
     about many reads one grouped row per spender and defaults the rest itself.
     `until`, when given, closes the window before it.
+
+    A trigger restored from the archive inside the window counts from its restore
+    instead: restoring a routine starts its month's budget again.
     """
     if not trigger_ids:
         return {}
-    query = select(AgentRun.trigger_id, func.coalesce(func.sum(AgentRun.cost_usd), 0)).where(
-        AgentRun.trigger_id.in_(list(trigger_ids)), AgentRun.started_at >= since
+    restored_inside = AgentTrigger.restored_at > since
+    if until is not None:
+        restored_inside = restored_inside & (AgentTrigger.restored_at < until)
+    window_start = case((restored_inside, AgentTrigger.restored_at), else_=since)
+    query = (
+        select(AgentRun.trigger_id, func.coalesce(func.sum(AgentRun.cost_usd), 0))
+        .join(AgentTrigger, AgentTrigger.id == AgentRun.trigger_id)
+        .where(AgentRun.trigger_id.in_(list(trigger_ids)), AgentRun.started_at >= window_start)
     )
     if until is not None:
         query = query.where(AgentRun.started_at < until)

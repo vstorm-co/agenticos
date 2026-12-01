@@ -40,7 +40,8 @@ LANGUAGE plpgsql AS $$
 BEGIN
     IF NEW.is_active THEN
         NEW.paused_at := NULL;
-    ELSIF TG_OP = 'INSERT' OR OLD.is_active THEN
+    ELSIF TG_OP = 'INSERT' OR OLD.is_active
+        OR (OLD.archived_at IS NOT NULL AND NEW.archived_at IS NULL) THEN
         NEW.paused_at := now();
     END IF;
     RETURN NEW;
@@ -56,7 +57,7 @@ def upgrade() -> None:
             op.add_column(table, sa.Column(column, sa.DateTime(timezone=True), nullable=True))
         op.create_check_constraint(check, table, "archived_at IS NULL OR is_active = false")
         op.execute(
-            f"CREATE TRIGGER {table}_paused_at BEFORE INSERT OR UPDATE OF is_active "
+            f"CREATE TRIGGER {table}_paused_at BEFORE INSERT OR UPDATE OF is_active, archived_at "
             f"ON {table} FOR EACH ROW EXECUTE FUNCTION agenticos_track_paused_at()"
         )
     # After every ALTER: an UPDATE queues the deferred foreign-key checks on

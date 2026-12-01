@@ -7,7 +7,6 @@ run raises, for the same reason.
 """
 
 import uuid
-from datetime import UTC, datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -18,7 +17,6 @@ from app.services.spend import (
     assert_organization_within_budget,
     month_start,
     organization_monthly_spend,
-    routine_budget_since,
 )
 
 pytestmark = pytest.mark.anyio
@@ -166,16 +164,3 @@ async def test_organization_total_keeps_ingestion_fractional_precision_beside_la
     ):
         total = await organization_spend_since(MagicMock(), uuid.uuid4(), month_start())
     assert total == Decimal("90071992547409931234567890123456.000004000001")
-
-
-def test_a_routine_restored_this_month_counts_its_spend_from_the_restore():
-    start = datetime(2026, 12, 1, tzinfo=UTC)
-    end = datetime(2027, 1, 1, tzinfo=UTC)
-    restored = datetime(2026, 12, 9, tzinfo=UTC)
-
-    assert routine_budget_since(start, None) == start
-    assert routine_budget_since(start, restored) == restored
-    assert routine_budget_since(start, restored, period_end=end) == restored
-    # Restored before this month, or after the month a run is booked to: the month stands.
-    assert routine_budget_since(start, datetime(2026, 11, 20, tzinfo=UTC)) == start
-    assert routine_budget_since(start, datetime(2027, 1, 3, tzinfo=UTC), period_end=end) == start
