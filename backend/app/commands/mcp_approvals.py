@@ -62,7 +62,8 @@ async def _run(
 
     A run that writes and was not given `--yes` first works out what it would do,
     shows it, and asks: the counts and the routines are the decision, and the
-    versions it publishes are not undone automatically.
+    versions it publishes are not undone automatically. The write then reaches only
+    the agents the preview named.
     """
     async with get_db_context() as db:
         organizations = (
@@ -96,9 +97,19 @@ async def _run(
             click.echo("Nothing to change.")
             return
         click.confirm(question, abort=True)
+        previewed = {
+            report.organization_id: frozenset(change.agent_id for change in report.changes)
+            for _, report in previews
+        }
+    else:
+        previewed = {}
     for target_id, name in targets:
         report = await _report(
-            target_id, dry_run=dry_run, published_before=published_before, skip_agents=skip_agents
+            target_id,
+            dry_run=dry_run,
+            published_before=published_before,
+            skip_agents=skip_agents,
+            only_agents=previewed.get(target_id),
         )
         for line in report_lines(name, report):
             click.echo(line)
@@ -112,6 +123,7 @@ async def _report(
     dry_run: bool,
     published_before: datetime | None,
     skip_agents: frozenset[UUID],
+    only_agents: frozenset[UUID] | None = None,
 ) -> UpgradeReport:
     async with get_db_context() as db:
         return await McpApprovalUpgradeService(db).run(
@@ -119,6 +131,7 @@ async def _report(
             dry_run=dry_run,
             published_before=published_before,
             skip_agents=skip_agents,
+            only_agents=only_agents,
         )
 
 

@@ -18,6 +18,7 @@ only.
 """
 
 import logging
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING
@@ -52,8 +53,8 @@ NOTE = "MCP bindings ask before writes (operator command)"
 
 _PLANNED = (
     "bindings",
-    "version_bindings",
-    "draft_bindings",
+    "version_positions",
+    "draft_positions",
     "published",
     "routines",
     "reviews",
@@ -74,8 +75,8 @@ class AgentChange:
         name: Its name, for the operator's report.
         bindings: Every binding that moves, in the version or the draft, by connection id
             or catalog key.
-        version_bindings: Which of the published spec's bindings move.
-        draft_bindings: Which of the draft's bindings move.
+        version_positions: Which of the published spec's bindings move, by position.
+        draft_positions: Which of the draft's bindings move, by position.
         published: Whether the published spec changes, so a new version is made.
         private: Whether it is another member's private agent.
         version: The version number published, once it is.
@@ -89,8 +90,8 @@ class AgentChange:
     agent_id: UUID
     name: str
     bindings: list[str] = field(default_factory=list)
-    version_bindings: list[str] = field(default_factory=list)
-    draft_bindings: list[str] = field(default_factory=list)
+    version_positions: list[int] = field(default_factory=list)
+    draft_positions: list[int] = field(default_factory=list)
     published: bool = False
     private: bool = False
     version: int | None = None
@@ -172,26 +173,28 @@ class McpApprovalUpgradeService:
         dry_run: bool,
         published_before: datetime | None = None,
         skip_agents: frozenset[UUID] = frozenset(),
+        only_agents: frozenset[UUID] | None = None,
     ) -> UpgradeReport:
         """Move every qualifying binding of one organization, or say what would move.
 
         Each agent is changed inside its own savepoint, so a spec that publish refuses
         is reported as skipped and the others still move. `published_before` leaves a
         version published at or after it, and a draft saved at or after it, as they
-        are; `skip_agents` leaves those agents alone.
+        are; `skip_agents` leaves those agents alone. `only_agents` limits a run to the
+        agents an earlier preview named, so a confirmed write changes nothing it did not show.
         """
         report = UpgradeReport(organization_id=organization_id, dry_run=dry_run)
         self._published_before = published_before
         owner_id = await member_repo.first_owner_id(self.db, organization_id=organization_id)
         for agent in await agent_repo.list_archived(self.db, organization_id=organization_id):
-            if agent.id in skip_agents:
+            if agent.id in skip_agents or (only_agents is not None and agent.id not in only_agents):
                 continue
             change = await self._plan(agent, published_before=published_before)
             if change is not None:
                 change.skipped = ARCHIVED
                 report.changes.append(change)
         for agent in await agent_repo.list_live(self.db, organization_id=organization_id):
-            if agent.id in skip_agents:
+            if agent.id in skip_agents or (only_agents is not None and agent.id not in only_agents):
                 continue
             change = await self._plan(agent, published_before=published_before)
             if change is None:
@@ -203,7 +206,7 @@ class McpApprovalUpgradeService:
                 change.skipped = "no member of the organization may change it"
                 continue
             change.private = (
-                agent.visibility == Visibility.PRIVATE and agent.owner_user_id != owner_id
+                agent.visibility == Visibility.PRIVATE and agent.owner_user_id != ctx.user_id
             )
             if not dry_run:
                 await self._apply(agent, change, ctx=ctx)
@@ -234,13 +237,14 @@ class McpApprovalUpgradeService:
         )
         if not moving and not in_draft:
             return None
-        version_labels, draft_labels = _labels(moving), _labels(in_draft)
+        version_labels = Counter(_label(binding) for _, binding in moving)
+        draft_labels = Counter(_label(binding) for _, binding in in_draft)
         change = AgentChange(
             agent_id=agent.id,
             name=agent.name,
-            bindings=list(dict.fromkeys([*version_labels, *draft_labels])),
-            version_bindings=version_labels,
-            draft_bindings=draft_labels,
+            bindings=sorted((version_labels | draft_labels).elements()),
+            version_positions=[position for position, _ in moving],
+            draft_positions=[position for position, _ in in_draft],
             published=bool(moving),
         )
         if moving:
@@ -284,13 +288,13 @@ class McpApprovalUpgradeService:
                 for name in _PLANNED:
                     setattr(change, name, getattr(current, name))
                 draft = _moved(
-                    AgentSpec.model_validate(locked.draft_spec), set(change.draft_bindings)
+                    AgentSpec.model_validate(locked.draft_spec), set(change.draft_positions)
                 )
                 if change.published:
                     version = await self._published(locked)
                     assert version is not None, "a published change has a version"
                     spec = _moved(
-                        AgentSpec.model_validate(version.spec), set(change.version_bindings)
+                        AgentSpec.model_validate(version.spec), set(change.version_positions)
                     )
                     frozen = await registry.publish_spec(
                         ctx, agent.id, spec, draft=draft, note=NOTE
@@ -333,10 +337,11 @@ class McpApprovalUpgradeService:
 
     async def _qualifying(
         self, spec: AgentSpec, organization_id: UUID
-    ) -> list[OrgMcpServerRef | PersonalMcpServerRef]:
+    ) -> list[tuple[int, OrgMcpServerRef | PersonalMcpServerRef]]:
+        """Each binding that moves, with its position: a draft may bind one server twice."""
         return [
-            binding
-            for binding in spec.mcp_servers
+            (position, binding)
+            for position, binding in enumerate(spec.mcp_servers)
             if isinstance(binding, OrgMcpServerRef | PersonalMcpServerRef)
             and runs_changes_unasked(binding, await self._known_tools(binding, organization_id))
         ]
@@ -366,21 +371,17 @@ def _label(binding: OrgMcpServerRef | PersonalMcpServerRef) -> str:
     return binding.catalog_key
 
 
-def _labels(bindings: list[OrgMcpServerRef | PersonalMcpServerRef]) -> list[str]:
-    return [_label(binding) for binding in bindings]
-
-
-def _moved(spec: AgentSpec, labels: set[str]) -> AgentSpec:
-    """`spec` with the named bindings that still run freely asking before writes."""
+def _moved(spec: AgentSpec, positions: set[int]) -> AgentSpec:
+    """`spec` with the bindings at `positions` that still run freely asking before writes."""
     return spec.model_copy(
         update={
             "mcp_servers": [
                 binding.model_copy(update={"approval": "writes"})
-                if isinstance(binding, OrgMcpServerRef | PersonalMcpServerRef)
+                if position in positions
+                and isinstance(binding, OrgMcpServerRef | PersonalMcpServerRef)
                 and binding.approval == "none"
-                and _label(binding) in labels
                 else binding
-                for binding in spec.mcp_servers
+                for position, binding in enumerate(spec.mcp_servers)
             ]
         }
     )

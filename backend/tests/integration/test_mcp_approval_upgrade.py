@@ -264,6 +264,7 @@ async def test_without_an_owner_an_agent_is_changed_as_its_own_owner(
 ) -> None:
     admin = await _member(db, world, OrgRoleName.ADMIN)
     agent = await _agent(db, world, [_freely(world)], publish=False, ctx=admin)
+    agent.visibility = Visibility.PRIVATE
     orphan = await _agent(db, world, [_freely(world)], publish=False)
     orphan.owner_user_id = None
     await db.execute(
@@ -280,7 +281,34 @@ async def test_without_an_owner_an_agent_is_changed_as_its_own_owner(
     assert agent.draft_spec["mcp_servers"][0]["approval"] == "writes"
     by_id = {change.agent_id: change for change in report.changes}
     assert by_id[agent.id].skipped is None
+    assert not by_id[agent.id].private, "changed as its own owner, not another member's"
     assert by_id[orphan.id].skipped == "no member of the organization may change it"
+
+
+async def test_a_confirmed_run_changes_only_the_agents_its_preview_named(
+    db: AsyncSession, world: World
+) -> None:
+    previewed = await _agent(db, world, [_freely(world)], publish=False)
+    arrived = await _agent(db, world, [_freely(world)], publish=False)
+
+    report = await _run(db, world, only_agents=frozenset({previewed.id}))
+
+    assert [change.agent_id for change in report.changes] == [previewed.id]
+    await db.refresh(arrived)
+    assert arrived.draft_spec["mcp_servers"][0]["approval"] == "none"
+
+
+async def test_one_server_bound_twice_moves_only_the_binding_that_qualifies(
+    db: AsyncSession, world: World
+) -> None:
+    reads_only = _freely(world, allowed_tools=["search"])
+    agent = await _agent(db, world, [reads_only, _freely(world)], publish=False)
+
+    report = await _run(db, world)
+
+    await db.refresh(agent)
+    assert [b["approval"] for b in agent.draft_spec["mcp_servers"]] == ["none", "writes"]
+    assert report.changes[0].bindings == [str(world.writes.id)]
 
 
 async def test_an_agent_whose_owner_left_and_no_owner_remains_is_skipped(
@@ -356,7 +384,7 @@ async def test_bindings_that_move_only_in_the_draft_are_reported_and_moved(
 
     report = await _run(db, world)
 
-    assert report.changes[0].bindings == [str(world.writes.id), str(other.id)]
+    assert report.changes[0].bindings == sorted([str(world.writes.id), str(other.id)])
     assert report.counts()["bindings"] == 2
     assert [b["approval"] for b in (await _published(db, agent)).spec["mcp_servers"]] == ["writes"]
     await db.refresh(agent)

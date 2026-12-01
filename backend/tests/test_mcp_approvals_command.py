@@ -79,6 +79,7 @@ async def test_it_reports_each_organization_and_passes_the_options(one, dry_run,
         "dry_run": dry_run,
         "published_before": since,
         "skip_agents": skip,
+        "only_agents": None,
     }
     output = capsys.readouterr().out
     assert "Acme" in output and "Support" in output
@@ -176,13 +177,18 @@ def test_declining_at_the_prompt_writes_nothing():
     assert [call.kwargs["dry_run"] for call in run.await_args_list] == [True]
 
 
-def test_agreeing_at_the_prompt_writes():
-    _, run, patches = _patched(_report(dry_run=True))
+def test_agreeing_at_the_prompt_writes_only_what_the_preview_named():
+    preview = _report(dry_run=True)
+    _, run, patches = _patched(preview)
     with patches[0], patches[1], patches[2]:
         result = CliRunner().invoke(mcp_approvals, [], input="y\n")
 
     assert result.exit_code == 0, result.output
     assert [call.kwargs["dry_run"] for call in run.await_args_list] == [True, False]
+    assert [call.kwargs["only_agents"] for call in run.await_args_list] == [
+        None,
+        frozenset(change.agent_id for change in preview.changes),
+    ]
 
 
 def test_yes_writes_without_a_preview():
