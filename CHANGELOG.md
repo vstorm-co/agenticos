@@ -36,6 +36,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Download one-time MFA recovery codes as a plain-text file or copy them all during setup, including onboarding. Both actions stay local to the browser.
 - Let deployment and organization administrators require verified two-step sessions and see authenticator enrollment or prior OIDC verification on their user lists. Guided setup includes account enrollment and both policy controls.
 - Lock an account's authenticator or recovery method after 100 failed attempts, with independent durable budgets across new sign-in challenges. A successful verification using the other unlocked method resets both. Deployment operators can recover counters with `agenticos cmd mfa-unlock` without changing enrolled factors or MFA policies.
+- Transfer an organization's ownership from its members page. The Owner sees **Transfer ownership** on every other member's row and confirms in a dialog that names the person and their email address; the former Owner becomes an Admin at once, and a refusal shows the server's reason. A personal organization, which cannot change owner, offers no such action.
 
 ### Changed
 
@@ -76,6 +77,8 @@ Two things are versioned separately from this file and worth knowing about:
 - The run view of an isolated run lists every call a code-mode script made, including those isolation held, with the reason, answered from a recording, or found missing from it. A call an approval let run shows the arguments it ran with.
 
 - Distinguish deployment admins from organization admins across the console. The profile identifies deployment admins, and the Members table shows their deployment badge alongside their assigned organization role. (#3616)
+
+- Refuse to transfer an organization's ownership to a disabled account. The members list still shows disabled accounts, and handing one the organization left it with an owner who could not sign in to run it or give it back.
 
 ### Security
 

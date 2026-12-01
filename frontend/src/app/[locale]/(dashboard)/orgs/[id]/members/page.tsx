@@ -6,6 +6,7 @@ import { use, useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Building2,
+  Crown,
   Sparkles,
   Link2,
   LockKeyhole,
@@ -124,13 +125,23 @@ export default function OrgMembersPage({ params }: PageProps) {
   const locale = useLocale();
   const { id } = use(params);
   const { user } = useAuth();
-  const { members, total, isLoading, error, fetchMembers, changeRole, removeMember } =
-    useMembers(id);
+  const {
+    members,
+    total,
+    isLoading,
+    error,
+    fetchMembers,
+    changeRole,
+    removeMember,
+    transferOwnership,
+  } = useMembers(id);
   const { invitations, fetchInvitations, revokeInvitation } = useInvitations(id);
   const { orgs, fetchOrgs } = useOrganizations();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [removing, setRemoving] = useState<OrganizationMember | null>(null);
   const [removingBusy, setRemovingBusy] = useState(false);
+  const [transferring, setTransferring] = useState<OrganizationMember | null>(null);
+  const [transferBusy, setTransferBusy] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [memberQuery, setMemberQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
@@ -141,7 +152,7 @@ export default function OrgMembersPage({ params }: PageProps) {
     fetchOrgs();
   }, [fetchMembers, fetchInvitations, fetchOrgs]);
 
-  const { can, isLoading: permissionsLoading } = usePermissions();
+  const { can, role, isLoading: permissionsLoading } = usePermissions();
   const assignable = useAssignableRoles();
   // Every row's role control is derived from the catalog, so a catalog that
   // never arrived leaves the table showing labels - the same pixels a Viewer
@@ -152,6 +163,10 @@ export default function OrgMembersPage({ params }: PageProps) {
   // so adding a role that may manage members needs no change here.
   const canManage = can(Perm.membersManage);
   const canSettings = can(Perm.orgSettings);
+  // The membership role, not a permission: a deployment admin holds every permission
+  // in any organization, but the server lets only the Owner transfer ownership.
+  // A personal organization cannot change owner at all.
+  const canTransfer = role === "owner" && !!org && !org.is_personal;
   const { assistant } = useAssistant();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const tenantId = useTenantId();
@@ -371,6 +386,17 @@ export default function OrgMembersPage({ params }: PageProps) {
                   wrote about somebody is not a change to their standing in the
                   organization the way removing them is. */}
               <ForgetMemberMemory userId={m.user_id} name={m.full_name || m.email} />
+              {!isOwner && !isSelf && canTransfer && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground"
+                  onClick={() => setTransferring(m)}
+                  aria-label={t("transferOwnershipNamed", { name: m.full_name || m.email })}
+                >
+                  <Crown className="h-4 w-4" />
+                </Button>
+              )}
               {!isOwner && !isSelf && (
                 <Button
                   variant="ghost"
@@ -391,6 +417,7 @@ export default function OrgMembersPage({ params }: PageProps) {
     return cols;
   }, [
     canManage,
+    canTransfer,
     showMfaStatus,
     mfa,
     user?.id,
@@ -764,6 +791,29 @@ export default function OrgMembersPage({ params }: PageProps) {
             if (await removeMember(removing.user_id)) setRemoving(null);
           } finally {
             setRemovingBusy(false);
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={transferring !== null}
+        onOpenChange={(open) => {
+          if (!open && !transferBusy) setTransferring(null);
+        }}
+        title={t("transferOwnershipConfirm", {
+          name: transferring?.full_name || transferring?.email || "",
+        })}
+        // The address as well as the name in the title: two members may share a name.
+        description={t("transferOwnershipHint", { email: transferring?.email ?? "" })}
+        confirmLabel={t("transferOwnership")}
+        loading={transferBusy}
+        destructive
+        onConfirm={async () => {
+          if (!transferring || transferBusy) return;
+          setTransferBusy(true);
+          try {
+            if (await transferOwnership(transferring.user_id)) setTransferring(null);
+          } finally {
+            setTransferBusy(false);
           }
         }}
       />

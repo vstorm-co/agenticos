@@ -1,5 +1,5 @@
 ---
-source_sha: "6c58413513b4"
+source_sha: "765a2d48550e"
 ---
 
 # Permisos { #permissions }
@@ -297,6 +297,16 @@ rechazaba después de teclear la dirección de correo (#1028).
 Un rol que quien llama no puede asignar es además un rol para el que la tabla de
 miembros no dibuja selector, porque el disparador muestra el texto del elemento
 elegido y un valor ausente de la lista se pinta en blanco.
+
+`owner` no está en ningún selector, así que la tabla de miembros ofrece la
+propiedad aparte: el Owner ve **Transfer ownership** (la corona) en la fila de
+cada otro miembro. El diálogo nombra a la persona y su dirección de correo, dice
+que quien llama pasa a ser Admin y que solo el nuevo Owner puede devolver la
+propiedad, y al confirmar llama a `POST /orgs/{id}/transfer-ownership`. Una
+organización personal no tiene esa acción, porque no puede cambiar de owner. El
+servidor rechaza una cuenta desactivada, que la tabla sigue mostrando, y un nuevo
+owner que ya posee tantas organizaciones como permite el despliegue; ambos
+rechazos se muestran con el propio mensaje del servidor.
 
 Los roles personalizados son Fase 2 y solo podrán recombinar los permisos de
 arriba; los clientes no pueden inventar otros nuevos.

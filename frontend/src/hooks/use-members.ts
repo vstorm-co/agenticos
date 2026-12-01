@@ -5,7 +5,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
+import { getErrorMessage } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
+import { useAuthStore } from "@/stores";
 import type { OrganizationMember, OrganizationMemberList, OrgRole } from "@/types";
 
 /** The largest page the route serves - `limit` is capped at 100. */
@@ -44,6 +46,8 @@ export function useMembers(orgId: string) {
   // held every one of these four - the guard walked `*.tsx` alone then, so no hook in
   // this directory had ever been read by it (#425). It reads them now.
   const t = useTranslations("members");
+  const tErrors = useTranslations("errors");
+  const callerId = useAuthStore((state) => state.user?.id);
 
   // React Query owns the list: cached per-org, deduped, no refetch storms.
   // We cache the full list response so `total` survives alongside `members`,
@@ -114,5 +118,45 @@ export function useMembers(orgId: string) {
     [orgId, writeCache, t],
   );
 
-  return { members, total, isLoading, error, refetch, fetchMembers, changeRole, removeMember };
+  const transferOwnership = useCallback(
+    async (userId: string): Promise<boolean> => {
+      try {
+        await apiClient.post(`/orgs/${orgId}/transfer-ownership`, { new_owner_user_id: userId });
+        // Two roles moved, the caller's among them: the member list, the caller's
+        // permissions, the organizations list and the deployment admin's views of
+        // this organization and of both people all answer differently now. The
+        // caller's permissions are reset rather than invalidated, so a failed
+        // re-read leaves no Owner controls.
+        await Promise.all([
+          queryClient.resetQueries({ queryKey: qk.organizations.permissions(orgId) }),
+          queryClient.invalidateQueries({ queryKey: qk.organizations.all() }),
+          queryClient.invalidateQueries({ queryKey: qk.admin.organizations({}) }),
+          queryClient.invalidateQueries({ queryKey: qk.admin.organizationDetail(orgId) }),
+          ...[callerId, userId]
+            .filter((person) => person !== undefined)
+            .map((person) =>
+              queryClient.invalidateQueries({ queryKey: qk.admin.userDetail(person) }),
+            ),
+        ]);
+        toast.success(t("ownershipTransferred"));
+        return true;
+      } catch (error) {
+        toast.error(getErrorMessage(error, tErrors));
+        return false;
+      }
+    },
+    [orgId, callerId, queryClient, t, tErrors],
+  );
+
+  return {
+    members,
+    total,
+    isLoading,
+    error,
+    refetch,
+    fetchMembers,
+    changeRole,
+    removeMember,
+    transferOwnership,
+  };
 }

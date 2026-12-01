@@ -1,11 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useMembers } from "./use-members";
 import { apiClient } from "@/lib/api-client";
-import type { OrganizationMember } from "@/types";
+import { ApiError } from "@/lib/api-error";
+import { qk } from "@/lib/query-keys";
+import { useAuthStore } from "@/stores";
+import type { OrganizationMember, User } from "@/types";
 
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -89,6 +93,60 @@ describe("useMembers", () => {
       expect(await result.current.removeMember("u-0")).toBe(true);
     });
     await waitFor(() => expect(result.current.members).toHaveLength(0));
+  });
+
+  it("transfers ownership, drops the caller's permissions and stales the admin's view", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [member(0)], total: 1 });
+    vi.mocked(apiClient.post).mockResolvedValue(undefined);
+    useAuthStore.setState({ user: { id: "u-me" } as User });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // The keys the permissions hook and the deployment admin's pages read under.
+    const permissions = qk.organizations.permissions("org-1");
+    const adminList = qk.admin.organizations({ limit: "50" });
+    const adminDetail = qk.admin.organizationDetail("org-1");
+    const formerOwner = qk.admin.userDetail("u-me");
+    const newOwner = qk.admin.userDetail("u-0");
+    const bystander = qk.admin.userDetail("u-1");
+    for (const key of [permissions, adminList, adminDetail, formerOwner, newOwner, bystander]) {
+      client.setQueryData(key, {});
+    }
+    const { result } = renderHook(() => useMembers("org-1"), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      expect(await result.current.transferOwnership("u-0")).toBe(true);
+    });
+
+    expect(apiClient.post).toHaveBeenCalledWith("/orgs/org-1/transfer-ownership", {
+      new_owner_user_id: "u-0",
+    });
+    expect(client.getQueryData(permissions)).toBeUndefined();
+    expect(client.getQueryState(adminList)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(adminDetail)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(formerOwner)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(newOwner)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(bystander)?.isInvalidated).toBe(false);
+    expect(toast.success).toHaveBeenCalledWith("Ownership transferred");
+  });
+
+  it("shows the server's reason when a transfer is refused", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [member(0)], total: 1 });
+    const reason = "The new owner already owns as many organizations as this deployment allows";
+    vi.mocked(apiClient.post).mockRejectedValue(
+      new ApiError(400, reason, { error: { code: "BAD_REQUEST", message: reason } }),
+    );
+    const { result } = renderHook(() => useMembers("org-1"), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      expect(await result.current.transferOwnership("u-0")).toBe(false);
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(reason);
   });
 
   it("keeps asking until a page comes back short", async () => {
