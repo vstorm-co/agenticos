@@ -5,7 +5,7 @@ point — `next/font/google` resolved the same families against `fonts.gstatic.c
 `next build` ran, so a 404 from the CDN failed the build on branches that had not touched
 the frontend at all (#572). A vendored file cannot 404.
 
-Each family is two files — the **latin** and **latin-ext** subsets of its variable font —
+Each family is three files — the **latin**, **latin-ext** and **vietnamese** subsets of its variable font —
 declared in `layout.tsx` as two faces of one `font-family`, each face gated by the
 `unicode-range` of its subset. Per-glyph font fallback is what makes that work: `ą`
 (latin-ext) and `a` (latin) in one word resolve to different faces of the same family, so
@@ -29,6 +29,9 @@ with nothing to re-download.
 | `inter-latin-ext.woff2`               | Inter               | 400–700  | 100–900          | v20                  |
 | `geist-mono-latin.woff2`              | Geist Mono          | 400–500  | 100–900          | v6                   |
 | `geist-mono-latin-ext.woff2`          | Geist Mono          | 400–500  | 100–900          | v6                   |
+| `bricolage-grotesque-vietnamese.woff2` | Bricolage Grotesque | 700–800 | 200–800         | v9                   |
+| `inter-vietnamese.woff2`              | Inter               | 400–700  | 100–900          | v20                  |
+| `geist-mono-vietnamese.woff2`         | Geist Mono          | 400–500  | 100–900          | v6                   |
 
 All three are SIL Open Font License 1.1 — see `OFL.txt`, which carries the copyright
 notice of each.

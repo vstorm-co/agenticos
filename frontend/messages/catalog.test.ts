@@ -7,6 +7,7 @@ import de from "./de.json";
 import en from "./en.json";
 import pl from "./pl.json";
 import tr from "./tr.json";
+import vi from "./vi.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -157,6 +158,7 @@ describe.each([
   ["pl.json", pl],
   ["de.json", de],
   ["tr.json", tr],
+  ["vi.json", vi],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 

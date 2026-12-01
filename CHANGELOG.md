@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Vietnamese (`vi`) as a console language: every console string, the backend's own localized messages, the desktop shell and the macOS widget, with the vietnamese subset of the brand fonts so Vietnamese letters do not fall back to the system font.
+
 ## [1.90.1] - 2026-11-22
 
 ### Fixed

@@ -25,18 +25,21 @@ HEADING = {
     "pl": "Znaleziska z twoich obserwacji ({count}):",
     "de": "Neu aus Ihren Beobachtungen ({count}):",
     "tr": "Watch'larınızdan {count} yeni bulgu:",
+    "vi": "{count} phát hiện mới từ các mục theo dõi của bạn:",
 }
 MORE = {
     "en": "…and {count} more.",
     "pl": "…i jeszcze {count}.",
     "de": "…und {count} weitere.",
     "tr": "…ve {count} bulgu daha.",
+    "vi": "…và {count} mục nữa.",
 }
 OPEN = {
     "en": "All of it in your inbox: {url}",
     "pl": "Wszystko w twoim inboksie: {url}",
     "de": "Alles in Ihrem Posteingang: {url}",
     "tr": "Tümünü Inbox'ınızda görün: {url}",
+    "vi": "Xem tất cả trong hộp thư của bạn: {url}",
 }
 
 

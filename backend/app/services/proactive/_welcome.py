@@ -52,6 +52,10 @@ GREETING = {
         "{organization} kuruluşuna hoş geldiniz! Ben {bot}, buradaki AI asistanınızım. "
         "Bu sohbette bana istediğinizi sorabilir veya konsolu açabilirsiniz: {url}"  # codespell:ignore bu
     ),
+    "vi": (
+        "Chào mừng bạn đến với {organization}! Tôi là {bot}, trợ lý AI ở đây. Hãy hỏi tôi bất cứ điều gì "
+        "ngay trong cuộc trò chuyện này - hoặc mở bảng điều khiển: {url}"
+    ),
 }
 
 PLATFORMS = ("slack", "mattermost", "teams")

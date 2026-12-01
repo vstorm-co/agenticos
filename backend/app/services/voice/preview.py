@@ -42,6 +42,7 @@ PREVIEW_LINES: dict[PreviewLocale, str] = {
     "pl": "Cześć, tak brzmi mój głos. Zapytaj mnie o cokolwiek, a odpowiem na głos.",
     "de": "Hallo, so klingt meine Stimme. Frag mich etwas, und ich antworte laut.",
     "tr": "Merhaba, sesim böyle. Bana istediğini sor, sana sesli cevap vereyim.",
+    "vi": "Xin chào, đây là giọng của tôi. Hãy hỏi tôi bất cứ điều gì, tôi sẽ trả lời thành tiếng.",
 }
 
 CACHE_SECONDS = 7 * 24 * 3600

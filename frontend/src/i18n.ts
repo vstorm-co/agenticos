@@ -58,6 +58,7 @@ export function getLocaleLabel(locale: Locale): string {
     pl: "Polski",
     de: "Deutsch",
     tr: "Türkçe",
+    vi: "Tiếng Việt",
   };
   return labels[locale];
 }
@@ -68,6 +69,7 @@ export function getLocaleFlag(locale: Locale): string {
     pl: "🇵🇱",
     de: "🇩🇪",
     tr: "🇹🇷",
+    vi: "🇻🇳",
   };
   return flags[locale];
 }
