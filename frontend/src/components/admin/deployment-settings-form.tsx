@@ -23,6 +23,7 @@ import { ChatHomeControls } from "@/components/settings/chat-home-controls";
 import { BrandingImageField } from "@/components/admin/branding-image-field";
 import { DictationAudioCard } from "@/components/admin/dictation-audio-card";
 import { DomainListField } from "@/components/admin/domain-list-field";
+import { EmailConfirmationSetting } from "@/components/admin/email-confirmation-setting";
 import { ErrorState } from "@/components/states";
 import { LoadingForm } from "@/components/states/loading-form";
 import {
@@ -45,7 +46,7 @@ import {
   type DefaultOrganizationRole,
   type DeploymentSettingsPatch,
 } from "@/hooks/use-deployment-settings";
-import { getErrorMessage } from "@/lib/api-error";
+import { fieldProblems, getErrorMessage } from "@/lib/api-error";
 import { BUILT_IN_BRANDING, type NoticeLevel, type SignupMode } from "@/lib/branding";
 
 const SIGNUP_MODES: readonly SignupMode[] = ["open", "invite_only", "closed"];
@@ -140,6 +141,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
     default_organization_id: settings?.default_organization_id,
     default_organization_role: settings?.default_organization_role,
     dictation_compressed_audio: settings?.dictation_compressed_audio,
+    email_confirmation_required: settings?.email_confirmation_required,
     onboarding_reminders_available: settings?.onboarding_reminders_available,
     chat_costs_available: settings?.chat_costs_available,
     console_availability: settings?.console_availability,
@@ -231,6 +233,9 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
   };
 
   const busy = uploadImage.isPending || clearImage.isPending;
+  const confirmationRefusal = fieldProblems(save.error).find(
+    (problem) => problem.field === "email_confirmation_required",
+  )?.message;
 
   return (
     <LoadingForm loading={isLoading}>
@@ -513,6 +518,13 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                     disabled={save.isPending}
                   />
                 </FormField>
+
+                <EmailConfirmationSetting
+                  checked={draft.email_confirmation_required ?? false}
+                  disabled={save.isPending}
+                  onChange={(required) => set("email_confirmation_required", required)}
+                  refusal={confirmationRefusal}
+                />
               </div>
             </DeploymentSettingsPanel>
 

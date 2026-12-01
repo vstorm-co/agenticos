@@ -1,5 +1,5 @@
 ---
-source_sha: "4d5ef418038d"
+source_sha: "6776a2e4b8ec"
 ---
 
 # Governance { #governance }
@@ -2349,6 +2349,23 @@ pozwolić uprzywilejowanej mutacji wylądować bez audytu.
 
 Czytanie go bramkuje `audit:read`. Obejście przez administratora aplikacji jest
 dokładnie tym, co ten ślad ma rozliczać.
+
+**To, co dzieje się z kontem, jest zapisywane przy koncie.** Te wpisy nie mają
+organizacji i trafiają do łańcucha całego wdrożenia:
+- logowanie, z tym, jak przebiegło i z jakiego adresu przyszło;
+- wylogowanie jednej sesji albo wszystkich oraz ponownie użyty refresh token;
+- zmiana albo reset hasła oraz potwierdzenie adresu e-mail;
+- zmiana adresu, o którą poproszono, anulowana i wykonana;
+- pokazany kod parowania i sparowane urządzenie;
+- odwołanie wszystkiego, co działa w imieniu osoby;
+- połączenie albo odłączenie konta czatu oraz dodanie, zmiana albo usunięcie osobistego połączenia MCP.
+
+Osoba czyta własne w Ustawieniach → Konto (`GET /users/me/security-activity`), z
+adresem każdego logowania. Właściciele organizacji czytają wpisy jej obecnych
+członków na stronie członków (`GET /audit/member-accounts`). Bramkuje to
+`org:delete`, bo żadna inna rola go nie ma. Właściciel widzi akcję, czas i sposób od chwili dołączenia członka,
+nigdy szczegółów wpisu ani adresu logowania. Nieudane logowanie nie jest zapisywane:
+odpowiada na nie limit prób.
 
 Ślad pilnuje też własnej spójności. Każdy wpis dołącza do łańcucha skrótów
 prowadzonego per organizacja — niesie skrót swojej własnej treści z wplecionym

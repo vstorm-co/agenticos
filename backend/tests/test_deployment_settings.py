@@ -55,6 +55,7 @@ def a_row(**overrides) -> DeploymentSettings:
         terms_url=None,
         privacy_url=None,
         signup_mode="open",
+        email_confirmation_required=False,
         password_sign_in_enabled=True,
         allowed_email_domains=[],
         announcement=None,

@@ -121,6 +121,9 @@ async def verify(
         user_agent=request.headers.get("User-Agent"),
         proved_email=proof.proved_email if proof.proved_email == user.email else None,
         mfa_method="totp",
+        method=proof.sign_in_method,
     )
     response.headers["Cache-Control"] = "no-store"
-    return MagicLinkToken(**tokens.model_dump(), return_to=proof.return_to)
+    return MagicLinkToken(
+        **tokens.model_dump(), return_to=proof.return_to, password_cleared=proof.password_cleared
+    )

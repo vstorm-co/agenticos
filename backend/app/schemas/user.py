@@ -236,12 +236,20 @@ class AdminUserRead(BaseSchema):
     full_name: str | None = None
     is_active: bool = True
     is_app_admin: bool = False
+    email_verified_at: datetime | None = None
+    """When the account's address was confirmed, or null while it is not."""
     conversation_count: int = 0
     last_seen_at: datetime | None = None
     active_sessions: int = 0
     totp_enabled: bool = False
     oidc_mfa_verified_at: datetime | None = None
     created_at: datetime
+
+
+class AdminAddressConfirmationUpdate(BaseSchema):
+    """An administrator marking a person's email address confirmed, or not."""
+
+    confirmed: bool
 
 
 class AdminUserList(BaseSchema):

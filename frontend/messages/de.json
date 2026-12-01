@@ -86,7 +86,17 @@
     "promoteUserNamed": "{email} die Deployment-Administration geben?",
     "promoteGrantsEveryTenant": "Der Benutzer erhält jede /admin-Seite und jede Berechtigung in jeder Organisation dieses Deployments, auch in solchen, in denen er kein Mitglied ist.",
     "sessions": "Sitzungen",
-    "sessionsCouldNotBeRead": "Die Sitzungen konnten nicht gelesen werden."
+    "sessionsCouldNotBeRead": "Die Sitzungen konnten nicht gelesen werden.",
+    "unconfirmed": "Unbestätigt",
+    "emailAddressStatus": "E-Mail-Adresse",
+    "emailNotConfirmed": "Noch nicht bestätigt",
+    "emailConfirmedAt": "Bestätigt am {date}",
+    "markEmailConfirmed": "Adresse als bestätigt markieren",
+    "markEmailUnconfirmed": "Adresse als unbestätigt markieren",
+    "markEmailUnconfirmedNamed": "{email} als unbestätigt markieren?",
+    "markEmailUnconfirmedHint": "Der nächste Anmeldelink, den diese Person öffnet, gilt dann als erste Bestätigung der Adresse. Diese Bestätigung pausiert die Routinen, Auslöser, Überwachungen und MCP-Verbindungen, die als dieses Konto laufen, bis die Person sie prüft.",
+    "emailMarkedConfirmed": "Adresse als bestätigt markiert",
+    "emailMarkedUnconfirmed": "Adresse als unbestätigt markiert"
   },
   "environmentConnection": {
     "needsSandbox": "Wähle eine Dienstverbindung und die Laufzeit desktop in den Sandbox-Einstellungen dieses Agenten.",
@@ -1295,7 +1305,8 @@
       "success": "Angemeldet",
       "successHint": "Weiterleitung zu Ihrem Workspace …",
       "verifying": "Sie werden angemeldet …",
-      "verifyingHint": "Einen Moment, wir prüfen Ihren Magic Link."
+      "verifyingHint": "Einen Moment, wir prüfen Ihren Magic Link.",
+      "passwordCleared": "Ihre E-Mail-Adresse ist bestätigt. Ein vorher für dieses Konto gesetztes Passwort funktioniert nicht mehr, und andere Sitzungen und Schlüssel wurden beendet: Setzen Sie ein neues Passwort, indem Sie es zurücksetzen."
     },
     "n8Chars": "8+ Zeichen",
     "n8Chars2": "8+ Zeichen",
@@ -1370,7 +1381,10 @@
       "confirmHeading": "Änderung der E-Mail-Adresse abbrechen?",
       "confirmHint": "Ihr Konto behält diese Adresse. Der Link gilt einmal.",
       "confirm": "Änderung abbrechen"
-    }
+    },
+    "confirmEmailHeading": "Bestätigen Sie <em>Ihre Adresse.</em>",
+    "confirmEmailSent": "Wir haben einen Anmeldelink an <strong>{email}</strong> gesendet. Öffnen Sie ihn, um Ihre Adresse zu bestätigen und sich anzumelden.",
+    "confirmEmailToContinue": "Ihre E-Mail-Adresse ist noch nicht bestätigt. Melden Sie sich mit Ihrem Passwort an, dann senden wir Ihnen einen Anmeldelink. Das Öffnen des Links bestätigt Ihre Adresse."
   },
   "billing": {
     "description": "Verwalten Sie das Abonnement von {org}.",
@@ -4226,7 +4240,8 @@
     "sessionExpired": "Sitzung abgelaufen",
     "unexpected": "Ein unerwarteter Fehler ist aufgetreten",
     "uploadFailed": "Upload fehlgeschlagen",
-    "releaseCheckUnavailable": "Neue Releases konnten nicht geprüft werden. Versuche es später erneut."
+    "releaseCheckUnavailable": "Neue Releases konnten nicht geprüft werden. Versuche es später erneut.",
+    "emailConfirmationRequired": "Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren. Öffnen Sie den Anmeldelink, der an sie gesendet wurde."
   },
   "files": {
     "couldNotBeFetched": "Diese Datei konnte nicht abgerufen werden",
@@ -6985,7 +7000,9 @@
       "passwordSignInTitle": "Anmeldemethoden",
       "passwordSignInHint": "Die lokale Anmeldung umfasst Passwörter, Registrierung, Passwortwiederherstellung und Anmeldelinks per E-Mail. Konfigurieren Sie vor dem Deaktivieren einen Identitätsanbieter.",
       "passwordSignInEnabled": "Lokale Anmeldung erlauben",
-      "passwordSignInForced": "Die Wiederherstellungsoption des Betreibers aktiviert derzeit die lokale Anmeldung."
+      "passwordSignInForced": "Die Wiederherstellungsoption des Betreibers aktiviert derzeit die lokale Anmeldung.",
+      "emailConfirmationRequired": "Bestätigte E-Mail-Adressen verlangen",
+      "emailConfirmationRequiredHint": "Ist dies aktiv, kann sich ein Konto mit unbestätigter Adresse weder anmelden noch die API nutzen, bis es den zugesandten Anmeldelink öffnet. App-Admins sind ausgenommen. Markieren Sie Personen, die Sie kennen, vorher in der Benutzerliste als bestätigt."
     },
     "agentDetail": {
       "perMonth": "${amount} pro Monat"
@@ -11849,7 +11866,8 @@
         "secret_updated": "Ein Vault-Secret wurde aktualisiert.",
         "secret_deleted": "Ein Vault-Secret wurde gelöscht.",
         "sandbox_connection_created": "Eine Sandbox-Verbindung wurde erstellt.",
-        "sandbox_connection_deleted": "Eine Sandbox-Verbindung wurde gelöscht."
+        "sandbox_connection_deleted": "Eine Sandbox-Verbindung wurde gelöscht.",
+        "admin_user_email_confirmation": "Ein Administrator hat geändert, ob die E-Mail-Adresse eines Benutzers bestätigt ist."
       },
       "securityEventOther": "Eine privilegierte Aktion wurde aufgezeichnet: {action}",
       "backgroundTaskPaused": "Hintergrundjobs der Art {kind} sind pausiert{scoped, select, yes { für {organization}} other {}}: {reason}. Setzen Sie sie auf der Seite Hintergrundjobs fort, sobald die Ursache behoben ist.",
@@ -22758,5 +22776,74 @@
     "revoked": "{count, plural, =0 {Nichts zu widerrufen} =1 {1 Zugangsdaten widerrufen} other {# Zugangsdaten widerrufen}}",
     "failedRevoke": "Widerrufen fehlgeschlagen. Versuchen Sie es erneut.",
     "failedLoad": "Konnte nicht laden, was in Ihrem Namen handelt."
+  },
+  "accountActivity": {
+    "title": "Letzte Sicherheitsaktivität",
+    "description": "Anmeldungen, Passwortänderungen und was in Ihrem Konto widerrufen wurde. Wenn etwas davon nicht Sie waren, widerrufen Sie oben alles und ändern Sie Ihr Passwort.",
+    "membersTitle": "Kontoaktivität der Mitglieder",
+    "membersDescription": "Anmeldungen, Passwortänderungen und Widerrufe in den Konten der Mitglieder dieser Organisation. Nur Owner sehen das.",
+    "none": "Noch nichts.",
+    "failedLoad": "Die Aktivität konnte nicht geladen werden.",
+    "byAdministrator": "durch einen Administrator",
+    "action": {
+      "session": {
+        "signed_in": "Angemeldet",
+        "revoked": "Eine Sitzung abgemeldet",
+        "revoked_all": "Überall abgemeldet",
+        "refresh_token_reused": "Eine Sitzung endete, weil ein altes Anmelde-Token erneut verwendet wurde",
+        "pairing_code_issued": "Einen Kopplungscode angezeigt",
+        "device_paired": "Ein Gerät gekoppelt"
+      },
+      "user": {
+        "password_changed": "Passwort geändert",
+        "password_reset": "Passwort zurückgesetzt",
+        "email_change_requested": "Änderung der E-Mail-Adresse angefordert",
+        "email_change_cancelled": "Änderung der E-Mail-Adresse abgebrochen",
+        "email_changed": "E-Mail-Adresse geändert",
+        "email_verified": "E-Mail-Adresse bestätigt",
+        "credentials_revoked": "Schlüssel, Anwendungen und Chat-Konten, die in ihrem Namen handelten, widerrufen"
+      },
+      "channel": {
+        "account_linked": "Ein Chat-Konto verknüpft",
+        "account_unlinked": "Ein Chat-Konto getrennt"
+      },
+      "mcp_connection": {
+        "updated": "Eine persönliche MCP-Verbindung geändert",
+        "created": "Eine persönliche MCP-Verbindung hinzugefügt",
+        "deleted": "Eine persönliche MCP-Verbindung entfernt"
+      }
+    },
+    "method": {
+      "password": "mit einem Passwort",
+      "sign_in_link": "mit einem Anmeldelink",
+      "provider": "über einen Anmeldeanbieter",
+      "directory": "über das Verzeichnis",
+      "password_reset": "durch Zurücksetzen des Passworts",
+      "operator": "durch den Betreiber der Installation"
+    }
+  },
+  "preConfirmation": {
+    "title": "Eingerichtet, bevor Sie diese Adresse bestätigt haben",
+    "intro": "Diese Einträge wurden eingerichtet, bevor Ihre Adresse bestätigt war. Was von selbst läuft, wurde pausiert. Schalten Sie wieder ein, was Sie kennen, und löschen Sie, was Sie nicht kennen.",
+    "done": "Fertig",
+    "nothingLeft": "Nichts mehr zu prüfen.",
+    "kind": {
+      "routine": "Routine",
+      "workflow_trigger": "Workflow-Auslöser",
+      "table_trigger": "Tabellen-Auslöser",
+      "watch": "Überwachung",
+      "mcp_connection": "MCP-Verbindung",
+      "agent": "Agent",
+      "organization": "Organisation"
+    },
+    "paused": "Pausiert",
+    "resume": "Wieder einschalten",
+    "delete": "Löschen",
+    "deleteNamed": "{name} löschen?",
+    "deleteHint": "Das lässt sich nicht rückgängig machen.",
+    "cancel": "Abbrechen",
+    "reviewSources": "Prüfen Sie die Quellen dieser Routine, bevor sie wieder laufen kann. <link>Routine öffnen</link>",
+    "resumed": "Wieder eingeschaltet",
+    "deleted": "Gelöscht"
   }
 }

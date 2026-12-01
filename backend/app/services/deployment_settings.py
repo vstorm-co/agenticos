@@ -60,6 +60,7 @@ from app.schemas.deployment_settings import (
 from app.schemas.push import ApnsKeyUpdate, ApnsRead
 from app.services.apns import ApnsService, check_key
 from app.services.currency import CurrencyService
+from app.services.email.service import get_email_service
 from app.services.file_storage import IMAGE_MIME_TYPES, MAX_AVATAR_SIZE, get_file_storage
 from app.services.mfa import require_policy_editor
 from app.services.notifications import NotificationService
@@ -272,6 +273,14 @@ class DeploymentSettingsService:
             raise refused_field(
                 "password_sign_in_enabled",
                 "Configure an identity provider before disabling local sign-in",
+            )
+        if (
+            update_data.get("email_confirmation_required") is True
+            and not get_email_service().delivers
+        ):
+            raise refused_field(
+                "email_confirmation_required",
+                "Configure email delivery before requiring confirmed addresses",
             )
         if "currency_settings" in data.model_fields_set:
             await CurrencyService(self.db).validate_settings(
@@ -523,6 +532,7 @@ def _branding(row: DeploymentSettings | None) -> BrandingRead:
         or row.password_sign_in_enabled,
         sign_in_providers=configured_sign_in_providers(settings),
         signup_mode=_signup_mode(row.signup_mode),
+        email_confirmation_required=row.email_confirmation_required,
         allowed_email_domains=list(row.allowed_email_domains),
         maintenance_mode=row.maintenance_mode,
         maintenance_message=row.maintenance_message,

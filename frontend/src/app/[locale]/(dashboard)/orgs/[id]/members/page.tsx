@@ -92,6 +92,7 @@ import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
 import { OrgMfaPolicy } from "@/components/teams/org-mfa-policy";
 import { OrganizationProfileSettings } from "@/components/teams/organization-profile-settings";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
+import { MemberAccountActivitySection } from "@/components/settings/account-activity";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { useTenantId } from "@/hooks/use-organizations";
 
@@ -683,6 +684,7 @@ export default function OrgMembersPage({ params }: PageProps) {
               </ul>
             </section>
           )}
+          {can(Perm.orgDelete) && <MemberAccountActivitySection organizationId={id} />}
         </TabsContent>
         <TabsContent
           value="governance"

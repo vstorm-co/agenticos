@@ -31,7 +31,7 @@ from app.repositories import deployment_settings_repo, organization_repo
 from app.repositories import user as user_repo
 from app.schemas.mfa import MfaFactor, MfaMethod, MfaRequired, MfaStatus, TotpEnrollment
 from app.schemas.token import Token
-from app.services.session import SessionService
+from app.services.session import SessionService, SignInMethod
 
 _LOGIN_TTL = 300
 _ENROLLMENT_TTL = 600
@@ -45,6 +45,8 @@ class FirstFactorProof(BaseModel):
     credential_version: int
     proved_email: str | None = None
     return_to: str | None = None
+    sign_in_method: SignInMethod | None = None
+    password_cleared: bool = False
 
 
 class _Enrollment(BaseModel):
@@ -187,7 +189,13 @@ class MfaService:
         return locked
 
     async def start_sign_in(
-        self, user: User, *, proved_email: str | None = None, return_to: str | None = None
+        self,
+        user: User,
+        *,
+        method: SignInMethod | None = None,
+        proved_email: str | None = None,
+        return_to: str | None = None,
+        password_cleared: bool = False,
     ) -> MfaRequired | None:
         if user.totp_secret is None:
             return None
@@ -197,6 +205,8 @@ class MfaService:
             credential_version=user.credential_version,
             proved_email=proved_email,
             return_to=return_to,
+            sign_in_method=method,
+            password_cleared=password_cleared,
         )
         await self.redis.set(_key("login", challenge), proof.model_dump_json(), ttl=_LOGIN_TTL)
         return MfaRequired(challenge=challenge)
@@ -438,6 +448,7 @@ class MfaService:
         user_agent: str | None,
         proved_email: str | None = None,
         mfa_method: MfaMethod | None = None,
+        method: SignInMethod | None = None,
     ) -> Token:
         refresh = create_refresh_token(
             subject=str(user.id), credential_version=user.credential_version
@@ -450,6 +461,7 @@ class MfaService:
             proved_email=proved_email,
             mfa_method=mfa_method,
             signed_in=True,
+            method=method,
         )
         return Token(
             access_token=create_access_token(subject=str(user.id), sid=str(session.id)),

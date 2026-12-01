@@ -1,5 +1,5 @@
 ---
-source_sha: "50e271ed8da9"
+source_sha: "8d9f00c90c3d"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -348,6 +348,111 @@ existe y lee el rechazo como que el producto está roto. Por eso también se
 publican los dominios permitidos: no son un secreto, y el despliegue está en el
 host de la propia empresa.
 
+## Direcciones de correo confirmadas { #confirmed-email-addresses }
+
+Una cuenta creada con contraseña tiene una dirección que alguien escribió. La
+dirección está **confirmada** (`users.email_verified_at`) cuando quien la tiene la
+demuestra: un enlace de inicio de sesión, un restablecimiento de contraseña
+completado, un cambio de dirección completado, una cuenta que creó un proveedor o
+el directorio, el operador avalando la cuenta que creó `bootstrap`, o un
+administrador.
+
+**Por defecto, la confirmación no es obligatoria.** Una cuenta funciona desde su
+primer inicio de sesión y se une enseguida a la organización por defecto. Tres
+cosas siguen esperando una dirección confirmada, porque en ninguna de ellas se
+trata de la propia persona que usa el despliegue:
+
+- **Un proveedor o el directorio no se engancha a una cuenta con contraseña sin
+  confirmar.** Se rechaza iniciar sesión con Google, OIDC o el directorio con esa
+  dirección, y se envía un enlace de inicio de sesión a la dirección. Abrirlo
+  confirma la dirección; el siguiente inicio de sesión con el proveedor vincula las
+  cuentas. Sin esto, quien registró con contraseña la dirección de otra persona
+  compartiría la cuenta con ella tras su primer inicio de sesión con el proveedor.
+- **Un enlace de invitación limitado a un dominio necesita una dirección
+  confirmada.** Es la confianza de otra organización en el dominio. Una invitación
+  nominal no la necesita.
+- **La primera confirmación termina lo que había antes,** salvo que venga de un
+  navegador que ya tiene una sesión de la cuenta iniciada con su contraseña.
+  Consulta [lo que una cuenta configuró antes de confirmar su dirección](#what-an-account-set-up-before-its-address-was-confirmed).
+
+**Un administrador puede exigirla:** *Require confirmed email addresses* en los
+ajustes del despliegue (`email_confirmation_required`). Con el ajuste activado, una
+cuenta cuya dirección no está confirmada no puede usar el despliegue:
+
+- un inicio de sesión con contraseña se rechaza con
+  `403 EMAIL_CONFIRMATION_REQUIRED`, y se envía un enlace de inicio de sesión a la
+  dirección; abrirlo confirma la dirección e inicia la sesión;
+- un refresco, un token de acceso, un socket y una clave API que emitió la cuenta
+  se rechazan igual, así que una cuenta que ya tenía la sesión iniciada al
+  activarse el requisito se detiene en su siguiente petición;
+- un registro envía el enlace enseguida, y la cuenta se une a la organización por
+  defecto cuando se confirma la dirección.
+
+El requisito gobierna cómo la cuenta inicia sesión y llama a la API. Lo que
+configuró antes de que se activara el requisito —rutinas, triggers, vigilancias,
+cuentas de chat vinculadas— sigue ejecutándose como ella. Para detener también
+eso, un administrador suspende la cuenta en *Administration → Users*, o la persona
+confirma la dirección fuera de una sesión iniciada con la contraseña, lo que los
+pausa (abajo).
+
+Los administradores de la aplicación nunca quedan sujetos al requisito, así que no
+puede dejar fuera de la consola a quienes lo gestionan. El requisito no puede
+activarse donde el despliegue no envía correo, porque ninguna cuenta sin confirmar
+podría entrar. El ajuste solo se lee para una cuenta sin confirmar.
+
+**Un administrador puede confirmar una dirección a mano.** En *Administration →
+Users*, una cuenta sin confirmar lleva una insignia, y su panel lateral tiene
+*Mark address confirmed* (`PUT /admin/users/{id}/email-confirmation`,
+`{"confirmed": true}`). Es el administrador avalando la dirección: nada de lo que
+tiene la cuenta termina, y se une a la organización por defecto si estaba
+esperando eso. *Mark address unconfirmed* lo vuelve a quitar, y el siguiente
+enlace de inicio de sesión de la persona es una primera confirmación, con todo lo
+que eso conlleva. Ambas acciones se auditan (`admin.user.email_confirmation`) y se
+avisa a todos los administradores.
+
+### Lo que una cuenta configuró antes de confirmar su dirección { #what-an-account-set-up-before-its-address-was-confirmed }
+
+Mientras una dirección no está confirmada, cualquiera pudo haberla registrado y
+fijado la contraseña. Cuando la primera confirmación viene de alguien que no tiene
+esa contraseña, el despliegue trata lo que había antes como posiblemente ajeno:
+
+- la contraseña anterior se borra (la persona fija una nueva en la página de
+  restablecimiento), todas las sesiones terminan, y las claves API, las
+  aplicaciones conectadas, las cuentas de chat vinculadas y las fuentes de eventos
+  de la cuenta se revocan o se detienen;
+- todo lo que se ejecuta por sí solo como la cuenta queda **pausado**: las rutinas
+  y programaciones que creó, los triggers de workflow y de tabla que se ejecutan
+  como ella, las vigilancias y sus propias conexiones MCP;
+- se avisa a la dirección.
+
+La pausa abarca toda la cuenta, en cada organización, incluida una que la persona
+ya ha dejado. Nada avisa a los administradores de esa organización; ven la rutina
+o el trigger como pausado en su propia página y pueden volver a activarlo allí.
+
+No se borra nada. Tras iniciar sesión, la persona encuentra *Set up before you
+confirmed this address* en los ajustes de su cuenta
+(`GET /users/me/pre-confirmation`). Enumera lo que se configuró antes de la
+confirmación y lo que todavía puede alcanzar:
+
+| En la lista | Se puede |
+|---|---|
+| Rutinas y programaciones | Volver a activar, o borrar |
+| Triggers de workflow y de tabla | Volver a activar |
+| Vigilancias | Volver a activar, o borrar |
+| Sus propias conexiones MCP | Volver a activar, o borrar |
+| Agents | Borrar, o conservar |
+| Organizaciones que creó y conexiones MCP de organización que añadió | Ver, para que la persona sepa que existen |
+
+Cada acción pasa por el mismo servicio, con la misma comprobación de acceso, que
+en la propia página del elemento. Una rutina sigue necesitando que se revisen sus
+fuentes antes de volver a ejecutarse, y una vigilancia, un agent que la ejecute.
+Lo que está en una organización que la persona ha dejado, o que ya no puede ver,
+no aparece en la lista. *Done* cierra la revisión; lo que siga pausado sigue
+pausado.
+
+Una confirmación desde el navegador que tiene la contraseña, de un administrador o
+del operador no pausa nada: es la misma persona, o alguien que la avala.
+
 ## Dónde empieza una cuenta nueva { #where-a-new-account-starts }
 
 Lo deciden dos ajustes junto al modo de registro, ambos en **Cuentas nuevas** de
@@ -374,12 +479,30 @@ pertenece se rechaza; así que quien se registra con una invitación a la
 organización por defecto, o tiene una pendiente para su dirección, no se une a ella
 al registrarse. Se une al aceptarla, con el rol de la invitación.
 
+Donde el despliegue [exige direcciones confirmadas](#confirmed-email-addresses),
+el registro conserva el ID de la invitación hasta confirmar la dirección, nunca
+su token de acceso. La confirmación comprueba de nuevo la invitación y la regla
+actual del despliegue; la aceptación sigue comprobando el rol, la caducidad, la
+revocación y el límite de usos. El ID no concede membresía por sí solo. La
+actualización no reconstruye el contexto de invitaciones de registros anteriores.
+
 **Solo la regla propia del despliegue une a alguien a ella.** Una cuenta admitida
 por el propio modo de registro — un despliegue abierto, una dirección de un
 dominio permitido — se une a la organización por defecto. Una admitida solo por la
 invitación o el mapeo de directorio de otra organización, no: los responsables de
 esa organización avalaron a la persona ante su propia organización, y unirla a la
 por defecto les permitiría añadir personas a una organización que no gestionan.
+
+**Donde el despliegue exige direcciones confirmadas, solo cuando la dirección
+está confirmada.** Por defecto, una cuenta creada con contraseña se une al
+registrarse. Con [el requisito](#confirmed-email-addresses) activado, se une al
+abrir el enlace de inicio de sesión que se le envía al registrarse, o al confirmar
+su dirección de otro modo: un enlace de inicio de sesión posterior, un
+restablecimiento de contraseña, un cambio de dirección o un administrador. La regla
+del despliegue se vuelve a leer entonces, así que una cuenta que la regla ya no
+admite no se une. Una cuenta que esperó y inicia sesión después de desactivarse el
+requisito se une entonces. Una cuenta creada por un proveedor de inicio de sesión o
+el directorio se une enseguida, porque el proveedor ya confirmó la dirección.
 
 **La organización por defecto es también donde aterriza una sesión.** Una petición
 con token de sesión y sin `X-Organization-Id` actúa en la organización por defecto

@@ -14,6 +14,7 @@ import * as adminSettings from "./admin/settings/[[...path]]/route";
 import * as adminStats from "./admin/stats/route";
 import * as adminSystem from "./admin/system/route";
 import * as adminUserPasswordReset from "./admin/users/[userId]/password-reset/route";
+import * as adminUserEmailConfirmation from "./admin/users/[userId]/email-confirmation/route";
 import * as adminUserDetail from "./admin/users/[userId]/detail/route";
 import * as adminUser from "./admin/users/[userId]/route";
 import * as adminUsers from "./admin/users/route";
@@ -113,6 +114,8 @@ import * as workflowRuns from "./workflow-runs/[[...path]]/route";
 import * as workflows from "./workflows/[[...path]]/route";
 import * as userLocale from "./users/me/locale/route";
 import * as userPreferences from "./users/me/preferences/route";
+import * as userSecurityActivity from "./users/me/security-activity/route";
+import * as preConfirmation from "./users/me/pre-confirmation/[[...path]]/route";
 import * as consoleExperience from "./users/me/console-experience/route";
 import * as sidebarPromotions from "./users/me/sidebar-promotions/route";
 import * as desktopDismissal from "./users/me/sidebar-promotions/desktop-dismissal/route";
@@ -249,6 +252,16 @@ describe("the proxied route mounts", () => {
     expect(Object.keys(adminUserPasswordReset)).toEqual(["POST"]);
     const response = await adminUserPasswordReset.POST(
       new NextRequest("http://localhost/api/admin/users/user-1/password-reset", { method: "POST" }),
+    );
+    expect(response.status).toBe(401);
+  });
+  it("mounts the address confirmation override as a session-authenticated write only", async () => {
+    const { NextRequest } = await import("next/server");
+    expect(Object.keys(adminUserEmailConfirmation)).toEqual(["PUT"]);
+    const response = await adminUserEmailConfirmation.PUT(
+      new NextRequest("http://localhost/api/admin/users/user-1/email-confirmation", {
+        method: "PUT",
+      }),
     );
     expect(response.status).toBe(401);
   });
@@ -492,6 +505,57 @@ it("forwards authenticated promotion decisions and fixed snoozes with the client
         expect(await new Response(fetch.mock.calls[0]?.[1]?.body).json()).toEqual({});
       fetch.mockClear();
     }
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+it("exposes own security activity only as an authenticated read and preserves its query", async () => {
+  const { NextRequest } = await import("next/server");
+  const { ACCESS_TOKEN_COOKIE } = await import("@/lib/session-cookie");
+  expect(Object.keys(userSecurityActivity)).toEqual(["GET"]);
+  const history = { items: [], total: 0 };
+  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(history));
+  try {
+    const request = new NextRequest("http://localhost/api/users/me/security-activity?limit=20");
+    expect((await userSecurityActivity.GET(request)).status).toBe(401);
+    expect(fetch).not.toHaveBeenCalled();
+
+    request.cookies.set(ACCESS_TOKEN_COOKIE, "own-session");
+    const response = await userSecurityActivity.GET(request);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(history);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/api\/v1\/users\/me\/security-activity\?limit=20$/),
+      expect.objectContaining({
+        method: "GET",
+        headers: expect.objectContaining({ Authorization: "Bearer own-session" }),
+      }),
+    );
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+it("exposes the pre-confirmation review as an authenticated read and its actions", async () => {
+  const { NextRequest } = await import("next/server");
+  const { ACCESS_TOKEN_COOKIE } = await import("@/lib/session-cookie");
+  expect(Object.keys(preConfirmation)).toEqual(["GET", "POST"]);
+  const fetch = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(null, { status: 204 }));
+  try {
+    const path = "http://localhost/api/users/me/pre-confirmation/routine/r-1/resume";
+    const request = new NextRequest(path, { method: "POST" });
+    expect((await preConfirmation.POST(request)).status).toBe(401);
+    expect(fetch).not.toHaveBeenCalled();
+
+    request.cookies.set(ACCESS_TOKEN_COOKIE, "own-session");
+    expect((await preConfirmation.POST(request)).status).toBe(204);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/api\/v1\/users\/me\/pre-confirmation\/routine\/r-1\/resume$/),
+      expect.objectContaining({ method: "POST" }),
+    );
   } finally {
     fetch.mockRestore();
   }

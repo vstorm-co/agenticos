@@ -262,7 +262,8 @@
       "success": "Zalogowano",
       "successHint": "Przekierowujemy do Twojego workspace…",
       "verifying": "Logujemy Cię…",
-      "verifyingHint": "Chwilę cierpliwości, weryfikujemy magiczny link."
+      "verifyingHint": "Chwilę cierpliwości, weryfikujemy magiczny link.",
+      "passwordCleared": "Twój adres e-mail jest potwierdzony. Hasło ustawione na tym koncie wcześniej już nie działa, a inne sesje i klucze zostały zakończone: ustaw nowe hasło przez jego reset."
     },
     "n8Chars": "8+ znaków",
     "n8Chars2": "8+ znaków",
@@ -337,7 +338,10 @@
       "confirmHeading": "Anulować zmianę adresu e-mail?",
       "confirmHint": "Twoje konto zachowa ten adres. Link działa raz.",
       "confirm": "Anuluj zmianę"
-    }
+    },
+    "confirmEmailHeading": "Potwierdź <em>swój adres.</em>",
+    "confirmEmailSent": "Wysłaliśmy link logowania na adres <strong>{email}</strong>. Otwórz go, aby potwierdzić adres i się zalogować.",
+    "confirmEmailToContinue": "Twój adres e-mail nie jest jeszcze potwierdzony. Zaloguj się hasłem, a wyślemy na niego link logowania. Otwarcie linku potwierdzi adres."
   },
   "profile": {
     "title": "Profil",
@@ -1972,7 +1976,8 @@
     "sessionExpired": "Sesja wygasła",
     "unexpected": "Wystąpił nieoczekiwany błąd",
     "uploadFailed": "Przesyłanie nie powiodło się",
-    "releaseCheckUnavailable": "Nie udało się sprawdzić nowych wydań. Spróbuj później."
+    "releaseCheckUnavailable": "Nie udało się sprawdzić nowych wydań. Spróbuj później.",
+    "emailConfirmationRequired": "Potwierdź adres e-mail, aby kontynuować. Otwórz wysłany na niego link logowania."
   },
   "admin": {
     "activeSessions": "Aktywne sesje",
@@ -2055,7 +2060,17 @@
     "promoteUserNamed": "Nadać {email} administrację instalacją?",
     "promoteGrantsEveryTenant": "Otrzyma każdą stronę /admin i każde uprawnienie w każdej organizacji tej instalacji, także tych, w których nie jest członkiem.",
     "sessions": "Sesje",
-    "sessionsCouldNotBeRead": "Nie udało się odczytać sesji."
+    "sessionsCouldNotBeRead": "Nie udało się odczytać sesji.",
+    "unconfirmed": "Niepotwierdzony",
+    "emailAddressStatus": "Adres e-mail",
+    "emailNotConfirmed": "Jeszcze niepotwierdzony",
+    "emailConfirmedAt": "Potwierdzony {date}",
+    "markEmailConfirmed": "Oznacz adres jako potwierdzony",
+    "markEmailUnconfirmed": "Oznacz adres jako niepotwierdzony",
+    "markEmailUnconfirmedNamed": "Oznaczyć {email} jako niepotwierdzony?",
+    "markEmailUnconfirmedHint": "Następny link logowania, który ta osoba otworzy, będzie wtedy pierwszym potwierdzeniem adresu. To potwierdzenie wstrzymuje rutyny, wyzwalacze, monitorowania i połączenia MCP działające jako to konto, dopóki osoba ich nie przejrzy.",
+    "emailMarkedConfirmed": "Adres oznaczony jako potwierdzony",
+    "emailMarkedUnconfirmed": "Adres oznaczony jako niepotwierdzony"
   },
   "organizations": {
     "title": "Organizacje",
@@ -2758,7 +2773,9 @@
       "passwordSignInTitle": "Metody logowania",
       "passwordSignInHint": "Logowanie lokalne obejmuje hasła, rejestrację kont, odzyskiwanie hasła i linki logowania przez e-mail. Przed wyłączeniem skonfiguruj dostawcę tożsamości.",
       "passwordSignInEnabled": "Zezwalaj na logowanie lokalne",
-      "passwordSignInForced": "Awaryjne ustawienie operatora obecnie włącza logowanie lokalne."
+      "passwordSignInForced": "Awaryjne ustawienie operatora obecnie włącza logowanie lokalne.",
+      "emailConfirmationRequired": "Wymagaj potwierdzonych adresów e-mail",
+      "emailConfirmationRequiredHint": "Gdy jest włączone, konto z niepotwierdzonym adresem nie może się zalogować ani używać API, dopóki nie otworzy wysłanego mu linku logowania. Nie dotyczy to administratorów aplikacji. Najpierw oznacz jako potwierdzone osoby, które znasz, na liście użytkowników."
     },
     "agentDetail": {
       "perMonth": "${amount} miesięcznie"
@@ -12347,7 +12364,8 @@
         "secret_updated": "Zaktualizowano sekret w vault.",
         "secret_deleted": "Usunięto sekret z vault.",
         "sandbox_connection_created": "Utworzono połączenie sandbox.",
-        "sandbox_connection_deleted": "Usunięto połączenie sandbox."
+        "sandbox_connection_deleted": "Usunięto połączenie sandbox.",
+        "admin_user_email_confirmation": "Administrator zmienił, czy adres e-mail użytkownika jest potwierdzony."
       },
       "securityEventOther": "Zarejestrowano uprzywilejowaną akcję: {action}",
       "backgroundTaskPaused": "Zadania w tle rodzaju {kind} są wstrzymane{scoped, select, yes { dla {organization}} other {}}: {reason}. Wznów je na stronie Zadania w tle, gdy przyczyna zostanie usunięta.",
@@ -22845,5 +22863,74 @@
     "revoked": "{count, plural, =0 {Nie było czego odciąć} one {Odcięto 1 poświadczenie} few {Odcięto # poświadczenia} many {Odcięto # poświadczeń} other {Odcięto # poświadczenia}}",
     "failedRevoke": "Nie udało się ich odciąć. Spróbuj ponownie.",
     "failedLoad": "Nie udało się wczytać tego, co działa w Twoim imieniu."
+  },
+  "accountActivity": {
+    "title": "Ostatnia aktywność bezpieczeństwa",
+    "description": "Logowania, zmiany hasła i to, co zostało odwołane na Twoim koncie. Jeśli coś tutaj nie było Tobą, odwołaj wszystko powyżej i zmień hasło.",
+    "membersTitle": "Aktywność kont członków",
+    "membersDescription": "Logowania, zmiany hasła i odwołania na kontach członków tej organizacji. Widzą to tylko Właściciele.",
+    "none": "Na razie nic.",
+    "failedLoad": "Nie udało się wczytać aktywności.",
+    "byAdministrator": "przez administratora",
+    "action": {
+      "session": {
+        "signed_in": "Zalogowano",
+        "revoked": "Wylogowano sesję",
+        "revoked_all": "Wylogowano wszędzie",
+        "refresh_token_reused": "Sesja zakończona, bo ponownie użyto starego tokenu logowania",
+        "pairing_code_issued": "Pokazano kod parowania",
+        "device_paired": "Sparowano urządzenie"
+      },
+      "user": {
+        "password_changed": "Zmieniono hasło",
+        "password_reset": "Zresetowano hasło",
+        "email_change_requested": "Poproszono o zmianę adresu e-mail",
+        "email_change_cancelled": "Anulowano zmianę adresu e-mail",
+        "email_changed": "Zmieniono adres e-mail",
+        "email_verified": "Potwierdzono adres e-mail",
+        "credentials_revoked": "Odwołano klucze, aplikacje i konta czatu działające w imieniu osoby"
+      },
+      "channel": {
+        "account_linked": "Połączono konto czatu",
+        "account_unlinked": "Odłączono konto czatu"
+      },
+      "mcp_connection": {
+        "updated": "Zmieniono osobiste połączenie MCP",
+        "created": "Dodano osobiste połączenie MCP",
+        "deleted": "Usunięto osobiste połączenie MCP"
+      }
+    },
+    "method": {
+      "password": "hasłem",
+      "sign_in_link": "linkiem logowania",
+      "provider": "przez dostawcę logowania",
+      "directory": "przez katalog",
+      "password_reset": "przez reset hasła",
+      "operator": "przez operatora wdrożenia"
+    }
+  },
+  "preConfirmation": {
+    "title": "Utworzone przed potwierdzeniem tego adresu",
+    "intro": "Te elementy utworzono, zanim adres został potwierdzony. To, co działa samo, zostało wstrzymane. Włącz ponownie to, co rozpoznajesz, a usuń to, czego nie rozpoznajesz.",
+    "done": "Gotowe",
+    "nothingLeft": "Nie ma już nic do przejrzenia.",
+    "kind": {
+      "routine": "Rutyna",
+      "workflow_trigger": "Wyzwalacz workflow",
+      "table_trigger": "Wyzwalacz tabeli",
+      "watch": "Monitorowanie",
+      "mcp_connection": "Połączenie MCP",
+      "agent": "Agent",
+      "organization": "Organizacja"
+    },
+    "paused": "Wstrzymane",
+    "resume": "Włącz ponownie",
+    "delete": "Usuń",
+    "deleteNamed": "Usunąć {name}?",
+    "deleteHint": "Tej operacji nie można cofnąć.",
+    "cancel": "Anuluj",
+    "reviewSources": "Przejrzyj źródła tej rutyny, zanim będzie mogła znów działać. <link>Otwórz rutynę</link>",
+    "resumed": "Włączono ponownie",
+    "deleted": "Usunięto"
   }
 }

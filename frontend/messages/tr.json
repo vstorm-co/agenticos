@@ -99,7 +99,8 @@
       "success": "Oturum açıldı",
       "successHint": "Workspace’inize yönlendiriliyorsunuz…",
       "verifying": "Oturumunuz açılıyor…",
-      "verifyingHint": "Sihirli bağlantınız doğrulanırken lütfen bekleyin."
+      "verifyingHint": "Sihirli bağlantınız doğrulanırken lütfen bekleyin.",
+      "passwordCleared": "E-posta adresiniz doğrulandı. Bu hesapta daha önce belirlenen parola artık çalışmıyor; diğer oturumlar ve anahtarlar sonlandırıldı: parolanızı sıfırlayarak yeni bir parola belirleyin."
     },
     "n8Chars": "8+ karakter",
     "n8Chars2": "8+ karakter",
@@ -174,7 +175,10 @@
       "confirmHeading": "E-posta adresi değişikliği iptal edilsin mi?",
       "confirmHint": "Hesabınız bu adresi korur. Bağlantı yalnızca bir kez çalışır.",
       "confirm": "Değişikliği iptal et"
-    }
+    },
+    "confirmEmailHeading": "<em>Adresinizi</em> doğrulayın.",
+    "confirmEmailSent": "<strong>{email}</strong> adresine bir oturum açma bağlantısı gönderdik. Adresinizi doğrulamak ve oturum açmak için bağlantıyı açın.",
+    "confirmEmailToContinue": "E-posta adresiniz henüz doğrulanmadı. Şifrenizle oturum açın, adresinize bir oturum açma bağlantısı gönderelim. Bağlantıyı açmak adresinizi doğrular."
   },
   "approvalFeedback": {
     "savedApproval": "Zaten onaylandı: {action}",
@@ -285,7 +289,8 @@
     "sessionExpired": "Oturumun süresi doldu",
     "unexpected": "Beklenmeyen bir hata oluştu",
     "uploadFailed": "Yükleme başarısız",
-    "releaseCheckUnavailable": "Yeni sürüm kontrol edilemedi. Daha sonra tekrar deneyin."
+    "releaseCheckUnavailable": "Yeni sürüm kontrol edilemedi. Daha sonra tekrar deneyin.",
+    "emailConfirmationRequired": "Devam etmek için e-posta adresinizi doğrulayın. Adresinize gönderilen oturum açma bağlantısını açın."
   },
   "nav": {
     "searchUnavailable": "Bazı arama sonuçları yüklenemedi.",
@@ -588,7 +593,8 @@
         "secret_updated": "Bir vault secret'ı güncellendi.",
         "secret_deleted": "Bir vault secret'ı silindi.",
         "sandbox_connection_created": "Bir sandbox bağlantısı oluşturuldu.",
-        "sandbox_connection_deleted": "Bir sandbox bağlantısı silindi."
+        "sandbox_connection_deleted": "Bir sandbox bağlantısı silindi.",
+        "admin_user_email_confirmation": "Bir yönetici bir kullanıcının e-posta adresinin doğrulanıp doğrulanmadığını değiştirdi."
       },
       "securityEventOther": "Ayrıcalıklı bir işlem kaydedildi: {action}",
       "backgroundTaskPaused": "{kind} türündeki arka plan işleri{scoped, select, yes { {organization} için} other {}} duraklatıldı: {reason}. Neden giderildiğinde bunları Arka plan işleri sayfasından sürdürün.",
@@ -3305,7 +3311,9 @@
       "passwordSignInTitle": "Oturum açma yöntemleri",
       "passwordSignInHint": "Yerel oturum açma; parolaları, hesap kaydını, parola kurtarmayı ve e-posta bağlantılarını kapsar. Kapatmadan önce bir kimlik sağlayıcısı yapılandırın.",
       "passwordSignInEnabled": "Yerel oturum açmaya izin ver",
-      "passwordSignInForced": "Operatörün kurtarma ayarı şu anda yerel oturum açmayı etkinleştiriyor."
+      "passwordSignInForced": "Operatörün kurtarma ayarı şu anda yerel oturum açmayı etkinleştiriyor.",
+      "emailConfirmationRequired": "Doğrulanmış e-posta adresleri gerektir",
+      "emailConfirmationRequiredHint": "Açık olduğunda, adresi doğrulanmamış bir hesap kendisine gönderilen oturum açma bağlantısını açana kadar oturum açamaz ve API'yi kullanamaz. Uygulama yöneticileri bundan muaftır. Önce tanıdığınız kişileri kullanıcı listesinde doğrulanmış olarak işaretleyin."
     },
     "channels": {
       "respondToBroadcasts": "Grup etiketlemelerine yanıt ver",
@@ -11053,7 +11061,17 @@
     "promoteUserNamed": "{email} kullanıcısına dağıtım yöneticisi yetkisi verilsin mi?",
     "promoteGrantsEveryTenant": "Bu dağıtımdaki her /admin sayfasına ve üyesi olmadığı kuruluşlar dahil tüm kuruluşlardaki tüm izinlere erişir.",
     "sessions": "Oturumlar",
-    "sessionsCouldNotBeRead": "Oturumlar okunamadı."
+    "sessionsCouldNotBeRead": "Oturumlar okunamadı.",
+    "unconfirmed": "Doğrulanmadı",
+    "emailAddressStatus": "E-posta adresi",
+    "emailNotConfirmed": "Henüz doğrulanmadı",
+    "emailConfirmedAt": "{date} tarihinde doğrulandı",
+    "markEmailConfirmed": "Adresi doğrulanmış olarak işaretle",
+    "markEmailUnconfirmed": "Adresi doğrulanmamış olarak işaretle",
+    "markEmailUnconfirmedNamed": "{email} doğrulanmamış olarak işaretlensin mi?",
+    "markEmailUnconfirmedHint": "Bu kişinin açacağı bir sonraki oturum açma bağlantısı adresin ilk doğrulaması sayılır. Bu doğrulama, kişi gözden geçirene kadar hesap olarak çalışan rutinleri, tetikleyicileri, izlemeleri ve MCP bağlantılarını duraklatır.",
+    "emailMarkedConfirmed": "Adres doğrulanmış olarak işaretlendi",
+    "emailMarkedUnconfirmed": "Adres doğrulanmamış olarak işaretlendi"
   },
   "hosted": {
     "placeholder": "Bir soru sorun…",
@@ -20360,5 +20378,74 @@
     "revoked": "{count, plural, =0 {İptal edilecek bir şey yok} =1 {1 kimlik bilgisi iptal edildi} other {# kimlik bilgisi iptal edildi}}",
     "failedRevoke": "İptal edilemedi. Yeniden deneyin.",
     "failedLoad": "Sizin adınıza işlem yapanlar yüklenemedi."
+  },
+  "accountActivity": {
+    "title": "Son güvenlik etkinliği",
+    "description": "Hesabınızdaki oturum açmalar, parola değişiklikleri ve iptal edilenler. Buradaki bir şey siz değilseniz, yukarıdan her şeyi iptal edin ve parolanızı değiştirin.",
+    "membersTitle": "Üyelerin hesap etkinliği",
+    "membersDescription": "Bu kuruluşun üyelerinin hesaplarındaki oturum açmalar, parola değişiklikleri ve iptaller. Bunu yalnızca sahipler görür.",
+    "none": "Henüz bir şey yok.",
+    "failedLoad": "Etkinlik yüklenemedi.",
+    "byAdministrator": "bir yönetici tarafından",
+    "action": {
+      "session": {
+        "signed_in": "Oturum açıldı",
+        "revoked": "Bir oturum kapatıldı",
+        "revoked_all": "Her yerde oturum kapatıldı",
+        "refresh_token_reused": "Eski bir oturum açma token'ı yeniden kullanıldığı için bir oturum sona erdi",
+        "pairing_code_issued": "Eşleştirme kodu gösterildi",
+        "device_paired": "Bir cihaz eşleştirildi"
+      },
+      "user": {
+        "password_changed": "Parola değiştirildi",
+        "password_reset": "Parola sıfırlandı",
+        "email_change_requested": "E-posta adresi değişikliği istendi",
+        "email_change_cancelled": "E-posta adresi değişikliği iptal edildi",
+        "email_changed": "E-posta adresi değiştirildi",
+        "email_verified": "E-posta adresi doğrulandı",
+        "credentials_revoked": "Kişi adına hareket eden anahtarlar, uygulamalar ve sohbet hesapları iptal edildi"
+      },
+      "channel": {
+        "account_linked": "Bir sohbet hesabı bağlandı",
+        "account_unlinked": "Bir sohbet hesabının bağlantısı kaldırıldı"
+      },
+      "mcp_connection": {
+        "updated": "Kişisel bir MCP bağlantısı değiştirildi",
+        "created": "Kişisel bir MCP bağlantısı eklendi",
+        "deleted": "Kişisel bir MCP bağlantısı kaldırıldı"
+      }
+    },
+    "method": {
+      "password": "parola ile",
+      "sign_in_link": "oturum açma bağlantısı ile",
+      "provider": "bir oturum açma sağlayıcısı ile",
+      "directory": "dizin ile",
+      "password_reset": "parola sıfırlanarak",
+      "operator": "dağıtım operatörü tarafından"
+    }
+  },
+  "preConfirmation": {
+    "title": "Bu adresi doğrulamadan önce ayarlananlar",
+    "intro": "Bunlar adresiniz doğrulanmadan önce ayarlandı. Kendi kendine çalışanlar duraklatıldı. Tanıdıklarınızı yeniden açın, tanımadıklarınızı silin.",
+    "done": "Bitti",
+    "nothingLeft": "Gözden geçirilecek bir şey kalmadı.",
+    "kind": {
+      "routine": "Rutin",
+      "workflow_trigger": "İş akışı tetikleyicisi",
+      "table_trigger": "Tablo tetikleyicisi",
+      "watch": "İzleme",
+      "mcp_connection": "MCP bağlantısı",
+      "agent": "Agent",
+      "organization": "Organizasyon"
+    },
+    "paused": "Duraklatıldı",
+    "resume": "Yeniden aç",
+    "delete": "Sil",
+    "deleteNamed": "{name} silinsin mi?",
+    "deleteHint": "Bu işlem geri alınamaz.",
+    "cancel": "İptal",
+    "reviewSources": "Bu rutinin yeniden çalışabilmesi için önce kaynaklarını gözden geçirin. <link>Rutini aç</link>",
+    "resumed": "Yeniden açıldı",
+    "deleted": "Silindi"
   }
 }
