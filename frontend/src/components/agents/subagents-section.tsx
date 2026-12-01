@@ -321,7 +321,11 @@ function ShareWithDelegates({
                 <span className="block truncate text-sm">{entry.name}</span>
                 {!bound.has(entry.id) && (
                   <p id={descriptionId + index} className="text-muted-foreground text-xs">
-                    {t("sharedCapabilityNotBound")}
+                    {t(
+                      entry.id === SUBAGENTS_ID
+                        ? "delegationCannotBeShared"
+                        : "sharedCapabilityNotBound",
+                    )}
                   </p>
                 )}
               </div>

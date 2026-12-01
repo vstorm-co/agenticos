@@ -603,3 +603,21 @@ describe("legacy sharing diagnostics", () => {
     },
   );
 });
+
+it("explains forbidden self-sharing separately from an unbound capability", async () => {
+  const delegation = binding({ config: { share_with_delegates: ["subagents", "charts"] } });
+  const { onChange } = mount({ bound: delegation, parentCapabilities: [delegation] });
+  const self = screen.getByRole("switch", { name: "Share Delegation with delegates" });
+  expect(self).toHaveAccessibleDescription(
+    "Delegation cannot share itself. Stop sharing it to publish.",
+  );
+  expect(
+    screen.getByRole("switch", { name: "Share Charts with delegates" }),
+  ).toHaveAccessibleDescription("Not enabled on this agent. Stop sharing it to publish.");
+  await userEvent.click(self);
+  expect(onChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      config: { share_with_delegates: ["charts"] },
+    }),
+  );
+});
