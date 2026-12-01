@@ -5,7 +5,9 @@ change, by a withdrawn consent, by a lost creator and by bulk statements that ne
 load the row - about a dozen writers, several of them plain `UPDATE`s. A
 `paused_at` each of them had to remember would drift the first time somebody added
 another, so a row trigger sets it whenever `is_active` changes: to `now()` when the
-row stops, to null when it runs again. Housekeeping reads it as "paused since".
+row stops, to null when it runs again. Coming back from the archive restarts it as
+well, since a restored routine is paused from that moment and not from before it
+was put away. Housekeeping reads it as "paused since".
 
 `0403_routine_archive.py` creates the same function and triggers for a migrated
 database; the listeners below create them for a schema built from the models.
@@ -20,7 +22,8 @@ LANGUAGE plpgsql AS $$
 BEGIN
     IF NEW.is_active THEN
         NEW.paused_at := NULL;
-    ELSIF TG_OP = 'INSERT' OR OLD.is_active THEN
+    ELSIF TG_OP = 'INSERT' OR OLD.is_active
+        OR (OLD.archived_at IS NOT NULL AND NEW.archived_at IS NULL) THEN
         NEW.paused_at := now();
     END IF;
     RETURN NEW;
@@ -37,7 +40,7 @@ def track_paused_at(table: FromClause, name: str) -> None:
         table,
         "after_create",
         DDL(
-            f"CREATE TRIGGER {name}_paused_at BEFORE INSERT OR UPDATE OF is_active "
+            f"CREATE TRIGGER {name}_paused_at BEFORE INSERT OR UPDATE OF is_active, archived_at "
             f"ON {name} FOR EACH ROW EXECUTE FUNCTION agenticos_track_paused_at()"
         ),
     )

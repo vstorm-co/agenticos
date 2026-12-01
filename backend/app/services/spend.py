@@ -64,24 +64,6 @@ def budget_window(started_at: datetime | None) -> tuple[datetime, datetime]:
     return started, month_start(started.replace(day=28) + timedelta(days=4))
 
 
-def routine_budget_since(
-    period_start: datetime, restored_at: datetime | None, *, period_end: datetime | None = None
-) -> datetime:
-    """Where a routine's month of spend starts: the month, or its restore from the archive.
-
-    Restoring an archived routine resets its budget: what it spent before it was put
-    away no longer counts against the month it comes back in. A restore after
-    `period_end` leaves that earlier month as it was.
-    """
-    if (
-        restored_at is not None
-        and restored_at > period_start
-        and (period_end is None or restored_at < period_end)
-    ):
-        return restored_at
-    return period_start
-
-
 async def organization_spend_since(
     db: AsyncSession,
     organization_id: UUID,

@@ -28,6 +28,9 @@ from app.db.models.watch import Watch
 from app.repositories import agent_run_repo, agent_trigger_repo
 from app.repositories import watch as watch_repo
 from app.schemas.agent_trigger import TriggerUpdate
+from app.schemas.routine_actions import RoutineActions
+from app.schemas.routine_sources import RoutineSourceConsent
+from app.schemas.routine_tools import RoutineToolSettings
 from app.services.agent_trigger import AgentTriggerService
 from app.services.portals.base import RegisteredWebhook
 from app.services.watches import MAX_WATCHES
@@ -257,6 +260,47 @@ class TestArchivingARoutine:
         with pytest.raises(BadRequestError):
             await service.run_now(ctx, agent.id, trigger.id)
 
+    async def test_no_write_reaches_an_archived_routine_but_restore_and_delete(
+        self, db: AsyncSession
+    ):
+        org, user = await _org(db)
+        agent = await _agent(db, org, user)
+        trigger = await _trigger(db, org, agent, user)
+        ctx = _owner(org, user)
+        service = AgentTriggerService(db)
+        await service.archive(ctx, agent.id, trigger.id)
+
+        for write in (
+            service.set_source_consents(
+                ctx, agent.id, trigger.id, RoutineSourceConsent(review_token="0" * 64)
+            ),
+            service.set_action_consents(ctx, agent.id, trigger.id, RoutineActions()),
+            service.set_tool_settings(ctx, agent.id, trigger.id, RoutineToolSettings()),
+            service.rotate_secret(ctx, agent.id, trigger.id),
+        ):
+            with pytest.raises(BadRequestError):
+                await write
+
+    @pytest.mark.parametrize("kind", ["trigger", "watch"])
+    async def test_restore_dates_the_pause_from_the_restore(self, db: AsyncSession, kind: str):
+        org, user = await _org(db)
+        long_ago = datetime.now(UTC) - timedelta(days=40)
+        if kind == "trigger":
+            row = await _trigger(
+                db, org, await _agent(db, org, user), user, is_active=False, archived_at=long_ago
+            )
+            model: type[AgentTrigger] | type[Watch] = AgentTrigger
+        else:
+            row = await _watch(db, org, user, is_active=False, archived_at=long_ago)
+            model = Watch
+        row_id = row.id
+        await db.execute(update(model).where(model.id == row_id).values(paused_at=long_ago))
+
+        await db.execute(update(model).where(model.id == row_id).values(archived_at=None))
+
+        paused = await _paused_at(db, model, row_id)
+        assert paused is not None and paused > long_ago + timedelta(days=39)
+
     async def test_restoring_one_that_is_not_archived_is_refused(self, db: AsyncSession):
         org, user = await _org(db)
         agent = await _agent(db, org, user)
@@ -345,6 +389,48 @@ class TestArchivingARoutine:
         row = await agent_trigger_repo.get_by_id(db, trigger.id, fresh=True)
         assert row.provider_webhook_id == "hook-2"
 
+    async def test_a_hook_the_provider_did_not_remove_stays_recorded_and_is_not_doubled(
+        self, db: AsyncSession
+    ):
+        org, user = await _org(db)
+        agent = await _agent(db, org, user)
+        connection = await _connection(db, org)
+        trigger = await _trigger(
+            db,
+            org,
+            agent,
+            user,
+            trigger_type="event",
+            interval_seconds=None,
+            next_fire_at=None,
+            event_source="github",
+            event_config={"event": "issues", "ignore_login": "acme-bot"},
+            event_secret_encrypted="sealed",
+            secret_key_version=1,
+            connection_id=connection.id,
+            portal_key="github",
+            delivery_mode="auto_webhook",
+            provider_webhook_id="hook-1",
+            provider_target="acme/repo",
+        )
+        ctx = _owner(org, user)
+        service = AgentTriggerService(db)
+        adapter = MagicMock(
+            delete_webhook=AsyncMock(side_effect=RuntimeError("provider down")),
+            register_webhook=AsyncMock(),
+        )
+        service.connections = MagicMock(webhook_access_token=AsyncMock(return_value="token"))
+
+        with patch("app.services.agent_trigger.portals.get_adapter", return_value=adapter):
+            archived = await service.archive(ctx, agent.id, trigger.id)
+            restored = await service.unarchive(ctx, agent.id, trigger.id)
+
+        assert archived.archived_at is not None and archived.delivery_mode == "auto_webhook"
+        assert restored.delivery_mode == "auto_webhook"
+        adapter.register_webhook.assert_not_awaited()
+        row = await agent_trigger_repo.get_by_id(db, trigger.id, fresh=True)
+        assert row.provider_webhook_id == "hook-1"
+
     async def test_a_provider_that_refuses_the_restore_leaves_it_manual(self, db: AsyncSession):
         org, user = await _org(db)
         agent = await _agent(db, org, user)
@@ -414,3 +500,23 @@ class TestArchivingARoutine:
         assert restored.spent_this_month == Decimal("0")
         assert restored.paused_for_budget is False
         assert stopped is False
+        # In one listing beside a routine never archived, each counts its own window.
+        other = await _trigger(db, org, agent, user, monthly_budget_usd=Decimal("5"))
+        spent = await agent_run_repo.create_run(
+            db,
+            organization_id=org.id,
+            agent_id=agent.id,
+            agent_version_id=agent.current_version_id,
+            user_id=user.id,
+            conversation_id=None,
+            surface=RunSurface.SCHEDULE.value,
+            model_label="m",
+            started_at=datetime.now(UTC) - timedelta(seconds=30),
+        )
+        spent.cost_usd = Decimal("6")
+        spent.trigger_id = other.id
+        await db.flush()
+        listed = {
+            read.id: read.paused_for_budget for read in await service.list_for_agent(ctx, agent.id)
+        }
+        assert listed == {trigger.id: False, other.id: True}

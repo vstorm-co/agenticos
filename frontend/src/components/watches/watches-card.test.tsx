@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
   error: null as Error | null,
   refetch: vi.fn(),
   push: vi.fn(),
+  watchOptions: [] as ({ includeArchived?: boolean } | undefined)[],
 }));
 const toastSuccess = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
@@ -41,16 +42,19 @@ vi.mock("@/hooks", () => ({
   }),
 }));
 vi.mock("@/hooks/use-watches", () => ({
-  useWatches: () => ({
-    watches: state.watches,
-    isLoading: state.loading,
-    error: state.error,
-    refetch: state.refetch,
-    update: state.update,
-    remove: state.remove,
-    archive: state.archive,
-    unarchive: state.unarchive,
-  }),
+  useWatches: (options?: { includeArchived?: boolean }) => {
+    state.watchOptions.push(options);
+    return {
+      watches: state.watches,
+      isLoading: state.loading,
+      error: state.error,
+      refetch: state.refetch,
+      update: state.update,
+      remove: state.remove,
+      archive: state.archive,
+      unarchive: state.unarchive,
+    };
+  },
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: state.push }),
@@ -110,6 +114,7 @@ beforeEach(() => {
   state.error = null;
   state.refetch.mockReset();
   state.push.mockReset();
+  state.watchOptions = [];
   toastSuccess.mockReset();
   toastError.mockReset();
 });
@@ -282,6 +287,19 @@ describe("WatchesCard", () => {
         "Watch restored. It is paused until you switch it on",
       ),
     );
+  });
+
+  it("shows a watch a chat result names even once it is archived, with Restore", () => {
+    state.watches = [watch({ is_active: false, archived_at: "2026-12-01" })];
+    render(<WatchesCard watchId="w1" />);
+
+    expect(state.watchOptions.at(-1)).toEqual({ includeArchived: true });
+    expect(screen.getByRole("button", { name: "Restore Reviews" })).toBeVisible();
+  });
+
+  it("asks for archived watches only for a chat result", () => {
+    render(<WatchesCard onNew={onNew} />);
+    expect(state.watchOptions.at(-1)).toEqual({ includeArchived: false });
   });
 
   it("says when the account's sign-in lapsed, which a look cannot read through", () => {

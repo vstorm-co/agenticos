@@ -62,6 +62,8 @@ export function WatchesCard({
   const router = useRouter();
   const { activeOrg } = useOrganizations();
   const { connections } = useMcpConnections();
+  // A chat result names one watch, which may have been archived since: it still
+  // shows, with Restore.
   const {
     watches: allWatches,
     isLoading,
@@ -71,7 +73,7 @@ export function WatchesCard({
     remove,
     archive,
     unarchive,
-  } = useWatches();
+  } = useWatches({ includeArchived: watchId !== undefined });
   const watches = allWatches.filter(
     (watch) => (!agentId || watch.agent_id === agentId) && (!watchId || watch.id === watchId),
   );
