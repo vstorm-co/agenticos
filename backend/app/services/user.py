@@ -506,6 +506,7 @@ class UserService:
         if password_changed or update_data.get("email") is not None:
             update_data["pending_email"] = None
             update_data["email_change_nonce"] = None
+            update_data["magic_link_nonce"] = None
         updated = await user_repo.update(self.db, db_user=user, update_data=update_data)
         if password_changed:
             # A changed password revokes the account's other sessions so a stolen
@@ -761,6 +762,7 @@ class UserService:
                         "email": claimed,
                         "pending_email": None,
                         "email_change_nonce": None,
+                        "magic_link_nonce": None,
                     },
                 )
         except IntegrityError as exc:
