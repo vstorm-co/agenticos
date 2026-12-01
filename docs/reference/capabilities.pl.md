@@ -1,5 +1,5 @@
 ---
-source_sha: "19ddcf25aba3"
+source_sha: "2fa2ad425c82"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -754,6 +754,7 @@ Lokalny odczyt długich stron przyjmuje pozycję znaku `offset` i limit `limit`.
 | `max_content_chars` | 50000 | 1000–200000, ignorowane przez `native` |
 | `allowed_domains` | — | same nazwy hostów, które agent może pobierać; null oznacza dowolne |
 | `blocked_domains` | — | same nazwy hostów, których nigdy nie może pobrać |
+| `named_pages_without_approval` | `false` | gdy każde pobranie pyta o zgodę, pobieraj bez pytania stronę, której dokładny adres napisała osoba — zob. [niżej](#a-page-the-person-wrote) |
 
 - **`local`** — stronę pobiera ten deployment. Domyślne, bo to jedyna metoda,
   która zachowuje się identycznie na każdym modelu.
@@ -854,6 +855,35 @@ zatwierdzeń.
 Strona przychodzi jako Markdown, przycięta na `max_content_chars`; PDF albo obraz
 przychodzą jako treść binarna, którą model czyta natywnie. Nic tego nie streszcza
 — to, co zrobić ze stroną, należy do instrukcji agenta.
+
+### Strona, którą napisała osoba { #a-page-the-person-wrote }
+
+Gdy binding pyta o zgodę przed każdym pobraniem, `named_pages_without_approval`
+pozwala pobrać stronę bez pytania, jeśli osoba napisała w tej rozmowie jej
+dokładny adres. „Streść https://example.com/pricing” nie wymaga wtedy zgody na
+stronę, którą osoba właśnie podała. Agent startowy i Architect mają to włączone.
+
+- **Liczą się tylko słowa osoby:** jej wiadomości w tej rozmowie i poprawki
+  wysłane w trakcie runu. Strona, plik, wynik narzędzia, fragment wiedzy, tekst
+  agenta ani wiadomość innej osoby we wspólnym czacie nigdy nie zwalniają
+  pobrania.
+- **Dopasowanie obejmuje cały adres.** Schemat, host, port, ścieżka i query muszą
+  być takie same; ukośnik na końcu i fragment się nie liczą, a port domyślny to
+  to samo co brak portu. Domena bez schematu, np. `example.com`, oznacza swoją
+  stronę główną `https://example.com/` i nic pod nią. Każdy inny adres na tym
+  samym hoście nadal pyta o zgodę, bo dopasowanie po hoście pozwoliłoby pobranej
+  treści kierować kolejne żądania do tego hosta.
+- **Host jest porównywany w zapisie, w jakim wychodzi żądanie**, w ASCII. Nazwa,
+  którą dwa standardy IDNA zapisują różnie, nie pasuje do niczego, a host
+  podobny wizualnie to inny host.
+- **Zwolnione pobranie zostaje na swoim hoście.** Przekierowanie do innej witryny
+  nie jest wykonywane: model dostaje informację, dokąd prowadzi, a pobranie tego
+  adresu pyta o zgodę.
+- **Znoszona jest tylko zgoda samego bindingu.** Narzędzie ustawione na zawsze
+  pytaj, sesja czatu pytająca o wszystko, minimalny poziom zgód rutyny i
+  wstrzymane wywołanie w trybie kodu nadal pytają.
+- **Rutyny, API, workflowy, e-mail i osadzone widżety niczego nie zwalniają**:
+  tego, co czytają te runy, nie napisała żadna osoba.
 
 ## Przeglądarka { #browser-automation }
 

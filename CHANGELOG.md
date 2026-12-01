@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Read web pages can fetch a page the person wrote without asking. With **Fetch a page the person wrote without asking** on a binding that asks before every fetch, a page whose exact address the person wrote in the conversation, or sent while the run worked, is fetched without an approval. Any other address, on the same site or another, still asks, a bare domain covers only its root page, and a redirect to another site is not followed. The starter agent and the Architect have it on. Routines, the API, workflows, email and embedded widgets are unchanged.
+
 - Project command readiness in Tools & files reports unsupported configuration
   and gateway transport failures without provisioning workspaces or blocking
   ordinary chat. Commands verify the gateway before executing; shared results

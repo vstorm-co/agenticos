@@ -508,6 +508,7 @@ class ChatAgentRunner:
         attachments: list[ChatFile] | None = None,
         conversation_id: UUID | None,
         prompt_message_id: UUID | None = None,
+        said: str | None = None,
         ask_user: AskUserCallback,
         stream: ChatStream,
         ask_questions: QuestionsCallback | None = None,
@@ -552,6 +553,9 @@ class ChatAgentRunner:
                 it first and hands the id here rather than waiting, because a
                 build that refuses must not lose what somebody typed - and that
                 refusal happens inside `prepare`.
+            said: What the person typed, without what the surface adds for the
+                model. Handed on whether or not its row was written, so a page
+                it names may be fetched unasked even when that write failed.
             ask_user: How the agent puts a question to the person who is sitting
                 there. Only a live surface can offer this.
             ask_questions: How the `ask_user` capability puts a card of
@@ -610,6 +614,7 @@ class ChatAgentRunner:
             surface=RunSurface.WEB,
             conversation_id=conversation_id,
             user_name=user.full_name,
+            said=said,
             # The dashboard always has a signed-in person at the keyboard, so a
             # personal MCP binding speaks as them - in a shared conversation too,
             # where the answer is read by others exactly as it would be in a

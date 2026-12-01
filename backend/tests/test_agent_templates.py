@@ -524,6 +524,25 @@ def test_shipped_agents_have_async_work_and_bounded_search_defaults() -> None:
     assert not (agent_templates.starter_capabilities().keys() & agent_templates.AGENTICOS_ONLY)
 
 
+def test_shipped_agents_fetch_a_page_the_person_wrote_without_asking() -> None:
+    """On the agent and on its research helper, which fetches for it."""
+    from app.services import agent_templates
+
+    released = {"named_pages_without_approval": True}
+    for key in ["general/agenticos", "general/platform-assistant"]:
+        template = agent_templates.get(key)
+        assert template is not None
+        bindings = {binding["id"]: binding for binding in template.capabilities}
+        assert bindings["web_fetch"]["config"] == released
+        research = next(
+            entry
+            for entry in bindings["subagents"]["config"]["inline"]
+            if entry["name"] == "research"
+        )
+        helper = {binding["id"]: binding for binding in research["capabilities"]}
+        assert helper["web_fetch"]["config"] == released
+
+
 def test_explicit_desktop_browser_survives_without_a_deployment_cdp_endpoint(monkeypatch):
     monkeypatch.setattr(settings, "BROWSER_SIGN_IN_CDP_URL", "")
     binding = {"id": "browser_use", "config": {"connection": "local"}}

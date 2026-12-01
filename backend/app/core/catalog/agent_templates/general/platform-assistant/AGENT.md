@@ -19,6 +19,8 @@ capabilities:
 - web_research
 - id: web_fetch
   approval: required
+  config:
+    named_pages_without_approval: true
 - skills
 - visuals
 - artifacts
@@ -57,6 +59,8 @@ capabilities:
       - id: web_research
       - id: web_fetch
         approval: required
+        config:
+          named_pages_without_approval: true
       - id: clock
       instructions: 'You answer one research question from sources, not from memory.
 

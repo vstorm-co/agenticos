@@ -272,6 +272,8 @@ def _db(monthly_budget_usd: Decimal | None = None):
     # entirely by a cancellation.
     db.commit = AsyncMock()
     db.scalar = AsyncMock(return_value=0)
+    # The person's earlier messages, read for the page addresses they wrote: none.
+    db.scalars = AsyncMock(return_value=[])
     # `db.get` is how the organization row - and with it the org-wide spending
     # cap the runner reads for every run - comes back. Uncapped by default,
     # which is what an organization that never opened the setting looks like.

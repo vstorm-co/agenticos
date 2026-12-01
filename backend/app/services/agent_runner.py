@@ -250,6 +250,7 @@ from app.agents.mcp import (
 from app.agents.mcp_apps import McpAppRecord
 from app.agents.model_context import ModelContextCheck, checking_model_context
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
+from app.agents.named_urls import addresses_named_in
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
 from app.agents.observability import current_trace_id
 from app.agents.person_briefing import Person, with_person
@@ -650,6 +651,31 @@ def _secret_addresses(spec: AgentSpec) -> dict[UUID, list[str]]:
         if urls:
             addresses.setdefault(binding.secret_id, []).extend(urls)
     return addresses
+
+
+# Where a person typed what the run reads: not email, whose body quotes others, nor
+# the API, a schedule or a workflow, which a program or a stored instruction wrote.
+_TYPED_SURFACES = frozenset({RunSurface.WEB, *CHANNEL_SURFACES} - {RunSurface.EMAIL})
+_PERSON_MESSAGES_READ = 200
+
+
+async def _person_pages(
+    db: AsyncSession,
+    *,
+    conversation_id: UUID | None,
+    person: UUID | None,
+    surface: RunSurface,
+    said: str | None,
+) -> frozenset[str] | None:
+    """The page addresses the run's person wrote in this conversation, or `None`."""
+    if person is None or surface not in _TYPED_SURFACES:
+        return None
+    words = [] if said is None else [said]
+    if conversation_id is not None:
+        words += await conversation_repo.words_of(
+            db, conversation_id, author_user_id=person, limit=_PERSON_MESSAGES_READ
+        )
+    return frozenset().union(*(addresses_named_in(text) for text in words))
 
 
 def _secret_ids(spec: AgentSpec) -> list[UUID]:
@@ -4079,6 +4105,7 @@ class AgentRunnerService:
         memory_room_key: str | None = None,
         channel_directory: ChannelDirectory | None = None,
         user_name: str | None = None,
+        said: str | None = None,
         acts_for_sender: bool = False,
         extra_toolsets: list[AbstractToolset[Any]] | None = None,
         exposure: AgentExposure | None = None,
@@ -4114,6 +4141,8 @@ class AgentRunnerService:
                 Current access and the current published budget still apply; its
                 original instructions and tracing policy cannot drift to a newly
                 published version.
+            said: What the person wrote for this turn, when the transcript does
+                not hold it yet: a page address in it may be fetched unasked.
             aside: A question asked on the side of a run still working (#2087):
                 answered from the conversation alone, with the agent's tools,
                 knowledge, servers and delegates taken away - see `_answer_only`.
@@ -4265,6 +4294,7 @@ class AgentRunnerService:
             spec=spec,
             existing_run=None,
             surface=surface,
+            said=said,
             conversation_id=conversation_id,
             channel_key=channel_key,
             memory_room_key=memory_room_key,
@@ -4410,6 +4440,7 @@ class AgentRunnerService:
         existing_run: AgentRun | None,
         expected_history_provenance: HistoryProvenance | None = None,
         surface: RunSurface,
+        said: str | None = None,
         conversation_id: UUID | None,
         channel_key: str | None = None,
         channel_directory: ChannelDirectory | None = None,
@@ -5722,6 +5753,9 @@ class AgentRunnerService:
             surface=surface,
             public_origin=public_origin,
         )
+        person_pages = await _person_pages(
+            self.db, conversation_id=conversation_id, person=run_person, surface=surface, said=said
+        )
 
         async def open_agent_executor(db: AsyncSession, actor: AuthContext) -> OpenWorkspace | None:
             opened = await SandboxWorkspaceService(db, operation_db=self.db).open(
@@ -5837,6 +5871,7 @@ class AgentRunnerService:
                     routine_action_check=None if routine is None else routine.action_policy,
                     audience=audience,
                     run_person=run_person,
+                    person_pages=person_pages,
                     impersonated=impersonated,
                     granted_scopes=DEFAULT_GRANTED_SCOPES,
                     resources=resources,
@@ -5994,6 +6029,7 @@ class AgentRunnerService:
             user_name=user_name,
             audience=audience,
             run_person=run_person,
+            person_pages=person_pages,
             impersonated=impersonated,
             granted_scopes=DEFAULT_GRANTED_SCOPES,
             resources=resources,
@@ -8356,6 +8392,7 @@ class AgentRunnerService:
             ctx,
             agent_id,
             surface=surface,
+            said=said,
             conversation_id=conversation_id,
             channel_key=channel_key,
             memory_room_key=memory_room_key,

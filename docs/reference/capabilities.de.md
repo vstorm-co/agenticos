@@ -1,5 +1,5 @@
 ---
-source_sha: "19ddcf25aba3"
+source_sha: "2fa2ad425c82"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -796,6 +796,7 @@ Für lange Seiten akzeptiert der lokale Abruf die Zeichenposition `offset` und d
 | `max_content_chars` | 50000 | 1000–200000, von `native` ignoriert |
 | `allowed_domains` | — | reine Hostnamen, die der Agent abrufen darf; null bedeutet beliebige |
 | `blocked_domains` | — | reine Hostnamen, die er nie abrufen darf |
+| `named_pages_without_approval` | `false` | wenn jeder Abruf nachfragt, eine Seite ohne Nachfrage abrufen, deren genaue Adresse die Person geschrieben hat — siehe [unten](#a-page-the-person-wrote) |
 
 - **`local`** — dieses Deployment ruft die Seite ab. Der Standard, weil es die
   einzige Methode ist, die sich bei jedem Modell identisch verhält.
@@ -904,6 +905,39 @@ Eine Seite kommt als Markdown an, bei `max_content_chars` abgeschnitten; ein PDF
 oder ein Bild kommt als Binärinhalt an, den das Modell nativ liest. Nichts fasst
 es zusammen — was mit einer Seite zu tun ist, gehört in die Instruktionen des
 Agents.
+
+### Eine Seite, deren Adresse die Person geschrieben hat { #a-page-the-person-wrote }
+
+Wenn die Bindung vor jedem Abruf nachfragt, lässt
+`named_pages_without_approval` einen Abruf ohne Nachfrage laufen, wenn die
+Person seine genaue Adresse in dieser Unterhaltung geschrieben hat. „Fasse
+https://example.com/pricing zusammen“ braucht dann keine Freigabe für die Seite,
+die die Person gerade genannt hat. Der Start-Agent und der Architect haben es
+eingeschaltet.
+
+- **Nur die eigenen Worte der Person zählen:** ihre Nachrichten in dieser
+  Unterhaltung und die Korrekturen, die sie während des Runs schickt. Eine Seite,
+  eine Datei, ein Tool-Ergebnis, ein Wissensausschnitt, der eigene Text des Agents
+  und die Nachricht einer anderen Person in einem gemeinsamen Chat geben nie einen
+  Abruf frei.
+- **Verglichen wird die ganze Adresse.** Schema, Host, Port, Pfad und Query müssen
+  gleich sein; ein Schrägstrich am Ende und das Fragment zählen nicht, und ein
+  Standardport ist dasselbe wie keiner. Eine Domain ohne Schema, etwa
+  `example.com`, nennt ihre Startseite `https://example.com/` und nichts darunter.
+  Jede andere Adresse auf demselben Host fragt weiterhin nach, weil ein Abgleich
+  nach Host abgerufenen Inhalten erlauben würde, weitere Anfragen an diesen Host
+  zu lenken.
+- **Ein Host wird so verglichen, wie die Anfrage ihn schreibt**, in ASCII. Ein
+  Name, den die beiden IDNA-Standards unterschiedlich schreiben, passt zu nichts,
+  und ein ähnlich aussehender Host ist ein anderer Host.
+- **Ein freigegebener Abruf bleibt auf seinem Host.** Einer Weiterleitung auf eine
+  andere Website wird nicht gefolgt: Das Modell erfährt, wohin sie führt, und der
+  Abruf dieser Adresse fragt nach.
+- **Aufgehoben wird nur die Freigabe der Bindung selbst.** Ein Tool, das immer
+  fragt, eine Chat-Sitzung, die nach allem fragt, die Freigabeuntergrenze einer
+  Routine und ein pausierter Aufruf im Code-Modus fragen weiterhin.
+- **Routinen, die API, Workflows, E-Mail und eingebettete Widgets geben nichts
+  frei**: Was diese Runs lesen, hat keine Person geschrieben.
 
 ## Webbrowser { #browser-automation }
 

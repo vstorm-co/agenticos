@@ -1,5 +1,5 @@
 ---
-source_sha: "646a58fe836d"
+source_sha: "4d5ef418038d"
 ---
 
 # Governance { #governance }
@@ -1817,6 +1817,16 @@ Fünf Eigenschaften, die man kennen sollte:
   statt beim Gaten jedes Aufrufs, weil die Aufrufe nebenläufig laufen und die
   Datenbank-Session des Runs nicht nebenläufigkeitssicher ist
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
+
+### Eine Seite, deren Adresse die Person geschrieben hat { #a-page-the-person-wrote }
+
+Eine `web_fetch`-Bindung, die vor jedem Abruf nachfragt, kann den Abruf einer
+Seite, die die Person in dieser Unterhaltung geschrieben hat, ohne Nachfrage
+laufen lassen: `named_pages_without_approval`, eingeschaltet im Start-Agent und
+im Architect. Es zählt nur die genaue Adresse, nie ein Host, und nur die eigenen
+Worte der Person; jeder andere Abruf fragt weiterhin. Die
+[Capability-Referenz](reference/capabilities.md#a-page-the-person-wrote) nennt
+die Regeln.
 
 ### Wie sehr eine Unterhaltung gefragt werden will { #how-much-one-conversation-wants-to-be-asked }
 

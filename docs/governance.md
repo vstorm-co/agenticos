@@ -1612,6 +1612,15 @@ Five properties worth knowing:
   concurrently and the run's database session is not concurrency-safe
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
 
+### A page the person wrote { #a-page-the-person-wrote }
+
+A `web_fetch` binding that asks before every fetch can let a fetch of a page the
+person wrote in this conversation run unasked: `named_pages_without_approval`, on
+in the starter agent and the Architect. Only the exact address counts, never a
+host, and only the person's own words; every other fetch still asks. The
+[capabilities reference](reference/capabilities.md#a-page-the-person-wrote) has
+the rules.
+
 ### How much one conversation wants to be asked
 
 The approval card also offers **Allow this tool in this chat** and **Always allow this tool for this agent**. These remember only the named tool and account, for the consenting person and the published agent version. They require the same permission and organization switch as **Approve everything**. They never authorize a delegate or an unattended run. Changing the agent version requires a new choice. A tool that asks every time, such as `share_memory`, is never remembered and is not answered by **Approve everything**: its card offers neither option, and the server refuses to remember it.

@@ -14744,6 +14744,10 @@
       "blocked_domains": {
         "title": "Gesperrte Domains",
         "description": "Reine Hostnamen, die der Agent nie abrufen darf, exakter Abgleich."
+      },
+      "named_pages_without_approval": {
+        "title": "Eine Seite, deren Adresse die Person geschrieben hat, ohne Nachfrage abrufen",
+        "description": "Wenn das Abrufen eine Freigabe verlangt, wird eine Seite, deren genaue Adresse die Person in dieser Unterhaltung geschrieben hat, ohne Nachfrage abgerufen. Eine andere Seite derselben Website fragt weiterhin nach, ebenso eine Weiterleitung auf eine andere Website."
       }
     },
     "web_research": {
