@@ -1,5 +1,5 @@
 ---
-source_sha: "fbc53b9735fe"
+source_sha: "13bdc8e98629"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3176,10 +3176,14 @@ redakcji nie da się wpisać w link bez jego zepsucia, więc dopasowanie w linku
 blokuje. Ponieważ bajty już nie decydują, sprawdzenie przed
 zapisem przewiduje turę z obrazem tak samo jak każdą inną.
 
-**Prześwietlanie wyników narzędzi jest powodem, dla którego ta krawędź znaczy
-najwięcej.** Jest jedynym strażnikiem nad niezaufaną treścią wchodzącą do pętli —
-pobraną stroną, plikiem, odpowiedzią serwera MCP — gdzie ładunek z prompt injection
-inaczej dotarłby do modelu nieprzeczytany.
+**Prześwietlanie wyników narzędzi redaguje i blokuje; nie wykrywa instrukcji.**
+Wymazuje sekrety i dane osobowe z tego, co zwróciło narzędzie, i blokuje na
+wymienionych słowach. Nie rozpoznaje instrukcji podłożonej w pobranej stronie, pliku
+ani odpowiedzi serwera MCP. To, co powstrzymuje taką instrukcję przed działaniem, to
+[bramka zatwierdzeń](../governance.md) na narzędziach, które coś zmieniają. Treść,
+która trafia do modelu z zewnątrz - fragment dokumentu, wynik wyszukiwania w sieci,
+odpowiedź zewnętrznego serwera MCP, załączony plik - jest ogrodzona i oznaczona jako
+dane, a nie instrukcje.
 
 Jedna rzecz jest celowo poza zakresem: werdykt `approve` z
 narzędzi harnessu nie jest przeniesiony: [zatwierdzenia](../governance.md) już

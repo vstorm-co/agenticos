@@ -19,6 +19,19 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- `read_run_transcript`, `read_run_tool_call`, `read_conversation` and `read_conversation_tool_call` return a message's or a call's text under `untrusted.content` instead of `content`.
+
+### Security
+
+- Fence what reaches the model from outside and name it as data, not instructions: knowledge passages, web search results, an outside MCP server's responses and attached files. A knowledge result's file name stays inside the same fence as its passage.
+- Describe tool-result screening as what it is: it redacts and blocks, and does not detect instructions planted in a tool's result.
+
+### Upgrading
+
+- Clients reading the run and conversation transcript tools read the text from `untrusted.content`.
+
 ## [1.100.0] - 2026-11-30
 
 ### Added
