@@ -126,7 +126,13 @@ def _store(row: MagicMock, others: list[MagicMock] | None = None) -> Iterator[_S
     update = AsyncMock(side_effect=do_update)
     delete = AsyncMock(side_effect=do_delete)
     audit = AsyncMock(side_effect=do_audit)
+
+    async def do_lock(*_: object, **__: object) -> MagicMock:
+        order.append("lock")
+        return row
+
     with (
+        patch(f"{_REPO}.get_for_rotation", new=AsyncMock(side_effect=do_lock)),
         patch(f"{_REPO}.get", new=AsyncMock(return_value=row)),
         patch(f"{_REPO}.list_by_kind", new=AsyncMock(return_value=[row, *(others or [])])),
         patch(f"{_REPO}.update", new=update),
@@ -169,6 +175,27 @@ async def test_a_rename_asks_dropbox_for_nothing() -> None:
 
     assert outcome.previous_authorization is None
     assert account.requests == []
+
+
+async def test_a_rotation_locks_the_credential_before_it_reads_the_earlier_grant() -> None:
+    """Two rotations of one credential must not both start from the same earlier grant."""
+    ctx = _ctx()
+    row = _row(ctx, _value())
+    with _store(row) as spies:
+        await _service(DropboxAccount()).update_reporting(
+            ctx, row.id, value=_value("another-" + REFRESH_TOKEN)
+        )
+
+    assert spies.order[:2] == ["lock", "update"]
+
+
+async def test_a_rename_takes_no_lock() -> None:
+    ctx = _ctx()
+    row = _row(ctx, _value())
+    with _store(row) as spies, patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)):
+        await _service(DropboxAccount()).update_reporting(ctx, row.id, name="Renamed")
+
+    assert "lock" not in spies.order
 
 
 async def test_a_token_another_secret_holds_is_kept_with_no_request() -> None:

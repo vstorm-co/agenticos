@@ -107,7 +107,7 @@ def connector() -> Iterator[_Revisioned]:
     with (
         patch.object(rag_tasks, "VectorStore", side_effect=store_on),
         patch.dict(rag_tasks.CONNECTOR_REGISTRY, {"fake": lambda: fake}),
-        patch.object(rag_tasks, "_connector_credential", new=AsyncMock(return_value=None)),
+        patch.object(rag_tasks, "_connector_credential", new=AsyncMock(return_value=(None, None))),
     ):
         yield fake
 

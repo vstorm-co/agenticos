@@ -287,9 +287,12 @@ function SchemaField({
   // A list is edited as text and stored as an array, so the text is state of its
   // own. Deriving it from the array instead would re-render the separator away
   // the moment it is typed, leaving a field nobody can put a second entry in.
-  const [listText, setListText] = useState(() =>
-    Array.isArray(value) ? value.join(kind === "lineList" ? "\n" : ", ") : "",
-  );
+  // An omitted list shows its schema default: the backend applies it, and a blank
+  // box would read as no filter at all.
+  const [listText, setListText] = useState(() => {
+    const shown = Array.isArray(value) ? value : Array.isArray(fallback) ? fallback : [];
+    return shown.join(kind === "lineList" ? "\n" : ", ");
+  });
   const errorId = `${id}-error`;
   const invalid =
     error === undefined ? undefined : { "aria-invalid": true, "aria-describedby": errorId };
@@ -493,7 +496,7 @@ function SchemaField({
           // absent list is "no restriction", where `[]` is a list of nothing.
           onChange={(event) => {
             setListText(event.target.value);
-            onChange(parseList(event.target.value));
+            onChange(parseList(event.target.value) ?? clearedList(fallback));
           }}
           {...invalid}
         />
@@ -510,7 +513,7 @@ function SchemaField({
           className="font-mono text-base md:text-xs"
           onChange={(event) => {
             setListText(event.target.value);
-            onChange(parseLines(event.target.value));
+            onChange(parseLines(event.target.value) ?? clearedList(fallback));
           }}
           {...invalid}
         />
@@ -778,6 +781,15 @@ function isStringList(property: JsonSchemaProperty): boolean {
 function parseList(text: string): string[] | undefined {
   const entries = text.split(/[\s,]+/).filter((entry) => entry !== "");
   return entries.length === 0 ? undefined : entries;
+}
+
+/**
+ * What a cleared list field stores. Nothing, unless the schema gives it a default:
+ * the backend would apply that default again to an omitted list while the box
+ * showed none, so the member's choice is sent as the empty list the server answers.
+ */
+function clearedList(fallback: unknown): string[] | undefined {
+  return Array.isArray(fallback) && fallback.length > 0 ? [] : undefined;
 }
 
 /** The entries typed one per line, or `undefined` when it is blank. */

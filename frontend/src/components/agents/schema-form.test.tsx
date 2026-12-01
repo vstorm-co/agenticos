@@ -400,6 +400,68 @@ describe("SchemaForm", () => {
     expect(screen.getByRole("button", { name: /Preview/i })).toBeVisible();
   });
 
+  it("shows a line list's default array as its lines until somebody types", () => {
+    // The backend applies the default to an omitted list, so a blank box would
+    // tell the member the source is unfiltered when it is not.
+    render(
+      <SchemaForm
+        schema={{
+          type: "object",
+          properties: {
+            include: {
+              type: "array",
+              items: { type: "string" },
+              "x-textarea": true,
+              default: ["*.pdf", "*.md"],
+              title: "Include patterns",
+            },
+          },
+        }}
+        value={{}}
+        onChange={vi.fn()}
+        idPrefix="x"
+      />,
+    );
+
+    expect(screen.getByLabelText(/Include patterns/)).toHaveValue("*.pdf\n*.md");
+  });
+
+  it("sends an empty list when a list that has a default is cleared, and nothing otherwise", async () => {
+    // Left omitted, the backend would apply the default again behind a blank box.
+    const onChange = vi.fn();
+    render(
+      <SchemaForm
+        schema={{
+          type: "object",
+          properties: {
+            include: {
+              type: "array",
+              items: { type: "string" },
+              "x-textarea": true,
+              default: ["*.pdf"],
+              title: "Include patterns",
+            },
+            exclude: {
+              type: "array",
+              items: { type: "string" },
+              "x-textarea": true,
+              title: "Exclude patterns",
+            },
+          },
+        }}
+        value={{ exclude: ["a"] }}
+        onChange={onChange}
+        idPrefix="x"
+      />,
+    );
+
+    await userEvent.clear(screen.getByLabelText(/Include patterns/));
+    expect(onChange).toHaveBeenLastCalledWith({ exclude: ["a"], include: [] });
+
+    await userEvent.clear(screen.getByLabelText(/Exclude patterns/));
+    expect(onChange).toHaveBeenLastCalledWith({ exclude: undefined });
+  });
+
   it("shows a textarea's default as its value and leaves one with none empty", () => {
     render(
       <SchemaForm

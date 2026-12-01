@@ -62,7 +62,7 @@ async def test_a_failed_source_update_closes_the_log_without_hanging(
     config.return_value.build_processor = AsyncMock(return_value=MagicMock())
     config.return_value.resolved_image_model = AsyncMock(return_value=None)
     monkeypatch.setattr(rag_tasks, "get_worker_db_context", worker_db)
-    monkeypatch.setattr(rag_tasks, "_connector_credential", AsyncMock(return_value=None))
+    monkeypatch.setattr(rag_tasks, "_connector_credential", AsyncMock(return_value=(None, None)))
     monkeypatch.setattr(rag_tasks, "_ingestion_service", ingester)
     monkeypatch.setattr(rag_tasks, "IngestionConfigService", config)
     monkeypatch.setattr(rag_tasks, "assert_organization_within_budget", AsyncMock())

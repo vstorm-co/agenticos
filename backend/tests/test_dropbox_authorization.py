@@ -1085,6 +1085,35 @@ async def test_a_callback_whose_hold_cannot_be_stored_queues_nothing_that_surviv
     assert queued.await_args.args[0] is service.db
 
 
+@pytest.mark.parametrize("failing", ["the job queue", "redis"])
+async def test_a_hold_that_fails_part_way_still_revokes_the_grant_it_was_given(
+    queued: AsyncMock, undone: list[tuple[str, object]], failing: str
+) -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    service, state, code = await _authorize(redis, account, ctx)
+
+    read = redis.getdel
+
+    async def broken(key: str) -> str | None:
+        # The pending authorization is read before the grant exists; only the hold fails.
+        if key != _held_key(ctx):
+            return await read(key)
+        raise ConnectionError("redis is down")
+
+    if failing == "redis":
+        redis.getdel = broken  # type: ignore[method-assign]
+    else:
+        queued.side_effect = ConnectionError("database is down")
+    with _vault(), pytest.raises(ConnectionError):
+        await service.complete(ctx, state=state, code=code, browser_nonce=_NONCE)
+
+    # Nothing kept a handle for the grant, so the undo registered first is all that is left.
+    assert [name for name, _ in undone] == ["dropbox-held-revoke"]
+    assert _revokes(account) == 0
+    await cast(Coroutine[object, object, None], undone[0][1])
+    assert _revokes(account) == 1
+
+
 async def test_a_failing_inline_revoke_of_an_unsaved_grant_does_not_raise() -> None:
     redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
     service, handle = await _held(redis, account, ctx)

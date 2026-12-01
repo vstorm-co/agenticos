@@ -1024,8 +1024,12 @@ async def _update_sync_log(sync_log_id: str, status: str, error_message: str | N
 
 async def _connector_credential(
     db: AsyncSession, secret_id: UUID | None, organization_id: UUID
-) -> StorableSecret | None:
-    """The unsealed credential a sync source names, or `None`.
+) -> tuple[StorableSecret | None, UUID | None]:
+    """The unsealed credential a sync source names, and its generation, from one row.
+
+    The generation is the one the credential was read at: a rotation between two
+    separate reads would pair a new credential with the old generation, and the
+    run's refusal of it would then look like a refusal of a replaced credential.
 
     Both ids arrive as `uuid.UUID` - `get_source` answers with the model, whose
     columns are `PG_UUID(as_uuid=True)` - so nothing here re-parses them. Passing
@@ -1033,7 +1037,7 @@ async def _connector_credential(
     'replace'`, which is what this did before review and what a fixture holding a
     string instead of a UUID hid.
 
-    `None` for three reasons, and the connector treats them alike because a
+    The credential is `None` for three reasons, and the connector treats them alike because a
     caller cannot act on the difference: the source names no credential, the
     secret was deleted from the vault (the column is `ON DELETE SET NULL`), or
     the envelope will not open. What must *not* happen is a fallback - a Drive or
@@ -1046,13 +1050,13 @@ async def _connector_credential(
     vault could reach another organization's row in it.
     """
     if secret_id is None:
-        return None
+        return None, None
     row = await organization_secret_repo.get(db, secret_id, organization_id=organization_id)
     if row is None:
         logger.warning("sync_source_secret_missing", extra={"organization": str(organization_id)})
-        return None
+        return None, None
     try:
-        return unseal_secret(
+        credential = unseal_secret(
             row.sealed_secret,
             kind=SecretKind(row.kind),
             scope=VaultScope.organization(organization_id),
@@ -1060,7 +1064,8 @@ async def _connector_credential(
         )
     except Exception:
         logger.warning("sync_source_secret_unusable", extra={"secret": str(row.id)})
-        return None
+        return None, row.authorization_generation
+    return credential, row.authorization_generation
 
 
 async def _open_document_row(
@@ -1636,16 +1641,9 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         # whose secret was deleted - the connector refuses rather than reaching
         # for a deployment-wide fallback, because there is not one.
         secret_id = source.secret_id
-        # Read before the credential is unsealed: a rotation between the two
-        # reads must make this run's refusal look old, not current.
-        generation = (
-            await organization_secret_repo.authorization_generation(
-                db, secret_id, organization_id=organization_id
-            )
-            if secret_id is not None
-            else None
-        )
-        credential = await _connector_credential(db, source.secret_id, organization_id)
+        # The generation comes from the row the credential was unsealed from, so a
+        # rotation cannot pair a new credential with the old generation.
+        credential, generation = await _connector_credential(db, secret_id, organization_id)
 
         # The log the job was queued with - a manual trigger and the schedule both
         # open one - or, for a source that had no collection when it was

@@ -43,6 +43,28 @@ async def get_locked(
     return result.scalar_one_or_none()
 
 
+async def get_for_rotation(
+    db: AsyncSession, secret_id: UUID, *, organization_id: UUID
+) -> OrganizationSecret | None:
+    """The secret re-read past the session's cache, its row locked against another rotation.
+
+    `FOR NO KEY UPDATE`: it excludes a second rotation but not an insert that
+    references the row, whose foreign-key check takes `FOR KEY SHARE`. The stronger
+    lock would deadlock with a model profile created on this secret, which holds
+    its own advisory lock first.
+    """
+    result = await db.execute(
+        select(OrganizationSecret)
+        .where(
+            OrganizationSecret.id == secret_id,
+            OrganizationSecret.organization_id == organization_id,
+        )
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
 async def get_by_name(
     db: AsyncSession, name: str, *, organization_id: UUID
 ) -> OrganizationSecret | None:

@@ -319,11 +319,17 @@ async def _sync(
         ),
         patch.object(rag_tasks, "NotificationService", return_value=run.notifications),
         patch.object(rag_tasks, "assert_organization_within_budget", new=AsyncMock()),
-        patch.object(rag_tasks, "_connector_credential", new=AsyncMock(return_value=None)),
+        # The first generation is the one the credential was read at; the second is
+        # what the vault holds when the run ends.
+        patch.object(
+            rag_tasks,
+            "_connector_credential",
+            new=AsyncMock(return_value=(None, generations[0] if generations else None)),
+        ),
         patch.object(
             rag_tasks.organization_secret_repo,
             "authorization_generation",
-            new=AsyncMock(side_effect=list(generations)),
+            new=AsyncMock(side_effect=list(generations[1:])),
         ),
         patch.object(rag_tasks, "SyncSourceService", return_value=sources),
         patch.object(

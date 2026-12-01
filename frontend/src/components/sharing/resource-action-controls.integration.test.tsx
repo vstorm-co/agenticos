@@ -1,4 +1,3 @@
-import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,6 +7,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import ContextPage from "@/app/[locale]/(dashboard)/context/page";
 import SkillPage from "@/app/[locale]/(dashboard)/skills/[id]/page";
 import VaultPage from "@/app/[locale]/(dashboard)/vault/page";
+import { TooltipProvider } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 
 const permissions = vi.hoisted(() => ({ create: false }));

@@ -492,6 +492,13 @@ class DropboxAuthorizationService:
         and an in-process undo for a callback whose transaction does not commit.
         """
         key = self._held_key(ctx)
+        # Before anything that can fail, Redis included: a callback that does not
+        # commit loses the job and the handle with it, so the hold goes too (a Save
+        # on it would store a token already revoked) and the grant is revoked here.
+        written: list[str] = []
+        spawn_after_rollback(
+            self.db, self._undo_hold(key, written, value), name="dropbox-held-revoke"
+        )
         earlier = await self.redis.getdel(key)
         if earlier is not None:
             await self._revoke_held(ctx, _Held.model_validate_json(earlier))
@@ -508,6 +515,7 @@ class DropboxAuthorizationService:
             key_version=sealed.key_version,
             expires_at=datetime.now(UTC) + timedelta(seconds=HELD_TTL_SECONDS),
         )
+        record = held.model_dump_json()
         # The hold lives in Redis only; this job is what revokes the grant if it is never
         # saved or discarded. It sits in the request's transaction, so it exists only if
         # the browser is also told the handle. No dedupe key: a second hold by the same
@@ -521,18 +529,15 @@ class DropboxAuthorizationService:
             member_id=ctx.subject_id,
             run_after=held.expires_at + HELD_REVOKE_GRACE,
         )
-        record = held.model_dump_json()
-        # A callback that does not commit loses the job and the handle with it, so
-        # the hold goes too: a Save on it would store a token already revoked.
-        spawn_after_rollback(
-            self.db, self._undo_hold(key, record, value), name="dropbox-held-revoke"
-        )
+        # Before the write: a set that stored the value and then raised must still be undone.
+        written.append(record)
         await self.redis.set(key, record, ttl=HELD_TTL_SECONDS)
         return handle
 
-    async def _undo_hold(self, key: str, record: str, value: DropboxAppSecret) -> None:
-        """Forget a hold whose callback did not commit, and revoke its grant."""
-        await self.redis.delete_if_equals(key, record)
+    async def _undo_hold(self, key: str, written: list[str], value: DropboxAppSecret) -> None:
+        """Forget the hold a callback wrote, if it did, and revoke the grant it did not keep."""
+        for record in written:
+            await self.redis.delete_if_equals(key, record)
         await self._discard(value)
 
     async def _revoke_held(self, ctx: AuthContext, held: _Held) -> None:

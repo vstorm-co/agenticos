@@ -437,6 +437,13 @@ class OrganizationSecretService:
             return SecretUpdateOutcome(secret)
 
         if isinstance(value, DropboxAppSecret):
+            # Locked, and re-read past the session's cache, before the earlier grant is
+            # read: two re-authorizations of one credential would otherwise both start
+            # from the same earlier grant, and the loser's new grant would stay live at
+            # Dropbox with nothing stored to revoke it by.
+            await organization_secret_repo.get_for_rotation(
+                self.db, secret_id, organization_id=ctx.organization_id
+            )
             previous_authorization = await self._retire_dropbox(ctx, secret, value)
         secret = await organization_secret_repo.update(
             self.db, secret=secret, update_data=update_data

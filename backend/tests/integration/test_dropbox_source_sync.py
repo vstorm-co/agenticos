@@ -87,7 +87,9 @@ def account() -> Iterator[DropboxAccount]:
 
     with (
         patch.object(rag_tasks, "VectorStore", side_effect=store_on),
-        patch.object(rag_tasks, "_connector_credential", new=AsyncMock(return_value=CREDENTIAL)),
+        patch.object(
+            rag_tasks, "_connector_credential", new=AsyncMock(return_value=(CREDENTIAL, None))
+        ),
         patch.dict(
             rag_tasks.CONNECTOR_REGISTRY,
             {"dropbox": lambda: _Fast(transport=httpx.MockTransport(dropbox.handler))},

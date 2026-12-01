@@ -762,6 +762,10 @@ export function useKBDetail(id: string | null) {
         // The trigger opened the run's log, so the sources read now report it
         // running, and their poll follows it until it ends (`refetchInterval`).
         await queryClient.invalidateQueries({ queryKey: qk.kb.syncSources(id) });
+        // A run that ended before that read was never seen running, so the effect
+        // that reads the documents when a run stops does not fire for it.
+        void queryClient.invalidateQueries({ queryKey: qk.kb.documents(id) });
+        void queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) });
       } catch (e) {
         toast.error(getErrorMessage(e, tErrors, t("failedTriggerSync")));
       }

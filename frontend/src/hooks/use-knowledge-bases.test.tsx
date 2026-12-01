@@ -1178,6 +1178,25 @@ describe("the sync sources feeding a collection", () => {
     expect(apiClient.get).toHaveBeenCalledWith("/kb/kb-1/sync-sources");
   });
 
+  it("reads the documents again after a trigger, even when the run was never seen running", async () => {
+    // A run that ends before the sources are read again reports a finished status
+    // on the first read, so nothing is ever seen to stop and the documents it
+    // brought in would stay out of the list.
+    serveDetail();
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources).toHaveLength(1));
+    vi.mocked(apiClient.get).mockClear();
+
+    await act(async () => {
+      await result.current.triggerSyncSource("s-1");
+    });
+
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining("/kb/kb-1/documents?")),
+    );
+    expect(apiClient.get).toHaveBeenCalledWith("/kb/kb-1/ingestion");
+  });
+
   it("reports a refused trigger", async () => {
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
     vi.mocked(apiClient.post).mockRejectedValue(new Error("Already running"));
