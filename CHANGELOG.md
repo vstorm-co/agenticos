@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Clear the winner an agent's Improve search adopted when erasing a person whose words are in its dataset: its edits in Changes and the instructions its check ran lose their text, as its variants already did. Each edit keeps its place and the check its scores; instructions already taken into the agent's draft or a version stay.
+- Clear the winner an agent's Improve search adopted when erasing a person whose words are in its dataset: its edits in Changes, a winner a person replaced with another variant included, and the instructions its check ran lose their text, as its variants already did, and a session still open goes stale. Each edit keeps its place and the check its scores; instructions already taken into the agent's draft or a version stay.
 
 ## [1.100.0] - 2026-11-30
 
