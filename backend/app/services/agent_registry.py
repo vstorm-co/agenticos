@@ -466,6 +466,14 @@ async def _computer_use_sandbox_problems(
             f"connection '{connection.name}' runs no runtime of ours. Put the "
             "sandbox on a sandbox service connection."
         ]
+    if connection.kind == "boxd":
+        # A boxd connection's runtime names a snapshot, so a `desktop` one would
+        # be a snapshot of that name rather than the desktop this capability drives.
+        return [
+            f"Computer use's desktop needs the '{DESKTOP_RUNTIME}' runtime, and the boxd "
+            f"connection '{connection.name}' runs no runtime of ours. Put the "
+            "sandbox on a sandbox service connection."
+        ]
     runtime = config.runtime or connection.default_runtime
     # On E2B the runtime is a template name, and E2B's own desktop template is
     # called `desktop` too - with the same programs the sandbox desktop drives.

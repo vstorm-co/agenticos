@@ -61,6 +61,7 @@ const PURPOSE: Record<SandboxConnectionKind, string> = {
   daytona: "daytona",
   e2b: "e2b",
   opensandbox: "opensandbox",
+  boxd: "boxd",
 };
 
 const SUGGESTED_NAME: Record<SandboxConnectionKind, string> = {
@@ -68,6 +69,7 @@ const SUGGESTED_NAME: Record<SandboxConnectionKind, string> = {
   daytona: "secretNameDaytona",
   e2b: "secretNameE2b",
   opensandbox: "secretNameOpenSandbox",
+  boxd: "secretNameBoxd",
 };
 
 interface FormState {
@@ -384,6 +386,12 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
                       {t("kindE2b")}
                     </span>
                   </SelectItem>
+                  <SelectItem value="boxd">
+                    <span className="flex items-center gap-2">
+                      <ConnectionKindIcon kind="boxd" />
+                      {t("kindBoxd")}
+                    </span>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
@@ -454,7 +462,9 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
                   ? t("e2bKeyHint")
                   : form.kind === "opensandbox"
                     ? t("openSandboxKeyHint")
-                    : t("daytonaKeyHint")}
+                    : form.kind === "boxd"
+                      ? t("boxdKeyHint")
+                      : t("daytonaKeyHint")}
             </p>
             {/* The token is not something to go and find: `make sandbox-token`
                 generated it into `backend/.env`, and that is the file the service
@@ -545,7 +555,11 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
                 onChange={(event) => setForm({ ...form, defaultRuntime: event.target.value })}
               />
               <p className="text-muted-foreground text-xs">
-                {form.kind === "e2b" ? t("e2bTemplateWhat") : t("daytonaSnapshotImageWhat")}
+                {form.kind === "e2b"
+                  ? t("e2bTemplateWhat")
+                  : form.kind === "boxd"
+                    ? t("boxdSnapshotWhat")
+                    : t("daytonaSnapshotImageWhat")}
               </p>
             </div>
           )}

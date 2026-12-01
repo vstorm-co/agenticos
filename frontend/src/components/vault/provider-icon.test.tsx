@@ -9,11 +9,14 @@ vi.mock("@/components/icons/custom-icons", async () => {
   const actual = await vi.importActual<typeof import("@/components/icons/custom-icons")>(
     "@/components/icons/custom-icons",
   );
-  return { ...actual, useCustomIcons: () => new Set(["acme", "otari", "keenable", "llmtr"]) };
+  return {
+    ...actual,
+    useCustomIcons: () => new Set(["acme", "otari", "keenable", "llmtr", "boxd"]),
+  };
 });
 
 describe("ProviderIcon", () => {
-  it.each(["acme", "otari", "keenable", "llmtr"])(
+  it.each(["acme", "otari", "keenable", "llmtr", "boxd"])(
     "draws a deployment-supplied mark for %s",
     (provider) => {
       const { container } = render(<ProviderIcon provider={provider} />);
