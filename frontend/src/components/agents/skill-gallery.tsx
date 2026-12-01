@@ -1,5 +1,6 @@
 "use client";
 
+import { MENU_BUTTON_HOVER } from "@/components/ui/control-styles";
 import Link from "next/link";
 import { BookOpen, Check, Plus } from "lucide-react";
 
@@ -136,7 +137,7 @@ export function SkillGallery({
                 onClick={() => onToggle(skill.id)}
                 className={cn(
                   "focus-visible:outline-ring flex min-h-12 w-full min-w-0 items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
-                  !disabled && "hover:bg-muted/60",
+                  MENU_BUTTON_HOVER,
                   disabled && "cursor-not-allowed opacity-60",
                 )}
               >

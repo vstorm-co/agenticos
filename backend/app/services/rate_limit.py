@@ -55,6 +55,7 @@ from uuid import UUID
 from redis.exceptions import RedisError
 from starlette.requests import HTTPConnection
 
+from app.agents.mcp_apps import MAX_PAGE_EVENT_BYTES
 from app.clients.redis import RedisClient
 from app.core.config import settings
 from app.core.exceptions import RateLimitError
@@ -426,10 +427,11 @@ async def one_in_flight(
 
 @asynccontextmanager
 async def eval_computation(ctx: AuthContext) -> AsyncGenerator[None]:
-    """Shared admission for comparisons and eval-backed verdict writes.
+    """Shared admission for comparisons and eval-backed verdict writes and grades.
 
-    The caller checks the operation's own permissions first: comparison readers
-    need runs:view, while a dataset editor may hold only an explicit edit grant.
+    The caller checks the operation's own permissions first: every caller holds
+    runs:view, and an eval-backed write also holds the dataset's own permission
+    and access to the agent that answered.
     """
     async with one_in_flight(
         "eval_comparison",
@@ -609,6 +611,96 @@ async def artifact_content_allowed(token: str) -> Decision:
         surface="artifact_content",
         caller=f"token:{hashlib.sha256(token.encode()).hexdigest()}",
         limit=Limit(attempts=ARTIFACT_CONTENT_LOADS_PER_MINUTE),
+    )
+
+
+MCP_APP_PAGE_MAX_BYTES = MAX_PAGE_EVENT_BYTES
+"""Maximum decoded HTML per upstream page, before the trusted bridge is added."""
+MCP_APP_PAGE_CALL_BYTES_PER_MINUTE = 64 * 1024 * 1024
+MCP_APP_PAGE_MEMBER_BYTES_PER_MINUTE = 128 * 1024 * 1024
+MCP_APP_PAGE_LOADS_PER_MINUTE = MCP_APP_PAGE_CALL_BYTES_PER_MINUTE // MCP_APP_PAGE_MAX_BYTES
+"""Eight loads per saved call; every attempt reserves the full 8 MiB, even on failure."""
+MCP_APP_PAGE_PROCESS_CONCURRENCY = 16
+"""Maximum simultaneous page fetches per process; not a Python process RSS limit."""
+
+MCP_APP_RELAYS_PER_MINUTE = 300
+"""How many calls a person's MCP Apps pages may relay to their servers in a minute.
+
+Wide, because a page draws itself through them: a dashboard asks for each of its
+widgets on load and again for each change of range. A ceiling on a page calling
+in a loop, which spends the server's allowance and not this deployment's.
+"""
+
+
+_mcp_page_floor = LocalWindows()
+_mcp_page_active = 0
+
+
+async def mcp_app_page_allowed(organization_id: UUID, member_id: UUID, call_id: UUID) -> Decision:
+    """Reserve bounded page bytes under stable member and saved-call identities.
+
+    Reserving the maximum before contacting the server bounds unknown outcomes
+    and failed reads too. Local windows count every admission, including healthy
+    Redis periods, so switching Redis on/off never resets the outage floor.
+    """
+    member = f"org:{organization_id}:user:{member_id}"
+    for caller, maximum_bytes in (
+        (member, MCP_APP_PAGE_MEMBER_BYTES_PER_MINUTE),
+        (f"{member}:call:{call_id}", MCP_APP_PAGE_CALL_BYTES_PER_MINUTE),
+    ):
+        attempts = maximum_bytes // MCP_APP_PAGE_MAX_BYTES
+        if not _mcp_page_floor.consume(caller, attempts=attempts, window_seconds=60):
+            return Decision(allowed=False, retry_after_seconds=60, metered=False)
+        decision = await consume(
+            surface="mcp_app_page", caller=caller, limit=Limit(attempts=attempts)
+        )
+        if not decision.allowed:
+            return decision
+    return decision
+
+
+@asynccontextmanager
+async def mcp_app_page_load(
+    organization_id: UUID, member_id: UUID, call_id: UUID
+) -> AsyncGenerator[None]:
+    """Bound process memory and same-document upstream concurrency through response completion.
+
+    Redis owns the document claim across workers; its outage retains the local
+    claim. The process ceiling is always enforced, with immediate refusal rather
+    than an unbounded waiting queue. Both are released on errors/cancellation.
+    """
+    global _mcp_page_active
+    if _mcp_page_active >= MCP_APP_PAGE_PROCESS_CONCURRENCY:
+        raise RateLimitError(
+            message="Too many page loads are active. Try again shortly.",
+            details={"retry_after_seconds": 1},
+        )
+    _mcp_page_active += 1
+    try:
+        decision = await mcp_app_page_allowed(organization_id, member_id, call_id)
+        if not decision.allowed:
+            raise RateLimitError(
+                message="Too many page loads. Try again shortly.",
+                details={"retry_after_seconds": decision.retry_after_seconds},
+            )
+        async with one_in_flight(
+            "mcp_app_page",
+            f"org:{organization_id}:user:{member_id}:call:{call_id}",
+            ttl_seconds=90,
+            renew=True,
+            message="This page is already loading. Try again shortly.",
+        ):
+            yield
+    finally:
+        _mcp_page_active -= 1
+
+
+async def mcp_app_relay_allowed(organization_id: UUID, subject_id: UUID) -> Decision:
+    """Whether a person's MCP Apps pages may relay another call to their servers now."""
+    return await consume_floored(
+        surface="mcp_app_relay",
+        caller=f"org:{organization_id}:user:{subject_id}",
+        limit=Limit(attempts=MCP_APP_RELAYS_PER_MINUTE),
     )
 
 

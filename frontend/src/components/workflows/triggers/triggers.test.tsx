@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useWorkflowExposure } from "@/hooks";
 import type {
   NodeDefinition,
   WorkflowDetail,
@@ -20,7 +21,9 @@ const hook = {
   rotate: { mutate: vi.fn(), isPending: false },
   renewLink: { mutate: vi.fn(), isPending: false },
 };
-vi.mock("@/hooks", () => ({ useWorkflowExposure: () => hook }));
+vi.mock("@/hooks", () => ({ useWorkflowExposure: vi.fn(() => hook) }));
+const useEventSource = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-event-sources", () => ({ useEventSource }));
 
 function exposure(overrides: Partial<WorkflowExposureRead> = {}): WorkflowExposureRead {
   return {
@@ -32,6 +35,7 @@ function exposure(overrides: Partial<WorkflowExposureRead> = {}): WorkflowExposu
     adapter: "schedule",
     is_active: true,
     execution_principal_user_id: "u1",
+    source_id: null,
     run_input: {},
     schedule_kind: "interval",
     interval_seconds: 3600,
@@ -228,6 +232,62 @@ describe("TriggerPanel", () => {
     expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
   });
 
+  it("shows the source URL and credential link for a subscribed workflow", () => {
+    const sourceId = "52f5d5d0-d34a-4c6c-9512-d2b241bd2d57";
+    const url = `https://agents.example.com/api/v1/webhooks/${sourceId}`;
+    hook.exposure = exposure({ adapter: "webhook", source_id: sourceId, webhook_url: url });
+    render(
+      <TriggerPanel
+        workflow={workflow("trigger.webhook")}
+        draft={null}
+        catalog={CATALOG}
+        canEdit
+      />,
+    );
+    expect(screen.getByLabelText("Source webhook URL")).toHaveValue(url);
+    expect(screen.queryByRole("button", { name: "New secret" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Manage credentials in Event sources" }),
+    ).toHaveAttribute("href", "/event-sources");
+    expect(screen.getByRole("button", { name: "Pause" })).toBeEnabled();
+  });
+
+  it.each([false, true])("shows shared workflow Resume only when source use is %s", (canUse) => {
+    hook.exposure = exposure({
+      adapter: "webhook",
+      source_id: "shared-source",
+      is_active: false,
+    });
+    useEventSource.mockReturnValue({ data: { can_use: canUse } });
+    render(
+      <TriggerPanel
+        workflow={workflow("trigger.webhook")}
+        draft={null}
+        catalog={CATALOG}
+        canEdit
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Resume" }) !== null).toBe(canUse);
+    expect(useEventSource).toHaveBeenCalledWith("shared-source");
+  });
+
+  it("looks up each published webhook card independently of draft entries", () => {
+    render(
+      <TriggerPanel
+        workflow={{
+          ...workflow("trigger.webhook"),
+          live_triggers: ["trigger.webhook", "trigger.form", "trigger.webhook"],
+        }}
+        draft={null}
+        catalog={CATALOG}
+        canEdit
+      />,
+    );
+    expect(useWorkflowExposure).toHaveBeenCalledWith("wf", "trigger.webhook", 0);
+    expect(useWorkflowExposure).toHaveBeenCalledWith("wf", "trigger.form", 0);
+    expect(useWorkflowExposure).toHaveBeenCalledWith("wf", "trigger.webhook", 1);
+  });
+
   it("shows a webhook's address and rotates its secret, revealing the new one once", async () => {
     const url = "https://agents.example.com/api/v1/workflow-webhooks/e1";
     hook.exposure = exposure({ adapter: "webhook", webhook_url: url, schedule_kind: null });
@@ -243,7 +303,7 @@ describe("TriggerPanel", () => {
         canEdit
       />,
     );
-    expect(screen.getByDisplayValue(url)).toBeTruthy();
+    expect(screen.getByLabelText("Webhook URL")).toHaveValue(url);
     await userEvent.click(screen.getByRole("button", { name: "New secret" }));
     expect(hook.rotate.mutate).toHaveBeenCalledWith("e1", expect.anything());
     expect(await screen.findByRole("dialog")).toBeTruthy();

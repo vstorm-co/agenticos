@@ -11,6 +11,7 @@ from uuid import UUID
 from pydantic import Field, computed_field, field_validator, model_validator, ValidationInfo
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.currency import CurrencyCode, CurrencySettings
 from app.core.map_tiles import MapTiles, resolve as resolve_map_tiles
 from app.core.sanitize import (
     PrivateAllowlist,
@@ -252,6 +253,12 @@ class Settings(BaseSettings):
     # stores only what it changed, and removing a case stores nothing, so only an
     # add or an edit past the limit is refused. The name predates that.
     DATASET_MAX_VERSION_ROWS_PER_ORG: int = Field(default=5_000_000, gt=0)
+    # The largest file a dataset import reads, whole, before parsing a row. Ten
+    # thousand cases of ordinary length fit with room to spare.
+    DATASET_IMPORT_MAX_BYTES: int = Field(default=10 * 1024 * 1024, gt=0)
+    # The rows one import may hold; parsing stops at the first row past it. A dataset's
+    # own ceiling of 10,000 cases still applies to what an import adds.
+    DATASET_IMPORT_MAX_ROWS: int = Field(default=10_000, gt=0)
     # Where artifact content is served from. Unset, it is the API's own public
     # address, and isolation rests on the `sandbox` policy every content
     # response carries, which gives the page an opaque origin. Set to a host on
@@ -339,6 +346,14 @@ class Settings(BaseSettings):
     DEFAULT_ORG_MONTHLY_BUDGET_USD: Decimal | None = Decimal("100")
 
     STAV_NOK_PER_USD: Decimal | None = Field(default=None, gt=0, allow_inf_nan=False)
+
+    DEFAULT_ORG_CURRENCY: CurrencyCode = "USD"
+    CURRENCY_RATES: dict[str, Decimal] = Field(default_factory=lambda: {"USD": Decimal(1)})
+
+    @model_validator(mode="after")
+    def validate_currency_defaults(self) -> Settings:
+        CurrencySettings(default_currency=self.DEFAULT_ORG_CURRENCY, rates=self.CURRENCY_RATES)
+        return self
 
     @field_validator("DEFAULT_ORG_MONTHLY_BUDGET_USD")
     @classmethod
@@ -523,6 +538,9 @@ class Settings(BaseSettings):
     # builds a redirect out of it: a scheme a caller could choose would be an open
     # redirect into whatever URL handler that machine has registered.
     DESKTOP_DEEP_LINK_SCHEME: str = "agenticos"
+
+    AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED: bool = False
+    """Operator recovery override; restart API replicas after changing it."""
 
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
@@ -973,7 +991,7 @@ class Settings(BaseSettings):
 
     # Nothing about embeddings or parsing is a setting. The model, the provider
     # and the vault key that pays are recorded on the collection; where a local
-    # embedding or OCR server answers is a `local_services` row an organization
+    # embedding or OCR server answers is a `service_connections` row an organization
     # (or the deployment's administrator) registers in the product; a LlamaParse
     # key is a vault entry the collection's ingestion configuration names. Each
     # of these was an environment variable once, and each was one address or one
@@ -1206,6 +1224,9 @@ class Settings(BaseSettings):
     # internet, which is worse. So the operator names the hosts instead, exactly
     # like any spec-supplied address. Empty refuses browser automation outright.
     BROWSER_CDP_ALLOWED_HOSTS: list[str] = []
+    BROWSER_SANDBOX_ENABLED: bool = False
+    CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS: int = Field(default=900, ge=60, le=86400)
+    CONVERSATION_ENVIRONMENTS_PER_USER: int = Field(default=4, ge=1, le=100)
 
     # Hosts a virtual terminal (`mirage`) may mount by an address its author typed:
     # an SSH server, a Postgres or MongoDB DSN, an IMAP server, a self-hosted

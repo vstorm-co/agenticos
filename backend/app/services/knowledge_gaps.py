@@ -38,7 +38,6 @@ from uuid import UUID
 import numpy as np
 import numpy.typing as npt
 from pydantic_ai.usage import RunUsage
-from pydantic_ai_harness.guardrails.detectors import redact_secrets
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import get as get_capability
@@ -54,13 +53,16 @@ from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
     BadRequestError,
+    ConcurrentChangeError,
     IdentifyingContentError,
     NotFoundError,
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm, Scope
 from app.core.phone import phone_text_error
+from app.core.redaction import redact_secrets
 from app.db.locks import LockScope, hold_subject
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.background_job import BackgroundJob
 from app.db.models.context import ContextFile
 from app.db.models.knowledge_base import KnowledgeBase
@@ -246,6 +248,18 @@ def _require_open(row: TopicRow) -> None:
         raise BadRequestError(
             message="Reopen this topic before you write its content",
             details={"topic_id": row.topic.id, "status": row.status},
+        )
+
+
+def _held_to_quote(price: Decimal | None, quoted_usd: Decimal) -> None:
+    """Refuse a draft priced above what the person agreed to, or no longer priced at all."""
+    if price is None or price > quoted_usd:
+        raise ConcurrentChangeError(
+            message="The draft estimate is unavailable or higher than quoted; estimate it again",
+            details={
+                "estimate_usd": None if price is None else str(price),
+                "quoted_usd": str(quoted_usd),
+            },
         )
 
 
@@ -512,15 +526,17 @@ def _classification_prompt(
             + (f"\n\n{files}" if files else "")
         )
     for number, candidate in enumerate(candidates, start=1):
-        comments = "\n".join(f"- {_clip(comment, 600)}" for comment in candidate.comments)
+        comments = "\n".join(
+            f"- {_clip(_redacted(comment), 600)}" for comment in candidate.comments
+        )
         agent_number = (
             agent_numbers.get(candidate.agent_version_id) if candidate.agent_version_id else None
         )
         parts.append(
             f"## Answer {number}\n"
             + (f"Agent: {agent_number}\n" if agent_number else "")
-            + f"Asked: {_clip(candidate.question, 600)}\n"
-            f"Answered: {_clip(candidate.answer, 1_200)}\n"
+            + f"Asked: {_clip(candidate.question and _redacted(candidate.question), 600)}\n"
+            f"Answered: {_clip(_redacted(candidate.answer), 1_200)}\n"
             f"Comments of readers who rated it down:\n{comments or '(none)'}"
         )
     return "\n\n".join(parts)
@@ -758,6 +774,7 @@ class KnowledgeGapService:
         status: TopicStatusLiteral | None,
         skip: int,
         limit: int,
+        topic_ids: Sequence[UUID] | None = None,
     ) -> KnowledgeGapTopicList:
         threshold = settings.KNOWLEDGE_GAP_MIN_SIMILARITY
         rows, total = await knowledge_gap_repo.list_topics(
@@ -769,6 +786,7 @@ class KnowledgeGapService:
             agent_id=agent_id,
             skip=skip,
             limit=limit,
+            topic_ids=topic_ids,
         )
         ungrouped = await knowledge_gap_repo.count_ungrouped(
             self.db,
@@ -872,8 +890,12 @@ class KnowledgeGapService:
         status: TopicStatusLiteral | None = None,
         skip: int = 0,
         limit: int = 50,
+        topic_ids: Sequence[UUID] | None = None,
     ) -> KnowledgeGapTopicList:
         """What one agent searched for and did not find, in the knowledge bases the caller reads.
+
+        `topic_ids` narrows the items and their total to those topics; the counts per
+        knowledge base and the ungrouped questions stay the agent's.
 
         Raises:
             AuthorizationError: For a caller without `runs:view` across the organization.
@@ -887,7 +909,13 @@ class KnowledgeGapService:
             raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         readable = await self._readable_with_misses(ctx, agent_id=agent.id)
         return await self._list(
-            ctx, readable, agent_id=agent.id, status=status, skip=skip, limit=limit
+            ctx,
+            readable,
+            agent_id=agent.id,
+            status=status,
+            skip=skip,
+            limit=limit,
+            topic_ids=topic_ids,
         )
 
     async def _topic(
@@ -1030,7 +1058,9 @@ class KnowledgeGapService:
         known = [file.content for file in await self._context_files(ctx, row.agent_ids)]
         return _flags(text, sources=sources, known=known)
 
-    async def request_draft(self, ctx: AuthContext, topic_id: UUID) -> KnowledgeGapTopicDetail:
+    async def request_draft(
+        self, ctx: AuthContext, topic_id: UUID, *, quoted_usd: Decimal | None = None
+    ) -> KnowledgeGapTopicDetail:
         """Queue a draft of a topic's missing passage, as the caller; the topic says it is coming.
 
         Every refusal :meth:`draft` would make before calling the model is made
@@ -1046,6 +1076,7 @@ class KnowledgeGapService:
             NotFoundError: For a topic in a knowledge base the caller may not
                 change, or one with no questions left.
             SystemAgentUnavailableError: The drafter cannot run for this caller.
+            ConcurrentChangeError: A draft would now cost more than `quoted_usd`.
         """
         _require_runs_view(ctx)
         if current_impersonator() is not None:
@@ -1059,6 +1090,7 @@ class KnowledgeGapService:
         await SystemAgentRunner(self.db).require_runnable(
             ctx, key=KNOWLEDGE_GAP_DRAFTER.key, agent_id=kb.gap_drafter_agent_id
         )
+        await self._within_quote(ctx, topic_id, quoted_usd)
         job_id = await enqueue(
             self.db,
             DRAFT_TOPIC,
@@ -1067,6 +1099,7 @@ class KnowledgeGapService:
                 topic_id=topic.id,
                 user_id=ctx.user_id,
                 api_key_id=ctx.api_key_id,
+                quoted_usd=quoted_usd,
             ),
             organization_id=ctx.organization_id,
             dedupe_key=f"knowledge-draft:{topic.id}",
@@ -1115,7 +1148,17 @@ class KnowledgeGapService:
             for query in queries
         ]
 
-    async def draft(self, ctx: AuthContext, topic_id: UUID) -> None:
+    async def _within_quote(
+        self, ctx: AuthContext, topic_id: UUID, quoted_usd: Decimal | None
+    ) -> None:
+        """Refuse a draft that would now cost more than the price the person agreed to."""
+        if quoted_usd is None:
+            return
+        _held_to_quote((await self.draft_estimate(ctx, topic_id)).total_usd, quoted_usd)
+
+    async def draft(
+        self, ctx: AuthContext, topic_id: UUID, *, quoted_usd: Decimal | None = None
+    ) -> None:
         """Ask the drafting agent for the passage a topic's questions need, and keep it.
 
         One run of the organization's seeded knowledge-gap drafter, as the caller:
@@ -1141,9 +1184,22 @@ class KnowledgeGapService:
                 refusal does; it is recorded.
             SystemAgentOutputError: The drafter answered in a shape that could not
                 be read.
+            ConcurrentChangeError: The drafter, its model or its price changed after
+                the request, so the draft would now cost more than `quoted_usd`.
         """
         _require_runs_view(ctx)
         topic = await self._topic(ctx, topic_id, edit=True)
+        kb = await self._knowledge_base(ctx, topic.knowledge_base_id, edit=True)
+        drafter_id, version_id = kb.gap_drafter_agent_id, None
+        if quoted_usd is not None:
+            drafter, version, price = await self._priced_helper(
+                ctx,
+                key=KNOWLEDGE_GAP_DRAFTER.key,
+                agent_id=kb.gap_drafter_agent_id,
+                chars=DRAFT_PROMPT_CHARS,
+            )
+            _held_to_quote(price, quoted_usd)
+            drafter_id, version_id = drafter.id, version.id
         material = await knowledge_gap_repo.drafting_material(
             self.db,
             topic.id,
@@ -1154,7 +1210,6 @@ class KnowledgeGapService:
         )
         if not material:
             raise NotFoundError(message="Topic not found", details={"topic_id": topic_id})
-        kb = await self._knowledge_base(ctx, topic.knowledge_base_id, edit=True)
         askers = await personal_data_repo.askers_of(
             self.db, {row.search.run_id for row in material}
         )
@@ -1171,10 +1226,13 @@ class KnowledgeGapService:
         context_files = await self._context_files(
             ctx, list(dict.fromkeys(row.search.agent_id for row in material))
         )
+        # A quoted draft runs the drafter and version it was priced on, not whichever the
+        # knowledge base names once the searches above return.
         result = await SystemAgentRunner(self.db).run(
             ctx,
             key=KNOWLEDGE_GAP_DRAFTER.key,
-            agent_id=kb.gap_drafter_agent_id,
+            agent_id=drafter_id,
+            version_id=version_id,
             prompt=_drafting_prompt(kb.name, material, documents, context_files, found_now),
             output_type=KnowledgeGapDraft,
             knowledge_base_ids=[kb.id],
@@ -1765,6 +1823,14 @@ class KnowledgeGapService:
         self, ctx: AuthContext, *, key: str, agent_id: UUID | None, chars: int
     ) -> Decimal | None:
         """The most one run of a knowledge helper costs on a prompt this long; `None` unpriced."""
+        _, _, price = await self._priced_helper(ctx, key=key, agent_id=agent_id, chars=chars)
+        return price
+
+    async def _priced_helper(
+        self, ctx: AuthContext, *, key: str, agent_id: UUID | None, chars: int
+    ) -> tuple[Agent, AgentVersion, Decimal | None]:
+        """The helper that would run now, its published version, and the most one run of it
+        costs on a prompt this long; `None` unpriced."""
         agent = await SystemAgentRunner(self.db).require_runnable(ctx, key=key, agent_id=agent_id)
         version = (
             await agent_repo.get_version(
@@ -1780,8 +1846,10 @@ class KnowledgeGapService:
             RunUsage(input_tokens=(chars + len(spec.instructions)) // 3 + 2000, output_tokens=6000),
             model.model,
             model.provider,
+            custom_pricing=model.credential.custom_pricing,
+            exchange_rates=model.credential.exchange_rates,
         )
-        return None if priced is None else priced * steps(spec)
+        return agent, version, None if priced is None else priced * steps(spec)
 
     async def classify_batch(
         self,

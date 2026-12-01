@@ -8,12 +8,14 @@ read-then-insert races itself the moment two administrators save from two tabs
 and the loser gets an `IntegrityError` no handler translates.
 """
 
+from collections.abc import Collection
 from typing import Any
 
 from sqlalchemy import cast, func, select
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.credential import ModelProfile
 from app.db.models.deployment_settings import SIGNUP_CONSTRAINT, DeploymentSettings
 
 
@@ -24,8 +26,30 @@ async def get(db: AsyncSession) -> DeploymentSettings | None:
     administrator first saves, and it means "every built-in default" - which is
     why no read path here creates a row.
     """
-    result = await db.execute(select(DeploymentSettings))
+    result = await db.execute(select(DeploymentSettings).execution_options(populate_existing=True))
     return result.scalar_one_or_none()
+
+
+async def used_model_pricing_currencies(
+    db: AsyncSession,
+    currencies: Collection[str],
+) -> set[str]:
+    """Which candidate rates price models anywhere in this deployment.
+
+    This administrator-level reference check deliberately crosses tenant
+    boundaries: removing one deployment rate must not unprice another tenant.
+    Legacy custom prices without a currency retain their USD meaning.
+    """
+    currency = func.coalesce(ModelProfile.custom_pricing["currency"].astext, "USD")
+    result = await db.scalars(
+        select(currency)
+        .where(
+            ModelProfile.custom_pricing.is_not(None),
+            currency.in_(currencies),
+        )
+        .distinct()
+    )
+    return set(result.all())
 
 
 async def upsert(db: AsyncSession, *, update_data: dict[str, Any]) -> DeploymentSettings:
@@ -45,12 +69,13 @@ async def upsert(db: AsyncSession, *, update_data: dict[str, Any]) -> Deployment
     `tests/integration/test_deployment_settings_row.py` is what holds it shut.
     """
     changes = dict(update_data)
-    if "chat_home_available" in changes and changes["chat_home_available"] is not None:
-        changes["chat_home_available"] = func.jsonb_strip_nulls(
-            func.coalesce(DeploymentSettings.chat_home_available, cast({}, JSONB)).op("||")(
-                cast(changes["chat_home_available"], JSONB)
+    for column in ("chat_home_available", "console_availability"):
+        if column in changes and changes[column] is not None:
+            changes[column] = func.jsonb_strip_nulls(
+                func.coalesce(getattr(DeploymentSettings, column), cast({}, JSONB)).op("||")(
+                    cast(changes[column], JSONB)
+                )
             )
-        )
     stmt = (
         insert(DeploymentSettings)
         .values(singleton=True, **update_data)

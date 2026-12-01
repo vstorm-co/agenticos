@@ -1,5 +1,5 @@
 ---
-source_sha: "8cfdb42a43a8"
+source_sha: "a0c31419d2f8"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -117,10 +117,13 @@ existieren.
 | `git_token` | Ein Zugriffstoken für git über HTTPS und der eine Host, an den es gesendet werden darf |
 | `entra_app` | Tenant-ID, Client-ID und Client Secret einer App-Registrierung in Microsoft Entra |
 | `http_credential` | Ein Token, das ein HTTP-Schritt eines Workflows sendet, ein optionaler Benutzername und die Origins, an die es gesendet werden darf |
+| `webhook_credentials` | Nur schreibbarer Benutzername und Passwort für Basic Auth eingehender Webhooks, ohne Werthinweis; kein Zugangsmittel für ausgehende HTTP-Anfragen |
 | `smtp_account` | SMTP-Server, Port, TLS, Absender und Anmeldedaten, gemeinsam für Workflow-E-Mails versiegelt |
 | `microsoft_oauth_app` | Dieselben drei Felder, für eine App-Registrierung, über die sich Menschen anmelden |
 | `openai_codex` | Eine ChatGPT-Anmeldung: ein Access-Token, ein Refresh-Token und die Account-ID |
 | `none` | Kein Secret — die Markierung für einen Endpunkt, der keine Zugangsdaten braucht |
+
+**Wiederverwendbare Ereignisquellen.** Die Quelle kann über `credentials.vault_secret_id` auf ein organisationsweit sichtbares Vault-Geheimnis verweisen. Provider-, HMAC- und API-Schlüssel-Authentifizierung verwenden `api_key`; eingehende Basic Auth verwendet `webhook_credentials`. Die Quelle liest den aktuellen Wert bei jeder Zustellung, sodass eine Vault-Rotation keine Kopien in Quellen oder Workflow-Definitionen erfordert. Die Auswahl erfordert `secrets:view`; persönliche, organisationsfremde und inkompatible Schlüssel werden abgelehnt. `webhook_credentials` ersetzt nicht das auf Origins beschränkte `http_credential` für ausgehende HTTP-Anfragen.
 
 `github_oauth_app` wird von der Plattform ausgegeben und nicht von einer Person
 ausgewählt — der GitHub-Verbindungsablauf liest es serverseitig, um den
@@ -213,6 +216,15 @@ gelöschter Key hinterlässt seine Profile mit `missing_key`, bis sie einen ande
 bekommen, auch eines vor einem Gateway. Ohne Key läuft nur ein Profil weiter, das
 absichtlich ohne Key gespeichert wurde
 ([Ein Profil ohne Schlüssel](models.md#a-profile-without-a-key)).
+
+**Dienstverbindungen.** Eine Embedding-Verbindung im OpenAI-kompatiblen Stil kann einen
+Vault-Schlüssel benennen, einen API-Schlüssel mit dem Zweck `openai_compatible`. Nur eine Verbindung der
+Organisation kann einen halten; eine deploymentweite Verbindung ist schlüssellos. Einen Schlüssel zu
+binden heißt, ihn zu verleihen, wie bei einem Modellprofil: Seine Auswahl, beim Anlegen und bei jeder
+Schlüsseländerung, braucht `secrets:view` auf diesem Schlüssel. Ein gelöschter Schlüssel lässt die
+Verbindung mit Namen ablehnen, statt Anfragen ohne ihn zu senden, und der Wert des Schlüssels steht nie
+in der Zeile der Verbindung, in ihren API-Antworten oder in ihren Audit-Einträgen. Das Rotieren des
+Werts an Ort und Stelle testet die Verbindung nicht erneut.
 
 **Spracherkennung.** Ein API-Schlüssel, dessen Zweck der Anbieter ist, per ID
 neben Anbieter und Modell benannt, wo immer Spracherkennung eingerichtet wird:
@@ -313,6 +325,7 @@ Organisation ihren eigenen Key mitbringen darf:
 | Exa | `web_research` |
 | Logfire | [Observability](reference/spec.md#observability) pro Agent — Traces in ein eigenes Projekt |
 | LlamaParse | PDF-Parsing, abgerechnet auf den eigenen Key der Organisation |
+| Docling Serve (Zweck `docling`) | Dokumenten-Parsing auf einem Docling Serve, den die Organisation betreibt; der Key ist optional, gehört zu einer Verbindung der Organisation und wird als `X-Api-Key` gesendet |
 | ElevenLabs | [`text_to_speech`](reference/capabilities.md#text-to-speech) — Sprache in den Stimmen des ElevenLabs-Kontos der Organisation |
 | BytePlus ModelArk | [`video_generation`](reference/capabilities.md#video-generation) — die Seedance-Videomodelle von ByteDance |
 
@@ -358,6 +371,9 @@ der Organisation, ein Member nur seine eigenen. Ein Secret kann außerdem über
 einen Resource Grant an ein bestimmtes Mitglied oder einen bestimmten Agent
 freigegeben werden, was den Zugriff auf genau diese eine Zeile erweitert, ohne
 jemanden zu befördern. Siehe [Berechtigungen](permissions.md).
+
+Wer einen Tresor-Zugangsschlüssel rotiert, den ein Modellprofil mit eigenen
+Preisen verwendet, braucht zusätzlich `budgets:manage`.
 
 ## Betrieb { #operations }
 
@@ -440,3 +456,14 @@ Die Zustimmung zu externen A2A-Quellen bindet auch die Autorisierungsgeneration 
 Persönliche Copilot-OAuth-Token liegen im bestehenden benutzerverschlüsselten Modellspeicher, ohne Organisationsschlüsselersatz. Geräteautorisierung ist an Eigentümer, Mandant und Agent gebunden und läuft in Redis ab; Token erscheinen weder in API-Antworten noch Auditdetails. Neue Anmeldung, Schlüsselwechsel und Trennen ändern eine Datenbankgeneration in derselben Transaktion. Diese Metadaten bleiben nach Schlüssellöschung zur Abwehr älterer Freigaben bestehen, erscheinen ohne Generationswert im persönlichen Datenexport und werden mit Mitgliedschaft oder Benutzer gelöscht. Trennen entfernt lokale Zugangsdaten; widerrufen Sie die OAuth-App separat in GitHub.
 
 Vor jeder Modellanfrage werden persönliche Copilot-Zugangsdaten gegen die gespeicherte Verbindungsversion geprüft. Das Trennen oder Ersetzen der Verbindung blockiert weitere Anfragen eines laufenden Durchlaufs; eine bereits gesendete Anfrage kann nicht zurückgezogen werden.
+
+
+## Speicherung von MCP-OAuth-Clients { #mcp-oauth-client-storage }
+
+Der Typ `mcp_oauth_client` verschlüsselt Server-URL, öffentliche Client-ID und optionales Client-Secret zusammen. Wähle beim Anlegen im Vault den Zweck `custom`. Nur organisationsweit sichtbare Instanzen werden für die automatische MCP-Anmeldung verwendet. Die Datenbank hält eine normalisierte Serveridentität für die eindeutige Zuordnung; das Client-Secret wird niemals im Klartext gespeichert. Die organisationsweite Freigabe eines privaten Clients wird verweigert, wenn bereits ein anderer Client für diesen Server existiert.
+
+Persönliche OAuth-Autorisierungen halten Quellorganisation, Secret-ID und Autorisierungsgeneration in ihrem eigenen verschlüsselten Payload fest. Rotation, Löschung oder Verlust der organisationsweiten Sichtbarkeit der Quelle machen diese Autorisierungen ungültig. Das Verbindungsverhalten beschreiben [gemeinsame MCP-OAuth-Clients](mcp.md#shared-mcp-oauth-clients).
+
+Schlüssel privater verwalteter Browserprofile verwenden `VaultScope.user`; Organisation, Verbindung und logische Profilidentität stehen ebenfalls im verschlüsselten Umschlag. Sie sind keine Organisationsgeheimnisse und gelangen weder in Specs noch API-Antworten oder Audit-Nutzdaten. Die Vault-Rotation umfasst verwaiste Bereinigungsbelege und aktive Profile. Das verschlüsselte Archiv bleibt im sandboxd-Speicher; [Browser-Ruhezustand und Löschung](sandbox.md#state-after-browser-and-desktop-sleep) beschreiben seine Lebensdauer.
+
+Das automatisch gespeicherte Sandbox-Zugangsdatum des Deployments besitzt einen reservierten Vault-Namen. Gewöhnliches Anlegen, Umbenennen und manuelles Rotieren können diese Identität weder übernehmen noch verändern; die Deployment-Einrichtung rotiert sie über ihren vertrauenswürdigen Pfad. Sie gilt nur für bekannte lokale sandboxd-URLs dieses Deployments, auch bei Prüfung und Laufzeitauflösung. Ein entfernter Host benötigt einen separaten, ausdrücklich gewählten Vault-Eintrag, selbst wenn ein Betreiber absichtlich gleiche Tokenwerte konfiguriert. Das Abtrennen der Zugangsdaten einer Verbindung bleibt möglich und verhindert ihre Nutzung. Früher umbenannte Einträge besitzen keine unveränderliche Herkunftsmarkierung und können rückwirkend nicht als automatisch klassifiziert werden.

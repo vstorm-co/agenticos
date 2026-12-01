@@ -154,7 +154,12 @@ export function SchemaForm({
         <AdvancedFields
           // Open where something in it was set or refused: a value hidden behind
           // a fold is a value nobody remembers choosing.
-          open={advanced.some(([key]) => value[key] !== undefined || errors?.[key] !== undefined)}
+          open={advanced.some(
+            ([key, property]) =>
+              (value[key] !== undefined &&
+                (property["x-managed-browser"] !== true || Boolean(value[key]))) ||
+              errors?.[key] !== undefined,
+          )}
         >
           {advanced.map(field)}
         </AdvancedFields>

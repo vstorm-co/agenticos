@@ -1,5 +1,5 @@
 ---
-source_sha: "76ac5bb3504a"
+source_sha: "abd5a4981d1c"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -75,7 +75,7 @@ ile pierwszych odpowiedzi już jest, a porównanie czeka na obie strony.
 Odpowiedzi, których sędzia nie zdołał ocenić, mówią dlaczego i nie liczą się ani
 jako zaliczone, ani jako niezaliczone, a **Oceń ponownie** (Grade again) w
 nagłówku ocenia je ponownie bez pytania agenta, dla każdego, kto może uruchamiać
-dataset.
+dataset i czytać odpowiedzi runu.
 
 Pod werdyktem są obie strony obok siebie, to, jak wypadają w porównaniu, i
 przypadki - każdy wiersz z kropką zaliczenia lub niezaliczenia dla każdej
@@ -176,10 +176,54 @@ powtórzenia baseline'u, także użytego ponownie. Rzeczywisty koszt może się 
 Każde żądanie do modelu nadal podlega budżetom miesięcznym; wyczerpanie budżetu
 kończy run jako `budget_exceeded`.
 
+Start może odesłać `at_most_usd` z wyceny (pierwsze odpowiedzi, ocenę i wszystkie
+powtórzenia) jako `quoted_usd`, a razem z nim `dataset_version` z wyceny. Start
+odmawia wtedy kodem `409`, gdy run mógłby kosztować więcej niż ta kwota. Dialog
+startu w konsoli i Architekt zawsze przekazują oba pola, a karta zatwierdzenia
+Architekta pokazuje tę cenę. To porównanie szacunków, a nie twardy limit końcowego
+rachunku dostawcy. Sprawdzenia aktualizacji skilla, szkice wiedzy i strażnicy
+bramki promocji przyjmują `quoted_usd` tak samo, a `GET .../gate/estimate` wycenia
+strażników, których uruchomiłby run bramki.
+
+Run zachowuje tę cenę i zamraża koszt jednej odpowiedzi każdej strony, także
+powtórek użytego ponownie baseline'u, oraz szacunek oceny. Pod blokadą organizacji
+worker dodaje zapisany wydatek, rezerwacje trwających odpowiedzi i następną
+odpowiedź z oceną. Trwająca odpowiedź rezerwuje cenę swojej strony albo swój
+rzeczywisty zapisany koszt, jeśli jest większy, oraz ocenę.
+
+Sędzia jest powiązany
+z próbą przed pierwszym wywołaniem modelu. Jego zapisany koszt podnosi rezerwację
+oceny ponad szacunek, gdy trzeba, i pozostaje kosztem runa również wtedy, gdy
+ocenianie kończy się błędem przed zapisaniem oceny. Gdy retencja usunie zapis
+kosztu sędziego, pozostała suma jest oznaczona jako częściowa.
+
+Próby mogą działać
+równolegle, dopóki suma rezerwacji mieści się w wycenie. Przed płatną oceną ta sama
+blokada i rezerwacje obejmują razem rubrykę, referencję i kryteria sędziego w
+przypadku. Powtórki potwierdzające muszą zmieścić się w całości. Zestaw używa tak
+samo swojego progu, a etap sprawdzenia skilla kwoty pozostałej po poprzednim etapie.
+
+Starsze runy z wyceną, ale bez zapisanych cen poszczególnych stron, kończą się
+błędem przed dalszą płatną pracą i proszą o nową ewaluację ze świeżą wyceną. Zbiorczy
+szacunek nie służy do wymyślania dokładnych cen stron. Starsze runy bez wyceny
+zachowują wcześniejsze działanie.
+
+Run zatrzymany na swojej wycenie kończy się jako `budget_exceeded`, zachowuje odpowiedzi i oceny,
+a błąd i powiadomienie podają zaakceptowaną cenę. Już dopuszczone odpowiedzi i
+oceny mogą kosztować więcej niż szacunek i zakończyć się ponad wyceną. Ograniczamy
+rozpoczynanie prób, nie każde żądanie do dostawcy: jedna odpowiedź agenta może
+zawierać kilka żądań do modelu lub narzędzi. Twardy limit pojedynczego żądania
+do dostawcy nie jest częścią tej zmiany.
+
+Szkic wiedzy w kolejce zachowuje uzgodnioną wycenę. Worker sprawdza ją ponownie
+przed pobieraniem danych lub pracą modelu i odmawia przy cenie wyższej albo
+nieznanej. Istniejący klienci i zadania bez wyceny zachowują wcześniejsze działanie.
+
 Próg szacowanego wydatku zestawu także obejmuje powtórzenia i obie strony
 porównania. Pierwszy szacunek publikacji uwzględnia istniejącą wersję jako
-baseline następnej publikacji, nawet gdy jest tylko jedna wersja. Ten próg
-wyłącznie decyduje o starcie; nie zatrzymuje trwającej ewaluacji. Każdy dodatni
+baseline następnej publikacji, nawet gdy jest tylko jedna wersja. Run zachowuje
+ten próg jako swoją cenę i trzyma się go w trakcie działania, tak jak run z
+wyceną. Każdy dodatni
 wzrost kosztu zaliczonego przypadku lub opóźnienia od zera przekracza każdy
 limit procentowy.
 
@@ -204,13 +248,15 @@ Nieznane środowisko zwraca 404. Równoległe tworzenie lub zmiana nazwy suity n
 
 **Uczy się wyłącznie na przypadkach treningowych.** Oprócz ocenionych rozmów asystent czyta błędne odpowiedzi treningowe, potwierdzone regresje, uzasadnienia sędziego i notatki przeglądu z dostępnych [datasetów](datasets.md). Dostaje skuteczność treningu według tagów i kryteriów sędziego oraz liczby napraw i regresji. Pytania kontrolne, odpowiedzi i oceny nigdy nie trafiają do jego promptu. Runy sędziego i samego asystenta nadal są pomijane.
 
-Każdy przypadek ma stałe przypisanie do treningu albo kontroli, zachowane między wersjami datasetu. Ustawienia datasetu wybierają udział kontroli tylko dla przyszłych przypadków (domyślnie 50%). Sprawdzenia sugestii mierzą wyłącznie przypadki kontrolne; sesja poprawy dzieli pytania od nowa dla każdej próby, w tej samej proporcji, i mierzy każdą próbę na jej własnej części kontrolnej. Oba wymagają co najmniej pięciu kontrolnych pytań z możliwością oceny.
+Każdy przypadek ma stałe przypisanie do treningu albo kontroli, zachowane między wersjami datasetu. Ustawienia datasetu wybierają udział kontroli tylko dla przyszłych przypadków (domyślnie 50%); wszystkie własne pytania testowe skilla są kontrolne, a ich udziału nie można obniżyć. Sprawdzenia sugestii mierzą wyłącznie przypadki kontrolne; sesja poprawy dzieli pytania od nowa dla każdej próby, w proporcji, jaką dataset miał przy starcie sesji, i mierzy każdą próbę na jej własnej części kontrolnej. Oba wymagają co najmniej pięciu kontrolnych pytań z możliwością oceny.
 
 Kopie pytań treningowych lub materiału źródłowego są wykluczane według znormalizowanej treści i identyfikatora runu, także po ręcznym wpisaniu lub wygenerowaniu. Poniżej minimum sesja zatrzymuje się z `no_data` albo odrzuca krok, który testowałby za mało pytań, i podaje liczbę brakujących pytań. Widok runu oznacza obie części i wykluczone kopie. Zwykłe suity i bramki promocji nadal liczą wszystkie przypadki.
 
-Sesja poprawy przypina wersję datasetu i identyfikatory rozmów źródłowych. Kolejna próba uczy się na wynikach treningowych własnego podziału, więc pytanie odłożone przez jedną próbę może pomóc napisać następną; nowe rozmowy i przypadki nie zmieniają tego, co sesja mierzy. Próby mierzone na różnych pytaniach porównuje się po tym, co każda zmieniła względem własnej wersji wyjściowej, a nie po odsetku zaliczeń.
+Sesja poprawy przypina wersję datasetu, udział kontroli i identyfikatory rozmów źródłowych. Kolejna próba uczy się na wynikach treningowych własnego podziału, więc pytanie odłożone przez jedną próbę może pomóc napisać następną; nowe rozmowy, przypadki ani zmieniony udział kontroli nie zmieniają tego, co sesja mierzy. Próby mierzone na różnych pytaniach porównuje się po tym, co każda zmieniła względem własnej wersji wyjściowej, a nie po odsetku zaliczeń.
 
-Kolejna próba uczy się na odpowiedziach, których udzielił sam agent - jego szkicu, z wersji wyjściowej ostatniego testu - a nigdy na wersji zaproponowanej przez wcześniejszą próbę, której szkic nie zawiera. Czyta też, co zmieniła każda wcześniejsza próba: jej werdykt, kryteria, które się przesunęły na pytaniach, na których się uczyła, i tylko liczbę pytań odłożonych, które naprawiła i zepsuła. Kontekst wcześniejszych prób zawiera ograniczone fragmenty z najwyżej sześciu ostatnich zmierzonych prób, aby długie zmiany instrukcji lub treści skilla nie wypełniały promptu następnej propozycji.
+Kolejna próba uczy się na odpowiedziach, których udzielił sam agent - jego szkicu, z wersji wyjściowej ostatniego testu - a nigdy na wersji zaproponowanej przez wcześniejszą próbę, której szkic nie zawiera. Z każdej wcześniejszej próby czyta werdykt i tylko liczbę pytań odłożonych, które naprawiła i zepsuła, nigdy to, co próba zmieniła: każda próba odkłada własne pytania, losowane od nowa, więc wcześniejsza zmiana mogła powstać z pytań, na których mierzy się ta próba.
+
+Kryteria, które przesunęła wcześniejsza próba, liczą się tylko na pytaniach treningowych tej próby; gdy jej test nie ocenił żadnego z nich, helper dostaje tę informację zamiast zer. Czytanych jest najwyżej sześć ostatnich zmierzonych prób.
 
 Decyzja człowieka i **Wycofaj decyzję** unieważniają zależne porównania runów i przeliczają zapisane wyniki suit w tej samej transakcji. Run, suita, bramka środowiska i dialog promocji pokazują poprawiony werdykt oraz osobę, która go przejrzała. Audyt zapisuje poprzednie i nowe statusy oraz liczby; zmiana werdyktu suity wysyła nowe powiadomienie. Nazwy osób są odczytywane z aktualnego członkostwa organizacji, bez kopiowania do zachowanych wyników.
 
@@ -227,12 +273,25 @@ pojedynczego runa wskazuje run ewaluacji i przypadek, na który odpowiadał
 (`eval_case`), czytającemu, który może widzieć dataset. Działa jako osoba, która
 uruchomiła ewaluację, z jej obecną rolą, i nie czyta ani nie zapisuje jej osobistej pamięci.
 
-Każdy przypadek działa **w izolacji**, jak opisują [Środowiska](environments.md):
-narzędzie z testowym połączeniem w środowisku runa działa na nim, narzędzie, o
-którym wiadomo, że tylko czyta, działa na zwykłym połączeniu, a wszystko, co
-zapisuje bez testowego połączenia, nie jest wykonywane - wywołanie i jego
-argumenty są zachowywane jako zamierzone wywołanie, które ocenianie trajektorii
-nadal ocenia.
+Ta rola jest odczytywana ponownie przed każdym przypadkiem. Gdy osoba, która
+uruchomiła ewaluację, opuściła organizację, straciła dostęp do agenta albo
+datasetu albo jej klucz został unieważniony, run kończy się błędem, zanim
+odpowie na kolejny przypadek.
+
+Każdy przypadek działa **w izolacji**, jak opisują
+[Środowiska](environments.md#in-an-eval): narzędzie z testowym połączeniem w
+środowisku runa działa na nim, odczyt własnych danych tego wdrożenia działa na
+zwykłym połączeniu, a wszystko, co zapisuje albo czyta spoza wdrożenia, nie jest
+wykonywane - wywołanie i jego argumenty są zachowywane jako zamierzone
+wywołanie, które ocenianie trajektorii nadal ocenia.
+
+Dotyczy to także sieci. **Ewaluacja agenta, który pobiera strony, przeszukuje
+sieć albo deleguje do agenta innego systemu, nie robi niczego z tego na żywo**:
+model dowiaduje się, że narzędzie nie jest dostępne w runie w izolacji, i
+odpowiada bez niego. Przypadek, na który odpowiada się z nagrania, opisany
+niżej, nadal dostaje to, co pobrał oryginalny run. Sędziego to nie dotyczy:
+czyta tylko bazy wiedzy, pliki kontekstowe i skille, które przekazuje mu
+platforma, a wszystkie one zostają w środku.
 
 Każda izolowana próba korzysta z tymczasowego workspace przypisanego do własnego
 runu, nawet gdy agent zwykle współdzieli pliki według rozmowy, użytkownika lub
@@ -242,7 +301,9 @@ zwalniany po zakończeniu runu.
 Na przypadek wzięty z konwersacji można odpowiadać **z nagrania** runa, z
 którego pochodzi (`from_recordings`): wywołanie zgodne z nagraniem dostaje
 nagrany wynik, a niezgodne jest wstrzymywane i oznaczane jako rozbieżne.
-Przypadek bez użytecznego nagrania działa w izolacji bez niego.
+Przypadek bez użytecznego nagrania działa w izolacji bez niego. Skrypt agenta w
+trybie kodu działa ponownie, a każde jego wywołanie dostaje odpowiedź z nagrania;
+przypadek wymienia te wywołania pod skryptem.
 
 ### Wersja robocza nigdy nie liczy się jako wersja { #a-draft-is-never-counted-as-a-version }
 
@@ -323,8 +384,9 @@ Każda próba kończy się na jeden z czterech sposobów (`state` w próbie):
   provider odrzucił żądanie - co od razu oblewa suitę, nawet gdy ponowne próby
   tego przypadku przejdą;
 - **niekompletna**, gdy provider zawiódł mimo ponowień (błąd 5xx, 408 albo 429,
-  albo brak odpowiedzi), oceniający rzucił wyjątek, run anulowano albo skończył
-  się budżet, albo próby wyszły na remis;
+  albo brak odpowiedzi), oceniający rzucił wyjątek, run anulowano, skończył się
+  budżet albo run doszedł do ceny, z którą go uruchomiono, albo próby wyszły na
+  remis;
 - ocenianie bez wymaganego mechanizmu, który może rozstrzygnąć choć jeden przypadek: dodaj regułę, oczekiwane narzędzie albo kryteria;
 
 Żaden z dwóch ostatnich stanów nie jest zaliczeniem; podsumowanie liczy je
@@ -342,7 +404,7 @@ Odpowiedź, której sędzia nie zdołał ocenić albo którą pominął, jest **
 (`POST /api/v1/datasets/{id}/scores/rescore`) czyta odpowiedź zachowaną w
 próbie, zamiast pytać agenta. Werdykt osoby w
 [kolejce przeglądu](datasets.md#review) zastępuje wynik oceniających dla tego
-przypadku, a liczby runa idą za nim.
+przypadku, a liczby runa idą za nim, tak jak za nową oceną.
 
 Sędzia, który przeszukuje - [Knowledge search](concepts.md#system-agent-spec)
 na jego zakładce Narzędzia - sprawdza fakty w odpowiedzi względem baz wiedzy agenta, który
@@ -351,6 +413,11 @@ dokument i początek fragmentu. Dopóki jego runy nie dadzą historii, wycena li
 każde ocenianie jako tyle żądań, ile kroków ma sędzia. Sędzia startuje z
 temperaturą 0, więc ta sama odpowiedź jest oceniana tak samo dwa razy, a jego
 strona ostrzega, gdy ktoś ją podniesie.
+
+Znaleziony fragment widzi tylko czytający, który może zobaczyć odpowiedź i
+czytać bazę wiedzy, z której pochodzi, a dane uwierzytelniające są w nim
+redagowane, zanim zostanie zapisany. Fragmentu, który nie wskazuje swojej bazy
+wiedzy, nie widzi nikt, bo mógł pochodzić z czyjejś osobistej bazy wiedzy.
 
 Zakończony run zachowuje werdykt, liczniki i odsetki zaliczeń swojego
 pierwszego kandydata jako `outcome`, więc lista odczytuje je bez ponownego
@@ -387,6 +454,8 @@ Nazwy kryteriów, oceny poszczególnych kryteriów i przypisania do skilli wymag
 Zapisane źródła skilli używają stałych ID: zmiana nazwy zachowuje tożsamość skilla, a jego usunięcie i ponowne użycie nazwy nie przywraca dostępu do dawnych dowodów. Szczegóły kryteriów sesji wskazujące skill bez jego pierwotnego ID również pozostają ukryte. Opcjonalna nazwa wyświetlana skilla nie nadaje dostępu: pierwotne ID jest sprawdzane również bez etykiety.
 
 Interaktywne odczyty porównań dopuszczają do 30 żądań na osobę i 60 na organizację na minutę, z jednym wykonywanym porównaniem na organizację jednocześnie. Konsola i API współdzielą te limity. Nadmiarowe lub równoległe żądania zwracają HTTP 429 z `Retry-After`; klient powinien odczekać przed ponowieniem. Wspólny Redis koordynuje workery, a podczas awarii każdy worker zachowuje lokalny limit. Ręczne zmiany oceny odpowiedzi pochodzących z ewaluacji korzystają z tego samego budżetu i blokady, po sprawdzeniu dostępu do datasetu, a przed zmianą oceny lub zapisanych wyników.
+
+Odczyt runu porównuje go ponownie tylko wtedy, gdy ktoś zdecydował o jednej z jego ocen po zapisaniu werdyktu, i to porównanie korzysta z tej samej blokady i budżetu. Gdy blokada jest zajęta, lista runów oraz informacja w Builderze, czy zmianę modelu można zaakceptować, pokazują werdykt każdego runu w zapisanej postaci, a odczyt pojedynczego runu zwraca 429. Sama akceptacja zmiany nadal porównuje. Sprawdzenie na suicie ewaluacji przechowuje werdykt suity razem z werdyktem runu, więc kolejny odczyt niczego nie porównuje.
 
 Odczyt wymaga `runs:view` przed zajęciem blokady współbieżności lub zużyciem limitu. Aktywne porównania odnawiają blokady; wygaśnięcie po 120 sekundach zwalnia blokady procesów, które przestały działać. Błąd odnowienia w Redisie jest logowany i pozostawia lokalną blokadę workera.
 
@@ -765,6 +834,12 @@ dataset - run na datasecie, którego czytający nie może otworzyć, nie jest
 wyświetlany, a prośba o niego po id odpowiada `404`, tak jak run innej
 organizacji. Runy datasetu wymagają też `datasets:view` na nim i wymieniają
 tylko agentów, których czytający może widzieć.
+
+Decyzja w sprawie jednej z odpowiedzi runu albo jej ponowna ocena wymaga
+`runs:view` i dostępu do agenta, który odpowiedział, oprócz własnego uprawnienia
+datasetu - `datasets:edit`, by zdecydować, `datasets:run`, by ocenić. Każda z nich
+zmienia werdykt runu i to, co na nim zbudowano: bramkę suity, sesję Improve,
+sprawdzenie skilla. Sam grant na datasecie ich nie otwiera.
 
 Utworzenie, zmiana, wstrzymanie albo uruchomienie suity wymaga `agents:edit` i
 `agents:run` na agencie, `datasets:run` na datasecie i `runs:view`, a do tego

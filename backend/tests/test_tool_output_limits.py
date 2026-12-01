@@ -150,7 +150,32 @@ class TestActionMapping:
         assert isinstance(action.then.then, Truncate)
 
 
+class _Routing(WrapperWorkspace):
+    """A routing workspace that keeps spills on the executor that wrote them."""
+
+    def __init__(self, inner: Workspace) -> None:
+        super().__init__(inner)
+        self.spills: dict[str, bytes] = {}
+
+    async def write_overflow(self, path: str, data: bytes, *, spill_log: list[str] | None) -> str:
+        handle = f"executor-1:{path}"
+        self.spills[handle] = data
+        return handle
+
+    async def read_overflow(self, handle: str) -> bytes:
+        return self.spills[handle]
+
+
 class TestStore:
+    async def test_a_packed_handle_wins_over_a_routed_read_and_spills_still_route(self):
+        routing = _Routing(document_workspace())
+        store = WorkspaceOverflowStore(routing)
+        spilled = await store.write("run-1/call-1.0", b"spilled")
+        routing.spills["pack/abc"] = b"routed copy"
+        store.packed["pack/abc"] = "packed text"
+        assert await store.read("pack/abc") == b"packed text"
+        assert await store.read(spilled) == b"spilled"
+
     async def test_a_spill_reads_back_by_the_handle_it_returned(self):
         store = WorkspaceOverflowStore(document_workspace())
         handle = await store.write("run-1/call-1.0", b"payload\nsecond line")

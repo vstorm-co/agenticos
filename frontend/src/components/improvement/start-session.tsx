@@ -1,5 +1,9 @@
 "use client";
 
+import { MonetaryInput } from "@/components/money/monetary-input";
+import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
+import { useMoney } from "@/components/providers/currency-provider";
+
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -10,7 +14,6 @@ import {
   Button,
   ConfirmDialog,
   DialogFooter,
-  Input,
   Label,
   Select,
   SelectContent,
@@ -20,16 +23,17 @@ import {
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { DIALOG_BODY } from "@/lib/dialog-sizes";
+import { DatasetGuidance } from "./dataset-guidance";
 import { StartQuestionSet, StartSignals } from "./session-inputs";
 import { MIN_SEARCH_QUESTIONS, StartMode } from "./start-search";
 import { TodayCheck } from "./today-check";
 import { WriteQuestions } from "./write-questions";
-import { limitText, limitValue, sessionLimit, usd } from "@/components/evals/format";
-import { useDatasets } from "@/hooks/use-datasets";
+import { limitValue, sessionLimit } from "@/components/evals/format";
+import { useDataset, useDatasets } from "@/hooks/use-datasets";
 import { useAgentEvalSuites } from "@/hooks/use-eval-suites";
 import { useImprovement, useImprovements } from "@/hooks/use-improvements";
 import { subjectOf } from "@/lib/improvement-subject";
-import { getErrorMessage, problemList } from "@/lib/api-error";
+import { ApiError, getErrorMessage, problemList } from "@/lib/api-error";
 import { isActive, openImprovement } from "@/lib/improvement-steps";
 import { useOrgStore } from "@/stores/org-store";
 import type { Improvement, ImprovementEstimate, ImprovementMode } from "@/types/improvement";
@@ -40,6 +44,8 @@ import type { Improvement, ImprovementEstimate, ImprovementMode } from "@/types/
  * when needed. Creating test questions has its own estimate before it starts.
  */
 export function StartSession({ agentId, onClose }: { agentId: string; onClose: () => void }) {
+  const monetary = useMonetaryInputs();
+  const money = useMoney();
   const t = useTranslations("improvement");
   const tc = useTranslations("common");
   const tr = useTranslations("authoring.improve");
@@ -78,8 +84,32 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
   const searchReady = searchMode === "steps" || Number(searchLimit) > 0;
   // A set made for this agent wins over one it was only run against or guarded by.
   const runnable = own.datasets.filter((dataset) => dataset.can_run);
-  const target =
-    chosen ?? (runnable.find((dataset) => dataset.agent_id === agentId) ?? runnable[0])?.id ?? "";
+  const listed = [
+    ...own.datasets,
+    ...datasets.datasets.filter((dataset) => !own.datasets.some((item) => item.id === dataset.id)),
+  ].filter((dataset) => dataset.can_run);
+  const listsRead = !own.isLoading && !datasets.isLoading;
+  // A dataset only the address names - a link, or questions just written - is read
+  // before it is priced: it may be gone, or one this person may not run.
+  const unlisted = chosen !== null && !listed.some((dataset) => dataset.id === chosen);
+  const linked = useDataset(unlisted && listsRead ? chosen : "");
+  // A failed refetch keeps the earlier answer, which is not priced on.
+  const usable =
+    unlisted && linked.error === null && linked.dataset?.id === chosen && linked.dataset.can_run
+      ? linked.dataset
+      : null;
+  // Only a definite answer - gone, refused or not runnable - moves to the usual dataset; a
+  // failed read is shown and prices nothing, so an outage never changes what is measured.
+  const linkedGone =
+    linked.error instanceof ApiError &&
+    (linked.error.status === 403 || linked.error.status === 404);
+  const linkedRefused = unlisted && (linkedGone || linked.dataset?.can_run === false);
+  const linkedFailed = unlisted && linked.error !== null && !linkedGone;
+  const choices = usable ? [usable, ...listed] : listed;
+  const fallback =
+    (runnable.find((dataset) => dataset.agent_id === agentId) ?? runnable[0])?.id ?? "";
+  const target = chosen === null || linkedRefused ? fallback : usable || !unlisted ? chosen : "";
+  const targetName = choices.find((dataset) => dataset.id === target)?.name;
   const body = {
     dataset_id: target,
     max_iterations: 3,
@@ -93,10 +123,6 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
   const quote = quoted?.key === key ? quoted.value : null;
   const refused = refusal?.key === key ? refusal.message : null;
   const limit = budget !== null ? limitValue(budget) : quote ? sessionLimit(quote) : "";
-  const choices = [
-    ...own.datasets,
-    ...datasets.datasets.filter((dataset) => !own.datasets.some((item) => item.id === dataset.id)),
-  ].filter((dataset) => dataset.can_run);
   const estimateSession = sessions.estimate.mutateAsync;
   // An estimate spends nothing, so the price and the time are on screen as soon
   // as there is something to price; only starting asks for a click.
@@ -154,6 +180,21 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
         </SelectContent>
       </Select>
       <p className="text-muted-foreground text-xs">{t("startDatasetHint")}</p>
+      {linkedRefused && (
+        <p role="status" className="text-muted-foreground text-xs">
+          {t("linkedDatasetUnusable", { usual: fallback ? "yes" : "no" })}
+        </p>
+      )}
+      {linkedFailed && (
+        <div role="alert" className="flex flex-wrap items-center gap-2">
+          <p className="text-destructive-ink min-w-0 flex-1 text-xs">
+            {t("linkedDatasetUnread", { reason: getErrorMessage(linked.error, tErrors) })}
+          </p>
+          <Button size="sm" variant="outline" onClick={() => void linked.refetch()}>
+            {t("retryRead")}
+          </Button>
+        </div>
+      )}
     </div>
   );
   const writeOwn = (
@@ -169,7 +210,12 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
   async function start() {
     setError(null);
     try {
-      const started = await sessions.start.mutateAsync({ ...body, budget_usd: limit });
+      const started = await sessions.start.mutateAsync(
+        monetary.payload(
+          { ...body, budget_usd: limit },
+          searchMode === "search" ? ["budget_usd", "search.budget_usd"] : ["budget_usd"],
+        ),
+      );
       setStartedId(started.id);
       if (useOrgStore.getState().activeOrgId === organizationId)
         router.push(`/agents/${agentId}/improve/${started.id}`);
@@ -219,10 +265,11 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
         )}
         {target && (
           <StartMode
+            monetary={monetary}
             mode={searchMode}
             onModeChange={(chosenMode) => {
               if (chosenMode === "search" && !searchBudget && quote)
-                setSearchBudget(limitText(sessionLimit(quote), locale));
+                setSearchBudget(sessionLimit(quote));
               setSearchMode(chosenMode);
             }}
             trainQuestions={trainQuestions}
@@ -265,24 +312,33 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
               <div>
                 <dt className="text-muted-foreground text-xs">{t("analysisEstimate")}</dt>
                 <dd className="mt-1 text-lg font-semibold tabular-nums">
-                  {usd(quote.total_usd, locale)}
+                  {money.cost(quote.total_usd, locale)}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground text-xs">{t("budget")}</dt>
+                <dt className="text-muted-foreground text-xs">
+                  {t("budget", { currency: money.currency ?? "—" })}
+                </dt>
                 <dd className="mt-1 text-lg font-semibold tabular-nums">
-                  {Number.isFinite(Number(limit)) && Number(limit) > 0 ? usd(limit, locale) : "—"}
+                  {Number.isFinite(Number(limit)) && Number(limit) > 0
+                    ? money.cost(limit, locale)
+                    : "—"}
                 </dd>
               </div>
             </dl>
+            {targetName && (
+              <p className="text-muted-foreground text-xs">
+                {t("measuredOn", { name: targetName })}
+              </p>
+            )}
             <p className="text-muted-foreground text-xs">
-              {t("startCostHint", { cost: usd(quote.per_round_usd, locale) })}
+              {t("startCostHint", { cost: money.cost(quote.per_round_usd, locale) })}
             </p>
             {Number(quote.search_usd ?? 0) > 0 && (
               <p className="text-muted-foreground text-xs">
                 {ts("quote", {
-                  search: usd(quote.search_usd ?? "0", locale),
-                  check: usd(quote.eval_usd, locale),
+                  search: money.cost(quote.search_usd ?? "0", locale),
+                  check: money.cost(quote.eval_usd, locale),
                 })}
               </p>
             )}
@@ -293,6 +349,7 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
             )}
           </section>
         )}
+        {quote?.guidance && <DatasetGuidance guidance={quote.guidance} />}
         {!loading && <StartSignals agentId={agentId} datasetId={target} />}
         {target && (
           <NativeDisclosure
@@ -307,34 +364,37 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
                 <>
                   <p className="text-muted-foreground text-sm">
                     {t("sessionQuote", {
-                      cost: usd(quote.total_usd, locale),
+                      cost: money.cost(quote.total_usd, locale),
                       answers: quote.evidence_runs,
                       minutes: Math.max(
                         1,
                         Math.round(quote.estimated_minutes / quote.max_iterations),
                       ),
-                      perRound: usd(quote.per_round_usd, locale),
-                      limit: usd(limit, locale),
+                      perRound: money.cost(quote.per_round_usd, locale),
+                      limit: money.cost(limit, locale),
                     })}
                   </p>
                   <div className="space-y-1.5">
-                    <Label htmlFor="improvement-budget">{t("budget")}</Label>
-                    <Input
+                    <Label htmlFor="improvement-budget">
+                      {t("budget", { currency: money.currency ?? "—" })}
+                    </Label>
+                    <MonetaryInput
                       id="improvement-budget"
-                      inputMode="decimal"
-                      value={budget ?? limitText(sessionLimit(quote), locale)}
-                      onChange={(event) => setBudget(event.target.value)}
+                      monetary={monetary}
+                      field="budget_usd"
+                      value={budget ?? sessionLimit(quote)}
+                      onValueChange={setBudget}
                     />
                     <p className="text-muted-foreground text-xs">
                       {t("limitHint", {
-                        analysis: usd(quote.total_usd, locale),
-                        perRound: usd(quote.per_round_usd, locale),
+                        analysis: money.cost(quote.total_usd, locale),
+                        perRound: money.cost(quote.per_round_usd, locale),
                       })}
                     </p>
                   </div>
                   {quote.knowledge_usd && Number(quote.knowledge_usd) > 0 && (
                     <p className="text-muted-foreground text-sm">
-                      {t("knowledgeEstimate", { cost: usd(quote.knowledge_usd, locale) })}
+                      {t("knowledgeEstimate", { cost: money.cost(quote.knowledge_usd, locale) })}
                     </p>
                   )}
                 </>

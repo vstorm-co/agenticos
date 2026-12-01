@@ -87,7 +87,9 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Per-file cap on the parsed text pasted into a no-workspace prompt |
 | `CHAT_TURN_TEXT_MAX_CHARS` | `500000` | Aggregate cap on attachment text across one turn |
 | `DEFAULT_ORG_MONTHLY_BUDGET_USD` | `100` | The monthly spend ceiling a **new** organization starts with, in USD, so it is not one runaway agent away from a surprise bill. Applies at creation only; existing organizations are untouched and any organization can be cleared back to no cap afterwards. Must be positive; leave **empty** to start organizations uncapped (the older opt-in posture) |
-| `STAV_NOK_PER_USD` | empty | Operator-maintained NOK per USD for Stav billed costs. Finite and positive; for example, `10` divides NOK by 10 (illustrative, not a current rate). USD needs no setting. No rate is fetched; without conversion, the price catalog is used and unknown models remain partial |
+| `STAV_NOK_PER_USD` | empty | Operator-maintained NOK per USD for Stav billed costs. Finite and positive; for example, `10` divides NOK by 10 (illustrative, not a current rate). USD and zero-value bills need no rate. A valid nonzero bill without a usable rate retains its original amount and currency, remains unpriced and blocks further capped requests; it does not fall back to catalog pricing |
+| `DEFAULT_ORG_CURRENCY` | `USD` | Default organization currency when deployment settings do not override it. USD if unset; the currency must have a rate. This does not change the units of existing prices or USD limits. |
+| `CURRENCY_RATES` | `{"USD":"1"}` | JSON object of currency units per USD, for example `{"USD":"1","EUR":"0.9","PLN":"4"}`. Include USD at exactly 1; rates must be finite and positive. Administration settings override this document. |
 
 For production channel pictures, set `VISUAL_RENDER_CDP_URL=http://visual-render:9222` and `BROWSER_CDP_ALLOWED_HOSTS=["visual-render"]` in `backend/.env`. `scripts/deploy.sh` then enables the `visuals` profile in `docker-compose-prod.yml`; for a manual start, add `--profile visuals`.
 
@@ -122,6 +124,8 @@ locations. Console pages, authentication and ordinary JSON keep a 1 MiB limit.
 Raise both upload allowances when raising
 the largest upload setting. See [Nginx deployment](deploy.md#option-b-nginx).
 The Compose files run uvicorn without its own body limit.
+
+Portable ZIP uploads have a separate 512 MiB allowance on both hosts. The console streams `/api/portability/{id}/upload` to the API without buffering the archive in Next.js. Transfer control requests allow 4 MiB, and text import requests allow 25 MiB for JSON string framing while the decoded document still has a 4 MiB limit. Keep these scoped locations when replacing the proxy configuration.
 
 ## Authentication
 
@@ -160,6 +164,12 @@ ciphertext is therefore useless outside the tenant it was sealed for.
 
 Production validation: `API_KEY` cannot use the default value in
 `ENVIRONMENT=production`.
+
+Local account admission is controlled in **Admin → Deployment → Access &
+accounts**, independently of the provider-button filter. See
+[Provider-only sign-in](deployment.md#provider-only-sign-in) for the policy,
+its API enforcement and the `AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED` operator
+recovery override.
 
 ### OAuth2 (Google)
 
@@ -220,7 +230,7 @@ Two buttons on the frontend, configured there:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `OAUTH_PROVIDERS` | `google` | Add `oidc` to show the SSO button; set it to `oidc` alone for SSO only. `ldap` adds the directory form and `kerberos` the Windows sign-in button, below |
+| `OAUTH_PROVIDERS` | `google,oidc,ldap,kerberos` | Display order/filter for configured backend providers. Empty hides provider buttons. Local passwords are controlled separately in Admin → Deployment → Access & accounts. |
 | `OIDC_DISPLAY_NAME` | `SSO` | What the button calls the provider: `Acme SSO`, `Okta` |
 | `OIDC_ICON` | (empty) | `google`, `github` or `microsoft` - the marks the sign-in page already ships. Anything else draws a plain key |
 
@@ -728,14 +738,18 @@ compose file here pins.
 
 Nothing here. Every collection names the provider it embeds through, the model,
 and either the organization vault key that pays for it or - for the keyless
-`ollama` provider - a **local service**, a row under Knowledge → Integrations
-that says where the deployment's or the organization's Ollama answers. See
+`ollama` provider - a **service connection**, a row under Knowledge → Integrations
+that says where the deployment's or the organization's Ollama answers. The custom
+`openai_compatible` provider takes a connection too, with a model typed as text and an optional
+organization Vault key; only an organization-owned connection can hold a key, a connection that has
+one cannot lose it, and a deployment-wide connection is keyless. The API is
+`/api/v1/service-connections`. See
 [File processing](file-processing.md#embeddings-the-model-whose-endpoint-answers-and-whose-key-pays).
 
 There used to be two variables. `EMBEDDING_MODEL` preselected a model for new
 collections and is gone: the form offers the models the chosen provider serves.
 `EMBEDDING_OLLAMA_BASE_URL` named one Ollama for the whole deployment and is a
-local service now, per organization or deployment-wide.
+service connection now, per organization or deployment-wide.
 
 ### Document parsing — configured per collection, not here
 
@@ -756,7 +770,7 @@ Two things that used to stay here are rows in the product now. A LlamaParse
 key is a vault entry the collection's ingestion configuration names
 (`llamaparse_secret_id`), and a collection on LlamaParse without one is refused
 at the form - `LLAMAPARSE_API_KEY` is gone. An OCR server LiteParse sends pages
-to is a local service of kind `ocr` under Knowledge → Integrations, chosen per
+to is a service connection of kind `ocr` under Knowledge → Integrations, chosen per
 collection (`ocr_endpoint_id`), registered by an organization operator or, for
 every organization, by the deployment's administrator - `LITEPARSE_OCR_SERVER_URL`
 is gone too. Neither was visible to the tenant whose documents it decided about.
@@ -892,6 +906,8 @@ The test cases evals run over. See [Datasets](datasets.md).
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATASET_MAX_VERSION_ROWS_PER_ORG` | `5000000` | Case revisions one organization's datasets may store together. Every case added and every edit is a revision, kept for the versions that hold it; a version stores only what it changed, so a dataset of 10,000 cases edited 500 times stores 10,500, not 5 million. An add or an edit past the limit is refused, naming how many are stored; removing a case stores nothing and is always allowed, and deleting datasets nobody needs frees their revisions. The name is older than this meaning: it counted every case of every version until versions stopped copying their cases. The limit is approximate: each change is checked on its own, so changes made at the same moment to different datasets can pass it by a little. It protects storage; it is not a bill |
+| `DATASET_IMPORT_MAX_BYTES` | `10485760` | The largest file one dataset import reads (10 MB). A larger upload is read only one byte past the limit and refused as too large, naming the file; split it into several imports |
+| `DATASET_IMPORT_MAX_ROWS` | `10000` | The rows one dataset import may hold. The file is read row by row and refused at the first row past the limit, so a file of many tiny rows costs no more than one at the limit. The dataset's own ceiling of 10,000 cases still applies to what an import adds |
 
 **With `ARTIFACT_ORIGIN` empty, the frontend's `PUBLIC_API_URL` must equal the
 backend's `PUBLIC_BASE_URL` exactly, path included.** The backend then signs
@@ -1321,7 +1337,7 @@ whole API should carry a ceiling is a separate decision, not this one.
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | A hosted page's config, **per page** — and its logo, on a counter of its own. A workflow's [form](workflows.md#from-a-form) is read on a counter of this size per form. See below |
 | `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` | `20` | Answers one workflow [form](workflows.md#from-a-form) takes, **per form**: each one is a run its publisher pays for, and the console's server forwards them all, so an address would count nobody |
 | `RATE_LIMIT_WORKFLOW_WEBHOOK_PER_MINUTE` | `60` | Deliveries one workflow [webhook](workflows.md) or GitHub trigger takes, **per webhook**, counted once the signature has verified and the delivery would start a run, so strangers and skipped deliveries spend nothing of it: each one is a run |
-| `RATE_LIMIT_WORKFLOW_WEBHOOK_IP_PER_MINUTE` | `600` | Requests one address may send the workflow webhook and GitHub trigger addresses in a minute, whatever they carry, counted before anything is read. Wide, because senders such as GitHub deliver for many hooks from a few addresses |
+| `RATE_LIMIT_WORKFLOW_WEBHOOK_IP_PER_MINUTE` | `600` | Requests per minute from one IP address across workflow webhooks, workflow GitHub triggers and reusable event source URLs. The limit applies before the request body is read. The default accommodates providers such as GitHub that deliver many hooks from a few addresses |
 | `WORKFLOW_EMAIL_MAX_PER_PRINCIPAL_PER_HOUR` | `100` | Unique workflow email recipients per issuer, across keys and organizations; [email.send](reference/workflow-nodes.md#email-send) |
 | `WORKFLOW_EMAIL_MAX_PER_ORG_PER_HOUR` | `500` | Unique workflow email recipients per organization; [email.send](reference/workflow-nodes.md#email-send) |
 | `WORKFLOW_EMAIL_MAX_PER_DEPLOYMENT_PER_HOUR` | `1000` | Unique workflow email recipients across the deployment; [email.send](reference/workflow-nodes.md#email-send) |
@@ -1672,3 +1688,14 @@ deployment other people reach.
 ## GitHub Copilot OAuth { #github-copilot-oauth }
 
 Set `GITHUB_COPILOT_OAUTH_CLIENT_ID` (empty by default) to the deployment’s own GitHub OAuth App client ID and enable device flow in that app. Without it, personal Copilot sign-in is refused. This setting is separate from GitHub Models and GitHub connector credentials. GitHub authorization does not establish Copilot entitlement; the account-specific chat-model check must also pass. Expiring GitHub App grants and custom Enterprise gateways are not supported. See [Copilot accounts](models.md#github-copilot-accounts).
+
+## Private chat environments { #conversation-environment-limits }
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS` | `900` | Deployment ceiling for Browser use and Computer use idle retention, 60–86400 seconds. The panel shows the smaller of this ceiling and the capability's `session_idle_seconds`. |
+| `CONVERSATION_ENVIRONMENTS_PER_USER` | `4` | Outstanding environments per organization member, 1–100. Known remote resources still awaiting disposal count until cleanup succeeds. |
+
+Capability bindings choose `session_lifetime` (`run` or `conversation`). Existing bindings without these fields keep run lifetime; new console bindings explicitly choose conversation retention with 900 seconds. A manually opened run-lifetime environment ends after a run that actually uses it. Do not increase idle retention without considering the remote provider's resource cost. No model call is needed to open or view an environment.
+
+Keep the worker running for provisioning, expiry sweeps and durable cleanup. A browser's continuously attached API/worker owner enforces outbound-request policy; loss of that owner deliberately disposes its isolated context. A restart can therefore expire a browser even before its idle deadline, rather than restore an unguarded or copied session. See [browser and desktop lifetimes](sandbox.md#conversation-environments).

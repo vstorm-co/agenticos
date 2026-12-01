@@ -5,8 +5,8 @@ An **event trigger** fires an agent when something happens somewhere else.
 There are two ways that reaches us, and which one a source uses is the source's own
 business rather than yours:
 
-- **Pushed.** A provider POSTs a signed payload: **GitHub**, **HubSpot**,
-  **Zendesk**, **Linear**, or anything that can send signed JSON (the **API** source).
+- **Pushed.** A provider POSTs an authenticated payload: **GitHub**, **HubSpot**,
+  **Zendesk**, **Linear**, or anything that can send authenticated JSON (the **API** source).
 - **Polled.** The platform reads a connected account on a schedule: the mailboxes
   (**Gmail**, **Outlook**), the files (**Google Drive**, **OneDrive & SharePoint**)
   and the calendars (**Google Calendar**, **Outlook Calendar**). Nothing is posted
@@ -40,6 +40,20 @@ another (`time_zone`). It keeps its hour through daylight saving: "daily at
 moves with it. A schedule saved before schedules had zones is read in UTC, as it
 always was, until somebody picks a zone for it. An interval schedule has no time
 of day and no zone.
+
+## Raw cron expressions { #raw-cron-expressions }
+
+New and explicitly edited schedules use croniter 7's five-field semantics. A step
+starting at a field's maximum selects that value only: `59/15 * * * *` means minute
+59, while `*/15 * * * *` means every 15 minutes. Use the latter for a repeating step.
+
+Migration `0376_croniter7_schedules.py` rewrites existing maximum-step schedules to
+their previous cadence, including routines, workflow exposures, saved workflow
+graphs and eval suites. It preserves timezones and queued next-fire instants.
+Stop old API and workers before migrating. An unrepresentable executable schedule
+refuses the transaction and identifies its row; correct it before retrying.
+Unfinished draft configurations remain editable. Downgrade preserves new maximum-only
+schedules as explicit single values. Times inside daylight-saving gaps are skipped.
 
 ## A schedule whose last run is still going
 
@@ -112,9 +126,64 @@ under **Needs attention**. It reads the same org-wide list, so a reader who may
 see the agents sees their routines; the outcome and cost on each row need
 `runs:view` and are simply absent without it.
 
+## Reusable event sources { #reusable-event-sources }
+
+Open **Event sources** under **Build & manage** in the sidebar. The management page at `/event-sources` is also linked from routine and workflow source pickers.
+
+Add the **Event sources** widget to your dashboard to see how many of your visible sources are active or paused.
+
+Open **Event sources** to create a source, or choose **Select existing / Create new** in a routine or workflow's webhook editor. Each source owns its credentials, provider configuration and one delivery URL: `{PUBLIC_BASE_URL}{API_V1_STR}/webhooks/{source_id}`, where `source_id` is the source UUID. Copy this URL from the console. It does not depend on the provider or on which workflows subscribe.
+
+`API_V1_STR` defaults to `/api/v1`. A deployment configured with `/custom/v2` exposes the source at `/custom/v2/webhooks/{source_id}`. A trailing slash in `PUBLIC_BASE_URL` is removed before the prefix is appended.
+
+Senders post to the source, not to individual workflows or direct routine triggers. Several routines and published workflow entries can subscribe, each retaining its own filters, execution identity, permissions, consent and budgets.
+
+Use the separate authenticated management API at `{API_V1_STR}/event-sources` to configure sources, not to send deliveries.
+
+!!! warning "Upgrade existing sender URLs"
+
+    The former URL, `{API_V1_STR}/webhooks/sources/{source_id}`, is removed without an alias or redirect. Update senders to `{API_V1_STR}/webhooks/{source_id}` and adjust path-based ingress rules at the same cutover. Existing source IDs and subscriptions remain unchanged. Send a fresh signed event through the public ingress and verify `202 Accepted` (`200 OK` for Linear) and a subscribed workflow run.
+
+Sources default to **Private**. Choose **Organization** to share a source according to organization permissions. **View** shows its configuration. **Use** lets you listen to incoming payloads before subscriber filters are applied, even without a routine or workflow. Only the member who started a listener can read its sample, and they must still have Use access. Attaching the source also requires edit and run access to the target. Workers recheck access before executing queued work.
+
+Choose GitHub, Linear, HubSpot or Zendesk for provider verification, or **Custom webhook** for one of these methods. Provider registration remains manual: copy the source URL into the provider's configuration.
+
+| Custom authentication | Configuration |
+| --- | --- |
+| Custom HMAC | SHA-256, a header name, an optional signature prefix and hex, base64 or base64url encoding; legacy timestamp signing is also available |
+| Basic Auth | Username and password |
+| API Key | Header name, secret key and optional prefix |
+| Standard Webhooks | Symmetric `v1` signatures over ID, timestamp and body; signature lists, a five-minute timestamp tolerance and 24–64 byte base64-encoded keys |
+
+In the source form, select an organization-visible Vault key or create one in place. The source stores `credentials.vault_secret_id`, not a copy of its value. HMAC, API-key and provider authentication use `api_key`; inbound Basic Auth uses `webhook_credentials` with a username and password. Do not combine `vault_secret_id` with inline `secret`, `username` or `password`. Binding a key requires `secrets:view`; personal, cross-organization and incompatible secrets are refused.
+
+Each incoming webhook resolves the current Vault value again. Rotate the key in Vault without resaving every source that references it. A deleted key or withdrawn organization visibility prevents authentication; the source does not fall back to an older copied credential. Existing inline API credentials and automatically generated source credentials remain compatible.
+
+Send a POST containing a JSON object; HubSpot batches retain their existing adaptation. The source verifies signatures against the raw request body before parsing JSON. Credentials are write-only and stored in the organization's vault. Keep them in Vault or the source, never in a workflow definition or sample. Provider delivery IDs, or a configured delivery-ID header, identify retries. Basic Auth and API-key credentials are not event IDs. If the sender supplies no event ID, retries may start additional runs.
+
+An authenticated delivery and its dispatch work commit together before the source acknowledges receipt. Subscriber failures are independent. The worker retries temporary subscriber rate or capacity limits. A queued event can use only the routine source approval in effect at receipt. Switching sources pauses the routine. Its owner must review the new source before resuming it.
+
+A shared URL acknowledges durable receipt asynchronously with `202 Accepted` (`200 OK` for Linear); it cannot return a workflow's custom response. A shared-source workflow must not reach **Respond to webhook**. Dedicated workflow endpoints retain their synchronous response behavior.
+
+**Pause source** stops starting subscribers for new deliveries. A paused source still verifies and stores each delivery, and an open listener still captures it. Pausing one routine or workflow stops that subscriber. Terminal delivery payloads follow the background-job retention policy.
+
+Choose **Subscribers** on a source to see which routines and workflows use it. Select a named subscriber to open that routine or workflow directly. Subscribers you cannot view are listed as private, without a name or link. To delete a source, detach its subscribers first.
+
+On a source's row, choose **Recent deliveries** to see up to 20 accepted deliveries, newest first. Each entry shows the receipt time, an internal receipt ID and counts of dispatches that are pending, handed off, skipped or failed. **Handed off** means a subscriber accepted the event, not that its run succeeded. Rejected requests are not recorded, and duplicate requests do not add another receipt.
+
+If you can use the source, choose **Inspect** next to a receipt. **Request** shows the `POST` method and the `X-GitHub-Event` header for GitHub deliveries while retained. The body is the normalized JSON, not the original request bytes. Authentication headers and sender-supplied deduplication IDs are not shown. After retention cleanup, the receipt remains but you can no longer read the body or event header.
+
+**Response** shows the endpoint's acknowledgment: `202 Accepted` (`200 OK` for Linear), with `content-length: 0` and an empty body. It does not show proxy headers or the routine or workflow result. **Dispatch outcomes** shows each subscriber dispatch's status and any recorded error code and completion time, without identifying the subscriber. You cannot redeliver an event from the inspector.
+
+### Listen on the live URL { #listen-on-the-live-url }
+
+On the source or in the webhook editor, choose **Listen for event**, then send an authenticated event to the displayed live source URL within two minutes. The listener receives the next event without interrupting dispatch: **active subscribers still execute**. Capture does not start an additional run. A sample is retained for ten minutes and bounded by the existing 64 KB pin limit; capture failure, oversize or expiry does not change live processing.
+
+In a workflow editor, you can paste example JSON instead. Neither a live nor a pasted sample is required to save a routine or publish a workflow. A workflow sample uses its existing `{body, delivery_id}` output shape, pinning, bindings and step tests. Choose the intended Webhook entry when a workflow has several triggers; no payload transformation is added. See [Workflows](workflows.md#reusable-webhook-sources).
+
 ## The mechanism, once
 
-An event trigger uses a **webhook URL** and a **signing secret**. A
+A dedicated event trigger uses a **webhook URL** and a **signing secret**. A
 provider POSTs its payload to the URL and signs the request; the platform recomputes
 the signature and fires the agent only if the two match.
 

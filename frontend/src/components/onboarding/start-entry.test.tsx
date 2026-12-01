@@ -18,6 +18,7 @@ const env = vi.hoisted(() => ({
   pending: false,
   orgPending: false,
   noOrg: false,
+  failed: false,
   replace: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
@@ -29,16 +30,18 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ replace: env.replace }) }));
 vi.mock("@/hooks/use-start", () => ({
   useStart: () => ({
-    data: env.noOrg
-      ? undefined
-      : {
-          organization_id: "org",
-          completed: env.completed,
-          dismissed: env.dismissed,
-          has_result: false,
-          has_activity: env.activity,
-          agents: env.ready ? [{ id: "agent" }] : [],
-        },
+    data:
+      env.noOrg || env.failed
+        ? undefined
+        : {
+            organization_id: "org",
+            completed: env.completed,
+            dismissed: env.dismissed,
+            has_result: false,
+            has_activity: env.activity,
+            agents: env.ready ? [{ id: "agent" }] : [],
+          },
+    error: env.failed ? new Error("Onboarding unavailable") : null,
     isLoading: env.pending,
     waitingForScope: env.noOrg,
   }),
@@ -89,6 +92,7 @@ beforeEach(() => {
     pending: false,
     orgPending: false,
     noOrg: false,
+    failed: false,
   });
   env.replace.mockReset();
 });
@@ -249,5 +253,20 @@ it.each(["admin.subscriptions", "member.subscriptions"])(
   async (step) => {
     const { startLoadingView } = await import("./start-skeleton");
     expect(startLoadingView(step, null)).toBe("subscriptions");
+  },
+);
+
+it.each(["account", "joined"])(
+  "delegates a failed fresh %s read to the hub error flow instead of preferences",
+  (entry) => {
+    env.entry = entry;
+    env.failed = true;
+    const view = render(<StartEntry />);
+    expect(screen.queryByRole("heading", { name: "Personal preferences" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Workspace setup" })).toBeVisible();
+    expect(env.replace).not.toHaveBeenCalled();
+    env.failed = false;
+    view.rerender(<StartEntry />);
+    expect(screen.getByRole("heading", { name: "Personal preferences" })).toBeVisible();
   },
 );

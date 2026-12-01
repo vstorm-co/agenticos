@@ -165,7 +165,8 @@
     "monitoring": "Monitorowanie",
     "backgroundWork": "Praca w tle",
     "developerAccess": "API i MCP",
-    "subscriptions": "Subskrypcje"
+    "subscriptions": "Subskrypcje",
+    "eventSources": "Źródła zdarzeń"
   },
   "auth": {
     "agreeToTerms": "Tworząc konto, akceptujesz nasz <terms>Regulamin</terms> i <privacy>Politykę prywatności</privacy>.",
@@ -176,7 +177,6 @@
     "confirmPassword": "Potwierdź hasło",
     "continueWithGithub": "Kontynuuj z GitHub",
     "continueWithGoogle": "Kontynuuj z Google",
-    "googleNotConfigured": "Logowanie przez Google nie jest skonfigurowane w tej instalacji.",
     "continueWithProvider": "Kontynuuj z {provider}",
     "continueWithMicrosoft": "Kontynuuj z Microsoft",
     "createHeading": "Utwórz konto",
@@ -273,7 +273,10 @@
     "directorySignIn": "Zaloguj się przez {provider}",
     "directoryUsername": "Nazwa użytkownika {provider}",
     "useEmailInstead": "Użyj e-maila i hasła",
-    "nativeLogoutFailed": "Wylogowano, ale aplikacja nie mogła wyczyścić dostępu lokalnego."
+    "nativeLogoutFailed": "Wylogowano, ale aplikacja nie mogła wyczyścić dostępu lokalnego.",
+    "providerSignInOnly": "Zaloguj się przez dostawcę tożsamości organizacji. Lokalne hasła i linki logowania przez e-mail są wyłączone.",
+    "providerSignInUnavailable": "Żaden dostawca logowania nie jest dostępny. Skontaktuj się z administratorem wdrożenia.",
+    "chooseSignInMethod": "Wybierz inną metodę logowania"
   },
   "profile": {
     "title": "Profil",
@@ -497,7 +500,24 @@
         "approve_all": "Zatwierdzaj wszystko",
         "ask_all": "Zawsze pytaj"
       },
-      "afterFirstMessage": "Dostępne po pierwszej wiadomości."
+      "afterFirstMessage": "Dostępne po pierwszej wiadomości.",
+      "projectExecution": {
+        "title": "Pliki projektu",
+        "hint": "Wspólne pliki pozostają w projekcie. Agent zachowuje swoje narzędzia i może użyć sandboxa projektu, gdy tego potrzebuje.",
+        "filesOnly": "Wspólne pliki projektu są dostępne bez wykonywania komend.",
+        "projectFilesOnly": "Wspólne pliki pozostają w projekcie. Projekt nie ma środowiska do komend; agent zachowuje swoje narzędzia.",
+        "local": "Pliki projektu pozostają wspólne. Komendy nadal korzystają z folderu dozwolonego na tym komputerze.",
+        "loading": "Sprawdzanie projektu tego chatu…",
+        "unavailable": "Nie udało się sprawdzić projektu. Spróbuj ponownie, aby zobaczyć jego workspace.",
+        "advanced": "Zaawansowany wybór wykonawcy",
+        "commandTarget": "Miejsce wykonywania komend",
+        "automatic": "Automatycznie — agent wybiera",
+        "agent": "Tylko workspace agenta",
+        "project": "Tylko sandbox projektu",
+        "overrideHint": "Opcjonalnie: ustal wykonawcę komend dla tego chatu. Tryb automatyczny zaczyna od własnego środowiska agenta.",
+        "noProject": "Agent używa workspace’u ze swojej konfiguracji. Możesz poprosić go o pracę z projektem.",
+        "workspace": "Workspace agenta"
+      }
     },
     "conversationArchived": "Ta rozmowa jest zarchiwizowana",
     "conversationDeleted": "Rozmowa usunięta",
@@ -607,7 +627,16 @@
       "readNoticeBody": "Spróbuj ponownie sprawdzić połączenie z plikami. Z rozmowy nadal możesz korzystać.",
       "connectionSettings": "Połączenia sandboxów",
       "technicalDetails": "Szczegóły techniczne",
-      "zipFailed": "Nie udało się pobrać folderu."
+      "zipFailed": "Nie udało się pobrać folderu.",
+      "fileLocation": "Lokalizacja plików",
+      "chooseLocation": "Wybierz lokalizację plików",
+      "agentLocation": "Pliki agenta · {name}",
+      "projectLocation": "Pliki projektu · {name}",
+      "locationUnavailable": "Ta lokalizacja plików nie jest już dostępna. Wybierz inną.",
+      "locationsTruncated": "Niektóre lokalizacje plików pominięto na tej liście.",
+      "filesTruncated": "Ta lista plików jest niepełna.",
+      "loading": "Ładowanie plików…",
+      "retry": "Spróbuj ponownie"
     },
     "generateShareLink": "Wygeneruj link do udostępnienia",
     "helpful": "Pomocne",
@@ -814,7 +843,9 @@
       "retryShared": "Wczytaj udostępnione rozmowy ponownie",
       "searchFailed": "Nie udało się przeszukać rozmów.",
       "searchMatches": "{count, plural, one {# pasująca wiadomość} few {# pasujące wiadomości} many {# pasujących wiadomości} other {# pasującej wiadomości}}",
-      "searchKeys": "↑ ↓ nawigacja · Enter otwiera · Esc zamyka"
+      "searchKeys": "↑ ↓ nawigacja · Enter otwiera · Esc zamyka",
+      "flatView": "Ostatnia aktywność (płaska lista)",
+      "groupedView": "Grupuj chaty według projektu"
     },
     "skipComment": "Pomiń komentarz",
     "sourceCount": "{count, plural, one {1 źródło} few {# źródła} many {# źródeł} other {# źródła}}",
@@ -984,6 +1015,8 @@
       "reviseVisual": "Poprawił wizual",
       "readingVisual": "Czyta wizual",
       "readVisual": "Przeczytał wizual",
+      "previewingVisual": "Sprawdza wizualizację",
+      "previewVisual": "Podgląd wizualizacji",
       "workingInText": "Pracuje nad tym w trybie tekstowym",
       "workedInText": "Popracował nad tym w trybie tekstowym",
       "workflowsListing": "Sprawdza, które workflow może uruchomić",
@@ -1166,7 +1199,18 @@
       "runAcpAgent": "Zewnętrzny agent ACP",
       "runningAcpAgent": "Zewnętrzny agent ACP",
       "inspectAcpAgent": "Odczytaj modele ACP",
-      "readingAcpModels": "Odczytywanie modeli ACP"
+      "readingAcpModels": "Odczytywanie modeli ACP",
+      "approveAcceptImprovement": "Przyjąć próbę {attempt} dla {agent} ({verdict, select, better {lepsza} criteria_better {lepsza w kryteriach} no_change {bez zmian} criteria_worse {gorsza w kryteriach} regression {gorsza} inconclusive {nierozstrzygnięta} other {niezmierzona}}) {publish, select, yes {i ją opublikować} other {jako szkic}}",
+      "approvePublishAgent": "Opublikować {agent}",
+      "approveChangeSkillVersion": "{state, select, main {Przenieść {agent} na główną linię skilla {skill}} pinned {Przypiąć {agent} do skilla {skill} v{version}} other {Przenieść {agent} na fork {fork} skilla {skill}}}",
+      "approveAcceptSkillImprovement": "{outcome, select, apply {Zastosować ulepszony skill {skill}} apply_and_pin {Zastosować ulepszony skill {skill} i przypiąć agentów, którym by zaszkodził} fork_for_helped {Utworzyć fork skilla {skill} dla agentów, którym pomógł} fork_for_chosen {Utworzyć fork skilla {skill} dla: {agents}} catch_up {Zaktualizować fork skilla {skill} do main} other {Przywrócić fork skilla {skill} do main}}",
+      "approveStartEvalRun": "Przetestować {agent} na datasecie {dataset} v{version}",
+      "selectingProjectContext": "Wybieranie kontekstu projektu…",
+      "selectedProjectContext": "Wybrano kontekst projektu",
+      "selectingExecutionTarget": "Wybieranie miejsca wykonania poleceń…",
+      "selectedExecutionTarget": "Wybrano miejsce wykonania poleceń",
+      "transferringProjectFile": "Przesyłanie pliku projektu…",
+      "transferredProjectFile": "Plik projektu przesłany"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -1187,9 +1231,9 @@
       "percent": "{percent}%",
       "sandboxMemory": "Pamięć sandboxa",
       "storedOf": "Zapisano {used} z {limit}",
-      "threadTotal": "${cost}",
+      "threadTotal": "{cost}",
       "threadTotalDetail": "{input, number} na wejściu · {output, number} na wyjściu naliczone w tej rozmowie",
-      "threadTotalPartial": "≥ ${cost}",
+      "threadTotalPartial": "≥ {cost}",
       "threadTotalPartialDetail": "{input, number} na wejściu · {output, number} na wyjściu naliczone w tej rozmowie - wartość minimalna: któryś model nie miał ceny",
       "unmeasured": "w użyciu - ten host nie podał liczby",
       "workspace": "Workspace",
@@ -1305,6 +1349,19 @@
     "hints": {
       "shortcuts": "Napisz do agenta. <key>/</key> komendy · <key>@</key> zasoby"
     },
+    "workspace": {
+      "title": "Obszar roboczy",
+      "visuals": "Wizualizacje",
+      "browser": "Przeglądarka",
+      "files": "Pliki",
+      "resize": "Zmień szerokość obszaru roboczego",
+      "expand": "Rozwiń obszar roboczy",
+      "dock": "Przypnij obszar roboczy",
+      "allFiles": "Wróć do wszystkich plików",
+      "close": "Zamknij workspace",
+      "desktop": "Pulpit",
+      "open": "Otwórz workspace"
+    },
     "visuals": {
       "drawing": "Rysuje…",
       "revising": "Poprawia…",
@@ -1318,6 +1375,10 @@
       "zoomReset": "Przywróć rozmiar",
       "zoomLevel": "{zoom, number, percent}",
       "download": "Pobierz",
+      "downloadSvg": "SVG — plik wektorowy",
+      "downloadPng": "PNG — obraz do prezentacji",
+      "preparingPng": "Przygotowuję PNG…",
+      "pngDownloadFailed": "Nie udało się pobrać PNG. Spróbuj ponownie.",
       "copyImage": "Kopiuj jako obraz",
       "imageCopied": "Skopiowano obraz",
       "copyImageFailed": "Nie udało się skopiować obrazu",
@@ -1346,7 +1407,15 @@
       "followUpAsks": "Wizualizacja prosi o wysłanie tego jako Twojej wiadomości:",
       "followUpSend": "Wyślij",
       "followUpEdit": "Edytuj",
-      "followUpDismiss": "Odrzuć"
+      "followUpDismiss": "Odrzuć",
+      "openWorkspace": "Otwórz panel boczny",
+      "dockWorkspace": "Wróć do panelu bocznego",
+      "closeWorkspace": "Zamknij wizualizację",
+      "workspaceTitle": "Wizualizacja: {title}",
+      "workspaceViews": "Widoki wizualizacji",
+      "resizeWorkspace": "Zmień szerokość panelu wizualizacji",
+      "previewTab": "Podgląd",
+      "codeTab": "Kod"
     },
     "dictation": {
       "cancel": "Anuluj dyktowanie",
@@ -1733,7 +1802,79 @@
     "queuedPaused": "Kolejka wstrzymana",
     "resumeQueue": "Wznów kolejkę",
     "routineHistoryReadOnly": "To historia rutyny tylko do odczytu. Zrób fork odpowiedzi, aby kontynuować w nowym chacie.",
-    "routineContinueChat": "Kontynuuj w nowym chacie"
+    "routineContinueChat": "Kontynuuj w nowym chacie",
+    "approvalOthersWait": "Twoja odpowiedź dotyczy tylko Twoich wywołań platformy. Pozostałe czekają na kogoś, kto może decydować o zatwierdzeniach.",
+    "approvalNeedsItsPerson": "Zatwierdzić to może tylko osoba, w której imieniu działa ten run. Możesz to odrzucić.",
+    "approvalNeedsItsAdminPerson": "Może to zatwierdzić tylko osoba, w której imieniu działa run, zalogowana jako administrator aplikacji. Możesz odrzucić.",
+    "environmentView": {
+      "agentDriving": "Agent korzysta z tego środowiska. Poczekaj, aż sterowanie będzie dostępne.",
+      "humanDriving": "Osoba steruje tym środowiskiem.",
+      "canTakeOver": "Obserwujesz. Przejmij sterowanie, aby działać.",
+      "watchOnly": "Tylko podgląd.",
+      "refresh": "Sprawdź dostępność",
+      "end": "Zakończ środowisko",
+      "start": "Otwórz środowisko",
+      "startNew": "Otwórz nowe środowisko",
+      "retry": "Połącz podgląd ponownie",
+      "confirmTitle": "Zakończyć to środowisko?",
+      "confirmDescription": "Zamknięcie panelu zachowuje środowisko. Zakończenie zwalnia jego sesję; niezapisany stan strony może zostać utracony.",
+      "failure": {
+        "start": "Nie udało się otworzyć środowiska. Sprawdź dostępność i spróbuj ponownie.",
+        "end": "Nie udało się zakończyć środowiska. Może nadal działać.",
+        "state": "Nie udało się zaktualizować gotowości. Sprawdź dostępność przed kontynuacją.",
+        "refresh": "Nie udało się sprawdzić dostępności. Spróbuj ponownie."
+      },
+      "phase": {
+        "expired": {
+          "title": "Środowisko zakończone",
+          "description": "Otwórz ponownie, aby kontynuować."
+        },
+        "failed": {
+          "title": "Środowisko niedostępne",
+          "description": "Sprawdź dostępność lub jawnie spróbuj otworzyć je ponownie."
+        },
+        "notStarted": {
+          "title": "Środowisko nieuruchomione",
+          "description": "Otwórz je, gdy będzie potrzebne. Nie uruchamia to agenta."
+        },
+        "starting": {
+          "title": "Przygotowywanie środowiska",
+          "description": "Możesz opuścić panel i wrócić, gdy będzie gotowe."
+        },
+        "forbidden": {
+          "title": "Brak dostępu",
+          "description": "Twój dostęp się zmienił. Sprawdź dostępność, aby odczytać aktualne uprawnienia."
+        },
+        "malformed": {
+          "title": "Nie udało się zweryfikować podglądu",
+          "description": "Strumień został zatrzymany. Połącz się ponownie, aby otrzymać nowy podgląd."
+        },
+        "disconnected": {
+          "title": "Podgląd rozłączony",
+          "description": "Połącz się ponownie, aby obserwować to samo środowisko."
+        },
+        "connecting": {
+          "title": "Łączenie podglądu",
+          "description": "Oczekiwanie na aktualny ekran środowiska."
+        }
+      },
+      "browserTitle": "Przeglądarka",
+      "desktopTitle": "Pulpit",
+      "loadFailed": "Nie udało się wczytać środowiska. Spróbuj ponownie.",
+      "loading": "Wczytywanie środowiska…",
+      "runLifetime": "Zamyka się po runie agenta, który korzysta z tego środowiska.",
+      "idleMinutes": "Sesja jest zachowywana przez maksymalnie {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}} bezczynności.",
+      "idleSeconds": "Sesja jest zachowywana przez maksymalnie {seconds, plural, one {# sekundę} few {# sekundy} many {# sekund} other {# sekundy}} bezczynności.",
+      "options": "Opcje środowiska",
+      "lifetime": "Kiedy się zamyka",
+      "checked": "Sprawdzono dostępność: {status}.",
+      "ready": "Gotowe"
+    },
+    "browserOpenCurrent": "Otwórz bieżącą przeglądarkę",
+    "mcpApp": {
+      "title": "Strona z {tool}",
+      "unavailable": "Nie udało się wczytać strony tego wyniku."
+    }
   },
   "errors": {
     "authorizationFailed": "Autoryzacja nie powiodła się",
@@ -1910,7 +2051,8 @@
     "syncStarted": "Synchronizacja ruszyła - dokumenty pojawią się w miarę ingestii",
     "uploadFailed": "Przesyłanie nie powiodło się",
     "uploaded": "Przesłano {name}",
-    "failedCreateSyncSource": "Nie udało się utworzyć źródła synchronizacji"
+    "failedCreateSyncSource": "Nie udało się utworzyć źródła synchronizacji",
+    "documentIndexingQueued": "Dodano indeksowanie dokumentu do kolejki"
   },
   "billing": {
     "title": "Rozliczenia",
@@ -1948,7 +2090,7 @@
     "adding": "Dodawanie…",
     "appliesEachFileYou": "To dotyczy każdego pliku, który dodasz jako następny, i jest przy nim zapisywane. Kolekcja zachowuje własne ustawienia - każde kolejne wgranie wraca do nich.",
     "applyChanges": "{count, plural, one {Zastosuj 1 zmianę} few {Zastosuj # zmiany} many {Zastosuj # zmian} other {Zastosuj # zmiany}}",
-    "builtInReadersRegardless": "Pliki tekstowe, Markdown i Word używają wbudowanych czytników niezależnie od wyboru.",
+    "builtInReadersRegardless": "Pliki tekstowe i Markdown używają wbudowanego czytnika niezależnie od wybranego parsera.",
     "cancel": "Anuluj",
     "cancel2": "Anuluj",
     "cancel3": "Anuluj",
@@ -2015,7 +2157,7 @@
     "knowledgeBasesAlreadyUsing": "Bazy wiedzy, które już jej używają, zachowują własną kopię - to usuwa tylko tę, z której nic się nie synchronizuje.",
     "leaveEmptyAutoGenerate": "Zostaw puste, aby wygenerować automatycznie",
     "leftAloneCollectionInherits": "Bez zmian ta kolekcja dziedziczy domyślne ustawienia wdrożenia. Wartości poniżej są ustawieniami platformy; zmiana którejkolwiek wysyła wszystkie i stają się one ustawieniami tej kolekcji, dopóki ktoś ich nie zmieni.",
-    "liteparseReadsTextLayer": "LiteParse najpierw czyta warstwę tekstu, a OCR robi tylko na stronie, na której nic nie ma. OCR to większość kosztu parsowania, a większość dokumentów powstaje cyfrowo. Wyłącz to, żeby robić OCR każdej strony.",
+    "liteparseReadsTextLayer": "Najpierw warstwa tekstu: OCR robi się tylko na stronie, na której nic nie ma. OCR to większość kosztu parsowania, a większość dokumentów powstaje cyfrowo. Wyłącz to, żeby robić OCR każdej strony.",
     "llamaparseKey": "Klucz LlamaParse",
     "llamaparseTier": "Poziom LlamaParse",
     "loadingModels": "Wczytywanie modeli…",
@@ -2023,7 +2165,7 @@
     "maximumPages": "Maksymalna liczba stron",
     "model": "Model",
     "model2": "Model",
-    "modelIsFixed": "Model, ustalony przez już zapisane wektory",
+    "modelIsFixed": "Model, ustalony przez już zapisane wektory. Zmiana jest testowana względem nich.",
     "modelsUnreadable": "Nie udało się odczytać listy providerów, więc nie można wybrać providera ani klucza. Utworzenie tej kolekcji będzie odrzucane, dopóki się nie da.",
     "name": "Nazwa",
     "nameCopy": "Nazwa kopii",
@@ -2047,7 +2189,10 @@
     "overlapRepeats": "sąsiednie chunki powtarzają nakładkę, więc tekst na granicy pojawia się dwa razy",
     "pageNumber": "Strona {number}",
     "pageParsedNothingReadable": "Ta strona dała po parsowaniu nic czytelnego - zapewne nieczytelny skan.",
-    "pagePictureTextCarries": "Strona, która jest zdjęciem tekstu, nie ma tekstu do wyciągnięcia. PyMuPDF przekazuje taką stronę modelowi obrazów; LiteParse uruchamia własny OCR.",
+    "scannedPagesDocling": "Strona lub obraz, który jest zdjęciem tekstu, nie ma tekstu do wyciągnięcia. Docling odczytuje go własnym OCR; gdy to jest wyłączone, przesłany obraz nie ma nic do zindeksowania.",
+    "scannedPagesLiteparse": "Strona, która jest zdjęciem tekstu, nie ma tekstu do wyciągnięcia. LiteParse odczytuje ją własnym OCR.",
+    "scannedPagesLlamaparse": "LlamaParse sam czyta zeskanowane strony, niezależnie od tego ustawienia.",
+    "scannedPagesPymupdf": "Strona, która jest zdjęciem tekstu, nie ma tekstu do wyciągnięcia. PyMuPDF przekazuje taką stronę modelowi obrazów.",
     "nextUploadsTitle": "Jak czytane i opisywane są kolejne wgrania",
     "parseTimeoutSeconds": "Limit czasu parsowania (sekundy)",
     "parsed": "Sparsowane",
@@ -2068,15 +2213,15 @@
     "problemWholeBetween": "Liczba całkowita od {min} do {max}.",
     "productDocs": "Dokumentacja produktu",
     "prompt": "Prompt",
-    "providerMoveKeepsTheIndex": "Ten sam model serwowany skądinąd to ten sam model, więc nic zaindeksowanego się nie zmienia - następne żądanie po prostu idzie do nowego providera, na nowym kluczu.",
+    "providerMoveKeepsTheIndex": "Zmiana jest testowana na zapisanych już fragmentach: jeśli nowy dostawca zwraca te same wektory, nic z już zaindeksowanych danych się nie zmienia – kolejne żądanie po prostu trafia do nowego dostawcy.",
     "readAsImages": "Czytaj jako obrazy",
-    "readScannedPages": "Czytaj zeskanowane strony",
+    "readScannedPages": "Czytaj zeskanowane strony (OCR)",
     "reasoning": "Rozumowanie",
     "remove": "Usuń",
     "removeNamed": "Usunąć {name}?",
     "integrationActions": "Działania",
     "integrationDetails": "Połączenie / harmonogram",
-    "integrationsDescription": "Źródła wielokrotnego użytku zasilają bazy wiedzy. Lokalne usługi zapewniają embeddingi i OCR we własnej sieci.",
+    "integrationsDescription": "Źródła wielokrotnego użytku zasilają Twoje bazy wiedzy. Połączenia usług to punkty końcowe embeddingów i OCR, z których korzystają kolekcje.",
     "integrationsEmpty": "Brak integracji",
     "integrationsCount": "{count, plural, one {# integracja} few {# integracje} many {# integracji} other {# integracji}}",
     "reusableIntegrations": "Integracje",
@@ -2110,11 +2255,12 @@
     "endpointModelsUnconfirmed": "Nie udało się sprawdzić, jakie modele obsługuje ten endpoint, więc lista zawiera wszystkie modele OpenRouter. Model, którego endpoint nie obsługuje, zawiedzie przy pierwszym uploadzie.",
     "endpointServesNoModel": "Ten endpoint nie obsługuje żadnego modelu embeddingów oferowanego przez AgenticOS. Zostaw pole endpointu puste albo wybierz innego providera.",
     "endpointLacksCollectionModel": "Ten endpoint nie obsługuje modelu {model}, którym utworzono wektory tej kolekcji. Zostaw pole endpointu puste albo podaj taki, który go obsługuje.",
-    "localServicesHint": "Serwery we własnej sieci wdrożenia - Ollama do embeddingów, sidecar OCR dla LiteParse - rejestrowane raz i wybierane per kolekcja. Nic wysłane do nich nie opuszcza wdrożenia.",
+    "connectionActive": "Aktywne",
+    "serviceConnectionsHint": "Punkty końcowe rejestrowane raz i wybierane dla kolekcji: Ollama tworzący embeddingi, brama zgodna z OpenAI z kluczem z sejfu, sidecar OCR dla LiteParse.",
     "addServer": "Dodaj serwer",
-    "failedLoadLocalServices": "Nie udało się wczytać lokalnych usług",
-    "localServiceKind": "Rodzaj",
-    "embeddingServer": "Serwer embeddingów (Ollama)",
+    "failedLoadServiceConnections": "Nie udało się wczytać połączeń usług",
+    "serviceConnectionKind": "Rodzaj",
+    "embeddingServer": "Serwer embeddingów",
     "ocrServer": "Serwer OCR (LiteParse)",
     "address": "Adres",
     "addressHint": "Główny adres, na którym odpowiada usługa. Zgodny z OpenAI adres Ollamy kończy się na /v1; adres serwera OCR to jego baza.",
@@ -2140,7 +2286,76 @@
     "citedFileGone": "Tego pliku nie ma już w bazie wiedzy - został usunięty albo zastąpiony po tym, jak go zacytowano.",
     "embeddingEndpoint": "Endpoint",
     "embeddingEndpointHint": "Puste pole oznacza globalne API OpenRouter. Możesz podać regionalny URL, np. https://eu.openrouter.ai/api/v1. Routing EU wymaga odpowiedniego planu OpenRouter; ZDR ustawia się osobno w OpenRouter.",
-    "noConnectorsAvailable": "Brak dostępnych konektorów źródeł. Administrator może włączyć konektor w tej instalacji."
+    "noConnectorsAvailable": "Brak dostępnych konektorów źródeł. Administrator może włączyć konektor w tej instalacji.",
+    "parsedSnapshotOnly": "Zaimportowany tekst po parsowaniu. Oryginalny plik nie został dołączony.",
+    "apiStyle": "Styl API",
+    "apiStyleOllama": "Ollama",
+    "apiStyleOpenAICompatible": "Zgodny z OpenAI",
+    "apiStyleLiteparse": "LiteParse",
+    "apiStyleDocling": "Docling Serve",
+    "doclingAddressExample": "http://docling:5001",
+    "documentParserServer": "Parser dokumentów (Docling)",
+    "testConnection": "Przetestuj połączenie",
+    "doclingTestOk": "Docling Serve {version} odpowiedział.",
+    "doclingTestKeyRefused": "Docling Serve odrzucił klucz.",
+    "doclingTestKeyRequired": "Ten Docling Serve wymaga klucza. Wybierz go powyżej.",
+    "doclingTestUnreachable": "Pod tym adresem nikt nie odpowiada.",
+    "doclingTestNotDocling": "Ktoś odpowiedział, ale to nie jest Docling Serve.",
+    "parserDocling": "Docling",
+    "parserDoclingHint": "Twój własny Docling Serve. Zachowuje układ, tabele i strony.",
+    "doclingConnection": "Połączenie z Docling",
+    "doclingConnectionHint": "Docling Serve, przez który ta kolekcja konwertuje dokumenty. Należy do kolekcji: przy wgrywaniu nie można wybrać innego.",
+    "doclingLanguages": "Języki OCR",
+    "doclingLanguagesHint": "Dwuliterowe kody, np. „de” lub „en”, do {max}. Puste pole oznacza ustawienie domyślne Docling. Enter dodaje kod.",
+    "doclingLanguagePlaceholder": "de, en",
+    "doclingLanguageInvalid": "Kody języków mają dwie litery, np. „de” lub „en”.",
+    "removeLanguage": "Usuń {code}",
+    "doclingPreset": "Preset OCR",
+    "doclingPresetHint": "Którego silnika OCR używa Docling: auto, easyocr, rapidocr lub tesseract. Działają tylko silniki zainstalowane w Twoim Docling Serve.",
+    "tableMode": "Tryb tabel",
+    "tableModeAccurate": "Dokładny",
+    "tableModeAccurateHint": "Wolniejszy, wierniej odtwarza złożone tabele.",
+    "tableModeFast": "Szybki",
+    "tableModeFastHint": "Szybszy, z prostszym odtwarzaniem tabel.",
+    "whereDoclingStops": "Gdzie Docling się zatrzymuje. To ogranicza koszt jednego dokumentu - limit czasu ogranicza tylko czekanie.",
+    "howLongDoclingMay": "Jak długo platforma czeka na Docling przy jednym dokumencie. Przestaje czekać po 3000 sekundach, nawet jeśli ustawiono więcej, aby odmowa przyszła przed limitem samego zadania; sam Docling nie jest zatrzymywany.",
+    "problemDoclingLanguages": "Języki OCR to kody dwuliterowe, najwyżej {max}.",
+    "problemDoclingPreset": "Preset OCR składa się z małych liter, cyfr, „-” i „_”, do 64 znaków.",
+    "connectionKey": "Klucz z sejfu",
+    "connectionKeyHint": "Wysyłany z każdym żądaniem. Wybierz klucz z sejfu organizacji albo dodaj go tutaj.",
+    "connectionHasKey": "Klucz z sejfu",
+    "deploymentWideKeyless": "Połączenie całego wdrożenia nie może mieć klucza. Zarejestruj połączenie organizacji, aby go użyć.",
+    "editServer": "Edytuj serwer",
+    "testSettings": "Testuj",
+    "testingSettings": "Testowanie…",
+    "testCost": "{count, plural, =0 {Brak wywołań embeddingów} one {Do # wywołania embeddingów} few {Do # wywołań embeddingów} many {Do # wywołań embeddingów} other {Do # wywołania embeddingów}}. Mogą zużyć tokeny providera; wywołania z kluczem wliczają się do miesięcznego budżetu organizacji.",
+    "probePassed": "{count, plural, =0 {Nic jeszcze nie zapisano, więc nic nie może się zepsuć} one {# baza wiedzy zachowuje swoje wektory} few {# bazy wiedzy zachowują swoje wektory} many {# baz wiedzy zachowuje swoje wektory} other {# bazy wiedzy zachowuje swoje wektory}}",
+    "probeOutcome": {
+      "passed": "Zaliczony",
+      "no_chunks": "Nic jeszcze nie zapisano, więc nic nie może się zepsuć",
+      "unreachable": "Nie udało się połączyć z punktem końcowym",
+      "key_refused": "Punkt końcowy odrzucił klucz",
+      "model_unknown": "Punkt końcowy nie zna tego modelu lub nie zwrócił wektora",
+      "wrong_width": "Punkt końcowy odpowiada wektorami o innej szerokości",
+      "vectors_differ": "Punkt końcowy zwraca inne wektory niż zapisane"
+    },
+    "probeFailedAdvice": "Utwórz nową bazę wiedzy dla tych ustawień.",
+    "saveWithoutTest": "Zapisz bez testu",
+    "unverifiedTitle": "Zapisać bez testu?",
+    "unverifiedBody": "Wyszukiwanie przestanie działać, jeśli nowy punkt końcowy obsługuje inny model, a dokumenty wczytywane od teraz dostaną wektory z nowego punktu końcowego.",
+    "unverifiedConfirm": "Zapisz mimo to",
+    "unverifiedAffected": "{count, plural, one {Dotyczy # bazy wiedzy.} few {Dotyczy # baz wiedzy.} many {Dotyczy # baz wiedzy.} other {Dotyczy # bazy wiedzy.}}",
+    "openaiCompatibleAddressExample": "https://gateway.example.com/v1",
+    "customModel": "Model",
+    "customModelHint": "Nazwa modelu dokładnie taka, jakiej oczekuje punkt końcowy.",
+    "measuredWidth": "{dim, plural, one {Zmierzona szerokość: # wymiar} few {Zmierzona szerokość: # wymiary} many {Zmierzona szerokość: # wymiarów} other {Zmierzona szerokość: # wymiaru}}",
+    "modelTestedAgainstStored": "Model, którym utworzono zapisane wektory. Inny model jest dozwolony, ale testowany na zapisanych chunkach.",
+    "testCostUnavailable": "Nie udało się odczytać, ile prób wykona test.",
+    "tested": "Przetestowano",
+    "blockedMissingSettings": "Najpierw uzupełnij brakujące ustawienia.",
+    "blockedRunTest": "Najpierw uruchom test; zapis odblokuje się, gdy test przejdzie.",
+    "deploymentWideCollection": "Każda organizacja (całe wdrożenie)",
+    "deploymentWideCollectionHint": "Należy do wdrożenia, nie do organizacji: każda organizacja może ją przeszukiwać. Może używać tylko połączeń całego wdrożenia i providerów bez klucza, bez kluczy z Vaulta."
   },
   "legal": {
     "eyebrow": "Dokumenty",
@@ -2463,7 +2678,11 @@
       "noMembers": "Brak członków",
       "membersTruncated": "Pokazano pierwszych {shown} z {total} członków",
       "serviceMapTiles": "Kafelki map",
-      "serviceMapTilesDetail": "Skąd mapy w wizualizacjach biorą tło"
+      "serviceMapTilesDetail": "Skąd mapy w wizualizacjach biorą tło",
+      "passwordSignInTitle": "Metody logowania",
+      "passwordSignInHint": "Logowanie lokalne obejmuje hasła, rejestrację kont, odzyskiwanie hasła i linki logowania przez e-mail. Przed wyłączeniem skonfiguruj dostawcę tożsamości.",
+      "passwordSignInEnabled": "Zezwalaj na logowanie lokalne",
+      "passwordSignInForced": "Awaryjne ustawienie operatora obecnie włącza logowanie lokalne."
     },
     "agentDetail": {
       "perMonth": "${amount} miesięcznie"
@@ -2518,7 +2737,6 @@
       "duplicate": "Duplikuj",
       "eachPublishFreezesSpec": "Każda publikacja zamraża spec. Runy zapisują wersję, więc to, co agent zrobił w zeszły wtorek, da się wyjaśnić po tuzinie edycji. Przywrócenie publikuje nową wersję skopiowaną ze starej - oś czasu pokazuje, że nastąpił rollback, zamiast udawać, że złej wersji nigdy nie było.",
       "environments": "Środowiska",
-      "exportYaml": "Eksportuj YAML",
       "filterByStatus": "Filtruj według statusu",
       "filterByCategory": "Filtruj według kategorii",
       "filterByTag": "Filtruj według tagu",
@@ -2558,7 +2776,7 @@
       "mcpServersDescription": "Zewnętrzne narzędzia, które ten agent może wywoływać, z <servers>katalogu</servers>. Powiąż serwer z kontem organizacji, które odpowiada za wszystkich, albo z własnym kontem każdej osoby, które ta osoba podłącza sama. Połączenie członka nigdy nie jest wiązane bezpośrednio - agent, którego wszyscy uruchamiają, nie może zależeć od tego, czyje poświadczenie za nim stoi.",
       "model": "Model",
       "modelSettings": "Ustawienia modelu",
-      "monthlyUsd": "Miesięcznie (USD)",
+      "monthlyUsd": "Miesięcznie ({currency})",
       "monthlyUsdHint": "Runy zatrzymują się, gdy ten agent wyda tyle w miesiącu kalendarzowym. Puste zostawia tylko limit organizacji.",
       "moreActions": "Więcej akcji",
       "n100Default": "100 (domyślnie)",
@@ -2860,7 +3078,6 @@
       "bases": "Bazy",
       "chooseFiles": "Wybierz pliki",
       "chunkCount": "{count, plural, one {1 chunk} few {# chunki} many {# chunków} other {# chunku}}",
-      "clear": "Wyczyść",
       "collectionItselfUnchanged": "Sama kolekcja pozostaje bez zmian.",
       "configureConnectorsAtWorkspace": "Skonfiguruj konektory na poziomie organizacji, aby zacząć synchronizację z zewnętrznych źródeł.",
       "connect": "Połącz",
@@ -2913,9 +3130,8 @@
       "nothingHasBeenUploaded": "Nic tu jeszcze nie wgrano.",
       "openCollection": "Otwórz {name}",
       "overridden": "nadpisane",
-      "parseOptions": "Opcje parsowania",
       "parsedWith": "Parsowane przez",
-      "parsedWithOverrides": "Kolejne dodane pliki są parsowane z <strong>{count, plural, one {1 zmianą} few {# zmianami} many {# zmianami} other {# zmiany}}</strong> względem ustawień tej kolekcji i będą to mówić.",
+      "parsedWithOverrides": "Kolejne dodane pliki i ponawiane nieudane pliki są parsowane z <strong>{count, plural, one {1 zmianą} few {# zmianami} many {# zmianami} other {# zmiany}}</strong> względem ustawień tej kolekcji i będą to mówić.",
       "previewFile": "Podgląd pliku",
       "previewFile2": "Podgląd pliku",
       "processing": "Przetwarzanie…",
@@ -2955,7 +3171,17 @@
       "indexingInProgress": "{count, plural, one {Indeksowanie: 1 dokument w toku} few {Indeksowanie: # dokumenty w toku} many {Indeksowanie: # dokumentów w toku} other {Indeksowanie: # dokumentu w toku}}",
       "indexingComplete": "Indeksowanie zakończone",
       "indexingFailed": "{count, plural, one {1 dokument z błędem} few {# dokumenty z błędem} many {# dokumentów z błędem} other {# dokumentu z błędem}}",
-      "moreUploads": "{count, plural, one {Jeszcze # plik w kolejce przesyłania} few {Jeszcze # pliki w kolejce przesyłania} many {Jeszcze # plików w kolejce przesyłania} other {Jeszcze # pliku w kolejce przesyłania}}"
+      "moreUploads": "{count, plural, one {Jeszcze # plik w kolejce przesyłania} few {Jeszcze # pliki w kolejce przesyłania} many {Jeszcze # plików w kolejce przesyłania} other {Jeszcze # pliku w kolejce przesyłania}}",
+      "indexDocument": "Indeksuj",
+      "retryDocument": "Ponów",
+      "indexDocumentNamed": "Indeksuj {name}",
+      "retryDocumentNamed": "Ponów {name}",
+      "indexDocumentHint": "Indeksuje oryginał z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera.",
+      "revertPendingChanges": "Cofnij",
+      "settings": "Ustawienia",
+      "uploadOptions": "Opcje przesyłania",
+      "uploadWithDifferentSettings": "Prześlij z innymi ustawieniami…",
+      "retryDocumentHint": "Ponawia z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera."
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "Katalog jest wkompilowany w backend, a nikt nie dodał własnego serwera. Pusta lista oznacza tutaj, że ten deployment nie dostarcza żadnego.",
@@ -3323,6 +3549,7 @@
       "askedFor": "Dla {email}",
       "contentHidden": "To, co to wywołanie cytuje ze swojego runu, widzą tylko osoby, które mogą zobaczyć ten run.",
       "approveNeedsTheRun": "Zatwierdzić to może tylko osoba, która widzi run. Możesz to odrzucić.",
+      "approveNeedsItsPerson": "Zatwierdzić to może tylko osoba, w której imieniu działa ten run. Możesz to odrzucić.",
       "account": "Konto: {account}",
       "openTheRun": "Otwórz run",
       "decidedByWhom": "przez {email}",
@@ -3336,6 +3563,7 @@
       "actionInService": "{action} w {service}",
       "approvalDetails": "Szczegóły",
       "approvalNoArguments": "Nie przyjmuje nic.",
+      "approvalQuotedPrice": "Podana wycena: {price}",
       "cache": {
         "title": "Cache promptu",
         "description": "Żądania, których zapisanego w cache promptu nie odczytano. Bust to prefiks, który się przesunął - inna kolejność narzędzi, znacznik czasu w instrukcjach - i został policzony po pełnej stawce za wejście; wygaśnięcie to cache, który przetrwał dłużej niż przechowuje go dostawca.",
@@ -3451,7 +3679,8 @@
       "inputTokenCacheRead": "Odczyt cache",
       "inputTokenCacheWrite": "Zapis cache",
       "inputTokenHint": "Suma zapisanych zapytań modelu. Tokeny cache są częścią wejścia, a nie dodatkową pozycją.",
-      "systemRoleChannelDecision": "Decyzja o dołączeniu do kanału (system)"
+      "systemRoleChannelDecision": "Decyzja o dołączeniu do kanału (system)",
+      "approveNeedsItsAdminPerson": "Może to zatwierdzić tylko osoba, w której imieniu działa run, zalogowana jako administrator aplikacji. Możesz odrzucić."
     },
     "sandboxes": {
       "noAccess": "Brak dostępu do połączeń sandboxów",
@@ -3975,6 +4204,7 @@
       "runOutputNone": "Ten run zakończył się bez wyniku.",
       "runStepList": "Kroki",
       "runLogsFailed": "Nie udało się odczytać wierszy zapisanych przez kroki.",
+      "runPythonCall": "Wywołanie {index}: {name}",
       "runStepIteration": "Iteracja {index}",
       "runAttempts": "{count, plural, one {# próba} few {# próby} many {# prób} other {# próby}}",
       "triggers": "Wyzwalacz",
@@ -4054,6 +4284,7 @@
       "triggerTableLive": "Każdy rekord dodany do tabeli, który pasuje do filtrów wyzwalacza, uruchamia jeden run z tym rekordem. Wstrzymasz go lub sprawdzisz jego decyzje w Wyzwalaczach tabeli.",
       "triggerOpenTable": "Otwórz tabelę",
       "triggerOn": "Włączony",
+      "triggerSourceCredentials": "Zarządzaj poświadczeniami w źródłach zdarzeń",
       "triggerRotate": "Nowy sekret",
       "triggerPause": "Wstrzymaj",
       "triggerResume": "Wznów",
@@ -4069,7 +4300,7 @@
         },
         "webhook": {
           "name": "Webhook",
-          "description": "Podpisane żądanie HTTP z innego systemu uruchamia run."
+          "description": "Uwierzytelnione zdarzenie uruchamia workflow. Wybierz lub utwórz źródło zdarzeń w edytorze."
         },
         "schedule": {
           "name": "Harmonogram",
@@ -4358,9 +4589,9 @@
       "settingsLimitsHint": "Ile jego runów może działać naraz i ile mogą wydać. Każdy krok zachowuje własne limity - w tym pułap kosztu kroku agenta - a te obowiązują ponad nimi.",
       "settingsConcurrent": "Runy działające naraz",
       "settingsConcurrentHint": "Start ponad limit jest odrzucany, dopóki któryś się nie skończy: nadawca webhooka dostaje prośbę o ponowienie, harmonogram czeka na kolejny takt, a tabela lub skrzynka próbuje ponownie.",
-      "settingsRunBudget": "Najwięcej, ile może wydać jeden run (USD)",
+      "settingsRunBudget": "Najwięcej, ile może wydać jeden run ({currency})",
       "settingsRunBudgetHint": "Run, który go osiągnie, zatrzymuje się przed kolejnym krokiem jako poza budżetem.",
-      "settingsMonthlyBudget": "Najwięcej, ile jego runy mogą wydać w miesiącu (USD)",
+      "settingsMonthlyBudget": "Najwięcej, ile jego runy mogą wydać w miesiącu ({currency})",
       "settingsMonthlyBudgetHint": "Liczone w miesiącu kalendarzowym w UTC, łącznie z runami testowymi. Po osiągnięciu żaden run nie startuje, dopóki nie zmieni się miesiąc albo budżet nie zostanie podniesiony.",
       "settingsNoLimit": "Bez limitu",
       "stats": {
@@ -4552,6 +4783,13 @@
     },
     "skills": {
       "allCategories": "Wszystkie kategorie",
+      "arrange": {
+        "agent": "Według agenta",
+        "origin": "Według pochodzenia",
+        "category": "Według kategorii",
+        "none": "Bez sekcji"
+      },
+      "arrangeBy": "Układ",
       "askAdministratorAccessSkills": "Poproś administratora o dostęp do skilli.",
       "categoryCount": "{count, plural, one {1 kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}",
       "clearFilter": "Wyczyść filtr",
@@ -4566,6 +4804,17 @@
       "nobodyHasWrittenSkill": "Nikt jeszcze nie napisał skilla dla tej organizacji.",
       "recentlyUpdated": "Ostatnio zaktualizowane",
       "searchSkills": "Szukaj skilli…",
+      "section": {
+        "drafted": "Tylko w szkicu",
+        "unused": "Nie używa ich żaden agent, którego widzisz",
+        "org": "Organizacja",
+        "private": "Prywatne",
+        "platform": "Wbudowane · Platforma",
+        "gallery": "Wbudowane · {industry}",
+        "uncategorized": "Bez kategorii"
+      },
+      "showAll": "{count, plural, one {Pokaż 1} few {Pokaż wszystkie #} many {Pokaż wszystkie #} other {Pokaż wszystkie #}}",
+      "showFewer": "Pokaż mniej",
       "skillCount": "{count, plural, one {1 skill} few {# skille} many {# skilli} other {# skilla}}",
       "skillKnowHowWritten": "Skill to wiedza spisana raz i dzielona przez każdego agenta, który jej potrzebuje - jak obsługiwane są zwroty, jaki jest styl firmy. Edytujesz go tutaj, a każdy związany z nim agent jest aktualny przy swoim następnym runie.",
       "skills": "Skille",
@@ -4651,7 +4900,7 @@
     },
     "signIns": {
       "cancel": "Anuluj",
-      "description": "Strony, na których przeglądarka Twoich agentów startuje zalogowana, gdy działa w Twoim imieniu. Zapamiętywane tylko wtedy, gdy oddajesz przeglądarkę z zaznaczonym Zapamiętaj logowanie.",
+      "description": "Witryny zapamiętane dla agentów działających w Twoim imieniu. Zapomnienie jednej witryny resetuje też wszystkie Twoje osobiste zarządzane profile przeglądarki w tej organizacji i wylogowuje Cię z innych witryn w tych profilach.",
       "empty": "Brak zapamiętanych logowań",
       "emptyHint": "Zaloguj się tutaj do strony albo przejmij przeglądarkę podczas przeglądania i oddaj ją z zaznaczonym Keep me signed in - strona pojawi się tutaj.",
       "forget": "Zapomnij",
@@ -4769,7 +5018,7 @@
       "accessHint": "Określ, kto może dołączyć, organizację początkową i limity użycia.",
       "notices": "Ogłoszenia i tryb konserwacji",
       "noticesHint": "Wyświetl ogłoszenie lub skonfiguruj ekran prac serwisowych.",
-      "services": "Głos i aplikacja",
+      "services": "Usługi i koszty",
       "servicesHint": "Nagrywanie dźwięku i powiadomienia push w aplikacji mobilnej.",
       "operations": "Aktualizacje i diagnostyka",
       "operationsHint": "Aktualizacje aplikacji i diagnostyka wdrożenia."
@@ -5356,6 +5605,13 @@
           "description": "Opublikuj nową wersję - porównanie pojawi się, gdy obie będą miały runy w okresie."
         },
         "description": "Czy nowa wersja agenta zachowuje się lepiej niż poprzednia."
+      },
+      "event-sources": {
+        "title": "Źródła zdarzeń",
+        "description": "Sprawdź, ile źródeł webhooków jest aktywnych lub wstrzymanych.",
+        "empty": "Brak źródeł zdarzeń",
+        "active": "Aktywne",
+        "paused": "Wstrzymane"
       },
       "routines": {
         "title": "Rutyny",
@@ -6116,6 +6372,7 @@
       "outboxWaiting": "{count, plural, =1 {1 wiadomość czeka na wysłanie} few {# wiadomości czekają na wysłanie} other {# wiadomości czeka na wysłanie}}",
       "unreachable": "Brak połączenia z serwerem. Widzisz kopię zapisaną na tym urządzeniu o {time}."
     },
+    "staleRead": "Część tej strony przestała się odświeżać i może być nieaktualna. {reason}",
     "install": {
       "offer": "Zainstaluj AgenticOS jako aplikację: własne okno, powiadomienia i ikona na ekranie głównym.",
       "iosHint": "Aby zainstalować AgenticOS, stuknij Udostępnij, a potem Do ekranu początkowego.",
@@ -6131,7 +6388,15 @@
       "download": "Pobierz aplikację",
       "dismiss": "Przypomnij za 14 dni"
     },
-    "signInAgain": "Zaloguj się ponownie"
+    "signInAgain": "Zaloguj się ponownie",
+    "sidebarPromotions": {
+      "title": "Na początek",
+      "carousel": "karuzela",
+      "slide": "slajd",
+      "position": "{current} z {total}",
+      "previous": "Poprzednia karta",
+      "next": "Następna karta"
+    }
   },
   "teams": {
     "organizationLabel": "Organizacja",
@@ -6158,7 +6423,7 @@
     "emailAddress": "Adres e-mail",
     "emptyMeansUnlimited": "Puste oznacza brak limitu.",
     "emptyNoLimit": "puste, aby nie było limitu.",
-    "enterAmountDollarsLeave": "Wpisz kwotę w dolarach albo zostaw puste, aby nie było limitu.",
+    "enterAmountDollarsLeave": "Podaj prawidłową kwotę lub pozostaw puste pole, aby nie ustawiać limitu.",
     "howManyPeople": "Ile osób",
     "inviteEmailed": "Wysłano do {email}. Link poniżej to Twoja kopia na wypadek, gdyby wiadomość nie dotarła.",
     "inviteLinkLabel": "Link z zaproszeniem",
@@ -6169,7 +6434,6 @@
     "inviteWithLink": "Zaproś linkiem",
     "joinAs": "Dołącz jako",
     "joined": "Dołączył(a)",
-    "limitUsd": "Limit (USD)",
     "manageOrganizations": "Zarządzaj organizacjami",
     "member": "Członek",
     "monthlyLimitRemoved": "Miesięczny limit usunięty",
@@ -6281,7 +6545,7 @@
       "model": "Model",
       "modelHint": "Tylko do proponowania usprawnień na podstawie rozmów. Monitorowanie używa modelu wybranego agenta.",
       "modelRequired": "Przed włączeniem wybierz model, na którym ma działać.",
-      "label": "Limit na osobę (USD miesięcznie)",
+      "label": "Limit na osobę ({currency} miesięcznie)",
       "days": "Dni",
       "timing": "Kiedy",
       "timingFixed": "O ustalonej godzinie",
@@ -6292,7 +6556,7 @@
       "save": "Zapisz",
       "saved": "Zapisano ustawienia pracy w tle",
       "off": "Funkcje pracy w tle są wyłączone",
-      "invalid": "Podaj kwotę w dolarach, 0 lub więcej.",
+      "invalid": "Podaj nieujemną kwotę.",
       "welcome": "Wiadomość powitalna w aplikacjach czatu",
       "welcomeHint": "Nowa osoba dostaje wiadomość prywatną od Twoich botów w Slacku, Teams i Mattermost.",
       "welcomeText": "Treść",
@@ -6315,7 +6579,7 @@
       "enabled": "Uruchamiaj tę rolę",
       "model": "Model",
       "modelHint": "Wybierany, nigdy domyślny: rola wydaje pieniądze, o które nikt nie prosił w danej chwili.",
-      "budget": "Budżet miesięczny (USD)",
+      "budget": "Budżet miesięczny ({currency})",
       "noBudget": "Bez własnego limitu",
       "invalid": "Podaj liczbę równą zero lub większą.",
       "modelRequired": "Wybierz model tej roli, zanim ją włączysz.",
@@ -6404,7 +6668,8 @@
     "running": "W toku",
     "done": "Gotowe",
     "error": "Niepowodzenie",
-    "cancelled": "Anulowano"
+    "cancelled": "Anulowano",
+    "stored": "Zapisany · bez indeksu"
   },
   "sandboxes": {
     "activityLogUnreadable": "Nie udało się odczytać tego logu aktywności",
@@ -6428,7 +6693,7 @@
       "localServiceAlreadyConnected": "Usługa sandboxów odpowiedziała pod {url}, a ta organizacja ma już połączenie, które tam wskazuje.",
       "localServiceFound": "Usługa sandboxów odpowiedziała pod {url}, więc ten adres jest wpisany powyżej.",
       "name": "Nazwa",
-      "namePlaceholder": "Lokalny Docker",
+      "namePlaceholder": "Host sandboxa",
       "pickFromVault": "Wybierz klucz z vault",
       "save": "Zapisz",
       "secretNameDaytona": "Klucz API Daytona",
@@ -6438,8 +6703,8 @@
       "turningOffRefusesNew": "Wyłączenie odrzuca tu nowe sandboxy, nie usuwając zapisu tego, co na nim robili agenci.",
       "useByDefault": "Używaj domyślnie",
       "whatAgentAuthorsWill": "Co zobaczą autorzy agentów przy wyborze hosta.",
-      "whereOrganizationAposS": "Gdzie agenci tej organizacji uruchamiają polecenia powłoki i trzymają pliki.",
-      "whereSandboxServiceAnswers": "Trzyma gniazdo Dockera, więc nie powinno być osiągalne spoza Twojej sieci.",
+      "whereOrganizationAposS": "Miejsce wykonywania poleceń, przechowywania plików i obsługiwanych środowisk Browser/Desktop agentów — na tym lub innym serwerze.",
+      "whereSandboxServiceAnswers": "Adres sandboxd na tym lub innym serwerze. API musi mieć do niego dostęp; wybierz poświadczenie tego hosta z Vault.",
       "willUseDeploymentToken": "Jeśli zostawisz puste, token, z którym uruchomiono własną usługę sandboxów tego wdrożenia, zostanie zapisany w vault i użyty.",
       "kindE2b": "Chmura E2B",
       "e2bKeyHint": "Klucz API z panelu E2B. Piaskownice działają na tym koncie i są na nie rozliczane.",
@@ -6485,7 +6750,7 @@
       "network": "Sieć",
       "notKept": "Usuwany",
       "perOrganization": "Sandboxy na organizację",
-      "readFromServiceItself": "Odczytane z usługi i zmienialne tylko tam - w jej własnym środowisku, gdzie uruchamia ją Twój plik compose. Celowo nie ma endpointu do ich zapisu: aplikacja, która mogłaby przekonfigurować proces trzymający gniazdo Dockera, przejęłaby host.",
+      "readFromServiceItself": "Odczytane z wybranego hosta sandboxa; zmienia się je wyłącznie tam, w konfiguracji operatora. Host może działać na innym serwerze. AgenticOS celowo nie udostępnia endpointu do zapisu tych ustawień.",
       "runtimesHeading": "Runtime'y, o które agent może poprosić",
       "sandboxdIdleTimeout": "SANDBOXD_IDLE_TIMEOUT",
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
@@ -6507,7 +6772,7 @@
       "placeholder": "własny usługi",
       "selectedNotOnThisHost": "Ten host nie wymienił wybranego runtime'u. Wybierz któryś z wymienionych, inaczej agent korzystający z tego ustawienia domyślnego zakończy się błędem przy pierwszym wywołaniu narzędzia.",
       "serviceDefault": "Domyślny usługi",
-      "shipped": "To runtime'y dostarczane z tym wdrożeniem.",
+      "shipped": "Propozycje z lokalnego katalogu. Zdalny host może udostępniać inne runtime; przetestuj go, aby odczytać jego rzeczywistą politykę.",
       "test": "Przetestuj i sprawdź ten host",
       "typeAlias": "Wpisz alias zamiast tego"
     },
@@ -6703,6 +6968,10 @@
       "skill-improvement-session": {
         "title": "Przejdź przez tę sesję",
         "body": "Zobacz kroki, wynik każdego agenta i co możesz zrobić ze zmianą."
+      },
+      "create-event-source": {
+        "title": "Utwórz nowe źródło",
+        "body": "Każde źródło zdarzeń ma jeden URL webhooka. Workflowy i rutyny subskrybują źródło."
       }
     },
     "steps": {
@@ -7088,7 +7357,7 @@
       },
       "org-assistant": {
         "title": "AI Architect",
-        "body": "Włącz lub wyłącz asystenta organizacji i ustaw jego powitanie. Nazwę, model i wiedzę edytujesz w Agent Builderze, jak u każdego agenta."
+        "body": "Włącz lub wyłącz AI Architect dla organizacji. Model, instrukcje i wiedzę edytujesz w sekcji Agenci, tak jak dla każdego innego agenta."
       },
       "org-members": {
         "title": "Kto w niej jest",
@@ -7222,9 +7491,9 @@
         "title": "Zacznij od szablonu",
         "body": "Dwadzieścia osiem gotowych agentów według branż. Instalacja tworzy wersję roboczą z już podpiętymi skillami."
       },
-      "knowledge-local-services": {
-        "title": "Usługi lokalne",
-        "body": "Serwery w Twojej sieci: zarejestruj Ollamę, aby tworzyć embeddingi bez klucza, albo serwer OCR dla LiteParse, i wybierz jeden na kolekcję - tak baza wiedzy może zostać w całości na Twoim sprzęcie."
+      "knowledge-service-connections": {
+        "title": "Połączenia usług",
+        "body": "Połączenia usług: punkty końcowe embeddingów i OCR – Ollama, brama zgodna z OpenAI z kluczem z sejfu, serwer OCR – rejestrowane raz i wybierane dla kolekcji."
       },
       "artifacts-list": {
         "title": "Opublikowane strony",
@@ -7415,6 +7684,10 @@
         "title": "Po dziale",
         "body": "Zawęź listę do tego, co dostała jedna grupa. Grupa decyduje, do kogo coś trafia, więc według niej też grupuje się listę."
       },
+      "skills-arrange": {
+        "title": "Układ biblioteki",
+        "body": "Zobacz skille według agenta, który ich używa, według pochodzenia albo kategorii. Układ nie zmienia tego, kto widzi skill."
+      },
       "context-groups": {
         "title": "Po dziale",
         "body": "Zawęź listę do tego, co dostała jedna grupa. Grupa decyduje, do kogo coś trafia, więc według niej też grupuje się listę."
@@ -7449,11 +7722,23 @@
       },
       "project-tabs": {
         "title": "Czaty, pliki i instrukcje",
-        "body": "Zacznij czat w projekcie, dodaj pliki i foldery, na których pracują jego agenci, i ustaw, co każdy agent tu dostaje. W aplikacji desktopowej możesz też podłączyć lokalny folder bez przesyłania jego plików."
+        "body": "W Zasobach grupuj istniejących agentów, workflowy, aplikacje i tabele. Najpierw otwierają się Chaty; Pliki i Instrukcje przechowują wspólną przestrzeń chatów projektu."
+      },
+      "chat-mcp-app": {
+        "title": "Pracuj ze stroną serwera",
+        "body": "Ten interaktywny wynik pochodzi z podłączonego serwera MCP. Jego działania pozostają w granicach narzędzi połączenia i wymagają zatwierdzenia zgodnie z konfiguracją. Zewnętrzne zasoby są blokowane, dopóki ich dokładne originy nie zostaną zatwierdzone w edycji połączenia."
       },
       "chat-visual": {
         "title": "Rysunki",
         "body": "Agent z Visuals rysuje tu diagramy, explainery i sceny 3D, na żywo, w trakcie pisania. Otwórz rysunek na pełnym ekranie, pobierz go, zapytaj o niego albo zapisz jako aplikację z linkiem do udostępnienia."
+      },
+      "chat-workspace-tabs": {
+        "title": "Jeden obszar roboczy obok czatu",
+        "body": "Przełączaj się między Wizualizacjami, Przeglądarką i Plikami. Wybrana strona i plik pozostają otwarte po zmianie karty. Rozwiń obszar roboczy, aby mieć więcej miejsca, lub zamknij go, by wrócić do rozmowy."
+      },
+      "chat-visual-workspace": {
+        "title": "Strona obok rozmowy",
+        "body": "Otwórz wizualizację w panelu bocznym o regulowanej szerokości i korzystaj z niej podczas rozmowy. Przełączaj Podgląd i Kod, włącz pełny ekran lub zamknij panel bez resetowania kontrolek."
       },
       "chat-voice-call": {
         "title": "Porozmawiaj z agentem",
@@ -7703,6 +7988,10 @@
         "title": "Skup się na jednym panelu",
         "body": "Na telefonie wybierz ustawienia kroku, wejście albo wynik, aby przeznaczyć dostępne miejsce na jeden panel. Przełączanie zachowuje szkic."
       },
+      "workflow-python-actions": {
+        "title": "Wywołuj narzędzia z Pythona",
+        "body": "Wybierz Python z akcjami, aby wywoływać dostępne narzędzia MCP i akcje przepływu bezpośrednio przez przestrzeń nazw. Każde wywołanie ma własne zatwierdzenia i wpis w historii wykonania."
+      },
       "improvement-check": {
         "title": "Sprawdzenie",
         "body": "Obecna wersja i zmieniona odpowiadają na te same pytania w jednym teście. Każdy pasek pokazuje, ile każda już odpowiedziała, a wynik otwiera się po zakończeniu testu."
@@ -7785,11 +8074,11 @@
       },
       "project-tracking": {
         "title": "Pilnuj projektu",
-        "body": "Przejrzyj opublikowanego agenta i jego konta, a następnie jawnie opublikuj prywatnego opiekuna z tabelą zadań i zwykłą rutyną projektu."
+        "body": "Otwórz Opcje tabeli zadań obok Tabela zadań i wybierz Automatyzuj aktualizację zadań. Przejrzyj opublikowanego agenta źródłowego i jego konta, zanim jawnie opublikujesz prywatnego opiekuna, który będzie cyklicznie aktualizował tę samą tabelę."
       },
       "flow-project-tracker-create": {
         "title": "Skonfigurować opiekuna projektu?",
-        "body": "Przejrzyj opublikowanego agenta, którego możesz edytować, i jego konta. Następnie jawnie opublikuj prywatnego opiekuna z tabelą zadań i cyklicznymi sprawdzeniami."
+        "body": "Otwórz Opcje tabeli zadań i wybierz Automatyzuj aktualizację zadań. Przejrzyj opublikowanego agenta, którego możesz edytować, oraz jego konta. Następnie jawnie opublikuj prywatnego opiekuna z cyklicznymi sprawdzeniami tabeli projektu."
       },
       "channels-phone": {
         "title": "Skonfiguruj telefonię",
@@ -7967,6 +8256,22 @@
         "title": "Sprawdź gotowość",
         "body": "Sprawdź połączenie bota, publikację agenta i własne powiązane konta bez uruchamiania zadania."
       },
+      "event-sources-header": {
+        "title": "Źródła zdarzeń",
+        "body": "Każde źródło zdarzeń ma jeden URL webhooka. Workflowy i rutyny subskrybują źródło."
+      },
+      "event-sources-create": {
+        "title": "Utwórz nowe źródło",
+        "body": "Skonfiguruj nadawcę tak, aby wysyłał JSON metodą POST na URL webhooka źródła. Używaj tego samego URL dla wszystkich subskrybentów."
+      },
+      "event-sources-deliveries": {
+        "title": "Ostatnie dostawy",
+        "body": "Otwórz ostatnie dostawy źródła, aby sprawdzić, które zdarzenia zostały przyjęte i jak przekazano je subskrybentom. Jeśli możesz korzystać ze źródła, wybierz Sprawdź przy dostawie, aby zobaczyć żądanie, odpowiedź i wyniki przekazania."
+      },
+      "flow-event-source-create": {
+        "title": "Utwórz nowe źródło",
+        "body": "Skonfiguruj nadawcę tak, aby wysyłał JSON metodą POST na URL webhooka źródła. Używaj tego samego URL dla wszystkich subskrybentów."
+      },
       "channels-binding": {
         "title": "Wybierz, kto odpowiada",
         "body": "Powiąż agenta z botem albo go odłącz. Bot odpowiada jako jeden agent; środowisko, wstrzymanie i wyszukiwania zostają na karcie Dostępność agenta."
@@ -7986,6 +8291,58 @@
       "improvement-mode": {
         "title": "Krok po kroku albo wyszukiwanie",
         "body": "Wybierz, jak pomocnik szuka zmian: jedna propozycja na próbę albo wyszukiwanie wielu wariantów instrukcji ocenianych na pytaniach treningowych. Wyszukiwanie potrzebuje co najmniej dziesięciu pytań treningowych."
+      },
+      "deployment-password-sign-in": {
+        "title": "Metody logowania",
+        "body": "Wymagaj skonfigurowanego dostawcy tożsamości lub zezwalaj na lokalne hasła i linki logowania przez e-mail. Tę zasadę zmienia tylko administrator wdrożenia."
+      },
+      "deployment-chat-costs": {
+        "title": "Koszty w chacie",
+        "body": "Pozwól organizacjom wyświetlać koszty w chacie. Wyłączenie ukrywa je dla wszystkich."
+      },
+      "organization-chat-costs": {
+        "title": "Koszty w chacie",
+        "body": "Wybierz, kto widzi koszty odpowiedzi, delegacji i rozmów. Księgowanie, limity oraz dostęp do Aktywność i dashboardu pozostają bez zmian."
+      },
+      "personal-chat-costs": {
+        "title": "Koszty w chacie",
+        "body": "Możesz ukryć koszty we własnych chatach. Nie możesz obejść ograniczeń organizacji ani deploymentu."
+      },
+      "deployment-console-navigation": {
+        "title": "Dostępność konsoli",
+        "body": "Wybierz sekcje i opcjonalne podpowiedzi dostępne dla organizacji. Uprawnienia do zasobów pozostają bez zmian."
+      },
+      "organization-console-navigation": {
+        "title": "Konsola dla każdej roli",
+        "body": "Wybierz widoczne sekcje dla każdej wbudowanej roli. Zmieniasz widok, a nie uprawnienia dostępu."
+      },
+      "organization-console-notices": {
+        "title": "Podpowiedzi produktowe",
+        "body": "Wybierz opcjonalne podpowiedzi dla organizacji. Komunikaty o dostępności i bezpieczeństwie pozostają bez zmian."
+      },
+      "personal-console-navigation": {
+        "title": "Moje menu",
+        "body": "Zostaw sekcje, których używasz. Ograniczenia organizacji i deploymentu nadal obowiązują."
+      },
+      "personal-console-notices": {
+        "title": "Podpowiedzi produktowe",
+        "body": "Zostaw przydatne podpowiedzi. Ograniczenia organizacji i deploymentu nadal obowiązują."
+      },
+      "personal-console-catalogs": {
+        "title": "Katalogi",
+        "body": "Wybierz galerie, które chcesz przeglądać. Nadal obowiązują ograniczenia organizacji i wdrożenia."
+      },
+      "project-resources": {
+        "title": "Zbierz powiązane zasoby",
+        "body": "Połącz istniejących agentów, workflowy, Apps i tabele bez zmiany ich uprawnień. Otwieraj je stąd lub wybierz powiązany workflow jako punkt wejścia projektu."
+      },
+      "skills-import": {
+        "title": "Importuj pakiet",
+        "body": "Wybierz folder skilla lub ZIP z SKILL.md. Pliki i metadane zostaną zachowane. Import nie uruchamia skryptów, testów ani instalacji zależności."
+      },
+      "chat-environments": {
+        "title": "Otwórz środowisko",
+        "body": "W menu workspace wybierz Przeglądarkę lub Pulpit, a następnie otwórz środowisko. Możesz go używać przed wysłaniem wiadomości do agenta. Zamknięcie panelu zachowuje sesję; zakończenie środowiska ją zwalnia."
       }
     },
     "chooseLanguage": "Język",
@@ -8228,8 +8585,8 @@
     "storedEncryptedNeverShown": "Zapisane w postaci zaszyfrowanej i nigdy więcej niepokazywane.",
     "theOrganizations": "Organizacji",
     "toolSelectionSaved": "Wybór narzędzi zapisany.",
-    "trustReadOnlyHints": "Pozwól ewaluacjom wywoływać narzędzia, które ten serwer oznacza jako tylko do odczytu",
-    "trustReadOnlyHintsHint": "Ewaluacje wstrzymują każde wywołanie serwera produkcyjnego, chyba że mu ufasz: oznaczenie „tylko do odczytu” to deklaracja samego serwera. {count, plural, =0 {Żadne narzędzie tutaj go nie deklaruje.} =1 {Deklaruje je 1 narzędzie.} few {Deklarują je # narzędzia.} many {Deklaruje je # narzędzi.} other {Deklaruje je # narzędzia.}}",
+    "trustReadOnlyHints": "Pozwól ewaluacjom wywoływać narzędzia, które ten serwer oznacza jako tylko do odczytu i zamknięte (closed-world)",
+    "trustReadOnlyHintsHint": "Ewaluacje wstrzymują każde wywołanie serwera produkcyjnego, chyba że mu ufasz, a wtedy uruchamiają tylko narzędzia, które oznacza jednocześnie jako tylko do odczytu i zamknięte (closed-world) – nie sięgają nigdzie poza ten serwer. Oba oznaczenia to deklaracje samego serwera. {count, plural, =0 {Żadne narzędzie tutaj nie deklaruje, że tylko czyta.} =1 {1 narzędzie deklaruje, że tylko czyta.} few {# narzędzia deklarują, że tylko czytają.} many {# narzędzi deklaruje, że tylko czyta.} other {# narzędzia deklaruje, że tylko czyta.}}",
     "tools": "Narzędzia",
     "toolsFrom": "Narzędzia z „{name}”",
     "toolsSelected": "{on} z {total} włączonych",
@@ -8283,7 +8640,11 @@
     "googleOAuthClientRequired": "Google wymaga identyfikatora klienta i sekretu z Google Cloud, zanim połączysz konto.",
     "googleOAuthSetupGuide": "Otwórz instrukcję konfiguracji Google",
     "oauthRequiredClient": "Klient OAuth w Google Cloud",
-    "googleOAuthClientHint": "Utwórz klienta OAuth typu Web application, zaznacz „Use this client for an AI-powered agent” i dodaj dokładny adres przekierowania poniżej."
+    "googleOAuthClientHint": "Utwórz klienta OAuth typu Web application, zaznacz „Use this client for an AI-powered agent” i dodaj dokładny adres przekierowania poniżej.",
+    "showServerPages": "Pokazuj w czacie własne strony serwera",
+    "showServerPagesHint": "Niektóre narzędzia mają interaktywną stronę (MCP Apps), na przykład wykres lub dashboard. Po włączeniu pojawia się ona pod odpowiedzią w czacie i może korzystać z narzędzi tego serwera w granicach narzędzi i zatwierdzeń agenta. Domyślnie wyłączone: strona to kod operatora serwera.",
+    "serverPageDomains": "Dozwolone originy stron",
+    "serverPageDomainsHint": "Jeden dokładny origin HTTPS w każdym wierszu, np. https://viewer.diagrams.net. Dozwolone są tylko originy, o które prosi również serwer. Puste pole blokuje zewnętrzne zasoby. Zatwierdzone originy mogą otrzymywać dane strony."
   },
   "skills": {
     "addFile": "Dodaj plik",
@@ -8688,7 +9049,8 @@
         "unscorable": "Nie sprawdzono: nic nie oceni jego pytań. Ustaw ocenianie w ich datasecie.",
         "all_evidence": "Nie sprawdzono: każde pytanie pochodzi z rozmów, z których ta zmiana się uczyła.",
         "cancelled": "Nie sprawdzono: sprawdzenie zatrzymano przed końcem.",
-        "own_not_asked": "Nie sprawdzono: jego własnych pytań nie zadano, gdy pytania skilla pokazały, że jest gorzej."
+        "own_not_asked": "Nie sprawdzono: jego własnych pytań nie zadano, gdy pytania skilla pokazały, że jest gorzej.",
+        "too_few_questions": "Nie sprawdzono: ma za mało pytań testowych, żeby zweryfikować zmianę."
       },
       "verdict": {
         "passed": "Żaden agent nie jest gorszy, a co najmniej jeden jest lepszy.",
@@ -8715,6 +9077,7 @@
       "nobody": "Żadnego z tych agentów nie da się sprawdzić, więc sprawdzenie niczego by nie zmierzyło. Dodaj pytania testowe, żeby mogło, albo przejdź dalej bez sprawdzenia i potwierdź, że nikogo nie sprawdzono.",
       "startUnchecked": "Dalej bez sprawdzenia",
       "noReaders": "Żaden agent nie czyta tej linii, więc nie ma kogo sprawdzić. Dalej zmiana od razu zostanie zastosowana.",
+      "stoppedUpdating": "Sprawdzanie przestało się odświeżać i może być nieaktualne. {reason}",
       "proposalGoneTitle": "Ta aktualizacja już nie oczekuje na decyzję",
       "proposalGoneDescription": "Została zastosowana, odrzucona lub zastąpiona w innej sesji. Lista została odświeżona.",
       "backToChanges": "Wróć do aktualizacji"
@@ -8738,7 +9101,25 @@
       "testOptional": "Przetestuj przed zastosowaniem (opcjonalnie)",
       "hiddenAgents": "{count, plural, one {# inny agent} few {# innych agentów} many {# innych agentów} other {# innego agenta}}",
       "testOptionalShort": "Test (opcjonalnie)",
-      "compareShort": "Zmiany"
+      "compareShort": "Zmiany",
+      "quotesCredential": "Ta zmiana cytuje poświadczenie, więc nie można jej zastosować ani przetestować. Odrzuć ją i wprowadź zmianę ręcznie."
+    },
+    "package": {
+      "title": "Importuj pakiet",
+      "description": "Wybierz folder skilla lub ZIP z SKILL.md. Pliki i metadane zostaną zachowane. Import nie uruchamia skryptów, testów ani instalacji zależności.",
+      "directory": "Wybierz folder",
+      "zip": "Wybierz ZIP",
+      "limits": "8 MiB na plik · 32 MiB na pakiet · 1024 pliki.",
+      "reading": "Odczytywanie pakietu…",
+      "summary": "Pliki zasobów: {count} · {size}",
+      "private": "Utworzy prywatny skill z kompletną pierwszą wersją. Istniejące skille nie zostaną nadpisane.",
+      "apply": "Importuj skill",
+      "cancel": "Anuluj",
+      "imported": "Skill zaimportowany",
+      "binary": "Binarny",
+      "text": "Tekst",
+      "download": "Pobierz plik",
+      "binaryHelp": "Pliki binarne zachowujemy bez zmian. Pobierz plik lub zastąp go przesłanym plikiem."
     }
   },
   "settings": {
@@ -8811,14 +9192,15 @@
     "share": "Udostępnij",
     "sharingUpdated": "Udostępnianie zaktualizowane",
     "visibilityOrg": "Wszyscy w organizacji",
-    "visibilityOrgReaches": "Każdy w organizacji, kto w ogóle może przeglądać {resource, select, agent {agentów} skill {skille} collection {kolekcje} artifact {aplikacje} dataset {datasety} context {pliki kontekstu} mcp_connection {serwery MCP} project {projekty} workflow {workflow} other {sekrety}}.",
+    "visibilityOrgReaches": "Każdy w organizacji, kto w ogóle może przeglądać {resource, select, agent {agentów} skill {skille} collection {kolekcje} artifact {aplikacje} dataset {datasety} context {pliki kontekstu} mcp_connection {serwery MCP} project {projekty} workflow {workflow} event_source {źródła zdarzeń} other {sekrety}}.",
     "visibilityPrivate": "Tylko osoby z dostępem",
-    "visibilityPrivateReaches": "Tylko osoby wymienione wyżej. Nikt inny nie znajdzie {resource, select, agent {tego agenta} skill {tego skilla} collection {tej kolekcji} artifact {tej aplikacji} dataset {tego datasetu} context {tego pliku kontekstu} mcp_connection {tego serwera MCP} project {projekt} other {tego sekretu}} na swojej liście - a jeśli nie ma jeszcze właściciela, właścicielem zostajesz Ty.",
+    "visibilityPrivateReaches": "Tylko osoby wymienione wyżej. Nikt inny nie znajdzie {resource, select, agent {tego agenta} skill {tego skilla} collection {tej kolekcji} artifact {tej aplikacji} dataset {tego datasetu} context {tego pliku kontekstu} mcp_connection {tego serwera MCP} project {projekt} event_source {źródła zdarzeń} other {tego sekretu}} na swojej liście - a jeśli nie ma jeszcze właściciela, właścicielem zostajesz Ty.",
     "visibilityTeam": "Zespół (już nieoferowane)",
     "visibilityTeamReaches": "Każdy, czyja rola sięga zespołowych {resource, select, agent {agentów} skill {skilli} collection {kolekcji} artifact {aplikacji} dataset {datasetów} context {plików kontekstu} mcp_connection {serwerów MCP} project {projekty} workflow {workflow} other {sekretów}}. Ta organizacja nie ma zespołów - wybierz jedną z dwóch powyżej.",
     "visibilityUpdated": "Widoczność zaktualizowana",
     "workflowPrivateReaches": "Właściciel, wymienione wyżej osoby i grupy oraz role z dostępem do wszystkich workflowów. Role ograniczone do współdzielonych workflowów mogą utracić dostęp po zmianie na prywatny.",
-    "workflowRuntimeNote": "Udostępnianie dotyczy też wcześniejszych runów. Nie wstrzymuje harmonogramów ani nie wyłącza webhooków.",
+    "eventSourceRuntimeNote": "Uprawnienie do używania źródła pozwala też nasłuchiwać jego zdarzeń i odczytywać ich niefiltrowane dane.",
+    "workflowRuntimeNote": "Osoby, którym przyznasz dostęp do runów workflowu, mogą zobaczyć dane dostarczonych zdarzeń, również we wcześniejszych runach. Udostępnienie workflowu nie daje dostępu do źródła zdarzeń, nie wstrzymuje harmonogramów ani nie wyłącza webhooków.",
     "groupsHeading": "Grupy",
     "membersHeading": "Członkowie",
     "groupSubject": "Grupa",
@@ -8830,6 +9212,7 @@
     "requestSentNobody": "Prośba wysłana. Nikt nie może jeszcze jej zatwierdzić."
   },
   "vault": {
+    "webhookCredentials": "Dane logowania webhooka",
     "access": "Dostęp",
     "actions": "Akcje",
     "addKeyNamed": "Dodaj klucz: {name}",
@@ -9222,6 +9605,7 @@
     "copy": "Kopiuj",
     "copied": "Skopiowano",
     "createdTitle": "Jeszcze jeden krok",
+    "createdDescriptionShared": "Ta rutyna korzysta z dotychczasowego adresu URL i danych uwierzytelniających źródła zdarzeń. Nie musisz rejestrować kolejnego webhooka u dostawcy.",
     "createdDescription": "Dodaj ten adres webhooka u swojego dostawcy, podpisany ustawionym sekretem. Nic się nie uruchomi, dopóki nie nadejdzie żądanie.",
     "createdDescriptionLinear": "Użyj tego URL i tego samego sekretu podpisującego, aby utworzyć webhook w Linear. API Linear przyjmuje oba przy tworzeniu webhooka.",
     "createdSecretNote": "Skopiuj go teraz - po zamknięciu nie zostanie już pokazany. Dostawca podpisuje nim każdą dostawę.",
@@ -9294,7 +9678,7 @@
       "revoke": "Cofnij zgodę",
       "waitingDevice": "Oczekiwanie na komputer ({count})"
     },
-    "budgetLabel": "Miesięczny budżet (USD, opcjonalnie)",
+    "budgetLabel": "Miesięczny budżet ({currency}, opcjonalnie)",
     "budgetCreatorOnly": "Tylko osoba, która utworzyła tę rutynę, może podnieść albo zdjąć jej limit, dopóki rutyna działa jako ona.",
     "budgetHint": "Ile ta rutyna może wydać w miesiącu. Po wykorzystaniu wstrzymuje się i rusza od pierwszego. Zawęża limity agenta i organizacji, nigdy ich nie podnosi.",
     "budgetPlaceholder": "Bez własnego limitu",
@@ -9315,23 +9699,17 @@
     "endsAtHint": "Pozostaw puste, aby działać do zatrzymania. Ta data używa strefy {zone}, niezależnie od strefy harmonogramu.",
     "endsAtInvalid": "Wybierz prawidłową przyszłą datę albo wyczyść pole, aby usunąć koniec.",
     "actionConsents": {
-      "checkConnections": "Sprawdź te połączenia, aby przejrzeć ich działania: {names}.",
       "personalAccount": "{name} · Twoje konto",
       "organizationAccount": "{name} · konto organizacji",
       "title": "Zgody na działania",
       "description": "Działania rutyny domyślnie wymagają zatwierdzenia. Zezwól tylko wybranym działaniom wykonywać się bez pytania. Zgoda dotyczy tej opublikowanej wersji i konfiguracji rutyny; zatwierdzenia wymagane przez agenta nadal obowiązują. Każde działanie MCP dotyczy wyłącznie wskazanego konta.",
       "retry": "Spróbuj ponownie",
-      "notAllowedPermission": "Nie masz uprawnienia do zatwierdzania, więc nie możesz udzielić tej rutynie stałej zgody. Poproś administratora organizacji. Nadal możesz cofnąć wszystkie zgody.",
-      "notAllowedOrganization": "Organizacja wyłączyła stałe zgody, więc ta rutyna nie może pomijać zatwierdzeń. Można je włączyć w sekcji Budżet i zatwierdzenia. Nadal możesz cofnąć wszystkie zgody.",
-      "openApprovalSettings": "Otwórz ustawienia zatwierdzeń",
       "empty": "Ta wersja nie ma działań, dla których można tu udzielić zgody.",
       "revokeAll": "Cofnij wszystkie",
       "save": "Zapisz zgody",
       "search": "Szukaj akcji",
       "selectGroup": "Zaznacz dozwolone akcje w {name}",
       "noMatches": "Brak akcji pasujących do wyszukiwania.",
-      "reselectPrevious": "Zaznacz ponownie wcześniej sprawdzone akcje",
-      "tooMany": "Zaznaczono {count} akcji; limit to {limit}. Odznacz akcje przed zapisaniem.",
       "changed": {
         "version": "Zmieniła się opublikowana wersja agenta. Sprawdź ponownie jej akcje.",
         "intent": "Zmieniła się praca lub miejsce docelowe routine. Sprawdź ponownie akcje.",
@@ -9343,8 +9721,7 @@
       "useAgent": "Użyj ustawień agenta",
       "useAgentHint": "Zaznacza dokładnie te działania, które agent już w czacie wykonuje bez pytania, i zastępuje obecne zaznaczenie. Zgoda tutaj może tylko zawęzić to, na co pozwalają ustawienia agenta, nigdy tego nie poszerza: działania, przed którym agent pyta, nie ma na liście. Nic się nie zapisuje, dopóki nie wybierzesz Zapisz zgody.",
       "allowHeading": "Pozwól tym działaniom działać bez pytania o zgodę",
-      "alwaysAsks": "Zawsze pyta: wymagane przez agenta lub platformę",
-      "alwaysAsk": "{count, plural, one {1 akcja zawsze wymaga akceptacji, bo tak ustawiono w agencie lub połączeniu. Runy, które jej użyją, zatrzymają się na człowieku niezależnie od wyboru tutaj.} few {# akcje zawsze wymagają akceptacji, bo tak ustawiono w agencie lub połączeniu. Runy, które ich użyją, zatrzymają się na człowieku niezależnie od wyboru tutaj.} other {# akcji zawsze wymaga akceptacji, bo tak ustawiono w agencie lub połączeniu. Runy, które ich użyją, zatrzymają się na człowieku niezależnie od wyboru tutaj.}}"
+      "alwaysAsks": "Zawsze pyta: wymagane przez agenta lub platformę"
     },
     "sourceConsents": {
       "title": "Źródła",
@@ -9433,6 +9810,26 @@
       "actions_need_approval": "{count, plural, =1 {1 działanie nie ma stałej zgody i będzie wymagać zatwierdzenia, jeśli zostanie użyte.} few {# działania nie mają stałej zgody i będą wymagać zatwierdzenia, jeśli zostaną użyte.} other {# działań nie ma stałej zgody i będzie wymagać zatwierdzenia, jeśli zostaną użyte.}}",
       "readiness_checking": "Sprawdzanie, czy rutyna może się uruchomić…",
       "readiness_unavailable": "Nie udało się sprawdzić gotowości rutyny. Uruchom teraz nadal sprawdzi jej uprawnienia."
+    },
+    "toolSettings": {
+      "title": "Narzędzia rutyny",
+      "description": "Domyślnie obowiązują ustawienia agenta. Dla tej rutyny możesz wymagać zgody przed użyciem narzędzia lub je wyłączyć. Wymagane zgody nadal obowiązują; delegowani agenci zachowują własne ustawienia.",
+      "legacyMode": "Zapis włączy reguły zatwierdzania agenta i usunie poprzednie stałe zgody tej rutyny.",
+      "agentAsks": "Agent wymaga zatwierdzenia",
+      "agentFree": "Agent pozwala na użycie automatyczne",
+      "follow": "Jak u agenta",
+      "ask": "Pytaj za każdym razem",
+      "off": "Wyłączone",
+      "search": "Znajdź narzędzie",
+      "reset": "Ustawienia agenta dla wszystkich narzędzi",
+      "empty": "Ta rutyna nie ma konfigurowalnych narzędzi.",
+      "noMatches": "Brak narzędzi pasujących do wyszukiwania.",
+      "personalAccount": "Konto osobiste · {name}",
+      "organizationAccount": "Konto organizacji · {name}",
+      "unavailable": "Sprawdź te połączenia, aby zobaczyć ich narzędzia: {names}.",
+      "unavailableSettings": "Ograniczenia niedostępnych narzędzi",
+      "unavailableSettingsBody": "Zachowujemy te ograniczenia, nawet gdy narzędzie nie jest obecnie dostępne. Usuń wybrane ograniczenie, aby przestało obowiązywać.",
+      "removeRestriction": "Usuń ograniczenie dla {name}"
     }
   },
   "portals": {
@@ -9527,6 +9924,33 @@
       "contributors": "OWNER, MEMBER, COLLABORATOR i CONTRIBUTOR. Osoby wnoszące pierwszy wkład są wykluczone. Boty i podłączone konto nadal są wykluczone.",
       "anyone": "Wszystkie powiązania autorów, także osoby wnoszące pierwszy wkład i bez wcześniejszego wkładu. Boty i podłączone konto nadal są wykluczone."
     }
+  },
+  "environmentConnection": {
+    "needsSandbox": "Wybierz połączenie z usługą i runtime desktop w ustawieniach Sandbox tego agenta.",
+    "askAdministrator": "Administrator może sprawdzić host w Połączenia → Sandboxy.",
+    "checking": "Odczytywanie skonfigurowanych hostów…",
+    "cannotRead": "Nie można odczytać połączeń: {error}",
+    "missingConnection": "Wybrany host nie jest zarejestrowany w organizacji. Dodaj go w Połączenia → Sandboxy.",
+    "disabled": "Host {name} jest wyłączony.",
+    "requiresSandboxd": "Host {name} musi być połączeniem sandboxd dla zarządzanej przeglądarki.",
+    "providerRuntime": "Ten dostawca ma własne ustawienia runtime lub szablonu.",
+    "checkingHost": "Sprawdzanie hosta {name}…",
+    "hostUnavailable": "Nie udało się zweryfikować hosta {name}: {error}",
+    "runtimeMissing": "Host {name} nie udostępnia runtime {runtime}.",
+    "selectDesktop": "Wybierz runtime desktop w ustawieniach Sandbox tego agenta.",
+    "ready": "Host {name} udostępnia {runtime}. Środowisko uruchamia się na żądanie; to sprawdzenie nie uruchamia kontenera.",
+    "managedBrowser": "Nie potrzebujesz URL DevTools ani osobnego klucza przeglądarki. Używane jest połączenie usługi Sandbox agenta albo domyślny host organizacji. Własny endpoint DevTools pozostaje dostępny w ustawieniach zaawansowanych.",
+    "interactiveUnavailable": "Ten host nie obsługuje zarządzanych środowisk Browser. Sprawdź wersję sandboxd i ustawienia interaktywne.",
+    "profilesUnavailable": "Włącz szyfrowane trwałe profile przeglądarki na tym hoście przed użyciem zachowywanej prywatnej przeglądarki.",
+    "homeNotPersistent": "Trwałość HOME pulpitu jest wyłączona na tym hoście; ustawienia aplikacji mogą zniknąć po uśpieniu.",
+    "managedEnvironments": "Środowiska zarządzane",
+    "browserProfiles": "Szyfrowane profile przeglądarki",
+    "desktopHome": "Trwałość HOME pulpitu",
+    "enabledValue": "Włączone",
+    "disabledValue": "Wyłączone",
+    "desktopPageAlt": "Bieżący pulpit agenta",
+    "desktopWatching": "Pulpit agenta",
+    "desktopHolding": "Pulpit agenta — sterujesz: klikaj, pisz i przewijaj tutaj"
   },
   "agents": {
     "profileDefaults": "Domyślne parametry modelu",
@@ -10445,6 +10869,7 @@
     "notAChatModelHint": "{model} nie jest modelem czatu - służy do zamiany tekstu na mowę, transkrypcji, obrazów lub embeddingów, więc agent nie może na nim działać. Przed publikacją wybierz model czatu.",
     "modelHasNoKeyHint": "Klucz tego modelu został usunięty z vaulta, więc nic nie może na nim działać. Przypisz mu klucz w panelu modelu albo wybierz inny model.",
     "updateModel": "Zaktualizuj model",
+    "pricedModelConnectionLocked": "Zmiana klucza lub endpointu modelu z własnymi cenami wymaga uprawnienia do zarządzania budgetami.",
     "updateModelHint": "Zapisuje nowy klucz, endpoint lub API w {label}. Wszystko, co używa tego modelu, przełączy się razem z nim: każdy agent oraz każda kolekcja czy zaplanowana praca na nim. Aby zostawić je bez zmian, wybierz „Nazwij to inaczej” i dodaj osobny model.",
     "notAChatModelRefused": "{model} nie jest modelem czatu - agent nie może na nim działać. Wybierz model czatu.",
     "secretForDifferentService": "Klucz „{name}” jest przeznaczony do innej usługi. Wybierz klucz pasujący do tej konfiguracji.",
@@ -10607,7 +11032,8 @@
     "observationSave": "Zapisz ustawienia uczestnictwa",
     "connectionSettings": "Ustawienia połączenia · {provider} · {endpoint}",
     "customEndpoint": "Własny endpoint",
-    "noMatchingModels": "Brak pasujących modeli."
+    "noMatchingModels": "Brak pasujących modeli.",
+    "testedSpecUnread": "Nie udało się odczytać wersji, którą przetestował ten run. {reason}"
   },
   "steps": {
     "skills-gallery": {
@@ -10620,10 +11046,16 @@
     }
   },
   "capabilityConfig": {
+    "visuals": {
+      "preview_screenshot": {
+        "title": "Pokaż modelowi obraz wizualizacji",
+        "description": "Zwracaj zrzut ekranu, gdy agent sprawdza wizualizację. Wyłącz dla modelu, który nie odczytuje obrazów; raport renderowania nadal jest zwracany."
+      }
+    },
     "browser_use": {
       "cdp_url": {
         "title": "Endpoint DevTools",
-        "description": "Endpoint DevTools Chromium, którym agent steruje - usługa przeglądarki uruchomiona przez operatora, nie proces w kontenerze API."
+        "description": "Opcjonalny zatwierdzony endpoint Chromium DevTools. Pozostaw puste w zarządzanym trybie Built in, aby automatycznie używać wybranego hosta Sandbox."
       },
       "allowed_domains": {
         "title": "Dozwolone domeny",
@@ -10655,7 +11087,7 @@
       },
       "connection": {
         "title": "Jak przeglądarka wychodzi do sieci",
-        "description": "Wbudowana używa przeglądarki wdrożenia i jego adresu. Proxy wysyła przeglądanie przez Twój własny adres - domowy albo regionalny, który strony blokują rzadziej. Hostowana przeglądarka uruchamia je w płatnej usłudze przeglądarki, z którą łączy się przez CDP. Opcja „Ten komputer” wymaga sparowanej aplikacji desktopowej i wybrania lokalnej przeglądarki dla tego czatu."
+        "description": "Built in używa skonfigurowanej usługi Browser. W trybie zarządzanym automatycznie wybiera host Sandbox agenta albo domyślny host organizacji. Własny endpoint jest opcjonalnym nadpisaniem. Proxy używa wybranego proxy, a hostowana przeglądarka zewnętrznej usługi CDP. Ten komputer wymaga sparowanego pulpitu."
       },
       "proxy_url": {
         "title": "Adres proxy",
@@ -10680,6 +11112,14 @@
       "prefer_native_browser": {
         "title": "Używaj natywnej przeglądarki lokalnej",
         "description": "Używaj osadzonej natywnej karty do lokalnego przeglądania DOM. Wyłącz dla zgodności z izolowanym Chromium. Vision oraz zmiana języka lub strefy czasowej korzystają z Chromium."
+      },
+      "session_lifetime": {
+        "title": "Czas trwania sesji",
+        "description": "W prywatnym czacie webowym zamykaj zdalne środowisko zarządzane przez aplikację po zadaniu, które z niego korzysta, lub zachowuj je między wiadomościami. Sparowane urządzenia lokalne i pozostałe kanały zachowują dotychczasowe działanie sesji."
+      },
+      "session_idle_seconds": {
+        "title": "Limit bezczynności (sekundy)",
+        "description": "Zakończ zdalne środowisko czatu zarządzane przez aplikację po tym czasie bezczynności, z uwzględnieniem limitu wdrożenia. Samo oglądanie nie przedłuża sesji; zamknięcie panelu tylko odłącza podgląd."
       }
     },
     "channel_tools": {
@@ -11214,6 +11654,14 @@
       "preview": {
         "title": "Podgląd na żywo",
         "description": "Pokazuj pulpit na żywo w czacie, gdy agent na nim pracuje."
+      },
+      "session_lifetime": {
+        "title": "Czas trwania sesji",
+        "description": "W prywatnym czacie webowym zamykaj zdalne środowisko zarządzane przez aplikację po zadaniu, które z niego korzysta, lub zachowuj je między wiadomościami. Sparowane urządzenia lokalne i pozostałe kanały zachowują dotychczasowe działanie sesji."
+      },
+      "session_idle_seconds": {
+        "title": "Limit bezczynności (sekundy)",
+        "description": "Zakończ zdalne środowisko czatu zarządzane przez aplikację po tym czasie bezczynności, z uwzględnieniem limitu wdrożenia. Samo oglądanie nie przedłuża sesji; zamknięcie panelu tylko odłącza podgląd."
       }
     },
     "phone_calls": {
@@ -11367,7 +11815,14 @@
     "nativeTake": "Przejmij",
     "nativeCloseTab": "Zamknij kartę",
     "nativeViewport": "Natywna strona przeglądarki",
-    "nativeDesktopOnly": "Ta karta jest otwarta w sparowanej aplikacji desktopowej. Kontynuuj tam, aby używać natywnej przeglądarki."
+    "nativeDesktopOnly": "Ta karta jest otwarta w sparowanej aplikacji desktopowej. Kontynuuj tam, aby używać natywnej przeglądarki.",
+    "youControl": "Ty sterujesz",
+    "agentControls": "Steruje agent",
+    "otherViewerControls": "Steruje inny użytkownik",
+    "viewOnly": "Tylko podgląd",
+    "takingOverShort": "Przejmowanie…",
+    "openPages": "Otwarte strony przeglądarki",
+    "untitledPage": "Strona bez tytułu"
   },
   "remoteAgents": {
     "optionalSettings": "Uwierzytelnianie i identyfikator (opcjonalne)",
@@ -11557,8 +12012,9 @@
       "sharedWorkspace": "Wspólne środowisko projektu"
     },
     "tracking": {
-      "title": "Automatyczne śledzenie projektu",
-      "description": "Utwórz tabelę zadań z zapisanymi widokami i opublikuj prywatną kopię wybranego agenta jako cyklicznego opiekuna projektu.",
+      "options": "Opcje tabeli zadań",
+      "title": "Automatyzuj aktualizację zadań",
+      "description": "Utwórz agenta i zaplanowaną rutynę, które sprawdzają postęp na podstawie zatwierdzonych przez Ciebie źródeł i aktualizują wspólną tabelę zadań projektu. Tę samą tabelę możesz też edytować ręcznie.",
       "audience": "Rutyna działa w Twoim imieniu i zapisuje raporty we wspólnej rozmowie projektu. Agent źródłowy pozostaje bez zmian.",
       "baseAgent": "Agent źródłowy, którego możesz edytować",
       "chooseAgent": "Wybierz opublikowanego agenta",
@@ -11581,7 +12037,27 @@
       "scopeHint": "Projekt używa jednej wspólnej tabeli zadań. Dostęp wynika z projektu; osoby i agenci są powiązani z rekordami, a pole następnego kroku wskazuje przekazanie pracy.",
       "openTracker": "Agent śledzący postęp"
     },
-    "initialSetup": "Instrukcje i ustawienia domyślne"
+    "initialSetup": "Instrukcje i ustawienia domyślne",
+    "newChatIn": "Nowy chat w {name}",
+    "resources": {
+      "title": "Zasoby",
+      "search": "Szukaj zasobów",
+      "add": "Dodaj istniejące zasoby",
+      "hint": "Zasoby zachowują własne uprawnienia. Usunięcie powiązania nie usuwa zasobu.",
+      "empty": "Brak powiązanych zasobów",
+      "agent": "Agent",
+      "workflow": "Workflow",
+      "app": "Aplikacja",
+      "table": "Tabela",
+      "main": "Główny workflow",
+      "unsetMain": "Usuń oznaczenie głównego workflow",
+      "setMain": "Ustaw jako główny workflow",
+      "remove": "Usuń {name} z projektu",
+      "kind": "Typ zasobu",
+      "addSelected": "Dodaj wybrane ({count})",
+      "filterHint": "Wybierz projekt, aby przefiltrować ten katalog.",
+      "noMatches": "Brak pasujących zasobów."
+    }
   },
   "voiceGlow": {
     "title": "Animacja dyktowania",
@@ -11686,7 +12162,8 @@
         "completed": "Twój test się zakończył.",
         "failed": "Twojego testu nie udało się dokończyć.",
         "cancelled": "Twój test został anulowany.",
-        "budget_exceeded": "Twój test zatrzymał się na budżecie."
+        "budget_exceeded": "Twój test zatrzymał się na budżecie.",
+        "quote": "Twój test zatrzymał się na zaakceptowanej cenie."
       },
       "questions": {
         "ready": "Pytania testowe są napisane i czekają na Twój przegląd.",
@@ -11791,6 +12268,7 @@
     "needsAttention": "Wymaga uwagi"
   },
   "workflows": {
+    "pickerWebhookCredentials": "Dane logowania webhooka",
     "autosaveConflict": "Wersję roboczą zmieniono gdzie indziej",
     "autosaveError": "Nie udało się zapisać - spróbujemy ponownie",
     "conflictTitle": "Ktoś inny też edytował ten workflow",
@@ -12317,6 +12795,7 @@
     "branchKey": "Nazwa gałęzi",
     "nodeSummarySplitBranches": "{count, plural, one {# gałąź} few {# gałęzie} many {# gałęzi} other {# gałęzi}}",
     "webhookTestListen": "Nasłuchuj testowego wywołania",
+    "webhookSourceAudience": "Każdy, kto widzi runy tego workflowu, może zobaczyć dane dostarczone przez źródło zdarzeń. Jeśli później udostępnisz workflow, dotyczy to również wcześniejszych runów. Wgląd w run nie daje dostępu do źródła.",
     "webhookTestWaiting": "Czekam na wywołanie",
     "webhookTestUrl": "Testowy URL",
     "webhookTestHint": "Wyślij jeden POST z obiektem JSON w treści w ciągu dwóch minut. Zostanie zapisany tutaj i przypięty jako wynik tego wyzwalacza, a żaden run nie wystartuje.",
@@ -12347,6 +12826,23 @@
       "badMethod": "Krok HTTP wysyła GET, POST, PUT, PATCH albo DELETE.",
       "unclosedQuote": "Cudzysłów w poleceniu nie został zamknięty."
     },
+    "pythonActions": "Zapisane powiązania funkcji",
+    "pythonWorkflowToolsHint": "Wywołuj dostępne narzędzia przez przestrzeń nazw, np. mcp__github__search_issues(query=...). Dostępne nazwy zostaną zapisane przy publikacji.",
+    "pythonInputGuide": "Wejście · Odczytaj powiązane wartości z args: {keys}",
+    "pythonInputUnbound": "nie powiązano jeszcze pól wejściowych",
+    "pythonFunctionsGuide": "Funkcje · Wywołuj {names}, podając argumenty po nazwie.",
+    "pythonOutputGuide": "Wyjście · Ostatnie wyrażenie staje się wynikiem tego kroku.",
+    "pythonExampleGuide": "Jak napisać ten krok",
+    "pythonCallGuide": "Używaj args dla danych wejściowych i wywołuj powiązane funkcje po nazwie. Funkcja zwraca wynik działania; zakończ wartością, którą ma otrzymać następny krok.",
+    "pythonExamplePlaceholders": "Zastąp każde ... wartością wejściową lub stałą. Dodanie funkcji ani edycja skryptu nie uruchamia działania.",
+    "pythonActionsDiscover": "Dodaj krok Python z akcjami, aby wywoływać narzędzia MCP i akcje przepływu.",
+    "pythonInsertCall": "Wstaw wywołanie funkcji w miejscu kursora",
+    "pythonActionUnavailable": "Akcja niedostępna",
+    "pythonRemoveAction": "Usuń {name}",
+    "pythonToolArguments": "Schemat argumentów narzędzia",
+    "pythonRequiredConfigArgs": "Podaj {fields} w każdym wywołaniu lub ustaw poniżej wartość domyślną.",
+    "pythonOverrideFields": "Opcjonalne nadpisania: {fields}. Pomiń te argumenty, aby użyć skonfigurowanych wartości.",
+    "pythonResultFields": "Pola wyniku: {fields}",
     "codeArgKeys": "Klucze args",
     "codeKeysHint": "Tab wcina, a Shift+Tab cofa wcięcie. Naciśnij Esc, a potem Tab, by opuścić edytor.",
     "validationConfigNotSet": "Pole wymagane.",
@@ -12639,7 +13135,7 @@
     },
     "stepEditorView": "Widok kroku",
     "stepEditorSettings": "Ustawienia kroku",
-    "problemTableSchemaChanged": "Ta tabela zmieniła się od skonfigurowania kroku: kolumna, którą czyta, została usunięta albo zmieniła typ. Zaktualizuj ją do bieżącego schematu i sprawdź, co czyta ten krok.",
+    "problemTableSchemaChanged": "Schemat tabeli uległ zmianie. Przed zaktualizowaniem odwołania do tabeli sprawdź nazwy kolumn, typy i wartości używane w tym kroku.",
     "problemTableDependenciesChanged": "Usuń lub zastąp zmienione filtry, sortowanie i powiązania wartości w tym kroku przed aktualizacją schematu tabeli."
   },
   "artifacts": {
@@ -13538,7 +14034,7 @@
     "addToGroupNothing": "Nie ma nic, co możesz udostępnić tej grupie - wszystko, co możesz edytować, już tu jest.",
     "addToGroupLevel": "Mogą",
     "addToGroupShare": "{count, plural, =0 {Udostępnij} one {Udostępnij 1} few {Udostępnij #} many {Udostępnij #} other {Udostępnij #}}",
-    "monthlyBudget": "Miesięczny budget (USD)",
+    "monthlyBudget": "Miesięczny budget ({currency})",
     "monthlyBudgetHint": "Runy uruchamiane przez członków działu zatrzymują się po jego osiągnięciu. Lider działu i administratorzy dostają ostrzeżenie przy 80%.",
     "noBudget": "Bez limitu",
     "thisMonth": "Ten miesiąc",
@@ -14171,6 +14667,14 @@
       "example2": "Kontynuuj nazwaną sesję kolejnym zadaniem",
       "needs": "Aplikacja Desktop, zarejestrowany i zalogowany program ACP oraz folder z zatwierdzonym pełnym dostępem.",
       "never": "Działa z dostępem Twojego konta lokalnego. Bez gwarancji trybu tylko do odczytu i bez przekazywania narzędzi platformy. Włącz zatwierdzanie każdego zadania przez człowieka."
+    },
+    "projects": {
+      "name": "Projekty",
+      "does": "Wyszukuje dostępne projekty, wybiera ich kontekst referencyjny oraz czyta i aktualizuje wspólne pliki tekstowe.",
+      "example1": "Znajdź projekt Atlas i podsumuj jego brief",
+      "example2": "Zaktualizuj uzgodniony raport projektu bez uruchamiania poleceń",
+      "needs": "Aktualny dostęp do projektu i jego plików. Wykonywanie poleceń wymaga osobno Sandboxa i dostępnego środowiska.",
+      "never": "Wybór kontekstu nie przenosi czatu, nie montuje plików w przestrzeni agenta i nie daje prawa do wykonywania poleceń. Uprawnienia i zgody nadal obowiązują."
     }
   },
   "capabilityCategories": {
@@ -15059,6 +15563,14 @@
           "description": "Połącz się z komputerem, na którym działa computerd. Ustaw poniżej zatwierdzony adres i wybierz jego token dostępu.",
           "summary": "Twój komputer z uruchomionym computerd."
         }
+      },
+      "session_lifetime": {
+        "run": {
+          "label": "Ten run"
+        },
+        "conversation": {
+          "label": "Ta rozmowa"
+        }
       }
     },
     "browser_use": {
@@ -15066,7 +15578,7 @@
         "built_in": {
           "label": "Wbudowana",
           "summary": "Przeglądarka dołączona do tego wdrożenia.",
-          "description": "Używa przeglądarki dołączonej do wdrożenia. Jej adres DevTools ustawisz poniżej."
+          "description": "Użyj skonfigurowanej usługi Browser. Tryb zarządzany automatycznie wybiera host Sandbox, bez URL DevTools i osobnego klucza przeglądarki. Własny endpoint jest opcjonalnym nadpisaniem."
         },
         "proxy": {
           "label": "Przez proxy",
@@ -15082,6 +15594,14 @@
           "label": "Ten komputer (aplikacja desktopowa)",
           "summary": "Prywatna przeglądarka na Twoim komputerze.",
           "description": "Wymaga sparowanej aplikacji desktopowej i wybrania lokalnej przeglądarki w tym czacie. Nie udostępnia Twojej osobistej sesji przeglądarki."
+        }
+      },
+      "session_lifetime": {
+        "run": {
+          "label": "Ten run"
+        },
+        "conversation": {
+          "label": "Ta rozmowa"
         }
       }
     },
@@ -15186,7 +15706,8 @@
         "judgeGradedTwice": "Sędzia ocenił to kryterium więcej niż raz, więc żadna z ocen się nie liczy.",
         "judgeUngraded": "Sędzia nie dał oceny na skali za to kryterium.",
         "judgeReasonEcho": "Sędzia powtórzył kryterium, zamiast napisać, dlaczego odpowiedź je spełnia.",
-        "judgeCounterUnsupported": "Sędzia uznał, że odpowiedź różni się od kontrprzykładu, choć odpowiedź go powtarza albo sędzia zacytował tylko to, co oba mówią."
+        "judgeCounterUnsupported": "Sędzia uznał, że odpowiedź różni się od kontrprzykładu, choć odpowiedź go powtarza albo sędzia zacytował tylko to, co oba mówią.",
+        "scriptCallsNotKept": "Skrypt trybu kodu wykonał więcej wywołań, niż run zachował, więc jego wywołania narzędzi nie zostały ocenione."
       },
       "scoreRun": "Oceń względem przypadku",
       "scoreRunBody": "Uruchom na odpowiedzi tego runu wszystkie oceniacze skonfigurowane w datasecie. Wynik zostanie zapisany w datasecie.",
@@ -15291,7 +15812,7 @@
       "criterionCoverage": "Dotyczy {count} z {total} przypadków",
       "noteForTag": "dla przypadków z tagiem {tag}",
       "noteAddedToTags": "Notatka jest teraz kryterium sędziego dla przypadków z tagami {tags}.",
-      "maskedConversation": "Z rozmowy, do której nie masz dostępu",
+      "maskedConversation": "Źródło niedostępne lub pochodzenie niezweryfikowane",
       "countsAsPassed": "Liczy się jako poprawna.",
       "countsAsFailed": "Liczy się jako błędna.",
       "reviewEffect": {
@@ -15359,7 +15880,7 @@
     "versionChange": "v{number} · {change, select, add {dodano} edit {zmieniono} remove {usunięto} import {zaimportowano} generate {zaakceptowano z propozycji} other {zmieniono}} {count, plural, one {1 przypadek} few {# przypadki} many {# przypadków} other {# przypadku}}",
     "importFile": "Wybierz plik CSV lub JSONL do importu",
     "importTitle": "Import przypadków",
-    "importBody": "Plik CSV lub JSONL do 10 MB, w UTF-8, z jednym przypadkiem na wiersz lub linię. Wymagane jest tylko input, a pusta komórka zostawia pole puste. Plik staje się następną wersją datasetu; jeśli jeden wiersz zostanie odrzucony, nic nie jest importowane.",
+    "importBody": "Plik CSV lub JSONL do {megabytes, number} MB, w UTF-8, z jednym przypadkiem na wiersz lub linię. Wymagane jest tylko input, a pusta komórka zostawia pole puste. Plik staje się następną wersją datasetu; jeśli jeden wiersz zostanie odrzucony, nic nie jest importowane.",
     "importColumn": {
       "input": "Wiadomość, na której testowany jest agent.",
       "history": "Wcześniejsze tury, jako lista JSON z rolą i treścią.",
@@ -15557,6 +16078,7 @@
     "editCase": "Edytuj",
     "evals": "Ewaluacje",
     "linkedCaseGone": "Przypadku z tego linku nie ma w najnowszej wersji datasetu.",
+    "linkedCaseUnread": "Nie udało się odczytać przypadku z tego linku. {reason}",
     "argKey": "Wywołanie {number}, argument {arg}: nazwa",
     "argValue": "Wywołanie {number}, argument {arg}: wartość",
     "removeArg": "Usuń argument {arg} wywołania {number}",
@@ -15580,7 +16102,7 @@
     "newDatasetHere": "Nie masz jeszcze datasetu, do którego można dodać odpowiedź, więc ta odpowiedź go zakłada, widoczny dla całej organizacji.",
     "newDatasetFromActivity": "Odpowiedzi z Aktywności",
     "backToDataset": "Wróć do {name}",
-    "maskedConversation": "Z rozmowy, do której nie masz dostępu",
+    "maskedConversation": "Źródło niedostępne lub pochodzenie niezweryfikowane",
     "privateConversationWarning": "Ta rozmowa jest prywatna i należy do {name}. Jej tekst będzie widoczny dla czytelników datasetu, którzy mogą odczytywać runy.",
     "anotherMember": "innego członka",
     "checkingSource": "Sprawdzanie prywatności źródła…",
@@ -15673,6 +16195,9 @@
       "number": "Numer przypadku"
     },
     "helpers": {
+      "guidance": "Wskazówki dla tego datasetu",
+      "guidanceHint": "Dodawane pod regułami platformy dla tego helpera. Reguły obowiązują zawsze; wskazówki nie mogą ich zmienić ani usunąć.",
+      "platformRules": "Reguły platformy (tylko do odczytu)",
       "generatorTitle": "Generowanie przypadków",
       "generatorDescription": "Wybierz model i instrukcje do tworzenia przypadków dla tego datasetu. Wygenerowane przypadki czekają na Twoją akceptację.",
       "improverTitle": "Ulepszanie agenta",
@@ -15924,6 +16449,16 @@
     "cancelRun": "Zatrzymaj",
     "progress": "Odpowiedziane przypadki",
     "comparisonFailed": "Nie udało się odczytać werdyktu.",
+    "invalidReason": {
+      "knowledge_not_retrieved": "Wyszukiwanie nie zwróciło wersji roboczej dla każdej potwierdzonej poprawy.",
+      "too_few_held_out": "{missing, plural, one {Dodaj jeszcze 1 pytanie kontrolne, żeby zmierzyć zmianę.} few {Dodaj jeszcze # pytania kontrolne, żeby zmierzyć zmianę.} other {Dodaj jeszcze # pytań kontrolnych, żeby zmierzyć zmianę.}}",
+      "scoring_changed": "Oba runy oceniono przy różnych ustawieniach oceniania.",
+      "judge_changed_mid_run": "Sędzia zmienił się w trakcie oceniania przypadków tego runu, więc jego oceny nie dają się porównać. Uruchom go ponownie.",
+      "judge_instructions_changed": "Instrukcje sędziego różnią się między stronami, więc ich oceny nie dają się porównać. Uruchom ponownie wersję bazową, żeby obie strony ocenić tak samo.",
+      "judge_differs": "Strony oceniał inny sędzia, model albo inna rubryka.",
+      "knowledge_draft_changed": "Wersja robocza wiedzy zmieniła się albo została usunięta. Sprawdź ją ponownie.",
+      "held_out_ungraded": "Pytania kontrolne wciąż są nieocenione albo niekompletne."
+    },
     "compareArm": "Porównaj ten model",
     "draft": "Wersja robocza",
     "proposed": "Proponowane zmiany",
@@ -16094,6 +16629,7 @@
         "executed": "uruchomione",
         "replayed": "z nagrania",
         "blocked": "nie wykonane (zapisałoby dane)",
+        "blockedReason": "{reason, select, external {nie wykonane (sięgnęłoby poza wdrożenie)} needs_approval {nie wykonane (wymaga zatwierdzenia)} other {nie wykonane (zapisałoby dane)}}",
         "divergent": "brak w nagraniu"
       },
       "scorer": {
@@ -16391,7 +16927,7 @@
         "efficiencyHint": "Opcjonalne limity względem baseline'u. Puste pola niczego nie sprawdzają.",
         "costRise": "Koszt na zaliczony przypadek może wzrosnąć o (%)",
         "p95Rise": "Opóźnienie p95 może wzrosnąć o (%)",
-        "maxRunUsd": "Pomiń run z pełnym szacunkiem powyżej ($)",
+        "maxRunUsd": "Pomiń run z pełnym szacunkiem powyżej ({currency})",
         "maxRunUsdHint": "Uwzględnia powtórzenia i poprzednią wersję. Rzeczywisty koszt może się różnić; limit nie zatrzymuje trwającej ewaluacji.",
         "description": "Notatka",
         "estimateRun": "Jeden run: około {amount} za {count, plural, one {# przypadek} few {# przypadki} many {# przypadków} other {# przypadku}}.",
@@ -16526,12 +17062,14 @@
       "dismissAll": "Odrzuć wszystkie",
       "verifyReport": "Co asystent sądzi o Twoich zmianach",
       "skillCreated": "Utworzono skill {name} i dodano go do wersji roboczej",
-      "working": "Czytam runy…"
+      "working": "Czytam runy…",
+      "checkQuotesCredential": "Jedna z sugestii cytuje poświadczenie, więc tych sugestii nie można sprawdzić. Usuń poświadczenie w edycji, jeśli się da, albo odrzuć tę sugestię."
     },
     "suggestion": {
       "tool": "Narzędzie {tool}",
       "instructions": "Instrukcje",
       "fromVerify": "Ze sprawdzenia Twoich zmian",
+      "reworded": "Przeredagowane w kroku Zmiany",
       "status": {
         "accepted": "Przyjęta do wersji roboczej",
         "dismissed": "Odrzucona"
@@ -16543,7 +17081,10 @@
       "accept": "Przyjmij",
       "edit": "Edytuj",
       "dismiss": "Odrzuć",
-      "undo": "Cofnij"
+      "undo": "Cofnij",
+      "quotesCredential": "Ta sugestia cytuje poświadczenie, więc nie można jej przyjąć w tej postaci. Usuń poświadczenie w edycji albo ją odrzuć.",
+      "quotesCredentialDismiss": "Ta sugestia cytuje poświadczenie, więc nie można jej przyjąć. Odrzuć ją i wprowadź zmianę ręcznie.",
+      "quotesCredentialReadOnly": "Ta sugestia zawiera dane uwierzytelniające i nie może zostać zaakceptowana w tej postaci."
     },
     "field": {
       "editLabel": "Twoja wartość",
@@ -16600,6 +17141,7 @@
     "evidence": {
       "none": "Brak dowodów, które dałoby się sprawdzić.",
       "dropped": "{count, plural, one {1 przytoczony fragment nie został znaleziony} few {# przytoczone fragmenty nie zostały znalezione} other {# przytoczonych fragmentów nie zostało znalezionych}} w runach i {count, plural, one {został pominięty} few {zostały pominięte} other {zostało pominiętych}}.",
+      "hidden": "{count, plural, one {1 przytoczony fragment pochodzi z agenta, którego nie widzisz, i nie został pokazany.} few {# przytoczone fragmenty pochodzą z agentów, których nie widzisz, i nie zostały pokazane.} other {# przytoczonych fragmentów pochodzi z agentów, których nie widzisz, i nie zostało pokazanych.}}",
       "conversation": "rozmowa {number}",
       "testQuestion": "pytanie testowe {number}",
       "aConversation": "jedna z rozmów"
@@ -16700,7 +17242,8 @@
       "liveHint": "Zastosowanie działa od razu: każdy agent, który czyta plik, przeczyta nową treść przy następnym runie.",
       "expects": "Oczekiwany efekt: {effect}",
       "applied": "Zastosowano zmianę w {name}",
-      "discarded": "Odrzucono zmianę w {name}"
+      "discarded": "Odrzucono zmianę w {name}",
+      "quotesCredential": "Ta zmiana cytuje poświadczenie, więc nie można jej zastosować ani sprawdzić. Odrzuć ją i wprowadź zmianę ręcznie."
     },
     "describe": {
       "open": "Utwórz z {name}"
@@ -16725,6 +17268,7 @@
         "no_change": "Niczego nie zmienia",
         "unknown_tool": "Agent nie ma takiego narzędzia",
         "invalid_tool_change": "Nazwa albo opis narzędzia, których agent nie może użyć",
+        "hidden_characters": "Jego tekst zawiera znaki, których człowiek nie widzi",
         "not_a_target": "Tego asystent nie może zmieniać",
         "operation": "To ustawienie nie pozwala na taką zmianę",
         "loosens_approval": "Poluzowałaby zatwierdzanie",
@@ -16732,6 +17276,7 @@
         "unknown_capability": "Nie ma takiej capability",
         "invalid_config": "Jej ustawienia są niepoprawne",
         "does_not_apply": "Nie pasuje do wersji roboczej",
+        "reaches_network": "Dodaje capability, która sięga poza to wdrożenie. Dodaj ją w Builderze, gdzie ustawia się jej limity",
         "not_grantable": "Dodaje coś, czego osoba, która poprosiła, nie może przyznać",
         "dismissed_before": "Ktoś już ją wcześniej odrzucił",
         "unsupported": "Mówi, że edycja ma poparcie, ale bez dowodu, który dałoby się sprawdzić",
@@ -16805,7 +17350,8 @@
       "view": "Jak pokazać zmianę",
       "unified": "Jednolicie",
       "split": "Obok siebie",
-      "showUnchanged": "{count, plural, one {Pokaż # niezmienioną linię} few {Pokaż # niezmienione linie} many {Pokaż # niezmienionych linii} other {Pokaż # niezmienionej linii}}"
+      "showUnchanged": "{count, plural, one {Pokaż # niezmienioną linię} few {Pokaż # niezmienione linie} many {Pokaż # niezmienionych linii} other {Pokaż # niezmienionej linii}}",
+      "hidden": "Ta zmiana zawiera znaki, które nic nie rysują albo przestawiają tekst. Każdy jest wypisany swoim kodem."
     },
     "instructionsEditor": {
       "current": "Obecne instrukcje",
@@ -16901,6 +17447,9 @@
     "gapsLabel": "{count, plural, one {1 otwarta luka w wiedzy} few {# otwarte luki w wiedzy} many {# otwartych luk w wiedzy} other {# otwartej luki w wiedzy}}"
   },
   "improvement": {
+    "acceptChanged": "Próba, którą chciałeś przyjąć, zmieniła się od czasu, gdy ją oglądałeś. Sesja została odświeżona; obejrzyj ją jeszcze raz.",
+    "unmeasuredEdits": "Wersja robocza miała edycje sprzed startu tej sesji. Publikacja wypuści także je, a żaden check ich nie zmierzył.",
+    "publishUnmeasuredEdits": "Opublikuj także te edycje",
     "attributionUnconfirmed": "Zmiana {number}: wynik nie jest potwierdzony.",
     "includeInTest": "Uwzględnij w teście",
     "includeChange": "Uwzględnij zmianę {number} w teście",
@@ -16955,7 +17504,7 @@
     "estimating": "Szacowanie czasu i kosztu…",
     "sessionQuote": "Do {cost} (szacunkowo) za posortowanie {answers, plural, one {# wybranego przykładu źródłowego} few {# wybranych przykładów źródłowych} many {# wybranych przykładów źródłowych} other {# wybranego przykładu źródłowego}}. Każda kolejna próba trwa ok. {minutes, plural, one {# minuty} few {# minut} many {# minut} other {# minuty}} i kosztuje mniej więcej {perRound}; jest wyceniana ponownie, zanim ją naciśniesz, a limit {limit} obejmuje całą sesję.",
     "evidence": "Na podstawie {count, plural, one {# odpowiedzi} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}} z informacją zwrotną.",
-    "budget": "Limit wydatków sesji (USD)",
+    "budget": "Limit wydatków sesji ({currency})",
     "start": "Zacznij poprawianie",
     "working": "Praca trwa…",
     "loading": "Ładowanie wyniku…",
@@ -16987,6 +17536,7 @@
     "causedBreak": "Ta zmiana zepsuła odpowiedź: {question}",
     "causedFix": "Ta zmiana naprawiła odpowiedź: {question}",
     "openCheck": "Otwórz pełne sprawdzenie",
+    "changedMore": "{count, plural, one {Jeszcze 1 zmieniona odpowiedź jest w sprawdzeniu.} few {Jeszcze # zmienione odpowiedzi są w sprawdzeniu.} other {Jeszcze # zmienionych odpowiedzi jest w sprawdzeniu.}}",
     "permission": "Poprawianie wymaga uprawnień do edycji tego agenta i przeglądania runów.",
     "retryRead": "Spróbuj odczytać ponownie",
     "stepsLabel": "Kroki poprawiania",
@@ -17010,6 +17560,7 @@
       "noneBetter": "{count, plural, =0 {Żadna próba nie została zmierzona, więc nie wiadomo, czy agent {agent} się poprawił.} one {Próba nie poprawiła agenta {agent}.} few {Żadna z # prób nie poprawiła agenta {agent}.} many {Żadna z # prób nie poprawiła agenta {agent}.} other {Żadna z # prób nie poprawiła agenta {agent}.}}",
       "worse": "Próba {number} pogorszyła wynik: {broken, plural, one {# pytanie przestało działać} few {# pytania przestały działać} many {# pytań przestało działać} other {# pytania przestały działać}}.",
       "topics": "W bazie wiedzy {count, plural, one {brakuje # tematu} few {brakuje # tematów} many {brakuje # tematów} other {brakuje # tematu}}.",
+      "topicsUnread": "Nie udało się odczytać wszystkich tematów znalezionych w tej sesji. Lista poniżej mówi, których i dlaczego.",
       "limit": "{max, plural, one {To była jedyna próba, na którą pozwala ta sesja.} few {To wykorzystało wszystkie # próby, na które pozwala ta sesja.} many {To wykorzystało wszystkie # prób, na które pozwala ta sesja.} other {To wykorzystało wszystkie # próby, na które pozwala ta sesja.}}",
       "hint": {
         "no_change": "Dwie próby z rzędu niczego nie zmieniły, więc kolejna raczej nie pomoże.",
@@ -17242,8 +17793,11 @@
     "resultAgent": "W agencie: nowo naprawione {fixed}, nowo zepsute {broken}.",
     "resultAgentUnknown": "W agencie: jeszcze brak zmierzonego wyniku.",
     "resultKnowledge": "W bazie wiedzy: {count, plural, =0 {niczego nie brakuje} one {brakuje # tematu} few {brakuje # tematów} many {brakuje # tematów} other {brakuje # tematu}}{added, plural, =0 {} one {, # temat dodano od tego czasu} few {, # tematy dodano od tego czasu} many {, # tematów dodano od tego czasu} other {, # tematu dodano od tego czasu}}.",
+    "resultKnowledgeUnread": "W bazie wiedzy: nie udało się odczytać, czego brakuje.",
     "acceptKnowledge": "{missing, plural, =0 {W bazie wiedzy: nic do dodania} one {W bazie wiedzy nadal brakuje # tematu} few {W bazie wiedzy nadal brakuje # tematów} many {W bazie wiedzy nadal brakuje # tematów} other {W bazie wiedzy nadal brakuje # tematu}}{missing, plural, =0 {} other {{ready, plural, =0 {: przygotuj szkice tych, których potrzebujesz} other {: szkice gotowe do dodania: #}}{stale, plural, =0 {} other {, nieaktualne szkice: #}}}}",
     "noKnowledgeDocuments": "W bazie wiedzy niczego nie brakuje.",
+    "topicsSkipped": "{count, plural, one {Nie udało się odczytać 1 tematu znalezionego w tej sesji: został usunięty albo go nie widzisz.} few {Nie udało się odczytać # tematów znalezionych w tej sesji: zostały usunięte albo ich nie widzisz.} other {Nie udało się odczytać # tematów znalezionych w tej sesji: zostały usunięte albo ich nie widzisz.}}",
+    "topicsMore": "{count, plural, one {Jeszcze 1 temat znaleziony w tej sesji jest na liście <link>luk w wiedzy agenta</link>.} few {Jeszcze # tematy znalezione w tej sesji są na liście <link>luk w wiedzy agenta</link>.} other {Jeszcze # tematów znalezionych w tej sesji jest na liście <link>luk w wiedzy agenta</link>.}}",
     "reviewAndAdd": "Przejrzyj i dodaj",
     "notNow": "Nie teraz",
     "acceptAgent": "W agencie: {version, plural, =0 {nowa wersja} other {wersja #}} naprawi {fixed}, zepsuje {broken}{costKnown, select, yes {, koszt odpowiedzi zmieni się o {cost}} other {}}. Przetestowano na {total, plural, one {# pytaniu} other {# pytaniach}}, z czego {heldOut} nie posłużyło do pisania zmian.",
@@ -17508,8 +18062,17 @@
     "startDescription": "Zaproponuj ulepszenia na podstawie feedbacku i przypadków testowych. Przejrzysz każdy krok przed zastosowaniem zmian.",
     "startDataset": "Dataset",
     "startDatasetHint": "Wybierz przypadki, na których sprawdzimy odpowiedzi agenta.",
+    "linkedDatasetUnusable": "Nie można użyć datasetu z linku: został usunięty albo nie możesz go uruchamiać. {usual, select, yes {Zamiast niego użyto zwykłego.} other {Wybierz inny poniżej.}}",
+    "linkedDatasetUnread": "Nie udało się odczytać datasetu z linku, więc nic jeszcze nie zostało wycenione. {reason}",
     "analysisEstimate": "Szacowany koszt analizy",
+    "guidance": {
+      "title": "Wskazówki datasetu dla pomocnika",
+      "hint": "Pomocnik czyta je pod regułami platformy, które obowiązują zawsze. Napisał je ktoś, kto edytuje ten dataset.",
+      "changed": "{who, select, named {Ostatnia zmiana: {name}.} former {Ostatnia zmiana: były członek.} other {}}",
+      "changedOn": "{who, select, named {Ostatnia zmiana: {name}, {date}.} former {Ostatnia zmiana: były członek, {date}.} other {Ostatnia zmiana: {date}.}}"
+    },
     "startCostHint": "Najpierw analiza. Każda kolejna próba ma osobną wycenę, około {cost}, w ramach limitu sesji.",
+    "measuredOn": "Mierzone na {name}.",
     "comparisonInvalid": "Tych wyników nie można porównać. Sprawdź poszczególne odpowiedzi bez uznawania różnic za poprawę lub regresję.",
     "skills": {
       "title": "Należy do skilla",
@@ -17538,7 +18101,7 @@
       "search": "Szukaj wariantów",
       "searchHint": "Pomocnik pisze wiele wersji instrukcji i ocenia każdą na pytaniach treningowych. Najlepsza trafia do Zmian, a potem jest sprawdzana jak każda próba.",
       "tooFew": "Wyszukiwanie potrzebuje co najmniej {needed} pytań treningowych; ten dataset ma {count, plural, =0 {zero} one {# pytanie} few {# pytania} many {# pytań} other {# pytania}}. Dodaj pytania albo ulepszaj krok po kroku.",
-      "budget": "Budget wyszukiwania (USD)",
+      "budget": "Budżet wyszukiwania ({currency})",
       "budgetHint": "Wyszukiwanie kończy się, gdy kolejny wariant by się nie zmieścił. Może przekroczyć budget najwyżej o jeden oceniany wariant.",
       "gradingModel": "Model oceniający warianty",
       "datasetJudge": "Model sędziego datasetu",
@@ -17587,7 +18150,10 @@
       "exactChange": "Porównaj dokładną treść",
       "invalid": "Test nie pozwala wiarygodnie porównać wersji. Sprawdź go przed wyciągnięciem wniosków.",
       "noExamples": "Nie ma zmienionych odpowiedzi do pokazania. Otwórz pełny test, aby zobaczyć wszystkie pytania."
-    }
+    },
+    "permissionRuns": "Odczyt sesji Improve wymaga runs:view, którego ta rola nie ma. Poproś właściciela organizacji o dostęp.",
+    "changeQuotesCredential": "Ta zmiana cytuje poświadczenie, więc nie można jej przetestować ani zastosować. Pomiń ją.",
+    "selectionQuotesCredential": "Jedna z wybranych zmian cytuje poświadczenie. Pomiń ją, żeby przetestować pozostałe."
   },
   "unsaved": {
     "title": "Masz niezapisane zmiany",
@@ -17681,8 +18247,8 @@
     "calls_per_hour": "Połączenia w ciągu ostatniej godziny",
     "calls_per_day": "Połączenia w ciągu ostatnich 24 godzin",
     "max_concurrent": "Równoczesne połączenia",
-    "daily_budget_usd": "Dzienny budżet telefonii (USD)",
-    "price_per_minute_usd": "Zachowawcza stawka za odcinek/minutę (USD)",
+    "daily_budget_usd": "Dzienny budżet telefonii ({currency})",
+    "price_per_minute_usd": "Zachowawcza stawka za odcinek i minutę",
     "costHint": "Uwzględnij zapas na opłaty Twilio i kierunki połączeń. Przed wybraniem numeru rezerwowane są pełne minuty i ewentualny odcinek przekierowania. Budżety modeli działają osobno; szacunek nie jest fakturą.",
     "transferTargets": "Dozwolone kontakty przekierowań",
     "saveRouting": "Zapisz konfigurację telefonii",
@@ -17946,6 +18512,8 @@
     "connectAnother": "Dodaj konto",
     "disconnect": "Odłącz",
     "loadFailed": "Nie udało się wczytać Twoich kont subskrypcyjnych",
+    "disabledTitle": "Subskrypcje nie są tutaj włączone",
+    "disabledDescription": "Ta instalacja nie ma skonfigurowanej bramy subskrypcji. Poproś administratora instalacji o jej włączenie przed podłączeniem osobistej subskrypcji.",
     "retry": "Spróbuj ponownie",
     "dialogTitle": "Połącz: {name}",
     "deviceHelp": "Otwórz stronę logowania, wpisz ten kod i zatwierdź. To okno zamknie się samo.",
@@ -18019,14 +18587,16 @@
     },
     "sidebarReminder": {
       "title": "Dokończ konfigurację",
-      "hint": "Uzupełnij profil, wybierz pomoc agentów i wykonaj pierwsze zadanie.",
+      "hint": "Profil, połączenia i preferencje.",
       "snooze": "Przypomnij mi jutro",
       "saveFailed": "Nie udało się ukryć przypomnienia. Spróbuj ponownie.",
       "heading": "Dopasuj obszar pracy do siebie",
       "manualTitle": "Konfiguracja z przewodnikiem",
       "manualHint": "Wróć do konfiguracji w dowolnym momencie, także przy wyłączonych przypomnieniach.",
       "manualAction": "Otwórz konfigurację",
-      "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}"
+      "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}",
+      "deploymentHint": "Skonfiguruj tę instalację.",
+      "organizationHint": "Ustaw wspólne opcje dla zespołu."
     },
     "administration": {
       "title": "Przygotuj organizację dla swojego zespołu",
@@ -18289,7 +18859,7 @@
       "budgetTitle": "Jaki miesięczny limit Ci odpowiada?",
       "budgetGuide": "Ty kontrolujesz zużycie AI. Wybierz kwotę na start lub przesuń suwak. Zapiszę ją dopiero, gdy przejdziesz dalej.",
       "unlimited": "Bez limitu",
-      "budgetSlider": "Budżet miesięczny w dolarach USA",
+      "budgetSlider": "Suwak budżetu miesięcznego ({currency})",
       "budgetInvalid": "Wybierz kwotę większą od zera albo brak limitu.",
       "budgetHint": "To limit rejestrowanego zużycia AI przez agentów w tej organizacji. Nie jest abonamentem ani doładowaniem. Dostawca modelu rozlicza użycie oddzielnie.",
       "workspaceReadyTitle": "Czas na pierwsze zadanie",
@@ -18387,6 +18957,60 @@
       "position": "{current} z {total}",
       "continue": "Dalej",
       "finish": "Przejdź do konfiguracji"
+    },
+    "configurationGuide": {
+      "title": "Poznaj dodatkowe ustawienia",
+      "hint": "Możesz już zakończyć konfigurację i wrócić do tych opcji później. Otwarcie linku nie zmienia ustawień.",
+      "preferencesTitle": "Dostosuj konsolę do siebie",
+      "preferencesBody": "Wybierz elementy menu, odkrywanie katalogów, widoczność kosztów chatu i podpowiedzi w zakresie dozwolonym przez organizację.",
+      "projectsTitle": "Zbieraj pracę w projektach",
+      "projectsBody": "Współdziel pliki, instrukcje i powiązane zasoby między chatami. Agenci zachowują własne narzędzia; opcjonalny sandbox projektu obsługuje wspólne buildy.",
+      "transferTitle": "Eksportuj i importuj agentów",
+      "transferBody": "Wybierz dołączane Skills, Context i treści baz wiedzy. Przed importem sprawdź zależności; sekrety kont i indeksy wyszukiwania nie są przenoszone.",
+      "workflowTitle": "Twórz workflowy z akcjami Pythona",
+      "workflowBody": "Przypisz narzędzia do nazwanych funkcji i wywołuj je z Pythona. Każda akcja zachowuje swoje uprawnienia, zatwierdzenia i zapis wykonania.",
+      "organizationTitle": "Ustaw domyślne opcje organizacji",
+      "organizationBody": "Skonfiguruj menu, katalogi, dashboard i komunikaty dla ról oraz widoczność kosztów. Użytkownicy mogą dostosować opcje, na które pozwala polityka organizacji."
+    },
+    "scopes": {
+      "progress": "Postęp konfiguracji",
+      "stages": "Etapy konfiguracji",
+      "position": "Etap {current} z {total}",
+      "completed": "Ukończono",
+      "saveFailed": "Nie udało się zapisać postępu konfiguracji. Spróbuj ponownie przejść ten krok.",
+      "allDoneTitle": "Konfiguracja jest gotowa",
+      "allDoneHint": "Wspólna konfiguracja jest gotowa, a Twój osobisty postęp został zachowany. Możesz przejrzeć dowolny etap lub otworzyć aplikację.",
+      "openApp": "Otwórz aplikację",
+      "workspaceTitle": "Utwórz lub wybierz organizację",
+      "workspaceHint": "Konfiguracja wdrożenia jest gotowa. Wybierz przestrzeń firmy, aby ustawić wspólne wartości domyślne, a następnie przejdź do ustawień osobistych.",
+      "loadFailed": "Nie udało się wczytać konfiguracji",
+      "deployment": {
+        "title": "Konfiguracja wdrożenia",
+        "hint": "Ustawienia wspólne dla całego wdrożenia. Administrator aplikacji przechodzi ten etap tylko raz.",
+        "short": "Wdrożenie"
+      },
+      "organization": {
+        "title": "Konfiguracja organizacji",
+        "hint": "Ustawienia wspólne dla tej organizacji. Jedna uprawniona osoba przechodzi ten etap dla całego zespołu.",
+        "short": "Organizacja"
+      },
+      "personal": {
+        "title": "Twoja konfiguracja osobista",
+        "hint": "Twój profil, połączenia i preferencje. Ten postęp należy tylko do Ciebie.",
+        "short": "Osobiste"
+      },
+      "modelsShared": "Opcjonalny wspólny dostęp do dostawców skonfiguruj w Vault z widocznością dla organizacji. Ten krok nie zmienia Twojego osobistego wyboru modelu.",
+      "toolsShared": "Opcjonalny wspólny dostęp do narzędzi korzysta z połączeń MCP należących do organizacji. Prywatne konta połącz później w konfiguracji osobistej.",
+      "openVault": "Otwórz Vault",
+      "openConnections": "Otwórz połączenia MCP",
+      "returnToSetup": "Strona otworzy się w nowej karcie. Po zakończeniu wróć do tego kreatora.",
+      "resourcesPermission": "Nie masz uprawnień do przeglądania tych wspólnych zasobów. Możesz kontynuować; uprawniona osoba skonfiguruje je później.",
+      "sharedReview": "Ten wspólny etap jest ukończony. Otwarty formularz pozostaje dostępny do sprawdzenia. Kontynuuj, gdy zechcesz go opuścić.",
+      "continueReview": "Przejdź do następnego etapu",
+      "stageCompleted": "{stage} — ukończono",
+      "continueShort": "Dalej",
+      "skipShort": "Pomiń",
+      "finishShort": "Zakończ"
     }
   },
   "skillImprovement": {
@@ -18429,7 +19053,8 @@
         "all_evidence": "Nie sprawdzono: każde pytanie pochodzi z rozmów, z których zmiana się uczyła.",
         "cancelled": "Nie sprawdzono: sprawdzenie zatrzymano, zanim jego runy się skończyły.",
         "own_not_asked": "Nie sprawdzono: jego własnych pytań nie zadano, a teraz to one o nim decydują.",
-        "too_few_questions": "Za mało pytań testowych, aby potwierdzić zmianę. Sprawdzono: {heldOut}."
+        "too_few_questions": "Za mało pytań testowych, aby potwierdzić zmianę. Sprawdzono: {heldOut}.",
+        "unfinished": "Jego własne pytania się nie zakończyły. Pytania skilla nie potwierdziły regresji, ale to samo w sobie nie dowodzi, że zmiana jest dla niego bezpieczna."
       },
       "skillSetOnly": "Sprawdzony tylko na pytaniach skilla: nie miał własnych tam, gdzie wczytał skill.",
       "stage": {
@@ -18515,7 +19140,7 @@
       "continue": "Kontynuuj ją",
       "hidden": "{count, plural, one {Tej linii używa jeszcze # agent, którego nie widzisz.} few {Tej linii używa jeszcze # agentów, których nie widzisz.} many {Tej linii używa jeszcze # agentów, których nie widzisz.} other {Tej linii używa jeszcze # agenta, którego nie widzisz.}}",
       "price": "Do {cost} (szacunek) do pierwszej propozycji; każda kolejna próba około {perRound}, maksymalnie {rounds, plural, one {# próba} few {# próby} many {# prób} other {# próby}}. Limit {limit} obejmuje całą sesję.",
-      "limit": "Limit wydatków na całą sesję (USD)",
+      "limit": "Limit wydatków całej sesji ({currency})",
       "limitHint": "Wypełniony na pierwszą propozycję i każdą próbę, jaką sesja może zrobić. Obniż go, żeby skończyć wcześniej; sesja zatrzymuje się przed krokiem, który by go przekroczył.",
       "belowEstimate": "Limit jest niższy niż koszt sesji do pierwszej propozycji, {cost}. Podnieś go co najmniej do tej kwoty.",
       "unaffordable": "Budget organizacji tego nie pokrywa.",
@@ -18528,15 +19153,16 @@
     "understand": {
       "title": "Zrozumienie",
       "loading": "Czytanie, co poszło nie tak…",
-      "summary": "{count, plural, =0 {Nie znaleziono problemu ze skillem} one {# problem ze skillem} few {# problemy ze skillem} many {# problemów ze skillem} other {# problemu ze skillem}}{elsewhere, plural, =0 {} other {, # odpowiedzi z problemem gdzie indziej}}{fine, plural, =0 {} other {, # w porządku}}.",
+      "summary": "{count, plural, =0 {Nie znaleziono problemu ze skillem} one {# problem ze skillem} few {# problemy ze skillem} many {# problemów ze skillem} other {# problemu ze skillem}}{elsewhere, plural, =0 {} =1 {, 1 odpowiedź z problemem gdzie indziej} other {, # odpowiedzi z problemem gdzie indziej}}{fine, plural, =0 {} =1 {, 1 w porządku} other {, # w porządku}}.",
       "usageUnknown": "{count, plural, one {# odpowiedź jest sprzed zapisywania wczytań skilli i nie jest liczona.} few {# odpowiedzi są sprzed zapisywania wczytań skilli i nie są liczone.} many {# odpowiedzi jest sprzed zapisywania wczytań skilli i nie są liczone.} other {# odpowiedzi jest sprzed zapisywania wczytań skilli i nie są liczone.}}",
+      "seedWithheld": "{count, plural, one {# problem przekazany z sesji agenta został pominięty: cytuje odpowiedź na pytanie, które ocenia sprawdzenie tego skilla.} few {# problemy przekazane z sesji agenta zostały pominięte: cytują odpowiedzi na pytania, które ocenia sprawdzenie tego skilla.} many {# problemów przekazanych z sesji agenta zostało pominiętych: cytują odpowiedzi na pytania, które ocenia sprawdzenie tego skilla.} other {# problemów przekazanych z sesji agenta zostało pominiętych: cytują odpowiedzi na pytania, które ocenia sprawdzenie tego skilla.}}",
       "agent": "{name} ({runs})",
       "occursIn": "W {runs, plural, one {# odpowiedzi} few {# odpowiedziach} many {# odpowiedziach} other {# odpowiedzi}}, u: {agents}{hidden, plural, =0 {} one { i # agenta, którego nie widzisz} few { i # agentów, których nie widzisz} many { i # agentów, których nie widzisz} other { i # agenta, którego nie widzisz}}.",
       "hiddenExamples": "{count, plural, one {+# ukryty przykład} few {+# ukryte przykłady} many {+# ukrytych przykładów} other {+# ukrytego przykładu}}"
     },
     "checkEstimate": {
       "agents": "{count, plural, =0 {Żadnego agenta tej linii nie da się sprawdzić.} one {Sprawdzimy ją na # agencie: {names}.} few {Sprawdzimy ją na # agentach: {names}.} many {Sprawdzimy ją na # agentach: {names}.} other {Sprawdzimy ją na # agenta: {names}.}}",
-      "unchecked": "{name} nie da się sprawdzić: {reason, select, no_questions {nie ma pytań testowych tam, gdzie wczytał skill} no_access {nie możesz go uruchamiać} no_budget {jego budget jest wyczerpany} no_published_version {nie ma opublikowanej wersji} inconclusive {run nie ocenił wszystkich odpowiedzi} other {sprawdzenie się nie powiodło}}.",
+      "unchecked": "{name} nie da się sprawdzić: {reason, select, no_questions {nie ma pytań testowych tam, gdzie wczytał skill} no_access {nie możesz go uruchamiać} no_budget {jego budget jest wyczerpany} no_published_version {nie ma opublikowanej wersji} inconclusive {run nie ocenił wszystkich odpowiedzi} failed {sprawdzenie się nie powiodło} unscorable {nic nie może ocenić jego pytań} all_evidence {każde pytanie pochodzi z rozmów, z których wyciągnięto tę zmianę} cancelled {sprawdzenie zatrzymano przed końcem} own_not_asked {nie zadano jego własnych pytań} too_few_questions {ma za mało pytań testowych, żeby zweryfikować zmianę} other {sprawdzenie nie mogło go zmierzyć}}.",
       "hidden": "{count, plural, one {Tej linii używa jeszcze # agent, którego nie widzisz.} few {Tej linii używa jeszcze # agentów, których nie widzisz.} many {Tej linii używa jeszcze # agentów, których nie widzisz.} other {Tej linii używa jeszcze # agenta, którego nie widzisz.}}",
       "thorough": "Opis się zmienił, a on decyduje, kiedy agenci otwierają skill, więc zadawane są też własne pytania każdego agenta."
     },
@@ -18569,6 +19195,17 @@
       "part": "Fragment {number}",
       "unchangedLines": "{count, plural, one {# linia bez zmian po obu stronach} few {# linie bez zmian po obu stronach} many {# linii bez zmian po obu stronach} other {# linii bez zmian po obu stronach}}",
       "files": "Pliki",
+      "file": {
+        "side": "{side, select, base {Wspólny początek} fork {Fork} other {Main}}: {size}",
+        "absent": "{side, select, base {Wspólny początek} fork {Fork} other {Main}}: nie ma tego pliku",
+        "show": "Pokaż, co się zmieniło",
+        "hide": "Ukryj, co się zmieniło",
+        "compare": "{side, select, fork {Co zmienił fork} other {Co zmienił main}}",
+        "tooLarge": "Za duży, żeby porównać go tutaj. Pobierz każdą stronę, żeby go przeczytać.",
+        "notText": "To nie jest tekst, więc nie da się go tu porównać. Pobierz każdą stronę, żeby go przeczytać.",
+        "download": "{side, select, base {Pobierz wspólny początek} fork {Pobierz wersję forka} other {Pobierz wersję main}}",
+        "readFailed": "Nie udało się odczytać pliku. {reason}"
+      },
       "state": {
         "same": "Bez zmian",
         "fork": "Z forka",
@@ -18628,7 +19265,7 @@
       "agents": "{count, plural, =0 {Żaden agent, którego widzisz, nie czyta tej linii.} one {# agent sprawdzi wynik.} few {# agenty sprawdzą wynik.} many {# agentów sprawdzi wynik.} other {# agenta sprawdzi wynik.}}",
       "hidden": "{count, plural, one {Tej linii używa jeszcze # agent, którego nie widzisz.} few {Tej linii używają jeszcze # agenty, których nie widzisz.} many {Tej linii używa jeszcze # agentów, których nie widzisz.} other {Tej linii używa jeszcze # agenta, którego nie widzisz.}}",
       "price": "Propozycje tekstów dla konfliktów kosztują około {cost}. Sprawdzenie zostanie wycenione na kroku Changes.",
-      "limit": "Limit wydatków na sesję (USD)",
+      "limit": "Limit wydatków sesji ({currency})",
       "limitHint": "Możesz go podnieść na kroku Changes, gdy sprawdzenie będzie wycenione.",
       "unaffordable": "Budżet organizacji tego nie pokrywa.",
       "start": {
@@ -18646,6 +19283,17 @@
       "live": "Przeniesieni na main i opublikowani: {names}.",
       "drafts": "Przeniesieni na main w szkicu, który czeka na publikację: {names}.",
       "refused": "{name} zostaje na forku: {reason}",
+      "refusal": {
+        "agent_not_found": "nie możesz go zmieniać albo już nie istnieje",
+        "workflow_agent": "jest skonfigurowany w swoim kroku workflow",
+        "architect_admin_only": "tylko administrator może zmieniać AI Architect",
+        "system_agent_admin_only": "to agent systemowy, który może zmieniać tylko administrator",
+        "via_specialist": "używa skilla tylko przez specjalistę, którego zmienia się w Builderze agenta",
+        "not_bound": "nie używa tego skilla",
+        "binding_problems": "skilla nie da się tak do niego przypiąć",
+        "system_agent_parts": "agent systemowy nie może tego mieć",
+        "does_not_publish": "nie da się go jeszcze opublikować"
+      },
       "hidden": "{count, plural, one {# agent, którego nie widzisz, został bez zmian.} few {# agenty, których nie widzisz, zostały bez zmian.} many {# agentów, których nie widzisz, zostało bez zmian.} other {# agenta, którego nie widzisz, zostało bez zmian.}}",
       "archived": "Nikt już nie czyta forka, więc został zarchiwizowany.",
       "remaining": "{count, plural, =0 {Fork został bez zmian.} one {# agent nadal czyta fork, więc nie został zarchiwizowany.} few {# agenty nadal czytają fork, więc nie został zarchiwizowany.} many {# agentów nadal czyta fork, więc nie został zarchiwizowany.} other {# agenta nadal czyta fork, więc nie został zarchiwizowany.}}"
@@ -18724,6 +19372,10 @@
       "code_python_sandbox": {
         "name": "Python w sandboksie",
         "description": "Uruchom pełnego Pythona z plikami runa jako trwałe zadanie na hoście sandboksa organizacji, bez żadnych poświadczeń platformy w środku."
+      },
+      "code_python_actions": {
+        "name": "Python z akcjami",
+        "description": "Pisz kod w Pythonie, który wywołuje akcje przepływu i narzędzia MCP według nazwy."
       },
       "code_python_simple": {
         "name": "Skrypt w Pythonie",
@@ -19055,7 +19707,7 @@
       },
       "trigger_webhook": {
         "name": "Webhook",
-        "description": "Podpisana dostawa HTTP trafia na własny adres tego workflow."
+        "description": "Uwierzytelnione zdarzenie JSON trafia do źródła wielokrotnego użytku lub na adres tego workflow."
       },
       "trigger_workflow_call": {
         "name": "Wywołany przez workflow",
@@ -19351,6 +20003,29 @@
           },
           "files__items__byte_size": {
             "title": "Rozmiar w bajtach"
+          }
+        }
+      },
+      "code_python_actions": {
+        "config": {
+          "code": {
+            "title": "Kod",
+            "description": "Odczytaj powiązane wartości jako `args`; ostatnie wyrażenie jest wynikiem."
+          },
+          "timeout_seconds": {
+            "title": "Limit czasu (sekundy)"
+          },
+          "max_memory_mb": {
+            "title": "Maks. pamięć (MB)"
+          },
+          "actions": {
+            "title": "Akcje",
+            "description": "Nazwy funkcji Pythona i wersje akcji przepływu, które te funkcje wywołują."
+          }
+        },
+        "input": {
+          "args": {
+            "title": "Argumenty"
           }
         }
       },
@@ -21430,6 +22105,18 @@
           }
         }
       },
+      "trigger_webhook": {
+        "config": {
+          "require_source": {
+            "title": "Wymagane źródło",
+            "description": "Przed opublikowaniem nowej wersji roboczej trzeba wybrać w edytorze źródło wielokrotnego użytku"
+          },
+          "source_id": {
+            "title": "Identyfikator źródła",
+            "description": "Źródło zdarzeń wielokrotnego użytku subskrybowane po opublikowaniu tego workflow"
+          }
+        }
+      },
       "trigger_workflow_call": {
         "config": {
           "fields": {
@@ -21495,6 +22182,143 @@
         }
       }
     }
+  },
+  "eventSources": {
+    "activity": "Aktywność",
+    "deliveries": {
+      "inspector": {
+        "inspect": "Sprawdź",
+        "inspectNamed": "Sprawdź dostawę {id}",
+        "title": "Szczegóły dostawy",
+        "description": "Odpowiedź HTTP potwierdza odbiór, a nie powodzenie runa subskrybenta.",
+        "back": "Wróć do dostaw",
+        "loadError": "Nie udało się wczytać szczegółów dostawy.",
+        "receiptId": "Identyfikator odbioru",
+        "receivedAt": "Odebrano",
+        "request": "Żądanie",
+        "response": "Odpowiedź",
+        "statusCode": "HTTP {status}",
+        "retainedHeaders": "Zachowane nagłówki",
+        "headers": "Nagłówki",
+        "noHeaders": "Nie zapisano nagłówków.",
+        "body": "Treść",
+        "copyBody": "Skopiuj treść żądania",
+        "bodyUnavailable": "Treść żądania nie jest już przechowywana.",
+        "emptyResponse": "Brak treści odpowiedzi.",
+        "states": {
+          "pending": "Oczekuje",
+          "admitted": "Przekazano",
+          "skipped": "Pominięto",
+          "failed": "Błąd"
+        }
+      },
+      "title": "Ostatnie dostawy",
+      "forSource": "Ostatnie dostawy: {name}",
+      "description": "Pokazuje do 20 przyjętych zdarzeń. Przekazanie oznacza, że subskrybent przyjął zdarzenie, a nie że jego run się powiódł.",
+      "receipt": "Potwierdzenie odbioru",
+      "dispatch": "Wyniki przekazania",
+      "pending": "Oczekuje: {count, number}",
+      "admitted": "Przekazano: {count, number}",
+      "skipped": "Pominięto: {count, number}",
+      "failed": "Błędy: {count, number}",
+      "noDispatches": "Brak prób przekazania",
+      "empty": "Brak ostatnich dostaw.",
+      "loadError": "Nie udało się wczytać ostatnich dostaw.",
+      "refresh": "Odśwież"
+    },
+    "vaultBasicHelp": "Nazwa użytkownika i hasło do weryfikowania przychodzących żądań webhooka. Te dane nigdy nie są wysyłane na zewnętrzny URL.",
+    "vaultCredentialHelp": "Wybierz dane uwierzytelniające organizacji z Vault. Źródło korzysta z ich bieżącej wartości, także po rotacji.",
+    "manageSources": "Zarządzaj źródłami zdarzeń",
+    "title": "Źródła zdarzeń",
+    "description": "Każde źródło zdarzeń ma jeden URL webhooka. Workflowy i rutyny subskrybują źródło.",
+    "name": "Nazwa",
+    "provider": "Provider",
+    "providers": {
+      "webhook": "Własny webhook",
+      "github": "GitHub",
+      "linear": "Linear",
+      "hubspot": "HubSpot",
+      "zendesk": "Zendesk"
+    },
+    "authentication": "Uwierzytelnianie",
+    "auth": {
+      "hmac": "Własny HMAC (SHA-256)",
+      "basic": "Basic Auth",
+      "api_key": "API Key",
+      "standard_webhooks": "Standard Webhooks"
+    },
+    "username": "Nazwa użytkownika",
+    "password": "Hasło",
+    "secret": "Sekret",
+    "manualSetup": "Skonfiguruj nadawcę tak, aby wysyłał JSON metodą POST na URL webhooka źródła. Używaj tego samego URL dla wszystkich subskrybentów.",
+    "visibility": "Widoczność",
+    "private": "Prywatne",
+    "organization": "Organizacja",
+    "deliveryHeader": "Nagłówek ID dostarczenia (opcjonalnie)",
+    "deliveryHelp": "ID zdarzeń providera są wykrywane automatycznie. Bez ID zdarzenia ponowienia mogą tworzyć dodatkowe runy.",
+    "cancel": "Anuluj",
+    "save": "Zapisz",
+    "create": "Utwórz źródło",
+    "header": "Nazwa nagłówka",
+    "prefix": "Prefiks podpisu lub klucza (opcjonalnie)",
+    "encoding": "Kodowanie podpisu",
+    "legacy": "Użyj starszego formatu podpisu ze znacznikiem czasu",
+    "standardHelp": "Symetryczne podpisy v1 obejmujące ID, znacznik czasu i treść, z pięciominutową tolerancją czasu.",
+    "selectSource": "Źródło zdarzeń",
+    "dedicated": "Dedykowany endpoint (odpowiedź synchroniczna)",
+    "chooseSource": "Wybierz istniejące źródło",
+    "paused": "Wstrzymane",
+    "active": "Aktywne",
+    "liveUrl": "URL webhooka źródła",
+    "revealOnce": "Skopiuj sekret teraz. Nie zostanie wyświetlony ponownie.",
+    "createNew": "Utwórz nowe źródło",
+    "loadError": "Nie udało się wczytać źródeł zdarzeń.",
+    "retry": "Ponów",
+    "liveWarning": "Nasłuchuj zdarzeń na URL webhooka źródła przez dwie minuty. Aktywni subskrybenci nadal działają normalnie. Próbki są opcjonalne i wygasają po dziesięciu minutach.",
+    "noUse": "Przechwytywanie zdarzeń wymaga uprawnienia do używania źródła.",
+    "captureError": "Nie udało się przechwycić próbki zdarzenia. Przetwarzanie dostarczeń działa bez zmian.",
+    "expired": "Nasłuchiwanie wygasło. Rozpocznij je ponownie, gdy nadawca będzie gotowy.",
+    "caught": "Przechwycono zdarzenie. Próbka jest gotowa do użycia.",
+    "listen": "Nasłuchuj zdarzenia",
+    "listenTo": "Nasłuchuj zdarzeń ze źródła {name}",
+    "sourceUnavailable": "Bieżące źródło (niedostępne)",
+    "listening": "Oczekiwanie na uwierzytelnione zdarzenie…",
+    "pasteExample": "Lub wklej przykładowy JSON",
+    "exampleJson": "Przykładowy obiekt JSON",
+    "invalidJson": "Wpisz poprawny obiekt JSON.",
+    "sampleTooLarge": "Próbka przekracza limit edytora wynoszący {limit} bajtów.",
+    "useExample": "Użyj przykładu",
+    "noView": "Nie masz uprawnienia do przeglądania źródeł zdarzeń.",
+    "empty": "Nie ma jeszcze źródeł zdarzeń. Utwórz źródło dla rutyn i workflowów.",
+    "edit": "Edytuj",
+    "done": "Gotowe",
+    "pause": "Wstrzymaj źródło",
+    "resume": "Wznów źródło",
+    "pauseHelp": "Wstrzymanie źródła zatrzymuje nowe dostarczenia. Każdego subskrybenta można też wstrzymać niezależnie.",
+    "replaceCredentials": "Zastąp dane uwierzytelniające",
+    "status": "Status",
+    "subscribers": "Subskrybenci",
+    "actions": "Działania",
+    "usageError": "Nie udało się wczytać subskrybentów.",
+    "usage": "{count, plural, =0 {Brak subskrybentów} one {# subskrybent} few {# subskrybentów} many {# subskrybentów} other {# subskrybenta}}",
+    "routine": "Rutyna",
+    "workflow": "Workflow",
+    "delete": "Usuń źródło",
+    "confirmDelete": "Potwierdź usunięcie",
+    "deleteBlocked": "Odłącz subskrybentów przed usunięciem tego źródła.",
+    "sourceRoutine": "Utwórz rutynę ze źródła zdarzeń",
+    "privateRoutine": "Prywatna rutyna",
+    "privateWorkflow": "Prywatny workflow",
+    "filters": {
+      "event_types": "Typy zdarzeń",
+      "actions": "Akcje",
+      "subscription_types": "Typy subskrypcji",
+      "property_names": "Nazwy właściwości",
+      "help": "Oddziel wartości przecinkami. Pozostaw filtr pusty, aby dopasować dowolną wartość."
+    },
+    "eventPreset": "Zdarzenia dla tej rutyny",
+    "currentFilters": "Obecne lub domyślne filtry",
+    "presetError": "Nie udało się wczytać gotowych ustawień zdarzeń."
   },
   "personalModelKeys": {
     "title": "Twoje połączenie z modelem",
@@ -21567,7 +22391,103 @@
     "maintenanceEnd": "Planowany koniec prac",
     "maintenanceEndHint": "Opcjonalne. Czas w strefie {zone}, zapisywany w UTC. Wyłącznie informacja — administrator musi zakończyć tryb konserwacji.",
     "maintenanceEndInformational": "To przewidywany termin. Dostęp wróci, gdy administrator zakończy tryb konserwacji.",
-    "invalidTime": "Wybierz prawidłową lokalną datę i godzinę."
+    "invalidTime": "Wybierz prawidłową lokalną datę i godzinę.",
+    "costs": {
+      "title": "Koszty w chacie",
+      "audience": "Kto widzi koszty w chacie",
+      "everyone": "Wszyscy",
+      "spend_privileged": "Osoby z dostępem do wydatków",
+      "nobody": "Nikt w chacie",
+      "organizationHint": "Wybierz, kto widzi koszty odpowiedzi, delegacji i rozmów. Księgowanie, limity oraz dostęp do Aktywność i dashboardu pozostają bez zmian.",
+      "personalLabel": "Pokazuj koszty w moich chatach",
+      "personalHint": "Możesz ukryć koszty we własnych chatach. Nie możesz obejść ograniczeń organizacji ani deploymentu.",
+      "restricted": "Organizacja lub deployment ukrywa koszty w chacie dla tego konta.",
+      "deploymentHint": "Pozwól organizacjom wyświetlać koszty w chacie. Wyłączenie ukrywa je dla wszystkich.",
+      "available": "Pozwalaj pokazywać koszty w chacie"
+    },
+    "presentation": {
+      "organizationTitle": "Konsola dla każdej roli",
+      "organizationHint": "Wybierz widoczne sekcje dla każdej wbudowanej roli. Zmieniasz widok, a nie uprawnienia dostępu.",
+      "personalTitle": "Moje menu",
+      "personalHint": "Zostaw sekcje, których używasz. Ograniczenia organizacji i deploymentu nadal obowiązują.",
+      "deploymentTitle": "Dostępność konsoli",
+      "deploymentHint": "Wybierz sekcje i opcjonalne podpowiedzi dostępne dla organizacji. Uprawnienia do zasobów pozostają bez zmian.",
+      "navigationHint": "Ukryte strony nadal można otwierać po adresie URL, jeśli ma się uprawnienia. Ustawienia konta i zmiana organizacji pozostają dostępne.",
+      "simple": "Prosty asystent",
+      "inheritNavigation": "Użyj odziedziczonego menu",
+      "role": "Rola",
+      "preview": "Podgląd menu",
+      "previewRole": "Podgląd jako {role}",
+      "previewHint": "Tylko menu, z uwzględnieniem uprawnień tej roli i Twoich. Podgląd nie działa w imieniu innej osoby i nie wczytuje jej danych.",
+      "saveBeforeRole": "Zapisz lub odrzuć zmiany przed wybraniem innej roli.",
+      "noticesTitle": "Podpowiedzi produktowe",
+      "noticesHint": "Wybierz opcjonalne podpowiedzi dla organizacji. Komunikaty o dostępności i bezpieczeństwie pozostają bez zmian.",
+      "personalNoticesHint": "Zostaw przydatne podpowiedzi. Ograniczenia organizacji i deploymentu nadal obowiązują.",
+      "desktop_install_prompt": "Zaproszenie do aplikacji desktopowej",
+      "desktop_install_promptHint": "Sugeruj instalację aplikacji desktopowej. Istniejące instalacje i lokalne odrzucenia pozostają bez zmian.",
+      "product_notices": "Nowości produktu",
+      "product_noticesHint": "Automatyczne informacje o wydaniach i sugestie instalacji na telefonie. Komunikaty o usłudze i bezpieczeństwie nadal się pojawiają.",
+      "restricted": "Organizacja lub deployment ogranicza tę opcję.",
+      "discard": "Odrzuć zmiany",
+      "roles": {
+        "owner": "Właściciel",
+        "admin": "Administrator",
+        "builder": "Twórca",
+        "operator": "Operator",
+        "member": "Członek",
+        "viewer": "Przeglądający"
+      },
+      "loadError": "Nie udało się wczytać ustawień konsoli.",
+      "customizeNavigation": "Dostosuj pasek boczny"
+    },
+    "catalogs": {
+      "personalTitle": "Katalogi",
+      "personalHint": "Wybierz galerie, które chcesz przeglądać. Nadal obowiązują ograniczenia organizacji i wdrożenia.",
+      "mcp_gallery": "Galeria MCP",
+      "skill_gallery": "Galeria Skills",
+      "hint": "Wybór katalogu nie zmienia uprawnień narzędzi ani istniejących połączeń. Własny wybór może tylko zawęzić ograniczenia organizacji i wdrożenia.",
+      "inherit": "Użyj dziedziczonego katalogu",
+      "all": "Wszystkie dostępne pozycje",
+      "mcp_galleryAvailable": "Tylko serwery podłączone przez organizację",
+      "skill_galleryAvailable": "Tylko widoczne zainstalowane Skills",
+      "allowList": "Wybierz pozycje",
+      "selected": "{count, plural, =1 {Wybrano 1 pozycję} few {Wybrano # pozycje} many {Wybrano # pozycji} other {Wybrano # pozycji}}",
+      "remove": "Usuń {name}",
+      "empty": "Brak pasujących pozycji",
+      "discard": "Odrzuć zmiany",
+      "previous": "Poprzednia",
+      "emptySelection": "Pusty wybór oznacza brak pozycji w galerii.",
+      "managerHint": "Ta rola zarządza tym katalogiem. Ograniczenia galerii organizacji dotyczą ról bez zarządzania katalogiem; ograniczenia wdrożenia i osobiste nadal obowiązują.",
+      "limit": "Wybierz maksymalnie {count, plural, one {# pozycję} few {# pozycje} many {# pozycji} other {# pozycji}} albo wszystkie dostępne pozycje."
+    },
+    "dashboard": {
+      "title": "Domyślny dashboard",
+      "hint": "Domyślny układ tej roli stanie się jej stroną główną. Własne zapisane układy mają pierwszeństwo. Widżety nadal respektują uprawnienia każdej osoby.",
+      "arrange": "Ułóż i zapisz mój dashboard",
+      "privateFilters": "Usuń filtry przypięte do osoby lub agenta przed udostępnieniem układu jako domyślnego dla organizacji.",
+      "copy": "Skopiuj mój zapisany układ",
+      "inherit": "Użyj standardowego dashboardu",
+      "standard": "Brak układu roli: używana jest standardowa strona główna.",
+      "preview": "Podgląd samego układu. Dane i uprawnienia każdej osoby są sprawdzane przy otwarciu.",
+      "empty": "Ten domyślny układ celowo nie zawiera kart.",
+      "discard": "Odrzuć zmiany"
+    },
+    "rolePreview": {
+      "open": "Otwórz podgląd konsoli",
+      "hint": "Ustawienia roli przed osobistymi wyborami. Menu uwzględnia bieżący szkic; dashboard, katalogi i komunikaty korzystają z zapisanych ustawień. Karty nie wczytują prywatnych danych.",
+      "navigation": "Menu",
+      "dashboard": "Dashboard",
+      "catalogs": "Katalogi",
+      "emptyDashboard": "Brak widocznych kart dashboardu.",
+      "emptyNavigation": "Brak widocznych pozycji menu głównego.",
+      "wholeCatalog": "Wszystkie pozycje dozwolone przez uprawnienia",
+      "approvedLimit": "{count, plural, =0 {Brak pozycji} one {Maksymalnie # zatwierdzona pozycja} few {Maksymalnie # zatwierdzone pozycje} many {Maksymalnie # zatwierdzonych pozycji} other {Maksymalnie # zatwierdzonej pozycji}}",
+      "mcp_galleryAvailable": "Tylko serwery podłączone przez organizację",
+      "skill_galleryAvailable": "Tylko widoczne zainstalowane Skills",
+      "shown": "Widoczne",
+      "hidden": "Ukryte",
+      "unavailable": "Niedostępne przy tych uprawnieniach"
+    }
   },
   "modelSources": {
     "subscriptions": "Twoje subskrypcje",
@@ -21618,5 +22538,184 @@
     "inProgress": "W trakcie",
     "unknown": "Brak danych",
     "otherStep": "Konfiguracja"
+  },
+  "modelPricing": {
+    "title": "Cennik",
+    "automaticAvailable": "Orientacyjne stawki automatyczne w USD za milion tokenów. Faktyczna stawka może zależeć od progów zużycia lub kosztu podanego przez dostawcę.",
+    "automaticUnavailable": "Automatyczne ceny tokenów są niedostępne. Koszt podany przez dostawcę może zostać zapisany po żądaniu.",
+    "input": "Tokeny wejściowe",
+    "output": "Tokeny wyjściowe",
+    "cache_read": "Odczyt pamięci podręcznej",
+    "cache_write": "Zapis pamięci podręcznej",
+    "cacheDefault": "Pozostaw puste, aby użyć ceny wejściowej.",
+    "overrideCurrency": "Użyj własnych cen (za milion tokenów)",
+    "currency": "Waluta cennika"
+  },
+  "currencies": {
+    "title": "Waluty i kursy wymiany",
+    "manualRates": "Podaj liczbę jednostek waluty za 1 USD. Kursy są ręczne; zapisane koszty zachowują kurs zastosowany przy ich naliczeniu.",
+    "deploymentDefault": "Domyślna waluta organizacji",
+    "rate": "{currency} za USD",
+    "remove": "Usuń {currency}",
+    "code": "Kod waluty",
+    "newRate": "Jednostki za USD",
+    "add": "Dodaj walutę",
+    "reset": "Użyj ustawień środowiska",
+    "organization": "Waluta organizacji",
+    "organizationHint": "Dziedzicz domyślną walutę wdrożenia lub wybierz walutę raportowania. Istniejące ceny i limity zachowują pierwotne jednostki.",
+    "inherit": "Dziedzicz ({currency})",
+    "rateUnavailable": "{currency} (brak kursu wymiany)",
+    "loadFailed": "Nie udało się wczytać ustawień walut",
+    "retry": "Ponów",
+    "saveFailed": "Nie udało się zapisać waluty",
+    "amountInvalid": "Wpisz poprawną, nieujemną kwotę w walucie raportowania.",
+    "budgetLabel": "Budżet ({currency})",
+    "limitLabel": "Limit ({currency})",
+    "perMinuteLabel": "Cena za minutę ({currency})",
+    "quoteHint": "Kurs raportowania: 1 USD = {rate} {currency}. Pozostaje stały do zmiany preferowanej waluty; nowe koszty modeli używają bieżących kursów cenowych.",
+    "spentOfLimit": "W tym miesiącu wydano {spent} z {limit}.",
+    "spentNoLimit": "W tym miesiącu wydano {spent}. Bez limitu.",
+    "amountPositive": "Podaj kwotę większą od zera.",
+    "amountMaximum": "Wpisz maksymalnie {amount} {currency}.",
+    "switchOrganizationHint": "Przełącz się na tę organizację przed zmianą jej limitów. Uprawnienia, wydatki i kurs raportowania muszą dotyczyć tej samej organizacji.",
+    "switchOrganization": "Przełącz na tę organizację",
+    "criterionLimit": "Koszt ≤ {amount}",
+    "criterionObserved": "Zmierzono {amount}; limit {limit}."
+  },
+  "portability": {
+    "exportTitle": "Eksportuj agenta",
+    "exportDescription": "Wybierz definicję agenta i powiązaną zawartość do pobrania.",
+    "secretsHint": "Sekrety Vault i udostępnienia zostają tutaj. Po imporcie połącz OAuth oraz skonfiguruj parametry URL i własne nagłówki.",
+    "loading": "Wczytywanie zależności…",
+    "includedContent": "Dołączana zawartość",
+    "rootDefinition": "Definicja agenta · wymagana",
+    "referenceOnly": "Tylko referencja · podłącz lub wybierz podczas importu",
+    "format": "Format pliku",
+    "close": "Zamknij",
+    "downloading": "Przygotowywanie pliku…",
+    "download": "Pobierz",
+    "importComplete": "Import zakończony",
+    "importCompleteHint": "Prywatne szkice są gotowe do sprawdzenia. Niczego nie opublikowano ani nie uruchomiono.",
+    "importTitle": "Importuj agenta",
+    "mappingHint": "Wybierz, co utworzyć, wykorzystać ponownie lub pominąć. Istniejące zasoby nie zostaną nadpisane.",
+    "importDescription": "Prześlij pakiet ZIP AgenticOS, konfigurację YAML lub JSON albo wklej konfigurację poniżej.",
+    "fileTooLarge": "Plik konfiguracji nie może przekraczać 4 MiB.",
+    "readError": "Nie udało się odczytać pliku. Wybierz go ponownie.",
+    "importCounts": "Utworzono: {created} · użyto ponownie: {reused} · pominięto: {skipped}",
+    "skippedHint": "Powiązania z pominiętymi zasobami usunięto. Sprawdź szkic przed publikacją.",
+    "actionFor": "Działanie dla: {name}",
+    "reuse": "Użyj istniejącego zasobu",
+    "skip": "Pomiń ten zasób",
+    "newName": "Nazwa nowej kopii",
+    "skipHint": "Powiązania z tym zasobem zostaną usunięte z importowanego szkicu.",
+    "chooseFile": "Wybierz plik ZIP, YAML lub JSON",
+    "pasteConfiguration": "Lub wklej konfigurację",
+    "openDraft": "Otwórz szkic",
+    "back": "Wstecz",
+    "working": "Przetwarzanie…",
+    "importDrafts": "Importuj prywatne szkice",
+    "review": "Sprawdź zależności",
+    "operationError": "Nie udało się zakończyć operacji. Spróbuj ponownie.",
+    "createCopy": "Utwórz kopię",
+    "missingRoot": "Odpowiedź importu nie wskazała nowego szkicu. Odśwież listę przed ponowną próbą.",
+    "destinationResource": "Zasób docelowy",
+    "searchDestinations": "Szukaj zasobów",
+    "chooseDestination": "Wybierz zasób",
+    "selectedDestination": "Wybrany zasób",
+    "noDestinations": "Brak pasujących zasobów.",
+    "previousDestinations": "Poprzednie zasoby",
+    "nextDestinations": "Następne zasoby",
+    "chooseExistingOwner": "Najpierw wybierz istniejącego agenta lub Skill, aby wskazać jego wersję lub fork.",
+    "zipFormat": "ZIP · zawiera pliki",
+    "transferWorking": "Przygotowywanie transferu w tle…",
+    "transferFailed": "Transfer nie powiódł się. Sprawdź konfigurację i rozpocznij nowy transfer.",
+    "zipTooLarge": "Pakiety ZIP nie mogą przekraczać 512 MiB.",
+    "noTransferSelected": "Nie wybrano transferu",
+    "noReviewedTransfer": "Nie wybrano przejrzanego transferu",
+    "exportWorkflowTitle": "Eksportuj workflow",
+    "exportWorkflowDescription": "Wybierz definicję workflow i powiązane treści do dołączenia.",
+    "workflowRootDefinition": "Definicja workflow · wymagana",
+    "importWorkflowTitle": "Importuj workflow",
+    "omittedBefore": "Powiązania do usunięcia: {count}.",
+    "omittedAfter": "Usunięte powiązania: {count}.",
+    "reviewBeforePublish": "Przejrzyj szkic i ponownie powiąż brakujące zasoby przed publikacją.",
+    "affectedBindings": "Pokaż powiązania",
+    "publishedVersionHint": "Wybierz istniejącą opublikowaną wersję wskazanego agenta docelowego. Import nie publikuje delegatów automatycznie.",
+    "reselectZip": "Wysyłanie zostało przerwane. Wybierz ponownie oryginalny ZIP, aby przesłać go od początku.",
+    "layerDefinition": "Definicja",
+    "layerSkillFiles": "Pliki Skilla",
+    "layerContext": "Treść kontekstu",
+    "layerOriginals": "Oryginalne dokumenty",
+    "layerParsedText": "Zapisany przetworzony tekst",
+    "unavailableLayer": "Niedostępna warstwa treści",
+    "fileLayersZip": "Wybierz ZIP, aby dołączyć pliki i przetworzony tekst.",
+    "indexExcluded": "Indeksy wyszukiwania i wektory nie są dołączane. Dokumenty pozostają zapisane do czasu jawnego uruchomienia przetwarzania.",
+    "importLegacy": "Importuj starszy plik workflow",
+    "exportLegacy": "Eksportuj starszy plik workflow",
+    "startNewTransfer": "Rozpocznij nowy transfer",
+    "unsupportedMapping": "Ten zasób nie ma adaptera importu. Pomiń powiązanie i skonfiguruj je w edytorze docelowym.",
+    "searchResources": "Szukaj dołączonych zasobów",
+    "noResources": "Brak pasujących zasobów.",
+    "groups": {
+      "root": "Wymagana definicja",
+      "agents": "Agenci",
+      "workflows": "Workflowy",
+      "skills": "Skille",
+      "context": "Context",
+      "knowledge": "Bazy wiedzy",
+      "connections": "Modele i połączenia",
+      "other": "Pozostałe zasoby"
+    }
+  },
+  "stepFailure": {
+    "technicalDetails": "Szczegóły techniczne",
+    "step": {
+      "system_agent_not_seeded": "Nie udało się skonfigurować agenta systemowego, którego potrzebuje ten krok.",
+      "system_agent_missing": "Agent systemowy, którego potrzebuje ten krok, albo wybrana dla niego wersja już nie istnieje. Wybierz inny.",
+      "system_agent_unpublished": "Agent systemowy, którego potrzebuje ten krok, nie ma opublikowanej wersji. Wybierz model i opublikuj go.",
+      "system_agent_archived": "Agent systemowy, którego potrzebuje ten krok, jest zarchiwizowany. Przywróć go, żeby znowu go używać.",
+      "system_agent_no_access": "Osoba, która to uruchomiła, nie może używać agenta systemowego potrzebnego w tym kroku. Poproś o dostęp do niego.",
+      "system_agent_no_model": "Agent systemowy, którego potrzebuje ten krok, nie może połączyć się ze swoim modelem.",
+      "system_agent_failed": "Agent systemowy, którego potrzebuje ten krok, nie dał odpowiedzi, której dałoby się użyć. Jego run jest zapisany w Aktywności.",
+      "only_anonymised": "Każdy przypadek datasetu został zanonimizowany, gdy usunięto dane osoby, od której pochodził. Najpierw przepisz albo usuń te przypadki.",
+      "all_evidence": "Każdy przypadek datasetu pochodzi z rozmów, z których wyprowadzono tę zmianę, więc żaden nie może jej zmierzyć. Dodaj przypadki z innych rozmów albo wybierz inny dataset.",
+      "no_scorer": "Nic w ocenianiu datasetu nie może rozstrzygnąć przypadku. Dodaj kontrolę, oczekiwane wywołanie narzędzia albo włącz sędziego.",
+      "no_reruns": "Run mierzony względem wersji bazowej potrzebuje co najmniej jednego powtórzenia, a to wdrożenie nie ma ustawionych żadnych.",
+      "evidence_too_large": "Dowody propozycji są zbyt duże, żeby bezpiecznie odizolować jej test. Poproś o nową propozycję.",
+      "budget": "Budget wyczerpał się, zanim ten krok się skończył.",
+      "not_found": "Czegoś, czego potrzebuje ten krok, już nie ma albo nie jest już widoczne.",
+      "not_allowed": "Osoba, która to uruchomiła, nie może już wykonać tego kroku.",
+      "changed": "Coś, co odczytał ten krok, zmieniło się w trakcie jego działania. Spróbuj ponownie.",
+      "run_failed": "Run potrzebny w tym kroku nie powiódł się albo provider modelu nie odpowiedział.",
+      "refused": "Ten krok został odrzucony.",
+      "failed": "Ten krok nie powiódł się po stronie serwera."
+    },
+    "session": {
+      "too_few_held_out": "{missing, plural, one {Dodaj jeszcze # pytanie kontrolne, żeby zmierzyć zmianę.} few {Dodaj jeszcze # pytania kontrolne, żeby zmierzyć zmianę.} many {Dodaj jeszcze # pytań kontrolnych, żeby zmierzyć zmianę.} other {Dodaj jeszcze # pytania kontrolnego, żeby zmierzyć zmianę.}}",
+      "no_evidence": "Nie ma jeszcze ocenionych runów czatu ani porażek na pytaniach treningowych.",
+      "search_too_few_training": "{minimum, plural, one {Wyszukiwanie w tej próbie potrzebuje co najmniej # pytania treningowego.} few {Wyszukiwanie w tej próbie potrzebuje co najmniej # pytań treningowych.} many {Wyszukiwanie w tej próbie potrzebuje co najmniej # pytań treningowych.} other {Wyszukiwanie w tej próbie potrzebuje co najmniej # pytania treningowego.}}"
+    },
+    "request": {
+      "no_runs_view": "Osoba, która to uruchomiła, nie może już czytać runów.",
+      "evidence_erased": "Źródło dowodów zostało usunięte, gdy asystent pracował. Zacznij od nowa z aktualnymi dowodami.",
+      "no_edit_agent": "Osoba, która to uruchomiła, nie może już edytować agenta.",
+      "agent_gone": "Agent już nie istnieje.",
+      "no_published_version": "Agent nie ma opublikowanej wersji, z którą można by porównać.",
+      "skill_gone": "Skill już nie istnieje.",
+      "no_edit_skill": "Osoba, która to uruchomiła, nie może już edytować skilla.",
+      "session_moved_on": "Sesja ulepszania przeszła dalej.",
+      "conflicts_unanswered": "Asystent nie rozstrzygnął każdego konfliktu. Rozstrzygnij je w kroku Zmiany.",
+      "session_stopped": "Sesja ulepszania została zatrzymana.",
+      "context_gone": "Plik kontekstu już nie istnieje.",
+      "no_edit_context": "Osoba, która to uruchomiła, nie może już edytować pliku kontekstu.",
+      "unknown_skill_use": "Nie wiadomo, czy któryś run w tym oknie użył skilla. {runs, plural, one {# oceniony negatywnie albo nieudany run pochodzi sprzed zapisywania użyć, więc nie wiadomo, czy go użył.} few {# ocenione negatywnie albo nieudane runy pochodzą sprzed zapisywania użyć, więc nie wiadomo, czy go użyły.} many {# ocenionych negatywnie albo nieudanych runów pochodzi sprzed zapisywania użyć, więc nie wiadomo, czy go użyły.} other {# ocenionego negatywnie albo nieudanego runu pochodzi sprzed zapisywania użyć, więc nie wiadomo, czy go użyły.}}",
+      "hidden_characters": "Proponowany tekst zawiera znaki, których nie widać, więc go nie zapisano. Poproś ponownie.",
+      "no_evidence": "Na razie nie ma z czego się uczyć: żaden run w tym oknie nie został oceniony ani nie zakończył się niepowodzeniem. Poszerz okno albo wróć, gdy ludzie ocenią kilka odpowiedzi.",
+      "key_revoked": "Klucz API, którym to uruchomiono, został unieważniony albo już nie istnieje, więc działanie zatrzymano.",
+      "not_a_member": "Osoba, która to uruchomiła, nie jest już członkiem organizacji.",
+      "unexpected": "Asystent nieoczekiwanie się zatrzymał. Spróbuj ponownie.",
+      "stalled": "Asystent zatrzymał się, zanim skończył. Spróbuj ponownie.",
+      "withdrawn": "Prośbę anulowano, zanim się zaczęła. Spróbuj ponownie."
+    }
   }
 }

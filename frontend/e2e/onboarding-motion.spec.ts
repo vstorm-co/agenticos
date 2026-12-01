@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { AUTH_STATE, OWNER_EMAIL } from "./helpers";
+import { presentOnboardingStep } from "./onboarding-presentation";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -29,18 +30,11 @@ for (const { preference, system, moving } of CASES) {
         throw new Error("Expected the authenticated account");
       await route.fulfill({ response, json: { ...person, avatar_url: null, avatar_color: null } });
     });
-    const response = await page.request.get("/api/me/onboarding");
-    expect(response.ok()).toBe(true);
-    const state: unknown = await response.json();
-    if (
-      !state ||
-      typeof state !== "object" ||
-      !("organization_id" in state) ||
-      typeof state.organization_id !== "string"
-    )
-      throw new Error("Expected the seeded owner's onboarding organization");
-    const workspace = encodeURIComponent(state.organization_id);
-    await page.goto(`/onboarding?start-step=admin.profile&workspace=${workspace}`);
+    const organizationId = await presentOnboardingStep(page, "personal", "member.profile");
+    const workspace = encodeURIComponent(organizationId);
+    await page.goto(
+      `/onboarding?start-scope=personal&start-step=member.profile&workspace=${workspace}`,
+    );
     await expect(page.getByRole("textbox", { name: "Email", exact: true })).toHaveValue(
       OWNER_EMAIL,
     );
@@ -89,7 +83,9 @@ for (const { preference, system, moving } of CASES) {
     await expect(page.getByRole("textbox", { name: "Display name", exact: true })).toHaveValue(
       "Unsaved preview",
     );
-    await page.goto(`/onboarding?start-step=admin.subscriptions&workspace=${workspace}`);
+    await page.goto(
+      `/onboarding?start-scope=personal&start-step=member.subscriptions&workspace=${workspace}`,
+    );
     const visualGuide = page.locator(
       "[data-start-content] > section:not([hidden]) [data-start-guide] [aria-hidden]",
     );

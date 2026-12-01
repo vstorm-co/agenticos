@@ -1,5 +1,5 @@
 ---
-source_sha: "cbdc4136f927"
+source_sha: "6dc0fb368481"
 ---
 
 # Skills { #skills }
@@ -55,6 +55,43 @@ kein Pull Request, kein Entwickler.
 
 Im Agent Builder öffnet **Skills → New skill** die Erstellung direkt im Fähigkeitspanel. Beim Speichern entsteht ein Bibliothekseintrag, der dem aktuellen Entwurf zugeordnet wird; zugleich wird die Fähigkeit Skills aktiviert. Das Veröffentlichen bleibt ein eigener Schritt. Die Aktion erfordert Bearbeitungsrechte für den Agenten und Skills.
 
+## Ein vollständiges Skill-Paket importieren { #importing-a-package }
+
+Wähle unter **Skills → Paket importieren** einen Ordner oder ein ZIP mit einer `SKILL.md` im Wurzelverzeichnis, optional in einem umschließenden Ordner. Die Vorschau zeigt Name, Beschreibung, Ressourcenpfade, Binär-/Textformate und Bytezahlen. Der Import erstellt einen privaten Skill mit vollständiger unveränderlicher erster Version. Bestehende Namen werden abgelehnt, nicht überschrieben. Die Vorschau schreibt keine Daten; der Import prüft die Originalbytes und den Vorschau-Fingerabdruck erneut.
+
+Skripte, Dokumente, Bilder und binäre Vorlagen werden nur gespeichert. Der Import führt keine Skripte oder Tests aus und lädt oder installiert keine Abhängigkeiten. Grenzen: 8 MiB pro Datei, 32 MiB pro Paket, 1.024 Einträge; ZIP auch nach Entpackung. Traversal, absolute Pfade, Links, Spezialdateien, Duplikate und verschlüsselte oder nicht unterstützte Archive werden abgelehnt.
+
+`name`, `description` und Anweisungen werden Skill-Felder; weiterer Frontmatter bleibt versionierte, inaktive JSON-Metadaten. Die kanonische sichere YAML-Ausgabe erhält keine Kommentare oder Formatierung. Unsichere Tags, Aliase, doppelte oder nicht textuelle Schlüssel, Nicht-JSON-Werte und übermäßige Verschachtelung sind unzulässig. `allowed-tools` verleiht weder Werkzeuge noch Ausnahmen von Freigaben.
+
+Binärressourcen behalten exakte Bytes und Hashes durch Versionen, Pins, Wiederherstellung und portable Pakete. Öffne eine Binärressource zum Herunterladen; Base64 wird nie als bearbeitbarer Text angezeigt. Versionsdownloads prüfen den Zugriff auf die ausgewählte unveränderliche Version. Ein Workspace erhält deren Dateien als Bytes neben `SKILL.md`; fehlende erforderliche Ressourcen lassen die Vorbereitung scheitern. Spätere Skriptausführung benötigt separat konfigurierte Werkzeuge und Berechtigungen. Textvorschläge behalten Binärdateien; Änderungen erfolgen durch expliziten Upload.
+
+Forks und Checks behalten Frontmatter. Catch-up verbindet getrennte Änderungen, lehnt aber widersprüchliche Änderungen desselben Metadatenschlüssels ab. Löse sie vor einem erneuten Versuch ausdrücklich auf. Ein Downgrade verweigert das Verwerfen binärer Dateien oder erhaltener Metadaten.
+
+## Einen Skill in der Bibliothek finden { #finding-a-skill }
+
+**Skills** öffnet sich standardmäßig als einfaches Raster mit Seiten, **Ohne Abschnitte**.
+**Anordnen nach** neben der Suche organisiert die Bibliothek optional:
+
+| Anordnen nach | Abschnitte |
+|---|---|
+| **Nach Agent** | Einer je Agent, dessen veröffentlichte Version einen Skill nutzt, dann **Nur im Entwurf** und **Von keinem Agenten genutzt, den Sie sehen** |
+| **Nach Herkunft** | **Organisation**, **Privat**, **Mitgeliefert · Plattform** für die Skills, mit denen jede Organisation beginnt, dann einer je Branche der [Gallery](#the-gallery-seventy-more-and-none-of-them-arrive-uninvited) |
+| **Nach Kategorie** | Einer je Kategorie, `Security` und `security` zusammen, dann **Ohne Kategorie** |
+| **Ohne Abschnitte** (Standard) | Das einfache Raster mit Seiten |
+
+Ein Skill, den mehrere Agents nutzen, steht unter jedem von ihnen. Jeder Abschnitt
+zeigt seine Anzahl und seine ersten Karten, lässt sich zuklappen und blättert mit
+**Alle anzeigen** durch den Rest. Suche und Filter schränken jeden Abschnitt ein,
+und die Wahl bleibt in der Adresse, sodass eine geordnete Ansicht ein Link ist, den
+man weitergeben kann.
+
+Die Anordnung ändert nichts am Zugriff. Ein Abschnitt enthält nur Skills, die Sie
+schon sehen, und ein Agent, den Sie nicht öffnen können, ist nie ein Abschnitt:
+Seine Skills gelten als nicht genutzt. Skills aus der Gallery werden am Namen
+erkannt, wie das Abzeichen **built-in**. Über die API liefert
+`GET /api/v1/skills/sections?arrange=agent` die Abschnitte mit ihren Anzahlen, und
+`GET /api/v1/skills?section=<key>` blättert durch einen davon.
+
 ## Die Form { #the-shape }
 
 ```markdown
@@ -94,7 +131,8 @@ relevante Unterhaltung lädt.
 
 `category` ist einer von zwanzig Vorschlägen (`support`, `engineering`,
 `finance`, `legal`, `security`, `marketing`, …) und steuert den Filter in der
-Skill-Liste. Auf das, was der Agent sieht, hat sie keine Wirkung — das Modell
+Skill-Liste, der wie die Kategorie-Abschnitte Groß- und Kleinschreibung nicht
+unterscheidet. Auf das, was der Agent sieht, hat sie keine Wirkung — das Modell
 wählt über `description`, nie über die Kategorie.
 
 Lange Textressourcen werden seitenweise gelesen, damit nicht jedes Modell-Request das ganze Handbuch enthält: standardmäßig 8.000, höchstens 20.000 Zeichen. Übergib `args` mit `offset` und `limit` an `read_skill_resource`; die Antwort nennt den nächsten Offset. Lies nur relevante Bereiche und verwende bereits geladenes Material erneut.
@@ -299,6 +337,8 @@ jüngsten Antworten, die den Skill geladen haben, oder leer - oder über die API
 `POST /api/v1/skills/{id}/test-set`, oder mit **Testfragen hinzufügen** neben einem
 Agent, den [Verbessern](#improving-a-skill) nicht prüfen konnte, und bearbeitet wie
 jedes andere [Dataset](datasets.md), das Datasets als das des Skills kennzeichnet.
+Der Satz trägt den Namen des Skills, nummeriert, wenn ein Dataset diesen Namen
+schon hat - etwa einer, den ein gelöschter Skill gleichen Namens zurückließ.
 
 Ein Judge bewertet den Satz und vergleicht jede Antwort mit der, die Personen
 positiv bewertet haben. Aus jüngsten Antworten angelegt, wird jede Frage einmal
@@ -367,6 +407,15 @@ andere Fragen hinzuzufügen sind.
   auf weniger zurückgelegten Fragen bewertet haben, als ein Ergebnis braucht:
   Seine Zeile sagt, wie viele besser und schlechter ausfielen und dass es zu
   wenige sind, um sicher zu sein.
+- Ein Agent, dessen eigene Fragen nicht fertig wurden - ihr Run schlug fehl oder
+  wurde angehalten, wurde abgelehnt, oder die Prüfung lief ab -, nachdem die
+  Fragen des Skills eine Regression bestätigt haben, bleibt **schlechter**: Die
+  Änderung muss weiterhin angeheftet oder per Fork umgangen werden. Einer, bei dem
+  die Fragen des Skills keine Regression bestätigten, ist **unbekannt**: Seine Zeile
+  sagt, dass seine eigenen Fragen nicht fertig wurden und die des Skills keine
+  Regression bestätigten - oder, wenn sie nicht starten konnten, warum -, und seine
+  Details behalten, was die Fragen des Skills ergaben, sodass ihn zu bestätigen
+  eine Entscheidung auf einer halben Prüfung ist.
 
 Eine Prüfung, in der kein Agent geprüft werden kann, startet trotzdem und endet
 sofort, mit jedem Agent unbekannt, damit eine Person das bestätigt. Der Dialog sagt das vor dem Start und bietet die Testfragen des Skills an oder die Bewertung, die seinen Fragen fehlt.
@@ -378,7 +427,8 @@ Ein Agent wird einmal beurteilt, auf den Held-out-Fragen aller seiner Stufen
 zusammen: Ein Ergebnis braucht fünf davon für den Agent, nicht fünf pro Stufe,
 und eine Regression, die eine Stufe allein bestätigt, zählt, was immer die andere
 fand.
-Jede Frage des Skill-Sets ist held-out, und eine schnelle Prüfung zieht nur die
+Jede Frage des Skill-Sets ist held-out - sein Anteil bleibt bei eins, und eine
+hinzugefügte Frage ist in jedem Fall held-out -, und eine schnelle Prüfung zieht nur die
 Held-out-Fragen des Agents.
 
 Eine Prüfung schickt ihre bestätigten Regressionen und die Antworten, die der
@@ -595,7 +645,12 @@ geändert haben, ist ein Konflikt, und das Modell schlägt einen Text dafür vor
 (`GET …/improvements/{run_id}/merge`, dann `PATCH …/merge/description` oder
 `…/merge/parts/{index}`). Bei einer Datei, die beide Seiten verschieden geändert
 haben, behält eine Person eine Seite (`PATCH …/merge/files`); das Modell schreibt nie
-eine Datei. Die Prüfung startet erst, wenn nichts mehr offen ist. Sie fragt die
+eine Datei. Jede Datei zeigt Beschreibung und Größe, die ihr jede Seite gibt, und
+aufgeklappt, was jede Seite gegenüber der Version geändert hat, von der beide
+ausgingen, gelesen aus der Version dieser Seite
+(`GET …/versions/{version_id}/resources/{name}`). Eine Datei über 200 KB oder eine,
+die kein Text ist, wird stattdessen von jeder Seite zum Herunterladen angeboten. Die
+Prüfung startet erst, wenn nichts mehr offen ist. Sie fragt die
 Agents des Forks nach dem Ergebnis und, sofern `main_alone` nicht beim Bepreisen
 der Prüfung unter Changes abgeschaltet wird, nach der neuesten Version von main
 allein. Diese zweite Prüfung sagt, ob der Fork noch gebraucht wird, und die Schätzung
@@ -723,7 +778,10 @@ an Agentenentwürfe binden sowie Skills lesen, bearbeiten und Textressourcen
 hinzufügen. Context verwendet `inject` für ständige Prompt-Inhalte und `link` zum
 Lesen bei Bedarf. Änderungen einer gebundenen Datei gelten beim nächsten Lauf;
 eine geänderte Entwurfsbindung muss veröffentlicht werden. Berechtigungen und
-Freigaben gelten weiterhin.
+Freigaben gelten weiterhin. Einen Skill bearbeiten, ihm eine Ressource hinzufügen
+und eine Context-Datei bearbeiten fragt immer zuerst die Person: Jeder Agent auf
+der Linie des Skills oder mit der gebundenen Datei liest die Änderung beim
+nächsten Lauf.
 
 Der Dokument-Skill enthält LaTeX-Ausgangsdateien und ein Build-/Render-Verfahren.
 HTML-Apps und Browserfolien sind keine kompilierten PDFs oder editierbaren PPTX.
@@ -927,12 +985,33 @@ das [Verbessern eines Agents](authoring.md#the-improve-wizard): Verstehen, Ände
 Ergebnis und Annehmen. Sie hält nach Verstehen, nach Änderungen und beim Ergebnis
 für Sie an und ändert nichts, bevor Sie annehmen.
 
+Ein Schritt, der nicht laufen kann - sein Helfer ist archiviert oder nicht
+erreichbar, oder die übergebenen Belege sind weg -, schlägt mit dem Grund in der
+Sitzung fehl, und **Retry this step within the spending limit** führt ihn erneut
+aus, als die Person, die es erneut versucht, sobald das behoben ist. Ein Schritt
+über dem Ausgabenlimit hält bei seinem Budget an. Keiner wird von selbst erneut
+gestellt.
+
+Eine vorgeschlagene Änderung der Beschreibung des Skills zeigt die alte und die
+neue Beschreibung, wie eine Änderung seines Textes. Eine Änderung ohne Text zum
+Anzeigen wird weggelassen, und eine gewählte wird vor der Prüfung abgelehnt.
+
 Eine Sitzung, die aus dem Improve eines Agents geöffnet wird, beginnt mit den
 Problemen, die diese Sitzung gemeldet hat. Nur ein Problem, das eine Zeile des
 Skills mit dem falschen Wert oder der falschen Regel zitiert, nimmt die
 Kriterien des Agents mit; schweigt der Skill nur, ist das Problem ein Rat, und
 der Agent bleibt an diese Kriterien gebunden - siehe [Wenn der Fehler in einem
-Skill liegt](authoring.md#when-the-fault-is-in-a-skill).
+Skill liegt](authoring.md#when-the-fault-is-in-a-skill). Ein Problem, das eine
+Antwort zitiert, die die Prüfung dieser Session bewertet, wird nicht übergeben,
+sondern gezählt.
+
+Was eine Sitzung schreibt - Titel und Zusammenfassung jedes Problems und den
+vorgeschlagenen Text -, stammt aus allen Antworten, die die Person lesen konnte, als
+die sie läuft (wer sie gestartet oder ihren letzten Schritt ausgeführt hat), und
+jeder, der die Sitzung lesen darf (`runs:view` und Zugriff auf den Skill),
+liest es. Nur Zitate und Agent-Namen folgen dem Zugriff des Lesenden: Ein Zitat
+aus einem Agent, den er nicht sieht, und der Name dieses Agents werden gezählt
+statt gezeigt.
 
 Der Start sagt, wie viele negativ bewertete oder fehlgeschlagene Antworten sie liest
 und wie vielen Agents die Linie dient. Er nennt
@@ -987,6 +1066,12 @@ Was Annehmen anbietet, folgt aus dem Ergebnis:
   **Testfragen hinzufügen** daneben schreibt die eigenen Fragen des Skills aus
   Antworten, in denen Agents ihn geladen haben, damit sie beim nächsten Mal
   geprüft werden können.
+
+Jede Entscheidung nennt die Prüfung, die die Person angesehen hat - ihre
+`check_id` und ihren `result_hash` oder, bei der Rückkehr zu main, die der Prüfung
+von main allein - und wird mit `409` abgelehnt, wenn die Sitzung ein anderes
+Ergebnis hat oder eine neue Bewertung eines Falls es geändert hat: Lesen Sie die
+Sitzung erneut und sehen Sie es an.
 
 Bekommt die Linie nach der Prüfung eine neue Version oder ändern sich ihre
 Agents, gilt das Ergebnis nicht mehr und bietet statt des Anwendens **Erneut

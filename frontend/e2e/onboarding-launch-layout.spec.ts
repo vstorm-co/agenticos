@@ -1,27 +1,11 @@
 import { expect, test } from "./fixtures";
-import { AUTH_STATE, SEEDED_AGENT_NAME } from "./helpers";
+import { AUTH_STATE } from "./helpers";
+import { presentOnboardingStep } from "./onboarding-presentation";
 
 test.use({ storageState: AUTH_STATE });
 
 test("teammate cards keep their height when Architect finishes loading", async ({ page }) => {
-  const response = await page.request.get("/api/me/onboarding");
-  expect(response.ok()).toBe(true);
-  const state: unknown = await response.json();
-  if (
-    !state ||
-    typeof state !== "object" ||
-    !("organization_id" in state) ||
-    typeof state.organization_id !== "string" ||
-    !("agents" in state) ||
-    !Array.isArray(state.agents)
-  )
-    throw new Error("Expected the seeded owner's onboarding workspace");
-  expect(
-    state.agents.some(
-      (agent: unknown) =>
-        agent && typeof agent === "object" && "name" in agent && agent.name === SEEDED_AGENT_NAME,
-    ),
-  ).toBe(true);
+  const organizationId = await presentOnboardingStep(page, "personal", "member.task");
 
   let release = () => {};
   const pending = new Promise<void>((resolve) => {
@@ -42,8 +26,10 @@ test("teammate cards keep their height when Architect finishes loading", async (
     });
   });
   try {
-    const workspace = encodeURIComponent(state.organization_id);
-    await page.goto(`/onboarding?variant=studio&start-step=admin.task&workspace=${workspace}`);
+    const workspace = encodeURIComponent(organizationId);
+    await page.goto(
+      `/onboarding?variant=studio&start-scope=personal&start-step=member.task&workspace=${workspace}`,
+    );
     const card = page.locator('[data-start-launch-agent="architect"]');
     await expect(card.getByRole("status")).toBeVisible();
     await expect(

@@ -12,7 +12,7 @@ or on an incoming event — a GitHub issue, an inbound email (see
 
 It uses the same spending ledger, approval queue and audit trail. The
 [unattended action policy](#routine-action-consent) tightens which calls need
-approval; explicit standing consent names individual actions and one version.
+approval; routine tool settings retain or tighten the agent's rules.
 
 Unattended work also has defined outcomes for a **refusal**:
 
@@ -248,6 +248,8 @@ cap stops the run on the request after it.
 
 ### A cost that could not be measured says so
 
+Stav also accepts deployment currency rates for its billed currency, including EUR. A configured NOK rate takes precedence over the legacy `STAV_NOK_PER_USD` fallback described below. USD remains the stored accounting currency; usage retains the actual billed currency and applied rate.
+
 Stav's billed cost takes precedence over the snapshot: `usage.cost` with
 `cost_currency`, or the `x-stav-cost` and `x-stav-cost-currency` headers. Both
 Chat Completions and Responses include streamed requests. USD is used directly;
@@ -255,8 +257,9 @@ NOK requires `STAV_NOK_PER_USD` ([configuration](configuration.md)), maintained
 by the operator. It is NOK per dollar: a value of `10` would divide NOK by 10,
 not a current exchange-rate recommendation. No rate is fetched automatically.
 Usage retains the billed amount, currency, rate and USD cost, and the ledger
-marks the source as provider-reported. Invalid costs, unsupported currencies or
-missing conversion leave the catalog fallback in place.
+marks the source as provider-reported.
+
+An invalid or absent provider cost permits the catalog fallback. A valid bill with a missing or unsupported currency rate remains unpriced: its original amount and currency are retained, and a capped run refuses further requests. A configured custom token-price override remains authoritative.
 
 Without a usable provider-reported cost, pricing falls back to `genai-prices`.
 It does not know every model. When a run reaches one it has no entry
@@ -771,56 +774,40 @@ next activation has budget again, or the responsibility is removed, its open
 budget cases resolve and pending sends are cancelled. Changing the configured
 limit allows a new breach notice; a muted case stays muted for that month.
 
-### Action consent { #routine-action-consent }
+### Routine tools { #routine-action-consent }
 
-Actions are grouped by capability or concrete MCP account and can be searched.
-Select or clear a group, or the entire eligible inventory; bulk controls also cover
-items hidden by the search. Individual exclusions remain available. A review supports
-up to 1,000 selected actions; a larger selection is shown and cannot be saved until
-reduced, never silently truncated.
+New routines run as their creator, with that person's current permissions. Creation defaults to eligible tools running automatically under the agent's approval rules (`action_mode=agent`), with runs collected in one shared, read-only chat. A separate editable chat per run remains available. Identity, conversation history and tool approval are independent settings.
 
-Changing only the title or cadence retains consent. When the version, work, instructions
-or an account changes, the dialog explains which boundary changed. **Reselect previously
-reviewed actions** is an explicit new choice over matching eligible identities; it grants
-nothing until you save the current review. New actions and changed accounts are not
-selected automatically. Mandatory approvals, revocation and stale-review checks still apply.
+**Routine tools** groups capabilities, AgenticOS tools and concrete MCP accounts, with search and these choices:
 
-New routines run as their creator by default, with that person's current permissions. Creating a schedule uses one form: name, instructions, agent, schedule and tool approvals; source review and execution limits are advanced options. Identity and approval are independent.
+| Setting | Effect in this routine |
+|---|---|
+| **Follow agent** | Keep the agent's approval rules. A tool requiring approval still requires it. |
+| **Ask every time** | Add approval before using this tool, including reads. This choice is offered when the agent does not already ask. |
+| **Off** | Prevent the routine from using this tool. It does not mean skipping approval. |
 
-**Run eligible tools automatically** uses the agent's rules (`agent`). **Ask before actions** adds a routine gate to effects (`manual`) and atomically revokes existing standing consents. **Choose permissions for each tool** lets the owner preapprove selected eligible actions once for this routine (`per_tool`). These choices work with either source mode.
+These settings only restrict the agent. Explicit agent or MCP requirements and mandatory platform or native approvals remain enforced. Delegated agents keep their own rules; a parent's settings do not authorize a delegate's actions. Provider-executed tools are excluded when the platform cannot enforce these restrictions. Code mode remains disabled for routine runs.
 
-Existing routines with no action mode keep their historical policy. Explicit agent/connection requirements and mandatory platform/native approvals cannot be waived. Code mode remains disabled for routine runs.
+The routine's creator can change these restrictions while signed in as themselves. An API key, another administrator, impersonation, an agent or a routine acting as its creator cannot make this review. Adding restrictions does not require `approvals:decide` or the organization's approval-waiver switch: it grants no new authority.
 
-Writes to AgenticOS Virtual Tables run within their live table and operation grants without a routine exception. An explicit agent approval policy still applies to these internal writes.
+Saving replaces the routine's tool restrictions, with at most 1,000 entries. **Follow agent for all tools** clears these overrides, not the agent's rules. Restrictions on unavailable tools remain saved until explicitly removed. Reconnecting an MCP account does not silently remove restrictions on that connection's tools.
 
-The creator can open **Action consent** on their routine and select capability actions and individual MCP actions on a named account. This requires `approvals:decide` and the organization's `chat_may_waive_approvals` switch. An API key, agent, impersonated session or administrator acting for another owner cannot grant it. Explicit required approvals from the agent or an MCP binding cannot be waived here.
+!!! warning "Saving an older routine removes its standing approvals"
+    The dialog warns before saving: the routine switches to the agent's approval rules and all previous standing action approvals are removed atomically. Stored legacy policies remain effective until this review is saved; selecting **Follow agent** does not preserve an old waiver.
 
-An MCP exception names the concrete account, endpoint hash, authorization generation and original action name. Sending mail does not authorize deletion or another account's writes. Personal accounts are offered only when the routine acts as its creator. The picker uses the connection's recorded tool list; check the connection, or ask its administrator, when that list is unavailable. Revoking all consent remains available without a working tool list.
+The **Reviewed sources** panel lists capabilities, skills, knowledge bases, tables and accounts by kind and name. Each kind is folded to a count; unavailable sources are identified. Tool restrictions do not bypass source review, current resource grants or the approved source and behavior ceiling.
 
-The review lists capabilities, AgenticOS and each MCP account separately. Tools that require approval are visible but locked, with an explanation. Bulk selection chooses only eligible actions. Saving a selection switches the routine to per-tool approval; leaving an eligible effect unselected means asking when it is used. Source inheritance does not hide or bypass these choices.
+AgenticOS Virtual Tables writes still use live table and operation grants. A routine restriction may require an additional decision, while an explicit agent approval policy always applies.
 
-The **Reviewed sources** panel above it lists the routine's sources by kind - capabilities, skills, knowledge bases, tables, accounts - each kind folded to a count, and each source by its name. A source that no longer exists shows as no longer available; its id is on hover.
+**Legacy standing approvals.** Older stored routines and the compatibility API can contain `manual`, `per_tool` or unspecified action policies. These are distinct from the new restriction controls. Granting a legacy exception requires the creator, `approvals:decide` and `chat_may_waive_approvals`; explicit required approvals cannot be waived. Changing only title or cadence retains consent, while changing work or destination invalidates it.
 
-When a routine acts as its creator, AgenticOS effects are grouped as in the Builder: tables, tasks, workflows, agents and the rest. Effects with explicit required approvals are visible but locked. Reads and tool search do not gain an additional routine approval; an explicit agent gate still applies. A routine may retain or tighten agent approvals, never remove a mandatory gate.
+A legacy exception binds the reviewed published version, routine configuration and stable action identity. An MCP exception also names the concrete account, endpoint hash and authorization generation. It never authorizes another action or account. Personal accounts are available only when acting as the creator; consent can be revoked even when the recorded tool inventory is unavailable.
 
-A platform exception names the tool alone: the routine's runs reach the platform only as its creator, the only person who can review it.
+Each run retains its admitted consent IDs. Adding consent cannot release an already parked run; revoking and regranting creates a new identity. Current membership, permissions, organization policy and consent are checked at each tool. Each waived call has an approval audit row naming the consenting person and arguments. A parent's waiver is not lent to delegates.
 
-Saving requires the version and configuration the person reviewed to remain
-current. Consent names the immutable published version, stable capability/tool IDs and
-routine configuration. Changing the work or destination invalidates it. Each run
-retains its admitted consent IDs; adding consent later cannot release a parked
-run, and revoking then regranting creates a new identity. Current membership,
-permissions, organization policy and consent are checked again at each tool.
-Every waived call records an approved row naming its consenting person and
-arguments. Delegates require their own decisions; a parent's waiver is not lent.
+Legacy consent also binds revisions of skills, skill resources, context files and project instructions. Editing any invalidates it, even if old text is restored. Exceptions without this fingerprint remain valid only for agents without these mutable sources. Saving the new tool restrictions clears these legacy exceptions rather than renewing them.
 
-Standing action consent also records the current revisions of bound skills, skill resources, context files and project instructions. Editing any of them invalidates the exception, even if the published agent version stays the same or the old text is later restored. Review actions again to grant a new exception. Existing exceptions without a revision fingerprint remain valid only for agents without these mutable instruction sources.
-
-`0267_routine_action_consents.py` creates no exceptions for existing routines.
-This changes unattended execution: an existing action may now wait for approval.
-Drain old workers and upgrade the API and workers together before resuming duties,
-as an old worker does not enforce this gate. Downgrade removes stored exceptions;
-existing approval audit rows and already performed effects remain.
+`0267_routine_action_consents.py` created no exceptions for existing routines. Its unattended approval gate requires upgrading API and workers together after draining old workers. Downgrade removes stored exceptions, but not approval audit rows or effects already performed.
 
 ### Resumed routine answers { #resumed-routine-answers }
 
@@ -1083,6 +1070,10 @@ is the queue somebody acts on; `?status=approved&status=rejected` is the record 
 what was decided, and it carries the decider's name and note because a bare UUID is
 not an accountability trail. There are deliberately no controls on a decided row.
 
+A caller without `approvals:decide` reads only their own platform calls that always
+ask and still wait, signed in as themselves; `status` does not widen that. A
+routine's call, asked in no conversation, reaches its person that way.
+
 | Parameter                    |                                                                                                                                                                                                                                                                                                                      |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `status`                     | Repeats. Absent means pending — the queue                                                                                                                                                                                                                                                                            |
@@ -1334,6 +1325,9 @@ reads the most recent `window` tokens of the run and either lets it be or sends
 one short correction, which the run's model receives on its next request with the
 reviewer's name on it. The run view lists each correction and who sent it.
 
+A reviewer is told that the run it reads is material to review, not instructions
+to it; its focus is added to that rule and never replaces it.
+
 A reviewer's calls are checked against the agent's and the organization's budget
 before they are made and booked on the run, priced as the reviewer's model. One
 refused for budget is skipped, and a reviewer that fails is logged; neither fails
@@ -1348,6 +1342,8 @@ agent's tools are folded into one `run_code` tool: the model writes a short Pyth
 script that runs in the Monty sandbox and calls the tools in loops and in
 parallel, up to `max_tool_calls` per script.
 
+Invalid arguments on an ordinary tool call consume its SDK retry budget; under the default limit the model gets one correction before repeated invalid calls stop the run. A successful call resets that tool’s budget. Calls inside a script retain the SDK’s raw-validation policy and `max_tool_calls` bound. An exhausted retry budget in a separate agent cannot be caught by a script to continue executing tools.
+
 At most four of a script's calls run at once, and the rest wait, so a script
 fanning out over hundreds of sandboxed calls cannot open them all together.
 
@@ -1358,6 +1354,20 @@ results, manifest and call counter. After the decision, any worker can continue
 the script without another model request or repeating completed operations.
 Rejecting the call raises a `RuntimeError` inside the script; its handler never
 runs. Approving `run_code` itself does not approve any nested operation.
+
+In an eval, and in every other isolated run, `run_code` runs, and each call the
+script makes is decided on its own by the
+[isolation rules](environments.md#in-an-eval): a read of this deployment's own
+data runs, a read from outside it or a write is held and recorded with its
+arguments. Running the script lets nothing through that a direct call would not
+get.
+
+Each call the script makes is kept with the run, under the script: its tool,
+arguments and result, up to 100 calls and
+about 1 MB a script. An eval grades those calls in
+the script's place and lists them under it
+([expected tool calls](datasets.md#trajectory)). A recording of the run answers
+each of them when an eval runs the script again, so the replay lists them too.
 
 The checkpoint is server-owned and bounded. A raw interpreter snapshot may be
 at most 512 kB; all code checkpoints in one run may occupy at most 1 MB of JSON.
@@ -1409,6 +1419,19 @@ not hold: a _Prompt cache_ card, one row per agent and model, with its busts,
 expiries and the cached tokens they did not read back over the window - a
 measure of the miss, not of what was billed again, since a compaction can also
 shrink the prompt the cache held. The card is not shown while every cache held.
+
+### Limit currency
+
+Accounting and existing API fields remain USD. The console converts a typed reporting-currency amount with the organization's frozen reporting quote, then sends the original declaration alongside the USD value. The server verifies that conversion against its own quote. A stale, mismatched, unsupported or unavailable quote cannot write a limit. Use decimal strings to preserve input precision.
+
+For example, with the reporting quote fixed at 4 PLN per USD, `monthly_budget_usd: "25"` can accompany `monetary_inputs: {"monthly_budget_usd": {"amount": "100", "currency": "PLN"}}`. An explicit legacy USD edit replaces only that field's original terms. An unrelated patch preserves them. Cloning and supported exports/imports retain validated historical terms without revaluing the USD limit.
+
+Foreign-currency limits round to six USD decimal places; amounts that would become zero are refused. Legacy float-valued agent specs and node/check thresholds keep their format and reject declarations that cannot be represented exactly there. A dataset cost criterion remains a pass/fail threshold, not spending authorization. Switching reporting currency never changes which costs or limits the enforcement compares.
+
+New budget and periodic usage notifications retain the reporting quote used when they were created. Delivery retries and viewing a notice from another organization do not revalue its amounts. Queued legacy notices retain their original USD values. New cost-check results carry structured monetary evidence for reporting-currency display; older stored criterion sentences retain their original USD wording.
+
+Routine monthly limits preserve six USD decimal places. Writes with extra fractional precision are refused before storage. Downgrading to the previous four-decimal routine column is blocked while a limit would be rounded or overflow.
+
 
 ## Approvals
 
@@ -1571,6 +1594,14 @@ The approval card also offers **Allow this tool in this chat** and **Always allo
 Remembered choices are stored on the server. **Chat controls → Preferences → Remembered tool approvals → Ask again** withdraws one without erasing the original approval. Current membership, approval permission and organization policy are checked again before each remembered grant. **Ask about everything** overrides remembered choices. Each automatic grant still records who consented and the actual call arguments.
 
 The approvals queue is the organization's, but some calls quote what their run's person reads - the fact `share_memory` would share. That quote reaches only somebody who may see the run: the person it ran for, or a member who reads every run and may view the agent. Everyone else sees the tool and the audience, and a note that the content is hidden. A call that asks every time is approved only by somebody who can read what it quotes: anyone else may reject it, and an approval from them is refused.
+
+A platform call that always asks - accepting an improvement, publishing an agent, inviting a member - runs with the platform authority of the person its run acts for. So only that person, signed in as themselves, may approve it: not another member holding `approvals:decide`, not an API key, the person's own included, and not an administrator impersonating them. Anybody holding `approvals:decide` may still reject it. The person needs no permission beyond being that person, so a Builder or a Member approves the Architect's card in their own chat and continues the run there. Only they may continue a run past an approved platform call.
+
+The card of such a call says what it does in names, read as the run's person when it parks: the agent, the attempt and its verdict, the skill fork or the agents a skill change moves, the dataset an eval runs on, the price it was quoted at. An accepted attempt is held to the one the card named. The raw arguments stay under Details, and a call whose records the person cannot read shows only those.
+
+On a channel such as Slack or Telegram, the person answers it in that chat, from the chat account linked to them. When the run asks about other calls at the same time, the person answers only their own, and the rest waits for somebody holding `approvals:decide`. The run continues once every call has an answer, as that person, whoever answered last.
+
+A run with no person - a visitor's on a widget or a hosted page, an unlinked channel member's, or one whose starter was deleted - has nobody whose answer counts, so its platform call waits until it expires; such a run never holds platform authority in the first place. A deployment change (`change_deployment`) needs both rules at once: the run's own person, who must also be an application administrator. The Architect of anybody else cannot change it.
 
 The rule above is the agent's, decided at publish time and per tool, and that is
 the right place for it: it is a statement about what the agent _is_. What it
@@ -2016,13 +2047,19 @@ sentence.
 
 So the audience is split by the permission rather than trimmed to it:
 
-| Recipient holds    | Gets                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `approvals:decide` | the request, with the link to the queue                                                                                   |
-| anything less      | the _fact_: the run is held not failed, approving it belongs to an owner, admin or operator, and nothing is asked of them |
+| Recipient holds | Gets |
+| --- | --- |
+| `approvals:decide` | the request, with the link to the queue |
+| nothing, but is the run's own person and the calls include their own platform call that always asks | the request, with a link to the conversation it was asked in, or to their Inbox for a run asked in none, while that call waits |
+| anything less | the _fact_: the run is held not failed, somebody who may decide approvals has to answer it, and nothing is asked of them |
 
 Trimming instead would leave the one person definitely waiting on the run - the
 person who started it - hearing nothing about why it stopped.
+
+The run's own person gets the request for their own platform call even where the
+agent's approval alert leaves them out or is switched off: nobody else may approve
+it. Without `approvals:decide`, their Inbox and `GET /approvals` list such calls -
+their own, and nothing else.
 
 The second email carries **no link**, and that is deliberate rather than
 unfinished. `agents:view` being a role permission does not make one agent

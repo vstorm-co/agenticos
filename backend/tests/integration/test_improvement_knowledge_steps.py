@@ -9,17 +9,19 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.budget import record_ambient_cost
 from app.agents.system_agents import KNOWLEDGE_GAP_CLASSIFIER, KNOWLEDGE_GAP_DRAFTER
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
+    ConcurrentChangeError,
     NotFoundError,
     SystemAgentOutputError,
 )
 from app.core.permissions import OrgRoleName, Perm
-from app.db.models.agent import AgentVersion
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.api_key import ApiKey
 from app.db.models.authoring import AuthoringRequest
@@ -43,6 +45,7 @@ from app.services.embedding_resolution import EmbeddingKeySource, ResolvedEmbedd
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.knowledge_gaps import KnowledgeGapService
 from app.services.model_profile import ModelProfileService
+from app.services.system_agent_runner import SystemAgentRunner
 from app.worker.jobs import ClassifyGaps, DraftTopic
 from app.worker.tasks.knowledge_gap_tasks import classify_knowledge_gaps, draft_knowledge_gap
 from tests.integration.test_authoring import Improver, _answering, _published, _sessions, _setup
@@ -105,7 +108,14 @@ def _providers(db, ctx, *, fail_draft=False):
             ModelProfileService,
             "resolve",
             new=AsyncMock(
-                return_value=SimpleNamespace(model="gpt-4o-mini", provider="openai", label="Helper")
+                return_value=SimpleNamespace(
+                    model="gpt-4o-mini",
+                    provider="openai",
+                    label="Helper",
+                    credential=SimpleNamespace(
+                        custom_pricing=None, exchange_rates={"USD": Decimal(1)}
+                    ),
+                )
             ),
         ),
         patch(
@@ -524,6 +534,72 @@ async def _document(db, kb, filename, *, added=None) -> RAGDocument:
     return document
 
 
+@pytest.mark.security
+async def test_a_draft_dearer_than_its_quote_is_refused_and_one_within_it_is_queued(db):
+    ctx, agent, _kb, dataset, _ = await _world(db)
+    with _providers(db, ctx):
+        gap = await _gap(db, ctx, agent, dataset)
+        service = KnowledgeGapService(db)
+        price = (await service.draft_estimate(ctx, gap.id)).total_usd
+        assert price is not None
+        with pytest.raises(ConcurrentChangeError):
+            await service.request_draft(ctx, gap.id, quoted_usd=price - Decimal("0.000001"))
+        assert await _draft_jobs(db) == []
+        queued = await service.request_draft(ctx, gap.id, quoted_usd=price)
+        [job] = await _draft_jobs(db)
+        # The worker holds the draft to the same price, should the drafter change meanwhile.
+        assert DraftTopic.model_validate(job.payload).quoted_usd == price
+        with pytest.raises(ConcurrentChangeError):
+            await service.draft(ctx, gap.id, quoted_usd=price - Decimal("0.000001"))
+    assert queued.drafting
+
+
+@pytest.mark.security
+async def test_the_drafter_priced_is_the_drafter_that_runs(db, knowledge_search):
+    """Another drafter named while the draft searches does not run in place of the one
+    the quote priced: the run is pinned to that drafter and its published version."""
+    ctx, agent, kb, dataset, _ = await _world(db)
+    with _providers(db, ctx):
+        gap = await _gap(db, ctx, agent, dataset)
+        service = KnowledgeGapService(db)
+        drafter = await SystemAgentRunner(db).require_runnable(
+            ctx, key=KNOWLEDGE_GAP_DRAFTER.key, agent_id=kb.gap_drafter_agent_id
+        )
+        other = Agent(
+            id=uuid4(),
+            organization_id=ctx.organization_id,
+            slug=f"other-{uuid4().hex[:8]}",
+            name="Another drafter",
+            draft_spec={},
+        )
+        db.add(other)
+        await db.flush()
+        searched = KnowledgeGapService._search_now
+        run = SystemAgentRunner.run
+        asked: list[dict[str, object]] = []
+
+        async def search_then_swap(self: KnowledgeGapService, *args: object, **kwargs: object):
+            found = await searched(self, *args, **kwargs)
+            kb.gap_drafter_agent_id = other.id
+            return found
+
+        async def recorded(self: SystemAgentRunner, *args: object, **kwargs: object):
+            asked.append(kwargs)
+            return await run(self, *args, **kwargs)
+
+        with (
+            patch.object(KnowledgeGapService, "_search_now", search_then_swap),
+            patch.object(SystemAgentRunner, "run", recorded),
+        ):
+            quote = (await service.draft_estimate(ctx, gap.id)).total_usd
+            assert quote is not None
+            await service.draft(ctx, gap.id, quoted_usd=quote)
+
+    assert [(call["agent_id"], call["version_id"]) for call in asked] == [
+        (drafter.id, drafter.current_version_id)
+    ]
+
+
 async def test_a_draft_asked_for_runs_once_reads_the_knowledge_base_now_and_goes_stale(
     db, knowledge_search
 ):
@@ -707,3 +783,39 @@ async def test_a_document_that_failed_to_ingest_leaves_the_knowledge_missing(db)
         await db.flush()
         items = (await ImprovementPipelineService(db).evidence(ctx, agent.id, run_id=read.id)).items
     assert all(item.knowledge_added is None for item in items)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("current_price", [None, Decimal("999")])
+async def test_a_queued_draft_refuses_an_unpriced_or_more_expensive_worker_start(
+    db: AsyncSession,
+    current_price: Decimal | None,
+) -> None:
+    ctx, agent, _kb, dataset, _ = await _world(db)
+    with _providers(db, ctx) as model:
+        gap = await _gap(db, ctx, agent, dataset)
+        service = KnowledgeGapService(db)
+        price = (await service.draft_estimate(ctx, gap.id)).total_usd
+        assert price is not None
+        await service.request_draft(ctx, gap.id, quoted_usd=price)
+        [job] = await _draft_jobs(db)
+        before = len(model.prompts)
+        with (
+            patch("app.services.knowledge_gaps.price_request", return_value=current_price),
+            pytest.raises(ConcurrentChangeError),
+        ):
+            await draft_knowledge_gap(DraftTopic.model_validate(job.payload))
+        assert len(model.prompts) == before
+
+
+@pytest.mark.security
+async def test_an_unpriced_draft_cannot_be_queued_against_a_known_quote(db: AsyncSession) -> None:
+    ctx, agent, _kb, dataset, _ = await _world(db)
+    with _providers(db, ctx):
+        gap = await _gap(db, ctx, agent, dataset)
+        with (
+            patch("app.services.knowledge_gaps.price_request", return_value=None),
+            pytest.raises(ConcurrentChangeError),
+        ):
+            await KnowledgeGapService(db).request_draft(ctx, gap.id, quoted_usd=Decimal("0.40"))
+        assert await _draft_jobs(db) == []

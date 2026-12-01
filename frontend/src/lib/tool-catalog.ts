@@ -110,6 +110,8 @@ export interface ApprovalSummary {
 }
 
 export interface ToolEntry {
+  /** The managed preview shown when this registry tool actually executes. */
+  workspacePanel?: "browser" | "desktop";
   kind: StepKind;
   render: ToolRenderer;
   /**
@@ -253,11 +255,18 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     captionKey: "readingVisual",
     displayNameKey: "readVisual",
   },
+  preview_visual: {
+    kind: "read",
+    render: "generic",
+    captionKey: "previewingVisual",
+    displayNameKey: "previewVisual",
+  },
 
   // browser_use - a whole browse. The step card stays generic because the live view
   // is its own panel beside the transcript: a frame per step folded into the message
   // list would rewrite the transcript thirty times over.
   browse_web: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "browsingWeb",
@@ -267,66 +276,77 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   // the transcript; the page itself is drawn in the browse panel the first one
   // opened, which every later one adds its step to.
   browser_open: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "openingPage",
     displayNameKey: "openPage",
   },
   browser_new_tab: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "openingPage",
     displayNameKey: "openPage",
   },
   browser_tabs: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "readingPage",
     displayNameKey: "readPage",
   },
   browser_switch_tab: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "readingPage",
     displayNameKey: "readPage",
   },
   browser_close_tab: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "readingPage",
     displayNameKey: "readPage",
   },
   browser_read: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "readingPage",
     displayNameKey: "readPage",
   },
   browser_click: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "clickingOnPage",
     displayNameKey: "clickOnPage",
   },
   browser_type: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "typingOnPage",
     displayNameKey: "typeOnPage",
   },
   browser_select: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "choosingOnPage",
     displayNameKey: "chooseOnPage",
   },
   browser_scroll: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "scrollingPage",
     displayNameKey: "scrollPage",
   },
   browser_back: {
+    workspacePanel: "browser",
     kind: "web",
     render: "generic",
     captionKey: "goingBack",
@@ -337,18 +357,21 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   // view is the browse panel, fed by frames rather than by these calls; what comes
   // back to the model is a screenshot plus a line, so the generic renderer serves.
   computer_screenshot: {
+    workspacePanel: "desktop",
     kind: "web",
     render: "generic",
     captionKey: "lookingAtScreen",
     displayNameKey: "takeScreenshot",
   },
   computer_act: {
+    workspacePanel: "desktop",
     kind: "web",
     render: "generic",
     captionKey: "usingComputer",
     displayNameKey: "useComputer",
   },
   computer_apps: {
+    workspacePanel: "desktop",
     kind: "list",
     render: "generic",
     captionKey: "listingApps",
@@ -356,6 +379,7 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   },
   // The screenshot kept for the user rather than looked at: the picture is the answer.
   computer_save_screenshot: {
+    workspacePanel: "desktop",
     kind: "image",
     render: "desktop-screenshot",
     captionKey: "savingScreenshot",
@@ -607,6 +631,46 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   end_phone_call: { kind: "write", render: "generic", captionKey: "phoneEnding" },
   run_workflow: { kind: "write", render: "generic", captionKey: "workflowRunning" },
   get_workflow_run: { kind: "read", render: "generic", captionKey: "workflowRunReading" },
+
+  // Projects return scoped metadata/text, not sandbox command output.
+  search_projects: {
+    kind: "search",
+    render: "generic",
+    verbs: { now: "lookingFor", done: "lookedFor" },
+  },
+  select_project_context: {
+    kind: "knowledge",
+    render: "generic",
+    captionKey: "selectingProjectContext",
+    displayNameKey: "selectedProjectContext",
+  },
+  list_project_files: {
+    kind: "list",
+    render: "generic",
+    verbs: { now: "listing", done: "listed" },
+  },
+  read_project_file: {
+    kind: "read",
+    render: "generic",
+    verbs: { now: "reading", done: "read" },
+  },
+  write_project_file: {
+    kind: "write",
+    render: "generic",
+    verbs: { now: "writing", done: "wrote" },
+  },
+  transfer_project_file: {
+    kind: "write",
+    render: "generic",
+    captionKey: "transferringProjectFile",
+    displayNameKey: "transferredProjectFile",
+  },
+  select_execution_target: {
+    kind: "shell",
+    render: "generic",
+    captionKey: "selectingExecutionTarget",
+    displayNameKey: "selectedExecutionTarget",
+  },
 
   // drafts - the card draws in the turn; the step stays a line, since opening it
   // would print the draft's arguments as JSON under the card. Not hidden: a hidden

@@ -1,5 +1,9 @@
 "use client";
 
+import { MonetaryInput } from "@/components/money/monetary-input";
+import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
+import { useMoney } from "@/components/providers/currency-provider";
+
 import { NATIVE_CHOICE } from "@/components/ui/control-styles";
 
 import { canonicalJson, sameJson } from "@/lib/canonical-json";
@@ -42,6 +46,7 @@ import {
 
 import { PinAgentButton } from "@/components/agents/pin-agent-button";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { ExportAgentDialog } from "@/components/agents/export-dialog";
 import { StartImprovementDialog } from "@/components/improvement/start-improvement-dialog";
 import { ImprovementHistory } from "@/components/improvement/improvement-history";
 import {
@@ -257,6 +262,8 @@ function toolChoice(
 }
 
 export default function AgentBuilderPage({ params }: PageProps) {
+  const monetary = useMonetaryInputs();
+  const money = useMoney();
   const t = useTranslations("pages.agents");
   const tMenu = useTranslations("agents");
   // The reader's own MCP accounts: the tools of a server bound only through each
@@ -277,7 +284,7 @@ export default function AgentBuilderPage({ params }: PageProps) {
   const testedRun = searchParams.get("run");
   const testedArm = searchParams.get("arm");
   const compareTo = testedRun ? "tested" : Number(searchParams.get("to")) || "draft";
-  const { spec: testedSpec } = useEvalArmSpec(testedRun, testedArm);
+  const { spec: testedSpec, error: testedSpecError } = useEvalArmSpec(testedRun, testedArm);
   const publishAsked = searchParams.get("publish") === "1";
   const router = useRouter();
   const {
@@ -381,6 +388,8 @@ export default function AgentBuilderPage({ params }: PageProps) {
   const [fixing, setFixing] = useState(false);
   const [confirming, setConfirming] = useState<"archive" | "delete" | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const tPortability = useTranslations("portability");
   const [shippedUpdateOpen, setShippedUpdateOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -1356,14 +1365,16 @@ export default function AgentBuilderPage({ params }: PageProps) {
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild className={DESCRIBED_ITEM}>
-                    <a href={`/api/agents/${id}/spec.yaml`} download>
-                      <Download className="h-4 w-4" />
-                      <DropdownMenuItemText
-                        label={t("exportYaml")}
-                        description={tMenu("menuExportHint")}
-                      />
-                    </a>
+                  <DropdownMenuItem
+                    className={DESCRIBED_ITEM}
+                    disabled={isDirty || saveDraft.isPending}
+                    onSelect={() => setExportOpen(true)}
+                  >
+                    <Download className="h-4 w-4" />
+                    <DropdownMenuItemText
+                      label={tPortability("exportTitle")}
+                      description={tMenu("menuExportHint")}
+                    />
                   </DropdownMenuItem>
                   {canDuplicate && (
                     <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={duplicate}>
@@ -1665,6 +1676,7 @@ export default function AgentBuilderPage({ params }: PageProps) {
         {shippedUpdateOpen && (
           <ShippedUpdateDialog agentId={id} onClose={() => setShippedUpdateOpen(false)} />
         )}
+        {exportOpen && <ExportAgentDialog agentId={id} open onOpenChange={setExportOpen} />}
         <PublishDialog
           open={publishOpen}
           onOpenChange={setPublishOpen}
@@ -2237,33 +2249,28 @@ export default function AgentBuilderPage({ params }: PageProps) {
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="monthly">{t("monthlyUsd")}</Label>
-                  <div className="relative">
-                    <span
-                      aria-hidden
-                      className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm"
-                    >
-                      $
-                    </span>
-                    <Input
-                      id="monthly"
-                      type="number"
-                      step="1"
-                      min="0"
-                      value={spec.budget?.monthly_usd ?? ""}
-                      disabled={!canEdit}
-                      onChange={(event) =>
-                        update({
-                          budget: event.target.value
-                            ? { monthly_usd: Number(event.target.value) }
-                            : clearedBudget,
-                        })
-                      }
-                      placeholder={t("noLimit")}
-                      aria-describedby="monthly-hint"
-                      className="pl-7"
-                    />
-                  </div>
+                  <Label htmlFor="monthly">
+                    {t("monthlyUsd", { currency: money.currency ?? "—" })}
+                  </Label>
+                  <MonetaryInput
+                    id="monthly"
+                    monetary={monetary}
+                    field="monthly_usd"
+                    value={spec.budget?.monthly_usd ?? ""}
+                    disabled={!canEdit}
+                    onValueChange={(value, input) =>
+                      update({
+                        budget: value
+                          ? {
+                              monthly_usd: Number(value),
+                              monetary_inputs: input ? { monthly_usd: input } : {},
+                            }
+                          : clearedBudget,
+                      })
+                    }
+                    placeholder={t("noLimit")}
+                    aria-describedby="monthly-hint"
+                  />
                   <p id="monthly-hint" className="text-muted-foreground text-xs">
                     {t("monthlyUsdHint")}
                   </p>
@@ -2416,6 +2423,7 @@ export default function AgentBuilderPage({ params }: PageProps) {
                   compareFrom={compareFrom}
                   compareTo={compareTo}
                   testedSpec={testedSpec ? { spec: testedSpec, label: t("draftAsTested") } : null}
+                  testedSpecError={testedSpecError}
                 />
               </CardContent>
             </Card>

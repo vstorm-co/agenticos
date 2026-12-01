@@ -27,11 +27,11 @@ It does three things:
 
 In Agent Builder, **Build** contains the configuration and **Test** opens the interactive draft panel. Open **Evals** to compare a draft with a published version on a dataset or start **Improve**. The estimate appears before execution. The legacy evidence-based verify endpoint remains available for API compatibility.
 
-**Improve** opens the improvement session. The selected dataset's **Settings** owns the improvement model and instructions; helpers have code defaults and no editable agent-catalog page. The context file improvement dialog chooses a model directly. Runs retain the existing budget checks and Activity records.
+**Improve** opens the improvement session. The selected dataset's **Settings** owns the improvement model and any dataset-specific guidance, added below the platform's rules for the helper and never in place of them; helpers have code defaults and no editable agent-catalog page. The context file improvement dialog chooses a model directly. Runs retain the existing budget checks and Activity records.
 
 ## What it reads { #what-it-reads }
 
-The assistant has no tools. What it reads is gathered for it, from the last 30
+What the assistant reads is gathered for it, from the last 30
 days of the agent's runs:
 
 - answers people rated down, with their comments first;
@@ -40,6 +40,13 @@ days of the agent's runs:
 
 An unrated run that succeeded says nothing either way and is not read. Neither is
 a test from the Builder's test panel, nor a delegate's run.
+
+The built-in assistant has no tools. A helper agent picked in its place may bind
+`thinking`, `knowledge`, `context` or `skills` and nothing that reaches further, and one that
+searches is given the knowledge bases of the agent it improves. Improving an
+agent, its instructions are the dataset's improvement instructions, or the
+built-in ones - never those of its own published version. A skill's Improve
+session runs it as published, with its own instructions.
 
 **It learns from training cases only.** Alongside rated chat runs, the assistant reads failed training answers, confirmed regressions, judge reasoning and Review notes from accessible [datasets](datasets.md). It receives training pass rates by tag and judge criterion, plus fixed and broken counts. Holdout questions, answers and grades never enter its prompt. Judge runs and the assistant's own runs remain excluded.
 
@@ -82,8 +89,20 @@ evidence, and each is decided on its own:
 |---|---|
 | **Accept** | The change is written into the draft. Nothing is published. |
 | **Edit** | Your own wording is accepted in place of the suggestion. For instructions, the whole text opens: the current version beside the proposed one you edit, with the diff redrawn as you type. Only the suggested passage is saved; text outside it is changed in the instructions editor. |
-| **Dismiss** | Recorded; a later request does not suggest it again. |
+| **Dismiss** | Recorded; no later request, Verify or Improve session suggests it again until the agent is next published. |
 | **Undo** | Reverses the decision while it still fits the draft. |
+
+A suggestion whose text holds characters a person cannot see - a control
+character other than a newline or a tab, a bidirectional control, a Unicode tag
+character - is not recorded, and one stored before is refused by a check and at
+**Accept**; so is such a proposal for a skill or a context file, a search
+variant, a skill created from an idea and a person's own wording. Zero-width characters are let through, and every diff
+writes each one out by its code and says so. A Windows line break or a lone
+carriage return is read as a newline and stored as one.
+
+A suggestion reworded at an Improve session's **Changes** step shows that
+wording, marked **Reworded at the Changes step**: it is what Accept writes, and
+**Edit** starts from it.
 
 A suggestion anchors on where its passage sat and what surrounded it, not on the
 text alone, so a line that appears twice is changed where it was meant to be. If
@@ -91,6 +110,11 @@ the draft has moved on - the passage edited away, or a tool's description change
 by hand - the suggestion says it **no longer fits the draft** and can only be
 dismissed. Undo refuses the same way once the accepted text was edited by hand: it
 would throw that edit away.
+
+A passage moved by hand, or next to a change accepted before it, is still found
+while it occurs only once and is a whole line, is at least 40 characters long, or
+keeps one side of what surrounded it. A shorter phrase, such as an amount, is not
+followed into another sentence: its suggestion no longer fits the draft.
 
 The strip has two tabs, each with a count. **To review** shows every suggestion
 still waiting, whole. **Decided** folds each accepted, edited or dismissed one to a
@@ -145,13 +169,15 @@ The check is not one of the suite's runs: it is in no suite's history and
 notifies nobody, and the run's own verdict is what Accept goes by. A skill or
 context change checked on a suite of the agent it runs on gets the same.
 
-Each case has a fixed train or holdout assignment, preserved across dataset versions. Dataset settings choose the holdout share for future cases only (50% by default). Suggestion checks measure only holdout cases; an improvement session splits the questions again for each of its attempts, by the same share, and measures each attempt on its own held-out part. Both require at least five gradable held-out questions.
+Each case has a fixed train or holdout assignment, preserved across dataset versions. Dataset settings choose the holdout share for future cases only (50% by default); a skill's own test questions are all held out, and their share cannot be lowered. Suggestion checks measure only holdout cases; an improvement session splits the questions again for each of its attempts, by the share the dataset had when the session started, and measures each attempt on its own held-out part. Both require at least five gradable held-out questions.
 
 Copies of training questions or source evidence are excluded using normalized input and source run identity, including hand-entered and generated cases. Below the minimum, a session stops with `no_data`, or refuses the step that would test too few, and says how many questions to add. The run labels both parts and excluded copies. Ordinary suites and promotion gates still count every case.
 
-An improvement session pins its dataset version and chat evidence identities. A later attempt learns from the training results of its own split, so a question one attempt kept aside may help write the next; new chats and new dataset cases cannot change what the session measures. Attempts measured on different questions are compared by what each changed against its own baseline, not by their pass rates.
+An improvement session pins its dataset version, its held-out share and chat evidence identities. A later attempt learns from the training results of its own split, so a question one attempt kept aside may help write the next; new chats, new dataset cases and a changed held-out share cannot change what the session measures. Attempts measured on different questions are compared by what each changed against its own baseline, not by their pass rates.
 
-A later attempt learns from the answers the agent itself gave - its draft's, from the last check's baseline - never from an earlier attempt's proposed version, which the draft does not hold. It also reads what each earlier attempt changed, with its verdict, the criteria that moved on the questions it learned from, and only how many held-out questions it fixed and broke. Earlier-attempt context uses bounded excerpts from at most six recent measured attempts, so long instruction or skill replacements do not fill the next proposal's prompt.
+A later attempt learns from the answers the agent itself gave - its draft's, from the last check's baseline - never from a version that was only proposed, which the draft does not hold: an earlier attempt's, the one a knowledge check measures, or one serving a skill or context file change. Of each earlier attempt it reads the verdict and only how many held-out questions it fixed and broke, never what the attempt changed: every attempt keeps its own questions aside, drawn afresh, so an earlier change may have been written from questions this attempt is measured on.
+
+The criteria an earlier attempt moved are counted only on this attempt's training questions; where its check graded none of them, the helper is told so rather than shown zeros. At most six recent measured attempts are read.
 
 A check counts as the draft's test once the draft is exactly what it checked -
 every checked suggestion accepted and nothing else changed - so the publish
@@ -182,7 +208,7 @@ capability or MCP server it refers to, never an identifier.
 | Model | Change the model profile |
 | Model settings | Set temperature, top-p, max tokens, timeout or parallel tool calls |
 | Step limit | Set `max_steps` |
-| Capabilities | Add or remove one, or change its settings - only where the settings are about quality alone, such as how much knowledge to retrieve or when to compact; settings that reach a URL, a domain, a connection, a provider or personal data never change, and Subagents are never added or reconfigured. A safeguard - Guardrails - can only be added: never removed or reconfigured, however the suggestion names it |
+| Capabilities | Add or remove one, or change its settings - only where the settings are about quality alone, such as how much knowledge to retrieve or when to compact; settings that reach a URL, a domain, a connection, a provider or personal data never change, and Subagents are never added or reconfigured. A capability whose tools reach beyond the deployment - the web, a browser or a desktop, a messaging channel or a phone, a mounted service, a sandbox, a workflow or another agent - is never added. A safeguard - Guardrails - can only be added: never removed or reconfigured, however the suggestion names it |
 | Approval | Make a capability or one of its tools ask first |
 | Specialists | Rewrite the description of an inline [specialist](reference/capabilities.md#delegation) |
 | Knowledge bases | Bind or unbind one |
@@ -210,6 +236,20 @@ a person:
   described counts as one that writes.
 - Approval only tightens: a suggestion can make a capability or a tool ask first,
   never stop asking.
+- A capability it adds sets only its settings, and approvals that make its tools
+  ask first: never another name or description for a tool, which the agent's
+  model would read, a key, or a binding switched off. A suggestion carrying any
+  of these is not recorded, and one stored before is refused at **Accept**. The
+  card shows the whole binding it writes, with every character that draws
+  nothing or reorders the text around it written out, such as `\u{202E}`.
+- A capability whose tools reach beyond the deployment is never added: it is
+  listed under **more ideas the assistant did not add**, to add in the Builder,
+  where its limits are set.
+- Adding back a capability the published version binds and the draft no longer
+  does is judged as a change from the published binding: a binding switched off
+  is not switched back on, its settings change
+  only where they are about quality alone, a safeguard's never, and none of its
+  tools asks for less approval than before.
 
 A suggestion that binds a knowledge base, a context file, a model profile or an
 MCP server, or lets the agent call more MCP tools, is accepted only by somebody
@@ -298,9 +338,12 @@ Activity retention keeps the combined cost of a session’s deleted paid runs, w
 | Accept a suggestion that binds or reaches something | Also the access to bind it by hand |
 | Apply or discard a skill change | `skills:edit` on the skill and `runs:view` |
 | Apply or discard a context file change | `context:edit` on the file and `runs:view` |
-| Check with evals | What an [eval run](evals.md#access) needs, and edit access to the agent |
+| Check with evals | What an [eval run](evals.md#access) needs, and edit access to the agent; for a skill or context file change, edit access to the skill or file and run access to the agent it is checked on |
 
-Grants count: a member with an edit grant on one agent may improve that agent.
+Grants count: a member with an edit grant on one agent may improve that agent,
+when their role also holds `runs:view` - an Owner, Admin, Builder or Operator.
+Members and Viewers hold no `runs:view`, so a grant alone does not let them
+start or read a session.
 
 If an API request selects a helper agent, you need both view and run access to
 that helper. A missing or inaccessible helper returns `404` before its settings
@@ -352,8 +395,16 @@ within its budget. Two unchanged results in a row, or an inconclusive one and it
 repeat, show on the result as a hint that another attempt is unlikely to help, not
 as a stop.
 
-Whoever may start a session on the agent - edit access, `runs:view`  - may take its next step or try again. The session records who did,
-and the steps after it run with that person's current permissions and credential,
+A note that quotes a question the new attempt is measured on is refused, on
+`note`, and so is one in a skill's session that quotes a question its next check
+may grade: the helper would read what the check then measures. The comparison
+ignores case and spacing and catches a copy, not a paraphrase, so the Architect
+is never handed the text of a held-out question in the first place. Only questions
+the caller may read are compared: refusing a note over one they cannot read would
+confirm a guess.
+
+Whoever may start a session on the agent - edit access, `runs:view`  - may take its next step, try again, or confirm one of its paid checks: of chosen changes, of a knowledge draft, or of what each change did. The session records who did,
+and the steps after it run with that person's current permissions and credential and are logged under them,
 so a session the Architect started can be taken further in the console.
 
 The worker
@@ -366,6 +417,8 @@ with the reason `expired`. An agent has one open session at a time - queued,
 running, waiting, ready, stopped or failed - so starting another answers `409`
 until the open one ends. The creator or an organization administrator can post to
 `/{run_id}/cancel`.
+
+Stopping does not require `runs:view`. Without it, the response contains only `id` and `status`, with no budget, dataset, progress or error metadata.
 
 The person who took the last step is notified at each stop and each end: the
 analysis read, changes ready to review, a checked result, stopped, failed or stale,
@@ -428,7 +481,7 @@ A session lives at `/agents/<agent>/improve/<session>`; the page can be closed a
 
 A step opens once it has work to show or a decision to ask for; the page follows the step the session is on, and after you open another one, **Go to the current step** brings it back. At a stop the footer holds the next step with its price, for example **Next step: write the changes · about $0.04**; nothing is spent before you press it. When the price moved since it was shown, the footer says so - **The price changed to about $0.05. Press again to go on.** - and when the step costs more than the session has left, it offers to raise the session's limit right there.
 
-**Start.** Improve opens a dialog over the Agent Builder. Choose the dataset in the main form; the agent's own test set is selected when available. Feedback counts summarize the evidence. Without a suitable set, **Write test questions for me** estimates creating questions from rated answers and topics without examples before anything is written.
+**Start.** Improve opens a dialog over the Agent Builder. Choose the dataset in the main form; the agent's own test set is selected when available. Feedback counts summarize the evidence. Without a suitable set, **Write test questions for me** estimates creating questions from rated answers and topics without examples before anything is written. When the dataset has guidance for the improver, the dialog shows it with who last changed it: a member by name, and somebody who has left as a former member.
 
 The analysis cost and whole-session spending limit appear before **Start improving**. Each later step has its own estimate and waits for your decision. **Show details** holds the spending-limit input, question distribution, today's test and a link to the dataset's helper settings. The running session opens its own page after you start. Closing the setup dialog returns to the agent; existing `/improve/new` links open the same dialog.
 
@@ -436,13 +489,15 @@ The analysis cost and whole-session spending limit appear before **Start improvi
 2. **Changes.** How many changes were proposed and how many are included, then each change as a diff with Should fix, Why and Based on folded under it. At the stop each change has **Include change N in the test**, of which at least one stays ticked, and **Change the wording**, which tests your wording instead of the helper's: the change is then marked **Reworded by you**, and **Back to the proposed wording** undoes it. **Next step: test the selected changes** starts the test, priced at the most it may cost, with what it most likely costs beneath - one test asking again about half of the held-out answers it may, without the repeat an inconclusive result gets; while it runs, the list can be read but not changed. Knowledge drafts form their own column, holding the drafts somebody asked for. When no change was found, the screen lists what each attempt tried.
 3. **Check.** The agent as it is today and the changed one answer the same questions in one test, each with a bar of how far it has got; answers from a test run before the session started fill today's bar at once. Then the stages, each marked done, running or not started: asking, grading, and re-asking the answers whose result changed. The test runs on its own and the result opens when it is done. **Open the full check** leads to the eval run.
 4. **Result.** What the session came to comes first, in sentences built from the verdicts - which attempt made the agent better, or that none did and which made it worse - with the topics missing from the knowledge base and why the session stopped. A question passes only when every criterion it is graded on does, so an attempt that fixed one criterion while others still fail flips no question: its verdict is **Better on criteria**, the sentence names each criterion with how many held-out questions passed it before and after - *Attempt 1 made Quote Builder better on 1 criterion: price break 9/40 → 40/40* - and then the criteria still failing, with the skill the helper put each one down to - *No additional question passes yet, because other criteria still fail: validity (skill “Quote rules”)*. Such an attempt is a checked candidate like a better one. One that made a criterion worse while no question broke is **Worse on criteria** and named the same way, and a better attempt that also made a criterion worse says so beside its fixes. Criteria are counted by [family](evals.md#a-flip-is-confirmed-before-it-counts), so every case's check of one thing moves together. A family the helper put down to a skill that got worse does not make an attempt worse: the sentence says the agent now follows the skill more closely and that the skill is the one to fix. An attempt that broke questions still names the families it made better, so the part that helped can be kept by trying again with a note. The figures add **Criteria passed**, how often the criteria passed before and after on the held-out questions, and **Still held back by a skill**, how many still fail because of a skill and which. Both count a criterion's move only when asking again confirmed it, as for whole questions; once decided, it says which attempt was published as which version, or kept as a draft. Under **What you can do** sits one primary action: **Review and accept the changes** when a checked candidate waits, **Try again** while attempts or budget are left, **Draft the ones you need** when only knowledge is missing, and otherwise **End without changes**, beside **Start a new session** and a hint to add test questions where the agent answers badly. A failed step offers **Retry this step within the spending limit** first. With two attempts or more measured, **Which attempt to keep** lists them with the kept one ticked; choosing another asks for **Keep attempt N**, and an attempt that was not better first says what accepting it costs - the questions it broke, the criteria it made worse, or that it brings no measured gain. A decided session lists them without the choice. **Try again** takes an optional **Note for the helper** - what to change or keep - and its price before it starts; the new attempt stops at **Changes**. A step stopped because whoever took it lost the access it needs offers **Continue this step with my access**, to anyone who may start a session. Then the figures: newly fixed and newly broken count only changes confirmed by asking again, with the ones not confirmed yet in small type beneath - changed once, but not the same way when asked again, and the count of topics missing knowledge leads to their list. Each attempt is one closed row - its verdict, what it fixed and broke against its own baseline out of the questions it kept aside, how many criteria got better or worse, what writing and testing it cost - the session's total, analysis included, sits above the list - and the best attempt marked - or, when a person chose an attempt that was not better, marked as chosen. Every attempt keeps aside its own questions, so attempts are compared by their change rather than by their pass rates, which appear only in a row's details. A row opens to the bars of questions handled well before and after, a table of every criterion with its passes before and after and its confirmed change, the cost per answer when it moved, and each changed question with its answers before and after; a change the repeat answers did not confirm waits under **Not confirmed yet**, marked only possibly fixed or possibly broken. A bar is green or red only for a change confirmed by asking again; otherwise it stays grey, and a difference of one question, or bars pointing in opposite directions, is called within noise. Under **Show details** in the row: **How we measured it**, one sentence saying how many questions the helper saw and how many were kept aside to decide the result; **Which change helped?** when the attempt made two changes or more, with what testing each on its own costs; and, only when the session has a draft to test, **Check whether the draft would help**, as if search found it or through real search. When the checks were noise - answers graded both ways when asked again within an attempt, or today's version scoring differently between attempts on the held-out questions they shared - and no attempt was better, the card says first that the test cannot tell a better version from a worse one, offers what makes it reliable - yes-or-no grading criteria instead of a scale, a rule for length and format instead of the judge, more questions up to about 30 kept aside, a stronger judge model - and lists the questions graded both ways with each attempt's grades. Beside a better attempt it only notes the noise. Attempts that shared fewer than five held-out questions are not compared for noise, and the card says so. Two attempts in a row that changed nothing, or could not be graded reliably, earn a hint that another will probably not help; the session never stops on its own before its attempt limit, and the card names that limit only once it is reached. See [when the grading itself moves](evals.md#a-flip-is-confirmed-before-it-counts) and [how steady the answers are](evals.md#how-steady-the-answers-are).
-5. **Accept.** Figures for what the new version fixes, breaks and costs per answer, and how many questions it was tested on, with the cost per answer compared with today's version on the questions kept aside. Below them the change being accepted, as it was measured - a person's wording marked **Reworded by you**. An attempt that was not better repeats the warning from the result, leaves the automatic check unticked and makes **Keep as draft** the first choice; an attempt better on criteria is not called that, and repeats what it fixed and what still fails instead. The topics this session found still missing from the knowledge base are counted - with how many have a draft ready to add and how many a draft out of date - and listed with their questions. A session drafts none of them: each offers **Draft** with the most one draft costs, says **Drafting…** while it is written, and once drafted offers **Review and add** or **Not now**, which sets it aside for the session (`PUT /{run_id}/topics/{topic_id}/later`). Each place people use the agent says whether it switches at once, after its automatic check passes or stays on its version. Then **Publish version N** or **Keep as draft**. Either ends the session, and this step then says what was decided, by whom and when, with a link to the version and the change in the wording that was accepted; **Changes** then lists every attempt. With nothing to accept, the step is skipped.
+5. **Accept.** Figures for what the new version fixes, breaks and costs per answer, and how many questions it was tested on, with the cost per answer compared with today's version on the questions kept aside. Below them the change being accepted, as it was measured - a person's wording marked **Reworded by you**. An attempt that was not better repeats the warning from the result, leaves the automatic check unticked and makes **Keep as draft** the first choice; an attempt better on criteria is not called that, and repeats what it fixed and what still fails instead. The topics this session found still missing from the knowledge base are counted - with how many have a draft ready to add and how many a draft out of date - and listed with their questions. A session drafts none of them: each offers **Draft** with the most one draft costs, says **Drafting…** while it is written, and once drafted offers **Review and add** or **Not now**, which sets it aside for the session (`PUT /{run_id}/topics/{topic_id}/later`). Each place people use the agent says whether it switches at once, after its automatic check passes or stays on its version. Then **Publish version N** or **Keep as draft**. When the draft held edits before the session started, the step says that publishing releases them too, unmeasured, and **Publish** waits until they are confirmed as well. A confirmation holds for the attempt on screen, as measured: once another attempt is chosen, or a review judges it again, it is cleared. Either ends the session, and this step then says what was decided, by whom and when, with a link to the version and the change in the wording that was accepted; **Changes** then lists every attempt. With nothing to accept, the step is skipped.
 
 A link to a step that no longer exists - `?step=testSet` or `?step=today` - opens the step that took its place, **Understand** or **Check**, without adding a history entry.
 
 A failed proposal or eval can be retried explicitly with `/{run_id}/retry`; repeated clicks do not create another child. Automatic job retries never repeat a paid call. Human decisions update the session to accepted, published or rejected. The confirmed `/{run_id}/finish` action accepts the selected checked changes, in a wording of your own where you gave one, and optionally publishes in the same transaction.
 
-A session kept as a draft is finished: publish the draft with the agent's own **Publish**, and when that version is the one the session measured, it is recorded on the session. Finishing can set up a publish-triggered suite with zero allowed regressions. Normal permissions and publish validation still apply, and guarded environments wait for their checks. Changes edited after their test must be tested again.
+Finishing names the attempt the person reviewed - `attempt` and that attempt's `candidate_spec_hash` and `result_hash` from the session's `iterations` - and is refused with `409` when the session holds another attempt, measured it again, or a review judged its result again: read the session again and review it. A session whose draft held edits before it started reads `unmeasured_draft_edits`; those edits are on both sides of every check, so no check measured them, and publishing needs `publish_unmeasured_edits` as well.
+
+A session kept as a draft is finished: publish the draft with the agent's own **Publish**, and when that version is the one the session measured, it is recorded on the session. A newer request or session replacing its suggestions leaves it kept as a draft, since its changes are still in the draft; discarding the draft ends it as rejected. Finishing can set up a publish-triggered suite with zero allowed regressions. Normal permissions and publish validation still apply, and guarded environments wait for their checks. Changes edited after their test must be tested again.
 
 The session estimate includes sorting bad chat answers and failed training answers against writable knowledge bases bound to the agent, and grouping their misses into [topics](knowledge-gaps.md#topics). It includes no drafts: a draft is written only when a person asks for one, and is paid as that run. Each step checks its complete estimate again before starting. Only frozen, unerased source chats and the training answers the session learns from reach classification or grouping; a training answer missing knowledge also remains agent evidence, and held-out text never reaches these helpers.
 
@@ -466,7 +521,7 @@ A finished session - kept as a draft, published, discarded, cancelled, or closed
 
 A session waiting for you, at its result, stopped or failed is still open: **Improve** and its entry in the history take you back to it, to take its next step, raise its limit and continue, choose an attempt, retry the failed step or discard it.
 
-The API answers any change to a finished session with `409`, except repeating the cancel or discard that ended it. `GET /{run_id}/changes` reads the changes its chosen attempt measured. Reading a session needs read access to the agent and `runs:view`; changing or starting one also needs edit access to the agent.
+The API answers any change to a finished session with `409`, except repeating the cancel or discard that ended it. `GET /{run_id}/changes` reads the changes its chosen attempt measured. Reading a session needs read access to the agent and `runs:view`; changing or starting one also needs edit access to the agent. Its changes, and the suggestions it leaves in the Builder, are written from the dataset's questions, so reading them also needs read access to the dataset.
 
 #### Asking the Architect { #asking-the-architect }
 
@@ -514,16 +569,36 @@ stops with `no_variant`.
 
 The search has its own budget, `search.budget_usd`, inside the session's limit,
 and the start estimate adds it and the check of the variant it finds to the
-total. A variant starts only while its estimate fits what is left. Each answer
+total. A variant starts only while its estimate, with what its longer
+instructions cost to read, fits what is left. Each answer
 is capped at twice its share of that estimate, so the search can go over its
 budget by at most the one variant it was scoring. The session shows what the
 search spent apart from the rest.
 
+An answer's cap also covers what the variant's longer instructions cost to read,
+and an agent whose past answers cost nothing is capped at the price of an
+unpriced case. An answer stopped at its own cap counts as not answered for that
+variant; only a spent search, session or monthly budget ends the search.
+
+A scoring unit stops starting answers before its job's time runs out, cuts an
+answer still going just before the job would end, and keeps what it answered; the
+next unit asks the rest, so each question is paid for once. A kept answer to a
+question erased since is dropped with it.
+Before each unit the search checks that whoever is acting still has edit access
+to the agent, `runs:view` and the right to run the dataset, and otherwise the
+session stops as its next step would. A note given with **Try again** reaches the
+helper that writes the variants too.
+
 Only someone who could start the session - with edit access to the agent,
 `runs:view` and the right to run the dataset - reads the variants' text, which
 is written from the dataset's questions; anyone else sees the counts. A question
-a variant could not answer or have graded counts as failed. A search with no
-progress for an hour fails as stalled and can be retried.
+a variant could not answer or have graded counts as failed.
+
+A round of proposals the model does not answer - the provider refused, timed out
+or was unreachable - is asked again, up to three times; then the search ends
+because the helper could not write more variants, with what the failed rounds
+cost counted in its spend. A search with no progress for an hour fails as
+stalled and can be retried.
 
 By default the dataset's judge grades the variants on its own model;
 `grading_model_profile_id` grades them on a cheaper or local model instead. The
@@ -560,6 +635,8 @@ When the skill is only silent, or only says not to add other sections, and the f
 
 The Changes step lists these problems under **Belongs to a skill**. Each card shows the problems with their quotes, and how many agents read the same line of the skill. **Improve X** opens the skill's own Improve, with this session's problems as its starting evidence. If the agent follows a fork, that Improve works on the fork; a pinned agent's problems go to main. Without edit access to the skill, the card says to ask someone who has it.
 
+A problem is handed over only when the skill's check will grade none of the answers it quotes: a problem that quotes an answer to a question stored in its dataset's held-out part, or to any of a skill's own test questions, is not handed over at all, since its wording was written from that answer too. So the skill's helper never reads what its check then measures, and the skill's session says how many problems were left out (`seed_withheld`).
+
 The failed training answers this session read that used the skill count as the skill's evidence too: test questions from the stored training part of the session's own dataset, which a skill check never measures on. A skill's Improve started this way no longer needs chat answers rated down to begin; a caller who may not run that dataset reads none of those answers.
 
 When the agent is behind main, an **Update to vN** or **Catch up the fork** card opens the skill's page. If the skills cannot be read, the section says so instead of disappearing.
@@ -585,6 +662,10 @@ A new fix counts as demonstrated only if the draft reached every confirming cand
 Manual tests and test-question generation notify their requester when they finish, including failures. Repeated job deliveries do not duplicate the notice. Suite and improvement child tests use their parent notification instead. Preferences for these events live under **Settings → Notifications**. Open test and dataset pages refresh through the live change feed after the outcome commits.
 
 The wizard’s Understand step shows the bounded source sample, recorded cause, answer, reader comments and a conversation link. Unknown causes stay explicitly unclassified. The Test set step reads the session’s pinned question version, with training and held-out questions identified. Today shows the baseline only after a successful completed check; partial or failed checks never appear as a measured baseline. Source previews require `runs:view`, recheck current knowledge-base visibility and redact credentials in every text field.
+
+The evidence the helper's model is sent - questions, answers, reader comments, tool-call arguments and errors - is redacted the same way before it leaves, so the quotes a change keeps are redacted too. Quotes and summaries kept before this redaction are redacted again whenever they are read.
+
+Anything a suggestion would write that quotes a credential - instruction or skill text, a tool's name or description, a field's value, a new skill, a proposed context file or skill body - is shown redacted and marked `contains_credential`, and Accept, Apply or a check of it is refused. A suggested passage can be edited and accepted without the credential; a proposed file or skill body is discarded and the change made by hand. The console says so beside the change and holds those actions - Accept, Apply, the check, and choosing the change in Improve's Changes step - before anything is sent.
 
 
 The Accept screen names the next version and repeats the selected round’s measured result. The automatic-check offer appears only when the agent has no suite. Publishing records the version identity and number on the session, so reopening Done links to that publication even after a later publish. Old sessions without this pin show their stored state without guessing a version. A failed suggestions read offers a retry; replaced suggestions are unavailable rather than indefinitely loading. Guarded followers wait for their checks and pinned environments stay on their current version.

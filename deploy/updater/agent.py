@@ -53,6 +53,8 @@ REPO = "https://github.com/vstorm-co/agenticos.git"
 RELEASES = "/repos/vstorm-co/agenticos/releases/tags/"
 VERSION = re.compile(r"^1\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$")
 ID = re.compile(r"^[a-f0-9]{32}$")
+# Releases version sandboxd together with the backend's sandbox client.
+SANDBOXD = re.compile(r"^ghcr\.io/vstorm-co/sandboxd:[0-9]+\.[0-9]+\.[0-9]+$")
 
 
 class Refused(Exception):
@@ -606,7 +608,10 @@ class Updater:
                 image = text(service.get("image", ""))
                 if not image.startswith("ghcr.io/vstorm-co/agenticos-"):
                     previous = before.get(name)
-                    if not isinstance(previous, dict) or previous.get("image") != image:
+                    bump = not frontend and name == "sandboxd" and SANDBOXD.fullmatch(image)
+                    if not isinstance(previous, dict) or (
+                        previous.get("image") != image and not bump
+                    ):
                         raise Refused("infrastructure_change_requires_pipeline")
             self.compose.run(["pull", "--quiet"], frontend=frontend, checkout=checkout, release=tag)
             pinned: dict[str, object] = {}

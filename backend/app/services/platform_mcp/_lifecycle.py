@@ -5,6 +5,7 @@ leave credential entry and OAuth consent with the person in their own session.
 """
 
 from collections.abc import Awaitable, Callable
+from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -15,8 +16,8 @@ from app.schemas.agent_environment import EnvironmentCreate, EnvironmentUpdate
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
 from app.schemas.eval_run import EvalRunRequest
 from app.schemas.eval_suite import EvalSuiteCreate, EvalSuiteEstimateRequest, EvalSuiteUpdate
-from app.schemas.local_service import LocalServiceCreate
 from app.schemas.model_profile import ModelProfileCreate, ModelProfileUpdate
+from app.schemas.service_connection import ServiceConnectionCreate
 from app.schemas.solution import Key
 from app.schemas.sync_source import SyncSourceCreate
 from app.services.platform_mcp._api import PlatformApi
@@ -172,13 +173,13 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
     async def list_embedding_endpoints(
         q: str | None = None, limit: Limit = 10, skip: Skip = 0, detailed: bool = False
     ) -> dict[str, JsonValue]:
-        """List accessible local services, including embedding endpoints and their IDs.
+        """List accessible service connections, including embedding endpoints and their IDs.
 
         Needs `connections:view`. Select an active service with kind `embedding`
         and the intended provider; an OCR service cannot embed documents.
         """
         return listing(
-            await call("GET", "/local-services"),
+            await call("GET", "/service-connections"),
             q=q,
             limit=limit,
             skip=skip,
@@ -186,17 +187,17 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
             detailed=detailed,
         )
 
-    async def create_embedding_endpoint(service: LocalServiceCreate) -> dict[str, JsonValue]:
-        """Register an organization-owned keyless embedding endpoint.
+    async def create_embedding_endpoint(service: ServiceConnectionCreate) -> dict[str, JsonValue]:
+        """Register an organization-owned embedding endpoint, optionally with a vault key.
 
         Needs `connections:manage`. Only kind `embedding`, deployment_wide false
-        is accepted here. Existing URL and private-network checks apply.
+        is accepted here; `secret_id` names an `openai_compatible` vault key. Existing URL and private-network checks apply.
         """
         if service.kind != "embedding" or service.deployment_wide:
             raise ToolError(
                 "Create an organization-owned embedding service; deployment-wide setup uses the console."
             )
-        return await call("POST", "/local-services", body=service.model_dump(mode="json"))
+        return await call("POST", "/service-connections", body=service.model_dump(mode="json"))
 
     async def get_knowledge_base(kb_id: UUID) -> dict[str, JsonValue]:
         """Read a knowledge base and its embedding configuration. Needs access to it."""
@@ -325,20 +326,29 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
     async def estimate_eval_run(agent_id: UUID, run: EvalRunRequest) -> dict[str, JsonValue]:
         """Price a dataset eval without running a model. Needs agent and dataset access.
 
-        Use the same request for start_eval_run after agreeing the cost. Prefer
+        Use the same request for start_eval_run after agreeing the cost, with the
+        estimate's `dataset_version` pinned and its `at_most_usd` as `quoted_usd`. Prefer
         a named test environment and recorded calls; testing can otherwise reach live systems.
         """
         return await call(
             "POST", f"/agents/{agent_id}/eval-runs/estimate", body=run.model_dump(mode="json")
         )
 
-    async def start_eval_run(agent_id: UUID, run: EvalRunRequest) -> dict[str, JsonValue]:
+    async def start_eval_run(
+        agent_id: UUID, run: EvalRunRequest, quoted_usd: Decimal
+    ) -> dict[str, JsonValue]:
         """Start an estimated eval as a background job. Needs dataset run and agent access.
 
-        Budget admission is rechecked by the eval service. Poll get_eval_run;
-        admission does not mean the test passed. Requires OAuth, not an organization API key.
+        Pin `run.dataset_version` to the estimate's `dataset_version` and pass its
+        `at_most_usd` as `quoted_usd`: a run that could now cost more is refused, so
+        estimate again. Budget admission is rechecked by the eval service. Poll
+        get_eval_run; admission does not mean the test passed. Requires OAuth, not
+        an organization API key.
         """
-        return await call("POST", f"/agents/{agent_id}/eval-runs", body=run.model_dump(mode="json"))
+        if run.dataset_version is None:
+            raise ToolError("Pin run.dataset_version to the estimate's dataset_version")
+        body = run.model_copy(update={"quoted_usd": quoted_usd}).model_dump(mode="json")
+        return await call("POST", f"/agents/{agent_id}/eval-runs", body=body)
 
     async def list_agent_versions(
         agent_id: UUID, limit: Limit = 10, skip: Skip = 0
@@ -406,18 +416,33 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
             params={"version_id": str(version_id)},
         )
 
-    async def run_promotion_gate(
+    async def estimate_promotion_gate(
         agent_id: UUID, environment_id: UUID, version_id: UUID
+    ) -> dict[str, JsonValue]:
+        """The most running the version's missing promotion checks would spend now.
+
+        Pass its `total_usd` to run_promotion_gate as `quoted_usd`.
+        """
+        return await call(
+            "GET",
+            f"/agents/{agent_id}/environments/{environment_id}/gate/estimate",
+            params={"version_id": str(version_id)},
+        )
+
+    async def run_promotion_gate(
+        agent_id: UUID, environment_id: UUID, version_id: UUID, quoted_usd: Decimal
     ) -> dict[str, JsonValue]:
         """Run missing promotion checks; may spend on evals. Poll the gate before promotion.
 
-        Read guarding suites and their estimates first. Existing frozen pins,
-        thresholds and budget caps apply; never weaken a guard to force a release.
+        Price them with estimate_promotion_gate first and pass its `total_usd` as
+        `quoted_usd`; a run that now costs more is refused, so estimate again.
+        Existing frozen pins, thresholds and budget caps apply; never weaken a guard
+        to force a release.
         """
         return await call(
             "POST",
             f"/agents/{agent_id}/environments/{environment_id}/gate/run",
-            body={"version_id": str(version_id)},
+            body={"version_id": str(version_id), "quoted_usd": str(quoted_usd)},
         )
 
     async def list_eval_suites(
@@ -502,6 +527,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
         (create_agent_environment, True),
         (update_agent_environment, True),
         (get_promotion_gate, False),
+        (estimate_promotion_gate, False),
         (run_promotion_gate, True),
         (list_eval_suites, False),
         (estimate_eval_suite, False),

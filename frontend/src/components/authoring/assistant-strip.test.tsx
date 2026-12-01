@@ -178,6 +178,17 @@ describe("AssistantStrip", () => {
     expect(await screen.findByRole("heading", { name: "Check with evals" })).toBeInTheDocument();
   });
 
+  it("will not check suggestions while one of them quotes a credential, and says why", () => {
+    state.authoring = agentAuthoring({
+      batch: batch({ hunks: [hunk({ contains_credential: true }), hunk({ id: "hunk-2" })] }),
+    });
+    strip();
+    expect(screen.getByRole("button", { name: "Check with evals" })).toBeDisabled();
+    expect(
+      screen.getByText(/A suggestion quotes a credential, so these suggestions can't be checked/),
+    ).toBeVisible();
+  });
+
   it("hides suggestions without permission to read runs", () => {
     state.runsView = false;
     const { container } = strip();
@@ -223,6 +234,24 @@ describe("AssistantStrip", () => {
     });
     strip();
     expect(screen.getByRole("alert")).toHaveTextContent("Nothing to learn from yet.");
+  });
+
+  it("words a failure by its code and keeps a refusal's own sentence as a detail", () => {
+    state.authoring = agentAuthoring({
+      batch: null,
+      latest: authoringRequest({
+        status: "failed",
+        error: "'Improver' has no published version. Pick a model and publish it.",
+        error_code: "system_agent_unpublished",
+      }),
+    });
+    strip();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "A system agent this step needs has no published version. Pick a model and publish it.",
+    );
+    expect(screen.getByText("Technical details").closest("details")).toHaveTextContent(
+      "'Improver' has no published version.",
+    );
   });
 
   it("hides an empty suggestions section and the actions of a closed batch", () => {

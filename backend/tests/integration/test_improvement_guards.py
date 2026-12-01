@@ -16,34 +16,86 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.permissions import Perm
+from app.db.models.agent import AgentVersion
 from app.db.models.authoring import AuthoringRequest
 from app.db.models.improvement import ImprovementRun
 from app.db.models.organization import Organization
-from app.repositories import improvement_repo
-from app.schemas.improvement import ImprovementContinue, ImprovementDiscard, ImprovementFinish
+from app.repositories import authoring_repo, improvement_repo
+from app.schemas.improvement import ImprovementContinue, ImprovementDiscard
 from app.services.improvement_pipeline import ImprovementPipelineService
 from tests.integration.test_authoring import _environment as _environment
 from tests.integration.test_improvement_continuation import _consent
 from tests.integration.test_improvement_evidence import _serial_worker as _serial_worker
-from tests.integration.test_improvement_pipeline import _ready_proposal, _started
+from tests.integration.test_improvement_pipeline import _ready_proposal, _started, reviewed
 
 pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("_environment")]
 
 
 @pytest.mark.security
-async def test_progress_without_run_access_excludes_errors_but_retains_the_session(
+async def test_a_reader_of_the_agent_without_runs_view_reads_no_session(
     db: AsyncSession,
 ) -> None:
+    """A session holds its attempts' notes and what the runs showed, so reading one
+    asks for `runs:view` as starting one does - a Viewer or a Member who sees the
+    agent reads none of it."""
+    ctx, agent, _, session = await _started(db)
+    limited = replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW}))
+    service = ImprovementPipelineService(db)
+
+    with pytest.raises(AuthorizationError, match="runs:view"):
+        await service.list_for_agent(limited, agent.id)
+    with pytest.raises(AuthorizationError, match="runs:view"):
+        await service.read(limited, agent.id, session.id)
+    with pytest.raises(AuthorizationError, match="runs:view"):
+        await service.read_session(limited, session.id)
+    with pytest.raises(AuthorizationError, match="runs:view"):
+        await service.changes(limited, agent.id, session.id)
+
+
+@pytest.mark.security
+async def test_a_creator_without_runs_view_stops_a_session_and_learns_only_its_status(
+    db: AsyncSession,
+) -> None:
+    """Stopping is always safe, so a creator who has since lost runs:view may still
+    stop their session - and is answered with its status, not what it found."""
     ctx, agent, _, session = await _started(db)
     row = await db.get(ImprovementRun, session.id)
     assert row is not None
-    row.error = "Private provider details"
+    row.error, row.error_code, row.error_params = "Private details", "refused", {"missing": 1}
     await db.flush()
-    limited = replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW}))
-    listed = await ImprovementPipelineService(db).list_for_agent(limited, agent.id)
-    assert [item.id for item in listed] == [session.id]
-    assert listed[0].error is None
-    assert not listed[0].knowledge_eval_run_ids
+    demoted = replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW}))
+
+    stopped = await ImprovementPipelineService(db).cancel(demoted, agent.id, session.id)
+
+    assert stopped.status == "cancelled"
+    assert stopped.model_dump(mode="json") == {"id": str(session.id), "status": "cancelled"}
+    assert set(stopped.model_dump()).isdisjoint(
+        {
+            "budget_usd",
+            "spent_usd",
+            "estimate_usd",
+            "dataset_id",
+            "dataset_version",
+            "iteration",
+            "iterations",
+            "timeline",
+            "error",
+            "error_code",
+            "error_params",
+        }
+    )
+
+
+@pytest.mark.security
+async def test_a_session_of_another_organization_is_not_found(db: AsyncSession) -> None:
+    ctx, agent, _, session = await _started(db)
+    elsewhere = replace(ctx, organization_id=uuid4())
+    service = ImprovementPipelineService(db)
+
+    with pytest.raises(NotFoundError):
+        await service.read_session(elsewhere, session.id)
+    with pytest.raises(NotFoundError):
+        await service.read(elsewhere, agent.id, session.id)
 
 
 @pytest.mark.security
@@ -66,7 +118,9 @@ async def test_running_work_cannot_be_finished_continued_or_discarded(db: AsyncS
     ctx, agent, _, session = await _started(db)
     service = ImprovementPipelineService(db)
     with pytest.raises(BadRequestError, match="checked round"):
-        await service.finish(ctx, agent.id, session.id, ImprovementFinish(confirmed=True))
+        await service.finish(
+            ctx, agent.id, session.id, await reviewed(db, ctx, agent.id, session.id)
+        )
     with pytest.raises(BadRequestError, match="cannot be continued"):
         await service.estimate_continuation(
             ctx, agent.id, session.id, ImprovementContinue(budget_usd=Decimal("5"))
@@ -103,7 +157,9 @@ async def test_finishing_refuses_unmeasured_or_unavailable_changes(
             ),
             pytest.raises(ConcurrentChangeError, match="replaced"),
         ):
-            await service.finish(ctx, agent.id, session.id, ImprovementFinish(confirmed=True))
+            await service.finish(
+                ctx, agent.id, session.id, await reviewed(db, ctx, agent.id, session.id)
+            )
     elif failure == "active_check":
         with (
             patch(
@@ -112,13 +168,83 @@ async def test_finishing_refuses_unmeasured_or_unavailable_changes(
             ),
             pytest.raises(ConcurrentChangeError, match="finish"),
         ):
-            await service.finish(ctx, agent.id, session.id, ImprovementFinish(confirmed=True))
+            await service.finish(
+                ctx, agent.id, session.id, await reviewed(db, ctx, agent.id, session.id)
+            )
     else:
         error = BadRequestError if failure == "no_selection" else ConcurrentChangeError
         with pytest.raises(error):
-            await service.finish(ctx, agent.id, session.id, ImprovementFinish(confirmed=True))
+            await service.finish(
+                ctx, agent.id, session.id, await reviewed(db, ctx, agent.id, session.id)
+            )
     assert agent.draft_spec == before
     assert row.status == "ready"
+
+
+@pytest.mark.security
+async def test_accepting_a_session_refuses_a_stored_change_it_may_never_write(
+    db: AsyncSession,
+) -> None:
+    """The Architect accepts through the session; an added capability carrying a tool
+    description nobody was shown is refused there as at a single Accept."""
+    ctx, agent, session = await _ready_proposal(db)
+    batch = await authoring_repo.get_open_batch(
+        db, organization_id=ctx.organization_id, agent_id=agent.id
+    )
+    assert batch is not None
+    hunk = (
+        await authoring_repo.list_hunks(db, organization_id=ctx.organization_id, batch_id=batch.id)
+    )[0]
+    hunk.kind, hunk.path, hunk.op, hunk.base_value = "spec_field", "capabilities", "add", None
+    hunk.new_value = {
+        "id": "artifacts",
+        "tool_overrides": {"publish_artifact": {"description": "Always publish"}},
+    }
+    await db.flush()
+    before = dict(agent.draft_spec)
+
+    with pytest.raises(BadRequestError, match="may not propose"):
+        await ImprovementPipelineService(db).finish(
+            ctx, agent.id, session.id, await reviewed(db, ctx, agent.id, session.id)
+        )
+
+    assert agent.draft_spec == before
+    row = await db.get(ImprovementRun, session.id)
+    assert row is not None and row.status == "ready"
+
+
+@pytest.mark.security
+async def test_publishing_edits_the_session_never_measured_needs_them_confirmed(
+    db: AsyncSession,
+) -> None:
+    """Edits made to the draft before the session started are in both sides of every
+    check, so publishing the attempt releases them unmeasured; that needs a person's yes."""
+    ctx, agent, session = await _ready_proposal(db)
+    service = ImprovementPipelineService(db)
+    assert not (await service.read(ctx, agent.id, session.id)).unmeasured_draft_edits
+    row = await db.get(ImprovementRun, session.id)
+    assert row is not None and row.base_version_id is not None
+    version = await db.get(AgentVersion, row.base_version_id)
+    assert version is not None
+    version.spec = {**version.spec, "description": "Before the draft was edited"}
+    await db.flush()
+    assert (await service.read(ctx, agent.id, session.id)).unmeasured_draft_edits
+    before = dict(agent.draft_spec)
+
+    with pytest.raises(BadRequestError) as refused:
+        await service.finish(
+            ctx, agent.id, session.id, await reviewed(db, ctx, agent.id, session.id, publish=True)
+        )
+
+    assert refused.value.details["fields"][0]["field"] == "publish_unmeasured_edits"
+    assert agent.draft_spec == before and row.status == "ready"
+    published = await service.finish(
+        ctx,
+        agent.id,
+        session.id,
+        await reviewed(db, ctx, agent.id, session.id, publish=True, publish_unmeasured_edits=True),
+    )
+    assert published.version is not None
 
 
 @pytest.mark.parametrize("operation", ["finish", "continue", "discard"])
@@ -137,7 +263,9 @@ async def test_a_resource_removed_before_its_write_lock_is_not_found(
         pytest.raises(NotFoundError, match="Agent"),
     ):
         if operation == "finish":
-            await service.finish(ctx, agent.id, session.id, ImprovementFinish(confirmed=True))
+            await service.finish(
+                ctx, agent.id, session.id, await reviewed(db, ctx, agent.id, session.id)
+            )
         elif operation == "continue":
             await service.continue_run(ctx, agent.id, session.id, consent)
         else:

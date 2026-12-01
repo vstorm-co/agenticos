@@ -62,7 +62,16 @@ logger = logging.getLogger(__name__)
 
 _CONVERSATION_FIELDS = ("id", "title", "created_at", "updated_at", "is_archived")
 _MESSAGE_FIELDS = ("id", "conversation_id", "role", "content", "ordinal", "created_at")
-_TOOL_CALL_FIELDS = ("id", "message_id", "tool_name", "args", "result", "status", "started_at")
+_TOOL_CALL_FIELDS = (
+    "id",
+    "message_id",
+    "tool_name",
+    "args",
+    "result",
+    "script_calls",
+    "status",
+    "started_at",
+)
 _RATING_FIELDS = ("id", "message_id", "rating", "comment", "created_at")
 _VERDICT_FIELDS = ("id", "dataset_id", "case_id", "human_passed", "human_note", "reviewed_at")
 _SCORED_ANSWER_FIELDS = ("id", "dataset_id", "case_id", "run_id", "answer", "created_at")
@@ -542,6 +551,10 @@ class PersonalDataService:
             self.db, user_id, placeholder=ANONYMISED_CASE_INPUT
         )
         case_copies = await personal_data_repo.purge_case_copies(self.db, [*anonymised, *scrubbed])
+        search_variants = await personal_data_repo.clear_search_variant_text(
+            self.db, [*anonymised, *scrubbed]
+        )
+        attempt_notes = await personal_data_repo.clear_attempt_notes_of(self.db, user_id)
         case_notes = await personal_data_repo.clear_case_notes_of(
             self.db, user_id, comments=comments
         )
@@ -576,6 +589,8 @@ class PersonalDataService:
             dataset_cases=dataset_cases,
             anonymised_cases=len(anonymised),
             case_copies=case_copies,
+            search_variants=search_variants,
+            attempt_notes=attempt_notes,
             history_turns=len(scrubbed),
             case_notes=case_notes,
             evidence_quotes=evidence_quotes,

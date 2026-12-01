@@ -1,5 +1,5 @@
 ---
-source_sha: "76ac5bb3504a"
+source_sha: "abd5a4981d1c"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -81,7 +81,7 @@ antwortet, sagt die Seite, wie viele erste Antworten vorliegen, und der
 Vergleich wartet auf beide Seiten. Antworten, die der Bewerter nicht bewerten
 konnte, sagen, warum, und zählen weder als bestanden noch als nicht bestanden,
 und **Erneut bewerten** (Grade again) im Kopfbereich bewertet sie erneut, ohne den Agent zu
-fragen, für jeden, der das Dataset laufen lassen darf.
+fragen, für jeden, der das Dataset laufen lassen und die Antworten des Runs lesen darf.
 
 Unter dem Urteil stehen die Seiten nebeneinander, wie die beiden abschneiden,
 und die Fälle - jede Zeile mit einem Punkt für bestanden oder nicht bestanden
@@ -188,10 +188,55 @@ wiederverwendeten Baseline. Tatsächliche Kosten können abweichen. Jede
 Modellanfrage unterliegt weiterhin den Monatsbudgets; ein erschöpftes Budget
 beendet den Run als `budget_exceeded`.
 
+Ein Start kann `at_most_usd` aus der Schätzung (erste Antworten, Bewertung und alle
+Wiederholungen) als `quoted_usd` zurückgeben und `dataset_version` aus der Schätzung
+dazu. Der Start lehnt dann mit `409` ab, sobald der Run mehr als dieses Angebot
+kosten könnte. Der Startdialog der Konsole und der Architect übergeben immer beides,
+und die Freigabekarte des Architect zeigt diesen Preis. Dies vergleicht Schätzungen
+und begrenzt nicht die endgültige Rechnung des Anbieters. Skill-Update-Prüfungen,
+Wissensentwürfe und die Wächter einer Promotion-Schranke nehmen `quoted_usd` genauso,
+und `GET .../gate/estimate` bepreist die Wächter, die ein Lauf der Schranke starten würde.
+
+Der Run behält diesen Preis und friert einen Antwortpreis je Seite ein, auch für
+mögliche Wiederholungen einer wiederverwendeten Baseline, sowie die Bewertungsschätzung.
+Unter der Organisationssperre addiert der Worker erfasste Ausgaben, Reservierungen
+laufender Antworten und die nächste Antwort samt Bewertung. Eine laufende Antwort
+reserviert ihren Seitenpreis oder ihre höheren tatsächlich erfassten Kosten plus
+Bewertung.
+
+Der Richter wird vor seinem ersten Modellaufruf mit dem Versuch
+verknüpft. Seine erfassten Kosten erhöhen bei Bedarf die Bewertungsreservierung
+über die Schätzung hinaus und bleiben auch bei einem Fehler vor dem Speichern
+der Bewertung Teil der Run-Kosten. Löscht die Aufbewahrungsfrist den Kosteneintrag
+des Richters, wird die verbleibende Summe als unvollständig gekennzeichnet.
+
+Versuche dürfen parallel laufen, solange ihre gemeinsamen Reservierungen
+in das Angebot passen. Vor einer kostenpflichtigen Bewertung gelten dieselbe Sperre
+und Reservierungen für Rubrik, Referenz und fallspezifische Richterkriterien.
+Bestätigende Wiederholungen müssen vollständig passen. Eine Suite verwendet ihre
+Grenze ebenso; eine Skill-Prüfungsstufe den nach dem vorigen Schritt übrigen Höchstbetrag.
+
+Ältere Runs mit Angebot, aber unbekannten Seitenpreisen, scheitern vor weiterer
+kostenpflichtiger Arbeit und verlangen einen neuen Eval mit frischer Schätzung.
+Die Gesamtschätzung ersetzt niemals genaue Seitenpreise. Ältere Runs ohne Angebot
+behalten ihr bisheriges Verhalten.
+
+Ein an seinem Angebot gestoppter Run endet als `budget_exceeded`, behält Antworten und Bewertungen
+und nennt den akzeptierten Preis in Fehler und Benachrichtigung. Bereits zugelassene
+Antworten und Bewertungen können teurer als geschätzt sein und das Angebot übersteigen.
+Dies begrenzt den Start von Versuchen, nicht jede Anbieteranfrage: eine Antwort
+kann mehrere Modell- oder Werkzeuganfragen enthalten. Eine harte Grenze je
+Anbieteranfrage ist hier nicht implementiert.
+
+Ein eingereihter Wissensentwurf behält sein Angebot. Der Worker prüft die
+Schätzung vor Abruf oder Modellarbeit erneut und lehnt einen höheren oder
+unbekannten Preis ab. Bestehende Clients und Jobs ohne Angebot bleiben unverändert.
+
 Auch die geschätzte Ausgabengrenze einer Suite enthält Wiederholungen und bei
 Paaren beide Seiten. Die erste Veröffentlichungsschätzung enthält die bestehende
 Version als Baseline der nächsten Veröffentlichung, selbst bei nur einer Version.
-Diese Grenze entscheidet nur über den Start; sie stoppt keinen laufenden Test.
+Der Run behält die Grenze als seinen Preis und wird während des Laufs daran
+gehalten, wie ein Run mit Angebot.
 Jeder positive Kosten- oder Latenzanstieg von einer Baseline von null überschreitet
 jede Prozentgrenze.
 
@@ -217,13 +262,15 @@ Eine unbekannte Umgebung liefert 404. Gleichzeitiges Erstellen oder Umbenennen v
 
 **Er lernt nur aus Trainingsfällen.** Neben bewerteten Chats liest der Assistent fehlgeschlagene Trainingsantworten, bestätigte Regressionen, Bewerterbegründungen und Prüfungsnotizen aus zugänglichen [Datasets](datasets.md). Er erhält Trainingsquoten nach Tag und Bewerterkriterium sowie die Anzahl behobener und neuer Fehler. Kontrollfragen, Antworten und Bewertungen gelangen nie in seinen Prompt. Runs des Bewerters und des Assistenten bleiben ausgeschlossen.
 
-Jeder Fall wird fest dem Training oder der Kontrolle zugeordnet, auch über Dataset-Versionen hinweg. Die Dataset-Einstellungen bestimmen den Kontrollanteil nur für künftige Fälle (standardmäßig 50%). Vorschlagsprüfungen messen ausschließlich Kontrollfälle; eine Verbesserungssitzung teilt die Fragen für jeden ihrer Versuche im selben Anteil neu auf und misst jeden Versuch auf seinem eigenen Kontrollteil. Beide benötigen mindestens fünf bewertbare Kontrollfragen.
+Jeder Fall wird fest dem Training oder der Kontrolle zugeordnet, auch über Dataset-Versionen hinweg. Die Dataset-Einstellungen bestimmen den Kontrollanteil nur für künftige Fälle (standardmäßig 50%); die eigenen Testfragen eines Skills sind alle Kontrollfragen, und ihr Anteil lässt sich nicht senken. Vorschlagsprüfungen messen ausschließlich Kontrollfälle; eine Verbesserungssitzung teilt die Fragen für jeden ihrer Versuche mit dem Anteil neu auf, den das Dataset beim Start der Sitzung hatte, und misst jeden Versuch auf seinem eigenen Kontrollteil. Beide benötigen mindestens fünf bewertbare Kontrollfragen.
 
 Kopien von Trainingsfragen oder Quellbelegen werden anhand normalisierter Eingaben und der Quell-Run-ID ausgeschlossen, auch bei manueller Eingabe oder Generierung. Unter dem Minimum stoppt eine Sitzung mit `no_data` oder lehnt den Schritt ab, der zu wenige testen würde, und nennt die fehlende Anzahl. Der Run kennzeichnet beide Teile und ausgeschlossene Kopien. Normale Suites und Beförderungsschranken zählen weiterhin alle Fälle.
 
-Eine Verbesserungssitzung fixiert Dataset-Version und Chat-Belegidentitäten. Ein späterer Versuch lernt aus den Trainingsergebnissen seiner eigenen Aufteilung, sodass eine Frage, die ein Versuch zurückgelegt hat, beim Schreiben des nächsten helfen kann; neue Chats und Fälle ändern nicht, was die Sitzung misst. Auf verschiedenen Fragen gemessene Versuche werden danach verglichen, was jeder gegenüber seiner eigenen Ausgangsfassung geändert hat, nicht nach ihren Bestehensquoten.
+Eine Verbesserungssitzung fixiert Dataset-Version, Kontrollanteil und Chat-Belegidentitäten. Ein späterer Versuch lernt aus den Trainingsergebnissen seiner eigenen Aufteilung, sodass eine Frage, die ein Versuch zurückgelegt hat, beim Schreiben des nächsten helfen kann; neue Chats, neue Fälle und ein geänderter Kontrollanteil ändern nicht, was die Sitzung misst. Auf verschiedenen Fragen gemessene Versuche werden danach verglichen, was jeder gegenüber seiner eigenen Ausgangsfassung geändert hat, nicht nach ihren Bestehensquoten.
 
-Ein späterer Versuch lernt aus den Antworten, die der Agent selbst gegeben hat - denen seines Entwurfs, aus der Ausgangsfassung der letzten Prüfung -, nie aus der vorgeschlagenen Fassung eines früheren Versuchs, die der Entwurf nicht enthält. Er liest auch, was jeder frühere Versuch geändert hat: sein Urteil, die Kriterien, die sich auf seinen Lernfragen bewegt haben, und nur, wie viele zurückgelegte Fragen er behoben und beschädigt hat. Der Kontext früherer Versuche enthält begrenzte Auszüge aus höchstens sechs zuletzt gemessenen Versuchen, damit lange Änderungen an Anweisungen oder Skill-Inhalten nicht den Prompt des nächsten Vorschlags füllen.
+Ein späterer Versuch lernt aus den Antworten, die der Agent selbst gegeben hat - denen seines Entwurfs, aus der Ausgangsfassung der letzten Prüfung -, nie aus der vorgeschlagenen Fassung eines früheren Versuchs, die der Entwurf nicht enthält. Von jedem früheren Versuch liest er das Urteil und nur, wie viele zurückgelegte Fragen er behoben und beschädigt hat, nie, was der Versuch geändert hat: Jeder Versuch legt seine eigenen Fragen zurück, neu gezogen, sodass eine frühere Änderung aus Fragen entstanden sein kann, an denen dieser Versuch gemessen wird.
+
+Die Kriterien, die ein früherer Versuch bewegt hat, zählen nur auf den Lernfragen dieses Versuchs; hat seine Prüfung keine davon bewertet, erfährt der Helfer das, statt Nullen zu sehen. Gelesen werden höchstens sechs zuletzt gemessene Versuche.
 
 Eine menschliche Entscheidung und **Entscheidung zurücknehmen** verwerfen abhängige Run-Vergleiche und berechnen gespeicherte Suite-Ergebnisse in derselben Transaktion neu. Run, Suite, Umgebungsschranke und Beförderungsdialog zeigen das korrigierte Urteil und die prüfende Person. Das Audit hält alte und neue Zustände sowie Zählwerte fest; ein geändertes Suite-Urteil erzeugt eine neue Benachrichtigung. Namen werden aus der aktuellen Organisationsmitgliedschaft aufgelöst und nicht in aufbewahrte Ergebnisse kopiert.
 
@@ -242,12 +289,27 @@ das Dataset sehen darf. Er läuft als die Person, die den Eval gestartet hat,
 mit ihrer aktuellen Rolle, und liest oder schreibt nicht ihr persönliches
 Gedächtnis.
 
-Jeder Fall läuft **isoliert**, wie [Umgebungen](environments.md) beschreibt:
-Ein Tool mit einer Testverbindung in der Umgebung des Runs läuft gegen diese,
-ein Tool, von dem bekannt ist, dass es nur liest, läuft auf der normalen
-Verbindung, und alles, was ohne Testverbindung schreibt, wird nicht ausgeführt
-- der Aufruf und seine Argumente werden als beabsichtigter Aufruf behalten, den
-das Trajektorie-Scoring trotzdem bewertet.
+Diese Rolle wird vor jedem Fall erneut gelesen. Hat die startende Person die
+Organisation verlassen, den Zugriff auf den Agent oder das Dataset verloren oder
+wurde ihr Schlüssel widerrufen, schlägt der Run fehl, bevor er einen weiteren
+Fall beantwortet.
+
+Jeder Fall läuft **isoliert**, wie [Umgebungen](environments.md#in-an-eval)
+beschreibt: Ein Tool mit einer Testverbindung in der Umgebung des Runs läuft
+gegen diese, ein Lesezugriff auf die eigenen Daten dieses Deployments läuft auf
+der normalen Verbindung, und alles, was schreibt oder von außerhalb des
+Deployments liest, wird nicht ausgeführt - der Aufruf und seine Argumente werden
+als beabsichtigter Aufruf behalten, den das Trajektorie-Scoring trotzdem
+bewertet.
+
+Das gilt auch für das Web. **Ein Eval eines Agents, der Seiten abruft, im Web
+sucht oder an den Agent eines anderen Systems delegiert, tut nichts davon
+live**: Das Modell erfährt, dass das Tool in einem isolierten Run nicht
+verfügbar ist, und antwortet ohne es. Ein Fall, der aus seiner Aufzeichnung
+beantwortet wird (siehe unten), bekommt weiterhin, was der ursprüngliche Run
+abgerufen hat. Der Bewerter ist nicht betroffen: Er liest nur die Wissensbasen,
+Context-Dateien und Skills, die die Plattform ihm übergibt, und all das bleibt
+drinnen.
 
 Jeder isolierte Versuch erhält einen temporären Workspace für seinen eigenen
 Run, auch wenn der Agent Dateien sonst pro Unterhaltung, Benutzer oder Agent
@@ -258,7 +320,9 @@ Ein Fall aus einer Conversation kann **aus der Aufzeichnung** des Runs
 beantwortet werden, aus dem er stammt (`from_recordings`): Ein Aufruf, der zur
 Aufzeichnung passt, bekommt das aufgezeichnete Ergebnis, einer, der nicht
 passt, wird zurückgehalten und als abweichend markiert. Ein Fall ohne
-verwendbare Aufzeichnung läuft isoliert ohne sie.
+verwendbare Aufzeichnung läuft isoliert ohne sie. Das Skript eines Agents im
+Code-Modus läuft erneut, und jeder Aufruf, den es macht, wird aus der
+Aufzeichnung beantwortet; der Fall führt diese Aufrufe unter dem Skript auf.
 
 ### Ein Entwurf zählt nie als Version { #a-draft-is-never-counted-as-a-version }
 
@@ -343,8 +407,9 @@ Jeder Versuch geht auf eine von vier Arten aus (`state` am Versuch):
   durchfallen lässt, auch wenn die Wiederholungen des Falls bestehen;
 - **unvollständig**, wenn der Provider nach seinen Wiederholungen gescheitert
   ist (ein Fehler 5xx, 408 oder 429 oder gar keine Antwort), ein Bewerter eine
-  Ausnahme geworfen hat, der Run abgebrochen wurde oder das Budget ausging, oder
-  seine Versuche unentschieden ausgingen;
+  Ausnahme geworfen hat, der Run abgebrochen wurde, das Budget ausging oder der
+  Run den Preis erreichte, mit dem er gestartet wurde, oder seine Versuche
+  unentschieden ausgingen;
 - Bewertung ohne erforderlichen Scorer, der einen Fall entscheiden kann: ergänze eine Prüfung, einen erwarteten Werkzeugaufruf oder Bewertungskriterien;
 
 Keiner der letzten beiden ist je bestanden; die Zusammenfassung zählt sie
@@ -362,7 +427,7 @@ Bewertungen als `ungraded_score_ids`, und sie erneut zu bewerten
 (`POST /api/v1/datasets/{id}/scores/rescore`) liest die im Versuch behaltene
 Antwort, statt den Agent zu fragen. Das Urteil einer Person bei der
 [Prüfung](datasets.md#review) ersetzt für diesen Fall das Ergebnis der Scorer,
-und die Zahlen des Runs folgen ihm.
+und die Zahlen des Runs folgen ihm, wie sie einer neuen Bewertung folgen.
 
 Ein Bewerter, der sucht - [Knowledge search](concepts.md#system-agent-spec) auf
 seinem Toolbox-Tab -, prüft die Fakten einer Antwort an den Wissensbasen des Agents,
@@ -371,6 +436,11 @@ er dort fand: das Dokument und den Anfang der Stelle. Bis seine Runs ihm einen
 Verlauf geben, bepreist die Schätzung jede Bewertung mit den Schritten des
 Bewerters. Ein Bewerter beginnt mit Temperatur 0, damit dieselbe Antwort
 zweimal gleich bewertet wird, und seine Seite warnt, wenn sie erhöht wird.
+
+Eine gefundene Stelle sieht nur, wer die Antwort sehen und die Wissensbasis
+lesen darf, aus der sie stammt, und Zugangsdaten darin werden geschwärzt, bevor
+sie gespeichert wird. Eine Stelle, die ihre Wissensbasis nicht nennt, sieht
+niemand, da sie aus der persönlichen Wissensbasis einer Person stammen kann.
 
 Ein abgeschlossener Run behält Urteil, Zählungen und Bestehensquoten seines
 ersten Kandidaten als `outcome`, sodass eine Liste sie liest, ohne jeden Run
@@ -408,6 +478,8 @@ Kriteriennamen, Einzelbewertungen und Skill-Zuordnungen erfordern `runs:view`, Z
 Gespeicherte Skill-Quellen verwenden stabile IDs: Eine Umbenennung behält die Identität bei; Löschen und erneutes Verwenden des Namens stellt keinen Zugriff auf alte Belege wieder her. Kriteriendetails einer Sitzung mit benanntem Skill, aber ohne ursprüngliche Skill-ID bleiben ebenfalls verborgen. Der optionale angezeigte Skill-Name gewährt keinen Zugriff: Die ursprüngliche ID wird auch ohne Bezeichnung geprüft.
 
 Interaktive Vergleichsabrufe erlauben bis zu 30 Anfragen pro Person und 60 pro Organisation und Minute; je Organisation wird jeweils ein Vergleich ausgeführt. Konsole und API teilen diese Grenzen. Überschüssige oder gleichzeitige Anfragen erhalten HTTP 429 mit `Retry-After`; Clients sollen vor dem Wiederholen warten. Gemeinsames Redis koordiniert die Worker; bei einem Ausfall bleibt je Worker eine lokale Begrenzung bestehen. Manuelle Bewertungsänderungen für Eval-Antworten nutzen dasselbe Budget und dieselbe Sperre, nach Prüfung des Datensatzzugriffs und vor Änderungen an der Bewertung oder gespeicherten Ergebnissen.
+
+Das Lesen eines Runs vergleicht ihn nur dann erneut, wenn eine Person seit dem Speichern seines Urteils über eine seiner Bewertungen entschieden hat, und dieser Vergleich nutzt dieselbe Sperre und dasselbe Budget. Solange die Sperre belegt ist, zeigen eine Liste von Runs und der Hinweis im Builder, ob ein Modellwechsel angenommen werden kann, das Urteil jedes Runs wie gespeichert, und das Lesen eines einzelnen Runs antwortet mit 429. Das Annehmen des Wechsels vergleicht weiterhin. Eine Prüfung auf einer Eval-Suite speichert das Urteil der Suite zusammen mit dem des Runs, sodass ein erneutes Lesen nichts vergleicht.
 
 Leser benötigen `runs:view`, bevor sie die Parallelitätssperre belegen oder Kontingent verbrauchen. Aktive Vergleiche erneuern ihre Sperren; der Ablauf nach 120 Sekunden gibt Sperren abgestürzter Prozesse frei. Eine fehlgeschlagene Redis-Erneuerung wird protokolliert und behält die lokale Worker-Sperre bei.
 
@@ -810,6 +882,13 @@ Agent als auch das Dataset sehen kann - ein Run über ein Dataset, das sie nicht
 `404`, wie bei einem Run einer anderen Organisation. Die Runs eines Datasets
 erfordern außerdem `datasets:view` darauf und listen nur die Agents, die die
 lesende Person sehen darf.
+
+Über eine der Antworten eines Runs zu entscheiden oder sie erneut zu bewerten,
+erfordert neben der eigenen Berechtigung des Datasets - `datasets:edit` zum
+Entscheiden, `datasets:run` zum Bewerten - auch `runs:view` und Zugriff auf den
+antwortenden Agent. Beides ändert das Urteil des Runs und was darauf aufbaut:
+das Gate einer Suite, eine Verbesserungssitzung, eine Skill-Prüfung. Eine
+Freigabe des Datasets allein öffnet beides nicht.
 
 Eine Suite anzulegen, zu ändern, zu pausieren oder auszuführen erfordert
 `agents:edit` und `agents:run` auf dem Agent, `datasets:run` auf dem Dataset und

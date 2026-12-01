@@ -32,7 +32,13 @@ async def test_a_projected_body_is_priced_as_additional_input_on_its_actual_mode
             uuid4(): SkillBody(name="procedure", description="Procedure", content="A" * 2000)
         },
     )
-    resolve = AsyncMock(return_value=SimpleNamespace(model="priced-model", provider="openai"))
+    resolve = AsyncMock(
+        return_value=SimpleNamespace(
+            model="priced-model",
+            provider="openai",
+            credential=SimpleNamespace(custom_pricing=None, exchange_rates={"USD": Decimal(1)}),
+        )
+    )
     with (
         patch.object(service.models, "resolve", resolve),
         patch("app.services.eval_run.price_request", return_value=0.002) as price,
@@ -73,6 +79,7 @@ def test_retrieval_embeddings_and_repeats_are_visible_and_can_exhaust_the_budget
     from app.schemas.eval_run import EvalRunEstimate, KnowledgeCheckRecord, ProposalCheckRecord
 
     estimate = EvalRunEstimate(
+        dataset_version=1,
         cases=5,
         arms=[],
         judge_usd=Decimal(0),
@@ -134,6 +141,7 @@ def test_replacement_prices_freeze_each_model_and_its_judge_share(cached):
             )
         )
     estimate = EvalRunEstimate(
+        dataset_version=1,
         cases=2,
         arms=arms,
         judge_usd=Decimal("0.8"),

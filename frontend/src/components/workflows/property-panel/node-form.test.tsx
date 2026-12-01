@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -350,6 +351,7 @@ function renderForm(
     bindings?: Binding[];
     errors?: Map<string, string>;
     definition?: NodeDefinition;
+    catalogEntries?: NodeDefinition[];
     disabled?: boolean;
     /** Leave the optional settings folded, as a step first opens. */
     folded?: boolean;
@@ -367,7 +369,7 @@ function renderForm(
       definition={def}
       node={instance}
       graph={workflow}
-      catalog={makeCatalog([def])}
+      catalog={makeCatalog([def, ...(options.catalogEntries ?? [])])}
       bindings={bindings}
       errors={options.errors ?? new Map()}
       disabled={options.disabled}
@@ -494,8 +496,8 @@ describe("NodeForm sections", () => {
   });
 
   it("says how a trigger with nothing to set starts a run, in place of the empty message", () => {
-    renderForm({ definition: makeDefinition({ id: "trigger.webhook", category: "triggers" }) });
-    expect(screen.getByText(/its own address and signing secret/)).toBeVisible();
+    renderForm({ definition: makeDefinition({ id: "trigger.manual", category: "triggers" }) });
+    expect(screen.getByText(/Start it with Run/)).toBeVisible();
   });
 
   it("edits an agent step's answer shape as the Builder edits an agent's own", async () => {
@@ -777,6 +779,280 @@ describe("NodeForm sections", () => {
     expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
   });
 
+  it("inserts, edits, and removes an existing versioned action", async () => {
+    const script = makeDefinition({
+      id: "code.python.actions",
+      config_schema: {
+        type: "object",
+        properties: {
+          actions: { type: "object", propertyNames: { not: { enum: ["print"] } } },
+          code: { type: "string", "x-code": "python" },
+        },
+        required: ["code"],
+      },
+    });
+    const mcp = makeDefinition({
+      id: "mcp.call",
+      name: "Call a tool",
+      version: 2,
+      python_callable: true,
+      config_schema: {
+        type: "object",
+        properties: {
+          connection_id: { type: "string" },
+          tool: { type: "string" },
+        },
+        required: ["connection_id", "tool"],
+      },
+      input_schema: { type: "object", properties: { arguments: { type: "object" } } },
+      output_schema: { type: "object", properties: { text: { type: "string" } } },
+    });
+    const catalog = makeCatalog([
+      script,
+      mcp,
+      makeDefinition({ id: "trigger.manual" }),
+      makeDefinition({ id: "debug.echo", name: "Echo", category: "debug", python_callable: true }),
+    ]);
+    const save = vi.fn();
+    function Form() {
+      const [config, setConfig] = useState<Record<string, unknown>>({
+        code: "answer = None",
+        actions: { lookup: { type: "mcp.call", version: 2, config: {} } },
+      });
+      const instance = node("N", script.id, config);
+      return (
+        <NodeForm
+          definition={script}
+          node={instance}
+          graph={graph({ entry: "N", nodes: [instance] })}
+          catalog={catalog}
+          bindings={[]}
+          errors={new Map()}
+          upsertBinding={vi.fn()}
+          removeBinding={vi.fn()}
+          updateNodeConfig={(_, next) => {
+            save(next);
+            setConfig(next);
+          }}
+        />
+      );
+    }
+    render(<Form />);
+    expect(screen.queryByLabelText("Available functions")).toBeNull();
+    expect(screen.queryByLabelText("Python function name")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /lookup\(arguments/ }));
+    const code = screen.getByRole("textbox", { name: "Code" }) as HTMLTextAreaElement;
+    code.focus();
+    code.setSelectionRange(9, 13);
+    await userEvent.selectOptions(
+      screen.getByLabelText("Insert function call at cursor"),
+      "lookup(arguments=...)",
+    );
+    expect(code).toHaveValue("answer = lookup(arguments=...)");
+    expect(code).toHaveFocus();
+    expect(code.value.slice(code.selectionStart, code.selectionEnd)).toBe("...");
+    await userEvent.keyboard("args");
+    expect(screen.getByText("Result fields: text")).toBeVisible();
+    expect(screen.queryByLabelText("Arguments")).toBeNull();
+    mcpTool.schema = {
+      type: "object",
+      properties: { host: { type: "string" }, limit: { type: "integer" } },
+      required: ["host"],
+    };
+    await userEvent.click(screen.getByRole("button", { name: "pick-tool" }));
+    expect(save).toHaveBeenLastCalledWith({
+      code: "answer = lookup(arguments=args)",
+      actions: {
+        lookup: { type: "mcp.call", version: 2, config: { connection_id: "c1", tool: "find" } },
+      },
+    });
+    fireEvent.click(screen.getByText("Tool argument schema"));
+    expect(screen.getByRole("option", { name: 'lookup(arguments={"host": ...})' })).toBeVisible();
+    mcpTool.schema = null;
+    await userEvent.click(screen.getByRole("button", { name: "Remove lookup" }));
+    expect(save).toHaveBeenLastCalledWith({
+      code: "answer = lookup(arguments=args)",
+      actions: {},
+    });
+  });
+
+  it("opens an imported function with default version and config, even at the binding limit", async () => {
+    const { updateNodeConfig } = renderForm({
+      definition: makeDefinition({
+        id: "code.python.actions",
+        config_schema: {
+          type: "object",
+          properties: { actions: { type: "object", maxProperties: 2 } },
+        },
+      }),
+      config: { actions: { lookup: { type: "mcp.call" }, damaged: null } },
+      catalogEntries: [
+        makeDefinition({
+          id: "mcp.call",
+          python_callable: true,
+          config_schema: {
+            type: "object",
+            properties: { connection_id: { type: "string" }, tool: { type: "string" } },
+            required: ["connection_id", "tool"],
+          },
+        }),
+      ],
+      errors: new Map([["config.actions.lookup.config.tool", "Tool was removed"]]),
+    });
+    expect(screen.queryByLabelText("Available functions")).toBeNull();
+    const settings = screen.getByRole("button", { name: /lookup\(/ });
+    await userEvent.click(settings);
+    expect(screen.getByText("mcp-tool:null:null:Tool was removed")).toBeVisible();
+    expect(screen.queryByText(/Result fields:/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "pick-tool" }));
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+      actions: {
+        lookup: { type: "mcp.call", config: { connection_id: "c1", tool: "find" } },
+        damaged: null,
+      },
+    });
+    await userEvent.click(settings);
+    expect(settings).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("offers plain calls and includes optional arguments for a known MCP tool with no required keys", () => {
+    mcpTool.schema = { type: "object", properties: { query: { type: "string" } } };
+    try {
+      renderForm({
+        definition: makeDefinition({
+          id: "code.python.actions",
+          config_schema: {
+            type: "object",
+            properties: {
+              actions: { type: "object" },
+              code: { type: "string", "x-code": "python" },
+            },
+            required: ["code"],
+          },
+        }),
+        config: {
+          actions: {
+            poll: { type: "test.poll" },
+            find: { type: "mcp.call", config: { connection_id: "c", tool: "search" } },
+          },
+          code: "1",
+        },
+        catalogEntries: [
+          makeDefinition({
+            id: "test.poll",
+            python_callable: true,
+            input_schema: { type: "object", properties: { query: { type: "string" } } },
+            config_schema: {
+              type: "object",
+              properties: {
+                query: { type: "string", "x-bindable": true },
+                skip: { type: "integer", "x-bindable": true },
+                pin: { type: "string", "x-resource": "secret", "x-bindable": true },
+                limit: { type: "integer" },
+              },
+            },
+          }),
+          makeDefinition({ id: "mcp.call", python_callable: true }),
+        ],
+      });
+      expect(screen.getByRole("option", { name: "poll(query=..., skip=...)" })).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: /poll\(query/ }));
+      expect(screen.getByText(/Optional overrides: skip/)).toBeVisible();
+      expect(screen.getByRole("option", { name: 'find(arguments={"query": ...})' })).toBeVisible();
+    } finally {
+      mcpTool.schema = null;
+    }
+  });
+
+  it("pins the bound email sender to the chosen vault SMTP account", async () => {
+    const { updateNodeConfig } = renderForm({
+      definition: makeDefinition({
+        id: "code.python.actions",
+        config_schema: { type: "object", properties: { actions: { type: "object" } } },
+      }),
+      config: {
+        actions: { notify: { type: "email.send", config: { reply_to: "ops@example.com" } } },
+      },
+      catalogEntries: [
+        makeDefinition({
+          id: "email.send",
+          python_callable: true,
+          config_schema: {
+            type: "object",
+            properties: {
+              smtp_secret_id: {
+                anyOf: [{ type: "string" }, { type: "null" }],
+                "x-resource": "secret",
+                "x-secret-kind": "smtp_account",
+              },
+            },
+          },
+        }),
+      ],
+    });
+    await userEvent.click(screen.getByRole("button", { name: /notify\(/ }));
+    expect(screen.getByText("secret-kind:smtp_account")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "set-secret" }));
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+      actions: {
+        notify: {
+          type: "email.send",
+          config: { reply_to: "ops@example.com", smtp_secret_id: "sec" },
+        },
+      },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "clear-secret" }));
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+      actions: { notify: { type: "email.send", config: { reply_to: "ops@example.com" } } },
+    });
+  });
+
+  it("explains which required settings must be passed in code when no default is bound", async () => {
+    const definition = makeDefinition({
+      id: "code.python.actions",
+      config_schema: { type: "object", properties: { actions: { type: "object" } } },
+    });
+    const http = makeDefinition({
+      id: "http.request",
+      python_callable: true,
+      config_schema: {
+        type: "object",
+        properties: { url: { type: "string", "x-bindable": true } },
+        required: ["url"],
+      },
+    });
+    renderForm({
+      definition,
+      config: {
+        actions: {
+          fetch_data: { type: "http.request" },
+          with_default: { type: "http.request", config: { url: "https://example.com" } },
+        },
+      },
+      catalogEntries: [http],
+    });
+    await userEvent.click(screen.getByRole("button", { name: /fetch_data\(/ }));
+    expect(screen.getByText("Supply url in each call, or set a default below.")).toBeVisible();
+    expect(screen.queryByText(/Optional overrides:/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /with_default\(/ }));
+    expect(screen.getByText(/Optional overrides: url/)).toBeVisible();
+    expect(screen.queryByText(/Supply url in each call/)).toBeNull();
+  });
+
+  it("preserves unavailable imported bindings and disables editing in a run view", () => {
+    renderForm({
+      definition: makeDefinition({
+        id: "code.python.actions",
+        config_schema: { type: "object", properties: { actions: { type: "object" } } },
+      }),
+      config: { actions: { legacy: { type: "removed.test", config: {} } } },
+      disabled: true,
+    });
+    expect(screen.getByText("Action unavailable")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Remove legacy" })).toBeDisabled();
+    expect(screen.queryByLabelText("Available functions")).toBeNull();
+  });
+
   it("pins a channel step's bot through the bot picker, and clears it", async () => {
     const channelStep = makeDefinition({
       id: "channel.send",
@@ -968,6 +1244,43 @@ describe("a code field", () => {
       required: ["code"],
     },
     input_schema: null,
+  });
+
+  it("points Python script authors to the step that can call tools", () => {
+    renderForm({
+      definition: { ...code, id: "code.python.simple" },
+      config: { code: "42" },
+    });
+    expect(screen.getByText(/Add a Python with actions step to call MCP tools/)).toBeVisible();
+  });
+
+  it("offers a direct table call with its config and input fields", () => {
+    renderForm({
+      definition: { ...code, id: "code.python.actions" },
+      config: {},
+      catalogEntries: [
+        makeDefinition({
+          id: "table.record.get",
+          python_callable: true,
+          python_name: "workflow__table_record_get",
+          config_schema: {
+            type: "object",
+            properties: { table: { type: "object", "x-resource": "table" } },
+            required: ["table"],
+          },
+          input_schema: { type: "object", properties: { external_id: { type: "string" } } },
+        }),
+      ],
+    });
+    expect(screen.getByLabelText("Insert function call at cursor")).toBeVisible();
+    expect(screen.queryByRole("switch", { name: "Use all workflow tools" })).toBeNull();
+    expect(screen.queryByLabelText("Available functions")).toBeNull();
+    expect(screen.queryByLabelText("Python function name")).toBeNull();
+    expect(
+      screen.getByRole("option", {
+        name: "workflow__table_record_get(table=..., external_id=...)",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("is edited in the code editor, with its help and its error", async () => {
@@ -1747,3 +2060,110 @@ it.each([
     }
   },
 );
+
+it("replaces legacy decision credentials with the selected decision model profile", async () => {
+  const { updateNodeConfig } = renderForm({
+    definition: makeDefinition({
+      id: "decide.yes_no",
+      config_schema: {
+        type: "object",
+        properties: {
+          model_profile_id: {
+            type: "string",
+            "x-resource": "model_profile",
+            "x-model-purpose": "decision",
+            title: "Model",
+          },
+          secret_id: { type: "string", "x-resource": "secret", title: "Legacy key" },
+          model: { type: "string", title: "Legacy model" },
+        },
+      },
+    }),
+    config: { secret_id: "old-key", model: "old-model" },
+  });
+  await userEvent.click(screen.getByRole("button", { name: "pick-model" }));
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { model_profile_id: "m1" });
+});
+
+it("opens a saved condition and retains it when switching to its expression with help", async () => {
+  renderForm({
+    definition: makeDefinition({
+      id: "data.filter",
+      config_schema: {
+        type: "object",
+        properties: {
+          condition: {
+            type: "string",
+            title: "Condition",
+            "x-condition": "item",
+            description: "Keep only active rows.",
+          },
+        },
+        required: ["condition"],
+      },
+    }),
+    config: { condition: "item.active" },
+  });
+  expect(screen.getByLabelText("Field of condition 1")).toHaveValue("active");
+  await userEvent.click(screen.getByRole("button", { name: "Write it as an expression" }));
+  expect(screen.getByRole("textbox", { name: /^Condition/ })).toHaveValue("item.active");
+  expect(screen.getByText("Keep only active rows.")).toBeVisible();
+});
+
+it("explains the input contract of a workflow called by another workflow", () => {
+  renderForm({ definition: makeDefinition({ id: "trigger.workflow_call" }) });
+  expect(screen.getByText(/Another workflow's Run a workflow step starts this one/)).toBeVisible();
+});
+
+it("keeps monetary transport descriptors out of the rendered config controls", () => {
+  renderForm({
+    definition: makeDefinition({
+      id: "test.currency",
+      config_schema: {
+        type: "object",
+        properties: {
+          prompt: { type: "string", title: "Task instructions" },
+          monetary_inputs: { type: "object", title: "Monetary Inputs", "x-internal": true },
+          monetary_terms: { type: "object", title: "Monetary Terms", "x-internal": true },
+        },
+        required: ["prompt", "monetary_inputs"],
+      },
+    }),
+    config: { prompt: "Read the project", monetary_terms: { max_cost_usd: { currency: "PLN" } } },
+  });
+  expect(screen.getByLabelText(/Task instructions/)).toHaveValue("Read the project");
+  expect(screen.queryByText("Monetary Inputs")).toBeNull();
+  expect(screen.queryByText("Monetary Terms")).toBeNull();
+  expect(screen.queryByLabelText("Monetary Inputs")).toBeNull();
+  expect(screen.queryByLabelText("Monetary Terms")).toBeNull();
+});
+
+it("retains invalid monetary input and explicitly clears a valid optional node limit", () => {
+  const { updateNodeConfig } = renderForm({
+    definition: makeDefinition({
+      id: "agent.run",
+      config_schema: {
+        type: "object",
+        properties: { max_cost_usd: { type: ["number", "null"], maximum: 5 } },
+      },
+    }),
+    config: { max_cost_usd: 1 },
+  });
+  const input = screen.getByLabelText("Limit (USD)");
+  fireEvent.change(input, { target: { value: "bad" } });
+  expect(input).toBeInvalid();
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+    max_cost_usd: "bad",
+    monetary_inputs: { max_cost_usd: { amount: "bad", currency: "USD" } },
+  });
+  fireEvent.change(input, { target: { value: "2" } });
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+    max_cost_usd: "2",
+    monetary_inputs: { max_cost_usd: { amount: "2", currency: "USD" } },
+  });
+  fireEvent.change(input, { target: { value: "" } });
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+    max_cost_usd: null,
+    monetary_inputs: {},
+  });
+});

@@ -23,7 +23,7 @@ from sqlalchemy import (
     select,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONPATH
+from sqlalchemy.dialects.postgresql import ARRAY, JSONPATH
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,18 +61,44 @@ async def get_many(
     return {agent.id: agent for agent in result.scalars().all()}
 
 
-async def drafts_mentioning(db: AsyncSession, needle: str, *, organization_id: UUID) -> list[Agent]:
-    """Live agents whose draft spec contains `needle` anywhere in its text.
+def spec_names_any[Document](
+    document: InstrumentedAttribute[Document], needles: Collection[str]
+) -> ColumnElement[bool]:
+    """Whether a spec holds any of `needles` as a whole string value, at any depth.
 
-    A cheap first pass for a caller that then parses each draft: an id bound by an
-    inline specialist sits deep inside a capability's config, where no column or
-    JSON path the query could name reaches it.
+    Walk the document once for the page's ids, instead of rescanning its serialized
+    text once per id. A UUID embedded in prose is not an exact resource reference.
     """
+    ids = func.jsonb_build_object("ids", literal(sorted(needles), ARRAY(Text)))
+    return func.jsonb_path_exists(document, cast(literal("$.** ? (@ == $ids[*])"), JSONPATH), ids)
+
+
+async def drafts_mentioning(
+    db: AsyncSession, needles: Collection[str], *, organization_id: UUID
+) -> list[Agent]:
+    """Live agents whose draft spec holds any of `needles` as a value.
+
+    A cheap first pass for a caller that then parses each draft; see
+    `spec_names_any`.
+    """
+    if not needles:
+        return []
     result = await db.execute(
         select(Agent).where(
             Agent.organization_id == organization_id,
             Agent.status != AgentStatus.ARCHIVED.value,
-            cast(Agent.draft_spec, Text).contains(needle, autoescape=True),
+            spec_names_any(Agent.draft_spec, needles),
+        )
+    )
+    return list(result.scalars().all())
+
+
+async def list_live(db: AsyncSession, *, organization_id: UUID) -> list[Agent]:
+    """Every agent of the organization that is not archived, drafts and all."""
+    result = await db.execute(
+        select(Agent).where(
+            Agent.organization_id == organization_id,
+            Agent.status != AgentStatus.ARCHIVED.value,
         )
     )
     return list(result.scalars().all())
@@ -287,6 +313,7 @@ async def list_visible(
     kind: AgentKind = AgentKind.AGENT,
     categories: Sequence[str] = (),
     tags: Sequence[str] = (),
+    only_ids: Sequence[UUID] | None = None,
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[Agent], int]:
@@ -326,6 +353,8 @@ async def list_visible(
     if tags:
         where.append(Agent.tags.overlap(list(tags)))
 
+    if only_ids is not None:
+        where.append(Agent.id.in_(only_ids))
     query = select(Agent).where(*where)
     count_query = select(func.count(Agent.id)).where(*where)
     query = query.order_by(Agent.created_at.desc()).offset(skip).limit(limit)
@@ -921,6 +950,29 @@ async def list_versions(
         .offset(skip)
         .limit(limit)
     )
+    return list(result.scalars().all())
+
+
+async def list_versions_after(
+    db: AsyncSession, *, agent_id: UUID, organization_id: UUID, version_id: UUID | None
+) -> list[AgentVersion]:
+    """Every version published after `version_id`, newest first; all of them for `None`."""
+    statement = select(AgentVersion).where(
+        AgentVersion.agent_id == agent_id,
+        AgentVersion.organization_id == organization_id,
+    )
+    if version_id is not None:
+        after = (
+            select(AgentVersion.version)
+            .where(
+                AgentVersion.id == version_id,
+                AgentVersion.agent_id == agent_id,
+                AgentVersion.organization_id == organization_id,
+            )
+            .scalar_subquery()
+        )
+        statement = statement.where(AgentVersion.version > after)
+    result = await db.execute(statement.order_by(AgentVersion.version.desc()))
     return list(result.scalars().all())
 
 

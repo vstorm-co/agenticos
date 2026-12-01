@@ -581,6 +581,38 @@ class TestKnowledgeFormatting:
 
 class TestCodeExecutionTool:
     @pytest.mark.anyio
+    async def test_statistics_is_advertised_and_runs_in_the_pinned_sandbox(self) -> None:
+        tool = CodeExecution().get_toolset().tools["run_python"]
+        assert tool.description is not None
+        assert "import `statistics`" in tool.description
+        result = await tool.function(
+            _tool_ctx(), code="import statistics\nstatistics.median([1, 3, 8])"
+        )
+        assert result == "result: 3"
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        "code",
+        [
+            "import socket",
+            "import urllib.request",
+            "import http.client",
+            "import subprocess",
+            "import asyncio\nawait asyncio.open_connection('example.com', 80)",
+            "open('/etc/hosts').read()",
+            "__import__('socket')",
+        ],
+    )
+    async def test_a_program_reaches_no_network_and_no_file(self, code):
+        """An isolated run executes `run_python` live, which is safe only because the
+        sandbox itself can reach nothing outside the call - not because of a flag."""
+        outcome = await run_python(code)
+
+        assert outcome.fixable
+        assert outcome.text.startswith("Execution failed")
+
+    @pytest.mark.anyio
     async def test_runs_a_program_and_returns_its_output(self):
         toolset = CodeExecution().get_toolset()
         run = toolset.tools["run_python"].function

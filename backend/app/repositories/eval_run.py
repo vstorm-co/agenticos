@@ -2,14 +2,20 @@
 
 from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import String, and_, cast, column, exists, func, not_, or_, select, true, update
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, insert
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import CompoundSelect, Select
 
+from app.core.currency import sum_usd
+from app.core.exceptions import BadRequestError
 from app.db.locks import LockScope, hold_subject
+from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import HunkStatus, SpecProposalBatch, SpecProposalHunk
 from app.db.models.background_job import BackgroundJob
 from app.db.models.case_score import CaseScore
@@ -21,6 +27,7 @@ from app.db.models.eval_run import (
     EvalRun,
     EvalRunArm,
     EvalRunCase,
+    EvalRunCaseJudgeRun,
     EvalRunStatus,
 )
 
@@ -468,6 +475,29 @@ async def cases_of_agent_runs(
     return list(result.scalars().all())
 
 
+async def answers_to_measured_questions(
+    db: AsyncSession, agent_run_ids: Sequence[UUID], *, organization_id: UUID
+) -> set[UUID]:
+    """The agent runs among these that answered a question a check measures on.
+
+    That is a case stored in the held-out part of its dataset, or any question of
+    a skill's own test set, every one of which a skill check keeps aside.
+    """
+    if not agent_run_ids:
+        return set()
+    result = await db.execute(
+        select(EvalRunCase.agent_run_id)
+        .join(DatasetCase, DatasetCase.id == EvalRunCase.case_revision_id)
+        .join(Dataset, Dataset.id == DatasetCase.dataset_id)
+        .where(
+            EvalRunCase.agent_run_id.in_(agent_run_ids),
+            EvalRunCase.organization_id == organization_id,
+            or_(DatasetCase.improvement_partition == "holdout", Dataset.skill_id.is_not(None)),
+        )
+    )
+    return {run_id for run_id in result.scalars() if run_id is not None}
+
+
 async def get_many(
     db: AsyncSession, eval_run_ids: Sequence[UUID], *, organization_id: UUID
 ) -> dict[UUID, EvalRun]:
@@ -641,7 +671,8 @@ async def claim_next(
     organization, so two workers - of this run or of another - cannot both read
     a count one below the limit and both start. A run that is no longer live
     yields nothing, which is how cancelling stops what has not started.
-    `SKIP LOCKED` lets two workers of one run claim different attempts at once.
+    Quoted admission reserves per-side answer and grading prices under this
+    same lock before claiming; unquoted runs retain their normal concurrency.
 
     An attempt holds its slot until it ends, whatever its run did meanwhile: a
     cancelled run lets the cases it started finish, and they still call the
@@ -693,6 +724,225 @@ async def count_by_status(
         .group_by(EvalRunCase.status)
     )
     return {status: int(count) for status, count in result.all()}
+
+
+async def record_judge_run(
+    db: AsyncSession,
+    *,
+    eval_run_id: UUID,
+    eval_run_case_id: UUID,
+    agent_run_id: UUID,
+    organization_id: UUID,
+) -> None:
+    """Bind an opened root judge to its exact tenant and attempt, once."""
+    eligible = (
+        select(EvalRunCase.id, AgentRun.id, EvalRunCase.organization_id)
+        .join(AgentRun, AgentRun.organization_id == EvalRunCase.organization_id)
+        .where(
+            EvalRunCase.id == eval_run_case_id,
+            EvalRunCase.eval_run_id == eval_run_id,
+            EvalRunCase.organization_id == organization_id,
+            AgentRun.id == agent_run_id,
+            AgentRun.parent_run_id.is_(None),
+        )
+    )
+    await db.execute(
+        insert(EvalRunCaseJudgeRun)
+        .from_select(
+            ["eval_run_case_id", "agent_run_id", "organization_id"],
+            eligible,
+        )
+        .on_conflict_do_nothing(index_elements=["agent_run_id"])
+    )
+    binding = await db.get(EvalRunCaseJudgeRun, agent_run_id)
+    if (
+        binding is None
+        or binding.organization_id != organization_id
+        or binding.eval_run_case_id != eval_run_case_id
+    ):
+        raise BadRequestError(message="The judge run does not belong to this eval attempt")
+    # A conflicting call cannot turn an existing binding into proof of a different eval.
+    valid = await db.scalar(eligible.with_only_columns(EvalRunCase.id))
+    if valid is None:
+        raise BadRequestError(message="The judge run does not belong to this eval attempt")
+
+
+def judge_run_ids(
+    eval_run_ids: Select[UUID],
+    *,
+    organization_id: UUID,
+    settled_only: bool = False,
+) -> CompoundSelect[UUID]:
+    """Distinct paid judges, including calls that failed before a score was written."""
+    of_run = (
+        EvalRunCase.eval_run_id.in_(eval_run_ids),
+        EvalRunCase.organization_id == organization_id,
+    )
+    ledger = (
+        select(EvalRunCaseJudgeRun.agent_run_id)
+        .join(
+            EvalRunCase,
+            EvalRunCase.id == EvalRunCaseJudgeRun.eval_run_case_id,
+        )
+        .where(*of_run, EvalRunCaseJudgeRun.organization_id == organization_id)
+    )
+    result = (
+        func.jsonb_array_elements(CaseScore.results)
+        .table_valued(column("value", JSONB))
+        .render_derived(name="result")
+    )
+    legacy = (
+        select(cast(result.c.value["judge_run_id"].astext, PG_UUID(as_uuid=True)))
+        .select_from(EvalRunCase)
+        .join(CaseScore, CaseScore.id == EvalRunCase.case_score_id)
+        .join(result, true())
+        .where(
+            *of_run,
+            CaseScore.organization_id == organization_id,
+            result.c.value["judge_run_id"].astext.is_not(None),
+        )
+    )
+    if settled_only:
+        ledger = ledger.where(EvalRunCase.status != CaseAttemptStatus.RUNNING.value)
+        legacy = legacy.where(EvalRunCase.status != CaseAttemptStatus.RUNNING.value)
+    return ledger.union(legacy)
+
+
+async def judge_costs(
+    db: AsyncSession,
+    eval_run_ids: Select[UUID],
+    *,
+    organization_id: UUID,
+    settled_only: bool = False,
+) -> tuple[Decimal, bool]:
+    """Sum judges within SQL, retaining partial-price evidence after run retention."""
+    ids = judge_run_ids(
+        eval_run_ids, organization_id=organization_id, settled_only=settled_only
+    ).subquery()
+    row = (
+        await db.execute(
+            select(
+                func.coalesce(func.sum(AgentRun.cost_usd), 0),
+                func.coalesce(
+                    func.bool_or(or_(AgentRun.cost_is_partial, AgentRun.id.is_(None))), False
+                ),
+            )
+            .select_from(ids)
+            .outerjoin(
+                AgentRun,
+                and_(
+                    AgentRun.id == ids.c.agent_run_id, AgentRun.organization_id == organization_id
+                ),
+            )
+        )
+    ).one()
+    return Decimal(row[0]), bool(row[1])
+
+
+async def judge_cost_for_run(
+    db: AsyncSession,
+    eval_run_id: UUID,
+    *,
+    organization_id: UUID,
+) -> tuple[Decimal, bool]:
+    """Recorded grading total for a run, and whether retention left a partial price."""
+    return await judge_costs(
+        db, select(EvalRun.id).where(EvalRun.id == eval_run_id), organization_id=organization_id
+    )
+
+
+class Spending(NamedTuple):
+    """What a run has spent, what it has under way, and what its next answer is priced at."""
+
+    spent_usd: Decimal
+    reserved_usd: Decimal
+    next_usd: Decimal | None
+    prices_known: bool
+
+
+async def spending(db: AsyncSession, eval_run_id: UUID, *, organization_id: UUID) -> Spending:
+    """What a run has spent so far, counted as its read counts it, and what it has reserved.
+
+    `spent_usd` is its attempts' answers and the judge runs that graded them. A
+    running attempt has written neither yet: it reserves its arm's price per
+    answer, or what its answer has spent once that is more, and a grading. The
+    next pending attempt, in the order they are claimed, is priced the same way.
+    """
+    of_run = (
+        EvalRunCase.eval_run_id == eval_run_id,
+        EvalRunCase.organization_id == organization_id,
+    )
+    answers = await db.scalar(
+        select(func.coalesce(func.sum(EvalRunCase.cost_usd), 0)).where(*of_run)
+    )
+    judged, _ = await judge_costs(
+        db,
+        select(EvalRun.id).where(EvalRun.id == eval_run_id),
+        organization_id=organization_id,
+        settled_only=True,
+    )
+    judge_actual = (
+        select(func.coalesce(func.sum(AgentRun.cost_usd), 0))
+        .select_from(EvalRunCaseJudgeRun)
+        .join(AgentRun, AgentRun.id == EvalRunCaseJudgeRun.agent_run_id)
+        .where(
+            EvalRunCaseJudgeRun.eval_run_case_id == EvalRunCase.id,
+            EvalRunCaseJudgeRun.organization_id == organization_id,
+            AgentRun.organization_id == organization_id,
+        )
+        .correlate(EvalRunCase)
+        .scalar_subquery()
+    )
+    grade = func.coalesce(EvalRun.grading_estimate_usd, 0)
+    priced = (
+        select(EvalRunCase)
+        .join(EvalRunArm, EvalRunArm.id == EvalRunCase.arm_id)
+        .join(EvalRun, EvalRun.id == EvalRunCase.eval_run_id)
+        .where(*of_run)
+    )
+    reserved = await db.scalar(
+        priced.outerjoin(
+            AgentRun,
+            and_(
+                AgentRun.id == EvalRunCase.agent_run_id,
+                AgentRun.organization_id == organization_id,
+            ),
+        )
+        .where(EvalRunCase.status == CaseAttemptStatus.RUNNING.value)
+        .with_only_columns(
+            func.coalesce(
+                func.sum(
+                    func.greatest(
+                        func.coalesce(EvalRunArm.answer_usd, 0),
+                        func.coalesce(AgentRun.cost_usd, 0),
+                    )
+                    + func.greatest(grade, judge_actual)
+                ),
+                0,
+            )
+        )
+    )
+    upcoming = await db.scalar(
+        priced.where(EvalRunCase.status == CaseAttemptStatus.PENDING.value)
+        .order_by(EvalRunCase.attempt, EvalRunCase.position, EvalRunCase.arm_id)
+        .limit(1)
+        .with_only_columns(func.coalesce(EvalRunArm.answer_usd, 0) + grade)
+    )
+    unknown = await db.scalar(
+        select(func.count())
+        .select_from(EvalRunArm)
+        .where(
+            EvalRunArm.eval_run_id == eval_run_id,
+            EvalRunArm.organization_id == organization_id,
+            EvalRunArm.answer_usd.is_(None),
+        )
+    )
+    return Spending(
+        spent_usd=sum_usd((Decimal(answers or 0), Decimal(judged or 0))),
+        reserved_usd=Decimal(reserved or 0),
+        next_usd=None if upcoming is None else Decimal(upcoming),
+        prices_known=not unknown,
+    )
 
 
 async def skip_pending(db: AsyncSession, eval_run_id: UUID, *, organization_id: UUID) -> int:

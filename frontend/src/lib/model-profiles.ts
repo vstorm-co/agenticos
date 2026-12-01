@@ -143,14 +143,15 @@ export const LISTED_AT_ENDPOINT: readonly string[] = [
 ];
 
 /**
- * The providers whose listing at a named endpoint is authenticated with the
- * profile's own key.
+ * The providers whose listing is authenticated with the profile's own credential.
  *
+ * Bedrock reads account and region metadata with the selected AWS credential.
  * OpenRouter's list is public. The others are servers somebody answers for,
  * and the key stored for them is what authenticates the listing - the same key
  * the runs send to that same endpoint.
  */
 export const LISTED_WITH_KEY: readonly string[] = [
+  "bedrock",
   "stav",
   "otari",
   "openai_compatible",

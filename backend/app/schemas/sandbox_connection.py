@@ -204,6 +204,11 @@ class SandboxPolicyRead(BaseSchema):
     idle_timeout: int | None = None
     workspace_root: str | None = None
     persist_containers: bool | None = None
+    interactive_environments: bool = False
+    persist_browser_profiles: bool = False
+    persist_desktop_home: bool = False
+    filesystem_mounts: bool = False
+    filesystem_mount_path: str | None = None
 
 
 class SandboxSessionUsage(BaseSchema):

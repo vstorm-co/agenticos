@@ -15,7 +15,11 @@ variable, no rebuild.
     It is the same authority that already administers users and tenants across the
     installation.
 
-The console groups these settings into Identity, Access & accounts, Announcements & maintenance, Voice & mobile, and Updates & diagnostics. Each section has a shareable `?section=` URL. Following another section link preserves unsaved edits. Save applies the edited fields across sections; Discard changes restores their saved values. Image uploads and mobile push credentials retain their own immediate save actions.
+The console groups these settings into Identity, Access & accounts, Announcements & maintenance, Services & costs, and Updates & diagnostics. Each section has a shareable `?section=` URL. Following another section link preserves unsaved edits. Save applies the edited fields across sections; Discard changes restores their saved values. Image uploads and mobile push credentials retain their own immediate save actions.
+
+The Services & costs section also holds manual currency rates and the default organization currency preference. Rates are currency units per USD; USD must remain exactly 1. Clearing the currency override restores `DEFAULT_ORG_CURRENCY` and `CURRENCY_RATES`. These settings do not reinterpret stored prices or existing USD limits.
+
+Reporting costs, estimates and limit forms share a frozen organization quote. Changing manual pricing rates affects future price conversions, not that quote. An explicit organization currency or deployment-default change snapshots a new reporting quote without rewriting USD receipts or limits. Original limit declarations remain available; see [limit currency](governance.md#limit-currency).
 
 ## Identity
 
@@ -125,6 +129,29 @@ origin, for the chat's speech-to-text.
     the browser pick either value. The bundled `nginx/nginx.conf` sets only
     `Strict-Transport-Security`, which belongs to whatever terminates TLS; an
     existing proxy configuration that adds the others should drop them.
+
+## Provider-only sign-in
+
+In **Admin → Deployment → Access & accounts**, turn
+**Allow local sign-in** off after configuring an identity provider. This disables
+password login, local registration, password reset and email sign-in links at
+both the page and API. Existing sessions remain valid; directory passwords are
+verified by LDAP and remain a separate provider method. SSO account creation
+still obeys the deployment's sign-up and invitation policy.
+
+The public branding response names only configured providers. The console filters
+those names through `OAUTH_PROVIDERS`; its default allows `google,oidc,ldap,kerberos`.
+An unconfigured Google button is never shown. If you set an explicit display
+filter, include the provider you intend to use before disabling local sign-in.
+The console refuses to disable its last visible method; the API requires at least
+one configured provider.
+
+**Operator recovery:** set `AUTH_PASSWORD_SIGN_IN_FORCE_ENABLED=true` in the API
+environment and restart every API replica. Local sign-in works again, while the
+saved policy stays unchanged and the administration page shows the override.
+Use an existing local administrator credential, or the console's normal password
+reset flow after enabling the override. Repair the provider, remove the override and restart the
+replicas. The flag grants no account, role or session on its own.
 
 ## Who may register
 

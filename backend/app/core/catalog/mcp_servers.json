@@ -1150,7 +1150,7 @@
     "category": "design",
     "auth": "none",
     "url": "https://mcp.excalidraw.com/mcp",
-    "docs_url": "",
+    "docs_url": "https://github.com/excalidraw/excalidraw-mcp",
     "token_hint": "",
     "icon": "excalidraw"
   },
@@ -1359,7 +1359,7 @@
     "category": "design",
     "auth": "oauth",
     "url": "https://mcp.figma.com/mcp",
-    "docs_url": "",
+    "docs_url": "https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/",
     "token_hint": "",
     "icon": "figma"
   },

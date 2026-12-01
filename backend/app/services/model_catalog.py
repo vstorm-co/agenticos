@@ -38,7 +38,14 @@ import httpx2
 from genai_prices.data_snapshot import get_snapshot
 from pydantic import TypeAdapter
 
-from app.agents.model_resolver import PROVIDERS, ModelApi, is_decision_api, otari_price_identity
+from app.agents.model_resolver import (
+    PROVIDERS,
+    STAV_REGION_HEADER,
+    ModelApi,
+    ModelRegion,
+    is_decision_api,
+    otari_price_identity,
+)
 from app.core import catalog
 
 logger = logging.getLogger(__name__)
@@ -434,6 +441,7 @@ CUSTOM_LISTINGS: dict[str, bool] = {
     "nous_portal": True,
     "inception": True,
     "cline": True,
+    "martllm": True,
     "chutes": True,
     "synthetic": True,
     "cliproxyapi": True,
@@ -494,6 +502,7 @@ async def models_for(
     base_url: str | None = None,
     api: ModelApi | None = None,
     refresh: bool = False,
+    region: ModelRegion | None = None,
 ) -> tuple[list[CatalogModel], CatalogSource]:
     """What this provider offers, and where the answer came from.
 
@@ -509,6 +518,11 @@ async def models_for(
         base_url: A validated endpoint for a provider in `CUSTOM_LISTINGS`,
             authorized by the caller. Its catalog never uses the global curated
             fallback.
+        region: The profile's region, for a provider that takes one (Stav.ai).
+            `eu` and `eea` are sent as the header the runs send, so the
+            gateway lists only the models it would serve there; `global` and
+            `None` ask for the whole list. A regional list is cached apart and
+            never falls back to the global curated one.
     """
     if provider == "github_copilot":
         from app.clients.github_copilot import CopilotAccountClient
@@ -554,6 +568,13 @@ async def models_for(
         spec = replace(spec, url=f"{endpoint}{prefix}/models")
         curated = []
         cache_key = f"{provider}:{endpoint}"
+
+    if spec is not None and region is not None and region != "global":
+        # The same header the runs send: a list wider than what a run may use
+        # offers models whose first run is refused (403).
+        spec = replace(spec, extra_headers={**spec.extra_headers, STAV_REGION_HEADER: region})
+        curated = []
+        cache_key = f"{cache_key}:{region}"
 
     if spec is None or (spec.auth_header is not None and api_key is None):
         return _fallback(curated)

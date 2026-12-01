@@ -143,6 +143,16 @@ pytestmark = pytest.mark.anyio
 _CONVERSATION = "11111111-1111-1111-1111-111111111111"
 
 
+@pytest.fixture(autouse=True)
+def public_cost_policy(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Disclosure authorization has its own repository/recipient tests; these
+    # tests exercise protocol ordering under the unchanged default policy.
+    monkeypatch.setattr(
+        "app.services.agent_session.ChatCostVisibilityService.visible_for_user",
+        AsyncMock(return_value=True),
+    )
+
+
 def _session() -> AgentSession:
     websocket = MagicMock()
     websocket.send_json = AsyncMock()
@@ -1050,10 +1060,40 @@ class TestATurnThatFinished:
                         # the card puts above the arguments.
                         "context": {"recipient": "Ops"},
                         "account": None,
+                        "always_asks": False,
+                        "platform_call": False,
+                        # A member holds no `approvals:decide`: the card says who can.
+                        "may_decide": False,
+                        "may_approve": False,
                     }
                 ],
                 "review_configs": [{"tool_name": "send_email", "allow_edit": False}],
             },
+        )
+
+    async def test_the_person_answers_their_own_platform_call_whatever_their_role(self):
+        """A platform call that always asks runs as the person whose run it is, so
+        that person answers it, whatever their role."""
+        session = _session()
+        parked = (
+            ParkedApproval(
+                approval_id=uuid4(),
+                tool_call_id="call-1",
+                tool_name="agenticos_accept_improvement",
+                tool_args={"publish": True},
+                always_asks=True,
+                platform_call=True,
+            ),
+        )
+
+        with _chat(AsyncMock(return_value=_finished_turn(parked=parked))):
+            await session.process_message(_message())
+
+        [request] = _sent_events(session)[2][1]["action_requests"]
+        assert (request["always_asks"], request["may_decide"], request["may_approve"]) == (
+            True,
+            True,
+            True,
         )
 
     async def test_a_parked_turn_stores_which_calls_are_waiting(self):
@@ -2748,6 +2788,63 @@ class TestForwardingToolEvents:
             ("tool_result", {"tool_call_id": "t1", "content": "wrote /a.txt"})
         ]
 
+    async def test_a_page_record_goes_with_the_result_without_its_connection(self):
+        """A tool whose connection shows MCP Apps pages (#3450): the call keeps the
+        whole record to be stored, and the frame carries what a browser may see."""
+        session = _session()
+        collected: list[dict] = []
+        record = {
+            "resource_uri": "ui://charts/viewer.html",
+            "tool_input_schema": {"type": "object"},
+            "tool_input": {"source": "asset:1"},
+            "result": {"content": [], "isError": False},
+            "connection_id": "6f1c1f4e-1111-4c8a-9a54-0d1e1c1f4e11",
+            "tool_name": "data_query",
+            "allowed_tools": None,
+            "approval": "writes",
+            "tool_approval": {},
+            "endpoint_hash": "0" * 64,
+            "authorization_generation": None,
+            "agent_id": None,
+            "binding_key": None,
+            "ceiling_connection_id": None,
+            "ceiling_endpoint_hash": None,
+            "ceiling_authorization_generation": None,
+        }
+
+        async def _events():
+            yield FunctionToolCallEvent(
+                part=ToolCallPart(tool_name="charts_data_query", args={}, tool_call_id="t1")
+            )
+            yield FunctionToolResultEvent(
+                part=ToolReturnPart(
+                    tool_name="charts_data_query",
+                    content="5 rows",
+                    tool_call_id="t1",
+                    metadata={"mcp_app": record},
+                )
+            )
+
+        await _frames(session, tool_calls=collected).tools(_events())
+
+        assert collected[0]["mcp_app"] == record
+        assert [event for event in _sent_events(session) if event[0] == "tool_result"] == [
+            (
+                "tool_result",
+                {
+                    "tool_call_id": "t1",
+                    "content": "5 rows",
+                    "mcp_app": {
+                        "resource_uri": "ui://charts/viewer.html",
+                        "tool_input_schema": {"type": "object"},
+                        "tool_name": "data_query",
+                        "tool_input": {"source": "asset:1"},
+                        "result": {"content": [], "isError": False},
+                    },
+                },
+            )
+        ]
+
     async def test_the_result_is_kept_on_the_call_it_belongs_to(self):
         """The transcript persists one row per call, so a result that did not find
         its call is a tool call recorded as never having returned."""
@@ -4248,6 +4345,7 @@ class TestStarterSetupReply:
             ("fr", "Bonjour"),
             ("nl", "Hallo"),
             ("pt", "Olá"),
+            ("uk", "Вітаю!"),
             ("es", "Hi"),
         ],
     )
@@ -4364,3 +4462,40 @@ async def test_a_live_prompt_rechecks_write_access_before_applying_the_answer():
     assert future.result() is True
     assert read.await_args.kwargs["for_write"] is True
     assert read.await_args.kwargs["turn"] is True
+
+
+@pytest.mark.parametrize("accepted", [True, False])
+async def test_explicit_model_bypasses_setup_only_for_trusted_starter(accepted: bool) -> None:
+    session = _session()
+    session.organization_id = uuid4()
+    agent_id, profile_id = uuid4(), uuid4()
+    ctx = AuthContext(
+        user_id=session.user.id, organization_id=session.organization_id, role=OrgRoleName.MEMBER
+    )
+    run = AsyncMock(return_value=_finished_turn())
+    with (
+        _chat(run),
+        patch.object(session, "_chat_context", AsyncMock(return_value=ctx)),
+        patch(
+            "app.services.agent_session.ShippedAgentService.setup_candidate",
+            AsyncMock(return_value=SimpleNamespace(id=agent_id, name="AgenticOS")),
+        ),
+        patch(
+            "app.services.agent_session.AgentRegistryService.publish_starter_for_model",
+            AsyncMock(return_value=accepted),
+        ) as bootstrap,
+    ):
+        await session.process_message(
+            _message(
+                agent_id=str(agent_id), model_profile_id=str(profile_id), allow_setup_reply=True
+            )
+        )
+    bootstrap.assert_awaited_once_with(ctx, agent_id, profile_id)
+    if accepted:
+        run.assert_awaited_once()
+        assert run.call_args.kwargs["model_profile_id"] == profile_id
+        assert "model_setup_required" not in _frame_types(session)
+        assert "complete" in _frame_types(session)
+    else:
+        run.assert_not_awaited()
+        assert "model_setup_required" in _frame_types(session)

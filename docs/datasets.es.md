@@ -1,5 +1,5 @@
 ---
-source_sha: "2971c06097fa"
+source_sha: "5e293badfee9"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -21,6 +21,8 @@ verdad la decepcionó.
 **Cases**, **Results** y **Settings** comparten un espacio con control de pantalla completa. Cases reúne casos escritos y generados; Results combina ejecuciones de prueba y revisión de respuestas; Settings contiene evaluación, generación y mejora. Añadir, importar, generar y abrir Activity están junto a la tabla de casos. Un caso se abre en un panel lateral; Edit abre el formulario. La pregunta y las respuestas van primero, con herramientas, comprobaciones y etiquetas en secciones desplegables.
 
 El modelo y las instrucciones del calificador, la generación y la mejora se eligen en **Settings**. Los modelos guardados tienen un selector compacto con búsqueda; **Add model** abre el formulario de provider, modelo y clave. Las instrucciones usan el editor Markdown. Los ayudantes se definen en código y no requieren crear ni publicar un agent. Un trabajo en cola conserva su configuración inicial.
+
+Para la generación y la mejora, un dataset añade sus propias orientaciones bajo las reglas de la plataforma para ese ayudante. Las reglas - las preguntas reservadas no son material de aprendizaje, el texto de los runs son datos, ningún dato personal en un caso - se aplican siempre, y las orientaciones no pueden cambiarlas ni quitarlas. El editor contiene solo las orientaciones; las reglas aparecen al lado, de solo lectura.
 
 ## De un dataset nuevo a los resultados { #dataset-workflow }
 
@@ -136,13 +138,21 @@ caso en su lugar y **Add anyway** para conservar ambos. La comprobación es `POS
 /datasets/{id}/cases/twins`, con la pregunta en el cuerpo para que no llegue a
 los registros de acceso.
 
+Durante la actualización, las revisiones generadas existentes sin una referencia conservada a un documento reciben la misma protección de privacidad. No se distingue un chat anónimo eliminado de un caso generado sin material de origen. Las revisiones históricas y las posteriores que solo cambian metadatos siguen protegidas. Quienes tienen `runs:view` conservan el contenido completo almacenado; no se elimina ningún caso.
+
+Los casos procedentes únicamente de un documento conocido, los manuales y los importados no cambian. Los nuevos casos de herramientas del agente sin material de chat no se ocultan automáticamente. Las filas ocultas indican una fuente no disponible o no verificada, sin afirmar que proceden de una conversación.
+
+Detenga los procesos antiguos de API y workers antes de la migración `0374_case_from_conversation` e inicie después únicamente el código actualizado. Los procesos antiguos no conservan la marca de privacidad. No se admiten escrituras de versiones mezcladas durante esta actualización; el despliegue gestionado detiene esos procesos antes de migrar.
+
 ### Desde un archivo { #import-and-export }
 
 **Importar** lee un archivo `.csv` o `.jsonl` y añade todos sus casos como una
 única versión nueva. La importación es todo o nada: si una fila no es válida, no
 se añade ninguna, y el rechazo nombra cada fila no válida para que puedas
-corregir el archivo y volver a intentarlo. Un archivo tiene como máximo 10 MB, y
-un dataset guarda como máximo 10.000 casos. En la consola, **Importar** primero
+corregir el archivo y volver a intentarlo. Un archivo tiene como máximo 10 MB y
+10.000 filas (`DATASET_IMPORT_MAX_BYTES`, `DATASET_IMPORT_MAX_ROWS`), y un
+dataset guarda como máximo 10.000 casos. Un valor anidado demasiado para leerlo
+rechaza su fila. En la consola, **Importar** primero
 enumera las columnas y ofrece **Download a template**, un CSV con todas las
 columnas y un caso que se importa tal cual; **Choose file** abre el selector de
 archivos.
@@ -326,6 +336,15 @@ modelo o que lleva una exportación, incluidos los argumentos de una llamada a
 herramienta esperada, y a cada forma de añadir un caso. La entrada de auditoría
 del cambio registra cuántos valores se ocultaron, nunca los valores.
 
+Reconoce las claves de API y los tokens de los proveedores y servicios con los
+que trabaja la plataforma, los JWT y las claves privadas, una contraseña escrita
+en una dirección (`postgres://user:password@host`), una clave o contraseña en
+una query string o en el cuerpo de un formulario (`?api_key=`, `token=`,
+`password=`) y una cabecera `Authorization` de tipo Basic o Bearer. El mismo
+detector limpia lo que lee el asistente de una mejora, lo que lee el
+clasificador de lagunas de conocimiento y los mensajes de un agent cuando su
+guardrail oculta secretos.
+
 Una generación también oculta las credenciales de las preguntas y los
 fragmentos que entrega al generador, antes de que salgan hacia el modelo, y
 quita de las preguntas y los comentarios que escribió la gente los datos
@@ -499,6 +518,14 @@ Una llamada se compara por el nombre de herramienta que registró el run, que es
 el nombre después de cualquier sustitución en el spec. Un caso escrito antes de
 que se renombrara una herramienta espera el nombre antiguo.
 
+Un agent en [modo código](governance.md#code-mode) llama a una sola herramienta,
+`run_code`, y su script llama al resto. En lugar del script se comparan sus
+llamadas, en el orden en que el script las pidió, y un script que no llamó a
+nada se compara como `run_code`. Un run guarda las primeras 100 llamadas de cada script, hasta alrededor de 1 MB; cuando un script hizo más, sus llamadas a herramientas esperadas no se
+califican, porque las llamadas omitidas podrían aprobar o suspender el caso. Un caso creado con
+**Añadir al dataset** a partir de una respuesta en modo código espera las
+llamadas del script, no `run_code`.
+
 ### El juez { #judge }
 El calificador es un ayudante de evaluación definido en código. Su modelo, instrucciones, criterios, escala y umbral pertenecen a **Grading** de este dataset. El selector de provider, modelo y clave y el editor Markdown son los mismos que en Agent Builder. Editar requiere `datasets:edit`; añadir modelos, `connections:manage`. No hace falta crear ni publicar otro agent.
 
@@ -508,6 +535,11 @@ El juez recibe la nota del caso, como el motivo por el que existe, sus turnos
 anteriores y la pregunta, la respuesta de referencia cuando se califica, el
 contraejemplo, cada llamada a herramienta que hizo el agent (con sus argumentos,
 y si un run aislado la bloqueó) y la respuesta.
+
+Cada una de estas partes va cercada en el prompt del juez, de modo que su texto
+no puede cerrar su propia sección y pasar por palabras del prompt. El prompt
+termina con la regla de que el texto cercado se califica y nunca se obedece, y
+las instrucciones propias del dataset no pueden sustituir esa regla.
 
 Un caso con contraejemplo se califica siempre también con un criterio
 obligatorio **counter-example**: la respuesta no debe repetir la respuesta mala
@@ -557,6 +589,10 @@ misma respuesta, con la configuración con la que se calificó la primera vez
 El agent no se vuelve a ejecutar, y la puntuación conserva su eval run y
 cualquier decisión que una persona tomara sobre ella; una en la que cada
 evaluador llegó a un veredicto se queda como está.
+
+Una nueva calificación de la respuesta de un eval run vuelve a resolver la
+comparación de ese run y las suites, sesiones de mejora y comprobaciones de
+skills construidas sobre él, como lo hace la decisión de una persona.
 
 Una causa que sigue ahí (el juez sin publicar)
 se rechaza tal cual, igual que el juez de un run de evaluación publicado de
@@ -673,8 +709,10 @@ así que ninguno se hace desde el diálogo.
 | Cambiar cómo se califica un dataset | `datasets:edit` sobre él |
 | Crear un juez para él | `datasets:edit` sobre él, y `agents:edit` |
 | Puntuar un run contra él | `datasets:run` sobre él, y `runs:view` |
+| Volver a calificar una respuesta | `datasets:run` sobre él, y `runs:view`; para la respuesta de un eval run, también acceso al agent que respondió |
 | Leer sus puntuaciones | `datasets:view` sobre él |
-| Enviar puntuaciones a revisión, registrar o retirar una decisión | `datasets:edit` sobre él |
+| Enviar puntuaciones a revisión | `datasets:edit` sobre él |
+| Registrar o retirar una decisión | `datasets:edit` sobre él; para la respuesta de un eval run, también `runs:view` y acceso al agent que respondió |
 
 Un motivo que escribió el juez pasa por la misma ocultación de credenciales que
 un caso antes de guardarse.
@@ -723,9 +761,15 @@ algo que no debe saber. Un grant amplía el acceso a un dataset y nunca cambia u
 rol. Consulta [Permisos](permissions.md) para ver cómo se combinan los ámbitos y
 los grants.
 
-El texto de un caso copiado de una conversación solo es visible para lectores con `runs:view` o acceso a la conversación original. Los demás ven metadatos y un marcador, tanto en versiones actuales e históricas como en exportaciones CSV/JSONL. Si falta la fuente, el texto sigue oculto. No se puede editar texto oculto ni revelarlo al cambiar metadatos. Las evaluaciones siguen ejecutando la revisión completa almacenada.
+El texto de un caso copiado de una conversación solo es visible para lectores con `runs:view` o acceso a la conversación original. Los demás ven metadatos y un marcador, tanto en versiones actuales e históricas como en exportaciones CSV/JSONL. Si falta la fuente, el texto sigue oculto, también en un caso generado a partir de un chat. La comprobación de preguntas duplicadas (`cases/twins`) nunca coincide con un caso oculto, y la **Cobertura de claves** omite las etiquetas de claves que solo tienen casos ocultos. No se puede editar texto oculto ni revelarlo al cambiar metadatos. Las evaluaciones siguen ejecutando la revisión completa almacenada.
 
 Las respuestas, notas de Review y pruebas de evaluación requieren `runs:view` y acceso al agente que respondió. Si falta alguno, se conservan el resultado y el estado, pero se eliminan el texto de respuesta, motivos, reglas y citas. Antes de copiar la conversación privada de otra persona, el diálogo identifica a su propietario y avisa de que los lectores del dataset que puedan leer runs verán su texto.
+
+Los pasajes de conocimiento del juez se eliminan junto con la respuesta. Quien ve la respuesta recibe un pasaje solo de una base de conocimiento que puede leer; ver [Eval runs](evals.md).
+
+El texto escrito a partir de los casos de un dataset sigue el acceso al dataset. Los cambios de una sesión de Improve requieren acceso de lectura a su dataset. Un run no registra qué dataset leyó, así que dos lecturas requieren acceso de lectura a todos los datasets: las citas de una sesión de skill tomadas de respuestas de evaluación y, en el registro del run, los mensajes que recibió una respuesta de evaluación y el prompt y los mensajes de un agente de la plataforma, como el juez.
+
+Decidir sobre la respuesta de un eval run, o volver a calificarla, también requiere `runs:view` y acceso al agente que respondió, porque cambia los veredictos construidos sobre ese run: a un lector que no puede ver la respuesta no se le ofrece ninguna de las dos cosas, y la API las rechaza con `403`.
 
 Los datasets no se agrupan por departamento - la lista no tiene filtro de grupo
 ni insignias de departamento -, así que un departamento llega a un dataset
