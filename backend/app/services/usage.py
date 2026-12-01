@@ -124,6 +124,7 @@ class UsageService:
             resource_type=resource_type,
             resource_ids=resource_ids,
         )
+        started = await resource_last_use_repo.tracking_started(self.db)
         uses: dict[UUID, LastUse] = {}
         for resource_id, created_at, row in rows:
             if row is not None and row.last_used_at is not None:
@@ -133,7 +134,8 @@ class UsageService:
                     unused_since=row.last_used_at,
                 )
                 continue
-            baseline = created_at if row is None else max(created_at, row.tracked_since)
+            tracked = row.tracked_since if row is not None else started
+            baseline = created_at if tracked is None else max(created_at, tracked)
             uses[resource_id] = LastUse(
                 last_used_at=None, last_used_by_user_id=None, unused_since=baseline
             )
