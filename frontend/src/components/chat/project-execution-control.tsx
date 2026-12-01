@@ -4,7 +4,7 @@ import { useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ChevronDown, FolderOpen } from "lucide-react";
-import { useProjectOfConversation } from "@/hooks/use-projects";
+import { useProjectExecutionReadiness, useProjectOfConversation } from "@/hooks/use-projects";
 import { useShell } from "@/hooks/use-shell";
 import { isDesktopShell } from "@/lib/desktop/shell";
 import { getProject } from "@/lib/projects-api";
@@ -12,6 +12,7 @@ import { qk } from "@/lib/query-keys";
 import { NATIVE_CHOICE } from "@/components/ui/control-styles";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { Button } from "@/components/ui/button";
+import { useAgentSelectionStore } from "@/stores/agent-selection-store";
 import { useConversationStore } from "@/stores";
 import { useWorkOnStore } from "@/stores/work-on-store";
 
@@ -40,6 +41,14 @@ export function ProjectExecutionControl({
   const setExecution = useWorkOnStore((state) => state.setExecution);
   const onComputer = isDesktopShell(shell) && local !== null;
   const hasCommands = agentCapabilities?.includes("sandbox") === true;
+  const agentId = useAgentSelectionStore((state) => state.selectedAgentId);
+  const checkLiveFiles = hasCommands && !onComputer && selected !== "project";
+  const readiness = useProjectExecutionReadiness(
+    projectId,
+    agentId,
+    conversationId,
+    checkLiveFiles,
+  );
   const pending =
     (conversationId !== null && project.isPending) || (Boolean(projectId) && details.isPending);
   const failed = project.isError || (Boolean(projectId) && details.isError);
@@ -70,6 +79,25 @@ export function ProjectExecutionControl({
                       : "projectFilesOnly",
           )}
         </p>
+      )}
+      {projectId && agentId && checkLiveFiles && !pending && !failed && (
+        <div className="space-y-1 text-xs leading-5">
+          <p aria-live="polite">
+            {t(
+              `readiness.${readiness.isError ? "unavailable" : (readiness.data?.status ?? "checking")}`,
+            )}
+          </p>
+          {(readiness.isError || readiness.data) && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => void readiness.refetch()}
+            >
+              {t("checkAgain")}
+            </Button>
+          )}
+        </div>
       )}
       {failed ? (
         <div role="alert" className="space-y-2 text-xs">

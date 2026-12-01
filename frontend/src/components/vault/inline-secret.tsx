@@ -40,6 +40,12 @@ interface InlineSecretProps {
   suggestedName: string;
   /** Where to get the key, when there is an obvious answer. */
   helpUrl?: string;
+  /**
+   * The address the caller's form sends this key to, when one is typed there -
+   * a gateway, a sandbox service. The key is stored for it, since whoever types
+   * the value is the one who may say where it goes.
+   */
+  endpoint?: string;
   /** Called with the new secret's id once it is stored. */
   onCreated: (secretId: string) => void;
   disabled?: boolean;
@@ -82,6 +88,7 @@ export function InlineSecret({
   purpose,
   suggestedName,
   helpUrl,
+  endpoint,
   onCreated,
   disabled,
 }: InlineSecretProps) {
@@ -146,9 +153,16 @@ export function InlineSecret({
     );
   }
 
+  const sentTo = endpoint?.trim() || null;
+
   const submit = () => {
     create.mutate(
-      { name: name.trim(), value: { kind, api_key: value }, purpose },
+      {
+        name: name.trim(),
+        value: { kind, api_key: value },
+        purpose,
+        ...(sentTo ? { endpoints: [sentTo] } : {}),
+      },
       {
         onSuccess: (secret) => {
           onCreated(secret.id);
@@ -168,6 +182,11 @@ export function InlineSecret({
         <KeyRound className="h-3.5 w-3.5 shrink-0" />
         {t("storedOrganizationAposS")}
       </p>
+      {sentTo && (
+        <p className="text-muted-foreground text-xs break-all">
+          {t("storedForEndpoint", { endpoint: sentTo })}
+        </p>
+      )}
 
       <div className="grid gap-3">
         <div className="space-y-1.5">

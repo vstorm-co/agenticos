@@ -18,7 +18,7 @@ describe("withAuthLock", () => {
     expect(request).toHaveBeenCalledWith("agenticos-auth-refresh", expect.any(Function));
   });
 
-  it("runs the work unserialized where the browser has no Web Locks", async () => {
+  it("runs the work through this tab where the browser has no Web Locks", async () => {
     // Plain HTTP is not a secure context, and `navigator.locks` is absent there.
     vi.stubGlobal("navigator", { userAgent: "test" });
 
@@ -73,4 +73,37 @@ describe("the recent-refresh marker", () => {
     expect(() => markRefreshed()).not.toThrow();
     expect(refreshedRecently()).toBe(false);
   });
+});
+
+it("serializes same-tab cookie work without Web Locks and releases a failed holder", async () => {
+  vi.stubGlobal("navigator", {});
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const order: string[] = [];
+  const first = withAuthLock(async () => {
+    order.push("first");
+    await gate;
+    throw new Error("offline");
+  }).catch(() => undefined);
+  const second = withAuthLock(async () => {
+    order.push("second");
+  });
+  await vi.waitFor(() => expect(order).toEqual(["first"]));
+  release();
+  await Promise.all([first, second]);
+  expect(order).toEqual(["first", "second"]);
+});
+
+it("does not acquire a lock or start work after its caller already cancelled", async () => {
+  const controller = new AbortController();
+  const reason = new DOMException("Sign-in deadline expired", "TimeoutError");
+  controller.abort(reason);
+  const request = vi.fn();
+  const work = vi.fn(async () => "unsafe");
+  vi.stubGlobal("navigator", { locks: { request } });
+  await expect(withAuthLock(work, controller.signal)).rejects.toBe(reason);
+  expect(request).not.toHaveBeenCalled();
+  expect(work).not.toHaveBeenCalled();
 });

@@ -1365,6 +1365,34 @@ class SandboxWorkspaceService:
             ).encode()
         ).hexdigest()
 
+    async def retained_project_mount_available(
+        self, identity: WorkspaceIdentity, config: SandboxConfig, resolved: ResolvedConnection
+    ) -> bool:
+        """Observe a retained mount identity without creating or retrofitting a sandbox."""
+        if config.session_scope != "conversation" or identity.conversation_id is None:
+            return True
+        key = self._retained_key(
+            identity,
+            config.session_scope,
+            "service",
+            resolved.row.id,
+            _keyed_runtime(config, resolved),
+        )
+        row = await workspace_repo.get_by_key(
+            self.db, organization_id=identity.organization_id, scope_key=key
+        )
+        return (
+            row is None
+            or row.session_id is None
+            or await filesystem_binding_repo.binding_for_session(
+                self.db,
+                organization_id=identity.organization_id,
+                connection_id=resolved.row.id,
+                session_name=key,
+            )
+            is not None
+        )
+
     async def resolve_live_execution(
         self,
         ctx: AuthContext,

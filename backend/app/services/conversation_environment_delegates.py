@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic_ai.workspaces import Workspace
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.capabilities import get as capability_def
 from app.agents.capabilities.computer_use import ComputerUseConfig
 from app.agents.capabilities.computer_use._backends import (
     Capture,
@@ -152,7 +153,17 @@ class _ChildDesktopFactory:
             if pinned is None or pinned.agent_id != self.agent_id:
                 raise ConflictError(message="The delegated agent version is no longer available")
         secrets = await OrganizationSecretService(db).resolve_for_bindings(
-            admitted.ctx, [] if self.binding.secret_id is None else [self.binding.secret_id]
+            admitted.ctx,
+            [] if self.binding.secret_id is None else [self.binding.secret_id],
+            addresses=(
+                {}
+                if self.binding.secret_id is None
+                else {
+                    self.binding.secret_id: capability_def(self.binding.id).secret_addresses(
+                        self.binding.config
+                    )
+                }
+            ),
         )
         credential = _credential(
             secrets.get(self.binding.secret_id) if self.binding.secret_id else None

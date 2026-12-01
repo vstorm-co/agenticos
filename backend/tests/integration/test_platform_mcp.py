@@ -53,6 +53,7 @@ async def test_context_and_skill_resources_are_saved_and_bound_through_mcp(
         Perm.SKILLS_VIEW,
         Perm.SKILLS_EDIT,
         Perm.AGENTS_VIEW,
+        Perm.AGENTS_CONFIGURATION,
         Perm.AGENTS_EDIT,
     )
     async with _connected(key) as session:
@@ -474,7 +475,9 @@ async def test_draft_creation_honors_default_free_and_explicit_confirmation(
 async def test_configured_draft_round_trips_through_mcp_and_the_public_api(
     db: AsyncSession, served: None
 ) -> None:
-    key, _organization = await _owner_key(db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT)
+    key, _organization = await _owner_key(
+        db, Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.AGENTS_EDIT
+    )
     async with _connected(key) as session:
         created = await session.call_tool(
             "create_agent_draft",
@@ -1296,7 +1299,12 @@ async def test_mcp_can_pin_staging_promote_and_roll_back_without_republishing(
         model_profile, "validate_endpoint_url", AsyncMock(return_value="https://model.example/v1")
     )
     key, _ = await _oauth_owner_key(
-        db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_PUBLISH, Perm.CONNECTIONS_MANAGE
+        db,
+        Perm.AGENTS_VIEW,
+        Perm.AGENTS_CONFIGURATION,
+        Perm.AGENTS_EDIT,
+        Perm.AGENTS_PUBLISH,
+        Perm.CONNECTIONS_MANAGE,
     )
     async with _connected(key) as session:
         profile = _content(

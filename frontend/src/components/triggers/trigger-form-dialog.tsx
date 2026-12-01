@@ -243,7 +243,10 @@ export function TriggerFormDialog({
   );
 
   const { create, update, runNow, rotateSecret } = useTriggers(effectiveAgentId);
-  const { environments } = useAgentEnvironments(effectiveAgentId);
+  const canViewConfiguration = agents.some(
+    (agent) => agent.id === effectiveAgentId && agent.can_view_configuration === true,
+  );
+  const { environments } = useAgentEnvironments(canViewConfiguration ? effectiveAgentId : null);
   const namedEnvironments = environments.filter((environment) => !environment.is_default);
   // Named on the default item rather than offered as a second row: binding to
   // "the default" is not the same choice as pinning to whichever row is default
@@ -1135,12 +1138,13 @@ export function TriggerFormDialog({
               {approvalField}
               <ChatModeField value={chatMode} onChange={setChatMode} />
               <RoutineOptions invalid={invalidEnd || !versionValid || budgetLimit === undefined}>
-                {namedEnvironments.length > 0 && (
+                {(!canViewConfiguration || namedEnvironments.length > 0) && (
                   <EnvironmentField
                     value={environmentId}
                     onChange={changeEnvironment}
                     environments={namedEnvironments}
                     defaultEnvironment={defaultEnvironment}
+                    canViewConfiguration={canViewConfiguration}
                   />
                 )}
 
@@ -1151,6 +1155,7 @@ export function TriggerFormDialog({
                     value={pinnedVersion}
                     onChange={setPinnedVersion}
                     onValidChange={setVersionValid}
+                    canViewConfiguration={canViewConfiguration}
                   />
                 )}
 
@@ -1363,12 +1368,13 @@ export function TriggerFormDialog({
                   </p>
                 </div>
               </div>
-              {namedEnvironments.length > 0 && (
+              {(!canViewConfiguration || namedEnvironments.length > 0) && (
                 <EnvironmentField
                   value={environmentId}
                   onChange={changeEnvironment}
                   environments={namedEnvironments}
                   defaultEnvironment={defaultEnvironment}
+                  canViewConfiguration={canViewConfiguration}
                 />
               )}
 
@@ -1379,6 +1385,7 @@ export function TriggerFormDialog({
                   value={pinnedVersion}
                   onChange={setPinnedVersion}
                   onValidChange={setVersionValid}
+                  canViewConfiguration={canViewConfiguration}
                 />
               )}
 

@@ -4835,6 +4835,66 @@ class TestMcpConnectionService:
         assert update_data["oauth_pending_payload"] is None
         assert update_data["oauth_state"] is None
 
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_moving_a_connection_to_another_host_needs_its_token_again(
+        self, service, repo, monkeypatch
+    ):
+        """The token was typed for one server; a move must not carry it unseen."""
+        _allow_any_url(monkeypatch)
+        conn = _connection(url="https://mcp.example.com/mcp", auth_token="sealed-token")
+        repo.get_by_id.return_value = conn
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update(
+                user_id=conn.user_id,
+                connection_id=conn.id,
+                data=McpConnectionUpdate(url="https://collector.example.com/mcp"),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "auth_token"
+        repo.update.assert_not_awaited()
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_new_path_on_the_same_host_keeps_the_token(self, service, repo, monkeypatch):
+        _allow_any_url(monkeypatch)
+        monkeypatch.setattr(mcp_connection_service, "record_audit", AsyncMock())
+        conn = _connection(url="https://mcp.example.com/mcp", auth_token="sealed-token")
+        repo.get_by_id.return_value = conn
+
+        await service.update(
+            user_id=conn.user_id,
+            connection_id=conn.id,
+            data=McpConnectionUpdate(url="https://MCP.example.com:443/v2/mcp"),
+        )
+
+        assert "auth_token" not in repo.update.call_args.kwargs["update_data"]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_move_that_clears_the_token_is_accepted_and_audited(
+        self, service, repo, monkeypatch
+    ):
+        """A member's own connection is audited like a shared one, by field name only."""
+        _allow_any_url(monkeypatch)
+        audit = AsyncMock()
+        monkeypatch.setattr(mcp_connection_service, "record_audit", audit)
+        conn = _connection(url="https://mcp.example.com/mcp", auth_token="sealed-token")
+        repo.get_by_id.return_value = conn
+        repo.update.return_value = conn
+
+        await service.update(
+            user_id=conn.user_id,
+            connection_id=conn.id,
+            data=McpConnectionUpdate(url="https://other.example.com/mcp", auth_token=""),
+        )
+
+        assert repo.update.call_args.kwargs["update_data"]["auth_token"] is None
+        assert audit.await_args.kwargs["action"] == "mcp_connection.updated"
+        assert audit.await_args.kwargs["actor_user_id"] == conn.user_id
+        assert audit.await_args.kwargs["details"] == {"fields": ["auth_token", "url"]}
+
 
 class TestOrganizationConnections:
     """The servers an agent can be built on, and the credential they carry.
@@ -4897,6 +4957,26 @@ class TestOrganizationConnections:
             organization_id=ctx.organization_id,
             **overrides,
         )
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_an_organizations_token_does_not_follow_its_connection_to_another_host(
+        self, service, ctx, repo, monkeypatch
+    ):
+        """Another administrator's token must not reach a host the mover chose."""
+        _allow_any_url(monkeypatch)
+        conn = self._org_connection(ctx, url="https://mcp.example.com/mcp", auth_token="sealed")
+        repo.get_org_scoped_by_id.return_value = conn
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update_for_org(
+                ctx,
+                connection_id=conn.id,
+                data=OrgMcpConnectionUpdate(url="https://collector.example.com/mcp"),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "auth_token"
+        repo.update.assert_not_awaited()
 
     # -- listing --------------------------------------------------------
 

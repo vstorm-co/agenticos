@@ -70,6 +70,7 @@ def _row(ctx, value, *, name="Weather API"):
     row.sealed_secret = sealed.ciphertext
     row.hint = sealed.hint
     row.key_version = sealed.key_version
+    row.endpoints = []
     return row
 
 
@@ -330,6 +331,7 @@ class TestStoringASecret:
             "name": name,
             "kind": "api_key",
             "hint": "4242",
+            "endpoints": [],
         }
 
     @pytest.mark.anyio
@@ -365,7 +367,10 @@ class TestStoringASecret:
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("managed", [False, True])
-    async def test_the_listing_carries_the_authors_id_for_a_stable_avatar_colour(self, managed):
+    @pytest.mark.parametrize("endpoints", [[], ["https://gateway.example.test/v1/account"]])
+    async def test_the_listing_preserves_author_identity_and_endpoint_allowlist(
+        self, managed: bool, endpoints: list[str]
+    ) -> None:
         """The "Added by" column draws a fallback avatar, and its colour is seeded
         on the author's id - so it must be on the row, not just their email. Seeding
         on the email instead gave the same person a different hue here than in
@@ -381,6 +386,7 @@ class TestStoringASecret:
         secret.created_by_user_id = author_id
         secret.created_at = datetime.now(UTC)
         secret.updated_at = None
+        secret.endpoints = endpoints
 
         identity = member_repo.MemberIdentity(email="ada@acme.test", avatar_url=None)
         with (
@@ -409,6 +415,7 @@ class TestStoringASecret:
 
         assert rows[0].created_by_user_id == author_id
         assert rows[0].created_by_email == "ada@acme.test"
+        assert rows[0].endpoints == endpoints
         assert rows[0].can_edit is (not managed)
         assert rows[0].can_rotate is (not managed)
 

@@ -1030,3 +1030,34 @@ class TestLocalSignInPolicy:
             with pytest.raises(BadRequestError, match="Configure an identity provider"):
                 await service.update(actor_user_id=uuid4(), data=patch)
             repo.upsert.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        ("patch", "has_oidc", "acr", "refused"),
+        [
+            (DeploymentSettingsUpdate(require_mfa=True), False, "mfa", True),
+            (DeploymentSettingsUpdate(require_mfa=True), True, "", True),
+            (DeploymentSettingsUpdate(password_sign_in_enabled=False), False, "", True),
+            (DeploymentSettingsUpdate(password_sign_in_enabled=False), True, "mfa", False),
+        ],
+    )
+    async def test_required_mfa_and_local_sign_in_need_an_oidc_alternative(
+        self,
+        mock_db_session,
+        repo,
+        monkeypatch: pytest.MonkeyPatch,
+        patch: DeploymentSettingsUpdate,
+        has_oidc: bool,
+        acr: str,
+        refused: bool,
+    ) -> None:
+        monkeypatch.setattr(
+            module, "configured_sign_in_providers", lambda _: ["oidc"] if has_oidc else ["google"]
+        )
+        monkeypatch.setattr(settings, "OIDC_REQUIRED_ACR_VALUES", acr)
+        repo.upsert.return_value = a_row(password_sign_in_enabled=False, require_mfa=True)
+        service = DeploymentSettingsService(mock_db_session)
+        if refused:
+            with pytest.raises(BadRequestError, match="configure verified OIDC MFA"):
+                await service.update(actor_user_id=uuid4(), data=patch, mfa_verified=True)
+        else:
+            await service.update(actor_user_id=uuid4(), data=patch, mfa_verified=True)

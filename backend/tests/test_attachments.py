@@ -1658,3 +1658,37 @@ def test_a_name_with_nothing_readable_is_still_named() -> None:
     chat_file = SimpleNamespace(filename="```\n\t", parsed_content="x")
 
     assert "Attached file: unnamed\n" in attachments_module._pasted(chat_file)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Żółć 📊.xlsx",
+        "../Żółć 📊.xlsx",
+        "a" * 200 + ".xlsx",
+        "a" * 90 + ".b" * 100 + ".xlsx",
+        "form..xlsx",
+    ],
+)
+def test_sanitized_attachment_keeps_the_format_suffix_without_path_traversal(name: str) -> None:
+    result = safe_name(name)
+    assert result.endswith(".xlsx") and len(result) <= 96
+    assert ".." not in result and "/" not in result and "\\" not in result
+    assert result != "xlsx"
+
+
+@pytest.mark.security
+async def test_unicode_attachment_staging_preserves_original_bytes_and_existing_legacy_path(
+    storage,
+) -> None:
+    document = _document()
+    file = _file(filename="Żółć 📊.xlsx", file_type="spreadsheet")
+    old_path = f"uploads/{file.id.hex[:8]}-xlsx"
+    document.write_bytes(old_path, b"old stored bytes")
+    await AttachmentRouter(document_workspace(document)).build_prompt(
+        "process the workbook", [file]
+    )
+    assert workspace_path(file).endswith("-attachment.xlsx")
+    assert document.read_bytes(workspace_path(file)) == PNG
+    assert document.read_bytes(old_path) == b"old stored bytes"

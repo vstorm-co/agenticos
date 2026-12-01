@@ -1481,7 +1481,8 @@ class TestSharingRoutesRefuseWithoutAGrant:
         async with as_role(OrgRoleName.MEMBER, overrides) as client:
             response = await client.request(method, _url(path), json=body)
 
-        assert response.status_code == 403
+        # Agent discovery no longer grants access to its sharing configuration.
+        assert response.status_code == (404 if path.startswith("/agents/") else 403)
 
 
 class TestReadingWhatARunIsParkedOn:
@@ -2152,6 +2153,9 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", f"{V1}/auth/password-reset/confirm"),
         ("POST", f"{V1}/auth/magic-link/request"),
         ("POST", f"{V1}/auth/magic-link/verify"),
+        # The pending first factor and second-factor code must both verify
+        # before this route creates a session.
+        ("POST", f"{V1}/auth/mfa/verify"),
         # A phone signing in by scanning the code a signed-in console shows
         # (#2097). The phone has no session yet - that is what it is getting -
         # and the single-use, one-minute code is the credential, as a magic
@@ -2165,6 +2169,11 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # the whole of the proof, and it is refused unless the address it names
         # is still the one staged on that account.
         ("POST", f"{V1}/auth/email-change/confirm"),
+        # Cancelling a staged email change from the link mailed to the current
+        # address. Whoever asked for the change may hold the sessions, so the
+        # person reading that mailbox must be able to stop it without signing
+        # in; the single-use token names the one request it cancels.
+        ("POST", f"{V1}/auth/email-change/cancel"),
         # Signing in with a directory account (#1773): an LDAP password, checked
         # by binding as the account, and a domain-joined browser's Kerberos
         # ticket. Both are the request made *before* there is a session, and both

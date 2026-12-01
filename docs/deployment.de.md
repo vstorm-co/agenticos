@@ -1,5 +1,5 @@
 ---
-source_sha: "02fa31bb1dcc"
+source_sha: "50e271ed8da9"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -172,6 +172,30 @@ Sie vorhandene lokale Administrator-Anmeldedaten oder nach dem Aktivieren der
 Ausnahme das normale Formular zum Zurücksetzen des Passworts. Reparieren Sie den Anbieter, entfernen Sie die Ausnahme und starten
 Sie die Replikate erneut. Die Variable allein gewährt kein Konto, keine Rolle
 und keine Sitzung.
+
+## Zwei-Schritt-Verifizierung für lokale Konten { #local-two-step-verification }
+
+Öffnen Sie **Einstellungen → Profil → Zwei-Schritt-Verifizierung** und geben Sie Ihr aktuelles Passwort ein. Scannen Sie den QR-Code mit einer Authenticator-App oder geben Sie den Schlüssel von Hand ein. Geben Sie den ersten sechsstelligen Code ein und bewahren Sie die zehn Wiederherstellungscodes sicher auf. Jeder Code ist einmal gültig.
+
+Mit **.txt herunterladen** speichern Sie die Codes als Textdatei, mit **Alle Codes kopieren** in der Zwischenablage. Beides geschieht lokal im Browser, ohne weitere API-Anfrage. Bewahren Sie die Datei oder die kopierten Codes sicher auf, bevor Sie **Fertig** wählen; sie lassen sich danach nicht erneut anzeigen.
+
+Nach der Einrichtung ist der zweite Schritt sowohl beim Passwort als auch beim E-Mail-Anmeldelink erforderlich. Zum Deaktivieren benötigen Sie Ihr aktuelles Passwort und einen Authenticator- oder Wiederherstellungscode. Eine Passwortänderung oder -rücksetzung erhält die Verifizierung. Beim Aktivieren oder Deaktivieren werden andere Geräte abgemeldet und bereits ausgestellte Kopplungscodes ungültig.
+
+Jedes Konto hat zwei getrennte, dauerhaft gespeicherte Budgets: 100 fehlgeschlagene Authenticator-Versuche und 100 fehlgeschlagene Wiederherstellungscode-Versuche. Nach Ausschöpfung wird die Methode vor der nächsten Codeprüfung gesperrt. Ein neuer Anmeldelink, ein neues Zeitfenster, eine andere IP-Adresse oder ein Austausch des Authenticators setzen die Zähler nicht zurück. Eine erfolgreiche Prüfung mit der anderen, nicht gesperrten Methode setzt beide Budgets zurück. Falsche Passwörter verbrauchen keine Versuche des zweiten Faktors.
+
+Sind beide Methoden gesperrt, muss ein Installationsbetreiber die Identität des Kontoinhabers mit einem geeigneten Wiederherstellungsverfahren prüfen und danach im Backend-Verzeichnis `uv run agenticos cmd mfa-unlock --user ACCOUNT_UUID --reason "Owner identity verified"` ausführen. Die Begründung darf keine Zugangsdaten enthalten. Der Befehl protokolliert die Wiederherstellung und setzt nur die Zähler zurück. Er entfernt keinen Authenticator, ersetzt keine Wiederherstellungscodes und lockert keine MFA-Richtlinie.
+
+Ein Konto mit lokalem Authenticator kann sich über OIDC anmelden, wenn die Installation einen akzeptierten MFA-Kontext prüft. Andere Anbieter verweisen dieses Konto auf die lokale Anmeldung. Bewahren Sie einen Wiederherstellungscode für den Fall auf, dass Sie den Authenticator verlieren.
+
+Installationsadministratoren können die Zwei-Schritt-Verifizierung unter **Administration → Installation → Zugriff und Konten** verlangen. Organisationsinhaber und -administratoren können sie in der Organisation unter **Sicherheit** verlangen. Melden Sie sich mit bestätigtem zweiten Faktor an, um eine Richtlinie zu ändern. Die Installationsrichtlinie gilt überall. Die Organisationsrichtlinie gilt nur für die jeweilige Organisation.
+
+Verwaltung und Freigaben in einer persönlichen Sitzung richten sich nach der Organisation, der die Ressource gehört, auch wenn eine andere Organisation ausgewählt ist. Eigene Einladungen können bei einer ausschließlich organisationsbezogenen MFA-Richtlinie weiterhin abgelehnt werden; eine installationsweite MFA-Anforderung gilt weiterhin. Ein Export der eigenen Daten, der geschützte Organisationsinhalte enthält, erfordert eine verifizierte Sitzung und wird andernfalls vollständig abgelehnt. Ein Export, der ausschließlich Kontometadaten, reine Mitgliedschaften oder Inhalte von Organisationen ohne diese Anforderung enthält, bleibt verfügbar.
+
+Eine vorhandene Sitzung ohne bestätigte MFA kann den Authenticator einrichten. Der Zugriff ist nach der Einrichtung oder nach erneuter Anmeldung mit bestätigter MFA möglich. Bei OIDC prüft AgenticOS den akzeptierten Kontext im ID-Token. Bestehende API-Schlüssel und Dienstidentitäten behalten ihre Berechtigungen. Bewusst anonym zugängliche öffentliche Links bleiben öffentlich.
+
+Die Benutzerliste der Installation und die Mitgliederliste für Organisationsadministratoren zeigen den lokalen Authenticator und eine frühere OIDC-MFA-Bestätigung. Das OIDC-Abzeichen enthält die letzte Bestätigung. Für die Zugriffskontrolle zählt die aktuelle Sitzung.
+
+Im Einrichtungsassistenten kannst du beim Einrichten deines Profils einen Authenticator hinzufügen. Ist MFA optional, kannst du ohne Einrichtung fortfahren. Installationsadministratoren legen die Vorgabe im Schritt für den Zugang fest, Organisationsadministratoren in den Arbeitsbereichseinstellungen. Beide können dort ihren Authenticator einrichten, bevor sie die Vorgabe ändern.
 
 ## Wer sich registrieren darf { #who-may-register }
 

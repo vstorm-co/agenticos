@@ -51,7 +51,8 @@ from app.services.conversation_environment_resources import (
     EnvironmentResource,
 )
 from app.services.conversation_environments import ConversationEnvironmentService
-from app.services.ws_auth import authenticate_socket_key, authenticate_socket_token
+from app.services.mfa import require_organization_session
+from app.services.ws_auth import authenticate_socket_key, authenticate_socket_session
 
 
 class EnvironmentStateFrame(BaseModel):
@@ -176,13 +177,14 @@ async def stream_environment(
         # must not silently promote that key to its issuer's browser session.
         if await authenticate_socket_key(db, auth_token) is not None:
             raise AuthorizationError(message="An API key cannot inherit a manual environment")
-        user = await authenticate_socket_token(db, auth_token, allow_expired=True)
+        user, verified = await authenticate_socket_session(db, auth_token, allow_expired=True)
         row = await environments.for_socket(
             db, environment_id, user_id=user.id, conversation_id=conversation_id
         )
         if row is None or row.organization_id is None:
             raise NotFoundError(message="This environment is unavailable")
         ctx = await current_actor(db, row.organization_id, user.id)
+        await require_organization_session(db, row.organization_id, verified=verified)
         live = await ConversationEnvironmentService(db).live(
             ctx, conversation_id, environment_id, execution_target, lock=lock, touch=touch
         )

@@ -7,7 +7,8 @@ import {
   forwardedFor,
   forwardRateLimit,
 } from "@/lib/server-api";
-import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, secureCookies } from "@/lib/session-cookie";
+import { setSessionCookies } from "@/lib/session-cookie";
+import type { MfaChallenge } from "@/lib/mfa-api";
 import type { LoginResponse } from "@/types";
 
 export async function POST(request: NextRequest) {
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
     formData.append("username", body.email);
     formData.append("password", body.password);
 
-    const data = await backendFetch<LoginResponse>("/api/v1/auth/login", {
+    const data = await backendFetch<LoginResponse | MfaChallenge>("/api/v1/auth/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
@@ -27,6 +28,8 @@ export async function POST(request: NextRequest) {
       },
       body: formData.toString(),
     });
+
+    if ("mfa_required" in data) return bffJson(data);
 
     const user = await backendFetch("/api/v1/auth/me", {
       headers: { Authorization: `Bearer ${data.access_token}` },
@@ -39,22 +42,7 @@ export async function POST(request: NextRequest) {
       access_token: data.access_token,
     });
 
-    response.cookies.set(ACCESS_TOKEN_COOKIE, data.access_token, {
-      httpOnly: true,
-      secure: secureCookies(request),
-      sameSite: "lax",
-      maxAge: 60 * 15, // 15 minutes
-      path: "/",
-    });
-
-    response.cookies.set(REFRESH_TOKEN_COOKIE, data.refresh_token, {
-      httpOnly: true,
-      secure: secureCookies(request),
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-      path: "/",
-    });
-
+    setSessionCookies(request, response, data.access_token, data.refresh_token);
     return response;
   } catch (error) {
     if (error instanceof BackendApiError) {

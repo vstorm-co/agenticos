@@ -188,6 +188,13 @@ def safe_name(filename: str) -> str:
     again is one substitution.
     """
     cleaned = _DOT_RUN.sub("_", _UNSAFE.sub("_", filename.strip())).lstrip("._-")
+    suffix = PurePosixPath(filename.strip()).suffix
+    if re.fullmatch(r"\.[A-Za-z0-9]{1,16}", suffix) and not cleaned[:96].endswith(suffix):
+        # Format readers use the suffix: a Unicode-only or truncated stem must
+        # not turn an original .xlsx into an extensionless file named "xlsx".
+        stem = _DOT_RUN.sub("_", _UNSAFE.sub("_", filename.strip()[: -len(suffix)]))
+        stem = stem.strip("._-")[: 96 - len(suffix)].rstrip("._-") or "attachment"
+        return f"{stem}{suffix}"
     return cleaned[:96] or "attachment"
 
 

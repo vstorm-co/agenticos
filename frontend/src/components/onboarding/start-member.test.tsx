@@ -24,6 +24,9 @@ vi.mock("@/stores/auth-store", () => ({
   useAuthStore: (select: (state: { user: typeof env.user }) => unknown) =>
     select({ user: env.user }),
 }));
+vi.mock("./start-account-mfa", () => ({
+  StartAccountMfa: () => <button>Enable two-step verification</button>,
+}));
 vi.mock("./start-guide", () => ({
   StartGuide: ({ message }: { message: string }) => <aside>{message}</aside>,
 }));
@@ -85,6 +88,7 @@ it("guides a new account through personal questions and a first task without adm
   expect(screen.getByText(/administrator handles/)).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Let's get started" }));
   expect(screen.getByRole("heading", { name: "Make yourself at home" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Enable two-step verification" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Save personal details" }));
   expect(
     screen.getByRole("heading", { name: "What should your agents know about you?" }),
@@ -101,6 +105,7 @@ it("welcomes an existing account to another organization without repeating its p
   env.user.job_title = "Sales";
   render(<StartMember data={data} />);
   expect(screen.getByText(/profile already exists/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Enable two-step verification" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Use my saved profile" }));
   expect(screen.getByRole("heading", { name: "Your subscriptions" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));

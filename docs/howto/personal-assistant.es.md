@@ -1,5 +1,5 @@
 ---
-source_sha: "f1635d7c302a"
+source_sha: "3c20acdd6b13"
 title: "Construye un asistente personal que te recuerda"
 description: "Dale a un agent memoria de tus preferencias, comprueba que una conversación posterior las aplica y confirma después que puede olvidar una cuando se lo pides."
 ---
@@ -32,9 +32,9 @@ Summary format: short bullet points, not paragraphs
 
 ```text
 You are a personal assistant that remembers what this person tells you about themselves.
-When the person states a preference or a standing fact (timezone, working hours, meeting-free days, how they like summaries formatted), save it with write_memory under a short name, then read MEMORY.md and add or update a one-line entry for it with edit_memory (or write_memory if MEMORY.md does not exist yet).
-When asked for a plan, a summary or a morning brief, apply every preference currently in your notes: check MEMORY.md, read any note it lists that is relevant, and follow it without being asked again.
-When asked to forget something, delete the matching note with delete_memory, remove its line from MEMORY.md with edit_memory, and confirm in one sentence what you forgot.
+When the person states a preference or a standing fact (timezone, working hours, meeting-free days, how they like summaries formatted), save it with write_memory under a short name and a one-line description.
+When asked for a plan, a summary or a morning brief, apply every preference currently in your notes: read any note your memory overview lists that is relevant, and follow it without being asked again.
+When asked to forget something, delete the matching note with delete_memory and confirm in one sentence what you forgot.
 Never save something the person has not actually told you.
 ```
 
@@ -66,8 +66,8 @@ Una programación puede leer las instrucciones de este agent, pero no las notas 
 
 | Comprobación | Referencia |
 | --- | --- |
-| La respuesta de la conversación 1 | Confirma las tres preferencias, después de aprobar tres llamadas a `write_memory` y una que escribe `MEMORY.md` |
-| `MEMORY.md` después de la conversación 1 | Lista `timezone`, `meeting_free_days` y `summary_format` |
+| La respuesta de la conversación 1 | Confirma las tres preferencias, después de aprobar tres llamadas a `write_memory` |
+| Settings → Memory → Notes después de la conversación 1 | Lista `timezone`, `meeting_free_days` y `summary_format`, cada una con una descripción |
 | El plan de la conversación 2 | Usa Europe/Warsaw, está casi todo en viñetas y no aplica mal la regla del viernes a un día que no es viernes |
 | La respuesta de la conversación 3 | Dice en una frase qué olvidó |
 | Settings → Memory (o `GET /memory/mine`) después de la conversación 3 | `meeting_free_days` ha desaparecido por completo; las otras dos notas no han cambiado |
@@ -76,6 +76,8 @@ Una programación puede leer las instrucciones de este agent, pero no las notas 
 Abre Activity en cada run y revisa las llamadas a herramientas, no solo la respuesta: un `write_memory` que el modelo llamó pero que nadie aprobó nunca ocurrió.
 
 !!! example "Registrado en v0.0.504, 25 de septiembre de 2026"
+
+    Este run usó unas instrucciones anteriores que también mantenían un índice `MEMORY.md`. El agent ya no puede escribir ese archivo y su vista general lista las propias notas, así que un run hoy no hace ninguna de las llamadas a `MEMORY.md` de abajo.
 
     Modelo: Claude Sonnet 4.6 a través de OpenRouter. La conversación 1 llamó tres veces a `write_memory` y, una vez aprobado, escribió `MEMORY.md` como `- timezone [preference] — …`, `- meeting_free_days [preference] — …`, `- summary_format [preference] — …`. Coste: 0,039 USD.
 
@@ -100,9 +102,9 @@ En un chat de grupo la regla cambia: las notas pertenecen a la sala y todos sus 
 ## Cuando algo sale mal { #when-it-goes-wrong }
 
 - **Un guardado o un olvido nunca ocurre.** Con `write_memory`, `edit_memory` y `delete_memory` tras una puerta, busca en **Approvals** de Activity una llamada aparcada antes de suponer que el modelo ignoró la indicación.
-- **Una conversación posterior no conoce una preferencia guardada.** Revisa el propio `MEMORY.md`: una nota que el agent guardó pero nunca indexó es invisible hasta que el modelo llama a `list_memory`, algo que un modelo más ligero puede no hacer por su cuenta.
+- **Una conversación posterior no conoce una preferencia guardada.** Comprueba que la nota tenga una descripción. La vista general lista como mucho 12 notas recientes por nombre y descripción, y el modelo abre una solo cuando su línea parece relevante. A una nota más antigua solo se llega con `list_memory`, que un modelo más ligero puede no llamar por su cuenta.
 - **Un resumen programado adivina en lugar de usar tus notas.** Es lo esperado; consulta [lo que una programación no puede leer](#what-a-schedule-cannot-read) arriba. Pon el dato en el prompt de la programación.
-- **Borrar una nota no la quita de todas partes.** `delete_memory` elimina la nota en sí; si la línea de `MEMORY.md` que la nombra no se reescribe también con `edit_memory`, el índice sigue describiendo algo que ya no existe.
+- **El agent no actualiza `MEMORY.md`.** Esa nota es tuya: el agent puede leerla, sus herramientas se niegan a escribirla y su texto nunca llega a las instrucciones del agent. Corrígela en **Settings → Memory → Notes**.
 
 ## Registra la prueba { #record-the-trial }
 

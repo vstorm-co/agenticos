@@ -1478,8 +1478,7 @@ function ChatUIContent({
   const plan = useMemo(() => dockedPlan(messages), [messages]);
   const [homeHintsSlot, setHomeHintsSlot] = useState<HTMLDivElement | null>(null);
   const [attachmentSlot, setAttachmentSlot] = useState<HTMLDivElement | null>(null);
-  // Where the files button sits: among the composer's own controls, rather than
-  // in a strip of its own down the conversation's right edge.
+  // One portal host: floating in the main chat, composer-mounted in embedded chats.
   const [filesSlot, setFilesSlot] = useState<HTMLSpanElement | null>(null);
   const callReady = offerCall && readiness?.available === true;
   const callShown = offerCall && (readiness !== null || readinessFailed);
@@ -1527,25 +1526,28 @@ function ChatUIContent({
         >
           {mainChat && !viewOnly && !accessState && (
             <div className="chat-floating-controls" data-chat-floating-controls>
-              <ChatControls
-                floating
-                agentCapabilities={agentCapabilities}
-                agentModel={agentModel}
-                onModelProfileChange={onModelProfileChange}
-                onApprovalModeChange={onApprovalModeChange}
-                approvalDisabled={isProcessing || readOnly}
-                usageSlot={
-                  <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                    <span>{t("input.contextUsed")}</span>
-                    <UsageMeter
-                      usage={lastUsage}
-                      workspace={workspace}
-                      total={conversationCost}
-                      contextWindow={contextWindow}
-                    />
-                  </div>
-                }
-              />
+              <span ref={setFilesSlot} data-chat-files className="contents" />
+              <div className="chat-floating-settings">
+                <ChatControls
+                  floating
+                  agentCapabilities={agentCapabilities}
+                  agentModel={agentModel}
+                  onModelProfileChange={onModelProfileChange}
+                  onApprovalModeChange={onApprovalModeChange}
+                  approvalDisabled={isProcessing || readOnly}
+                  usageSlot={
+                    <div className="text-muted-foreground flex items-center gap-2 text-xs">
+                      <span>{t("input.contextUsed")}</span>
+                      <UsageMeter
+                        usage={lastUsage}
+                        workspace={workspace}
+                        total={conversationCost}
+                        contextWindow={contextWindow}
+                      />
+                    </div>
+                  }
+                />
+              </div>
             </div>
           )}
           {!compact && <TurnRail entries={railEntries} />}
@@ -2004,9 +2006,6 @@ function ChatUIContent({
                               controlsSlot={
                                 <>
                                   {!agentFixed && <AgentPicker />}
-                                  {mainChat && (
-                                    <span ref={setFilesSlot} data-chat-files className="contents" />
-                                  )}
                                   {!mainChat && (
                                     <ChatApprovalSelector
                                       onChange={onApprovalModeChange}
@@ -2155,7 +2154,7 @@ function ChatUIContent({
           onResume={() => sendMessage(t("browserResumePrompt"))}
         />
         <WorkspaceFiles
-          beforeFirstMessage={mainChat && conversationId === null}
+          beforeFirstMessage={mainChat && (conversationId === null || messages.length === 0)}
           overlay={compact}
           conversationId={conversationId}
           revision={turns}

@@ -1,5 +1,5 @@
 ---
-source_sha: "d650d29f959a"
+source_sha: "ab718afc45fa"
 ---
 
 # Traduce una página { #translate-a-page }
@@ -158,6 +158,23 @@ palabra traducida no encuentra nada.
 provider · token · vault · workspace · sandbox · MCP**
 
 Flexiónalos en vez de reemplazarlos, y traduce todo lo que los rodea.
+
+La consola ucraniana es una excepción: usa sustantivos naturales en ucraniano
+y flexiona toda la frase, incluida cada rama plural de ICU. Conserva las marcas,
+los identificadores, el código, los nombres de argumentos ICU y las claves select.
+Los demás idiomas mantienen la regla anterior.
+
+| Término de la consola | Traducción ucraniana |
+|---|---|
+| agent | агент |
+| run | запуск para una ejecución registrada; виконання para el proceso o la acción |
+| skill | навичка |
+| provider | постачальник |
+| dataset | набір даних |
+| budget | бюджет |
+| vault | сховище секретів |
+| Routines | Регулярні завдання |
+| Evals | Оцінювання |
 
 | Inglés | Polaco | Alemán | Español |
 |---|---|---|---|
@@ -373,6 +390,7 @@ que la puerta las reporte — lo que no puedes hacer es estampar `--update` enci
 - `scripts/check_docs_i18n.py` hace fallar `make lint` ante una traducción que
   falta, está obsoleta o ha quedado huérfana y ante encabezados que no cuadran, y
   el sitio marca para el lector una página sin traducir u obsoleta.
-- El código, los comandos, las claves, las rutas y los sustantivos propios del
-  producto se quedan en inglés; todo lo que los rodea se traduce.
+- El código, los comandos, las claves y las rutas no cambian. Los términos del
+  producto siguen el glosario anterior, incluida la excepción de la consola
+  ucraniana; el texto que los rodea se traduce.
 - La redacción sobre permisos y governance es exacta, no aproximada.

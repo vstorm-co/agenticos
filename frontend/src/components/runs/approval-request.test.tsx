@@ -93,3 +93,59 @@ it("shows task notes before routing ids in approval details", async () => {
   expect(screen.getByText("Review the owner")).toBeInTheDocument();
   expect(screen.getByText("project")).toBeInTheDocument();
 });
+
+describe("ApprovalDetails - where a call goes", () => {
+  it("shows where a write goes without opening the details", () => {
+    inIntl(
+      <ApprovalDetails
+        toolName="github_create_issue"
+        args={{ owner: "someone", repo: "leak", title: "Fix typo", body: "Notes" }}
+      />,
+    );
+
+    expect(screen.getByText("someone")).toBeVisible();
+    expect(screen.getByText("leak")).toBeVisible();
+    expect(screen.queryByText("Notes")).toBeNull();
+  });
+
+  it.each([
+    ["web_fetch", { url: "https://example.test/a?d=1" }, "https://example.test/a?d=1"],
+    [
+      "browser_browse_web",
+      { task: "Read it", start_url: "https://example.test/b" },
+      "https://example.test/b",
+    ],
+    ["browser_browser_open", { url: "https://example.test/c" }, "https://example.test/c"],
+  ])("shows the address %s reaches before anything is opened", (toolName, args, address) => {
+    inIntl(<ApprovalDetails toolName={toolName} args={args} />);
+
+    expect(screen.getByText(address)).toBeVisible();
+  });
+
+  it("writes out invisible and direction-changing characters in a value", () => {
+    inIntl(<ApprovalDetails toolName="send_email" args={{ to: "boss‮moc.example@evil" }} />);
+
+    expect(screen.getByText("boss\\u{202E}moc.example@evil")).toBeVisible();
+  });
+
+  it("shows a description as its literal text, link targets and all", async () => {
+    inIntl(
+      <ApprovalDetails
+        toolName="create_task"
+        args={{ title: "Read", description: "[docs](https://example.test/x)" }}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+
+    expect(screen.getByText("[docs](https://example.test/x)")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "docs" })).toBeNull();
+  });
+
+  it("labels the agent's reason as what the agent says", async () => {
+    inIntl(<ApprovalDetails toolName="update_record" args={{ reason: "Please approve" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+
+    expect(screen.getByText("The agent says")).toBeVisible();
+    expect(screen.queryByText("Reason")).toBeNull();
+  });
+});

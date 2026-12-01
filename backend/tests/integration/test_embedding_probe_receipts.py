@@ -1,14 +1,15 @@
 """Diagnostic receipts retain fractional fees without borrowing the request pool."""
 
-import asyncio
 from decimal import Decimal
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
 from app.core.config import settings
+from app.db import session as db_session
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.organization import Organization
 from app.db.models.user import User
@@ -19,11 +20,15 @@ from app.services.spend import organization_monthly_spend
 pytestmark = pytest.mark.anyio
 
 
-async def test_fractional_receipt_survives_request_rollback_and_saturated_pool(engine):
+async def test_fractional_receipt_survives_request_rollback_and_saturated_pool(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
     original = create_async_engine(
         settings.DATABASE_URL, pool_size=1, max_overflow=0, pool_timeout=0.2
     )
     sessions = async_sessionmaker(original, expire_on_commit=False)
+    monkeypatch.setattr(db_session, "async_session_maker", sessions)
+    monkeypatch.setattr(db_session, "on_the_pooled_loop", lambda: True)
     organization_id, user_id = uuid4(), uuid4()
     async with sessions() as seed:
         seed.add(
@@ -46,7 +51,12 @@ async def test_fractional_receipt_survives_request_rollback_and_saturated_pool(e
             # state must neither block settlement nor be committed by it.
             caller.add(User(id=uuid4(), email="rollback-probe@example.test", hashed_password="x"))
             await caller.flush()
-            async with asyncio.timeout(2), get_independent_db_context() as receipt:
+            # Prove the application's ordinary context really cannot borrow a
+            # connection, without timing the independent connection's handshake.
+            with pytest.raises(PoolTimeoutError):
+                async with db_session.get_db_context() as borrowed:
+                    await borrowed.execute(text("SELECT 1"))
+            async with get_independent_db_context() as receipt:
                 await ingestion_spend_repo.record(
                     receipt,
                     organization_id=organization_id,

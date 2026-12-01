@@ -232,7 +232,9 @@ class WorkflowRunSocket:
                     if caller.context.organization_id != self.organization_id:
                         return None
                     return caller.context
-                user = await authenticate_socket_token(db, self._auth_token, allow_expired=True)
+                user = await authenticate_socket_token(
+                    db, self._auth_token, allow_expired=True, organization_id=self.organization_id
+                )
             except AuthenticationError:
                 return None
             membership = await member_repo.get_active(

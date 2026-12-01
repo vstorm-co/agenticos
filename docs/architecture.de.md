@@ -1,5 +1,5 @@
 ---
-source_sha: "32f24407d7b1"
+source_sha: "7b0d98240610"
 ---
 
 # Architektur { #architecture }
@@ -216,6 +216,8 @@ WebSocket-Handler und CLI-Kommandos öffnen `get_db_context()`, Worker-Tasks
 `get_worker_db_context()`; alle drei laufen über dasselbe `_managed_session`, sie
 committen also beim sauberen Verlassen ihres eigenen `async with` und starten ihre
 aufgeschobene Arbeit an derselben Stelle — was mit einer Antwort nichts zu tun hat.
+
+MFA-Fehlversuche verwenden `get_independent_db_context()` und eine separate kontogebundene Zeile. Die auf fünf Sekunden begrenzte Transaktion committet nur Sicherheitszähler und Audit-Einträge zu Sperrwechseln, bevor sie eine Verifizierung ablehnt. Sie committet niemals ausstehende oder bereits geflushte Schreibvorgänge der Anfrage. Die vorhandene Benutzersperre `NO KEY UPDATE` serialisiert den Faktorverbrauch; eine unabhängige NullPool-Verbindung verhindert Ressourcenmangel, wenn die Anfrage die letzte Verbindung des Anwendungspools hält. Ein Abbruch oder fehlgeschlagener Sicherheitsschreibvorgang lehnt die Verifizierung ab und schließt die eigene Verbindung.
 
 ### Die zwei Commits des Run-Pfads { #the-run-paths-two-commits }
 
