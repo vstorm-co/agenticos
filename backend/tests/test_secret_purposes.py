@@ -65,6 +65,14 @@ class TestTheCatalog:
         assert secret_purposes.get("bedrock").kind is SecretKind.AWS_CREDENTIALS
         assert secret_purposes.get("openai").kind is SecretKind.API_KEY
 
+    @pytest.mark.parametrize("provider", ["daytona", "e2b", "boxd"])
+    def test_a_cloud_sandbox_connections_key_can_be_stored_for_it(self, provider: str):
+        """The connection dialog stores its key under the provider's id; an id
+        missing here refuses the key the dialog has just been given."""
+        entry = secret_purposes.get(provider)
+        assert entry is not None
+        assert entry.kind is SecretKind.API_KEY
+
     def test_the_search_services_a_capability_consumes_are_all_offered(self):
         """Web search names these three ids; a purpose missing here is a method
         somebody can pick and then cannot key."""

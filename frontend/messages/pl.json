@@ -6803,7 +6803,11 @@
       "openSandboxTest": "Testuj serwer i obraz",
       "openSandboxTesting": "Testowanie serwera i obrazu…",
       "openSandboxTestSuccess": "Serwer, klucz i obraz przeszły test przestrzeni roboczej.",
-      "secretNameE2b": "Klucz API E2B"
+      "secretNameE2b": "Klucz API E2B",
+      "kindBoxd": "boxd - izolowane maszyny na Twoim koncie",
+      "boxdKeyHint": "Klucz API Twojej organizacji boxd. Maszyny działają w tej organizacji i są na nią rozliczane.",
+      "boxdSnapshotWhat": "Nazwa snapshotu boxd; puste oznacza start z domyślnego obrazu boxd.",
+      "secretNameBoxd": "Klucz API boxd"
     },
     "daytonaSnapshotImageWhat": "Snapshot albo obraz Daytona. To, na co pozwala, jest ustawieniem konta po ich stronie, więc nie ma listy do zaproponowania.",
     "default": "Domyślne",
@@ -6937,7 +6941,8 @@
       "serviceSOwn": "własny usługi",
       "whatAllows": "Na co pozwala",
       "whatNamedAllows": "Na co pozwala {name}",
-      "e2bCloud": "Chmura E2B"
+      "e2bCloud": "Chmura E2B",
+      "boxdCloud": "Chmura boxd"
     },
     "turningOffRefusesNew": "Wyłączenie odrzuca tu nowe sandboxy, nie usuwając zapisu tego, co na nim robili agenci.",
     "whatAgentAuthorsWill": "Co zobaczą autorzy agentów przy wyborze hosta.",
@@ -11440,7 +11445,7 @@
       },
       "runtime": {
         "title": "Środowisko",
-        "description": "Opcjonalne środowisko dostawcy, do 64 znaków: alias sandboxd, szablon E2B, snapshot Daytona lub obraz OpenSandbox. Puste używa wartości domyślnej połączenia; dłuższe odwołania do obrazów OpenSandbox ustaw na połączeniu."
+        "description": "Opcjonalne środowisko dostawcy, do 64 znaków: alias sandboxd, szablon E2B, snapshot Daytona, obraz OpenSandbox lub snapshot boxd. Puste używa wartości domyślnej połączenia; dłuższe odwołania do obrazów OpenSandbox ustaw na połączeniu."
       },
       "include_execute": {
         "title": "Pozwól na polecenia powłoki",

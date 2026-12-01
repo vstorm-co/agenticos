@@ -9505,7 +9505,11 @@
       "openSandboxTest": "Server en image testen",
       "openSandboxTesting": "Server en image testen…",
       "openSandboxTestSuccess": "De server, de sleutel en de image zijn geslaagd voor de workspacecontrole.",
-      "secretNameE2b": "E2B-API-sleutel"
+      "secretNameE2b": "E2B-API-sleutel",
+      "kindBoxd": "boxd - geïsoleerde machines op je account",
+      "boxdKeyHint": "Een API-sleutel van je boxd-organisatie. Machines draaien in die organisatie en worden erop gefactureerd.",
+      "boxdSnapshotWhat": "De naam van een boxd-snapshot; laat leeg om te starten vanaf het standaardimage van boxd.",
+      "secretNameBoxd": "boxd-API-sleutel"
     },
     "daytonaSnapshotImageWhat": "Een Daytona-snapshot of -image. Wat die toestaat, is een accountinstelling aan hun kant, dus er is geen lijst om aan te bieden.",
     "default": "Standaard",
@@ -9639,7 +9643,8 @@
       "serviceSOwn": "die van de service zelf",
       "whatAllows": "Wat hij toestaat",
       "whatNamedAllows": "Wat {name} toestaat",
-      "e2bCloud": "E2B-cloud"
+      "e2bCloud": "E2B-cloud",
+      "boxdCloud": "boxd-cloud"
     },
     "turningOffRefusesNew": "Als je dit uitschakelt, worden hier geen nieuwe sandboxes meer gestart, zonder het verslag te verwijderen van wat agents erop deden.",
     "whatAgentAuthorsWill": "Wat auteurs van agents zien wanneer ze een host kiezen.",
@@ -14798,7 +14803,7 @@
       },
       "runtime": {
         "title": "Runtime",
-        "description": "Optionele providerspecifieke overschrijving van de runtime, tot 64 tekens: een sandboxd-alias, E2B-template, Daytona-snapshot of OpenSandbox-image. Laat leeg voor de standaard van de koppeling; stel langere verwijzingen naar OpenSandbox-images in op de koppeling."
+        "description": "Optionele providerspecifieke overschrijving van de runtime, tot 64 tekens: een sandboxd-alias, E2B-template, Daytona-snapshot, OpenSandbox-image of boxd-snapshot. Laat leeg voor de standaard van de koppeling; stel langere verwijzingen naar OpenSandbox-images in op de koppeling."
       },
       "include_execute": {
         "title": "Shellcommando's toestaan",

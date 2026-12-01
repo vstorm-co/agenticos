@@ -9582,7 +9582,11 @@
       "openSandboxTest": "Kiểm tra máy chủ và image",
       "openSandboxTesting": "Đang kiểm tra máy chủ và image…",
       "openSandboxTestSuccess": "Máy chủ, key và image đã qua bước kiểm tra workspace.",
-      "secretNameE2b": "API key E2B"
+      "secretNameE2b": "API key E2B",
+      "kindBoxd": "boxd - máy chạy cách ly trên tài khoản của bạn",
+      "boxdKeyHint": "API key cho tổ chức boxd của bạn. Máy chạy, và được tính phí, trong tổ chức đó.",
+      "boxdSnapshotWhat": "Tên một snapshot boxd; để trống sẽ khởi động từ image mặc định của boxd.",
+      "secretNameBoxd": "API key boxd"
     },
     "daytonaSnapshotImageWhat": "Một snapshot hoặc image Daytona. Những gì được phép là cài đặt tài khoản ở phía họ, nên không có danh sách để đưa ra.",
     "default": "Mặc định",
@@ -9716,7 +9720,8 @@
       "serviceSOwn": "mặc định của chính dịch vụ",
       "whatAllows": "Những gì nó cho phép",
       "whatNamedAllows": "{name} cho phép những gì",
-      "e2bCloud": "Đám mây E2B"
+      "e2bCloud": "Đám mây E2B",
+      "boxdCloud": "Đám mây boxd"
     },
     "turningOffRefusesNew": "Tắt nó sẽ từ chối sandbox mới ở đây mà không xoá bản ghi về những gì agent đã làm trên đó.",
     "whatAgentAuthorsWill": "Những gì tác giả agent sẽ thấy khi chọn máy chủ.",
@@ -14875,7 +14880,7 @@
       },
       "runtime": {
         "title": "Runtime",
-        "description": "Ghi đè runtime theo provider, tuỳ chọn, tối đa 64 ký tự: một alias sandboxd, mẫu E2B, snapshot Daytona hoặc image OpenSandbox. Để trống sẽ dùng mặc định của kết nối; cấu hình các tham chiếu image OpenSandbox dài hơn trên kết nối."
+        "description": "Ghi đè runtime theo provider, tuỳ chọn, tối đa 64 ký tự: một alias sandboxd, mẫu E2B, snapshot Daytona, image OpenSandbox hoặc snapshot boxd. Để trống sẽ dùng mặc định của kết nối; cấu hình các tham chiếu image OpenSandbox dài hơn trên kết nối."
       },
       "include_execute": {
         "title": "Cho phép lệnh shell",
