@@ -19,6 +19,7 @@ class EmailKey(enum.StrEnum):
     # your account away from here".
     EMAIL_CHANGE_VERIFICATION = "email_change_verification"
     EMAIL_CHANGE_NOTICE = "email_change_notice"
+    EMAIL_CHANGE_COMPLETED = "email_change_completed"
     MAGIC_LINK = "magic_link"
     PASSWORD_RESET = "password_reset"
     INVITATION = "invitation"
@@ -48,6 +49,7 @@ _CATEGORIES: dict[EmailKey, EmailCategory] = {
     EmailKey.EMAIL_VERIFICATION: EmailCategory.TRANSACTIONAL,
     EmailKey.EMAIL_CHANGE_VERIFICATION: EmailCategory.TRANSACTIONAL,
     EmailKey.EMAIL_CHANGE_NOTICE: EmailCategory.TRANSACTIONAL,
+    EmailKey.EMAIL_CHANGE_COMPLETED: EmailCategory.TRANSACTIONAL,
     EmailKey.MAGIC_LINK: EmailCategory.TRANSACTIONAL,
     EmailKey.PASSWORD_RESET: EmailCategory.TRANSACTIONAL,
     EmailKey.INVITATION: EmailCategory.TRANSACTIONAL,
@@ -183,15 +185,32 @@ class EmailService:
         )
 
     async def send_email_change_notice(
-        self, *, to: str, name: str, new_email: str, app_name: str
+        self, *, to: str, name: str, new_email: str, cancel_url: str, app_name: str
     ) -> SendResult:
         """To the address being moved away from, never to the new one.
 
         A takeover is only visible to the person losing the account if the
-        address that still receives their mail is told it was asked for (#1772).
+        address that still receives their mail is told it was asked for (#1772),
+        and `cancel_url` lets them stop it without signing in.
         """
         return await self.send(
             key=EmailKey.EMAIL_CHANGE_NOTICE,
+            to=to,
+            context={
+                "name": name,
+                "new_email": new_email,
+                "cancel_url": cancel_url,
+                "expires_in": "1 hour",
+                "app_name": app_name,
+            },
+        )
+
+    async def send_email_change_completed(
+        self, *, to: str, name: str, new_email: str, app_name: str
+    ) -> SendResult:
+        """To the address an account has just moved away from, saying it did."""
+        return await self.send(
+            key=EmailKey.EMAIL_CHANGE_COMPLETED,
             to=to,
             context={"name": name, "new_email": new_email, "app_name": app_name},
         )

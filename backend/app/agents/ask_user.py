@@ -11,6 +11,7 @@ declined. `AgentDeps.ask_user` is the separate, optional callback for a
 delegate's live question.
 """
 
+from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from typing import Any
 
@@ -20,6 +21,8 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
 from pydantic_ai_harness.ask_user import AskUserAnswer, AskUserRequest, AskUserResponse
 from subagents_pydantic_ai import current_subagent_state
+
+from app.core.redaction import scrubbed
 
 MAX_QUESTIONS = 10
 QUESTION_DEFERRED_KIND = "ask_user"
@@ -112,6 +115,30 @@ def answers_to_response(request: AskUserRequest, answers: list[Any]) -> AskUserR
     if not answered:
         return AskUserResponse(cancelled=True)
     return AskUserResponse(answers=tuple(picked))
+
+
+def cleared_response(response: AskUserResponse) -> AskUserResponse:
+    """`response` with every credential in a typed answer replaced by its placeholder."""
+    return replace(
+        response,
+        answers=tuple(
+            answer
+            if answer.custom_answer is None
+            else replace(answer, custom_answer=scrubbed(answer.custom_answer))
+            for answer in response.answers
+        ),
+    )
+
+
+def clearing(
+    ask: Callable[[str, list[str]], Awaitable[str]],
+) -> Callable[[str, list[str]], Awaitable[str]]:
+    """`ask`, its typed answer returned with every credential replaced by its placeholder."""
+
+    async def ask_cleared(question: str, options: list[str]) -> str:
+        return scrubbed(await ask(question, options))
+
+    return ask_cleared
 
 
 def asking_delegate() -> str | None:

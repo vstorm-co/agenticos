@@ -124,11 +124,11 @@ test("phone catalog filters leave room for search and keep their accessible stat
     }
     await filters.click();
     if (path === "/agents") {
-      const published = page.getByRole("option", { name: "Published", exact: true });
+      const published = page.getByRole("option", { name: "published", exact: true });
       await expect(published).toBeVisible();
       await published.click();
       await expect(filters).toHaveAttribute("aria-expanded", "false");
-      await expect(filters).toContainText("Published");
+      await expect(filters).toContainText("published");
       continue;
     }
     await expect(filters).toHaveAttribute("aria-expanded", "true");

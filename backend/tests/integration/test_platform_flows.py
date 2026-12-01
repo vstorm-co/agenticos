@@ -2943,8 +2943,8 @@ class TestBindingAnMcpServerToAnAgent:
                 # Null rather than a list: the binding narrows nothing, so it
                 # gets whatever the connection allows.
                 "allowed_tools": None,
-                # Nothing waits for a person until the author asks for one.
-                "approval": "none",
+                # A binding that names no approval asks before the server's writes.
+                "approval": "writes",
             }
         ]
 

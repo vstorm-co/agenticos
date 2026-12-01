@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { endInput, endInstant } from "@/components/triggers/ends-at-field";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
+import { useAuthStore } from "@/stores";
 import { useTranslations } from "next-intl";
 
 import {
@@ -80,6 +81,8 @@ const NOTICE_TIME_FIELDS: readonly NoticeTimeField[] = [
 export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void } = {}) {
   const t = useTranslations("pages.admin");
   const tc = useTranslations("common");
+  const mfa = useTranslations("auth.mfa");
+  const verified = useAuthStore((state) => state.user?.mfa_verified === true);
   const experience = useTranslations("consoleExperience");
   const tErrors = useTranslations("errors");
   const router = useRouter();
@@ -123,6 +126,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
     terms_url: settings?.terms_url,
     privacy_url: settings?.privacy_url,
     password_sign_in_enabled: settings?.password_sign_in_enabled,
+    require_mfa: settings?.require_mfa,
     signup_mode: settings?.signup_mode,
     allowed_email_domains: settings?.allowed_email_domains,
     announcement: settings?.announcement,
@@ -455,6 +459,20 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 <p className="text-warning-ink text-sm" role="status">
                   {t("passwordSignInForced")}
                 </p>
+              )}
+            </DeploymentSettingsPanel>
+            <DeploymentSettingsPanel title={mfa("title")} description={mfa("deploymentPolicyHint")}>
+              <div className="flex items-center justify-between gap-4">
+                <Label htmlFor="deployment-require-mfa">{mfa("requireMfa")}</Label>
+                <Switch
+                  id="deployment-require-mfa"
+                  checked={draft.require_mfa === true}
+                  disabled={save.isPending || !verified}
+                  onCheckedChange={(checked) => set("require_mfa", checked)}
+                />
+              </div>
+              {!verified && (
+                <p className="text-muted-foreground text-sm">{mfa("policyEditorHint")}</p>
               )}
             </DeploymentSettingsPanel>
             <DeploymentSettingsPanel title={t("accessSignup")} description={t("accessSignupHint")}>

@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "98e84dfbc519"
+source_sha: "53435982aaa5"
 ---
 
 # Projekte { #projects }
@@ -426,3 +426,57 @@ Der Tab **Ressourcen** gruppiert vorhandene Agenten, Workflows, Apps und Tabelle
 Verknüpfungen gewähren keinen Zugriff: Jede Ressource behält ihre Berechtigungen, Versionen und Zeitpläne. Das Entfernen einer Verknüpfung oder Löschen eines Projekts lässt die ursprüngliche Ressource bestehen. Das Löschen einer Ressource entfernt ihre Verknüpfungen. Das Festlegen eines Hauptworkflows führt ihn nicht aus.
 
 Ein Projekt öffnet standardmäßig **Chats**; ein Link mit einem bestimmten Tab öffnet weiterhin diesen Tab. Das Plus neben einem kürzlich verwendeten Projekt in der Chat-Seitenleiste startet dort einen neuen Chat. Schreibgeschützte Projekte bieten diese Aktion nicht an.
+
+## Gemeinsame Arbeitsmappe mit privatem Skill { #private-skill-workbook }
+
+Das [Arbeitsmappenbeispiel](https://github.com/vstorm-co/agenticos/tree/main/examples/project-workbook)
+enthält einen importierbaren Skill mit Anweisungen, Python-Generator, Referenzen,
+Test und einer echten binären XLSX-Vorlage. Importiere `quote-builder`, lasse ihn
+privat und binde seine veröffentlichte Version an einen ausführbaren Agenten.
+Verwende Docker mit `openpyxl`, privatem Gesprächs- oder Laufbereich und Live-
+Projektdateien. Das Befehlsziel bleibt **Automatisch** oder **Agent**. Vorlage,
+Skripte, Zugangsdaten und temporäre Dateien bleiben beim Agenten.
+
+1. Teile ein Projekt per Gruppe oder ausdrücklicher Freigabe. Starte seinen Chat
+   und hänge dort `Wejście/Żółć 📊.xlsx` an. Das Beispiel erwartet Zahlen in A1/B1;
+   andere Zellen dürfen Formeln enthalten. Dies ist die gemeinsame Eingabe — kein
+   zweiter Upload in den Agenten und kein Transferwerkzeug ist erforderlich.
+2. Öffne **Werkzeuge und Dateien**. Der Status prüft Agentenkonfiguration und auf
+   aktualisierten Hosts den verifizierten Gateway-Transport, ohne Sandbox oder
+   Lease anzulegen. Bei fehlender Unterstützung nennt er einen Administratorschritt.
+   Textchat und erlaubte Projektdateiwerkzeuge bleiben verfügbar. Erfolgreicher
+   Transport garantiert weder Binding-Autorisierung noch Mount-Gesundheit; jeder
+   Befehl und Dateizugriff prüft diese weiterhin.
+3. Bitte den Agenten, `quote-builder` zu verwenden und ausdrücklich
+   `Wyniki/Oferta v1.xlsx` zu speichern. Der Generator löst beide Argumente unter
+   dem serverseitigen `PROJECT_DIR` auf, verwendet seine private Vorlage und legt
+   die Datei exklusiv neu an. Die Eingabe bleibt erhalten, vorhandene Ergebnisse
+   werden abgelehnt. Lade das Ergebnis aus den Projektdateien oder der Dateiauswahl
+   im Chat herunter.
+4. Ein zweites berechtigtes Mitglied beginnt einen eigenen Chat im selben Projekt,
+   verwendet `Wyniki/Oferta v1.xlsx` als Eingabe und speichert `Wyniki/Oferta v2.xlsx`.
+   Das optionale letzte Argument ändert den Formelfaktor, etwa auf `3`. Das erste
+   Ergebnis bleibt erhalten. Projektfreigaben erlauben keinen direkten Zugriff
+   auf die private Skill-Bibliothek oder temporäre Dateien anderer Chats.
+
+Bei einem Gateway mit Organisations-CA benötigt der Administrator einen aktualisierten
+sandboxd/Exporter mit `SANDBOXD_FILESYSTEM_CA_BUNDLE`. Binde ein **öffentliches
+PEM-CA-Bündel** schreibgeschützt in sandboxd ein und setze dessen Containerpfad,
+etwa `/operator-ca/organization.pem`. Maximal 64 KiB sind erlaubt; private Schlüssel
+werden abgelehnt. Der Broker ergänzt öffentliche Vertrauensanker und gibt dieselben
+Zusatzwurzeln nur an seinen privaten Exporter. Hostnamen- und Ablaufprüfung bleiben
+aktiv. Aktivierung oder CA-Rotation ersetzt keine private Umgebung stillschweigend:
+Beginne einen neuen Chat oder erstelle das Dateisystem ausdrücklich neu, wobei die
+Dateien erhalten bleiben. Deaktiviere niemals die Zertifikatsprüfung.
+
+Die HTTPS-Verbindung des API-Clients zu sandboxd ist separat. Benötigt sie ebenfalls
+die Organisations-CA, muss `SSL_CERT_FILE` **öffentliche und organisatorische Wurzeln**
+enthalten. Die Dateisystemeinstellung gilt für sandboxd→Gateway und Exporter→Gateway.
+Weder Modell noch Projektmitglied wählen diese Vertrauenskonfiguration.
+
+Der CI-Job **Project files live acceptance** baut den exakt geprüften, im Workflow
+fixierten sandboxd-Quellstand ohne Veröffentlichung einer Abhängigkeit. Er prüft mit
+echtem PostgreSQL, HTTPS-Gateway und Linux-NFS private importierte Ressourcen,
+Unicode-XLSX, Formeln, gemeinsame Downloads, neue Versionen, Überschreibungsverweigerung
+sowie widerrufenen und abgelaufenen Zugriff. Dieser deterministische Befehlsnachweis
+behauptet nicht, dass ein bestimmtes Modell das richtige Werkzeug gewählt hat.

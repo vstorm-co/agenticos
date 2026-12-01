@@ -61,6 +61,21 @@ const agentState = vi.hoisted(() => ({
   loading: false,
   error: null as Error | null,
 }));
+vi.mock("@/hooks/use-agent-card", () => ({
+  useAgentCard: (id: string | null) => ({
+    data:
+      id === null
+        ? undefined
+        : {
+            current_version_id: agentState.currentVersionId,
+            current_version: agentState.currentVersionId === null ? null : 7,
+            can_edit: agentState.canEdit,
+            can_view_configuration: true,
+          },
+    isLoading: agentState.loading,
+    error: agentState.error,
+  }),
+}));
 vi.mock("@/hooks", () => ({
   useAgent: (id: string | null) => ({
     isLoading: agentState.loading,

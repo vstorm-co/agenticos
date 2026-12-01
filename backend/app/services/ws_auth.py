@@ -18,8 +18,14 @@ from uuid import UUID
 
 from app.core.exceptions import AuthenticationError, NotFoundError
 from app.core.security import verify_token
+from app.schemas.mfa import MFA_METHODS
 from app.services.api_key import ApiKeyService, KeyCaller, is_api_key
 from app.services.impersonation import ImpersonationService
+from app.services.mfa import (
+    deployment_requires_mfa,
+    require_organization_session,
+    require_policy_session,
+)
 from app.services.session import SessionService
 from app.services.user import UserService
 
@@ -30,7 +36,11 @@ if TYPE_CHECKING:
 
 
 async def authenticate_socket_token(
-    db: AsyncSession, token: str, *, allow_expired: bool = False
+    db: AsyncSession,
+    token: str,
+    *,
+    allow_expired: bool = False,
+    organization_id: UUID | None = None,
 ) -> User:
     """The user a chat socket's access token still resolves to, or a refusal.
 
@@ -67,6 +77,16 @@ async def authenticate_socket_token(
     if caller is not None:
         return caller.user
 
+    user, verified = await authenticate_socket_session(db, token, allow_expired=allow_expired)
+    if organization_id is not None:
+        await require_organization_session(db, organization_id, verified=verified)
+    return user
+
+
+async def authenticate_socket_session(
+    db: AsyncSession, token: str, *, allow_expired: bool
+) -> tuple[User, bool]:
+    """Resolve a JWT session and its MFA proof when the organization will be resolved later."""
     payload = verify_token(token, verify_exp=not allow_expired)
     if payload is None:
         raise AuthenticationError(message="Invalid or expired token")
@@ -79,8 +99,10 @@ async def authenticate_socket_token(
         raise AuthenticationError(message="Invalid token payload")
 
     await ImpersonationService(db).verify(payload=payload, token=token, subject=user_id)
-    await SessionService(db).verify_access_session(payload=payload, subject=user_id)
-
+    method = await SessionService(db).verify_access_session(payload=payload, subject=user_id)
+    verified = isinstance(method, str) and method in MFA_METHODS
+    if not verified and await deployment_requires_mfa(db):
+        require_policy_session(verified=False)
     try:
         user = await UserService(db).get_by_id(UUID(user_id))
     except NotFoundError:
@@ -89,7 +111,7 @@ async def authenticate_socket_token(
     if not user.is_active:
         raise AuthenticationError(message="User account is disabled")
 
-    return user
+    return user, verified
 
 
 async def authenticate_socket_key(db: AsyncSession, token: str) -> KeyCaller | None:

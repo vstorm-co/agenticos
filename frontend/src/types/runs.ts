@@ -329,6 +329,7 @@ export interface ManifestRequest {
  * which is why the surface reading this must tell that from a failed request.
  */
 export interface RunManifest {
+  configuration_redacted?: boolean;
   tool_search?: {
     strategy: string;
     max_results: number;
@@ -373,7 +374,10 @@ export interface ManifestCodeRun {
     tool_call_id?: string;
     tool: string;
     args: string;
-    status: "returned" | "failed" | "awaiting_approval";
+    /** `held`, `replayed` and `divergent`: an isolated run answered it without running it. */
+    status: "returned" | "failed" | "awaiting_approval" | "held" | "replayed" | "divergent";
+    /** Why a `held` call was not run: `writes`, `external` or `needs_approval`. */
+    reason?: string | null;
   }[];
   /** Calls past the ones listed - a script that loops can make thousands. */
   omitted_calls?: number;

@@ -9,11 +9,15 @@ import type { AgentAvatarProps } from "@/components/agents/agent-avatar";
 const failures = vi.hoisted(() => ({
   agents: null as Error | null,
   environments: null as Error | null,
+  configurable: true,
+  requested: [] as (string | null)[],
   retryAgents: vi.fn(),
   retryEnvironments: vi.fn(),
 }));
 beforeEach(() => {
   vi.clearAllMocks();
+  failures.configurable = true;
+  failures.requested = [];
   failures.agents = null;
   failures.environments = null;
 });
@@ -25,6 +29,9 @@ vi.mock("@/hooks", () => ({
         name: "Monitor",
         slug: "monitor",
         can_run: true,
+        get can_view_configuration() {
+          return failures.configurable;
+        },
         current_version_id: "v1",
         has_avatar: true,
         avatar_color: 4,
@@ -34,14 +41,17 @@ vi.mock("@/hooks", () => ({
     error: failures.agents,
     refetch: failures.retryAgents,
   }),
-  useAgentEnvironments: () => ({
-    environments: [
-      { id: "default", is_default: true },
-      { id: "prod", is_default: false },
-    ],
-    error: failures.environments,
-    refetch: failures.retryEnvironments,
-  }),
+  useAgentEnvironments: (id: string | null) => {
+    failures.requested.push(id);
+    return {
+      environments: [
+        { id: "default", is_default: true },
+        { id: "prod", is_default: false },
+      ],
+      error: failures.environments,
+      refetch: failures.retryEnvironments,
+    };
+  },
 }));
 
 vi.mock("@/components/agents/agent-avatar", () => ({
@@ -124,4 +134,21 @@ it("switches between a named environment and the default pinned version explicit
   expect(screen.queryByRole("button", { name: "Pin published version" })).not.toBeInTheDocument();
   view.rerender(<WatchExecutionFields {...props} agentId="" />);
   expect(screen.queryByRole("button", { name: "Use named environment" })).not.toBeInTheDocument();
+});
+
+it("does not query private environments for chat-only execution settings", () => {
+  failures.configurable = false;
+  failures.environments = new Error("Private configuration");
+  render(
+    <WatchExecutionFields
+      agentId="a-monitor"
+      environmentId={null}
+      pinnedVersionId={null}
+      onEnvironment={vi.fn()}
+      onVersion={vi.fn()}
+      onVersionValid={vi.fn()}
+    />,
+  );
+  expect(failures.requested).toEqual([null]);
+  expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
 });

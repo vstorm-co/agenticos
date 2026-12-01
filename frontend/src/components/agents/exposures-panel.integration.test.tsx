@@ -172,7 +172,9 @@ describe("ExposuresPanel", () => {
 
     expect(await screen.findByRole("button", { name: "Connect a Slack bot" })).toBeDisabled();
     // One per supported platform without a bot.
-    expect(screen.getAllByText("No bot yet - an admin adds one")).toHaveLength(9);
+    expect(screen.getAllByText("No bot yet. Ask an organization admin to add one.")).toHaveLength(
+      9,
+    );
   });
 
   it("does not offer a bot the agent already answers on", async () => {

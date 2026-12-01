@@ -25,11 +25,36 @@ from app.services.rag.vectorstore import BaseVectorStore
 
 logger = logging.getLogger(__name__)
 
+type _ResultKey = tuple[str | None, str | None, str]
 
-def _result_key(r: SearchResult) -> str:
-    if r.parent_doc_id:
-        return f"{r.parent_doc_id}:{r.metadata.get('chunk_num', '')}"
-    return hashlib.md5(r.content.encode()).hexdigest()
+
+def _position_key(value: object) -> str | None:
+    if isinstance(value, str):
+        try:
+            value = int(value)
+        except ValueError:
+            return None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return str(value)
+
+
+def _result_key(r: SearchResult) -> _ResultKey:
+    """Identify page-local chunks; incomplete positions use their matched text.
+
+    Older stores without a page keep their document-local chunk identity. A
+    content fallback stays within any known document and page; an absent
+    document keeps the content-only fallback.
+    """
+    parent = r.parent_doc_id or None
+    page = None
+    if parent is not None:
+        raw_page: object = r.metadata.get("page_num")
+        page = _position_key(raw_page)
+        chunk = _position_key(r.metadata.get("chunk_num"))
+        if chunk is not None and (raw_page is None or page is not None):
+            return parent, page, f"chunk:{chunk}"
+    return parent, page, f"content:{hashlib.md5(r.content.encode()).hexdigest()}"
 
 
 class BaseRetrievalService(ABC):
@@ -89,6 +114,8 @@ class RetrievalService(BaseRetrievalService):
         `1 / (k + rank)` over every list it appears in, and the earliest list it
         appears in provides its representative - which for the hybrid case is the
         vector leg, exactly as before this generalised past two lists.
+        A repeated chunk in one list contributes only its first rank, rather
+        than receiving an extra vote from that same search.
 
         The representative is copied with its score replaced and its similarity
         raised to the closest any list found the row at, so every other field a
@@ -96,14 +123,17 @@ class RetrievalService(BaseRetrievalService):
         query variant matched well is not judged by a variant that matched it
         poorly.
         """
-        scores: dict[str, float] = {}
-        similarities: dict[str, float | None] = {}
-        result_map: dict[str, SearchResult] = {}
+        scores: dict[_ResultKey, float] = {}
+        similarities: dict[_ResultKey, float | None] = {}
+        result_map: dict[_ResultKey, SearchResult] = {}
 
         for results in result_lists:
+            ranked_keys: set[_ResultKey] = set()
             for rank, r in enumerate(results):
                 key = _result_key(r)
-                scores[key] = scores.get(key, 0) + 1.0 / (k + rank + 1)
+                if key not in ranked_keys:
+                    scores[key] = scores.get(key, 0) + 1.0 / (k + rank + 1)
+                    ranked_keys.add(key)
                 if key not in result_map:
                     result_map[key] = r
                     similarities[key] = r.similarity
@@ -234,7 +264,7 @@ class RetrievalService(BaseRetrievalService):
 
         filtered_results = [res for res in pipeline_results if res.score >= min_score]
 
-        seen_keys: set[str] = set()
+        seen_keys: set[_ResultKey] = set()
         deduped_results: list[SearchResult] = []
         for r in filtered_results:
             key = _result_key(r)
@@ -348,7 +378,7 @@ class RetrievalService(BaseRetrievalService):
 
         all_results.sort(key=lambda r: r.score, reverse=True)
 
-        seen_keys: set[str] = set()
+        seen_keys: set[_ResultKey] = set()
         deduped: list[SearchResult] = []
         for r in all_results:
             key = _result_key(r)

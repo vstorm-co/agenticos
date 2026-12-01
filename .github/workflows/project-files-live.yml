@@ -1,0 +1,71 @@
+name: Project files live acceptance
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/project-files-live.yml
+      - backend/app/services/project*
+      - backend/app/services/run_project_workspace.py
+      - backend/app/services/sandbox*
+      - backend/app/services/skill*
+      - backend/app/schemas/project*
+      - backend/tests/integration/test_project_files_live_skill.py
+      - backend/tests/fixtures/project-files-live.Dockerfile
+      - examples/project-workbook/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-files-live-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live-project-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: projectfiles_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the reviewed sandboxd and exporter source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vstorm-co/pydantic-ai-backend
+          # Linked PR169. No unpublished SDK API is imported by AgenticOS;
+          # this exact source builds the service/exporter used by its SDK0.3.0.
+          ref: b0752956089786c13f5a34134161a5d87acceec4
+          path: .acceptance-source/pydantic-ai-backend
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Build the reviewed service and private agent runtime
+        run: |
+          docker build -t agenticos-projectfs-acceptance:sandboxd .acceptance-source/pydantic-ai-backend
+          docker build -f backend/tests/fixtures/project-files-live.Dockerfile -t agenticos-issue3512-agent:local .
+      - name: Exercise real TLS, NFS, PostgreSQL and private skill generation
+        working-directory: backend
+        env:
+          PROJECTFS_LIVE: "1"
+          PROJECTFS_SANDBOXD_IMAGE: agenticos-projectfs-acceptance:sandboxd
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: "5432"
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: projectfiles_test
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: "6379"
+        run: uv run --frozen pytest tests/integration/test_project_files_live_skill.py -q --no-cov

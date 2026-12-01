@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import messages from "../../../messages/en.json";
 import { DEFAULT_RUN_FILTERS, RunFilterBar } from "./run-filter-bar";
@@ -17,7 +17,15 @@ import { DEFAULT_RUN_FILTERS, RunFilterBar } from "./run-filter-bar";
  * values reach `useRuns`.
  */
 
-const perm = vi.hoisted(() => ({ agentsView: true }));
+const perm = vi.hoisted(() => ({ agentsView: true, configuration: true }));
+const versionsQuery = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-agent-card", () => ({
+  useAgentCard: () => ({ data: { can_view_configuration: perm.configuration } }),
+}));
+beforeEach(() => {
+  perm.configuration = true;
+  versionsQuery.mockClear();
+});
 const org = vi.hoisted(() => ({ activeOrgId: "org-1" as string | null }));
 
 vi.mock("@/hooks", () => ({
@@ -27,7 +35,10 @@ vi.mock("@/hooks", () => ({
     isLoading: false,
   }),
   useAgentVersions: () => ({ versions: [{ id: "ver-1", version: 1 }], isLoading: false }),
-  useAllAgentVersions: () => ({ versions: [{ id: "ver-1", version: 1 }], isLoading: false }),
+  useAllAgentVersions: (agentId: string | null) => {
+    versionsQuery(agentId);
+    return { versions: [{ id: "ver-1", version: 1 }], isLoading: false };
+  },
   useMembers: () => ({ members: [] }),
   // The model facet's vocabulary is the window's own labels; an empty window
   // renders no select at all, which is what these gate specs expect.

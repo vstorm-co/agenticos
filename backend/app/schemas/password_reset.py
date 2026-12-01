@@ -51,6 +51,12 @@ class PasswordChangeRequest(BaseSchema):
     new_password: str = Field(..., min_length=8, max_length=128)
 
 
+class StepUpRequest(BaseSchema):
+    """A signed-in person typing their password again before a sensitive action."""
+
+    password: str = Field(..., min_length=1, max_length=128)
+
+
 class PasswordResetResponse(BaseSchema):
     """Symmetric response for both request + confirm to avoid email enumeration."""
 
@@ -101,6 +107,23 @@ class EmailChangeConfirm(BaseSchema):
     """
 
     token: str = Field(..., min_length=10)
+
+
+class EmailChangeCancel(BaseSchema):
+    """The link the account's current address was sent to cancel a requested change.
+
+    Unauthenticated, like the confirm: whoever asked for the change may hold the
+    session, and the person reading the old address must still be able to stop it.
+    """
+
+    token: str = Field(..., min_length=10)
+
+
+class EmailChangeCancelResponse(BaseSchema):
+    """Returned once the requested change is cancelled."""
+
+    success: bool = True
+    message: str = "The email change was cancelled. The account keeps its current address."
 
 
 class EmailChangeConfirmResponse(BaseSchema):

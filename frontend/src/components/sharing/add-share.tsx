@@ -51,7 +51,7 @@ export function AddShare({
 }: AddShareProps) {
   const t = useTranslations("sharing");
   const [subject, setSubject] = useState("");
-  const [level, setLevel] = useState<GrantLevel>("read");
+  const [level, setLevel] = useState<GrantLevel>(resourceType === "agent" ? "use_only" : "read");
   const [asking, setAsking] = useState(false);
   const empty = members.length === 0 && groups.length === 0;
 

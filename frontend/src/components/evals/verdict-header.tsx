@@ -47,6 +47,7 @@ export function VerdictHeader({
   candidate,
   canPublish,
   canEdit,
+  canViewConfiguration,
   canEditDataset,
   comparison,
   onCancel,
@@ -62,8 +63,9 @@ export function VerdictHeader({
   candidate: EvalRunArm | undefined;
   /** Whether the caller may publish this agent - the role's publish and an edit on it. */
   canPublish: boolean;
-  /** Whether the caller may edit this agent, which reading a tested draft's spec takes. */
+  /** Whether the caller may edit this agent. Stored draft reads also require configuration access. */
   canEdit: boolean;
+  canViewConfiguration: boolean;
   canEditDataset: boolean;
   comparison: EvalComparison | undefined;
   onCancel?: () => void;
@@ -128,6 +130,7 @@ export function VerdictHeader({
           candidate.summary.failed === 0 &&
           undecided === 0 &&
           canPublish &&
+          canViewConfiguration &&
           !setupFailed &&
           !run.draft_changed &&
           comparison &&
@@ -349,7 +352,8 @@ export function VerdictHeader({
                   </Link>
                 </Button>
               )}
-              {baseline !== null &&
+              {canViewConfiguration &&
+                baseline !== null &&
                 baseline.version_number !== null &&
                 candidate.version_number !== baseline.version_number &&
                 (candidate.version_number !== null || canEdit) && (
@@ -374,7 +378,7 @@ export function VerdictHeader({
                     : t("actions.showBroken", { count: broke })}
                 </Button>
               )}
-              {!stage && (
+              {!stage && canViewConfiguration && (
                 <Button size="sm" variant="outline" asChild>
                   <Link href={`${ROUTES.AGENTS}/${agentId}?tab=build`}>
                     <Settings2 className="size-4" aria-hidden />
@@ -383,24 +387,27 @@ export function VerdictHeader({
                 </Button>
               )}
               <SendToReviewButton run={run} arm={candidate} />
-              {candidate.source === "draft" && !run.draft_changed && canPublish && (
-                <Button
-                  size="sm"
-                  variant={
-                    comparison &&
-                    comparison.regressions_confirmed === 0 &&
-                    comparison.overall !== "worse" &&
-                    undecided === 0
-                      ? "default"
-                      : "outline"
-                  }
-                  asChild
-                >
-                  <Link href={`${ROUTES.AGENTS}/${agentId}?tab=build&publish=1`}>
-                    {t("actions.publish")}
-                  </Link>
-                </Button>
-              )}
+              {candidate.source === "draft" &&
+                !run.draft_changed &&
+                canPublish &&
+                canViewConfiguration && (
+                  <Button
+                    size="sm"
+                    variant={
+                      comparison &&
+                      comparison.regressions_confirmed === 0 &&
+                      comparison.overall !== "worse" &&
+                      undecided === 0
+                        ? "default"
+                        : "outline"
+                    }
+                    asChild
+                  >
+                    <Link href={`${ROUTES.AGENTS}/${agentId}?tab=build&publish=1`}>
+                      {t("actions.publish")}
+                    </Link>
+                  </Button>
+                )}
             </div>
           </NativeDisclosure>
         )}

@@ -16,10 +16,18 @@ This module imports nothing from `app`.
 """
 
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
+
+released_call: ContextVar[str | None] = ContextVar("released_call", default=None)
+"""The id of the tool call running because a capability released it unasked.
+
+Set by the gate around a call a capability's `released_when` let run without a
+person's answer, so the tool can hold the call to what released it.
+"""
 
 
 class ApprovalMode(StrEnum):

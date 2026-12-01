@@ -64,17 +64,19 @@ async function seedImprovableAgent(page: Page) {
     .poll(async () => (await api.get(`/api/orgs/${organizationId}`, { headers })).status())
     .toBe(200);
   const stamp = Date.now().toString(36);
+  const stubModel = `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`;
   const secret = await write(api, "post", "/secrets", headers, {
     name: `improvement-${stamp}`,
     purpose: "openai",
     value: { kind: "api_key", api_key: "sk-e2e-stub-not-a-real-key" },
+    endpoints: [stubModel],
   });
   const model = await write(api, "post", "/providers/model-profiles", headers, {
     label: `Improvement model ${stamp}`,
     provider: "openai",
     model: "gpt-4.1-mini",
     secret_id: id(secret),
-    base_url: `http://127.0.0.1:${process.env.E2E_STUB_MODEL_PORT ?? 4010}/v1`,
+    base_url: stubModel,
     api: "chat",
   });
   const agent = await write(api, "post", "/agents", headers, {

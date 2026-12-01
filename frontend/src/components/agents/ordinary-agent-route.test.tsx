@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   agent: undefined as { id: string; name: string; kind: AgentKind } | undefined,
 }));
 
-vi.mock("@/hooks/use-agents", () => ({ useAgent: () => ({ agent: state.agent }) }));
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: () => ({ data: state.agent }) }));
 
 function mount() {
   render(

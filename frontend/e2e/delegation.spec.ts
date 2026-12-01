@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
-import { AUTH_STATE, openBuilderTab, pageHeading, pageStatus } from "./helpers";
+import { AUTH_STATE, FAKE_KEY_LABEL, openBuilderTab, pageHeading, pageStatus } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -309,8 +309,8 @@ async function addStubModel(page: Page, label: string): Promise<void> {
   await page.getByRole("option", { name: new RegExp(`^(Use )?${PROVIDER_MODEL}\\b`) }).click();
 
   // The key picker only appears once a provider has more than one key stored -
-  // with exactly one there is nothing to decide. Whichever it lands on is the
-  // seed's, and no request is authenticated: the stub does not check.
+  // with exactly one there is nothing to decide. The seed's is the one stored for
+  // the stub; no request is authenticated, because the stub does not check.
   // Existing profiles keep connection details folded; open them before choosing
   // the credential and endpoint so this run exercises the intended connection.
   const connectionSettings = page.getByRole("button", { name: /^Connection settings ·/ });
@@ -324,7 +324,7 @@ async function addStubModel(page: Page, label: string): Promise<void> {
   const keyPicker = page.locator('[id$="-add-model-key"]:visible');
   if (await keyPicker.isVisible()) {
     await keyPicker.click();
-    await page.getByRole("option").first().click();
+    await page.getByRole("option", { name: new RegExp(FAKE_KEY_LABEL) }).click();
   }
 
   await page.locator('[id$="-add-model-endpoint"]:visible').fill(MODEL_ENDPOINT);

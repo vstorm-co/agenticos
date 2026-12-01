@@ -25,6 +25,7 @@ from app.db.models.eval_run import EvalRun
 from app.db.models.improvement import ImprovementRun
 from app.db.models.notification import Notification
 from app.db.models.organization import OrganizationMember
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.repositories import authoring_repo, dataset_repo, improvement_repo
 from app.schemas.eval_run import EvalRunEstimate
 from app.schemas.improvement import (
@@ -1164,12 +1165,32 @@ async def test_criterion_metadata_in_read_and_list_keeps_dataset_and_skill_acces
     owner = await service.read(ctx, agent.id, started.id)
     assert owner.iterations[0].verdict_detail["criteria"][0].name == "private rubric text"
     assert owner.iterations[0].verdict_detail["families"][0].family == "private family text"
+    member = await _member(db, ctx, OrgRoleName.MEMBER)
+    viewer = await _member(db, ctx, OrgRoleName.VIEWER)
+    for subject in (member, viewer):
+        db.add(
+            ResourceGrant(
+                organization_id=ctx.organization_id,
+                subject_user_id=subject.user_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level=GrantLevel.READ.value,
+            )
+        )
+    await db.flush()
     contexts = [
-        replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW})),
-        replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.RUNS_VIEW})),
-        replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.RUNS_VIEW, Perm.DATASETS_VIEW})),
-        await _member(db, ctx, OrgRoleName.MEMBER),
-        await _member(db, ctx, OrgRoleName.VIEWER),
+        replace(ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION})),
+        replace(
+            ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.RUNS_VIEW})
+        ),
+        replace(
+            ctx,
+            key_scopes=frozenset(
+                {Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.RUNS_VIEW, Perm.DATASETS_VIEW}
+            ),
+        ),
+        member,
+        viewer,
     ]
     for reader in contexts:
         if not reader.has(Perm.RUNS_VIEW):
@@ -1199,7 +1220,10 @@ async def test_criterion_metadata_in_read_and_list_keeps_dataset_and_skill_acces
     await db.flush()
     assert (await service.read(ctx, agent.id, started.id)).iterations[0].verdict_detail["criteria"]
     denied_source = replace(
-        ctx, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.RUNS_VIEW, Perm.DATASETS_VIEW})
+        ctx,
+        key_scopes=frozenset(
+            {Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.RUNS_VIEW, Perm.DATASETS_VIEW}
+        ),
     )
     for response in (
         await service.read(denied_source, agent.id, started.id),

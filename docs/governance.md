@@ -1384,6 +1384,8 @@ Questions, delegations and tools whose call is what the person sees (drafts,
 charts, drawings) stay native. Sessions that ask before every tool and routine
 runs keep their native-tool policy. The run view lists each script once, with
 its calls and their approval/execution status across resumptions.
+In an isolated run it also says which calls were held (and why), answered from
+the recording, or not in it.
 
 ### Reporting
 
@@ -1451,6 +1453,22 @@ A gated tool parks the run and waits for a person. The Builder offers **Always a
 and **Never ask** for a capability; individual tools can also **Follow the capability**.
 New capabilities added in the Builder start with **Always ask**. Existing bindings,
 including omitted approval and stored `default`, keep their previous policy.
+
+Some tools ask without anyone choosing it:
+
+- **The shipped agents.** The Architect and the starter agent ask before every
+  `web_fetch` and before `execute` in their sandbox. The starter agent also asks
+  before the browser tools that open, navigate, click, type or select, before
+  `computer_act` and before `run_coding_agent`. An edited copy takes this through
+  **Review built-in update**.
+- **What the Architect adds.** A capability added to an agent draft through the
+  platform tools asks before each of its tools unless the change states an
+  approval, as switching one on in the Builder does. Asking the person a question
+  and showing a draft are the exceptions.
+- **MCP servers.** A binding that states no approval asks before the server's
+  writes. See [which calls wait for a person](mcp.md#which-calls-wait-for-a-person).
+- **Posting to a chat channel.** In a chat run, `send_chat_message` asks. A routine
+  posts without asking when its reviewed grant names that action.
 
 Required approvals can pause routines and channels as well as chat. For unattended
 work, deliberately choose which actions may run without approval. Mandatory approvals
@@ -1580,12 +1598,28 @@ Five properties worth knowing:
   what runs. The sentence is found by the tool's stable id, so a tool that a
   binding renamed keeps it. A failed or slow description parks the call without
   one, and a call that a resumed run already decided is not described again.
+- **The card says where a call goes.** Before its details, the card lists the
+  arguments that name a destination - a recipient, a channel, a repository, a URL,
+  a host, a path or an account - as literal text. Nothing in them renders as
+  Markdown, and invisible or direction-changing characters are written out as
+  `\u{XXXX}`. A `reason` the model gives is labelled as the agent's words, never
+  used as the card's summary. A prompt in a chat app does the same with code spans,
+  on a **Where it goes** line.
 - **One model step can park several calls.** A model that answers with two
   side-effecting calls at once - "email the customer and the account manager" -
   parks both, each its own approval row decided on its own. The rows are written
   when the run parks rather than as each call is gated, because the calls run
   concurrently and the run's database session is not concurrency-safe
   ([#169](https://github.com/vstorm-co/agenticos/issues/169)).
+
+### A page the person wrote { #a-page-the-person-wrote }
+
+A `web_fetch` binding that asks before every fetch can let a fetch of a page the
+person wrote in this conversation run unasked: `named_pages_without_approval`, on
+in the starter agent and the Architect. Only the exact address counts, never a
+host, and only the person's own words; every other fetch still asks. The
+[capabilities reference](reference/capabilities.md#a-page-the-person-wrote) has
+the rules.
 
 ### How much one conversation wants to be asked
 

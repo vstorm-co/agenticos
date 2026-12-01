@@ -69,17 +69,19 @@ test.describe("Sharing", () => {
 
     const level = panel.getByLabel(`Access for ${COLLEAGUE_EMAIL}`);
     await expect(level).toBeVisible();
-    await expect(level).toHaveText("Can view");
-
-    // Levels are a ladder, not a flag: raising one is an upsert of the same
-    // grant, and the panel has to show the level that was actually stored.
-    await level.click();
-    await page.getByRole("option", { name: "Can use" }).click();
     await expect(level).toHaveText("Can use");
+
+    // Sharing starts with runtime use only. Adding configuration read widens
+    // the same grant, and the panel has to show the level actually stored.
+    await level.click();
+    await page.getByRole("option", { name: "Can view configuration", exact: true }).click();
+    await expect(level).toHaveText("Can view configuration");
 
     await page.reload();
     await openShareDialog(page);
-    await expect(panel.getByLabel(`Access for ${COLLEAGUE_EMAIL}`)).toHaveText("Can use");
+    await expect(panel.getByLabel(`Access for ${COLLEAGUE_EMAIL}`)).toHaveText(
+      "Can view configuration",
+    );
 
     await panel.getByRole("button", { name: `Remove ${COLLEAGUE_EMAIL}` }).click();
     await expect(panel.getByLabel(`Access for ${COLLEAGUE_EMAIL}`)).toHaveCount(0);
