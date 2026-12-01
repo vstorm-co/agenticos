@@ -1,5 +1,5 @@
 ---
-source_sha: "042a2b3971e7"
+source_sha: "81530757785d"
 ---
 
 # Governance { #governance }
@@ -2687,6 +2687,16 @@ zur laufenden Summe, und das ist die einzige Stelle, an der beide sich treffen.
 Klasse und den Zähler nennt und sonst nichts: ein Audit-Eintrag, der zitierte, was
 er gelöscht hat, hielte den Inhalt über die Aufbewahrung hinaus, die ihn entfernt
 hat.
+
+**Die letzte Nutzung jeder Ressource.** Bevor er die Runs und Unterhaltungen
+einer Organisation löscht, kopiert der Durchlauf nach `resource_last_uses`, wann
+jeder Agent, jeder Skill, jede Wissensbasis, jede MCP-Verbindung, jeder
+Kanal-Bot, jede Routine und jede Beobachtung zuletzt genutzt wurde - dieselbe
+Kopie, die ein täglicher Job für jede Organisation macht. Das Aufräumen zählt
+„seit N Tagen ungenutzt“ davon, sodass eine kurz vor der Grenze genutzte
+Ressource nicht ungenutzt wird, wenn die Runs gehen, die die Nutzung festhielten.
+Schlägt die Kopie fehl, wird in diesem Durchlauf nichts dieser Organisation
+gelöscht, und der Eintrag nennt `usage`.
 
 ### Wenn es fehlschlägt { #when-it-fails }
 
