@@ -40,6 +40,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Starting an eval run with an accepted quote larger than a run can store is refused with `422` instead of failing with a server error.
+
 - Fix Vault master-key rotation failing on PostgreSQL when MCP connections load an optional owner. Credential rows stay locked until the rotation commits.
 
 - Keep chunks from different document pages separate during knowledge retrieval and rank fusion, including pages that restart their chunk numbering. Repeated hits for the same chunk are still combined, and duplicates within one ranked list cannot inflate its fusion score. Existing indexed documents need no re-ingestion. (#3509)
@@ -65,6 +67,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Distinguish deployment admins from organization admins across the console. The profile identifies deployment admins, and the Members table shows their deployment badge alongside their assigned organization role. (#3616)
 
 ### Security
+
+- Pages the API serves itself load images only from the API's own origin and `data:` URLs, no longer from any HTTPS host. The API reference pages are unchanged.
 
 - The frontend's build tooling resolves `cross-spawn` 7.1 or later, which fixes advisory GHSA-ghv9-86vm-4v8m (command injection when spawning batch files on Windows).
 
