@@ -206,7 +206,7 @@ def upgrade() -> None:
         ["organization_id", "resource_type", "last_used_at"],
     )
     op.create_index(
-        op.f("ix_resource_last_uses_last_used_by_user_id"),
+        op.f("resource_last_uses_last_used_by_user_id_idx"),
         "resource_last_uses",
         ["last_used_by_user_id"],
     )
@@ -247,7 +247,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("usage_aggregations")
     op.drop_index(
-        op.f("ix_resource_last_uses_last_used_by_user_id"), table_name="resource_last_uses"
+        op.f("resource_last_uses_last_used_by_user_id_idx"), table_name="resource_last_uses"
     )
     op.drop_index("ix_resource_last_uses_recency", table_name="resource_last_uses")
     op.drop_table("resource_last_uses")
