@@ -108,19 +108,15 @@ it("does not bypass onboarding for a new account with a chat return path", async
   );
 });
 
-it("tells a new account to open its sign-in link when addresses must be confirmed", async () => {
+it("signs in when the setting the page loaded with has since been turned off", async () => {
   render(
     <BrandingProvider branding={{ ...BUILT_IN_BRANDING, emailConfirmationRequired: true }}>
       <RegisterForm />
     </BrandingProvider>,
   );
   await submit();
-  expect(await screen.findByText(/Confirm your/)).toBeInTheDocument();
-  expect(screen.getByText("person@example.com")).toBeInTheDocument();
-  expect(env.login).not.toHaveBeenCalled();
-  expect(env.push).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
-  expect(env.push).toHaveBeenCalledWith("/login");
+  await waitFor(() => expect(env.login).toHaveBeenCalled());
+  expect(screen.queryByText(/Confirm your/)).toBeNull();
 });
 
 it("tells a new account to open its sign-in link when its sign-in is refused for it", async () => {
@@ -132,5 +128,8 @@ it("tells a new account to open its sign-in link when its sign-in is refused for
   render(<RegisterForm />);
   await submit();
   expect(await screen.findByText(/Open it to confirm your address/)).toBeInTheDocument();
+  expect(screen.getByText("person@example.com")).toBeInTheDocument();
   expect(env.push).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+  expect(env.push).toHaveBeenCalledWith("/login");
 });

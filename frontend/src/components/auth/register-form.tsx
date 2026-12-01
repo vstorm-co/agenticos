@@ -88,12 +88,6 @@ export function RegisterForm() {
         invitationFlow,
       );
       toast.success(t("registerSuccess"));
-      // The backend mailed the sign-in link on registering; signing in now would
-      // only be refused, and mail a second one.
-      if (branding.emailConfirmationRequired) {
-        setLinkSent(true);
-        return;
-      }
       // Setup is the first screen for every new account. A staged invitation is
       // carried there for an explicit join; creating the account never accepts it.
       const destination = postRegistrationDestination(returnTo);

@@ -105,8 +105,12 @@ export default function MagicLinkVerifyPage() {
                 code,
               });
               await reauthenticate();
-              goToDestination(postSignInDestination(result.return_to), (href) =>
-                router.replace(href),
+              if (result.password_cleared) toast.warning(t("passwordCleared"));
+              goToDestination(
+                result.password_cleared
+                  ? ROUTES.FORGOT_PASSWORD
+                  : postSignInDestination(result.return_to),
+                (href) => router.replace(href),
               );
             }}
           />
