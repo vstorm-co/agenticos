@@ -949,7 +949,9 @@ class TestARejectionsNote:
     """A rejection's note is what the model reads as the call's result: cleared of
     credentials when the run's agent has the guardrail, kept as written when not."""
 
-    async def _decided_note(self, run: MagicMock | None) -> tuple[str, str]:
+    async def _decided_note(
+        self, run: MagicMock | None, *, approved: bool = False
+    ) -> tuple[str, str]:
         approval = _approval()
         ctx = AuthContext(
             user_id=uuid.uuid4(), organization_id=approval.organization_id, role=OrgRoleName.OWNER
@@ -967,7 +969,7 @@ class TestARejectionsNote:
             patch.object(ApprovalService, "_settle_outcomes", new=AsyncMock()),
         ):
             await ApprovalService(_db()).decide(
-                ctx, approval.id, approved=False, note=f"no, use {_KEY}", via_call=True
+                ctx, approval.id, approved=approved, note=f"no, use {_KEY}", via_call=True
             )
         return decided.await_args.kwargs["note"], str(audited.await_args)
 
@@ -979,6 +981,13 @@ class TestARejectionsNote:
 
         assert note.startswith("no, use [redacted")
         assert _KEY not in audited
+
+    async def test_an_approval_s_note_is_kept_as_written_because_the_model_never_reads_it(self):
+        run = MagicMock(test_spec=_GUARDED.model_dump(mode="json"), agent_version_id=None)
+
+        note, _ = await self._decided_note(run, approved=True)
+
+        assert note == f"no, use {_KEY}"
 
     @pytest.mark.parametrize(
         "run",

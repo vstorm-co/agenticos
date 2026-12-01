@@ -54,6 +54,7 @@ def _prompts(messages: list[ModelMessage]) -> str:
     )
 
 
+@pytest.mark.security
 @pytest.mark.parametrize(
     ("spec", "redacts"),
     [
@@ -96,6 +97,7 @@ def test_a_raw_turn_from_before_is_redacted_on_replay_with_the_guardrail() -> No
     assert "Noted." in str(replayed)
 
 
+@pytest.mark.security
 def test_without_the_guardrail_a_turn_from_before_is_replayed_as_written() -> None:
     history = build_message_history([{"role": "user", "content": f"the key is {KEY}"}])
 
@@ -187,5 +189,6 @@ async def test_an_answer_to_the_agent_s_question_reaches_it_cleared_with_the_gua
     assert "[redacted:" in seen
 
 
+@pytest.mark.security
 async def test_without_the_guardrail_an_answer_reaches_the_agent_as_typed() -> None:
     assert KEY in await _answer_seen_by_the_model(redacts=False)

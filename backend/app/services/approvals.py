@@ -535,7 +535,8 @@ class ApprovalService:
         person_id = None if run is None else run.user_id
         # A rejection's note reaches the model as the call's result.
         if (
-            note is not None
+            not approved
+            and note is not None
             and run is not None
             and await run_redacts_question_secrets(self.db, run)
         ):

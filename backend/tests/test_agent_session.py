@@ -1826,6 +1826,28 @@ class TestAskingTheUser:
         ]
         assert all(part.asked_by == "researcher" for part in stored)
 
+    @pytest.mark.security
+    @pytest.mark.parametrize(("redacts", "cleared"), [(True, True), (False, False)])
+    async def test_a_typed_answer_is_recorded_and_returned_as_the_guardrail_says(
+        self, redacts: bool, cleared: bool
+    ):
+        session = _session()
+        session._current_timeline = TurnTimeline()
+        session._turn_redacts = redacts
+        asked = _next_frame(session)
+
+        asking = asyncio.create_task(session._ask_one("Which key?", []))
+        await _wait(asked)
+        await session.handle_frame(
+            {"type": "ask_user_response", "answers": [{"answer": f"use {_KEY}"}, "eu"]}
+        )
+        answer = await asking
+
+        stored = session._current_timeline.stored()
+        assert stored is not None
+        for kept in (answer, stored[0].answer):
+            assert (_KEY not in kept) is cleared
+
     async def test_an_answered_question_is_recorded_on_the_turns_timeline(self):
         """The whole point of #502: the question and the answer land on the running
         turn's timeline, so they are persisted and a reopened conversation shows
