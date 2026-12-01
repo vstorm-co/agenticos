@@ -157,6 +157,8 @@ replicas. The flag grants no account, role or session on its own.
 
 Go to **Settings → Profile → Two-step verification** and enter your current password. Scan the QR code with an authenticator or enter the setup key manually. Enter the first six-digit code and save the ten recovery codes somewhere safe. Each recovery code works once.
 
+Use **Download .txt** to save them as a plain-text file, or **Copy all codes** to put them on your clipboard. Both actions happen locally in your browser without another API request. Keep the file or copied codes somewhere safe before choosing **Done**; they cannot be displayed again.
+
 Password and email-link sign-ins both require the second step after enrollment. To disable it, provide your current password and an authenticator or recovery code. Changing or resetting your password preserves the authenticator. Enabling or disabling it signs out your other devices and invalidates pairing codes already issued.
 
 Each account has separate durable budgets of 100 failed authenticator attempts and 100 failed recovery-code attempts. Reaching a budget locks that method before another code is checked. A fresh sign-in link, a new time window, another IP address or replacing the authenticator does not reset it. A successful verification with the other unlocked method resets both budgets. Incorrect passwords do not spend second-factor attempts.

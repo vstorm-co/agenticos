@@ -1,5 +1,5 @@
 ---
-source_sha: "8240a02ad4b7"
+source_sha: "7362d2a489cd"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -36,6 +36,8 @@ Un paso mostrado antes de elegir una organización o unirte a ella no se registr
 Inbox mantiene el mismo marco de lista, espaciado de filas, marcas de origen, tipografía de títulos y detalles y alineación adaptable de acciones en Todas, Urgentes, Resultados de rutinas, Sugerencias y Terminadas. Las terminadas conservan el estado de la decisión y la acción de recuperar elementos descartados; origen y hora también se ven en el teléfono. Los formularios de aprobación mantienen el mismo margen exterior, sus campos obligatorios y controles de permisos.
 
 Browser, Desktop y Archivos comparten el ancho del workspace: inicialmente el 55%, ajustable del 35% al 65%. Cambiar de pestaña o de pantalla completa conserva el ancho y tu elección manual de la lista de conversaciones. Los paneles de escritorio estrechos quedan dentro del chat; en teléfonos llenan la pantalla. Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista y conserva la posición de la conversación.
+
+Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
 
 Workspace permanece desactivado hasta que la conversación contiene un mensaje; abrirlo no crea una conversación vacía. Después, el botón de carpeta abre o cierra el panel y recupera su última pestaña. Si Desktop está disponible en el chat, pulsar una captura de Computer use abre ese panel Desktop.
 

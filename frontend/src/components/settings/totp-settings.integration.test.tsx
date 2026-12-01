@@ -58,6 +58,8 @@ it("enrolls an authenticator, reveals recovery codes once, and replaces the sess
   await userEvent.click(screen.getByRole("button", { name: "Verify" }));
   expect(await screen.findByText("one-use-recovery-code")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Save your recovery codes" })).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Download .txt" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Copy all codes" })).toBeVisible();
   expect(apiClient.post).toHaveBeenCalledWith("/auth/mfa/totp/confirm", {
     enrollment: "pending-setup",
     code: "012345",
@@ -66,6 +68,8 @@ it("enrolls an authenticator, reveals recovery codes once, and replaces the sess
 
   await userEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(screen.queryByText("one-use-recovery-code")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Download .txt" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Copy all codes" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Disable two-step verification" })).toBeInTheDocument();
 });
 

@@ -33,6 +33,7 @@ Two things are versioned separately from this file and worth knowing about:
   the reviewed sandboxd/exporter source build linked in the acceptance workflow.
 
 - Add two-step verification for local accounts with authenticator apps and one-time recovery codes. Deployments using OIDC can require an accepted MFA authentication context in the provider's ID token.
+- Download one-time MFA recovery codes as a plain-text file or copy them all during setup, including onboarding. Both actions stay local to the browser.
 - Let deployment and organization administrators require verified two-step sessions and see authenticator enrollment or prior OIDC verification on their user lists. Guided setup includes account enrollment and both policy controls.
 - Lock an account's authenticator or recovery method after 100 failed attempts, with independent durable budgets across new sign-in challenges. A successful verification using the other unlocked method resets both. Deployment operators can recover counters with `agenticos cmd mfa-unlock` without changing enrolled factors or MFA policies.
 
@@ -41,6 +42,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Stav.ai models are built on Pydantic AI's own `StavProvider` instead of an OpenAI provider with a region header. Each model now gets its creator's profile (schema rules, reasoning tags, which OpenAI-only features apply) rather than OpenAI's. The region, cost booking and the rule that a request-level header cannot replace the region are unchanged.
 
 ### Fixed
+
+- Collapse the conversation list before the application navigation as chat space narrows. Browser, Desktop and Files keep room for the conversation; expanding an automatically collapsed sidebar opens a drawer without squeezing the chat. Saved sidebar preferences are preserved.
 
 - Keep a session started through Google or OIDC sign-in refreshing after the account's password was changed or reset. Its refresh token now carries the account's current credential version, as every other sign-in's does.
 

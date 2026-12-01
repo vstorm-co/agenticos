@@ -11,6 +11,7 @@ import { useMfaSettings } from "@/hooks/use-mfa-settings";
 import { useAuthStore } from "@/stores";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import { RecoveryCodeActions } from "./recovery-code-actions";
 
 type Step =
   | { kind: "password" }
@@ -171,6 +172,7 @@ export function TotpSettings({
               </li>
             ))}
           </ul>
+          <RecoveryCodeActions codes={step.codes} />
           <Button
             onClick={() => {
               close();

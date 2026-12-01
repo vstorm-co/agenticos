@@ -79,6 +79,23 @@ describe("opening a file in a new tab", () => {
 });
 
 describe("handing a blob to the browser as a download", () => {
+  it("releases a local URL even when the browser refuses the download click", () => {
+    vi.useFakeTimers();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {
+      throw new Error("Download unavailable");
+    });
+    try {
+      expect(() => saveBlob(new Blob(["private recovery codes"]), "codes.txt")).toThrow(
+        "Download unavailable",
+      );
+      expect(revoked).toEqual([]);
+      vi.advanceTimersByTime(0);
+      expect(revoked).toEqual(created);
+    } finally {
+      click.mockRestore();
+    }
+  });
+
   it("names the file, because an id in a downloads folder is unfindable", () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 

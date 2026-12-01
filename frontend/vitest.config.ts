@@ -305,6 +305,8 @@ export default defineConfig({
         "src/components/chat/visual-download.tsx",
         "src/components/chat/visual-workspace.tsx",
         "src/components/chat/chat-workspace-context.tsx",
+        "src/components/layout/responsive-chat-shell.tsx",
+        "src/components/settings/recovery-code-actions.tsx",
         "src/components/chat/chat-workspace-tabs.tsx",
         "src/components/chat/workspace-file-preview.tsx",
         "src/components/chat/use-visual-workspace-layout.ts",
