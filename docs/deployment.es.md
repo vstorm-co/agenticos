@@ -1,5 +1,5 @@
 ---
-source_sha: "8d9f00c90c3d"
+source_sha: "568709241365"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -424,6 +424,13 @@ esa contraseña, el despliegue trata lo que había antes como posiblemente ajeno
   y programaciones que creó, los triggers de workflow y de tabla que se ejecutan
   como ella, las vigilancias y sus propias conexiones MCP;
 - se avisa a la dirección.
+
+Una cuenta que viene de una versión anterior con contraseña y además con una
+identidad en un proveedor o en el directorio empieza sin confirmar, porque antes
+un proveedor se enganchaba a cualquier cuenta con contraseña de la misma
+dirección. Su siguiente inicio de sesión por el proveedor o el directorio es su
+primera confirmación, con todo lo anterior, así que hay que volver a emitir sus
+claves de API.
 
 La pausa abarca toda la cuenta, en cada organización, incluida una que la persona
 ya ha dejado. Nada avisa a los administradores de esa organización; ven la rutina

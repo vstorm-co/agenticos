@@ -97,7 +97,7 @@ _ACCOUNT_LOCK_SECONDS = 10.0
 _DEADLOCK_DETECTED = "40P01"
 """The SQLSTATE of the statement Postgres aborts to break a deadlock."""
 
-ProofMethod = Literal["sign_in_link", "password_reset", "operator", "administrator"]
+ProofMethod = Literal["sign_in_link", "password_reset", "provider", "operator", "administrator"]
 """How whoever holds an account's address showed it."""
 
 
@@ -448,6 +448,10 @@ class UserService:
         """
         existing = await user_repo.get_by_oauth(self.db, provider, provider_id)
         if existing:
+            if existing.email_verified_at is None and existing.email.lower() == email.lower():
+                await self.prove_address(
+                    existing, email=existing.email, method="provider", keeps_access=False
+                )
             return OAuthAccount(existing, False)
 
         by_email = await user_repo.get_by_email(self.db, email)
@@ -583,7 +587,9 @@ class UserService:
         # Finish registration writes before revocation takes any audit-chain lock.
         await self._join_default_if_waiting(user, email)
         if ended:
-            await self._end_earlier_access(user, clear_password=method == "sign_in_link")
+            await self._end_earlier_access(
+                user, clear_password=method in ("sign_in_link", "provider")
+            )
         await record_audit(
             self.db,
             actor_user_id=actor_user_id or user.id,

@@ -1,5 +1,5 @@
 ---
-source_sha: "8d9f00c90c3d"
+source_sha: "568709241365"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -441,6 +441,13 @@ möglicherweise fremd:
   Zeitpläne, die es angelegt hat, Workflow- und Tabellen-Trigger, die als es
   laufen, Beobachtungen und seine eigenen MCP-Verbindungen;
 - die Adresse wird benachrichtigt.
+
+Ein Konto aus einem früheren Release, das sowohl ein Passwort als auch eine
+Identität bei einem Anbieter oder im Verzeichnis hat, beginnt unbestätigt, weil
+sich ein Anbieter früher an jedes Passwortkonto mit derselben Adresse gehängt hat.
+Seine nächste Anmeldung über den Anbieter oder das Verzeichnis ist seine erste
+Bestätigung mit allem oben Beschriebenen, daher müssen seine API-Schlüssel neu
+ausgestellt werden.
 
 Die Pause gilt für das ganze Konto, in jeder Organisation, auch in einer, die die
 Person inzwischen verlassen hat. Die Administratoren dieser Organisation werden

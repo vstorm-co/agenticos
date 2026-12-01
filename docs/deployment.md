@@ -398,6 +398,12 @@ password, the deployment treats what came before as possibly somebody else's:
   own MCP connections;
 - the address is told.
 
+An account carried over from an earlier release with both a password and a
+provider or directory identity starts unconfirmed, because a provider used to
+attach itself to any password account with the same address. Its next provider or
+directory sign-in is its first confirmation, with everything above, so its API
+keys have to be issued again.
+
 The pause covers the whole account, in every organization, including one the
 person has since left. Nothing tells that organization's administrators; they see
 the routine or trigger as paused on its own page and can turn it back on there.

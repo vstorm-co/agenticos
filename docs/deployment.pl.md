@@ -1,5 +1,5 @@
 ---
-source_sha: "8d9f00c90c3d"
+source_sha: "568709241365"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -415,6 +415,12 @@ traktuje to, co było wcześniej, jako możliwie cudze:
   rutyny i harmonogramy, wyzwalacze workflow i tabel działające jako ono,
   obserwacje i jego własne połączenia MCP;
 - adres jest powiadamiany.
+
+Konto przeniesione z wcześniejszego wydania, które ma zarówno hasło, jak i
+tożsamość u dostawcy tożsamości albo w katalogu, zaczyna jako niepotwierdzone,
+bo dostawca podpinał się wcześniej do każdego konta z hasłem o tym samym adresie.
+Jego następne logowanie przez dostawcę albo katalog jest pierwszym potwierdzeniem
+ze wszystkim, co opisano wyżej, więc jego klucze API trzeba wydać ponownie.
 
 Wstrzymanie obejmuje całe konto, w każdej organizacji, także w takiej, z której
 osoba już odeszła. Nic nie powiadamia administratorów tej organizacji; widzą

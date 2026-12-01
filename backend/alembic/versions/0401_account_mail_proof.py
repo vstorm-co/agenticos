@@ -12,6 +12,12 @@ address showed it:
 - it accepted an invitation addressed to this exact address;
 - it completed a change to this exact address.
 
+None of it counts for an account that has both a password and a provider or
+directory identity: a provider used to attach itself to any password account with
+the same address, so that password may have been set by somebody else. Those
+accounts stay unconfirmed, and their next provider sign-in confirms the address
+and ends what came before it.
+
 A completed password reset leaves no record, so those accounts confirm the
 address with their next sign-in link or reset.
 
@@ -72,7 +78,9 @@ def upgrade() -> None:
     op.execute(
         """
         UPDATE users SET email_verified_at = now()
-        WHERE oauth_provider IS NOT NULL
+        WHERE NOT (hashed_password IS NOT NULL AND oauth_provider IS NOT NULL)
+          AND (
+           oauth_provider IS NOT NULL
            OR EXISTS (
                 SELECT 1 FROM sessions s
                 WHERE s.user_id = users.id AND lower(s.proved_email) = lower(users.email)
@@ -88,6 +96,7 @@ def upgrade() -> None:
                   AND a.target_id = users.id::text
                   AND lower(a.details ->> 'email') = lower(users.email)
            )
+          )
         """
     )
 

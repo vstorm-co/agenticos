@@ -596,6 +596,42 @@ class TestWhatTheFirstConfirmationEnds:
         ).scalars()
         assert [entry.details["reason"] for entry in revoked] == ["address_confirmed"]
 
+    async def test_a_provider_linked_before_the_upgrade_ends_it_at_its_next_sign_in(
+        self, db: AsyncSession
+    ):
+        """A provider once attached itself to any password account with the same address."""
+        user, earlier, key_id = await self._registered_and_in_use(db)
+        user.oauth_provider, user.oauth_id = "google", "the-mailbox-owner"
+        await db.flush()
+        service = UserService(db)
+
+        account = await service.get_or_create_oauth_account(
+            provider="google", provider_id="the-mailbox-owner", email=user.email.upper()
+        )
+
+        assert account.user.id == user.id
+        assert user.email_verified_at is not None
+        assert user.hashed_password is None
+        assert await SessionService(db).validate_refresh_token(earlier) is None
+        key = await db.get(ApiKey, key_id)
+        assert key is not None and key.revoked_at is not None
+        again = await service.get_or_create_oauth_account(
+            provider="google", provider_id="the-mailbox-owner", email=user.email
+        )
+        assert again.user.id == user.id
+
+    async def test_a_provider_naming_another_address_confirms_nothing(self, db: AsyncSession):
+        user, earlier, _key = await self._registered_and_in_use(db)
+        user.oauth_provider, user.oauth_id = "google", "the-mailbox-owner"
+        await db.flush()
+
+        await UserService(db).get_or_create_oauth_account(
+            provider="google", provider_id="the-mailbox-owner", email="moved@acme.com"
+        )
+
+        assert user.email_verified_at is None
+        assert await SessionService(db).validate_refresh_token(earlier) is not None
+
     async def test_a_reset_that_confirms_it_ends_the_sessions_and_keys(self, db: AsyncSession):
         user, earlier, key_id = await self._registered_and_in_use(db)
         token = create_password_reset_token(subject=str(user.id), credential_version=0)

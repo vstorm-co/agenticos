@@ -29,7 +29,7 @@ SCRATCH_DATABASE = f"agenticos_account_mail_proof_test_p{os.getpid()}"
 _MIGRATION = Path(__file__).parents[1] / "alembic" / "versions" / "0401_account_mail_proof.py"
 _TABLES = (
     "CREATE TABLE users (id uuid PRIMARY KEY, email varchar(255) NOT NULL, "
-    "oauth_provider varchar(50))",
+    "oauth_provider varchar(50), hashed_password varchar(255))",
     "CREATE TABLE sessions (id uuid PRIMARY KEY, user_id uuid NOT NULL, proved_email varchar(255))",
     "CREATE TABLE invitations (id uuid PRIMARY KEY, email varchar(255), accepted_by_user_id uuid)",
     "CREATE TABLE app_admin_audit_logs (id uuid PRIMARY KEY, action varchar(100) NOT NULL, "
@@ -88,12 +88,14 @@ def engine() -> Iterator[Engine]:
         _outside_a_transaction(maintenance, drop)
 
 
-def _account(connection: Connection, *, provider: str | None = None) -> tuple[uuid.UUID, str]:
+def _account(
+    connection: Connection, *, provider: str | None = None, password: str | None = None
+) -> tuple[uuid.UUID, str]:
     user_id = uuid.uuid4()
     email = f"{user_id.hex}@acme.com"
     connection.execute(
-        text("INSERT INTO users VALUES (:id, :email, :provider)"),
-        {"id": user_id, "email": email, "provider": provider},
+        text("INSERT INTO users VALUES (:id, :email, :provider, :password)"),
+        {"id": user_id, "email": email, "provider": provider, "password": password},
     )
     return user_id, email
 
@@ -138,6 +140,23 @@ def test_each_kind_of_evidence_confirms_its_own_account_and_nothing_else(
         assert typed not in _confirmed(connection)
 
 
+def test_an_account_with_a_password_and_a_provider_stays_unconfirmed(engine: Engine) -> None:
+    """A provider once attached itself to any password account with the same address."""
+    with engine.begin() as connection:
+        mixed, mixed_email = _account(connection, provider="google", password="hash")
+        connection.execute(
+            text("INSERT INTO sessions VALUES (:id, :user, :email)"),
+            {"id": uuid.uuid4(), "user": mixed, "email": mixed_email},
+        )
+        password_only, _ = _account(connection, password="hash")
+        provider_only, _ = _account(connection, provider="google")
+        with Operations.context(MigrationContext.configure(connection)):
+            _migration().upgrade()
+
+        assert _confirmed(connection) == {provider_only}
+        assert {mixed, password_only}.isdisjoint(_confirmed(connection))
+
+
 def test_downgrade_drops_the_column(engine: Engine) -> None:
     with engine.begin() as connection:
         _account(connection, provider="google")
@@ -153,7 +172,7 @@ def test_downgrade_drops_the_column(engine: Engine) -> None:
             )
         }
 
-    assert columns == {"id", "email", "oauth_provider"}
+    assert columns == {"id", "email", "oauth_provider", "hashed_password"}
 
 
 def test_pending_invitation_is_nullable_referential_context_not_a_token(engine: Engine) -> None:
