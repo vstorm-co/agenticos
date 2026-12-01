@@ -11890,7 +11890,20 @@
       "unavailableSettingsBody": "Bu kayıtlı kısıtlamalar araç şu anda sunulmasa bile korunur. Bir kısıtlamayı kaldırmak için açıkça silin.",
       "removeRestriction": "{name} kısıtlamasını kaldır"
     },
-    "budgetLabel": "Aylık bütçe ({currency}, isteğe bağlı)"
+    "budgetLabel": "Aylık bütçe ({currency}, isteğe bağlı)",
+    "archive": "Arşivle",
+    "restore": "Geri yükle",
+    "archivedBadge": "Arşivlendi",
+    "archivedToast": "Routine arşivlendi",
+    "restoredToast": "Routine geri yüklendi. Siz devam ettirene kadar duraklatılmış kalır",
+    "listFilter": {
+      "label": "Routine’leri göster",
+      "all": "Tümü",
+      "archived": "Arşivlenenler"
+    },
+    "archivedEmptyTitle": "Arşivlenmiş routine yok",
+    "showArchived": "{count, plural, =1 {Arşivlenmiş 1 routine’i göster} other {Arşivlenmiş # routine’i göster}}",
+    "hideArchived": "Arşivlenmiş routine’leri gizle"
   },
   "teams": {
     "acmeCom": "acme.com",
@@ -13966,7 +13979,11 @@
     "accountNamed": "{server} ({account})",
     "createdWhere": "Routines altında bulunur; buldukları gelen kutunuza düşer.",
     "seeIt": "Görüntüle",
-    "watchAndInform": "İzle ve bildir"
+    "watchAndInform": "İzle ve bildir",
+    "archiveLabel": "{title} arşivle",
+    "restoreLabel": "{title} geri yükle",
+    "archived": "Watch arşivlendi",
+    "restored": "Watch geri yüklendi. Siz açana kadar duraklatılmış kalır"
   },
   "inbox": {
     "title": "Gelen kutusu",

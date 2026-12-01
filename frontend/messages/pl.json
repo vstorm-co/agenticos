@@ -9830,7 +9830,20 @@
       "unavailableSettings": "Ograniczenia niedostępnych narzędzi",
       "unavailableSettingsBody": "Zachowujemy te ograniczenia, nawet gdy narzędzie nie jest obecnie dostępne. Usuń wybrane ograniczenie, aby przestało obowiązywać.",
       "removeRestriction": "Usuń ograniczenie dla {name}"
-    }
+    },
+    "archive": "Archiwizuj",
+    "restore": "Przywróć",
+    "archivedBadge": "Zarchiwizowana",
+    "archivedToast": "Rutyna zarchiwizowana",
+    "restoredToast": "Rutyna przywrócona. Jest wstrzymana, dopóki jej nie wznowisz",
+    "listFilter": {
+      "label": "Pokaż rutyny",
+      "all": "Wszystkie",
+      "archived": "Zarchiwizowane"
+    },
+    "archivedEmptyTitle": "Brak zarchiwizowanych rutyn",
+    "showArchived": "{count, plural, one {Pokaż 1 zarchiwizowaną rutynę} few {Pokaż # zarchiwizowane rutyny} many {Pokaż # zarchiwizowanych rutyn} other {Pokaż # zarchiwizowanej rutyny}}",
+    "hideArchived": "Ukryj zarchiwizowane rutyny"
   },
   "portals": {
     "backToServices": "Wróć do usług",
@@ -14925,7 +14938,11 @@
     "reportMode": "Kiedy raportować",
     "reportModeHint": "Nieudany lub niedostępny odczyt zawsze jest pokazywany jako błąd.",
     "changesOnly": "Tylko gdy coś istotnego się zmieni",
-    "everyCheck": "Po każdym sprawdzeniu, także bez zmian"
+    "everyCheck": "Po każdym sprawdzeniu, także bez zmian",
+    "archiveLabel": "Archiwizuj: {title}",
+    "restoreLabel": "Przywróć: {title}",
+    "archived": "Obserwacja zarchiwizowana",
+    "restored": "Obserwacja przywrócona. Jest wstrzymana, dopóki jej nie włączysz"
   },
   "inbox": {
     "title": "Inbox",

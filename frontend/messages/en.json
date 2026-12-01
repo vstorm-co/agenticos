@@ -11177,7 +11177,20 @@
       "unavailableSettings": "Unavailable tool restrictions",
       "unavailableSettingsBody": "These saved restrictions are kept even when a tool is not currently offered. Remove one explicitly to stop keeping it.",
       "removeRestriction": "Remove restriction for {name}"
-    }
+    },
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedBadge": "Archived",
+    "archivedToast": "Routine archived",
+    "restoredToast": "Routine restored. It is paused until you resume it",
+    "listFilter": {
+      "label": "Show routines",
+      "all": "All",
+      "archived": "Archived"
+    },
+    "archivedEmptyTitle": "No archived routines",
+    "showArchived": "{count, plural, =1 {Show 1 archived routine} other {Show # archived routines}}",
+    "hideArchived": "Hide archived routines"
   },
   "portals": {
     "backToServices": "Back to services",
@@ -15802,7 +15815,11 @@
     "reportMode": "When to report",
     "reportModeHint": "A failed or unavailable read is always shown as a failure.",
     "changesOnly": "Only when something relevant changes",
-    "everyCheck": "After every check, including no changes"
+    "everyCheck": "After every check, including no changes",
+    "archiveLabel": "Archive {title}",
+    "restoreLabel": "Restore {title}",
+    "archived": "Watch archived",
+    "restored": "Watch restored. It is paused until you switch it on"
   },
   "inbox": {
     "title": "Inbox",

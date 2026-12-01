@@ -12,6 +12,11 @@ import {
   ListCardEmpty,
   Pager,
   SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   useListControls,
 } from "@/components/ui";
 import { WatchRow } from "@/components/watches/watches-card";
@@ -27,6 +32,9 @@ import type { Trigger } from "@/types/triggers";
 import { TriggerRow } from "./trigger-row";
 
 type Routine = { kind: "task"; row: Trigger } | { kind: "monitor"; row: Watch };
+
+/** What the list shows: what is in use (running or paused), or what was put away. */
+type Shown = "all" | "archived";
 
 interface RoutinesListProps {
   /** The way to start a first routine, for a caller who may; offered inside the empty list. */
@@ -47,12 +55,17 @@ function RoutineResults({
   const tErrors = useTranslations("errors");
   const tc = useTranslations("common");
   const ui = useTranslations("ui");
-  const tasks = useOrgTriggers();
-  const monitoring = useWatches();
+  const tasks = useOrgTriggers(true, true);
+  const monitoring = useWatches({ includeArchived: true });
   const { connections } = useMcpConnections();
   const [editing, setEditing] = useState<Watch | null>(null);
-  const taskRows = tasks.triggers.filter((row) => routineId === null || row.id === routineId);
-  const watchRows = routineId === null ? monitoring.watches : [];
+  const [shown, setShown] = useState<Shown>("all");
+  const inView = (row: { archived_at?: string | null }) =>
+    (row.archived_at != null) === (shown === "archived");
+  const taskRows = tasks.triggers.filter((row) =>
+    routineId === null ? inView(row) : row.id === routineId,
+  );
+  const watchRows = routineId === null ? monitoring.watches.filter(inView) : [];
   const items: Routine[] = [
     ...taskRows.map((row): Routine => ({ kind: "task", row })),
     ...watchRows.map((row): Routine => ({ kind: "monitor", row })),
@@ -90,12 +103,23 @@ function RoutineResults({
         counted={loading || error ? null : t("routineCount", { count: items.length })}
         controls={
           routineId === null ? (
-            <SearchInput
-              value={list.query}
-              onChange={list.setQuery}
-              placeholder={t("searchRoutines")}
-              className="sm:w-56"
-            />
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Select value={shown} onValueChange={(value) => setShown(value as Shown)}>
+                <SelectTrigger size="sm" className="w-32" aria-label={t("listFilter.label")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("listFilter.all")}</SelectItem>
+                  <SelectItem value="archived">{t("listFilter.archived")}</SelectItem>
+                </SelectContent>
+              </Select>
+              <SearchInput
+                value={list.query}
+                onChange={list.setQuery}
+                placeholder={t("searchRoutines")}
+                className="sm:w-56"
+              />
+            </div>
           ) : (
             <Button variant="outline" size="sm" onClick={() => setUrlParam("routine", null)}>
               {ui("clearFilters")}
@@ -120,9 +144,17 @@ function RoutineResults({
         ) : items.length === 0 ? (
           <ListCardEmpty
             icon={CalendarClock}
-            title={t(routineId === null ? "activityEmptyTitle" : "noRoutineMatches")}
-            description={routineId === null ? t("activityEmptyDescription") : undefined}
-            cta={routineId === null ? emptyAction : undefined}
+            title={t(
+              routineId !== null
+                ? "noRoutineMatches"
+                : shown === "archived"
+                  ? "archivedEmptyTitle"
+                  : "activityEmptyTitle",
+            )}
+            description={
+              routineId === null && shown === "all" ? t("activityEmptyDescription") : undefined
+            }
+            cta={routineId === null && shown === "all" ? emptyAction : undefined}
           />
         ) : (
           <div className="space-y-3">
@@ -159,6 +191,12 @@ function RoutineResults({
                       }}
                       onRemove={() => {
                         void act(() => monitoring.remove(item.row.id), tw("removed"));
+                      }}
+                      onArchive={() => {
+                        void act(() => monitoring.archive(item.row.id), tw("archived"));
+                      }}
+                      onRestore={() => {
+                        void act(() => monitoring.unarchive(item.row.id), tw("restored"));
                       }}
                     />
                   ),

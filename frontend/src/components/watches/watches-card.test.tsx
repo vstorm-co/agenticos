@@ -17,6 +17,8 @@ const state = vi.hoisted(() => ({
   watches: [] as Watch[],
   update: vi.fn(),
   remove: vi.fn(),
+  archive: vi.fn(),
+  unarchive: vi.fn(),
   dialog: vi.fn(),
   loading: false,
   error: null as Error | null,
@@ -46,6 +48,8 @@ vi.mock("@/hooks/use-watches", () => ({
     refetch: state.refetch,
     update: state.update,
     remove: state.remove,
+    archive: state.archive,
+    unarchive: state.unarchive,
   }),
 }));
 vi.mock("next/navigation", () => ({
@@ -99,6 +103,8 @@ beforeEach(() => {
   state.watches = [];
   state.update.mockReset().mockResolvedValue(undefined);
   state.remove.mockReset().mockResolvedValue(undefined);
+  state.archive.mockReset().mockResolvedValue(undefined);
+  state.unarchive.mockReset().mockResolvedValue(undefined);
   state.dialog.mockReset();
   state.loading = false;
   state.error = null;
@@ -252,6 +258,30 @@ describe("WatchesCard", () => {
     await userEvent.click(screen.getByRole("button", { name: "Stop watching Reviews" }));
     expect(state.remove).toHaveBeenCalledWith("w1");
     await waitFor(() => expect(toastSuccess).toHaveBeenLastCalledWith("Stopped watching"));
+  });
+
+  it("archives one, and offers an archived one restore and removal and nothing else", async () => {
+    state.watches = [
+      watch(),
+      watch({ id: "w2", title: "Old", is_active: false, archived_at: "2026-12-01" }),
+    ];
+    render(<WatchesCard onNew={onNew} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Archive Reviews" }));
+    expect(state.archive).toHaveBeenCalledWith("w1");
+    await waitFor(() => expect(toastSuccess).toHaveBeenLastCalledWith("Watch archived"));
+
+    const old = screen.getByText("Old").closest("li")!;
+    expect(within(old).getByText("Archived")).toBeVisible();
+    expect(within(old).queryByRole("switch")).toBeNull();
+    expect(within(old).queryByRole("button", { name: "Edit Old" })).toBeNull();
+    await userEvent.click(within(old).getByRole("button", { name: "Restore Old" }));
+    expect(state.unarchive).toHaveBeenCalledWith("w2");
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenLastCalledWith(
+        "Watch restored. It is paused until you switch it on",
+      ),
+    );
   });
 
   it("says when the account's sign-in lapsed, which a look cannot read through", () => {

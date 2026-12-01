@@ -11061,7 +11061,20 @@
       "unavailableSettingsBody": "Estas restrições são mantidas mesmo quando uma ferramenta não está disponível. Remova explicitamente uma restrição para deixar de a manter.",
       "removeRestriction": "Remover restrição de {name}"
     },
-    "createdDescriptionShared": "Esta rotina usa a URL e as credenciais existentes da fonte de eventos. Não é necessário registrar outro webhook no provedor."
+    "createdDescriptionShared": "Esta rotina usa a URL e as credenciais existentes da fonte de eventos. Não é necessário registrar outro webhook no provedor.",
+    "archive": "Arquivar",
+    "restore": "Restaurar",
+    "archivedBadge": "Arquivada",
+    "archivedToast": "Rotina arquivada",
+    "restoredToast": "Rotina restaurada. Ela fica pausada até você retomá-la",
+    "listFilter": {
+      "label": "Mostrar rotinas",
+      "all": "Todas",
+      "archived": "Arquivadas"
+    },
+    "archivedEmptyTitle": "Nenhuma rotina arquivada",
+    "showArchived": "{count, plural, =1 {Mostrar 1 rotina arquivada} other {Mostrar # rotinas arquivadas}}",
+    "hideArchived": "Ocultar rotinas arquivadas"
   },
   "portals": {
     "backToServices": "Voltar para os serviços",
@@ -15686,7 +15699,11 @@
     "reportMode": "Quando informar",
     "reportModeHint": "Uma leitura com falha ou indisponível sempre é exibida como falha.",
     "changesOnly": "Somente quando algo relevante mudar",
-    "everyCheck": "Após cada verificação, inclusive sem mudanças"
+    "everyCheck": "Após cada verificação, inclusive sem mudanças",
+    "archiveLabel": "Arquivar {title}",
+    "restoreLabel": "Restaurar {title}",
+    "archived": "Monitoramento arquivado",
+    "restored": "Monitoramento restaurado. Ele fica pausado até você ativá-lo"
   },
   "inbox": {
     "title": "Caixa de entrada",

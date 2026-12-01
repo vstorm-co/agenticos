@@ -11057,7 +11057,20 @@
       "unavailableSettings": "Einschränkungen nicht verfügbarer Werkzeuge",
       "unavailableSettingsBody": "Diese gespeicherten Einschränkungen bleiben erhalten, auch wenn ein Werkzeug derzeit nicht angeboten wird. Entfernen Sie eine Einschränkung ausdrücklich, um sie aufzuheben.",
       "removeRestriction": "Einschränkung für {name} entfernen"
-    }
+    },
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen",
+    "archivedBadge": "Archiviert",
+    "archivedToast": "Routine archiviert",
+    "restoredToast": "Routine wiederhergestellt. Sie bleibt pausiert, bis Sie sie fortsetzen",
+    "listFilter": {
+      "label": "Routinen anzeigen",
+      "all": "Alle",
+      "archived": "Archiviert"
+    },
+    "archivedEmptyTitle": "Keine archivierten Routinen",
+    "showArchived": "{count, plural, =1 {1 archivierte Routine anzeigen} other {# archivierte Routinen anzeigen}}",
+    "hideArchived": "Archivierte Routinen ausblenden"
   },
   "portals": {
     "backToServices": "Zurück zu den Diensten",
@@ -15488,7 +15501,11 @@
     "reportMode": "Wann berichten",
     "reportModeHint": "Ein fehlgeschlagener oder nicht verfügbarer Zugriff wird immer als Fehler angezeigt.",
     "changesOnly": "Nur bei relevanten Änderungen",
-    "everyCheck": "Nach jeder Prüfung, auch ohne Änderungen"
+    "everyCheck": "Nach jeder Prüfung, auch ohne Änderungen",
+    "archiveLabel": "{title} archivieren",
+    "restoreLabel": "{title} wiederherstellen",
+    "archived": "Beobachtung archiviert",
+    "restored": "Beobachtung wiederhergestellt. Sie bleibt pausiert, bis Sie sie einschalten"
   },
   "inbox": {
     "title": "Posteingang",

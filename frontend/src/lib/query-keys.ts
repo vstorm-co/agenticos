@@ -373,7 +373,10 @@ export const qk = {
     // tab. A separate key from `list`: it is a different question and a different
     // endpoint, and a mutation on one agent's trigger invalidates both under the
     // shared `all()` prefix.
-    orgList: () => ["triggers", "org"] as const,
+    orgList: (includeArchived = false) =>
+      includeArchived
+        ? (["triggers", "org", "with-archived"] as const)
+        : (["triggers", "org"] as const),
   },
   triggerTemplates: {
     all: () => ["trigger-templates"] as const,
@@ -883,6 +886,7 @@ export const qk = {
   // What the platform proposed to the signed-in person overnight (#2301).
   watches: {
     mine: () => ["watches"] as const,
+    mineWithArchived: () => ["watches", "with-archived"] as const,
     presets: () => ["watches", "presets"] as const,
   },
   suggestions: {

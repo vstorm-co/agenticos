@@ -10904,7 +10904,20 @@
       "unavailableSettingsBody": "Ces restrictions sont conservées même lorsqu’un outil n’est pas proposé actuellement. Supprimez explicitement une restriction pour ne plus la conserver.",
       "removeRestriction": "Supprimer la restriction pour {name}"
     },
-    "createdDescriptionShared": "Cette routine utilise l’URL et les identifiants de la source d’événements. Vous n’avez pas besoin d’enregistrer un autre webhook auprès du provider."
+    "createdDescriptionShared": "Cette routine utilise l’URL et les identifiants de la source d’événements. Vous n’avez pas besoin d’enregistrer un autre webhook auprès du provider.",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "archivedBadge": "Archivée",
+    "archivedToast": "Routine archivée",
+    "restoredToast": "Routine restaurée. Elle reste en pause jusqu’à ce que vous la repreniez",
+    "listFilter": {
+      "label": "Afficher les routines",
+      "all": "Toutes",
+      "archived": "Archivées"
+    },
+    "archivedEmptyTitle": "Aucune routine archivée",
+    "showArchived": "{count, plural, =1 {Afficher 1 routine archivée} other {Afficher # routines archivées}}",
+    "hideArchived": "Masquer les routines archivées"
   },
   "portals": {
     "backToServices": "Retour aux services",
@@ -15411,7 +15424,11 @@
     "reportMode": "Quand signaler",
     "reportModeHint": "Une lecture échouée ou indisponible est toujours affichée comme un échec.",
     "changesOnly": "Uniquement quand quelque chose de pertinent change",
-    "everyCheck": "Après chaque vérification, même sans changement"
+    "everyCheck": "Après chaque vérification, même sans changement",
+    "archiveLabel": "Archiver {title}",
+    "restoreLabel": "Restaurer {title}",
+    "archived": "Veille archivée",
+    "restored": "Veille restaurée. Elle reste en pause jusqu’à ce que vous l’activiez"
   },
   "inbox": {
     "title": "Boîte de réception",

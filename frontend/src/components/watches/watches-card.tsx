@@ -4,7 +4,7 @@ import { RoutineAutoPause } from "@/components/triggers/failure-policy-field";
 import { useState } from "react";
 import Link from "next/link";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { Pencil, Radar, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Radar, Trash2 } from "lucide-react";
 import { InboxIcon as Inbox } from "@/components/icons/product-icons";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -62,7 +62,16 @@ export function WatchesCard({
   const router = useRouter();
   const { activeOrg } = useOrganizations();
   const { connections } = useMcpConnections();
-  const { watches: allWatches, isLoading, error, refetch, update, remove } = useWatches();
+  const {
+    watches: allWatches,
+    isLoading,
+    error,
+    refetch,
+    update,
+    remove,
+    archive,
+    unarchive,
+  } = useWatches();
   const watches = allWatches.filter(
     (watch) => (!agentId || watch.agent_id === agentId) && (!watchId || watch.id === watchId),
   );
@@ -133,6 +142,8 @@ export function WatchesCard({
                 )
               }
               onRemove={() => act(() => remove(watch.id), t("removed"))}
+              onArchive={() => act(() => archive(watch.id), t("archived"))}
+              onRestore={() => act(() => unarchive(watch.id), t("restored"))}
             />
           ))}
         </ul>
@@ -169,6 +180,8 @@ export function WatchRow({
   onEdit,
   onToggle,
   onRemove,
+  onArchive,
+  onRestore,
 }: {
   className?: string;
   watch: Watch;
@@ -176,6 +189,8 @@ export function WatchRow({
   onEdit: () => void;
   onToggle: (on: boolean) => void;
   onRemove: () => void;
+  onArchive: () => void;
+  onRestore: () => void;
 }) {
   const t = useTranslations("watches");
   const tTriggers = useTranslations("triggers");
@@ -185,6 +200,7 @@ export function WatchRow({
   const { agents } = useAgents({ enabled: watch.agent_id !== null });
   const cadence = cadenceLabel(watch.interval_minutes, tCadence);
   const unsuccessful = watch.last_attempt_status && watch.last_attempt_status !== "completed";
+  const archived = watch.archived_at != null;
   return (
     <li
       className={cn(
@@ -270,6 +286,7 @@ export function WatchRow({
         </Link>
       )}
       {watch.urgent && <Badge variant="secondary">{t("urgentBadge")}</Badge>}
+      {archived && <Badge variant="secondary">{tTriggers("archivedBadge")}</Badge>}
       {watch.is_active && watch.stopped && (
         <Badge variant="outline">{t(`stopped.${watch.stopped}`)}</Badge>
       )}
@@ -278,23 +295,48 @@ export function WatchRow({
       )}
       <TooltipProvider>
         <div className="flex items-center gap-1">
-          <ActionTooltip label={tTriggers(watch.is_active ? "pause" : "resume")}>
-            <Switch
-              checked={watch.is_active}
-              onCheckedChange={onToggle}
-              aria-label={t("activeLabel", { title: watch.title })}
-            />
-          </ActionTooltip>
-          <ActionTooltip label={t("editLabel", { title: watch.title })}>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onEdit}
-              aria-label={t("editLabel", { title: watch.title })}
-            >
-              <Pencil className="h-4 w-4" />
-            </Button>
-          </ActionTooltip>
+          {archived ? (
+            <ActionTooltip label={t("restoreLabel", { title: watch.title })}>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onRestore}
+                aria-label={t("restoreLabel", { title: watch.title })}
+              >
+                <ArchiveRestore className="h-4 w-4" />
+              </Button>
+            </ActionTooltip>
+          ) : (
+            <>
+              <ActionTooltip label={tTriggers(watch.is_active ? "pause" : "resume")}>
+                <Switch
+                  checked={watch.is_active}
+                  onCheckedChange={onToggle}
+                  aria-label={t("activeLabel", { title: watch.title })}
+                />
+              </ActionTooltip>
+              <ActionTooltip label={t("editLabel", { title: watch.title })}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={onEdit}
+                  aria-label={t("editLabel", { title: watch.title })}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              </ActionTooltip>
+              <ActionTooltip label={t("archiveLabel", { title: watch.title })}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={onArchive}
+                  aria-label={t("archiveLabel", { title: watch.title })}
+                >
+                  <Archive className="h-4 w-4" />
+                </Button>
+              </ActionTooltip>
+            </>
+          )}
           <ActionTooltip label={t("removeLabel", { title: watch.title })}>
             <Button
               variant="destructive-ghost"
