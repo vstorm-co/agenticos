@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- Pages the API serves itself load images only from the API's own origin and `data:` URLs, no longer from any HTTPS host. The API reference pages are unchanged.
+
 ## [1.100.0] - 2026-11-30
 
 ### Added
