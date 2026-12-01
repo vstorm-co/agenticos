@@ -64,7 +64,7 @@ from app.db.models.context_proposal import ContextProposal
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.dashboard_layout import DashboardLayout
 from app.db.models.dataset import DatasetCase
-from app.db.models.eval_run import EvalRun, EvalRunCase
+from app.db.models.eval_run import EvalRun, EvalRunArm, EvalRunCase
 from app.db.models.improvement import (
     ImprovementIteration,
     ImprovementRun,
@@ -1124,6 +1124,42 @@ async def clear_search_variant_text(db: AsyncSession, revision_ids: list[UUID]) 
         .returning(ImprovementSearchVariant.id)
     )
     cleared = len(result.scalars().all())
+
+    search_attempts = (
+        await db.execute(
+            select(ImprovementIteration.batch_id, ImprovementIteration.eval_run_ids).where(
+                ImprovementIteration.run_id.in_(sessions),
+                ImprovementIteration.search.is_not(None),
+            )
+        )
+    ).all()
+    adopted_batch_ids = [row.batch_id for row in search_attempts if row.batch_id is not None]
+    if adopted_batch_ids:
+        await db.execute(
+            sql_update(SpecProposalHunk)
+            .where(SpecProposalHunk.batch_id.in_(adopted_batch_ids))
+            .values(
+                new_text="",
+                old_text="",
+                context_before="",
+                context_after="",
+                edited_text=None,
+            )
+        )
+    candidate_eval_run_ids = [
+        run_id for row in search_attempts for run_id in (row.eval_run_ids or [])
+    ]
+    if candidate_eval_run_ids:
+        await db.execute(
+            sql_update(EvalRunArm)
+            .where(
+                EvalRunArm.eval_run_id.in_(candidate_eval_run_ids),
+                EvalRunArm.role == "candidate",
+                EvalRunArm.spec.is_not(None),
+            )
+            .values(spec=None)
+        )
+
     await db.flush()
     return cleared
 
