@@ -331,6 +331,39 @@ class TestInARun:
         assert "line 00000" in second.output and "line 00001" in second.output
         assert BIG in [part.content for part in _returns(second.all_messages())]
 
+    async def test_a_renamed_reader_is_the_one_the_placeholder_names(self) -> None:
+        sent: list[str] = []
+
+        async def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            last = messages[-1]
+            assert isinstance(last, ModelRequest)
+            if any(isinstance(part, UserPromptPart) for part in last.parts):
+                for part in _returns(messages):
+                    if isinstance(part.content, str) and part.content.startswith("[Packed: "):
+                        sent.append(part.content)
+                        return ModelResponse(parts=[TextPart("seen")])
+                return ModelResponse(parts=[ToolCallPart("read", {}, f"read-{len(messages)}")])
+            return ModelResponse(parts=[TextPart("done")])
+
+        pack = build_capability(ToolOutputLimitsConfig(action="pack"), workspace=None)
+        agent = Agent(
+            FunctionModel(respond),
+            capabilities=[ToolOverrides(wrapped=pack, names={"read_tool_result": "open_result"})],
+        )
+
+        @agent.tool_plain
+        def read() -> str:
+            """Read the big file."""
+            return BIG
+
+        first = await agent.run("read it")
+        await agent.run(
+            "and again", message_history=_aged(first.all_messages(), timedelta(hours=2))
+        )
+        assert len(sent) == 1
+        assert "Call open_result with handle" in sent[0]
+        assert "read_tool_result" not in sent[0]
+
     async def test_inside_the_cache_retention_the_result_goes_out_whole(self) -> None:
         seen: list[str] = []
         agent = _agent(ToolOutputLimitsConfig(action="pack"), seen)

@@ -41,7 +41,11 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
-from pydantic_ai_harness.tool_output_limits import GREP_TOOL_RESULT_KIND, READ_TOOL_RESULT_KIND
+from pydantic_ai_harness.tool_output_limits import (
+    GREP_TOOL_RESULT_KIND,
+    READ_TOOL_NAME,
+    READ_TOOL_RESULT_KIND,
+)
 
 from app.agents.manifest import PACKED_CHARS
 
@@ -140,7 +144,7 @@ def handle_for(part: ToolReturnPart, text: str) -> str:
     return PACK_PREFIX + digest.hexdigest()[:24]
 
 
-def placeholder(handle: str, text: str) -> str:
+def placeholder(handle: str, text: str, reader: str = READ_TOOL_NAME) -> str:
     """What the model is sent instead of a packed result: where it is, and its two ends.
 
     Meant for a text longer than both excerpts together, which `pack_threshold`'s
@@ -151,7 +155,7 @@ def placeholder(handle: str, text: str) -> str:
     omitted = len(text) - len(head) - len(tail)
     return (
         f"[Packed: this result, from an earlier turn, is {len(text):,} characters. Its first "
-        f'and last lines are below. Call read_tool_result with handle "{handle}" to read the '
+        f'and last lines are below. Call {reader} with handle "{handle}" to read the '
         "rest: narrow with pattern, page with offset and limit.]\n"
         f"{head.removesuffix(chr(10))}\n"
         f"[... {omitted:,} characters omitted ...]\n"
@@ -180,6 +184,7 @@ def pack_history(
     frontier: int,
     threshold: int,
     render: Callable[[object], str],
+    reader: str = READ_TOOL_NAME,
 ) -> PackedHistory:
     """Replace each result before `frontier` longer than `threshold` with its placeholder.
 
@@ -209,7 +214,7 @@ def pack_history(
             if text is None or len(text) <= threshold:
                 continue
             handle = handle_for(part, text)
-            shorter = placeholder(handle, text)
+            shorter = placeholder(handle, text, reader)
             metadata = part.metadata if isinstance(part.metadata, dict) else {}
             parts[position] = replace(
                 part,

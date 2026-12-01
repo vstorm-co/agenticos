@@ -54,6 +54,7 @@ from pydantic_ai.workspaces import Workspace
 from pydantic_ai_backends import StateWorkspace
 from pydantic_ai_harness.tool_output_limits import (
     READ_TOOL_NAME,
+    READ_TOOL_RESULT_KIND,
     Action,
     Band,
     Spill,
@@ -447,6 +448,7 @@ class MeteredToolOutputLimits(WrapperCapability[AgentDepsT]):
             frontier=pack_frontier(request_context.messages, retention=retention),
             threshold=self.pack_threshold,
             render=readable_return,
+            reader=ctx.tool_name_for_kind(READ_TOOL_RESULT_KIND) or READ_TOOL_NAME,
         )
         if not packed.handles:
             return request_context
