@@ -450,6 +450,31 @@ class TestTheEdges:
         ]
         assert {row.render_context["routine_kind"] for row in restored} == {"trigger"}
 
+    async def test_an_archive_by_hand_after_a_restore_survives_the_next_one(self, db: AsyncSession):
+        from app.services.agent_trigger import AgentTriggerService
+        from app.services.watches import WatchService
+
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        routine_id, watch_id = rows["mine"].id, rows["watch"].id  # type: ignore[attr-defined]
+        ctx = _ctx(org, owner)
+        registry = AgentRegistryService(db)
+        await registry.archive(ctx, agent.id)
+        await registry.unarchive(ctx, agent.id)
+
+        await AgentTriggerService(db).archive(ctx, agent.id, routine_id)
+        await WatchService(db).archive(_ctx(org, member), watch_id)
+        await registry.archive(ctx, agent.id)
+        await registry.unarchive(ctx, agent.id)
+
+        routine = await db.get(AgentTrigger, routine_id)
+        watch = await db.get(Watch, watch_id)
+        assert routine is not None and watch is not None
+        await db.refresh(routine)
+        await db.refresh(watch)
+        assert routine.archived_at is not None
+        assert watch.archived_at is not None
+
     async def test_a_person_turns_their_own_watch_back_on(self, db: AsyncSession):
         org, owner, member, agent = await _world(db)
         rows = await _dependants(db, org, owner, member, agent)

@@ -53,3 +53,14 @@ async def forget(db: AsyncSession, *, organization_id: UUID, ids: Sequence[UUID]
             AgentArchiveStop.organization_id == organization_id, AgentArchiveStop.id.in_(list(ids))
         )
     )
+
+
+async def forget_item(db: AsyncSession, *, organization_id: UUID, kind: str, item_id: UUID) -> None:
+    """Drop the record of one item: somebody decided its state since the archive took it."""
+    await db.execute(
+        delete(AgentArchiveStop).where(
+            AgentArchiveStop.organization_id == organization_id,
+            AgentArchiveStop.kind == kind,
+            AgentArchiveStop.item_id == item_id,
+        )
+    )

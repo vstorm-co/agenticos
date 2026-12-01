@@ -25,6 +25,7 @@ from app.db.models.organization import Organization
 from app.db.models.watch import Watch
 from app.db.updates import writable
 from app.repositories import (
+    agent_archive_stop_repo,
     mcp_connection_repo,
     organization_repo,
     suggestion_repo,
@@ -343,6 +344,10 @@ class WatchService:
                 self.db,
                 watch=watch,
                 changes={"is_active": False, "archived_at": datetime.now(UTC)},
+            )
+            # Archived by hand: restoring the agent must not undo that decision.
+            await agent_archive_stop_repo.forget_item(
+                self.db, organization_id=watch.organization_id, kind="watch", item_id=watch.id
             )
             await OutcomeService(self.db).resolve_routine_attention(
                 organization_id=watch.organization_id,
