@@ -24,6 +24,10 @@ Two things are versioned separately from this file and worth knowing about:
 - Pack large tool results from earlier turns with the new `pack` action of `tool_output_limits`: once the provider's prompt cache has expired, results over `pack_threshold` reach the model as an excerpt and a handle that `read_tool_result` pages back, and each request in the run manifest records the tokens packing removed.
 - Price the packing projection of `agenticos cmd tool-output-report` with prompt caching: each agent's input cost at catalog prices, and the projected saving of packing within a run or only after the cache expired between turns.
 
+### Fixed
+
+- Clear the winner an agent's Improve search adopted when erasing a person whose words are in its dataset: its edits in Changes, a winner a person replaced with another variant included, and the instructions its check ran lose their text, as its variants already did, and a session still open goes stale. Each edit keeps its place and the check its scores. Generated Undo copies are erased and open Changes batches close; instructions already taken into the agent's draft or a version stay.
+
 ## [1.101.0] - 2026-12-01
 
 ### Added
