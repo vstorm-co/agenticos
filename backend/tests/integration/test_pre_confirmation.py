@@ -230,8 +230,6 @@ class TestTheOwnersReview:
         await _confirmed_by_the_mailbox_owner(db, built)
         review = PreConfirmationService(db)
 
-        # Each goes through the owning service's own rules: a routine wants its
-        # sources reviewed, a watch an agent to run it, before they run again.
         # A refused request rolls its transaction back; a savepoint does that here.
         with pytest.raises(RoutineSourcesRequired):
             async with db.begin_nested():

@@ -633,9 +633,8 @@ class UserService:
         if await is_held_back(self.db, user):
             await self.offer_address_proof(user)
             raise EmailConfirmationRequiredError(details={"reason": "email_unconfirmed"})
-        # An account registered while the deployment required confirmation waits
-        # for it to join the default organization; once the requirement is off,
-        # signing in is enough.
+        # An account that waited for confirmation to join the default organization
+        # joins on sign-in once the requirement is off.
         await self._join_default_if_waiting(user, user.email)
         return user
 

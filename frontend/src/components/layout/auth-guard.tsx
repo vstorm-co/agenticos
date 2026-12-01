@@ -51,8 +51,6 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     [router],
   );
 
-  // `unconfirmed`: the session ended because the account's address must be
-  // confirmed first, which the sign-in page explains.
   const signInAgain = useCallback(
     async (unconfirmed = false) => {
       const { pathname, search, hash } = window.location;

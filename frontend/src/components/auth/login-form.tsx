@@ -43,13 +43,11 @@ export function LoginForm() {
   // A sign-in that failed away from this page - a Kerberos ticket the backend
   // refused, or a browser with none to offer - lands back here with its reason.
   const [error, setError] = useState(search.get("error") ?? "");
-  // The session ended because this deployment now requires a confirmed address.
   const unconfirmedSession = search.get("reason") === CONFIRMATION_REASON;
   const [isLoading, setIsLoading] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [directory, setDirectory] = useState(false);
   const [rejectedAttempts, setRejectedAttempts] = useState(0);
-  // The backend refused an unconfirmed address and mailed it a sign-in link.
   const [linkSent, setLinkSent] = useState(false);
   const passwordRef = useRejectedFieldMotion(rejectedAttempts);
   const errorId = useId();

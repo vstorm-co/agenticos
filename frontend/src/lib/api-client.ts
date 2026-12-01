@@ -263,7 +263,6 @@ class ApiClient {
 
     let retriedAfterRefresh = false;
 
-    // Endpoints whose refusal answers a submitted credential, not the session.
     const answersCredential = NO_REFRESH_RETRY.has(endpoint.split("?", 1)[0] ?? endpoint);
 
     // Transparent 401 recovery: refresh once, then retry the request once.
@@ -319,9 +318,8 @@ class ApiClient {
         errorData,
         response.headers?.get("retry-after"),
       );
-      // An administrator required confirmed addresses after this account signed
-      // in: every request is refused until it confirms, so the session ends here
-      // and `AuthGuard` sends the person to sign in with the reason.
+      // Every later request would be refused too, so the session ends here and
+      // `AuthGuard` sends the person to sign in with the reason.
       if (error.code === EMAIL_CONFIRMATION_REQUIRED && !answersCredential) {
         useAuthStore.getState().logout();
       }

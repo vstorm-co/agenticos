@@ -49,10 +49,8 @@ class User(Base, TimestampMixin):
     email_change_nonce: Mapped[str | None] = mapped_column(String(32), nullable=True)
     # The one sign-in link that may still be used; issuing another replaces it.
     magic_link_nonce: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    # When whoever holds `email` showed it. Until then a provider or the directory
-    # matching the address does not reach this account, nor does the address pass
-    # an invitation limited to its domain. See `app/services/email_confirmation.py`
-    # for the deployment that requires it.
+    # When whoever holds `email` showed it. Until then no provider, directory or
+    # domain-limited invitation trusts the address.
     email_verified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -67,9 +65,8 @@ class User(Base, TimestampMixin):
     joins_default_on_confirmation: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false"), nullable=False
     )
-    # When a first confirmation of the address ended what came before it. What the
-    # account set up earlier waits for its owner's review until they close it
-    # (`app/services/pre_confirmation.py`).
+    # When a first confirmation ended what came before it; set while what the
+    # account set up earlier waits for its owner's review.
     pre_confirmation_cutoff: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

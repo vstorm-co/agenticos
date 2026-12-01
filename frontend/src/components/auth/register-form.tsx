@@ -52,7 +52,6 @@ export function RegisterForm() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
-  // The account exists but cannot sign in until it opens the link mailed to it.
   const [linkSent, setLinkSent] = useState(false);
 
   const emailValid = !email || EMAIL_RE.test(email);
