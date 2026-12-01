@@ -23048,5 +23048,29 @@
       "password_reset": "by resetting the password",
       "operator": "by the deployment operator"
     }
+  },
+  "preConfirmation": {
+    "title": "Set up before you confirmed this address",
+    "intro": "These were set up before your address was confirmed. Things that run on their own were paused. Turn back on what you recognise and delete what you do not.",
+    "done": "Done",
+    "nothingLeft": "Nothing left to review.",
+    "kind": {
+      "routine": "Routine",
+      "workflow_trigger": "Workflow trigger",
+      "table_trigger": "Table trigger",
+      "watch": "Watch",
+      "mcp_connection": "MCP connection",
+      "agent": "Agent",
+      "organization": "Organization"
+    },
+    "paused": "Paused",
+    "resume": "Turn back on",
+    "delete": "Delete",
+    "deleteNamed": "Delete {name}?",
+    "deleteHint": "This cannot be undone.",
+    "cancel": "Cancel",
+    "reviewSources": "Review this routine's sources before it can run again. <link>Open the routine</link>",
+    "resumed": "Turned back on",
+    "deleted": "Deleted"
   }
 }

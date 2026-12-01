@@ -27,6 +27,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
 import { ActingCredentialsSection } from "@/components/settings/acting-credentials";
 import { SecurityActivitySection } from "@/components/settings/account-activity";
+import { PreConfirmationReview } from "@/components/settings/pre-confirmation-review";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -152,6 +153,7 @@ export default function AccountSettingsPage() {
 
       <ActiveSessions />
       <ActingCredentialsSection />
+      <PreConfirmationReview />
       <SecurityActivitySection />
       <SectionCard
         icon={Smartphone}

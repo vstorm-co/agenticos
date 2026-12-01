@@ -22932,5 +22932,29 @@
       "password_reset": "ao repor a palavra-passe",
       "operator": "pelo operador da instalação"
     }
+  },
+  "preConfirmation": {
+    "title": "Configurado antes de você confirmar este endereço",
+    "intro": "Estes itens foram configurados antes de seu endereço ser confirmado. O que roda sozinho foi pausado. Reative o que você reconhece e exclua o que não reconhece.",
+    "done": "Concluído",
+    "nothingLeft": "Nada mais para revisar.",
+    "kind": {
+      "routine": "Rotina",
+      "workflow_trigger": "Gatilho de workflow",
+      "table_trigger": "Gatilho de tabela",
+      "watch": "Monitoramento",
+      "mcp_connection": "Conexão MCP",
+      "agent": "Agent",
+      "organization": "Organização"
+    },
+    "paused": "Pausado",
+    "resume": "Reativar",
+    "delete": "Excluir",
+    "deleteNamed": "Excluir {name}?",
+    "deleteHint": "Esta ação não pode ser desfeita.",
+    "cancel": "Cancelar",
+    "reviewSources": "Revise as fontes desta rotina antes que ela possa rodar novamente. <link>Abrir a rotina</link>",
+    "resumed": "Reativado",
+    "deleted": "Excluído"
   }
 }

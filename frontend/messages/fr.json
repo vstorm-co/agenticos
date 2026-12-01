@@ -22418,5 +22418,29 @@
       "password_reset": "en réinitialisant le mot de passe",
       "operator": "par l’opérateur du déploiement"
     }
+  },
+  "preConfirmation": {
+    "title": "Configuré avant que vous confirmiez cette adresse",
+    "intro": "Ces éléments ont été configurés avant la confirmation de votre adresse. Ce qui s’exécute tout seul a été mis en pause. Réactivez ce que vous reconnaissez et supprimez le reste.",
+    "done": "Terminé",
+    "nothingLeft": "Plus rien à examiner.",
+    "kind": {
+      "routine": "Routine",
+      "workflow_trigger": "Déclencheur de workflow",
+      "table_trigger": "Déclencheur de table",
+      "watch": "Veille",
+      "mcp_connection": "Connexion MCP",
+      "agent": "Agent",
+      "organization": "Organisation"
+    },
+    "paused": "En pause",
+    "resume": "Réactiver",
+    "delete": "Supprimer",
+    "deleteNamed": "Supprimer {name} ?",
+    "deleteHint": "Cette action est irréversible.",
+    "cancel": "Annuler",
+    "reviewSources": "Examinez les sources de cette routine avant qu’elle puisse s’exécuter de nouveau. <link>Ouvrir la routine</link>",
+    "resumed": "Réactivé",
+    "deleted": "Supprimé"
   }
 }

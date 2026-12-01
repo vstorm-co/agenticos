@@ -22821,5 +22821,29 @@
       "password_reset": "przez reset hasła",
       "operator": "przez operatora wdrożenia"
     }
+  },
+  "preConfirmation": {
+    "title": "Utworzone przed potwierdzeniem tego adresu",
+    "intro": "Te elementy utworzono, zanim adres został potwierdzony. To, co działa samo, zostało wstrzymane. Włącz ponownie to, co rozpoznajesz, a usuń to, czego nie rozpoznajesz.",
+    "done": "Gotowe",
+    "nothingLeft": "Nie ma już nic do przejrzenia.",
+    "kind": {
+      "routine": "Rutyna",
+      "workflow_trigger": "Wyzwalacz workflow",
+      "table_trigger": "Wyzwalacz tabeli",
+      "watch": "Monitorowanie",
+      "mcp_connection": "Połączenie MCP",
+      "agent": "Agent",
+      "organization": "Organizacja"
+    },
+    "paused": "Wstrzymane",
+    "resume": "Włącz ponownie",
+    "delete": "Usuń",
+    "deleteNamed": "Usunąć {name}?",
+    "deleteHint": "Tej operacji nie można cofnąć.",
+    "cancel": "Anuluj",
+    "reviewSources": "Przejrzyj źródła tej rutyny, zanim będzie mogła znów działać. <link>Otwórz rutynę</link>",
+    "resumed": "Włączono ponownie",
+    "deleted": "Usunięto"
   }
 }

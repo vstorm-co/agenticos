@@ -20329,5 +20329,29 @@
       "password_reset": "parola sıfırlanarak",
       "operator": "dağıtım operatörü tarafından"
     }
+  },
+  "preConfirmation": {
+    "title": "Bu adresi doğrulamadan önce ayarlananlar",
+    "intro": "Bunlar adresiniz doğrulanmadan önce ayarlandı. Kendi kendine çalışanlar duraklatıldı. Tanıdıklarınızı yeniden açın, tanımadıklarınızı silin.",
+    "done": "Bitti",
+    "nothingLeft": "Gözden geçirilecek bir şey kalmadı.",
+    "kind": {
+      "routine": "Rutin",
+      "workflow_trigger": "İş akışı tetikleyicisi",
+      "table_trigger": "Tablo tetikleyicisi",
+      "watch": "İzleme",
+      "mcp_connection": "MCP bağlantısı",
+      "agent": "Agent",
+      "organization": "Organizasyon"
+    },
+    "paused": "Duraklatıldı",
+    "resume": "Yeniden aç",
+    "delete": "Sil",
+    "deleteNamed": "{name} silinsin mi?",
+    "deleteHint": "Bu işlem geri alınamaz.",
+    "cancel": "İptal",
+    "reviewSources": "Bu rutinin yeniden çalışabilmesi için önce kaynaklarını gözden geçirin. <link>Rutini aç</link>",
+    "resumed": "Yeniden açıldı",
+    "deleted": "Silindi"
   }
 }

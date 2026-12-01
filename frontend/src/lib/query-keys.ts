@@ -1042,6 +1042,9 @@ export const qk = {
     // Across every organization the person belongs to, so no organization in it.
     all: () => ["acting-credentials"] as const,
   },
+  preConfirmation: {
+    mine: () => ["pre-confirmation"] as const,
+  },
   accountActivity: {
     mine: () => ["account-activity", "mine"] as const,
     members: (organizationId: string) => ["account-activity", "members", organizationId] as const,

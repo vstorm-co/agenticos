@@ -22932,5 +22932,29 @@
       "password_reset": "door het wachtwoord opnieuw in te stellen",
       "operator": "door de beheerder van de installatie"
     }
+  },
+  "preConfirmation": {
+    "title": "Ingesteld voordat je dit adres bevestigde",
+    "intro": "Deze zijn ingesteld voordat je adres bevestigd was. Wat vanzelf draait, is gepauzeerd. Zet weer aan wat je herkent en verwijder wat je niet herkent.",
+    "done": "Klaar",
+    "nothingLeft": "Niets meer na te kijken.",
+    "kind": {
+      "routine": "Routine",
+      "workflow_trigger": "Workflowtrigger",
+      "table_trigger": "Tabeltrigger",
+      "watch": "Bewaking",
+      "mcp_connection": "MCP-verbinding",
+      "agent": "Agent",
+      "organization": "Organisatie"
+    },
+    "paused": "Gepauzeerd",
+    "resume": "Weer aanzetten",
+    "delete": "Verwijderen",
+    "deleteNamed": "{name} verwijderen?",
+    "deleteHint": "Dit kan niet ongedaan worden gemaakt.",
+    "cancel": "Annuleren",
+    "reviewSources": "Kijk de bronnen van deze routine na voordat ze weer kan draaien. <link>Routine openen</link>",
+    "resumed": "Weer aangezet",
+    "deleted": "Verwijderd"
   }
 }

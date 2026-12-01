@@ -22734,5 +22734,29 @@
       "password_reset": "durch Zurücksetzen des Passworts",
       "operator": "durch den Betreiber der Installation"
     }
+  },
+  "preConfirmation": {
+    "title": "Eingerichtet, bevor Sie diese Adresse bestätigt haben",
+    "intro": "Diese Einträge wurden eingerichtet, bevor Ihre Adresse bestätigt war. Was von selbst läuft, wurde pausiert. Schalten Sie wieder ein, was Sie kennen, und löschen Sie, was Sie nicht kennen.",
+    "done": "Fertig",
+    "nothingLeft": "Nichts mehr zu prüfen.",
+    "kind": {
+      "routine": "Routine",
+      "workflow_trigger": "Workflow-Auslöser",
+      "table_trigger": "Tabellen-Auslöser",
+      "watch": "Überwachung",
+      "mcp_connection": "MCP-Verbindung",
+      "agent": "Agent",
+      "organization": "Organisation"
+    },
+    "paused": "Pausiert",
+    "resume": "Wieder einschalten",
+    "delete": "Löschen",
+    "deleteNamed": "{name} löschen?",
+    "deleteHint": "Das lässt sich nicht rückgängig machen.",
+    "cancel": "Abbrechen",
+    "reviewSources": "Prüfen Sie die Quellen dieser Routine, bevor sie wieder laufen kann. <link>Routine öffnen</link>",
+    "resumed": "Wieder eingeschaltet",
+    "deleted": "Gelöscht"
   }
 }
