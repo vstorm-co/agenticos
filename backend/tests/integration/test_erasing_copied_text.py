@@ -9,6 +9,7 @@ Against a real database, because the copies sit in JSONB documents and in
 revisions only older versions hold, which only real rows can show reached.
 """
 
+import asyncio
 import importlib.util
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -16,13 +17,14 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.exceptions import ConcurrentChangeError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.locks import LockScope, hold_subject
-from app.db.models.agent import Agent
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import AuthoringRequest, SpecProposalBatch, SpecProposalHunk
 from app.db.models.case_generation import CaseGeneration, CaseProposal
@@ -46,7 +48,14 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.run_manifest import RunManifest
 from app.db.models.skill_proposal import SkillProposal
 from app.db.models.user import User
-from app.repositories import case_score_repo, eval_run_repo, personal_data_repo, user_repo
+from app.repositories import (
+    authoring_repo,
+    case_score_repo,
+    eval_run_repo,
+    personal_data_repo,
+    user_repo,
+)
+from app.schemas.authoring import HunkDecision
 from app.schemas.dataset import (
     DatasetCaseCreate,
     DatasetCaseFromMessage,
@@ -54,7 +63,10 @@ from app.schemas.dataset import (
     DatasetCaseUpdate,
     DatasetCreate,
 )
+from app.schemas.improvement import SearchChoice
+from app.services.authoring import AuthoringService
 from app.services.dataset import DatasetService
+from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.personal_data import ANONYMISED_CASE_INPUT, PersonalDataService
 from app.services.user import UserService
 
@@ -1228,6 +1240,327 @@ class TestWhatAnImproveSearchWrote:
         assert (purged.search_variants, purged.attempt_notes) == (1, 1)
 
 
+async def _adopted(
+    db: AsyncSession, attempt: ImprovementIteration, agent_id: UUID, *, searched: bool
+) -> SpecProposalHunk:
+    """The winner an attempt brought to Changes: one edit of the instructions."""
+    batch = SpecProposalBatch(
+        organization_id=attempt.organization_id,
+        agent_id=agent_id,
+        source_started_at=datetime.now(UTC),
+        status="candidate",
+        improvement_run_id=attempt.run_id,
+    )
+    db.add(batch)
+    await db.flush()
+    hunk = SpecProposalHunk(
+        organization_id=attempt.organization_id,
+        batch_id=batch.id,
+        position=0,
+        kind="instructions",
+        origin="improve",
+        old_text="Refund within 14 days.",
+        new_text=f"When account {MARKER} is charged twice, refund one charge.",
+        edited_text=f"Refund account {MARKER} once.",
+        rationale=f"Account {MARKER} was charged twice.",
+    )
+    db.add(hunk)
+    attempt.batch_id = batch.id
+    attempt.search = {"settings": {}, "case_ids": []} if searched else None
+    await db.flush()
+    return hunk
+
+
+async def _checked_with(
+    db: AsyncSession,
+    world: _World,
+    attempt: ImprovementIteration,
+    instructions: str,
+    *,
+    attributing: SpecProposalHunk | None = None,
+) -> tuple[EvalRunArm, EvalRunArm]:
+    """The attempt's check: its candidate arm runs `instructions`, its baseline the draft;
+    with `attributing`, the run that measures that edit alone instead."""
+    version = (
+        (
+            await db.execute(
+                select(DatasetVersion)
+                .where(DatasetVersion.dataset_id == world.dataset_id)
+                .order_by(DatasetVersion.number.desc())
+            )
+        )
+        .scalars()
+        .first()
+    )
+    assert version is not None
+    candidate = EvalRunArm(
+        role=ArmRole.CANDIDATE.value,
+        position=0,
+        source=ArmSource.EXPLICIT.value,
+        spec={"name": "Clerk", "instructions": instructions},
+        spec_hash="c",
+        model_label="m",
+    )
+    baseline = EvalRunArm(
+        role=ArmRole.BASELINE.value,
+        position=1,
+        source=ArmSource.DRAFT.value,
+        spec={"name": "Clerk", "instructions": "Refund within 14 days."},
+        spec_hash="b",
+        model_label="m",
+    )
+    run = await eval_run_repo.create(
+        db,
+        organization_id=attempt.organization_id,
+        run=EvalRun(
+            agent_id=world.agent.id,
+            dataset_id=world.dataset_id,
+            dataset_version_id=version.id,
+            status="completed",
+            scoring={},
+            scoring_hash="s",
+            estimate_usd=Decimal("1"),
+        ),
+        arms=[candidate, baseline],
+    )
+    if attributing is None:
+        attempt.eval_run_ids = [run.id]
+    else:
+        attempt.attribution_eval_run_ids = {str(attributing.id): str(run.id)}
+    await db.flush()
+    return candidate, baseline
+
+
+class TestTheWinnerAnImproveSearchAdopted:
+    @pytest.mark.security
+    async def test_its_edits_and_checked_spec_lose_their_text_and_keep_their_place(
+        self, db, world
+    ) -> None:
+        org = world.ctx.organization_id
+        winner = f"When account {MARKER} is charged twice, refund one charge."
+        _, searched, _ = await _search(
+            db, organization_id=org, agent_id=world.agent.id, dataset_id=world.dataset_id
+        )
+        adopted = await _adopted(db, searched, world.agent.id, searched=True)
+        candidate, baseline = await _checked_with(db, world, searched, winner)
+        _, stepped, _ = await _search(
+            db, organization_id=org, agent_id=world.agent.id, dataset_id=world.dataset_id
+        )
+        proposed = await _adopted(db, stepped, world.agent.id, searched=False)
+        stepped_candidate, _ = await _checked_with(db, world, stepped, winner)
+        _, elsewhere, _ = await _search(
+            db, organization_id=org, agent_id=world.agent.id, dataset_id=uuid4()
+        )
+        other_dataset = await _adopted(db, elsewhere, world.agent.id, searched=True)
+        other = Organization(id=uuid4(), name="Globex", slug=f"g-{uuid4().hex[:8]}")
+        other.created_by_user_id = world.colleague.id
+        db.add(other)
+        await db.flush()
+        stranger = Agent(organization_id=other.id, slug="clerk", name="Clerk", draft_spec={})
+        db.add(stranger)
+        await db.flush()
+        _, outside, _ = await _search(
+            db, organization_id=other.id, agent_id=stranger.id, dataset_id=world.dataset_id
+        )
+        other_org = await _adopted(db, outside, stranger.id, searched=True)
+
+        purged = await PersonalDataService(db).purge(world.person.id)
+        for row in (adopted, candidate, baseline, proposed, stepped_candidate):
+            await db.refresh(row)
+        for row in (other_dataset, other_org):
+            await db.refresh(row)
+
+        assert (adopted.new_text, adopted.edited_text, adopted.rationale) == ("", None, "")
+        assert adopted.old_text == "Refund within 14 days." and adopted.position == 0
+        assert candidate.spec == {"name": "Clerk", "instructions": ""}
+        assert baseline.spec == {"name": "Clerk", "instructions": "Refund within 14 days."}
+        for kept in (proposed, other_dataset, other_org):
+            assert MARKER in kept.new_text and kept.edited_text is not None
+        assert stepped_candidate.spec is not None
+        assert stepped_candidate.spec["instructions"] == winner
+        assert purged.search_winners == 2
+
+    @pytest.mark.security
+    async def test_the_run_attributing_one_of_its_edits_loses_the_winner_too(
+        self, db, world
+    ) -> None:
+        _, searched, _ = await _search(
+            db,
+            organization_id=world.ctx.organization_id,
+            agent_id=world.agent.id,
+            dataset_id=world.dataset_id,
+        )
+        adopted = await _adopted(db, searched, world.agent.id, searched=True)
+        candidate, baseline = await _checked_with(
+            db, world, searched, adopted.new_text, attributing=adopted
+        )
+
+        await PersonalDataService(db).purge(world.person.id)
+        await db.refresh(candidate)
+        await db.refresh(baseline)
+
+        assert candidate.spec == {"name": "Clerk", "instructions": ""}
+        assert baseline.spec == {"name": "Clerk", "instructions": "Refund within 14 days."}
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("accepted", [False, True])
+    async def test_erased_proposals_cannot_change_the_retained_draft_or_version(
+        self, db: AsyncSession, world: _World, accepted: bool
+    ) -> None:
+        session, searched, variant = await _search(
+            db,
+            organization_id=world.ctx.organization_id,
+            agent_id=world.agent.id,
+            dataset_id=world.dataset_id,
+        )
+        hunk = await _adopted(db, searched, world.agent.id, searched=True)
+        await db.execute(
+            update(SpecProposalBatch)
+            .where(
+                SpecProposalBatch.agent_id == world.agent.id,
+                SpecProposalBatch.status == "open",
+            )
+            .values(status="superseded")
+        )
+        batch = await db.get(SpecProposalBatch, hunk.batch_id)
+        assert batch is not None
+        batch.status = "open"
+        hunk.status = "accepted" if accepted else "pending"
+        hunk.accepted_text = hunk.new_text if accepted else None
+        session.status = "accepted" if accepted else "ready"
+        instructions = hunk.new_text if accepted else hunk.old_text
+        kept_spec = {"name": "Clerk", "instructions": instructions}
+        world.agent.draft_spec = kept_spec
+        published = AgentVersion(
+            organization_id=world.ctx.organization_id,
+            agent_id=world.agent.id,
+            version=1,
+            spec=kept_spec,
+        )
+        db.add(published)
+        await db.flush()
+        revisions = [case.id for case in await world._revisions(world.their_case)]
+
+        purged = await PersonalDataService(db).purge(world.person.id)
+
+        for row in (hunk, batch, session, world.agent, published):
+            await db.refresh(row)
+        assert (hunk.new_text, hunk.edited_text, hunk.accepted_text, hunk.rationale) == (
+            "",
+            None,
+            None,
+            "",
+        )
+        assert hunk.old_text == "Refund within 14 days."
+        assert batch.status == "superseded"
+        assert session.status == ("accepted" if accepted else "stale")
+        assert purged.search_winners == 1
+        for action in ("accept", "undo"):
+            with pytest.raises(ConcurrentChangeError):
+                await AuthoringService(db).decide(
+                    world.ctx, world.agent.id, hunk.id, HunkDecision(action=action)
+                )
+        with pytest.raises(ConcurrentChangeError):
+            await ImprovementPipelineService(db).choose_variant(
+                world.ctx, world.agent.id, session.id, SearchChoice(variant_id=variant.id)
+            )
+        await db.refresh(world.agent)
+        await db.refresh(published)
+        assert world.agent.draft_spec == kept_spec
+        assert published.spec == kept_spec
+        assert await personal_data_repo.clear_agent_search_winners(db, revisions) == 0
+
+    @pytest.mark.security
+    async def test_historical_checks_keep_configuration_scores_and_original_context(
+        self, db: AsyncSession, world: _World
+    ) -> None:
+        _, searched, variant = await _search(
+            db,
+            organization_id=world.ctx.organization_id,
+            agent_id=world.agent.id,
+            dataset_id=world.dataset_id,
+        )
+        adopted = await _adopted(db, searched, world.agent.id, searched=True)
+        adopted.base_start, adopted.base_end = 12, 14
+        adopted.context_before, adopted.context_after = "Original heading", "Original closing"
+        prior, _ = await _checked_with(db, world, searched, adopted.new_text)
+        searched.previous_eval_run_ids = [prior.eval_run_id]
+        current, baseline = await _checked_with(db, world, searched, adopted.new_text)
+        attributed, _ = await _checked_with(
+            db, world, searched, adopted.new_text, attributing=adopted
+        )
+        searched.eval_run_ids = [current.eval_run_id, current.eval_run_id]
+        searched.verdict = "better"
+        kept_configuration = {
+            "name": "Clerk",
+            "description": "The original configuration",
+            "capabilities": [{"id": "web_fetch", "enabled": True, "config": {}}],
+        }
+        for arm in (prior, current, attributed):
+            arm.spec = {**kept_configuration, "instructions": adopted.new_text}
+            arm.answer_usd = Decimal("0.250000")
+        await db.flush()
+        revisions = [case.id for case in await world._revisions(world.their_case)]
+
+        purged = await PersonalDataService(db).purge(world.person.id)
+
+        for row in (adopted, searched, variant, prior, current, attributed, baseline):
+            await db.refresh(row)
+        for arm in (prior, current, attributed):
+            assert arm.spec == {**kept_configuration, "instructions": ""}
+            assert arm.answer_usd == Decimal("0.250000")
+            assert arm.source == ArmSource.EXPLICIT.value
+        assert baseline.spec == {"name": "Clerk", "instructions": "Refund within 14 days."}
+        assert (adopted.old_text, adopted.base_start, adopted.base_end) == (
+            "Refund within 14 days.",
+            12,
+            14,
+        )
+        assert (adopted.context_before, adopted.context_after) == (
+            "Original heading",
+            "Original closing",
+        )
+        assert searched.verdict == "better"
+        assert (variant.train_score, variant.cases_scored, variant.cases_passed) == (0.75, 4, 3)
+        assert purged.search_winners == 4
+        assert await personal_data_repo.clear_agent_search_winners(db, revisions) == 0
+        assert await personal_data_repo.clear_agent_search_winners(db, []) == 0
+
+    @pytest.mark.security
+    async def test_a_winner_a_person_replaced_goes_too_and_an_open_session_goes_stale(
+        self, db, world
+    ) -> None:
+        org = world.ctx.organization_id
+        session, searched, _ = await _search(
+            db, organization_id=org, agent_id=world.agent.id, dataset_id=world.dataset_id
+        )
+        replaced = await _adopted(db, searched, world.agent.id, searched=True)
+        chosen = await _adopted(db, searched, world.agent.id, searched=True)
+        session.status = "waiting"
+        other_agent = Agent(organization_id=org, slug="desk", name="Desk", draft_spec={})
+        db.add(other_agent)
+        await db.flush()
+        elsewhere, other_attempt, _ = await _search(
+            db, organization_id=org, agent_id=other_agent.id, dataset_id=uuid4()
+        )
+        kept = await _adopted(db, other_attempt, other_agent.id, searched=True)
+        elsewhere.status = "waiting"
+        await db.flush()
+
+        await PersonalDataService(db).purge(world.person.id)
+        for row in (replaced, chosen, kept, session, elsewhere):
+            await db.refresh(row)
+
+        assert replaced.batch_id != chosen.batch_id
+        for cleared in (replaced, chosen):
+            assert (cleared.new_text, cleared.edited_text, cleared.rationale) == ("", None, "")
+        assert MARKER in kept.new_text
+        assert (session.status, session.stop_reason) == ("stale", "stale")
+        assert session.error is not None and "was erased" in session.error
+        assert session.finished_at is not None
+        assert (elsewhere.status, elsewhere.stop_reason) == ("waiting", None)
+
+
 class TestTheirScoredAnswers:
     async def test_an_answer_a_chat_account_of_theirs_got_is_cleared_from_its_score(
         self, db, world
@@ -1333,3 +1666,156 @@ class TestWritingWhileTheyAreErased:
             await session.commit()
         async with factory() as session:
             assert await personal_data_repo.present_among(session, [person]) == set()
+
+
+@pytest.mark.security
+async def test_erasure_and_owner_acceptance_follow_one_row_lock_order(
+    db: AsyncSession, world: _World
+) -> None:
+    _, attempt, _ = await _search(
+        db,
+        organization_id=world.ctx.organization_id,
+        agent_id=world.agent.id,
+        dataset_id=world.dataset_id,
+    )
+    hunk = await _adopted(db, attempt, world.agent.id, searched=True)
+    await db.execute(
+        update(SpecProposalBatch)
+        .where(
+            SpecProposalBatch.agent_id == world.agent.id,
+            SpecProposalBatch.status == "open",
+        )
+        .values(status="superseded")
+    )
+    batch = await db.get(SpecProposalBatch, hunk.batch_id)
+    assert batch is not None
+    batch.status = "open"
+    world.agent.draft_spec = {"name": "Clerk", "instructions": hunk.old_text}
+    revisions = [case.id for case in await world._revisions(world.their_case)]
+    agent_id, hunk_id, batch_id, ctx = world.agent.id, hunk.id, hunk.batch_id, world.ctx
+    expected = hunk.edited_text
+    await db.commit()
+    assert db.bind is not None
+    factory = async_sessionmaker(db.bind, expire_on_commit=False)
+    async with factory() as owner, factory() as erasing, factory() as observer:
+        await owner.execute(text("SET LOCAL deadlock_timeout = '100ms'"))
+        await erasing.execute(text("SET LOCAL deadlock_timeout = '100ms'"))
+        owner_pid = (await owner.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+        erasing_pid = (await erasing.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+        locked = await authoring_repo.get_batch(
+            owner, batch_id, organization_id=ctx.organization_id, lock=True
+        )
+        assert locked is not None
+
+        async def erase_then_commit() -> int:
+            count = await personal_data_repo.clear_agent_search_winners(erasing, revisions)
+            await erasing.commit()
+            return count
+
+        async def accept_then_commit() -> None:
+            await AuthoringService(owner).decide(
+                ctx, agent_id, hunk_id, HunkDecision(action="accept")
+            )
+            await owner.commit()
+
+        purge = asyncio.create_task(erase_then_commit())
+        accepting: asyncio.Task[None] | None = None
+        try:
+            async with asyncio.timeout(5):
+                while True:
+                    blockers = (
+                        await observer.execute(
+                            text("SELECT pg_blocking_pids(:pid)"), {"pid": erasing_pid}
+                        )
+                    ).scalar_one()
+                    if owner_pid in blockers:
+                        break
+                    await asyncio.sleep(0)
+            accepting = asyncio.create_task(accept_then_commit())
+            results = await asyncio.wait_for(
+                asyncio.gather(purge, accepting, return_exceptions=True), timeout=5
+            )
+            failures = [result for result in results if isinstance(result, BaseException)]
+            assert failures == [], f"Acceptance and erasure must serialize: {failures}"
+            assert results[0] == 1
+        finally:
+            tasks = [purge] if accepting is None else [purge, accepting]
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            await owner.rollback()
+            await erasing.rollback()
+    await db.refresh(world.agent)
+    await db.refresh(hunk)
+    await db.refresh(batch)
+    assert world.agent.draft_spec["instructions"] == expected
+    assert (hunk.new_text, hunk.edited_text, hunk.accepted_text, hunk.rationale) == (
+        "",
+        None,
+        None,
+        "",
+    )
+    assert batch.status == "superseded"
+
+
+@pytest.mark.security
+async def test_erasure_reads_check_ids_after_waiting_for_a_search_worker(
+    db: AsyncSession, world: _World
+) -> None:
+    session, attempt, _ = await _search(
+        db,
+        organization_id=world.ctx.organization_id,
+        agent_id=world.agent.id,
+        dataset_id=world.dataset_id,
+    )
+    hunk = await _adopted(db, attempt, world.agent.id, searched=True)
+    session.status = "running"
+    revisions = [case.id for case in await world._revisions(world.their_case)]
+    session_id, attempt_id = session.id, attempt.id
+    await db.commit()
+    assert db.bind is not None
+    factory = async_sessionmaker(db.bind, expire_on_commit=False)
+    async with factory() as worker, factory() as erasing, factory() as observer:
+        worker_pid = (await worker.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+        erasing_pid = (await erasing.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+        await worker.execute(
+            select(ImprovementRun.id).where(ImprovementRun.id == session_id).with_for_update()
+        )
+
+        async def erase_then_commit() -> int:
+            count = await personal_data_repo.clear_agent_search_winners(erasing, revisions)
+            await erasing.commit()
+            return count
+
+        purge = asyncio.create_task(erase_then_commit())
+        try:
+            async with asyncio.timeout(5):
+                while True:
+                    blockers = (
+                        await observer.execute(
+                            text("SELECT pg_blocking_pids(:pid)"), {"pid": erasing_pid}
+                        )
+                    ).scalar_one()
+                    if worker_pid in blockers:
+                        break
+                    await asyncio.sleep(0)
+            current_attempt = await worker.get(ImprovementIteration, attempt_id)
+            assert current_attempt is not None
+            candidate, baseline = await _checked_with(worker, world, current_attempt, hunk.new_text)
+            candidate_id, baseline_id = candidate.id, baseline.id
+            await worker.commit()
+            assert await asyncio.wait_for(purge, timeout=5) == 2
+        finally:
+            if not purge.done():
+                purge.cancel()
+            await asyncio.gather(purge, return_exceptions=True)
+            await worker.rollback()
+            await erasing.rollback()
+    db.expire_all()
+    candidate = await db.get(EvalRunArm, candidate_id)
+    baseline = await db.get(EvalRunArm, baseline_id)
+    assert candidate is not None and candidate.spec is not None
+    assert candidate.spec["instructions"] == ""
+    assert baseline is not None and baseline.spec is not None
+    assert baseline.spec["instructions"] == "Refund within 14 days."
