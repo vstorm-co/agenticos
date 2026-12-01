@@ -30,7 +30,10 @@ async def test_two_recent_account_actions_do_not_deadlock(
         user = await _account(db, pyotp.random_base32())
         user.email = "account-action@example.com"
         session = await SessionService(db).create_session(
-            user.id, create_refresh_token(str(user.id)), signed_in=True, mfa_method="totp"
+            user.id,
+            create_refresh_token(str(user.id), credential_version=user.credential_version),
+            signed_in=True,
+            mfa_method="totp",
         )
         access = create_access_token(str(user.id), sid=str(session.id))
     monkeypatch.setattr(

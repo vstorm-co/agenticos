@@ -941,13 +941,17 @@ class TestBotTranscriptionSwitch:
         try:
             with engine.begin() as connection:
                 connection.execute(text("SET LOCAL session_replication_role = replica"))
+                connection.execute(
+                    _HISTORICAL_USER_INSERT,
+                    {"id": owner, "email": "paired-bot-owner@example.test"},
+                )
                 for org_id, slug in ((org, "acme"), (other_org, "other")):
                     connection.execute(
                         text(
                             "INSERT INTO organizations (id, name, slug, is_personal, "
-                            "created_by_user_id) VALUES (:id, :slug, :slug, false, :id)"
+                            "created_by_user_id) VALUES (:id, :slug, :slug, false, :owner)"
                         ),
-                        {"id": org_id, "slug": slug},
+                        {"id": org_id, "slug": slug, "owner": owner},
                     )
                 for name, (secret_id, org_id, purpose, kind, visibility) in secrets.items():
                     connection.execute(

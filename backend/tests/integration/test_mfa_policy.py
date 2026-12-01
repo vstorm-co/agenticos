@@ -25,7 +25,9 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 async def _session(db: AsyncSession, user: User, method: MfaMethod | None = None) -> str:
     session = await SessionService(db).create_session(
         user_id=user.id,
-        refresh_token=create_refresh_token(str(user.id)),
+        refresh_token=create_refresh_token(
+            str(user.id), credential_version=user.credential_version
+        ),
         mfa_method=method,
         signed_in=True,
     )

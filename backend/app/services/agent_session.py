@@ -92,7 +92,7 @@ from app.services.agent_chat import (
 )
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, LiveRunSurface, PersonalServiceGap
-from app.services.approvals import may_approve, may_decide
+from app.services.approvals import may_approve, may_decide, run_redacts_question_secrets
 from app.services.attachments import load_turn_attachments
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
 from app.services.chat_timeline import TurnTimeline
@@ -719,12 +719,16 @@ class AgentSession:
         self._outcome = None
         self._turn_runs = []
         self._turn_agent_id = None
+        self._turn_redacts = False
         authorized: AuthContext | None = None
         try:
             async with AsyncExitStack() as admission:
                 self._admission_stack = admission
                 async with get_db_context() as db:
                     ctx, run, conversation_id = await self._answer_context(db, request.run_id)
+                    # A reconnect has no preceding turn policy; a reused socket may
+                    # hold another agent's. Native questions need this run's policy.
+                    self._turn_redacts = await run_redacts_question_secrets(db, run)
                 authorized = ctx
                 from app.services.conversation_turns import claim
 

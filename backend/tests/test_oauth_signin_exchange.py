@@ -127,7 +127,8 @@ async def test_the_callback_refresh_token_carries_the_accounts_credential_versio
             }
         ),
     )
-    user = SimpleNamespace(id=uuid4(), is_active=True, credential_version=3)
+    user = _user()
+    user.credential_version = 3
     monkeypatch.setattr(
         UserService,
         "get_or_create_oauth_account",
