@@ -1,0 +1,26 @@
+diff --git a/dist/client/components/router-reducer/create-initial-router-state.js b/dist/client/components/router-reducer/create-initial-router-state.js
+index 6e8b64e7c6b369af268ddc2aa38123d910179eda..33eea4c04a44164f00c202a5a1bb3eecaa24577a 100644
+--- a/dist/client/components/router-reducer/create-initial-router-state.js
++++ b/dist/client/components/router-reducer/create-initial-router-state.js
+@@ -59,7 +59,7 @@ function createInitialRouterState({ navigatedAt, initialRSCPayload, initialFligh
+     // route learning nor segment cache state persists from SSR to client.
+     if (location !== null) {
+         // Learn the route pattern so we can predict it for future navigations.
+-        (0, _optimisticroutes.discoverKnownRoute)(Date.now(), location.pathname, location.search, null, null, initialRoot, initialCouldBeIntercepted, canonicalUrl, initialSeed.renderedSearch, initialSupportsPerSegmentPrefetching, false // hasDynamicRewrite
++        (0, _optimisticroutes.discoverKnownRoute)(Date.now(), location.pathname, location.search, null, null, initialRoot, initialCouldBeIntercepted, (0, _createhreffromurl.createHrefFromUrl)(location, false), initialSeed.renderedSearch, initialSupportsPerSegmentPrefetching, false // hasDynamicRewrite
+         );
+         // TODO: Implement Shell extraction as part of Cached Navigations.
+         // Intentionally holding off on doing this until we decide how the Cached
+diff --git a/dist/esm/client/components/router-reducer/create-initial-router-state.js b/dist/esm/client/components/router-reducer/create-initial-router-state.js
+index a6bb8a8fd2e3989968e224e1db21bf2dca7b93bd..ac0405fac3bf85bf835625c36ddbed23e6b57009 100644
+--- a/dist/esm/client/components/router-reducer/create-initial-router-state.js
++++ b/dist/esm/client/components/router-reducer/create-initial-router-state.js
+@@ -49,7 +49,7 @@ export function createInitialRouterState({ navigatedAt, initialRSCPayload, initi
+     // route learning nor segment cache state persists from SSR to client.
+     if (location !== null) {
+         // Learn the route pattern so we can predict it for future navigations.
+-        discoverKnownRoute(Date.now(), location.pathname, location.search, null, null, initialRoot, initialCouldBeIntercepted, canonicalUrl, initialSeed.renderedSearch, initialSupportsPerSegmentPrefetching, false // hasDynamicRewrite
++        discoverKnownRoute(Date.now(), location.pathname, location.search, null, null, initialRoot, initialCouldBeIntercepted, createHrefFromUrl(location, false), initialSeed.renderedSearch, initialSupportsPerSegmentPrefetching, false // hasDynamicRewrite
+         );
+         // TODO: Implement Shell extraction as part of Cached Navigations.
+         // Intentionally holding off on doing this until we decide how the Cached
