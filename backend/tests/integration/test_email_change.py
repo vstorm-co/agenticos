@@ -13,16 +13,20 @@ and the row lock that stops one staging being confirmed twice.
 """
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AlreadyExistsError, AuthenticationError, RateLimitError
 from app.core.security import create_email_change_token
 from app.db.models.user import User
+from app.repositories import session_repo
 from app.schemas.user import UserUpdate
 from app.services import rate_limit
 from app.services import user as user_module
+from app.services.session import SessionService, hash_token
 from app.services.user import UserService
 
 pytestmark = pytest.mark.anyio
@@ -116,16 +120,58 @@ class TestRequestingAChange:
 
 
 class TestConfirming:
+    @pytest.mark.security
+    @pytest.mark.parametrize("administrator", [False, True])
+    async def test_old_address_cannot_sign_in_after_the_address_moves(
+        self, db: AsyncSession, administrator: bool
+    ) -> None:
+        user = await _user(db)
+        service = UserService(db)
+        original = user.email
+        version = user.credential_version
+        issued = await service.issue_magic_link_token(original)
+        assert issued is not None
+        _, old_link = issued
+        session = await session_repo.create(
+            db,
+            user_id=user.id,
+            refresh_token_hash=hash_token("current-device"),
+            expires_at=datetime.now(UTC) + timedelta(days=1),
+        )
+
+        if administrator:
+            await service.update(user.id, UserUpdate(email="moved@example.com"))
+        else:
+            _, confirmation = await service.request_email_change(
+                user, "moved@example.com", session_id=session.id
+            )
+            assert confirmation is not None
+            await service.confirm_email_change(confirmation)
+
+        with pytest.raises(AuthenticationError):
+            await service.consume_magic_link_token(old_link)
+        assert await service.issue_magic_link_token(original) is None
+        assert user.credential_version == version
+        assert await SessionService(db).validate_refresh_token("current-device") is session
+        fresh = await service.issue_magic_link_token(user.email)
+        assert fresh is not None
+        signed_in, _ = await service.consume_magic_link_token(fresh[1])
+        assert signed_in.id == user.id
+        assert signed_in.email == "moved@example.com"
+
     async def test_the_link_moves_the_address_and_clears_the_staging(self, db):
         user = await _user(db)
         service = UserService(db)
         _, token = await service.update_current(user, UserUpdate(email="new@example.com"))
         assert token is not None
 
-        confirmed = await service.confirm_email_change(token)
+        original = user.email
+
+        confirmed, previous = await service.confirm_email_change(token)
 
         assert confirmed.email == "new@example.com"
         assert confirmed.pending_email is None
+        assert previous == original
 
     async def test_the_same_link_twice_is_refused(self, db):
         """Single-use without a second table: the move clears the staging, so a

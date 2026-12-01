@@ -143,11 +143,15 @@ def redact_secret_arguments(request: HTTPConnection, attributes: dict[str, Any])
     marker; one it left, such as the `workflow_id` before `/webhook-test/<token>` or
     the `run_id` before a resume token, is kept. A query parameter is replaced when
     its name is one of `SECRET_QUERY_PARAMS`, and every other one - `client`, `q`,
-    `limit` - is kept. The mapping it was handed is copied, not changed, as Logfire
+    `limit` - is kept. MFA request bodies contain credentials in nested fields, so
+    the entire body is removed from the trace. The mapping is copied, as Logfire
     requires.
     """
     secret = {name for name in request.query_params if name in SECRET_QUERY_PARAMS}
     path = request.url.path
+    mfa_body = path.startswith(f"{settings.API_V1_STR}/auth/mfa/")
+    if mfa_body:
+        secret.add("body")
     redacted = redact_secret_paths(path)
     if redacted != path:
         kept = set(redacted.split("/"))
@@ -164,7 +168,9 @@ def redact_secret_arguments(request: HTTPConnection, attributes: dict[str, Any])
         # the span as the error's `input` instead of as a value.
         redacted_attributes["errors"] = [
             {**error, "input": SECRET_PATH_MARKER}
-            if isinstance(error, dict) and error.get("loc") and error["loc"][-1] in secret
+            if isinstance(error, dict)
+            and error.get("loc")
+            and (error["loc"][-1] in secret or (mfa_body and error["loc"][0] == "body"))
             else error
             for error in attributes["errors"]
         ]

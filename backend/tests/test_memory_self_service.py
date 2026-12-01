@@ -439,6 +439,26 @@ async def test_subject_can_correct_own_note_without_rewriting_agent_provenance()
     assert "Corrected" not in str(audit.await_args.kwargs)
 
 
+async def test_the_person_corrects_their_own_memory_index_the_agent_may_not_write() -> None:
+    """`MEMORY.md` is the person's: the agent's tools refuse it, and its owner edits it here
+    like any other note of theirs. Its text still never reaches an agent's instructions."""
+    from app.core.memory_keys import INDEX_NAME
+    from app.schemas.memory import MemoryNoteEdit
+
+    row = _note(name=INDEX_NAME, content="- old overview")
+    update = AsyncMock()
+    with (
+        patch(f"{FACADE}.memory_repo.get_owned", AsyncMock(return_value=row)),
+        patch(f"{FACADE}.memory_repo.update", update),
+        patch(f"{FACADE}.record_audit", AsyncMock()),
+    ):
+        await _service().edit_note(
+            _ctx(PERSON), row.id, MemoryNoteEdit(content="- new overview", expected_updated_at=None)
+        )
+
+    assert update.await_args.kwargs["update_data"] == {"content": "- new overview"}
+
+
 @pytest.mark.parametrize("found,stale", [(False, False), (True, True)])
 async def test_note_correction_refuses_foreign_or_stale_notes(found: bool, stale: bool) -> None:
     from app.core.exceptions import AlreadyExistsError

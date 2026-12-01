@@ -1,5 +1,7 @@
 "use client";
 
+import { AgentAccessPage } from "@/components/agents/agent-access-page";
+
 import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
 import { useMoney } from "@/components/providers/currency-provider";
@@ -261,7 +263,16 @@ function toolChoice(
   };
 }
 
-export default function AgentBuilderPage({ params }: PageProps) {
+export default function AgentPage({ params }: PageProps) {
+  const { id } = use(params);
+  return (
+    <AgentAccessPage agentId={id}>
+      <AgentBuilderPage params={params} />
+    </AgentAccessPage>
+  );
+}
+
+function AgentBuilderPage({ params }: PageProps) {
   const monetary = useMonetaryInputs();
   const money = useMoney();
   const t = useTranslations("pages.agents");
@@ -1665,7 +1676,7 @@ export default function AgentBuilderPage({ params }: PageProps) {
               account: "organization",
               connection_id: connection.id,
               allowed_tools: null,
-              approval: "none",
+              approval: "writes",
             };
             update({ mcp_servers: [...spec.mcp_servers, ref] });
             setToolBinding(bindingKey(ref));

@@ -1,5 +1,5 @@
 ---
-source_sha: "481ac5e647a5"
+source_sha: "a832932c22ec"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1601,6 +1601,10 @@ permite deliberadamente, porque un Mattermost autoalojado detrás de una VPN es
 justo el despliegue para el que existe esto. Las direcciones de metadatos de
 instancia son la excepción y se rechazan. La frontera que realmente sostiene esto
 es el permiso para gestionar bots de canal, no esta comprobación.
+
+**Un token se queda con su servidor.** Mover un bot autoalojado - Mattermost,
+Matrix o iMessage - a otro host requiere volver a introducir su token en el mismo
+guardado; una ruta nueva en el mismo host lo conserva.
 
 Las aprobaciones y las preguntas llegan como botones. Mattermost llama a cada botón
 en `https://your-api.example.com/api/v1/mattermost/BOT_ID/actions`, así que el
@@ -3230,7 +3234,9 @@ Las acciones de navegador y ordenador pueden mostrar un enlace autenticado duran
 
 Las casillas de **Lo que este agente puede hacer** conceden herramientas reales. Las herramientas de conversación solo usan el canal o hilo entrante; las instrucciones de vinculación son texto separado para esa superficie. El grupo **Desde cualquier ejecución** concede `find_chat_channels`, `read_chat_messages` y `send_chat_message` en un bot de Mattermost o Slack. Las nuevas vinculaciones activan estas acciones y las herramientas de conversación compatibles; las selecciones existentes se conservan. Una acción activa abarca todos los canales a los que pertenece el bot, también desde el chat web, otras conversaciones de usuarios vinculados y rutinas. `list_chat_connections` muestra bots autorizados y el destino actual verificado.
 
-Cada operación vuelve a comprobar la pertenencia a la organización, acceso al agente, vinculación y bot activos, además de pertenencia al canal y correspondencia del hilo. No se une a canales ni utiliza bots de otros agentes. La búsqueda y el historial devuelven páginas limitadas con cursores; una página sin coincidencias no es el final si hay cursor. Los fallos del proveedor son rechazos, no resultados vacíos. Los envíos siguen la política de aprobación; una entrega no confirmada debe comprobarse antes de reintentarse. Las demás plataformas conservan sus herramientas de conversación; las acciones entre canales solo se ofrecen donde el adaptador verifica la pertenencia.
+Cada operación vuelve a comprobar la pertenencia a la organización, acceso al agente, vinculación y bot activos, además de pertenencia al canal y correspondencia del hilo. No se une a canales ni utiliza bots de otros agentes. La búsqueda y el historial devuelven páginas limitadas con cursores; una página sin coincidencias no es el final si hay cursor. Los fallos del proveedor son rechazos, no resultados vacíos. Las demás plataformas conservan sus herramientas de conversación; las acciones entre canales solo se ofrecen donde el adaptador verifica la pertenencia.
+
+En un run de chat - el chat web o una conversación de canal vinculada - `send_chat_message` requiere aprobación, así que el destino y el texto se muestran antes de que se publique nada. En una rutina sigue la política de aprobación del agente y la concesión revisada de la rutina. Una entrega no confirmada debe comprobarse en el destino antes de reintentarse.
 
 Antes de crear un informe recurrente, acuerda zona horaria, frecuencia y destino, incluido usar el hilo actual o una publicación nueva. Escribe los identificadores verificados del bot, canal e hilo y la tarea completa en el prompt, terminando con `send_chat_message`; la copia de la consola queda en el registro.
 

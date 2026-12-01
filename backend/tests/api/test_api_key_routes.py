@@ -48,6 +48,7 @@ def _client(role: str, service: MagicMock) -> Iterator[AsyncClient]:
     context = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_api_key_service] = lambda: service
+    app.dependency_overrides[deps.require_recent_sign_in] = lambda: None
     yield AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
     app.dependency_overrides.clear()
 

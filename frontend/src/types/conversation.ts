@@ -270,6 +270,8 @@ export interface AdminConversationListResponse {
  * computes it with a join on every page load.
  */
 export interface AdminUser {
+  totp_enabled?: boolean;
+  oidc_mfa_verified_at?: string | null;
   id: string;
   email: string;
   full_name: string | null;

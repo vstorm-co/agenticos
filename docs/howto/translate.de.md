@@ -1,5 +1,5 @@
 ---
-source_sha: "d650d29f959a"
+source_sha: "ab718afc45fa"
 ---
 
 # Eine Seite übersetzen { #translate-a-page }
@@ -164,6 +164,23 @@ ein polnischer Leser, der das übersetzte Wort nachschlägt, findet nichts.
 provider · token · vault · workspace · sandbox · MCP**
 
 Flektieren Sie sie, statt sie zu ersetzen, und übersetzen Sie alles darum herum.
+
+Die ukrainische Konsole ist eine Ausnahme: Verwenden Sie natürliche ukrainische
+Substantive und flektieren Sie den ganzen Satz, auch jeden ICU-Pluralzweig.
+Marken, Bezeichner, Code, ICU-Argumentnamen und Select-Schlüssel bleiben unverändert.
+Für andere Sprachen gilt weiterhin die obige Regel.
+
+| Begriff in der Konsole | Ukrainische Übersetzung |
+|---|---|
+| agent | агент |
+| run | запуск für einen gespeicherten Lauf; виконання für den Vorgang oder die Aktion |
+| skill | навичка |
+| provider | постачальник |
+| dataset | набір даних |
+| budget | бюджет |
+| vault | сховище секретів |
+| Routines | Регулярні завдання |
+| Evals | Оцінювання |
 
 | Englisch | Polnisch | Deutsch | Spanisch |
 |---|---|---|---|
@@ -387,6 +404,7 @@ nicht tun dürfen, ist `--update` darüber zu stempeln.
   oder verwaisten Übersetzung und an nicht zusammenpassenden Überschriften
   scheitern, und die Site markiert eine unübersetzte oder veraltete Seite für den
   Leser.
-- Code, Befehle, Schlüssel, Pfade und die eigenen Substantive des Produkts
-  bleiben englisch; alles darum herum wird übersetzt.
+- Code, Befehle, Schlüssel und Pfade bleiben unverändert. Produktbegriffe
+  folgen dem obigen Glossar einschließlich der Ausnahme für die ukrainische
+  Konsole; der umgebende Text wird übersetzt.
 - Formulierungen zu Berechtigungen und Governance sind exakt, nicht ungefähr.

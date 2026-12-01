@@ -188,6 +188,8 @@ export const qk = {
   },
   agents: {
     all: () => ["agents"] as const,
+    card: (id: string, organizationId: string | null, subjectId: string | null) =>
+      ["agents", "card", organizationId, subjectId, id] as const,
     /** Every agent the caller sees, all pages read - the eval start dialog's picker. */
     every: () => ["agents", "every"] as const,
     // What `@` offers in the composer for one agent - under `agents`, so a
@@ -975,6 +977,11 @@ export const qk = {
     source: (source: import("./workspace-files").FileSource) => ["wiki-graph", source] as const,
   },
   projects: {
+    executionReadiness: (
+      projectId: string | null,
+      agentId: string | null,
+      conversationId: string | null,
+    ) => ["projects", projectId, "execution-readiness", agentId, conversationId] as const,
     resources: (id: string, search: string) => ["projects", id, "resources", search] as const,
     candidates: (kind: string) => ["projects", "candidates", kind] as const,
     tracking: (id: string) => ["projects", id, "tracking"] as const,
@@ -1037,6 +1044,11 @@ export const qk = {
     // One server by its key, curated or mirrored - what a chat's connection card shows.
     entries: () => ["mcp-servers", "entry"] as const,
     entry: (key: string) => ["mcp-servers", "entry", key] as const,
+  },
+  mfa: (userId: string) => ["mfa", userId] as const,
+  actingCredentials: {
+    // Across every organization the person belongs to, so no organization in it.
+    all: () => ["acting-credentials"] as const,
   },
   sessions: {
     // The namespace, for invalidating every page at once: a revocation shifts

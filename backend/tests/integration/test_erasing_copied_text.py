@@ -16,13 +16,14 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.exceptions import ConcurrentChangeError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.locks import LockScope, hold_subject
-from app.db.models.agent import Agent
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import AuthoringRequest, SpecProposalBatch, SpecProposalHunk
 from app.db.models.case_generation import CaseGeneration, CaseProposal
@@ -47,6 +48,7 @@ from app.db.models.run_manifest import RunManifest
 from app.db.models.skill_proposal import SkillProposal
 from app.db.models.user import User
 from app.repositories import case_score_repo, eval_run_repo, personal_data_repo, user_repo
+from app.schemas.authoring import HunkDecision
 from app.schemas.dataset import (
     DatasetCaseCreate,
     DatasetCaseFromMessage,
@@ -54,7 +56,10 @@ from app.schemas.dataset import (
     DatasetCaseUpdate,
     DatasetCreate,
 )
+from app.schemas.improvement import SearchChoice
+from app.services.authoring import AuthoringService
 from app.services.dataset import DatasetService
+from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.personal_data import ANONYMISED_CASE_INPUT, PersonalDataService
 from app.services.user import UserService
 
@@ -1389,6 +1394,130 @@ class TestTheWinnerAnImproveSearchAdopted:
 
         assert candidate.spec == {"name": "Clerk", "instructions": ""}
         assert baseline.spec == {"name": "Clerk", "instructions": "Refund within 14 days."}
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("accepted", [False, True])
+    async def test_erased_proposals_cannot_change_the_retained_draft_or_version(
+        self, db: AsyncSession, world: _World, accepted: bool
+    ) -> None:
+        session, searched, variant = await _search(
+            db,
+            organization_id=world.ctx.organization_id,
+            agent_id=world.agent.id,
+            dataset_id=world.dataset_id,
+        )
+        hunk = await _adopted(db, searched, world.agent.id, searched=True)
+        await db.execute(
+            update(SpecProposalBatch)
+            .where(
+                SpecProposalBatch.agent_id == world.agent.id,
+                SpecProposalBatch.status == "open",
+            )
+            .values(status="superseded")
+        )
+        batch = await db.get(SpecProposalBatch, hunk.batch_id)
+        assert batch is not None
+        batch.status = "open"
+        hunk.status = "accepted" if accepted else "pending"
+        hunk.accepted_text = hunk.new_text if accepted else None
+        session.status = "accepted" if accepted else "ready"
+        instructions = hunk.new_text if accepted else hunk.old_text
+        kept_spec = {"name": "Clerk", "instructions": instructions}
+        world.agent.draft_spec = kept_spec
+        published = AgentVersion(
+            organization_id=world.ctx.organization_id,
+            agent_id=world.agent.id,
+            version=1,
+            spec=kept_spec,
+        )
+        db.add(published)
+        await db.flush()
+        revisions = [case.id for case in await world._revisions(world.their_case)]
+
+        purged = await PersonalDataService(db).purge(world.person.id)
+
+        for row in (hunk, batch, session, world.agent, published):
+            await db.refresh(row)
+        assert (hunk.new_text, hunk.edited_text, hunk.accepted_text, hunk.rationale) == (
+            "",
+            None,
+            None,
+            "",
+        )
+        assert hunk.old_text == "Refund within 14 days."
+        assert batch.status == "superseded"
+        assert session.status == ("accepted" if accepted else "stale")
+        assert purged.search_winners == 1
+        for action in ("accept", "undo"):
+            with pytest.raises(ConcurrentChangeError):
+                await AuthoringService(db).decide(
+                    world.ctx, world.agent.id, hunk.id, HunkDecision(action=action)
+                )
+        with pytest.raises(ConcurrentChangeError):
+            await ImprovementPipelineService(db).choose_variant(
+                world.ctx, world.agent.id, session.id, SearchChoice(variant_id=variant.id)
+            )
+        await db.refresh(world.agent)
+        await db.refresh(published)
+        assert world.agent.draft_spec == kept_spec
+        assert published.spec == kept_spec
+        assert await personal_data_repo.clear_agent_search_winners(db, revisions) == 0
+
+    @pytest.mark.security
+    async def test_historical_checks_keep_configuration_scores_and_original_context(
+        self, db: AsyncSession, world: _World
+    ) -> None:
+        _, searched, variant = await _search(
+            db,
+            organization_id=world.ctx.organization_id,
+            agent_id=world.agent.id,
+            dataset_id=world.dataset_id,
+        )
+        adopted = await _adopted(db, searched, world.agent.id, searched=True)
+        adopted.base_start, adopted.base_end = 12, 14
+        adopted.context_before, adopted.context_after = "Original heading", "Original closing"
+        prior, _ = await _checked_with(db, world, searched, adopted.new_text)
+        searched.previous_eval_run_ids = [prior.eval_run_id]
+        current, baseline = await _checked_with(db, world, searched, adopted.new_text)
+        attributed, _ = await _checked_with(
+            db, world, searched, adopted.new_text, attributing=adopted
+        )
+        searched.eval_run_ids = [current.eval_run_id, current.eval_run_id]
+        searched.verdict = "better"
+        kept_configuration = {
+            "name": "Clerk",
+            "description": "The original configuration",
+            "capabilities": [{"id": "web_fetch", "enabled": True, "config": {}}],
+        }
+        for arm in (prior, current, attributed):
+            arm.spec = {**kept_configuration, "instructions": adopted.new_text}
+            arm.answer_usd = Decimal("0.250000")
+        await db.flush()
+        revisions = [case.id for case in await world._revisions(world.their_case)]
+
+        purged = await PersonalDataService(db).purge(world.person.id)
+
+        for row in (adopted, searched, variant, prior, current, attributed, baseline):
+            await db.refresh(row)
+        for arm in (prior, current, attributed):
+            assert arm.spec == {**kept_configuration, "instructions": ""}
+            assert arm.answer_usd == Decimal("0.250000")
+            assert arm.source == ArmSource.EXPLICIT.value
+        assert baseline.spec == {"name": "Clerk", "instructions": "Refund within 14 days."}
+        assert (adopted.old_text, adopted.base_start, adopted.base_end) == (
+            "Refund within 14 days.",
+            12,
+            14,
+        )
+        assert (adopted.context_before, adopted.context_after) == (
+            "Original heading",
+            "Original closing",
+        )
+        assert searched.verdict == "better"
+        assert (variant.train_score, variant.cases_scored, variant.cases_passed) == (0.75, 4, 3)
+        assert purged.search_winners == 4
+        assert await personal_data_repo.clear_agent_search_winners(db, revisions) == 0
+        assert await personal_data_repo.clear_agent_search_winners(db, []) == 0
 
     @pytest.mark.security
     async def test_a_winner_a_person_replaced_goes_too_and_an_open_session_goes_stale(

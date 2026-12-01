@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { AUTH_STATE, nowListed, nowMatching, submitDialog } from "./helpers";
+import { AUTH_STATE, confirmItIsYou, nowListed, nowMatching, submitDialog } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -259,5 +259,6 @@ test("organization name, budget and voice settings survive guarded navigation", 
   await expect(budget).toHaveValue("75.5");
   await page.getByRole("button", { name: /^Switch organization/ }).click();
   await page.getByRole("menuitem", { name: /Personal/, exact: false }).click();
+  await confirmItIsYou(page);
   expect((await page.request.delete(`/api/orgs/${org.id}`)).ok()).toBe(true);
 });

@@ -36,6 +36,7 @@ import { stripLocale } from "@/lib/active-route";
 import { SIDEBAR_NAV_LINK } from "@/components/ui/control-styles";
 import { SidebarSearch } from "@/components/layout/sidebar-search";
 import { SidebarShell } from "@/components/layout/sidebar-shell";
+import { useResponsiveChatShell } from "./responsive-chat-shell";
 import { useMounted } from "@/hooks/use-mounted";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
@@ -287,6 +288,7 @@ function NavGroupBlock({
 }
 
 export function AppSidebar() {
+  const responsive = useResponsiveChatShell();
   const t = useTranslations("nav");
   // The stored value only after mount. `persist` reads `localStorage`
   // synchronously, so the browser's first render already knows the column was
@@ -297,12 +299,13 @@ export function AppSidebar() {
   // is a jump rather than an animation somebody watches on every reload.
   const mounted = useMounted();
   const stored = useSidebarStore((state) => state.isCollapsed);
-  const collapsed = mounted && stored;
+  const automatic = responsive?.collapseNavigation ?? false;
+  const collapsed = mounted && (stored || automatic);
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed);
   const collapseControl = (
     <button
       type="button"
-      onClick={toggleCollapsed}
+      onClick={automatic ? useSidebarStore.getState().open : toggleCollapsed}
       aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
       aria-expanded={!collapsed}
       title={collapsed ? t("expandSidebar") : t("collapseSidebar")}
@@ -325,10 +328,11 @@ export function AppSidebar() {
     // navigation surface in both themes, and a deployment can
     // retheme it.
     <aside
+      data-app-sidebar
       data-collapsed={collapsed ? "" : undefined}
       className={cn(
         "bg-sidebar hidden shrink-0 md:flex md:flex-col",
-        mounted && "sidebar-width-motion",
+        mounted && !automatic && "sidebar-width-motion",
         collapsed ? "w-14" : "w-[240px]",
       )}
     >

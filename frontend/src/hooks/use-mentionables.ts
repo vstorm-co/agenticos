@@ -19,9 +19,12 @@ export function useMentionables(agentId: string | null, draft = false) {
   const { data, isLoading, isError } = useQuery({
     queryKey: qk.agents.mentionables(agentId ?? "", draft),
     queryFn: () =>
-      apiClient.get<MentionableList>(`/agents/${agentId}/mentionables`, {
-        params: draft ? { draft: "true" } : undefined,
-      }),
+      apiClient.get<MentionableList>(
+        `/agents/${agentId}/${draft ? "mentionables" : "chat-mentions"}`,
+        {
+          params: draft ? { draft: "true" } : undefined,
+        },
+      ),
     enabled: agentId !== null,
     staleTime: 60_000,
     retry: false,

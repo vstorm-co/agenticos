@@ -246,7 +246,9 @@ class SkillCatchUpService:
         if fork is None:
             raise NotFoundError(message="Fork not found", details={"fork_id": fork_id})
         readers = sorted(await self.agents.fork_users(skill, fork.id), key=lambda agent: agent.id)
-        visible = await accessible_ids(self.db, ctx, readers, Perm.AGENTS_VIEW, resource_type=AGENT)
+        visible = await accessible_ids(
+            self.db, ctx, readers, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        )
         wanted = None if data.agent_ids is None else set(data.agent_ids)
         returned: list[ReturnedAgent] = []
         for agent in readers:
@@ -717,7 +719,9 @@ class SkillCatchUpService:
             if read.line.version is not None and changed[read.skill_id].get(read.line.version, 0)
         ]
         listed = [agents[read.agent_id] for read in behind]
-        visible = await accessible_ids(self.db, ctx, listed, Perm.AGENTS_VIEW, resource_type=AGENT)
+        visible = await accessible_ids(
+            self.db, ctx, listed, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        )
         editable = await accessible_ids(self.db, ctx, listed, Perm.AGENTS_EDIT, resource_type=AGENT)
         numbers: dict[UUID, set[int]] = {}
         for read in behind:

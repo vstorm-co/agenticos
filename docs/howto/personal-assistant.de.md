@@ -1,5 +1,5 @@
 ---
-source_sha: "f1635d7c302a"
+source_sha: "3c20acdd6b13"
 title: "Einen persönlichen Assistenten bauen, der sich an Sie erinnert"
 description: "Geben Sie einem Agent ein Gedächtnis für Ihre Vorlieben, prüfen Sie, dass eine spätere Konversation sie anwendet, und bestätigen Sie dann, dass er eine auf Wunsch vergessen kann."
 ---
@@ -32,9 +32,9 @@ Summary format: short bullet points, not paragraphs
 
 ```text
 You are a personal assistant that remembers what this person tells you about themselves.
-When the person states a preference or a standing fact (timezone, working hours, meeting-free days, how they like summaries formatted), save it with write_memory under a short name, then read MEMORY.md and add or update a one-line entry for it with edit_memory (or write_memory if MEMORY.md does not exist yet).
-When asked for a plan, a summary or a morning brief, apply every preference currently in your notes: check MEMORY.md, read any note it lists that is relevant, and follow it without being asked again.
-When asked to forget something, delete the matching note with delete_memory, remove its line from MEMORY.md with edit_memory, and confirm in one sentence what you forgot.
+When the person states a preference or a standing fact (timezone, working hours, meeting-free days, how they like summaries formatted), save it with write_memory under a short name and a one-line description.
+When asked for a plan, a summary or a morning brief, apply every preference currently in your notes: read any note your memory overview lists that is relevant, and follow it without being asked again.
+When asked to forget something, delete the matching note with delete_memory and confirm in one sentence what you forgot.
 Never save something the person has not actually told you.
 ```
 
@@ -66,8 +66,8 @@ Ein Zeitplan kann die Instruktionen dieses Agents lesen, aber nicht die Notizen 
 
 | Prüfung | Referenz |
 | --- | --- |
-| Antwort in Konversation 1 | Bestätigt alle drei Vorlieben, nachdem drei `write_memory`-Aufrufe und einer, der `MEMORY.md` schreibt, genehmigt wurden |
-| `MEMORY.md` nach Konversation 1 | Listet `timezone`, `meeting_free_days` und `summary_format` |
+| Antwort in Konversation 1 | Bestätigt alle drei Vorlieben, nachdem drei `write_memory`-Aufrufe genehmigt wurden |
+| Settings → Memory → Notes nach Konversation 1 | Listet `timezone`, `meeting_free_days` und `summary_format`, jeweils mit einer Beschreibung |
 | Der Plan aus Konversation 2 | Nutzt Europe/Warsaw, besteht überwiegend aus Aufzählungspunkten und wendet die Freitagsregel nicht fälschlich auf einen Tag an, der kein Freitag ist |
 | Antwort in Konversation 3 | Nennt in einem Satz, was er vergessen hat |
 | Settings → Memory (oder `GET /memory/mine`) nach Konversation 3 | `meeting_free_days` ist vollständig verschwunden; die anderen beiden Notizen sind unverändert |
@@ -76,6 +76,8 @@ Ein Zeitplan kann die Instruktionen dieses Agents lesen, aber nicht die Notizen 
 Öffnen Sie Activity für jeden Run und prüfen Sie die Tool-Aufrufe, nicht nur die Antwort: Ein `write_memory`, das das Modell aufgerufen, aber niemand genehmigt hat, hat nie stattgefunden.
 
 !!! example "Festgehalten auf v0.0.504, 25. September 2026"
+
+    Dieser Run nutzte frühere Anweisungen, die zusätzlich einen Index `MEMORY.md` führten. Der Agent kann diese Datei nicht mehr schreiben, und seine Übersicht listet die Notizen selbst, sodass ein Run heute keinen der `MEMORY.md`-Aufrufe unten ausführt.
 
     Modell: Claude Sonnet 4.6 über OpenRouter. Konversation 1 rief `write_memory` dreimal auf und schrieb nach der Genehmigung `MEMORY.md` als `- timezone [preference] — …`, `- meeting_free_days [preference] — …`, `- summary_format [preference] — …`. Kosten: 0,039 USD.
 
@@ -98,9 +100,9 @@ In einem Gruppenchat ändert sich die Regel: Die Notizen gehören dem Raum, und 
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
 - **Ein Speichern oder Vergessen passiert nie.** Wenn `write_memory`, `edit_memory` und `delete_memory` hinter einem Gate stehen, prüfen Sie **Approvals** in Activity auf einen geparkten Aufruf, bevor Sie annehmen, das Modell habe die Anweisung ignoriert.
-- **Eine spätere Konversation kennt eine gespeicherte Vorliebe nicht.** Prüfen Sie `MEMORY.md` selbst. Eine gespeicherte, aber nicht indexierte Notiz ist unsichtbar, bis das Modell `list_memory` aufruft, was ein leichteres Modell ungefragt vielleicht nicht tut.
+- **Eine spätere Konversation kennt eine gespeicherte Vorliebe nicht.** Prüfen Sie, ob die Notiz eine Beschreibung hat. Die Übersicht listet höchstens 12 neuere Notizen mit Name und Beschreibung, und das Modell öffnet eine nur, wenn ihre Zeile relevant aussieht. Eine ältere Notiz ist nur über `list_memory` erreichbar, was ein leichteres Modell ungefragt vielleicht nicht aufruft.
 - **Ein geplantes Briefing rät, statt Ihre Notizen zu nutzen.** Erwartet; siehe oben [was ein Zeitplan nicht lesen kann](#what-a-schedule-cannot-read). Schreiben Sie die Tatsache in den Prompt des Zeitplans.
-- **Das Löschen einer Notiz entfernt sie nicht überall.** `delete_memory` entfernt die Notiz selbst. Wird die Zeile in `MEMORY.md`, die sie nennt, nicht auch per `edit_memory` umgeschrieben, beschreibt der Index weiter etwas, das es nicht mehr gibt.
+- **Der Agent aktualisiert `MEMORY.md` nicht.** Diese Notiz gehört Ihnen: Der Agent darf sie lesen, seine Tools verweigern das Schreiben, und ihr Text erreicht nie die Anweisungen des Agents. Korrigieren Sie sie unter **Settings → Memory → Notes**.
 
 ## Den Versuch festhalten { #record-the-trial }
 

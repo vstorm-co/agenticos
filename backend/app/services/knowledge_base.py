@@ -11,6 +11,7 @@ from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
+from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, may_send
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
@@ -701,6 +702,7 @@ class KnowledgeBaseService:
                 provider=embedding_providers.require(
                     embedding_provider, model=embedding_model, dim=embedding_dim
                 ),
+                url=None,
             )
         if embedding_endpoint_id is not None:
             endpoint = await ServiceConnectionService(self.db).get_visible(
@@ -888,7 +890,11 @@ class KnowledgeBaseService:
                         f"{provider.name}; there is no deployment-wide key to fall back to.",
                     )
                 await self._check_embedding_secret(
-                    embedding_secret_id, ctx=ctx, organization_id=org_id, provider=provider
+                    embedding_secret_id,
+                    ctx=ctx,
+                    organization_id=org_id,
+                    provider=provider,
+                    url=embedding_base_url,
                 )
         kb = await knowledge_base_repo.create(
             self.db,
@@ -991,6 +997,7 @@ class KnowledgeBaseService:
         ctx: AuthContext,
         organization_id: UUID | None,
         provider: embedding_providers.EmbeddingProviderEntry,
+        url: str | None,
     ) -> None:
         """Refuse a key the organization does not hold, or one of the wrong kind.
 
@@ -1005,6 +1012,9 @@ class KnowledgeBaseService:
         the API takes an id and an id is guessable. A key they cannot view is
         phrased as one the vault does not hold, so a refusal cannot enumerate
         another member's private secrets.
+
+        Seeing a key is not reading it, so a custom endpoint `url` must be one
+        stored with the key's value; the provider's own API needs none.
         """
         if organization_id is None:
             raise BadRequestError(
@@ -1029,6 +1039,8 @@ class KnowledgeBaseService:
                 "and is somebody else's credential in somebody else's logs.",
                 purpose=row.purpose,
             )
+        if url is not None and not may_send(row.endpoints, url):
+            raise refused_field("embedding_base_url", NOT_STORED_FOR_ADDRESS)
 
     async def update(
         self,
@@ -1161,6 +1173,7 @@ class KnowledgeBaseService:
                     ctx=ctx,
                     organization_id=kb.organization_id,
                     provider=provider,
+                    url=wanted_url,
                 )
             wanted_url = await self._embedding_url(ctx, provider.provider, wanted_url)
             if wanted_url is not None:
@@ -1199,6 +1212,7 @@ class KnowledgeBaseService:
                     ctx=ctx,
                     organization_id=kb.organization_id,
                     provider=provider,
+                    url=wanted_url,
                 )
             elif data.embedding_provider is not None:
                 await self._check_kept_secret(kb, provider=provider)
@@ -1449,7 +1463,7 @@ class KnowledgeBaseService:
         owner = None if app_scoped else ctx.organization_id
         service = IngestionConfigService(self.db)
         await service.resolved_image_model(ctx.organization_id, chosen)
-        await service.check_llamaparse_secret(owner, chosen)
+        await service.check_llamaparse_secret(owner, chosen, ctx=ctx)
         await service.check_ocr_endpoint(owner, chosen)
         await service.check_docling_connection(owner, chosen)
         if chosen.docling_connection_id is not None and str(chosen.docling_connection_id) != str(

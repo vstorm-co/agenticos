@@ -276,6 +276,7 @@ export function EmbeddingProviderFields({
             kind="api_key"
             purpose={provider}
             suggestedName={t("embeddingsKeyName", { provider: entry?.name ?? provider })}
+            endpoint={baseUrl}
             onCreated={onSecretId}
           />
         </div>

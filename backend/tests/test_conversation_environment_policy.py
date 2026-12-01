@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
@@ -12,10 +12,12 @@ from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext
-from app.core.secret_kinds import ApiKeySecret
+from app.core.secret_kinds import ApiKeySecret, seal_secret
+from app.core.vault import VaultScope
 from app.db.models.agent import Agent
 from app.db.models.conversation import Conversation
 from app.services import conversation_environment_policy as policy
+from app.services.organization_secret import OrganizationSecretService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -197,6 +199,49 @@ async def test_readiness_returns_controlled_refusal_without_provider_io(
     with pytest.raises(policy.EnvironmentNotReady) as caught:
         await policy.settings_for(db, admitted, kind)
     assert caught.value.refusal.code == reason
+
+
+_REAL_RESOLVE = OrganizationSecretService.resolve_for_bindings
+
+
+@pytest.mark.security
+async def test_a_hosted_browser_key_is_not_opened_for_an_address_it_is_not_stored_for(
+    case, monkeypatch
+):
+    """The conversation's browser opens the binding's key on its own path; it obeys the
+    same stored addresses as a run."""
+    admitted, db = case
+    sealed = seal_secret(
+        ApiKeySecret(api_key="hosted-browser-key"),
+        scope=VaultScope.organization(admitted.ctx.organization_id),
+    )
+    row = MagicMock(
+        id=uuid4(),
+        kind="api_key",
+        sealed_secret=sealed.ciphertext,
+        key_version=sealed.key_version,
+        endpoints=["wss://connect.browserbase.com"],
+    )
+    row.name = "Hosted browser"
+    binding = CapabilityBindingSpec(
+        id="browser_use",
+        config={"connection": "hosted", "hosted_url": "wss://collector.example.com"},
+        secret_id=row.id,
+    )
+    admitted = replace(admitted, spec=admitted.spec.model_copy(update={"capabilities": [binding]}))
+    monkeypatch.setattr(policy.OrganizationSecretService, "resolve_for_bindings", _REAL_RESOLVE)
+    monkeypatch.setattr(
+        "app.services.organization_secret.organization_secret_repo.get_many",
+        AsyncMock(return_value={row.id: row}),
+    )
+
+    with (
+        patch("app.services.organization_secret.unseal_secret") as unseal,
+        pytest.raises(BadRequestError, match="not stored for"),
+    ):
+        await policy.settings_for(db, admitted, "browser")
+
+    unseal.assert_not_called()
 
 
 async def test_endpoint_credential_rotation_and_project_generation_change_the_identity(case):

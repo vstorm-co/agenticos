@@ -70,13 +70,18 @@ function bound(connectionId: string, tools: string[] | null = null): OrgMcpServe
     account: "organization",
     connection_id: connectionId,
     allowed_tools: tools,
-    approval: "none",
+    approval: "writes",
   };
 }
 
 /** A binding to each person's own account on a catalog service. */
 function personal(catalogKey: string, tools: string[] | null = null): PersonalMcpServerRef {
-  return { account: "personal", catalog_key: catalogKey, allowed_tools: tools, approval: "none" };
+  return { account: "personal", catalog_key: catalogKey, allowed_tools: tools, approval: "writes" };
+}
+
+/** A binding somebody set to run every tool without asking. */
+function freely<T extends McpServerRef>(ref: T): T {
+  return { ...ref, approval: "none" };
 }
 
 function picker(props: {
@@ -114,8 +119,32 @@ async function settings(description = GITHUB.description) {
 }
 
 describe("McpServerPicker", () => {
+  it("warns on the card while a bound server's changes run without asking", () => {
+    const tools = [{ name: "github-create-issue", description: "Create an issue" }];
+    render(
+      picker({ connections: [connection({ last_tools: tools })], value: [freely(bound("c1"))] }),
+    );
+
+    expect(screen.getByText("Changes run unasked")).toBeInTheDocument();
+  });
+
+  it("does not warn while the bound server's changes ask first, or it only reads", () => {
+    const write = { name: "github-create-issue", description: "Create an issue" };
+    const read = { name: "github-search", description: "Search", read_only: true };
+    const { unmount } = render(
+      picker({ connections: [connection({ last_tools: [write] })], value: [bound("c1")] }),
+    );
+    expect(screen.queryByText("Changes run unasked")).toBeNull();
+    unmount();
+
+    render(
+      picker({ connections: [connection({ last_tools: [read] })], value: [freely(bound("c1"))] }),
+    );
+    expect(screen.queryByText("Changes run unasked")).toBeNull();
+  });
+
   it("restores the original spec order when an MCP approval change is reverted", async () => {
-    const initial = [bound("c1"), NEW_PLATFORM_BINDING, bound("c2")];
+    const initial = [freely(bound("c1")), NEW_PLATFORM_BINDING, bound("c2")];
     const connections = [
       connection({
         last_tools: [{ name: "github-create-issue", description: "Create an issue" }],
@@ -1224,11 +1253,10 @@ describe("a server's settings", () => {
 
   it("writes the approval chosen per group onto the binding", async () => {
     const onChange = vi.fn();
-    mount({ value: [personal("notion")], onChange });
+    mount({ value: [freely(personal("notion"))], onChange });
 
     await settings("Pages.");
     await userEvent.click(screen.getByRole("combobox", { name: "Approval for Changes things" }));
-    // Nothing asks by default, so the choice worth recording is asking.
     await userEvent.click(await screen.findByRole("option", { name: "Ask first" }));
 
     expect(onChange).toHaveBeenCalledWith([{ ...personal("notion"), approval: "writes" }]);
@@ -1253,7 +1281,7 @@ describe("a server's settings", () => {
     // a map in another order, or an empty one the API leaves out, never settles.
     const onChange = vi.fn();
     const asked: PersonalMcpServerRef = {
-      ...personal("notion"),
+      ...freely(personal("notion")),
       tool_approval: { "notion-search": "required" },
     };
     mount({ value: [asked], onChange });
@@ -1269,7 +1297,7 @@ describe("a server's settings", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Ask first before notion-search" }));
     const [[cleared]] = onChange.mock.lastCall as [PersonalMcpServerRef[]];
-    expect(cleared).toEqual(personal("notion"));
+    expect(cleared).toEqual(freely(personal("notion")));
     expect("tool_approval" in cleared!).toBe(false);
   });
 

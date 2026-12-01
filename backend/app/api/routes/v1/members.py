@@ -5,7 +5,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.deps import CurrentUser, MemberSvc, PathOrgAuth, require_in_path_org
+from app.api.deps import (
+    CurrentUser,
+    MemberSvc,
+    PathOrgAuth,
+    RecentSignIn,
+    get_path_org_context,
+    require_in_path_org,
+)
 from app.api.public_api import INTERNAL, PUBLIC
 from app.core.permissions import Perm
 from app.schemas.organization import (
@@ -31,13 +38,20 @@ async def list_members(
     limit: int = Query(50, ge=1, le=100, description="Max items to return"),
 ) -> Any:
     """List members of an organization. Any member may; a key needs `members:view`."""
-    rows, total = await service.list_for_org(org_id, ctx.subject_id, skip=skip, limit=limit)
+    rows, total = await service.list_for_org(
+        org_id,
+        ctx.subject_id,
+        skip=skip,
+        limit=limit,
+        include_mfa=ctx.key_scopes is None and ctx.has(Perm.ORG_SETTINGS),
+    )
     items = [
         OrganizationMemberRead(
             id=m.id,
             organization_id=m.organization_id,
             user_id=m.user_id,
             role=m.role,
+            is_app_admin=is_app_admin,
             email=email,
             full_name=full_name,
             avatar_url=avatar_url,
@@ -45,12 +59,26 @@ async def list_members(
             joined_at=m.joined_at,
             source=m.source,
             can_change_role=can_change_role,
+            totp_enabled=totp_enabled,
+            oidc_mfa_verified_at=oidc_mfa_verified_at,
             last_action_at=last_action_at,
             onboarding_completed_at=completed_at,
             onboarding_current_step=None if completed_at else m.onboarding_current_step,
             onboarding_updated_at=m.onboarding_updated_at,
         )
-        for m, email, full_name, avatar_url, avatar_color, completed_at, last_action_at, can_change_role in rows
+        for (
+            m,
+            email,
+            full_name,
+            avatar_url,
+            avatar_color,
+            is_app_admin,
+            completed_at,
+            last_action_at,
+            can_change_role,
+            totp_enabled,
+            oidc_mfa_verified_at,
+        ) in rows
     ]
     return OrganizationMemberList(items=items, total=total)
 
@@ -71,14 +99,21 @@ async def update_member_role(
     ctx: PathOrgAuth,
 ) -> Any:
     """Change a member's role. Requires Owner or Admin."""
-    member, email, full_name, avatar_url, avatar_color, completed_at = await service.change_role(
-        org_id, target_user_id, data.role, requester_id=ctx.subject_id
-    )
+    (
+        member,
+        email,
+        full_name,
+        avatar_url,
+        avatar_color,
+        is_app_admin,
+        completed_at,
+    ) = await service.change_role(org_id, target_user_id, data.role, requester_id=ctx.subject_id)
     return OrganizationMemberRead(
         id=member.id,
         organization_id=member.organization_id,
         user_id=member.user_id,
         role=member.role,
+        is_app_admin=is_app_admin,
         email=email,
         full_name=full_name,
         avatar_url=avatar_url,
@@ -114,6 +149,7 @@ async def remove_member(
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     openapi_extra=INTERNAL,
+    dependencies=[Depends(get_path_org_context)],
 )
 async def leave_organization(
     org_id: UUID,
@@ -129,6 +165,7 @@ async def leave_organization(
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     openapi_extra=INTERNAL,
+    dependencies=[RecentSignIn, Depends(get_path_org_context)],
 )
 async def transfer_ownership(
     org_id: UUID,
@@ -136,5 +173,8 @@ async def transfer_ownership(
     service: MemberSvc,
     user: CurrentUser,
 ) -> None:
-    """Transfer Owner role to another member. Caller becomes Admin."""
+    """Transfer Owner role to another member. Caller becomes Admin.
+
+    Needs a recent sign-in, or the password typed again (`POST /auth/step-up`).
+    """
     await service.transfer_ownership(org_id, data.new_owner_user_id, requester_id=user.id)

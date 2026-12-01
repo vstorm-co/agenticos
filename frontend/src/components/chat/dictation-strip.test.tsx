@@ -308,13 +308,13 @@ describe("dictationHint", () => {
     [
       "a person who may not dictate to this agent, keeping nothing",
       { state: { phase: "failed", reason: "forbidden" } },
-      /^You're not allowed to dictate to this agent\. Ask an admin for access to it\./,
+      /^You're not allowed to dictate to this agent\. Ask an organization admin for access to it\./,
       ["Dismiss"],
     ],
     [
       "a server not set up, to a member",
       { state: { phase: "failed", reason: "not_configured" } },
-      /Dictation isn't set up\. This agent's speech-to-text provider has no usable key any more\. Ask an admin to set it up\./,
+      /Dictation isn't set up\. This agent's speech-to-text provider has no usable key any more\. Ask an organization admin to set it up\./,
       ["Dismiss"],
     ],
   ])("says %s", (_label, input, text, buttons) => {
@@ -472,7 +472,7 @@ describe("dictationHint", () => {
       "href",
       "/orgs/o1/members#org-voice",
     );
-    expect(screen.queryByText(/Ask an admin/)).not.toBeInTheDocument();
+    expect(panel()).not.toHaveTextContent(/Ask an (?:organization )?admin/);
   });
 
   it("offers both the organization's settings and this agent's, side by side", () => {
@@ -498,7 +498,7 @@ describe("dictationHint", () => {
 
     expect(screen.getByRole("link", { name: "Set one for this agent" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Open Voice settings" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Ask an admin/)).not.toBeInTheDocument();
+    expect(panel()).not.toHaveTextContent(/Ask an (?:organization )?admin/);
   });
 
   it("holds the rate-limited retry until the wait has passed, under a name that does not tick", () => {

@@ -349,12 +349,12 @@ class SkillAgentService:
         ]
 
     async def agents(self, ctx: AuthContext, skill_id: UUID) -> SkillAgentList:
-        """The agents that use the skill, as the caller may see them, and how many more."""
+        """The configuration-readable agents that use the skill, and how many more."""
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
         uses = await self._uses(skill)
         everyone = [use.agent for use in uses]
         visible = await accessible_ids(
-            self.db, ctx, everyone, Perm.AGENTS_VIEW, resource_type=AGENT
+            self.db, ctx, everyone, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
         )
         shown = [use for use in uses if use.agent.id in visible]
         items = await self._rows(ctx, skill, shown)
@@ -596,7 +596,9 @@ class SkillAgentService:
                 promotion moves it, and that is its owner's decision. `details`
                 names each, beside the agents and hidden count a plain refusal gives.
         """
-        visible = await accessible_ids(self.db, ctx, using, Perm.AGENTS_VIEW, resource_type=AGENT)
+        visible = await accessible_ids(
+            self.db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        )
         editable = await accessible_ids(self.db, ctx, using, Perm.AGENTS_EDIT, resource_type=AGENT)
         named = [agent for agent in using if agent.id in visible]
         hidden = len(using) - len(named)

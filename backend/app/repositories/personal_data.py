@@ -49,7 +49,12 @@ from app.db.models.agent_run import AgentRun, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.api_key import ApiKey
-from app.db.models.authoring import AuthoringRequest, SpecProposalBatch, SpecProposalHunk
+from app.db.models.authoring import (
+    AuthoringRequest,
+    BatchStatus,
+    SpecProposalBatch,
+    SpecProposalHunk,
+)
 from app.db.models.background_job import BackgroundJob
 from app.db.models.browser_sign_in import BrowserSignIn
 from app.db.models.case_generation import CaseProposal
@@ -110,6 +115,7 @@ from app.db.models.telephony import PhoneCall, PhoneContact
 from app.db.models.user import User
 from app.db.models.user_slash_command import UserSlashCommand
 from app.db.models.virtual_table import (
+    VirtualTable,
     VirtualTableRecord,
     VirtualTableRecordHistory,
     VirtualTableSchemaVersion,
@@ -231,6 +237,50 @@ async def memberships_of(db: AsyncSession, user_id: UUID) -> list[dict[str, Any]
         }
         for row_id, name, role, joined_at, starters, starters_at in result.all()
     ]
+
+
+async def organizations_for_memberships(
+    db: AsyncSession, membership_ids: list[UUID]
+) -> dict[UUID, UUID]:
+    """Provenance of memberships whose selected export rows contain starter text."""
+    result: dict[UUID, UUID] = {}
+    for batch in batched(membership_ids, 1000, strict=False):
+        rows = await db.execute(
+            select(OrganizationMember.id, OrganizationMember.organization_id).where(
+                OrganizationMember.id.in_(batch)
+            )
+        )
+        for membership_id, organization_id in rows.all():
+            result[membership_id] = organization_id
+    return result
+
+
+async def organizations_for_messages(db: AsyncSession, message_ids: list[UUID]) -> dict[UUID, UUID]:
+    """Provenance of exactly the messages represented by exported ratings."""
+    result: dict[UUID, UUID] = {}
+    for batch in batched(message_ids, 1000, strict=False):
+        rows = await db.execute(
+            select(Message.id, Conversation.organization_id)
+            .join(Conversation, Conversation.id == Message.conversation_id)
+            .where(Message.id.in_(batch))
+        )
+        for message_id, organization_id in rows.all():
+            result[message_id] = organization_id
+    return result
+
+
+async def organizations_for_task_tables(
+    db: AsyncSession, table_ids: list[UUID]
+) -> dict[UUID, UUID]:
+    """Provenance of the exact tables whose schema history is being exported."""
+    result: dict[UUID, UUID] = {}
+    for batch in batched(table_ids, 1000, strict=False):
+        rows = await db.execute(
+            select(VirtualTable.id, VirtualTable.organization_id).where(VirtualTable.id.in_(batch))
+        )
+        for table_id, organization_id in rows.all():
+            result[table_id] = organization_id
+    return result
 
 
 async def ratings_of(db: AsyncSession, user_id: UUID) -> list[MessageRating]:
@@ -1191,13 +1241,25 @@ async def clear_agent_search_winners(db: AsyncSession, revision_ids: list[UUID])
                 or_(
                     SpecProposalHunk.new_text != "",
                     SpecProposalHunk.edited_text.is_not(None),
+                    SpecProposalHunk.accepted_text.is_not(None),
                     SpecProposalHunk.rationale != "",
                 ),
             )
-            .values(new_text="", edited_text=None, rationale="")
+            .values(new_text="", edited_text=None, accepted_text=None, rationale="")
             .returning(SpecProposalHunk.id)
         )
         cleared += len(hunks.scalars().all())
+        # Open batches can still accept or undo individual hunks even after their
+        # session ends. Closing them prevents an erased replacement becoming a
+        # deletion, or an erased Undo copy being treated as an accepted deletion.
+        await db.execute(
+            sql_update(SpecProposalBatch)
+            .where(
+                SpecProposalBatch.id.in_(batches),
+                SpecProposalBatch.status == BatchStatus.OPEN.value,
+            )
+            .values(status=BatchStatus.SUPERSEDED.value)
+        )
     if checks:
         arms = await db.execute(
             sql_update(EvalRunArm)

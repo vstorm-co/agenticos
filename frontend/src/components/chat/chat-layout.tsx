@@ -93,7 +93,7 @@ function ComposerModelControl({ onChange }: { onChange?: (id: string | null) => 
           aria-label={t("modelSection")}
           aria-describedby={model ? captionId : undefined}
           data-chat-model
-          title={[caption, identity].filter(Boolean).join(" · ")}
+          title={open ? undefined : [caption, identity].filter(Boolean).join(" · ")}
           className="group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none focus-visible:ring-2"
         >
           {model && <ModelIcon model={model.model} provider={model.provider} />}
@@ -223,7 +223,7 @@ export function ChatComposerControls({
             <button
               type="button"
               aria-label={t("label")}
-              title={t("label")}
+              title={open ? undefined : t("label")}
               data-chat-settings
               data-chat-settings-trigger
               data-tour="chat-settings"
@@ -250,34 +250,35 @@ export function ChatComposerControls({
             aria-label={t("label")}
             side={floating ? "bottom" : "top"}
             align={floating ? "start" : "end"}
-            className="max-h-[min(520px,var(--radix-popover-content-available-height))] w-[min(360px,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-0"
+            className="chat-settings-panel w-[min(360px,calc(100vw-1.5rem))] rounded-2xl p-0"
           >
             <div className="chat-settings-heading">
               <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="size-3.5" aria-hidden />
+                <span className="chat-settings-heading-icon">
+                  <SlidersHorizontal className="size-4" aria-hidden />
+                </span>
                 {t("label")}
               </span>
               <button
                 type="button"
                 aria-label={common("close")}
                 onClick={() => setOpen(false)}
-                className="hover:bg-muted touch:size-11 grid size-8 shrink-0 place-items-center rounded-md"
+                className="chat-settings-close grid size-11 shrink-0 place-items-center rounded-lg"
               >
-                <X className="size-3.5" aria-hidden />
+                <X className="size-4" aria-hidden />
               </button>
             </div>
             <div className="chat-settings-body">
               {floating && (
-                <div className="space-y-2 p-2">
+                <div className="chat-settings-primary">
                   <ComposerModelControl onChange={onModelProfileChange} />
                   <ChatApprovalSelector
                     onChange={onApprovalModeChange}
                     disabled={approvalDisabled}
                   />
-                  {usageSlot}
+                  {usageSlot && <div className="chat-settings-usage">{usageSlot}</div>}
                 </div>
               )}
-              <YourConnections />
               {(desktop ||
                 agentCapabilities?.some(
                   (capability) => capability === "sandbox" || capability === "projects",
@@ -293,6 +294,7 @@ export function ChatComposerControls({
                   </div>
                 </NativeDisclosure>
               )}
+              <YourConnections />
               {harnesses.length > 0 && (
                 <NativeDisclosure className="chat-settings-section">
                   <summary>
