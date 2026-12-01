@@ -74,6 +74,7 @@ async def confirm(
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
         mfa_method="totp",
+        method="password",
     )
     response.headers["Cache-Control"] = "no-store"
     return TotpEnabled(**tokens.model_dump(), recovery_codes=codes)
@@ -96,6 +97,7 @@ async def disable(
         user,
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
+        method="password",
     )
 
 
