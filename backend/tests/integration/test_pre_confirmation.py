@@ -338,6 +338,31 @@ class TestTheOwnersReview:
         await db.refresh(built.routine)
         assert built.routine.is_active is False
 
+    async def test_another_account_cannot_act_on_their_items(self, db: AsyncSession):
+        theirs = await _built_before_confirmation(db)
+        other = await _built_before_confirmation(db)
+        await _confirmed_by_the_mailbox_owner(db, theirs)
+        await _confirmed_by_the_mailbox_owner(db, other)
+        review = PreConfirmationService(db)
+
+        for kind, item_id, action in (
+            ("routine", theirs.routine.id, "delete"),
+            ("workflow_trigger", theirs.exposure.id, "resume"),
+            ("table_trigger", theirs.table_trigger.id, "resume"),
+            ("watch", theirs.watch.id, "delete"),
+            ("mcp_connection", theirs.personal_mcp.id, "delete"),
+            ("agent", theirs.agent.id, "delete"),
+        ):
+            with pytest.raises(NotFoundError):
+                await review.act(other.user.id, kind=kind, item_id=item_id, action=action)
+
+        await _refreshed(db, theirs)
+        assert theirs.routine.is_active is False
+        assert theirs.exposure.is_active is False
+        assert theirs.table_trigger.is_active is False
+        assert theirs.personal_mcp.is_enabled is False
+        assert len((await review.list_for(theirs.user.id)).items) == 8
+
     async def test_something_already_running_again_offers_only_deletion(self, db: AsyncSession):
         built = await _built_before_confirmation(db)
         await _confirmed_by_the_mailbox_owner(db, built)
