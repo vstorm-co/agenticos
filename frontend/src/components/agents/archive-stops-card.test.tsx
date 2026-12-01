@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -67,13 +67,18 @@ it("turns everything on, or only what was ticked", async () => {
   expect(screen.getByRole("button", { name: "Turn on selected" })).toBeDisabled();
 
   await userEvent.click(screen.getByRole("checkbox", { name: "Select Website" }));
-  await userEvent.click(screen.getByRole("button", { name: "Turn on 1 selected" }));
-  expect(state.mutate).toHaveBeenLastCalledWith(["e1"], expect.anything());
+  await userEvent.click(screen.getByRole("checkbox", { name: "Select Website" }));
+  expect(screen.getByRole("button", { name: "Turn on selected" })).toBeDisabled();
 
   await userEvent.click(screen.getByRole("checkbox", { name: "Select Website" }));
+  await userEvent.click(screen.getByRole("button", { name: "Turn on 1 selected" }));
+  expect(state.mutate).toHaveBeenLastCalledWith(["e1"], expect.anything());
+  act(() => state.mutate.mock.lastCall?.[1].onSuccess());
+  expect(screen.getByRole("button", { name: "Turn on selected" })).toBeDisabled();
+
   await userEvent.click(screen.getByRole("button", { name: "Turn all on" }));
   expect(state.mutate).toHaveBeenLastCalledWith(null, expect.anything());
-  state.mutate.mock.lastCall?.[1].onSuccess();
+  act(() => state.mutate.mock.lastCall?.[1].onSuccess());
 });
 
 it("offers no buttons when nothing listed is the viewer's to turn on", () => {
