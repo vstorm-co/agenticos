@@ -1,5 +1,5 @@
 ---
-source_sha: "71182b8bda14"
+source_sha: "3ac06d3d526c"
 ---
 
 # Comandos { #commands }
@@ -735,3 +735,65 @@ Los cambios de instrucciones crean y publican una nueva versión del agente, con
 La guía es un skill compartido: actualizar su contenido y recursos incrementa su versión y afecta a todos los agentes que usan esa copia. Sus modificaciones tienen la misma protección que las instrucciones. Las copias de origen desconocido siguen como `untracked`; la migración reconoce solo instrucciones exactas distribuidas anteriormente por AgenticOS. Una actualización del despliegue no sobrescribe automáticamente Architect: ejecuta este comando para adoptar la nueva plantilla.
 
 Las ejecuciones globales informan de las organizaciones sin propietario como omitidas y continúan con las demás. Una ejecución con `--org` falla explícitamente si la organización indicada no tiene propietario.
+
+## Pasar las vinculaciones MCP a preguntar antes de escribir { #moving-mcp-bindings-to-ask-before-writes }
+
+Una vinculación MCP guardada antes de la versión 16 del spec conserva la aprobación con
+la que se guardó, y una vinculación en **Run freely** sigue ejecutando las herramientas
+de escritura de su servidor sin preguntar. Este comando pasa esas vinculaciones a
+preguntar antes de escribir:
+
+```bash
+uv run agenticos cmd mcp-approvals --dry-run
+uv run agenticos cmd mcp-approvals --org <org-id>
+uv run agenticos cmd mcp-approvals --published-before 2026-12-01 --skip-agent <agent-id>
+```
+
+Nada cambia hasta que se ejecuta, y `--dry-run` no escribe nada. Sin `--dry-run`
+primero muestra lo que cambiaría y luego pregunta, indicando cuántos agents y
+versiones cambian, qué rutinas empezarán a esperar una aprobación y que esto no se
+deshace automáticamente. `--yes` omite la pregunta, para un script. Sin `--org`, se
+procesan todas las organizaciones.
+
+Una vinculación cambia cuando está en `none` y una de sus herramientas permitidas
+preguntaría entonces: una herramienta que el servidor no marca como de solo lectura y
+que no tiene aprobación propia. También cambia una vinculación cuyas herramientas de
+servidor no se conocen. Una vinculación que no permite ninguna herramienta, o solo
+herramientas de solo lectura, se queda como está, y la vinculación de la plataforma ya
+pregunta antes de escribir.
+
+Un agent publicado recibe una versión nueva, con la nota "MCP bindings ask before
+writes (operator command)", igual que se publica una edición en el Builder. Su borrador
+recibe el mismo cambio y conserva sus otras ediciones sin terminar. En un agent que
+nunca se publicó cambia su borrador. Los entornos que siguen las publicaciones pasan a
+la versión nueva; un entorno fijado se queda en su versión hasta que alguien lo
+promueve. También cambian los agents privados de otros miembros.
+
+Cada versión nueva
+y cada cambio de borrador se hacen como el primer Owner de la organización, que llega
+a todos los agents, así que la versión y su entrada de auditoría `agent.published` lo
+nombran como quien publicó; en una organización sin Owner se hacen como el propietario
+del agent. La nota de la versión indica que la creó el comando del operador.
+
+El informe lista cada agent con las vinculaciones que cambiaron, las rutinas activas
+que empiezan a esperar aprobación, los entornos fijados y cuántos agents privados
+cambiaron. Cada agent cambia por separado, así que un agent cuyo spec rechaza la
+publicación se informa como omitido, con el motivo, y los demás cambian igualmente.
+
+Solo se nombran las rutinas que ejecutarán la versión nueva: una fijada a una versión,
+o a un entorno fijado, sigue ejecutando la anterior. Una rutina con las fuentes
+revisadas se detiene hasta que su propietario vuelve a revisarlas, porque la revisión
+cubre el approval de cada vinculación; el informe y la pregunta nombran esas rutinas
+aparte. Un agent archivado se nombra y se deja como está, porque publicarlo lo
+restauraría: restáuralo y vuelve a ejecutar el comando. Los nombres guardados se
+muestran con los caracteres de control escritos.
+
+Para no tocar las decisiones tomadas después de la actualización, `--published-before`
+conserva las versiones publicadas, y los borradores guardados, en esa fecha o después
+(UTC). Una fecha no distingue un **Run freely** deliberado de una vinculación antigua
+publicada otra vez sin cambios, así que nombra esos agents con `--skip-agent`, que se
+puede repetir.
+
+Cada organización recibe una entrada de auditoría, `mcp.bindings_ask_before_writes`,
+con los recuentos, el motivo `operator command` y sin actor. No nombra ningún agent,
+servidor ni herramienta.

@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Move stored MCP bindings that run changes unasked to ask before writes with `agenticos cmd mcp-approvals`. `--dry-run` reports what would change, and a run that writes shows that report and asks first unless given `--yes`; `--org`, `--published-before` and `--skip-agent` narrow it. A published agent gets a new version and its draft the same change, other members' private agents included. The report names the routines that start waiting for approval, those with reviewed sources that stop until their owner reviews them again, the pinned environments that still need a promotion and archived agents it leaves alone; the audit entry holds counts only.
+
+### Upgrading
+
+- After upgrading to spec version 16, run `agenticos cmd mcp-approvals --dry-run` to see which stored MCP bindings still run changes unasked, then run it without `--dry-run` to move them to ask before writes. Promote any pinned environment it names, and tell the owners of routines with reviewed sources to review them again.
+
 ## [1.101.0] - 2026-12-01
 
 ### Added
