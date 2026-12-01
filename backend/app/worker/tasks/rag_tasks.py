@@ -60,7 +60,13 @@ from app.services.rag.provenance import iso_doc_date
 from app.services.rag.vectorstore import EmbeddingResolver
 from app.services.rag.vectorstore import PgVectorStore as VectorStore
 from app.services.spend import assert_organization_within_budget
-from app.services.sync_source import PAUSED_SOURCE, SyncSourceService, SyncState, sync_fingerprint
+from app.services.sync_source import (
+    ARCHIVED_BASE,
+    PAUSED_SOURCE,
+    SyncSourceService,
+    SyncState,
+    sync_fingerprint,
+)
 from app.worker.attempt import is_final_attempt
 from app.worker.jobs import IngestDocument, SyncCollection, SyncConnectorSource, sync_source_key
 
@@ -1544,18 +1550,25 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                 source_id, "error", message, expected_knowledge_base_id=status_target_id
             )
             return {"status": "error", "message": message}
-        if not source.is_active:
+        refusal = (
+            PAUSED_SOURCE
+            if not source.is_active
+            else ARCHIVED_BASE
+            if knowledge_base.archived_at is not None
+            else None
+        )
+        if refusal is not None:
             await _notify_sync_start_failure(
                 db,
                 source=source,
                 sync_log_id=sync_log_id,
                 started_at=attempt_started_at,
-                message=PAUSED_SOURCE,
+                message=refusal,
             )
             await source_svc.update_after_sync(
-                source_id, "error", PAUSED_SOURCE, expected_knowledge_base_id=status_target_id
+                source_id, "error", refusal, expected_knowledge_base_id=status_target_id
             )
-            return {"status": "error", "message": PAUSED_SOURCE}
+            return {"status": "error", "message": refusal}
         sync_mode = source.sync_mode
         organization_id = source.organization_id
         stored_state = source.sync_state

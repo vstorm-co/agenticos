@@ -101,13 +101,18 @@ class _Collections:
 async def _collections(
     db: AsyncSession, auth: AuthContext, collection_ids: tuple[UUID, ...]
 ) -> _Collections:
-    """The collections `auth` may read, bound per name as one search reads them."""
+    """The collections `auth` may read, bound per name as one search reads them.
+
+    An archived collection is neither bound nor refused: the search skips it.
+    """
     found = await knowledge_base_repo.get_by_ids(db, collection_ids)
     out = _Collections()
     for index, collection_id in enumerate(collection_ids):
         kb = found.get(collection_id)
         if kb is None or not await readable_kb(db, auth, kb):
             out.refused.append(index)
+            continue
+        if kb.archived_at is not None:
             continue
         bound = out.scopes.get(kb.collection_name)
         if bound is not None and not can_union(bound, kb.vector_scope):
@@ -194,6 +199,8 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
             )
         )
     names = found.names
+    if not names:
+        return Completed[KnowledgeSearchOutput](output=KnowledgeSearchOutput())
     # Each name's checked bases, never the name resolved again: that could pick a
     # same-named base the run's principal cannot read.
     scopes: dict[str, RetrievalScope] = {

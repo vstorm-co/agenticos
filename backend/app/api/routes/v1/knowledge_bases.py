@@ -33,6 +33,7 @@ from app.schemas.embedding_probe import (
     NewEmbeddingProbeRequest,
 )
 from app.schemas.knowledge_base import (
+    KnowledgeBaseArchiveImpact,
     KnowledgeBaseCreate,
     KnowledgeBaseDetailRead,
     KnowledgeBaseList,
@@ -69,6 +70,9 @@ async def list_knowledge_bases(
         False, description="Only what was shared with the caller - never their own rows"
     ),
     group_id: UUID | None = Query(None, description="Only what is shared with this group"),
+    include_archived: bool = Query(
+        False, description="Include archived bases; a picker leaves them out"
+    ),
 ) -> Any:
     """List the Knowledge Bases this caller may read in the active organization.
 
@@ -77,7 +81,9 @@ async def list_knowledge_bases(
     between collections, and a name alone does not distinguish the one with four
     hundred documents in it from the one somebody made and never filled.
     """
-    return await service.list_readable(ctx, shared_with_me=shared_with_me, group_id=group_id)
+    return await service.list_readable(
+        ctx, shared_with_me=shared_with_me, group_id=group_id, include_archived=include_archived
+    )
 
 
 @router.post(
@@ -156,6 +162,40 @@ async def update_knowledge_base(
     settings, or `unverified: true`, which saves without a test and is audited.
     """
     kb = await service.update(kb_id, data, ctx=ctx)
+    return await service.describe(kb, ctx=ctx)
+
+
+@router.get("/{kb_id}/archive-impact", response_model=KnowledgeBaseArchiveImpact)
+async def knowledge_base_archive_impact(kb_id: UUID, service: KnowledgeBaseSvc, ctx: Auth) -> Any:
+    """The live agents binding this base, for the archive confirmation to list.
+
+    Agents the caller may not inspect are counted in `hidden_agents`, never named.
+    Needs write access to the base; without it the answer is "not found".
+    """
+    return await service.archive_impact(kb_id, ctx=ctx)
+
+
+@router.post("/{kb_id}/archive", response_model=KnowledgeBaseDetailRead)
+async def archive_knowledge_base(kb_id: UUID, service: KnowledgeBaseSvc, ctx: Auth) -> Any:
+    """Archive a Knowledge Base without deleting anything.
+
+    Its documents, files, vectors and sync sources are kept. While archived it
+    is read-only, its scheduled syncs and knowledge-gap grouping do not run,
+    and agents that bind it skip it at run time; their specs are not changed.
+    The default base cannot be archived.
+    """
+    kb = await service.archive(kb_id, ctx=ctx)
+    return await service.describe(kb, ctx=ctx)
+
+
+@router.post("/{kb_id}/unarchive", response_model=KnowledgeBaseDetailRead)
+async def unarchive_knowledge_base(kb_id: UUID, service: KnowledgeBaseSvc, ctx: Auth) -> Any:
+    """Restore an archived Knowledge Base as it was.
+
+    Agents that bind it search it again on their next run, with no publish in
+    between. Its sync sources resume on their schedule.
+    """
+    kb = await service.unarchive(kb_id, ctx=ctx)
     return await service.describe(kb, ctx=ctx)
 
 

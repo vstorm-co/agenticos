@@ -39,7 +39,11 @@ def _base(
     scope: KBScope = KBScope.ORG,
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        id=uuid.uuid4(), collection_name=name, organization_id=organization_id, scope=scope.value
+        id=uuid.uuid4(),
+        collection_name=name,
+        organization_id=organization_id,
+        scope=scope.value,
+        archived_at=None,
     )
 
 
@@ -75,6 +79,11 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     update = AsyncMock(side_effect=lambda _db, source_id, **kwargs: _row(id=source_id, **kwargs))
     monkeypatch.setattr(sync_source_module, "hold_name", held)
     monkeypatch.setattr(sync_source_module.knowledge_base_repo, "hold_key_share", still_there)
+    monkeypatch.setattr(
+        sync_source_module.knowledge_base_repo,
+        "get_by_id",
+        AsyncMock(side_effect=lambda _db, kb_id: SimpleNamespace(id=kb_id, archived_at=None)),
+    )
     monkeypatch.setattr(sync_source_module.sync_source_repo, "create", create)
     monkeypatch.setattr(sync_source_module.sync_source_repo, "update", update)
     monkeypatch.setattr(sync_source_module, "record_audit", AsyncMock())

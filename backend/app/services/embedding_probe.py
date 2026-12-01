@@ -45,6 +45,7 @@ from app.schemas.embedding_probe import (
     NewEmbeddingProbeRequest,
 )
 from app.schemas.knowledge_base import KnowledgeBaseUpdate
+from app.services.collection_access import refuse_archived
 from app.services.embedding_probe_call import AuthorizeProbe, run_probe_call
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, mint_probe_token
 from app.services.embedding_resolution import (
@@ -226,6 +227,7 @@ class EmbeddingProbeService:
         Validated exactly as the save validates them, before any request is made.
         """
         kb = await self.bases.get_for_write(kb_id, ctx=ctx)
+        refuse_archived(kb)
         # Only what was named: an omitted field means keep, as `PATCH /kb/{id}` reads it.
         update = KnowledgeBaseUpdate.model_validate(
             {name: getattr(data, name) for name in data.model_fields_set}

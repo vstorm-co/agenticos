@@ -297,6 +297,7 @@ class MentionService:
                 for collection_id in spec.collection_ids
                 if (found := collections.get(collection_id)) is not None
                 and found.organization_id == ctx.organization_id
+                and found.archived_at is None
             ]
         if _bound(spec, "skills"):
             skills = await skill_repo.get_many(

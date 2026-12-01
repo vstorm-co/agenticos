@@ -44,6 +44,7 @@ from app.services.file_storage import get_file_storage
 from app.services.background_jobs import enqueue
 from app.services import rag_scratch
 from app.services.notifications import NotificationService
+from app.services.collection_access import refuse_archived
 from app.services.spend import assert_organization_within_budget
 from app.services.ingestion_config import (
     IngestionConfig,
@@ -348,6 +349,7 @@ class RAGDocumentService:
           7. tmp-copy under `MEDIA_DIR/_rag_tmp` (shared with worker container);
           8. dispatch of the ingestion task on the configured task backend.
         """
+        refuse_archived(collection)
         if organization_id is not None:
             await assert_organization_within_budget(self.db, organization_id)
 
@@ -868,6 +870,8 @@ class RAGDocumentService:
             if doc.knowledge_base_id is None
             else await knowledge_base_repo.get_by_id(self.db, doc.knowledge_base_id)
         )
+        if kb is not None:
+            refuse_archived(kb)
         if kb is None and override is None:
             return
         # A base that is gone has no current settings; an override then lands on

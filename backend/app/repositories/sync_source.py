@@ -6,10 +6,11 @@ Contains database operations for SyncSource entities.
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import func, literal_column, or_, select
+from sqlalchemy import ColumnElement, exists, func, literal_column, or_, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.sync_source import SyncSource
 
 
@@ -81,13 +82,14 @@ async def list_for_knowledge_bases(
 
 
 async def get_due_for_sync(db: AsyncSession) -> list[SyncSource]:
-    """Active scheduled sources that are due for sync."""
+    """Active scheduled sources that are due for sync, of knowledge bases not archived."""
     now = datetime.now(UTC)
     query = select(SyncSource).where(
         SyncSource.is_active == True,  # noqa: E712
         SyncSource.schedule_minutes.isnot(None),
         SyncSource.collection_name.isnot(None),
         SyncSource.knowledge_base_id.isnot(None),
+        _base_not_archived(),
     )
     result = await db.execute(query)
     sources = list(result.scalars().all())
@@ -121,6 +123,7 @@ async def any_due_for_sync(db: AsyncSession) -> bool:
             SyncSource.schedule_minutes.isnot(None),
             SyncSource.collection_name.isnot(None),
             SyncSource.knowledge_base_id.isnot(None),
+            _base_not_archived(),
             due,
         )
         .exists()
@@ -231,3 +234,9 @@ async def update_sync_status(
     )
     await db.flush()
     return result.scalar_one_or_none()
+
+
+def _base_not_archived() -> ColumnElement[bool]:
+    return ~exists().where(
+        KnowledgeBase.id == SyncSource.knowledge_base_id, KnowledgeBase.archived_at.isnot(None)
+    )

@@ -1709,7 +1709,10 @@ class AgentSpec(BaseModel):
 
     collection_ids: list[UUID] = Field(
         default_factory=list,
-        description="Knowledge collections this agent may search",
+        description=(
+            "Knowledge collections this agent may search. One that is archived stays "
+            "bound and is skipped at run time until it is restored"
+        ),
         json_schema_extra={"x-resource": "collection"},
     )
     skill_ids: list[UUID] = Field(

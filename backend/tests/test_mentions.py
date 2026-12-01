@@ -57,9 +57,14 @@ class _World:
             is_enabled=True,
             url="https://api.githubcopilot.com/mcp/?token=secret",
         )
-        self.collection = SimpleNamespace(id=uuid.uuid4(), name="Contracts", organization_id=ORG)
+        self.collection = SimpleNamespace(
+            id=uuid.uuid4(), name="Contracts", organization_id=ORG, archived_at=None
+        )
         self.stranger_collection = SimpleNamespace(
             id=uuid.uuid4(), name="Elsewhere", organization_id=uuid.uuid4()
+        )
+        self.archived_collection = SimpleNamespace(
+            id=uuid.uuid4(), name="Old contracts", organization_id=ORG, archived_at=object()
         )
         self.skill = SimpleNamespace(id=uuid.uuid4(), name="refund-policy")
         self.context = SimpleNamespace(id=uuid.uuid4(), name="glossary")
@@ -88,7 +93,12 @@ class _World:
                         },
                     },
                 ],
-                collection_ids=[self.collection.id, self.stranger_collection.id, uuid.uuid4()],
+                collection_ids=[
+                    self.collection.id,
+                    self.stranger_collection.id,
+                    self.archived_collection.id,
+                    uuid.uuid4(),
+                ],
                 skill_ids=[self.skill.id, uuid.uuid4()],
                 context_ids=[self.context.id],
                 mcp_servers=[
@@ -149,6 +159,7 @@ class _World:
                     return_value={
                         self.collection.id: self.collection,
                         self.stranger_collection.id: self.stranger_collection,
+                        self.archived_collection.id: self.archived_collection,
                     }
                 ),
             ),
@@ -194,7 +205,8 @@ class TestWhatIsOffered:
         # its inline specialist; never one that is gone, or an agent it does not
         # delegate to.
         assert by_kind["agent"] == ["Reviewer", "Locked", "summariser"]
-        # Another tenant's collection is not offered, nor files whose capability is off.
+        # Another tenant's collection is not offered, nor an archived one the run skips,
+        # nor files whose capability is off.
         assert by_kind["collection"] == ["Contracts"]
         assert by_kind["skill"] == ["refund-policy"]
         assert "context" not in by_kind

@@ -235,9 +235,13 @@ class SourceGatherer:
     async def _readable_collections(
         self, ctx: AuthContext, spec: AgentSpec
     ) -> tuple[list[KnowledgeBase], int]:
-        bound = await knowledge_base_repo.get_in_organization(
-            self.db, list(spec.collection_ids), organization_id=ctx.organization_id
-        )
+        bound = [
+            kb
+            for kb in await knowledge_base_repo.get_in_organization(
+                self.db, list(spec.collection_ids), organization_id=ctx.organization_id
+            )
+            if kb.archived_at is None
+        ]
         readable = [
             kb
             for kb in bound
