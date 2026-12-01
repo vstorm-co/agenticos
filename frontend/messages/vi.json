@@ -1172,7 +1172,11 @@
     "runsChangesUnaskedHint": "Các công cụ thay đổi dữ liệu của máy chủ này chạy mà không hỏi ai. Chọn Hỏi trước khi thay đổi, trừ khi agent phải tự hành động.",
     "pricedModelConnectionLocked": "Thay đổi khoá hoặc điểm cuối của mô hình có giá tuỳ chỉnh đòi hỏi quyền quản lý budget.",
     "noMatchingModels": "Không có mô hình phù hợp.",
-    "testedSpecUnread": "Không đọc được phiên bản mà run này đã kiểm thử. {reason}"
+    "testedSpecUnread": "Không đọc được phiên bản mà run này đã kiểm thử. {reason}",
+    "sharedCapabilityNotBound": "Chưa bật trên agent này. Hãy ngừng chia sẻ capability này để xuất bản.",
+    "malformedDelegateSharing": "Các lựa chọn chia sẻ đã lưu không phải danh sách ID capability. Hãy áp dụng những lựa chọn đang hiển thị để sửa bản nháp.",
+    "repairDelegateSharing": "Áp dụng các lựa chọn chia sẻ đang hiển thị",
+    "delegationCannotBeShared": "Ủy quyền không thể chia sẻ chính nó. Hãy ngừng chia sẻ capability này để xuất bản."
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
