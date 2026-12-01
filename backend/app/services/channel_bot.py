@@ -22,7 +22,7 @@ from app.agents.spec import AgentSpec
 from app.core.background import spawn_after_commit
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, assignable_roles
+from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import endpoint_origin
 from app.core.vault import SealedSecret, VaultScope, seal, unseal
 from app.db.models.agent import AgentStatus
@@ -71,6 +71,7 @@ from app.services.channels.supervisor import close_inbound_stream, open_inbound_
 from app.services.channels.teams import ConversationRef
 from app.services.channels.teams_auth import TeamsCredentials
 from app.services.channels.teams_package import teams_app_package
+from app.services.custom_role import choice_of, ctx_role_perms, may_assign
 from app.services.speech_to_text import is_offered as stt_is_offered
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
 from app.services.transcription import TranscriptionService
@@ -1090,7 +1091,10 @@ class ChannelBotService:
             if not ctx.has(Perm.MEMBERS_MANAGE) or (
                 mapping.role is not None
                 and (
-                    not ctx.has(Perm.ROLES_MANAGE) or mapping.role not in assignable_roles(ctx.role)
+                    not ctx.has(Perm.ROLES_MANAGE)
+                    or not may_assign(
+                        ctx_role_perms(ctx), choice_of(mapping.role, mapping.custom_role)
+                    )
                 )
             ):
                 raise AuthorizationError(

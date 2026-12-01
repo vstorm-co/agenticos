@@ -30,7 +30,7 @@ async def plan(manifest: SolutionManifest, _ctx: Auth) -> Any:
 
 
 @router.post(
-    "/install", response_model=SolutionReceipt, dependencies=[Depends(require(Perm.AGENTS_EDIT))]
+    "/install", response_model=SolutionReceipt, dependencies=[Depends(require(Perm.AGENTS_CREATE))]
 )
 async def install(request: SolutionInstall, service: SolutionSvc, ctx: Auth) -> Any:
     """Install reviewed private drafts atomically; replay the same installation key."""
@@ -38,7 +38,7 @@ async def install(request: SolutionInstall, service: SolutionSvc, ctx: Auth) -> 
 
 
 @router.post(
-    "/prepare", response_model=PreparedSolution, dependencies=[Depends(require(Perm.AGENTS_EDIT))]
+    "/prepare", response_model=PreparedSolution, dependencies=[Depends(require(Perm.AGENTS_CREATE))]
 )
 async def prepare(manifest: SolutionManifest, service: SolutionSvc, ctx: Auth, cache: Redis) -> Any:
     """Store a private 24-hour review; create, publish and run no solution resources."""
@@ -48,7 +48,7 @@ async def prepare(manifest: SolutionManifest, service: SolutionSvc, ctx: Auth, c
 @router.post(
     "/install-plan",
     response_model=SolutionReceipt,
-    dependencies=[Depends(require(Perm.AGENTS_EDIT))],
+    dependencies=[Depends(require(Perm.AGENTS_CREATE))],
 )
 async def install_prepared(
     request: PreparedSolutionInstall, service: SolutionSvc, ctx: Auth, cache: Redis
@@ -60,7 +60,7 @@ async def install_prepared(
 @router.get(
     "/installations/{installation_key}",
     response_model=SolutionReceipt,
-    dependencies=[Depends(require(Perm.AGENTS_EDIT))],
+    dependencies=[Depends(require(Perm.AGENTS_CREATE))],
 )
 async def read_installation(installation_key: Key, service: SolutionSvc, ctx: Auth) -> Any:
     """The caller's own installation history; referenced resources recheck access separately."""

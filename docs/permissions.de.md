@@ -1,5 +1,5 @@
 ---
-source_sha: "6c58413513b4"
+source_sha: "fbe22f44c2d2"
 ---
 
 # Berechtigungen { #permissions }
@@ -100,8 +100,23 @@ Zwei Arten von Berechtigung, und sie verhalten sich unterschiedlich.
 
 **Globale** Berechtigungen sind binär und organisationsweit: `members:view`, `members:manage`,
 `roles:manage`, `org:settings`, `org:delete`, `budgets:manage`,
-`approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`,
-`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:manage`, `personal:consent`, `mcp:personal:use`.
+`approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`, `models:manage`,
+`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`.
+
+**Anlegen** ist für jeden Ressourcentyp eine eigene globale Berechtigung:
+`agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
+`workflows:create`, `secrets:create`, `artifacts:create`, `datasets:create`,
+`event_sources:create` und `projects:create`. Sie hat keinen Scope, weil es noch keine
+Zeile gibt, die ein Scope erreichen könnte. Sie ist von `edit` getrennt, weil ein
+Grant `edit` auf einer Zeile erweitert und eine Freigabe nie zum Recht werden darf,
+neue Zeilen anzulegen. Jede eingebaute Rolle hält `<resource>:create` genau dort,
+wo sie `<resource>:edit` in irgendeinem Scope hält; ein Operator hält deshalb nur
+`projects:create`. Die Ausnahme sind MCP-Verbindungen: `mcp:manage` deckt das
+Hinzufügen ab. Eine Chat-Visualisierung als Seite zu speichern prüft
+`artifacts:create`; eine Seite, die ein Agent während eines Runs veröffentlicht,
+legt der Run an, und sie wird nicht dagegen geprüft. API-Schlüssel und OAuth-Grants, die vor der Trennung ausgestellt
+wurden, haben zu jedem `edit` die passende create-Berechtigung erhalten
+(`0400_create_permissions.py`).
 
 Der ausdrückliche Scope `mcp:personal:use` erlaubt externen API- oder OAuth-Runs, persönliche MCP-Verbindungen des Zugangsausstellers zu verwenden. Wählen Sie ihn unter **Custom** und bestätigen Sie die Delegation; keine Voreinstellung, auch **Full access** nicht, enthält ihn. Bestehende Zugänge behalten ausschließlich Organisationszugriff. Er gewährt weder persönlichen Speicher noch Gesprächssuche oder Zustimmung zu Routinen. Fortsetzungen nach einer Genehmigung behalten den ursprünglichen Eigentümer und Zugang bei; vor persönlichen Tool-Aufrufen werden verbundene Konten, aktuelle Schlüssel-Scopes sowie der Zugriff auf den Hauptagent und automatisch ausgewählte Subagents erneut geprüft.
 
@@ -126,9 +141,12 @@ bewachen. Owner und Admins haben es; überhaupt zu promoten bleibt
 `agents:publish` auf dem Agent.
 
 `api_keys:create` erlaubt einem Mitglied,
-[API-Schlüssel](api.md#organization-api-keys) für sich auszustellen;
-`api_keys:manage` listet und widerruft die aller. Ein Schlüssel hält eine
-Teilmenge dieser Berechtigungen, nie mehr, als sein Aussteller jetzt hat.
+[API-Schlüssel](api.md#organization-api-keys) für sich auszustellen, und jeder
+sieht und widerruft die eigenen. `api_keys:view` listet die aller und
+`api_keys:revoke` widerruft die aller - zwei Berechtigungen, damit eine Rolle jeden
+Schlüssel prüfen kann, ohne jemandes Integration abschalten zu können. Ein
+Schlüssel hält eine Teilmenge dieser Berechtigungen, nie mehr, als sein Aussteller
+jetzt hat.
 
 !!! example "Warum `ml:invoke` nicht `agents:run` ist"
 
@@ -157,13 +175,13 @@ Teilmenge dieser Berechtigungen, nie mehr, als sein Aussteller jetzt hat.
     eine Berechtigung aus einer anderen, also hält eine Rolle, die Connections
     verwaltet, beide.
 
-    `connections:manage` bearbeitet auch Model-Profile, und eine Bearbeitung
+    Model-Profile gehören nicht dazu. Ein Profil anzulegen, zu ändern und zu
+    löschen ist `models:manage`, das nur Owner und Admin haben: eine Bearbeitung
     stellt jeden Agent auf dem Profil um, auch Agents, die der Bearbeitende nicht
-    bearbeiten darf: ein neuer Endpunkt erhält ihre Anfragen ab dem nächsten Run.
-    Der Schlüssel bleibt geschützt. Einem Profil einen Schlüssel zu geben oder
-    den Endpunkt eines Profils mit Schlüssel zu verschieben, braucht
-    `secrets:view` auf diesem Schlüssel
-    ([Modelle](models.md#changing-a-profiles-key-or-endpoint)).
+    bearbeiten darf, und ein Profil ohne Schlüssel lässt sich auf jeden Host
+    richten. Einem Profil einen Schlüssel zu geben oder den Endpunkt eines Profils
+    mit Schlüssel zu verschieben, braucht zusätzlich `secrets:view` auf diesem
+    Schlüssel ([Modelle](models.md#changing-a-profiles-key-or-endpoint)).
 
     `connections:manage` listet auch die Sync-Integrationen der Organisation
     auf: die Quellen jeder Base, mit ihrer Konfiguration, dem Vault-Secret, das
@@ -225,16 +243,16 @@ sieht die ganze Organisation, um von ihr zu lernen, bearbeitet aber nur, was ihm
 gehört oder mit ihm geteilt wurde - ein Builder kann also den Agent eines anderen
 nicht umschreiben.
 
-Rollen sind nicht durch Nutzer bearbeitbar, und nichts befüllt sie: Es gibt keine
-Rollentabelle. Eine Rolle ist ein String auf der Mitgliedschaftszeile, und was er
-bedeutet, ist `ROLE_PERMS` im Code - eine Rolle hinzuzufügen ist also eine
+Die sechs eingebauten Rollen sind nicht durch Nutzer bearbeitbar, und nichts
+befüllt sie. Eine eingebaute Rolle ist ein String auf der Mitgliedschaftszeile,
+und was er bedeutet, ist `ROLE_PERMS` im Code - eine Rolle zu ändern ist also eine
 Änderung dort statt einer Migration, was der Sinn daran ist, Rollen aus
-Berechtigungen zusammenzusetzen.
+Berechtigungen zusammenzusetzen. Eine Organisation fügt eigene als
+[benutzerdefinierte Rollen](#custom-roles) hinzu.
 
-Die Spalte trägt kein CHECK-Constraint, anders als `resource_grants.level`. Was
-eine erfundene Rolle draußen hält, ist ein Validator auf den Member- und
-Invitation-Schemas, und käme je eine durch, löst eine unbekannte Rolle zu keinen
-Berechtigungen auf statt zu denen von jemand anderem.
+Was einen erfundenen Rollennamen draußen hält, ist ein Validator auf den Member-
+und Invitation-Schemas, und käme je einer durch, löst eine unbekannte Rolle zu
+keinen Berechtigungen auf statt zu denen von jemand anderem.
 
 ### Wer welche Rolle vergeben darf { #who-may-hand-out-which-role }
 
@@ -256,8 +274,7 @@ das der Vergebende hält und sie nicht. Zwei Folgen, und beide sind gewollt:
   Stufe zu heben ist eine Eigentumsentscheidung.
 
 Abgeleitet aus dem Katalog statt aus einem Rollennamen, sodass eine
-benutzerdefinierte Rolle (Phase 2) durch das begrenzt ist, was sie tatsächlich
-hält. Die Obergrenze, die das ersetzt hat, verglich gegen das Literal `"admin"`
+benutzerdefinierte Rolle durch das begrenzt ist, was sie tatsächlich hält. Die Obergrenze, die das ersetzt hat, verglich gegen das Literal `"admin"`
 und konnte eine solche überhaupt nicht sehen - auf den Einladungspfaden ebenso
 wie auf `change_role`, was #696 geschlossen hat.
 
@@ -305,8 +322,44 @@ Eine Rolle, die der Aufrufer nicht vergeben kann, ist auch eine Rolle, für die
 die Mitgliedertabelle keine Auswahl zeichnet, denn der Auslöser zeigt den Text
 des gewählten Eintrags, und ein Wert, der in der Liste fehlt, rendert leer.
 
-Benutzerdefinierte Rollen sind Phase 2 und dürfen immer nur die obigen
-Berechtigungen neu kombinieren; Kunden können keine neuen erfinden.
+### Benutzerdefinierte Rollen { #custom-roles }
+
+Eine Organisation kann auf der Seite **Rollen** eigene Rollen definieren: einen
+Namen, eine Beschreibung und beliebige der obigen Berechtigungen in beliebigem
+Umfang. Eine Mitgliedschaft mit einer solchen Rolle trägt die Rolle `custom` und
+die ID der Rolle, und was die Rolle bedeutet, wird bei jeder Anfrage mit der
+Mitgliedschaft gelesen.
+
+- **Nur Owner und Admin definieren und vergeben sie.** Eine benutzerdefinierte
+  Rolle anzulegen, zu ändern, zu löschen und zu vergeben braucht `roles:manage`,
+  und eine benutzerdefinierte Rolle kann nie `roles:manage`, `members:manage` oder
+  `org:delete` halten, sodass die Verwaltung von Rollen und Personen bei Owner und
+  Admin bleibt.
+- **Nie mehr als die Person, die sie definiert.** Die Rolle muss vor und nach einer
+  Änderung eine sein, die der Bearbeitende
+  [strikt übertrifft](#who-may-hand-out-which-role). Ein Admin definiert Rollen
+  unter Admin; niemand definiert die eigene Stufe.
+- **Persönlich.** Rollen werden von einer angemeldeten Person in eigenem Namen
+  definiert und benutzerdefinierte Rollen von ihr vergeben - nicht über einen
+  API-Schlüssel, einen MCP-Client oder unter Impersonation.
+- **Eine Änderung erreicht alle, die sie halten.** Eine Rolle zu bearbeiten ändert
+  den Zugriff jedes Halters ab seiner nächsten Anfrage, auch den seiner
+  API-Schlüssel, innerhalb der Berechtigungen, die jeder Schlüssel auflistet. Vor
+  dem Speichern zeigt die Konsole, wie viele Personen die Rolle halten und was sie
+  gewinnen oder verlieren. Jede Änderung wird mit den Berechtigungen der Rolle
+  vorher und nachher protokolliert.
+- **Nur unbenutzt gelöscht.** Eine Rolle, die jemand hält, die eine offene
+  Einladung anbietet, die eine Verzeichnis- oder Discord-Zuordnung vergibt oder
+  die neue Konten erhalten, lässt sich nicht löschen; die Datenbank verweigert es
+  ebenfalls.
+
+Die Befugnis, Rollen zu verwalten, wird aus der eigenen Mitgliedschaft der
+anfragenden Person gelesen. Der deploymentweite Bypass eines
+Anwendungsadministrators erreicht die Rollenverwaltung in einer Organisation nicht,
+in der seine Rolle es nicht tut.
+
+Kunden können keine Berechtigungen erfinden; eine benutzerdefinierte Rolle
+kombiniert nur den Katalog neu.
 
 ## Schicht 3: Sichtbarkeit und Grants { #layer-3-visibility-and-grants }
 
@@ -729,9 +782,10 @@ ausführt, sodass ein Client, der diese APIs ignoriert, nichts gewinnt.
 - **Drei Schichten, voneinander unabhängig.** Ein Flag für den
   Deployment-Superadmin, eine Organisationsrolle und ein Grant auf einer Zeile.
   Keine impliziert eine andere.
-- Eine Rolle ist ein **String auf einer Mitgliedschaftszeile**, und was er
-  bedeutet, ist `ROLE_PERMS` im Code. Eine Rolle hinzuzufügen ist eine Änderung,
-  keine Migration.
+- Eine eingebaute Rolle ist ein **String auf einer Mitgliedschaftszeile**, und was
+  er bedeutet, ist `ROLE_PERMS` im Code. Eine **benutzerdefinierte Rolle** ist eine
+  Zeile, die die Organisation definiert, und wird bei jeder Anfrage mit der
+  Mitgliedschaft gelesen.
 - Der effektive Zugriff auf eine Zeile ist `max(role scope, grant)`. **Ein Grant
   erweitert; er verengt nie.**
 - `require(...)` gehört an **Collection**-Routen. Alles, was auf einer Zeile

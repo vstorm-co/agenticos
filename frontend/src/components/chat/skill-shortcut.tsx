@@ -38,7 +38,7 @@ export function SkillShortcut({ request, answer, conversationId }: SkillShortcut
   const { can } = usePermissions();
   const { assistant } = useAssistant();
   const ask = useArchitectAskStore((state) => state.ask);
-  if (assistant?.status !== "ready" || !assistant.can_use || !can(Perm.skillsEdit)) return null;
+  if (assistant?.status !== "ready" || !assistant.can_use || !can(Perm.skillsCreate)) return null;
 
   const question = conversationId
     ? t("makeSkillFromConversation", { request, conversation: conversationId })

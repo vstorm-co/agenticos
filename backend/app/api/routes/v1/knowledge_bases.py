@@ -84,7 +84,7 @@ async def list_knowledge_bases(
     "",
     response_model=KnowledgeBaseDetailRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
+    dependencies=[Depends(require(Perm.COLLECTIONS_CREATE))],
 )
 async def create_knowledge_base(
     data: KnowledgeBaseCreate,
@@ -109,7 +109,7 @@ async def create_knowledge_base(
 @router.post(
     "/embedding-probe",
     response_model=EmbeddingProbeResult,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
+    dependencies=[Depends(require(Perm.COLLECTIONS_CREATE))],
 )
 async def probe_new_embedding(
     data: NewEmbeddingProbeRequest, service: EmbeddingProbeSvc, ctx: Auth

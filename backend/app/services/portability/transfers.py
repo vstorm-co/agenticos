@@ -111,7 +111,9 @@ class PortableTransferService:
 
     @staticmethod
     def _require(ctx: AuthContext) -> None:
-        if ctx.user_id is None or not (ctx.has(Perm.AGENTS_EDIT) or ctx.has(Perm.WORKFLOWS_CREATE)):
+        if ctx.user_id is None or not (
+            ctx.has(Perm.AGENTS_CREATE) or ctx.has(Perm.WORKFLOWS_CREATE)
+        ):
             raise AuthorizationError(
                 message="Resource transfers require a signed-in agent or workflow creator"
             )
@@ -361,6 +363,7 @@ class PortableTransferService:
                 user_id=row.user_id,
                 organization_id=row.organization_id,
                 role=membership.role,
+                role_perms=membership.role_perms,
                 is_app_admin=user.is_app_admin,
             )
         self._require(ctx)

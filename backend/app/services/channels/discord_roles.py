@@ -64,7 +64,13 @@ from app.services import rate_limit
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter, register_adapter
 from app.services.channels.discord_protocol import payload_roles
-from app.services.directory import retained_role, winning_role
+from app.services.directory import (
+    MappedRole,
+    held_role,
+    mapped_role,
+    retained_role,
+    winning_role,
+)
 from app.services.member import end_membership
 from app.services.proactive import ProactiveService
 
@@ -103,12 +109,17 @@ def discord_adapter() -> DiscordAdapter:
 
 @dataclass(frozen=True)
 class DiscordMembershipGrant:
-    role: str | None
-    unread_roles: frozenset[str]
+    role: MappedRole | None
+    unread_roles: frozenset[MappedRole]
 
     @property
     def uncertain(self) -> bool:
         return bool(self.unread_roles)
+
+
+def _mapped(mapping: DiscordRoleMapping) -> MappedRole | None:
+    """The role a Discord mapping admits with, or None for a group-only mapping."""
+    return mapped_role(mapping.role, mapping.custom_role, mapping.priority)
 
 
 async def _lookup_allowed(bot: ChannelBot, user_id: UUID) -> bool:
@@ -175,13 +186,15 @@ class DiscordRoleSync:
             if mapping.discord_role_id
             in held.get((mapping.channel_bot_id, mapping.guild_id), frozenset())
         ]
-        roles = [mapping.role for mapping in matched if mapping.role is not None]
+        roles = [role for mapping in matched if (role := _mapped(mapping)) is not None]
         if await self._place(
             user_id,
             organization_id,
             winning_role(roles) if roles else None,
             # Unread grants can retain only authority their mappings could supply.
-            unread_roles=frozenset(mapping.role for mapping in unread if mapping.role is not None),
+            unread_roles=frozenset(
+                role for mapping in unread if (role := _mapped(mapping)) is not None
+            ),
         ):
             await self._sync_groups(
                 user_id,
@@ -226,18 +239,18 @@ class DiscordRoleSync:
             deadline=deadline if deadline is not None else asyncio.get_running_loop().time() + 10,
         )
         roles = [
-            mapping.role
+            role
             for mapping in mappings
-            if mapping.role is not None
+            if (role := _mapped(mapping)) is not None
             and mapping.discord_role_id
             in held.get((mapping.channel_bot_id, mapping.guild_id), frozenset())
         ]
         return DiscordMembershipGrant(
             winning_role(roles) if roles else None,
             frozenset(
-                mapping.role
+                role
                 for mapping in mappings
-                if mapping.role is not None
+                if (role := _mapped(mapping)) is not None
                 and (mapping.channel_bot_id, mapping.guild_id) in unknown
             ),
         )
@@ -351,9 +364,9 @@ class DiscordRoleSync:
         self,
         user_id: UUID,
         organization_id: UUID,
-        role: str | None,
+        role: MappedRole | None,
         *,
-        unread_roles: frozenset[str],
+        unread_roles: frozenset[MappedRole],
     ) -> bool:
         """Admit, update or remove the Discord-managed membership. Returns whether one is held after.
 
@@ -378,7 +391,8 @@ class DiscordRoleSync:
                         self.db,
                         organization_id=organization_id,
                         user_id=user_id,
-                        role=role,
+                        role=role.role,
+                        custom_role_id=role.custom_role_id,
                         source=MembershipSource.DISCORD,
                     )
             except IntegrityError:
@@ -387,23 +401,29 @@ class DiscordRoleSync:
                 logger.info("discord_member_created_concurrently")
                 return True
             await ProactiveService(self.db).queue_welcome(organization_id, user_id)
-            await self._audit("discord.member_added", user_id, organization_id, {"role": role})
+            await self._audit(
+                "discord.member_added", user_id, organization_id, {"role": role.label}
+            )
             return True
         if membership.source != MembershipSource.DISCORD or membership.role == OrgRoleName.OWNER:
             return True
-        role = retained_role(membership.role, role, unread_roles)
+        current = held_role(membership)
+        role = retained_role(current, role, unread_roles)
         if role is None:
-            previous = membership.role
             await end_membership(self.db, membership)
             await self._audit(
-                "discord.member_removed", user_id, organization_id, {"role": previous}
+                "discord.member_removed", user_id, organization_id, {"role": current.label}
             )
             return False
-        if membership.role != role:
-            previous = membership.role
-            await member_repo.update_role(self.db, membership, role=role)
+        if not current.same_role(role):
+            await member_repo.update_role(
+                self.db, membership, role=role.role, custom_role_id=role.custom_role_id
+            )
             await self._audit(
-                "discord.role_changed", user_id, organization_id, {"from": previous, "to": role}
+                "discord.role_changed",
+                user_id,
+                organization_id,
+                {"from": current.label, "to": role.label},
             )
         return True
 

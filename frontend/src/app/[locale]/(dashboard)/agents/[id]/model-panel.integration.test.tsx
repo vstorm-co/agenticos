@@ -17,7 +17,7 @@ import type { Permission } from "@/types/permissions";
  * Choosing which model an agent runs on is `agents:edit`. Creating one is not:
  * the form posts `/providers/model-profiles`, and the bin beside a saved model
  * deletes something every agent in the organization may be pointed at - both
- * `connections:manage`. This page passed neither flag conditionally, so a member
+ * `models:manage`. This page passed neither flag conditionally, so a member
  * who may build an agent and not manage its connections was offered the form and
  * told by a 403.
  *
@@ -211,14 +211,14 @@ beforeEach(() => {
 
 describe("the Builder's model panel", () => {
   it("lets somebody who may manage connections create and delete a model", async () => {
-    state.permissions = [Perm.agentsEdit, Perm.connectionsManage];
+    state.permissions = [Perm.agentsEdit, Perm.modelsManage];
     await mount();
 
     expect(await screen.findByRole("button", { name: "Add model" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove openai default" })).toBeInTheDocument();
   });
 
-  it("offers no add-model form to a builder without connections:manage", async () => {
+  it("offers no add-model form to a builder without models:manage", async () => {
     await mount();
 
     // The panel is still there and still chooses - what is gone is the write.
@@ -237,7 +237,7 @@ describe("the Builder's model panel", () => {
 
   it("says up front that the org has no model and adding one needs a permission it lacks", async () => {
     // The dead end #591 fixes: a builder with agents:edit but not
-    // connections:manage, in an organization with no model, can create a draft
+    // models:manage, in an organization with no model, can create a draft
     // that publish alone will refuse. The panel says so where the control would
     // have been, not at publish.
     state.profiles = [];
@@ -255,9 +255,9 @@ describe("the Builder's model panel", () => {
   });
 
   it("stays quiet when the builder can add a model themselves", async () => {
-    // No model, but connections:manage - the add control is theirs, so the
+    // No model, but models:manage - the add control is theirs, so the
     // notice pointing them at an admin would be wrong.
-    state.permissions = [Perm.agentsEdit, Perm.connectionsManage];
+    state.permissions = [Perm.agentsEdit, Perm.modelsManage];
     state.profiles = [];
     await mount();
 

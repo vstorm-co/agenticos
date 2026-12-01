@@ -2646,8 +2646,8 @@ class NotificationService:
         if AlertAudience.CHOSEN in alert.to:
             named.extend(alert.user_ids)
             named.extend(
-                user_id
-                for user_id, _role in await group_repo.audience_members(
+                member.user_id
+                for member in await group_repo.audience_members(
                     self.db, organization_id=organization_id, group_ids=alert.group_ids
                 )
             )

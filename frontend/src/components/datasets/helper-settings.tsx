@@ -85,7 +85,7 @@ export function HelperSettings({
           profilesStatus={profilesStatus}
           value={draft.model_profile_id}
           onChange={(model_profile_id) => setDraft((current) => ({ ...current, model_profile_id }))}
-          allowAdd={can(Perm.connectionsManage)}
+          allowAdd={can(Perm.modelsManage)}
           disabled={disabled}
         />
         <MoreOptions label={t("guidance")} defaultOpen={draft.instructions !== null}>

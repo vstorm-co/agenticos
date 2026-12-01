@@ -6,14 +6,12 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import ROLE_PERMS, Perm, role_has
+from app.core.permissions import Perm
 from app.db.models.notification import NotificationChannel, NotificationEventType
 from app.repositories import member as member_repo
 from app.services.notification_center import NotificationCenterService
 from app.services.workflow_execution import context
 from app.services.workflow_execution.approval_audience import group_approvers
-
-_DECIDING_ROLES = [role for role in ROLE_PERMS if role_has(role, Perm.APPROVALS_DECIDE)]
 
 
 async def notify_approvers(
@@ -40,10 +38,10 @@ async def notify_approvers(
             )
             recipients += sorted(in_groups.difference(recipients), key=str)
     else:
-        recipients = await member_repo.list_member_ids_by_role(
+        recipients = await member_repo.list_member_ids_holding(
             db,
             organization_id=current.organization_id,
-            roles=_DECIDING_ROLES,
+            perm=Perm.APPROVALS_DECIDE,
             with_app_admins=True,
         )
     if not recipients:

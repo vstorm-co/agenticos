@@ -231,7 +231,7 @@ class ChatGPTPlanService:
         description: str | None,
         visibility: Visibility,
     ) -> ConnectedChatGPT:
-        if visibility != Visibility.PRIVATE or not ctx.has(Perm.SECRETS_EDIT):
+        if visibility != Visibility.PRIVATE or not ctx.has(Perm.SECRETS_CREATE):
             raise BadRequestError(
                 message="An official ChatGPT grant must be stored privately by its owner"
             )
@@ -321,7 +321,10 @@ class VaultChatGPTCredentials(OpenAIChatGPTCredentialSource):
             if member is None:
                 return False
             ctx = AuthContext(
-                user_id=user_id, organization_id=self.organization_id, role=member.role
+                user_id=user_id,
+                organization_id=self.organization_id,
+                role=member.role,
+                role_perms=member.role_perms,
             )
             return await resolve_access(db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET)
 

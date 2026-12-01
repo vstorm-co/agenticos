@@ -580,6 +580,6 @@ class RetentionService:
         organization, membership = await OrganizationService(self.db).get_for_user(
             organization_id, requester_id
         )
-        if not role_has(membership.role, Perm.ORG_SETTINGS):
+        if not role_has(membership.role, Perm.ORG_SETTINGS, membership.role_perms):
             raise AuthorizationError(message="Only Owner or Admin can read or change retention")
         return organization

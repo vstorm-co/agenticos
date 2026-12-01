@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.config import Settings
 from app.core.exceptions import AuthenticationError, NotFoundError
+from app.core.permissions import Perm, Scope
 from app.services.directory import (
     DirectorySignInService,
     DirectorySyncService,
@@ -24,7 +25,7 @@ from app.services.directory import (
 from app.services.directory.contract import AcceptedTicket, DirectoryIdentity
 from app.services.directory.kerberos import GssapiTicketAcceptor
 from app.services.directory.ldap_directory import LdapDirectory
-from app.services.directory.sync import winning_role
+from app.services.directory.sync import MappedRole, winning_role
 from app.services.user import OAuthAccount
 
 pytestmark = pytest.mark.anyio
@@ -240,10 +241,26 @@ class TestTheSyncRacingItself:
 class TestWinningRole:
     def test_a_role_outside_the_catalog_resolves_to_the_least_a_member_holds(self):
         """The schema forbids it, so such a row was written some other way - fail low."""
-        assert winning_role(["superuser"]) == "viewer"
+        assert winning_role([MappedRole(role="superuser")]).role == "viewer"
 
     def test_the_first_role_of_the_precedence_wins(self):
-        assert winning_role(["viewer", "operator", "admin"]) == "admin"
+        roles = [MappedRole(role=name) for name in ("viewer", "operator", "admin")]
+        assert winning_role(roles).role == "admin"
+
+    def test_a_higher_priority_wins_over_the_precedence(self):
+        """A custom role has no place in the fixed order; its mapping's priority puts it first."""
+        custom = MappedRole(
+            role="custom",
+            custom_role_id=uuid.uuid4(),
+            priority=10,
+            grants=((Perm.AGENTS_VIEW, Scope.ALL),),
+            name="Auditor",
+        )
+        assert winning_role([MappedRole(role="admin"), custom]) == custom
+
+    def test_on_equal_priority_a_custom_role_comes_after_every_built_in_one(self):
+        custom = MappedRole(role="custom", custom_role_id=uuid.uuid4(), name="Auditor")
+        assert winning_role([custom, MappedRole(role="viewer")]).role == "viewer"
 
 
 @pytest.mark.security

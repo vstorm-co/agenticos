@@ -19,6 +19,25 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Each shareable resource type has its own create permission: `agents:create`, `collections:create`, `skills:create`, `context:create`, `secrets:create`, `artifacts:create`, `datasets:create`, `event_sources:create` and `projects:create`, beside the existing `tables:create` and `workflows:create`. Creating, importing, cloning, installing a solution or promoting a specialist now checks it instead of `<resource>:edit`. Every built-in role holds it exactly where it holds the matching `edit`, so nobody's access changes. The console hides create controls by the new permissions, and the role matrix lists them.
+- Custom roles: Owner and Admin define an organization's own roles on the Roles page, from any permission in the catalog at any scope, and give them to members, invitations, directory and Discord mappings and the deployment's default role. A custom role stays strictly below the person defining it and can never hold `roles:manage`, `members:manage` or `org:delete`. Roles are defined and custom roles are given only by a signed-in person in their own name, never through an API key, an MCP client or impersonation. A change reaches everyone holding the role from their next request and is audited with the permissions before and after. A role somebody holds, a pending invitation offers or a mapping or the default hands out cannot be deleted. `GET`, `POST /roles/custom` and `PATCH`, `DELETE /roles/custom/{role_id}` manage them, and `GET /roles/catalog` lists them beside the built-in ones.
+- Directory and Discord role mappings take a `priority`: when a person matches several mappings, the highest priority wins and the built-in precedence breaks ties, with a custom role after the built-in ones.
+- `api_keys:view` lists everybody's API keys and connected applications, and `api_keys:revoke` revokes them, so a role can review every key without being able to revoke one. Everybody still sees and revokes their own.
+
+### Changed
+
+- **Model profiles take `models:manage`.** Creating, changing and deleting a model profile, and listing models from a custom endpoint, moved from `connections:manage` to `models:manage`, which only Owner and Admin hold. A Builder keeps `connections:manage` for sandbox hosts and sync integrations but no longer edits the model every agent on a profile talks to.
+- **`api_keys:manage` is replaced by `api_keys:view` and `api_keys:revoke`.** Owner and Admin hold both, so nothing changes for them. A client reading `api_keys:manage` from `GET /me/permissions` should read the two new permissions.
+- Who decides workflow approvals, who decides a page's requests, which roles a page's data disclosure names and who receives approval emails are now found by the permission a role holds rather than by a list of role names, so a custom role holding `approvals:decide` or `artifacts:edit` at scope `all` is included.
+
+### Upgrading
+
+- Migration `0400_create_permissions` adds `<resource>:create` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `<resource>:edit`, so existing keys keep creating what they created before. Narrow a key afterwards if it should edit but no longer create. A client that decided whether to show a create control from `<resource>:edit` in `GET /me/permissions` should read `<resource>:create` instead.
+- Migration `0401_custom_roles` adds the `custom_roles` table, a `custom_role_id` beside the role on memberships, invitations, directory and Discord mappings and the deployment default, and a `priority` on directory and Discord mappings. No data moves. Downgrading refuses while custom roles exist: move everyone to a built-in role and delete them first.
+- Migration `0402_models_manage` adds `models:manage` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `connections:manage`, so an Owner's or Admin's keys keep managing models. A Builder's key gains nothing it can use, because a key never holds more than its issuer.
+
 ## [1.101.0] - 2026-12-01
 
 ### Added

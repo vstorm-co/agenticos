@@ -35,7 +35,9 @@ def setup(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
 
     monkeypatch.setattr(module, "get_db_context", session)
     monkeypatch.setattr(module.workspace_repo, "get_for_project", AsyncMock(return_value=None))
-    member = AsyncMock(return_value=SimpleNamespace(role="member", is_app_admin=False))
+    member = AsyncMock(
+        return_value=SimpleNamespace(role="member", is_app_admin=False, role_perms=None)
+    )
     guard = AsyncMock(
         return_value=SimpleNamespace(
             id=uuid4(),

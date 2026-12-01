@@ -1,5 +1,5 @@
 ---
-source_sha: "c3245b98d9c8"
+source_sha: "cb094232d8d9"
 ---
 
 # Verzeichnisanmeldung und Gruppen { #directory-sign-in-and-groups }
@@ -106,14 +106,19 @@ Verzeichnisgruppen gegen die Zuordnungen jeder Organisation gelesen:
 Gruppen werden ohne Rücksicht auf Groß- und Kleinschreibung oder umgebende
 Leerzeichen verglichen, denn jedes Verzeichnis vergleicht sie so.
 
-Passen in einer Organisation mehrere Zuordnungen, ist die Rolle die erste dieser
-Liste, die irgendeine von ihnen benennt:
+Passen in einer Organisation mehrere Zuordnungen, gewinnt die Zuordnung mit der
+höchsten **Priorität**. Unter Zuordnungen gleicher Priorität ist die Rolle die
+erste dieser Liste, die irgendeine von ihnen benennt, und eine
+[benutzerdefinierte Rolle](permissions.md#custom-roles) kommt nach allen:
 
 **admin → builder → operator → member → viewer**
 
 Rollen sind nicht entlang einer einzigen Befugnislinie geordnet. Ein Builder und
-ein Operator halten jeweils etwas, das der andere nicht hält, deshalb wird die
-Reihenfolge hier festgelegt statt hergeleitet.
+ein Operator halten jeweils etwas, das der andere nicht hält, und eine
+benutzerdefinierte Rolle kann alles sein, deshalb wird die Reihenfolge hier
+festgelegt statt hergeleitet. Jede Zuordnung beginnt mit Priorität 0; geben Sie
+einer Zuordnung auf eine benutzerdefinierte Rolle eine höhere, wenn sie gewinnen
+soll.
 
 ### Was die Synchronisierung nie anfasst { #what-the-sync-never-touches }
 

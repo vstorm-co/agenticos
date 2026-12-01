@@ -38,14 +38,14 @@ DEFINITION_MODELS: dict[BundleResourceKind, type[BaseModel]] = {
 }
 
 CREATE_PERMISSIONS = {
-    BundleResourceKind.AGENT: "agents:edit",
+    BundleResourceKind.AGENT: "agents:create",
     BundleResourceKind.WORKFLOW: "workflows:create",
-    BundleResourceKind.CONTEXT: "context:edit",
-    BundleResourceKind.KNOWLEDGE_BASE: "collections:edit",
-    BundleResourceKind.SKILL: "skills:edit",
+    BundleResourceKind.CONTEXT: "context:create",
+    BundleResourceKind.KNOWLEDGE_BASE: "collections:create",
+    BundleResourceKind.SKILL: "skills:create",
     BundleResourceKind.SKILL_VERSION: "skills:edit",
     BundleResourceKind.SKILL_FORK: "skills:edit",
-    BundleResourceKind.MODEL_PROFILE: "connections:manage",
+    BundleResourceKind.MODEL_PROFILE: "models:manage",
     BundleResourceKind.MCP_CONNECTION: "mcp:manage",
 }
 

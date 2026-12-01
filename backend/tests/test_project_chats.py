@@ -70,7 +70,9 @@ class _Access:
             patch(
                 f"{MODULE}.member_repo.get",
                 AsyncMock(
-                    return_value=SimpleNamespace(role=OrgRoleName.MEMBER) if member else None
+                    return_value=SimpleNamespace(role=OrgRoleName.MEMBER, role_perms=None)
+                    if member
+                    else None
                 ),
             ),
             patch(
@@ -281,7 +283,7 @@ class TestWhoseWordsATurnIs:
     async def test_a_turn_names_the_person_who_typed_it(self):
         anna = _user(TEAMMATE, avatar="avatars/a.png")
         typed = SimpleNamespace(author_user_id=TEAMMATE)
-        answer = SimpleNamespace(author_user_id=None, role="assistant")
+        answer = SimpleNamespace(author_user_id=None, role="assistant", role_perms=None)
         with patch(
             f"{MODULE}.conversation_repo.users_by_id", AsyncMock(return_value={TEAMMATE: anna})
         ):
@@ -305,9 +307,13 @@ class TestWhoseWordsATurnIs:
 
     async def test_a_project_turn_whose_writer_is_gone_says_so(self):
         """Never the reader's "You" and never the owner: somebody who has left."""
-        unsigned = SimpleNamespace(author_user_id=None, role="user", channel_identity_id=None)
+        unsigned = SimpleNamespace(
+            author_user_id=None, role="user", channel_identity_id=None, role_perms=None
+        )
         vanished = SimpleNamespace(author_user_id=uuid4())
-        from_slack = SimpleNamespace(author_user_id=None, role="user", channel_identity_id=uuid4())
+        from_slack = SimpleNamespace(
+            author_user_id=None, role="user", channel_identity_id=uuid4(), role_perms=None
+        )
         with patch(f"{MODULE}.conversation_repo.users_by_id", AsyncMock(return_value={})):
             await ConversationService(AsyncMock())._attach_senders(
                 [unsigned, vanished, from_slack], _chat(project_id=uuid4())
@@ -320,7 +326,9 @@ class TestWhoseWordsATurnIs:
     async def test_outside_a_project_an_unsigned_turn_is_left_as_it_was(self):
         """A widget visitor's turn, or a run-log's prompt: nobody gone, nobody named."""
         users = AsyncMock(return_value={})
-        unsigned = SimpleNamespace(author_user_id=None, role="user", channel_identity_id=None)
+        unsigned = SimpleNamespace(
+            author_user_id=None, role="user", channel_identity_id=None, role_perms=None
+        )
         with patch(f"{MODULE}.conversation_repo.users_by_id", users):
             await ConversationService(AsyncMock())._attach_senders([unsigned], _chat())
 
@@ -340,7 +348,12 @@ class TestQuotingWhatAReplyAnswers:
 
     async def test_one_turn_s_quote_is_what_a_follower_is_sent(self):
         answered = SimpleNamespace(
-            id=uuid4(), role="assistant", content="Plan: A, B", author_user_id=None, agent_id=None
+            id=uuid4(),
+            role="assistant",
+            content="Plan: A, B",
+            author_user_id=None,
+            agent_id=None,
+            role_perms=None,
         )
         reply = SimpleNamespace(id=uuid4(), reply_to_message_id=answered.id)
         with (

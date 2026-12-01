@@ -62,7 +62,7 @@ function SetupActions({ agentId, canConfigure }: { agentId: string; canConfigure
   const { can, isLoaded } = usePermissions();
   const start = useStart();
   if (!isLoaded) return null;
-  if (canConfigure !== false && can(Perm.connectionsManage) && can(Perm.agentsEdit))
+  if (canConfigure !== false && can(Perm.modelsManage) && can(Perm.agentsEdit))
     return (
       <Link className={styles.action} href={`/agents/${agentId}?highlight=agent-model-picker`}>
         {t("action")}

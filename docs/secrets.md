@@ -349,9 +349,11 @@ placeholder. A credential an agent needs belongs in the vault or a connection.
 | Permission | Grants |
 |---|---|
 | `secrets:view` | See that a secret exists, its kind, its label |
-| `secrets:edit` | Create, rotate, delete |
+| `secrets:create` | Store a new secret |
+| `secrets:edit` | Rotate, delete |
 | `mcp:manage` | Organization MCP connections and their credentials |
-| `connections:manage` | Org-wide credentials: model provider connections and sync-source integrations |
+| `connections:manage` | Org-wide credentials: sync-source integrations and sandbox hosts |
+| `models:manage` | Model profiles: their provider, endpoint and key |
 
 Scopes differ by role — an Owner edits any secret in the organization, a Member
 edits only their own. A secret can also be shared to a specific member or agent

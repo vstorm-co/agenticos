@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import BadRequestError
+from app.core.permissions import ROLE_PERMS, Perm, Scope
 from app.db.models.discord_role_mapping import DiscordRoleMapping
 from app.services import channels, rate_limit
 from app.services.channels import router as router_module
@@ -422,13 +423,19 @@ class TestDirectoryMembershipGrant:
         self, roles, unknown, expected
     ):
         org, user, bot = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-        mapping = MagicMock(channel_bot_id=bot, guild_id="g", discord_role_id="7", role="member")
+        mapping = MagicMock(
+            channel_bot_id=bot, guild_id="g", discord_role_id="7", role="member", priority=0
+        )
         service = DiscordRoleSync(_db())
         mappings = [mapping]
         if unknown:
             mappings.append(
                 MagicMock(
-                    channel_bot_id=bot, guild_id="unread", discord_role_id="8", role="builder"
+                    channel_bot_id=bot,
+                    guild_id="unread",
+                    discord_role_id="8",
+                    role="builder",
+                    priority=0,
                 )
             )
             unknown = {(bot, "unread")}
@@ -450,7 +457,7 @@ class TestDirectoryMembershipGrant:
             ),
         ):
             grant = await service.membership_grant(org, user)
-        assert (grant.role, grant.uncertain) == expected
+        assert (grant.role.role if grant.role else None, grant.uncertain) == expected
 
     @pytest.mark.parametrize("mapped,linked", [(False, True), (True, False)])
     async def test_no_admission_mapping_or_linked_account_grants_nothing(self, mapped, linked):
@@ -535,9 +542,36 @@ async def test_a_discord_ask_preflight_spends_one_allowance_when_routed_to_its_t
 def test_unread_roles_cannot_retain_or_add_unjustified_authority(
     previous, confirmed, unread, expected
 ):
-    from app.services.directory import retained_role
+    from app.services.directory import MappedRole, retained_role
 
-    assert retained_role(previous, confirmed, unread) == expected
+    kept = retained_role(
+        MappedRole(role=previous),
+        MappedRole(role=confirmed) if confirmed is not None else None,
+        frozenset(MappedRole(role=role) for role in unread),
+    )
+    assert (kept.role if kept is not None else None) == expected
+
+
+def test_an_unread_custom_role_retains_only_what_both_roles_hold():
+    """A custom role is compared by what it holds: an unread Auditor mapping keeps a Builder
+    at the widest built-in role both of them reach, never at the custom role's own extras."""
+    from app.services.directory import MappedRole, retained_role
+
+    auditor = MappedRole(
+        role="custom",
+        custom_role_id=uuid.uuid4(),
+        grants=tuple(
+            sorted(
+                {
+                    **ROLE_PERMS["viewer"],
+                    Perm.AUDIT_READ: Scope.ALL,
+                }.items()
+            )
+        ),
+        name="Auditor",
+    )
+    kept = retained_role(MappedRole(role="builder"), None, frozenset({auditor}))
+    assert kept is not None and kept.role == "viewer"
 
 
 @pytest.mark.parametrize("metered", [True, False])

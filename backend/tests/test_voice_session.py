@@ -375,7 +375,7 @@ def _allowed_world(monkeypatch, broken: str | None):
     from app.core.exceptions import AuthenticationError
 
     agent = SimpleNamespace(current_version_id=uuid4(), status="published")
-    member = SimpleNamespace(role="member")
+    member = SimpleNamespace(role="member", role_perms=None)
     embed = SimpleNamespace(
         agent_id=_EMBED_AGENT,
         is_active=True,

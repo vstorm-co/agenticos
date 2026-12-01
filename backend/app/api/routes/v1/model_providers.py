@@ -128,7 +128,7 @@ async def list_model_profiles(service: ModelProfileSvc, ctx: Auth) -> Any:
     "/model-profiles",
     response_model=ModelProfileRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[ASSISTANT, Depends(require(Perm.CONNECTIONS_MANAGE))],
+    dependencies=[ASSISTANT, Depends(require(Perm.MODELS_MANAGE))],
 )
 async def create_model_profile(
     data: ModelProfileCreate, service: ModelProfileSvc, ctx: Auth
@@ -152,7 +152,7 @@ async def create_model_profile(
 @router.patch(
     "/model-profiles/{profile_id}",
     response_model=ModelProfileRead,
-    dependencies=[ASSISTANT, Depends(require(Perm.CONNECTIONS_MANAGE))],
+    dependencies=[ASSISTANT, Depends(require(Perm.MODELS_MANAGE))],
 )
 async def update_model_profile(
     profile_id: UUID, data: ModelProfileUpdate, service: ModelProfileSvc, ctx: Auth
@@ -161,7 +161,7 @@ async def update_model_profile(
 
     The profile keeps its id, so every agent on it uses the change from its next
     run - rotating a key is one call rather than a new model and a republish of
-    each agent. Gated like creating one: `connections:manage`, and a new key - or
+    each agent. Gated like creating one: `models:manage`, and a new key - or
     a new endpoint for the stored key, which is where the key is sent - must be
     one the caller can see in the vault. Answers with the profile; the key itself
     is never in a response.
@@ -173,7 +173,7 @@ async def update_model_profile(
     "/model-profiles/{profile_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
-    dependencies=[Depends(require(Perm.CONNECTIONS_MANAGE))],
+    dependencies=[Depends(require(Perm.MODELS_MANAGE))],
 )
 async def delete_model_profile(profile_id: UUID, service: ModelProfileSvc, ctx: Auth) -> None:
     """Delete a model no agent uses.
@@ -509,9 +509,10 @@ async def list_provider_models(
                 "Custom model listing endpoints are supported only for "
                 + ", ".join(sorted(CUSTOM_LISTINGS)),
             )
-        if not ctx.has(Perm.CONNECTIONS_MANAGE):
+        if not ctx.has(Perm.MODELS_MANAGE):
             raise AuthorizationError(
-                message="Managing connections is required for a custom endpoint"
+                message="Managing models is required for a custom endpoint",
+                details={"permission": Perm.MODELS_MANAGE.value},
             )
         base_url = await validate_endpoint_url(base_url)
         # The SDK's own path is below the endpoint, so an endpoint that already

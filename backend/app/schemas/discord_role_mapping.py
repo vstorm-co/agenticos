@@ -26,6 +26,18 @@ class DiscordRoleMappingCreate(BaseSchema):
             "with. Never owner. Null places existing members in the group and admits nobody."
         ),
     )
+    custom_role_id: UUID | None = Field(
+        default=None, description="The custom role, when `role` is `custom`."
+    )
+    priority: int = Field(
+        default=0,
+        ge=-1000,
+        le=1000,
+        description=(
+            "When a holder matches several mappings, the highest priority wins; the "
+            "built-in precedence breaks ties."
+        ),
+    )
 
 
 class DiscordRoleMappingRead(BaseSchema):
@@ -38,6 +50,9 @@ class DiscordRoleMappingRead(BaseSchema):
     group_id: UUID
     group_name: str | None = None
     role: str | None = None
+    custom_role_id: UUID | None = None
+    custom_role_name: str | None = None
+    priority: int = 0
     created_at: datetime
 
 

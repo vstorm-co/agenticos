@@ -311,7 +311,11 @@ async def test_worker_reestablishes_person_authority(transfer, monkeypatch, miss
     monkeypatch.setattr(
         module.member_repo,
         "get_active",
-        AsyncMock(return_value=None if missing == "member" else SimpleNamespace(role="owner")),
+        AsyncMock(
+            return_value=None
+            if missing == "member"
+            else SimpleNamespace(role="owner", role_perms=None)
+        ),
     )
     monkeypatch.setattr(
         module.user_repo,

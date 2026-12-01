@@ -1357,7 +1357,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         backend: Literal["auto", "state", "service"] | None = None,
         sandbox_connection_id: UUID | None = None,
     ) -> dict[str, Any]:
-        """Create a private home for ongoing work. Needs `projects:edit`; runs under the default approval policy.
+        """Create a private home for ongoing work. Needs `projects:create`; runs under the default approval policy.
 
         Propose Projects for work continued across chats: research, a wiki,
         writing, coding or recurring analysis. Save the agreed objective, file
@@ -1424,7 +1424,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         collection_ids: list[UUID] | None = None,
         context_ids: list[UUID] | None = None,
     ) -> dict[str, Any]:
-        """Create an agent draft from a name and instructions. Needs `agents:edit`.
+        """Create an agent draft from a name and instructions. Needs `agents:create`.
 
         `capabilities` accepts ids from `list_capabilities` or objects with `id`,
         `config`, approval settings and secret references. Read get_authoring_schema(contract="agent") and the selected capability's
@@ -1959,7 +1959,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         embedding_model: str | None = None,
         description: str | None = None,
     ) -> dict[str, Any]:
-        """Create an organization knowledge base. Needs `collections:edit`.
+        """Create an organization knowledge base. Needs `collections:create`.
 
         There is no deployment-wide embedding default: name the provider, and the
         vault key that pays for it (`embedding_secret_id`) - or, for a keyless
@@ -2970,7 +2970,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
     async def create_context_file(context: ContextFileCreate) -> dict[str, Any]:
         """Save focused standing context with an explicit audience and inject/link mode.
 
-        Needs `context:edit`. Keep secrets in the vault and procedures in skills.
+        Needs `context:create`. Keep secrets in the vault and procedures in skills.
         Returns the saved file ID; bind it with an agent draft's context_ids.
         Saving a context file alone does not attach it to any agent.
         """
@@ -2990,7 +2990,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         )
 
     async def create_skill(name: str, description: str, content: str) -> dict[str, Any]:
-        """Save a procedure as a skill an agent can follow. Needs `skills:edit`.
+        """Save a procedure as a skill an agent can follow. Needs `skills:create`.
 
         Use it when somebody asks to keep something that worked - "make a skill of
         this". Write the skill as instructions for a future agent, not a record of

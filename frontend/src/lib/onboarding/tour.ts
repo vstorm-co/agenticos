@@ -1456,7 +1456,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "org-proactivity-model",
     activate: ["org-tab-assistant", "org-proactivity-expand"],
     permission: Perm.budgetsManage,
-    anyPermission: [Perm.connectionsManage],
+    anyPermission: [Perm.modelsManage],
     optional: true,
   },
   {
@@ -1502,6 +1502,16 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   { id: "org-members", page: ORG_MEMBERS, target: "org-members", activate: "org-tab-members" },
   { id: "org-roles", page: ORG_ROLES, target: "org-roles" },
+  // The organization's own roles: the list is everybody's to read, defining one
+  // is Owner's and Admin's (`roles:manage`), and the button renders only for them.
+  { id: "org-custom-roles", page: ORG_ROLES, target: "org-custom-roles" },
+  {
+    id: "org-custom-roles-new",
+    page: ORG_ROLES,
+    target: "org-custom-roles-new",
+    permission: Perm.rolesManage,
+    optional: true,
+  },
   {
     id: "org-retention",
     page: ORG_RETENTION,

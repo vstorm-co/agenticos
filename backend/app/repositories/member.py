@@ -5,11 +5,13 @@ from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import and_, cast, func, null, or_, select, update
+from sqlalchemy import ColumnElement, and_, cast, func, null, or_, select, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import ROLE_PERMS, Perm, Scope
 from app.db.models.agent import Agent
+from app.db.models.custom_role import CustomRole
 from app.db.models.organization import (
     MembershipSource,
     Organization,
@@ -40,7 +42,9 @@ async def get(
         OrganizationMember.user_id == user_id,
     )
     if for_update:
-        query = query.with_for_update().execution_options(populate_existing=True)
+        query = query.with_for_update(of=OrganizationMember).execution_options(
+            populate_existing=True
+        )
     result = await db.execute(query)
     return result.scalar_one_or_none()
 
@@ -374,6 +378,51 @@ async def list_member_ids_by_role(
     return [row[0] for row in result.all()]
 
 
+def holding(perm: Perm, *, scope: Scope | None = None) -> ColumnElement[bool]:
+    """Memberships whose role holds `perm`, at `scope` or wider when given.
+
+    A built-in role by its catalog entry, a custom role by its stored
+    permissions, so a query naming who may do something never has to list role
+    names - which a custom role could never appear in.
+    """
+    floor = scope or Scope.OWN
+    builtin = [
+        name
+        for name, perms in ROLE_PERMS.items()
+        if perms.get(perm, Scope.NONE) is not Scope.NONE and perms[perm] >= floor
+    ]
+    wide_enough = [held.value for held in Scope if held is not Scope.NONE and held >= floor]
+    custom = select(CustomRole.id).where(CustomRole.permissions[perm.value].astext.in_(wide_enough))
+    return or_(OrganizationMember.role.in_(builtin), OrganizationMember.custom_role_id.in_(custom))
+
+
+async def list_member_ids_holding(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    perm: Perm,
+    scope: Scope | None = None,
+    with_app_admins: bool = False,
+) -> list[UUID]:
+    """User ids of the active members holding `perm` (see :func:`holding`), and the app
+    admins among the members when `with_app_admins` asks for them.
+
+    Identity only, no preference filter, for the same reason
+    `list_member_ids_by_role` is (#1598).
+    """
+    held = holding(perm, scope=scope)
+    result = await db.execute(
+        select(User.id)
+        .join(OrganizationMember, OrganizationMember.user_id == User.id)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            or_(held, User.is_app_admin.is_(True)) if with_app_admins else held,
+            User.is_active.is_(True),
+        )
+    )
+    return [row[0] for row in result.all()]
+
+
 async def list_app_admin_ids(db: AsyncSession) -> list[UUID]:
     """User ids of the deployment's app admins.
 
@@ -528,6 +577,7 @@ async def create(
     organization_id: UUID,
     user_id: UUID,
     role: str = OrgRole.MEMBER.value,
+    custom_role_id: UUID | None = None,
     invited_by_user_id: UUID | None = None,
     source: MembershipSource = MembershipSource.MANUAL,
 ) -> OrganizationMember:
@@ -535,6 +585,7 @@ async def create(
         organization_id=organization_id,
         user_id=user_id,
         role=role,
+        custom_role_id=custom_role_id,
         invited_by_user_id=invited_by_user_id,
         source=source.value,
     )
@@ -573,10 +624,15 @@ async def update_role(
     member: OrganizationMember,
     *,
     role: str,
+    custom_role_id: UUID | None = None,
     source: MembershipSource | None = None,
 ) -> OrganizationMember:
-    """Change a membership's role, and who maintains it when `source` is given."""
+    """Change a membership's role, and who maintains it when `source` is given.
+
+    `custom_role_id` goes with the role `custom`; giving a built-in role clears it.
+    """
     member.role = role
+    member.custom_role_id = custom_role_id
     if source is not None:
         member.source = source.value
     await db.flush()

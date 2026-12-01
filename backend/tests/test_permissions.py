@@ -16,13 +16,19 @@ import pytest
 from app.api.deps import require, require_any
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import (
+    CUSTOM_ROLE,
+    NOT_IN_CUSTOM_ROLES,
     RESOURCE_PERMS,
     ROLE_PERMS,
     AuthContext,
     OrgRoleName,
     Perm,
     Scope,
+    assignable_by,
     assignable_roles,
+    outranks,
+    parse_role_perms,
+    role_has,
 )
 
 pytestmark = pytest.mark.security
@@ -58,6 +64,29 @@ class TestCatalogInvariants:
             for perm, scope in perms.items():
                 if perm not in RESOURCE_PERMS:
                     assert scope is Scope.ALL, f"{role}.{perm} is global but scoped {scope}"
+
+    def test_every_editable_resource_has_its_own_create(self):
+        """Adding a row is never read off `edit`, which a grant widens on one row."""
+        editable = {
+            perm.value.split(":")[0] for perm in RESOURCE_PERMS if perm.value.endswith(":edit")
+        }
+        missing = {resource for resource in editable if f"{resource}:create" not in set(Perm)}
+        assert not missing, f"{sorted(missing)} can be edited but have no create permission"
+
+    def test_create_is_global(self):
+        creates = [perm for perm in Perm if perm.value.endswith(":create")]
+        assert creates and not set(creates) & RESOURCE_PERMS
+
+    def test_a_built_in_role_creates_exactly_where_it_edits(self):
+        """Splitting create from edit changed nobody's access, and a later edit must not either."""
+        for role, perms in ROLE_PERMS.items():
+            for create in (perm for perm in Perm if perm.value.endswith(":create")):
+                edit = f"{create.value.removesuffix(':create')}:edit"
+                if edit not in set(Perm):
+                    continue
+                assert (create in perms) == (Perm(edit) in perms), (
+                    f"{role} holds {create.value} and {edit} differently"
+                )
 
     def test_owner_holds_everything(self):
         assert set(ROLE_PERMS[OrgRoleName.OWNER]) == set(Perm)
@@ -297,3 +326,45 @@ async def test_any_permission_gate_accepts_workflow_key_but_preserves_key_ceilin
     with pytest.raises(AuthorizationError) as exc:
         await dependency(narrowed)
     assert exc.value.details == {"required_any": ["agents:edit", "workflows:create"]}
+
+
+class TestCustomRoles:
+    def test_a_context_holds_exactly_its_custom_roles_grants(self):
+        grants = ((Perm.AGENTS_VIEW, Scope.ALL), (Perm.BUDGETS_MANAGE, Scope.ALL))
+        ctx = AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=CUSTOM_ROLE, role_perms=grants
+        )
+        assert ctx.permissions == dict(grants)
+        assert ctx.has(Perm.BUDGETS_MANAGE) and not ctx.has(Perm.AGENTS_EDIT)
+
+    def test_custom_without_its_grants_holds_nothing(self):
+        """A `custom` context built without the role's row must fail closed."""
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=CUSTOM_ROLE)
+        assert ctx.permissions == {}
+        assert not role_has(CUSTOM_ROLE, Perm.MEMBERS_VIEW)
+
+    def test_a_built_in_role_ignores_stray_grants(self):
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            role=OrgRoleName.VIEWER,
+            role_perms=((Perm.ORG_SETTINGS, Scope.ALL),),
+        )
+        assert not ctx.has(Perm.ORG_SETTINGS)
+
+    def test_a_stored_role_keeps_only_what_the_catalog_knows(self):
+        assert parse_role_perms(
+            {"agents:view": "shared", "agents:teleport": "all", "runs:view": "none", "x": "y"}
+        ) == {Perm.AGENTS_VIEW: Scope.SHARED}
+
+    def test_role_has_reads_a_custom_roles_grants(self):
+        assert role_has(CUSTOM_ROLE, Perm.RUNS_VIEW, ((Perm.RUNS_VIEW, Scope.ALL),))
+
+    def test_outranking_is_strict(self):
+        viewer = ROLE_PERMS[OrgRoleName.VIEWER]
+        assert outranks(ROLE_PERMS[OrgRoleName.MEMBER], viewer)
+        assert not outranks(viewer, viewer)
+        assert assignable_by(ROLE_PERMS[OrgRoleName.ADMIN]) == assignable_roles(OrgRoleName.ADMIN)
+
+    def test_no_custom_role_may_administer_roles_or_members(self):
+        assert {Perm.ROLES_MANAGE, Perm.MEMBERS_MANAGE, Perm.ORG_DELETE} == NOT_IN_CUSTOM_ROLES

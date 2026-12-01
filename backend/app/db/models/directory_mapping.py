@@ -14,11 +14,12 @@ has to mean the same thing the match does.
 
 import uuid
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.db.models.custom_role import CustomRole
 
 
 class DirectoryGroupMapping(Base, TimestampMixin):
@@ -35,6 +36,18 @@ class DirectoryGroupMapping(Base, TimestampMixin):
     )
     external_group: Mapped[str] = mapped_column(String(1024), nullable=False, index=True)
     role: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Set exactly when `role` is `custom`; RESTRICT keeps a role a mapping hands out.
+    custom_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("custom_roles.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    # Which role wins when one person matches several mappings in an organization:
+    # the highest priority, then the built-in precedence. Custom roles have no
+    # place in that fixed order, so an administrator mapping one sets this.
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    custom_role: Mapped[CustomRole | None] = relationship(CustomRole, lazy="joined")
     group_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("groups.id", ondelete="CASCADE"),
@@ -49,6 +62,10 @@ class DirectoryGroupMapping(Base, TimestampMixin):
     __table_args__ = (
         UniqueConstraint(
             "organization_id", "external_group", name="uq_directory_mapping_org_group"
+        ),
+        CheckConstraint(
+            "(role = 'custom') = (custom_role_id IS NOT NULL)",
+            name="ck_directory_mapping_custom_role",
         ),
     )
 

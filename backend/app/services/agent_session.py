@@ -680,6 +680,7 @@ class AgentSession:
             user_id=self.user.id,
             organization_id=self.organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
         )
 
     async def _answer_context(

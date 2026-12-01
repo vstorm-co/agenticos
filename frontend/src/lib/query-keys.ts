@@ -167,7 +167,10 @@ export const qk = {
     detail: (orgId: string) => ["organizations", orgId, "detail"] as const,
     members: (orgId: string) => ["organizations", orgId, "members"] as const,
     permissions: (orgId: string) => ["organizations", orgId, "permissions"] as const,
-    roleCatalog: () => ["organizations", "role-catalog"] as const,
+    roleCatalog: (orgId?: string) =>
+      orgId === undefined
+        ? (["organizations", "role-catalog"] as const)
+        : (["organizations", "role-catalog", orgId] as const),
     audit: (orgId: string) => ["organizations", orgId, "audit"] as const,
     retention: (orgId: string) => ["organizations", orgId, "retention"] as const,
     // One group's members sit beneath the list, so invalidating the list after a

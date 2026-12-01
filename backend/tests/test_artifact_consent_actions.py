@@ -196,6 +196,7 @@ def _stubs(
                 return_value={GRANTEE: "ann@example.com", GONE: None}
             ),
             "group_repo.get_names": AsyncMock(return_value={SALES: "Sales"}),
+            "custom_role_repo.names_holding": AsyncMock(return_value=[]),
             "resource_grant_repo.lower_edit_data": AsyncMock(return_value=2),
             "resolve_access": access,
             "record_audit": audit,
@@ -490,6 +491,19 @@ class TestAutoConsent:
 
 
 class TestTheDisclosure:
+    async def test_custom_roles_that_open_every_page_are_named_too(self) -> None:
+        owner = _ctx()
+        artifact = _artifact(owner)
+        latest = _version(artifact)
+        with (
+            _stubs(artifact, latest=latest, owner=owner),
+            patch(
+                f"{PATH}.custom_role_repo.names_holding", new=AsyncMock(return_value=["Auditor"])
+            ),
+        ):
+            disclosure = await _service().disclosure(owner, artifact.id, latest.id)
+        assert disclosure.roles == ["owner", "admin", "builder", "operator", "Auditor"]
+
     async def test_it_says_the_query_the_tables_and_the_roles_that_open_every_page(self) -> None:
         owner = _ctx()
         artifact = _artifact(owner)

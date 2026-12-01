@@ -465,7 +465,12 @@ class NightlyLook:
                 for pack in PACKS
             ],
         }
-        ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=member.role)
+        ctx = AuthContext(
+            user_id=user_id,
+            organization_id=organization_id,
+            role=member.role,
+            role_perms=member.role_perms,
+        )
         reading = await self.thinker.think(
             ctx,
             feature="nightly",

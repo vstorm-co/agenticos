@@ -6774,6 +6774,14 @@
       "chat-environments": {
         "title": "Open a live environment",
         "body": "Open Browser or Desktop from the workspace menu, then choose Open environment. You can use it before asking the agent. Closing the panel keeps the session; End environment releases it."
+      },
+      "org-custom-roles": {
+        "title": "Your own roles",
+        "body": "Roles your organization defines from the permissions above. Owner and Admin create them here; a change reaches everyone holding the role at once."
+      },
+      "org-custom-roles-new": {
+        "title": "Define a role",
+        "body": "Name it and choose its permissions, never wider than your own. Before saving, the editor says how many people hold the role and what they gain or lose."
       }
     },
     "chooseLanguage": "Language",
@@ -7715,7 +7723,8 @@
       "passwordSignInTitle": "Sign-in methods",
       "passwordSignInHint": "Local sign-in includes passwords, account registration, password recovery and email sign-in links. Configure an identity provider before turning it off.",
       "passwordSignInEnabled": "Allow local sign-in",
-      "passwordSignInForced": "The operator recovery override currently enables local sign-in."
+      "passwordSignInForced": "The operator recovery override currently enables local sign-in.",
+      "defaultOrganizationCustomRole": "A custom role"
     },
     "agentDetail": {
       "perMonth": "${amount} per month"
@@ -8326,7 +8335,41 @@
       "assistantServicesHint": "Choose how people get help, receive updates and use voice.",
       "backgroundServices": "Background services",
       "backgroundServicesHint": "Models and budgets for the platform’s internal work.",
-      "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role."
+      "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role.",
+      "customRoles": "Custom roles",
+      "customRolesBody": "Your organization's own roles, made from the permissions above. Only Owner and Admin define them, never wider than their own role.",
+      "newCustomRole": "New role",
+      "editCustomRole": "Edit role",
+      "customRoleEditorBody": "Choose what this role may do. You can give a permission only as widely as you hold it yourself, and administering roles and members stays with Owner and Admin.",
+      "customRoleName": "Name",
+      "customRoleDescription": "Description",
+      "customRolePermissions": "Permissions",
+      "scopeFor": "Scope for {permission}",
+      "scopeNone": "Not allowed",
+      "scope": {
+        "own": "Own",
+        "shared": "Shared",
+        "team": "Team",
+        "all": "All"
+      },
+      "scopeOn": "Allowed",
+      "customRoleReaches": "{count, plural, =0 {Nobody holds this role yet.} =1 {1 person holds this role and is affected at once.} other {# people hold this role and are affected at once.}}",
+      "customRoleGains": "They gain: {permissions}",
+      "customRoleLoses": "They lose: {permissions}",
+      "customRoleKeysToo": "Their API keys change too, within the permissions each key lists.",
+      "cancelCustomRole": "Cancel",
+      "saveCustomRole": "Save role",
+      "createCustomRole": "Create role",
+      "noCustomRoles": "No custom roles yet.",
+      "customRoleHolders": "{count, plural, =0 {Nobody holds it} =1 {1 person holds it} other {# people hold it}}",
+      "editCustomRoleNamed": "Edit {name}",
+      "deleteCustomRoleNamed": "Delete {name}",
+      "deleteCustomRoleBody": "A role somebody holds, a pending invitation offers, or a directory or Discord mapping hands out cannot be deleted. Move them to another role first.",
+      "deleteCustomRole": "Delete role",
+      "customRoleCreated": "Role created",
+      "customRoleSaved": "Role saved",
+      "customRoleDeleted": "Role deleted",
+      "rolesParallel": "Builder and Operator are parallel roles, not one above the other: a Builder builds, an Operator approves and watches."
     },
     "rag": {
       "active": "Active",
@@ -14016,7 +14059,9 @@
     "cancel": "Cancel",
     "add": "Add",
     "mappingAdded": "Mapping added",
-    "mappingDeleted": "Mapping deleted"
+    "mappingDeleted": "Mapping deleted",
+    "priority": "Priority",
+    "priorityHint": "When a person matches several mappings, the highest priority wins. Give a mapping to a custom role a higher one when it should win."
   },
   "apiKeys": {
     "personalMcpWhy": "Personal MCP delegation is excluded from every preset. Select mcp:personal:use and agents:run under Custom to let this key or app use your own MCP connections in external agent runs. Anyone holding the credential can use those connections as you. It does not open personal memory, chat history or signed-in browser sessions.",

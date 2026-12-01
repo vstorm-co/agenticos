@@ -1752,7 +1752,12 @@ class KnowledgeGapService:
         )
         if membership is None:
             return None
-        return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+        return AuthContext(
+            user_id=user_id,
+            organization_id=organization_id,
+            role=membership.role,
+            role_perms=membership.role_perms,
+        )
 
     async def improvement_estimate(
         self,

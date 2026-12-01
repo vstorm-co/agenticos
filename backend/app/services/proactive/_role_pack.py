@@ -29,7 +29,12 @@ async def install(db: AsyncSession, organization_id: UUID, user_id: UUID, pack_i
     agent = await ProactiveThinker(db).starter_agent(organization_id)
     if role_pack is None or member is None or agent is None:
         return 0
-    ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=member.role)
+    ctx = AuthContext(
+        user_id=user_id,
+        organization_id=organization_id,
+        role=member.role,
+        role_perms=member.role_perms,
+    )
     existing = set(
         await agent_trigger_repo.prompts_created_by(
             db, organization_id=organization_id, user_id=user_id

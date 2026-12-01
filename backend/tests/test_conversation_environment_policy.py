@@ -34,7 +34,9 @@ def case(monkeypatch):
     spec = AgentSpec(name="Published", instructions="Use approved tools")
     admitted = policy.EnvironmentAuthority(ctx, conversation, agent, uuid4(), spec, "agent", None)
     monkeypatch.setattr(
-        policy.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="owner"))
+        policy.member_repo,
+        "get_active",
+        AsyncMock(return_value=SimpleNamespace(role="owner", role_perms=None)),
     )
     monkeypatch.setattr(
         policy.user_repo,

@@ -47,7 +47,7 @@ export default function ProjectsPage() {
     limit: PAGE_SIZE,
   });
   const { can, isLoading: isLoadingPermissions } = usePermissions();
-  const canCreate = can(Perm.projectsEdit);
+  const canCreate = can(Perm.projectsCreate);
   const isSearching = search.trim() !== "";
 
   const header = (

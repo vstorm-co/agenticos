@@ -291,6 +291,9 @@ export interface DiscordRoleMapping {
   /** Resolved for display; null when the group could not be named. */
   group_name: string | null;
   role: OrgRole | null;
+  custom_role_id?: string | null;
+  custom_role_name?: string | null;
+  priority?: number;
   created_at: string;
 }
 
@@ -304,6 +307,9 @@ export interface DiscordRoleMappingCreate {
   discord_role_id: string;
   group_id: string;
   role: OrgRole | null;
+  /** The custom role, when `role` is `custom`. */
+  custom_role_id?: string | null;
+  priority?: number;
 }
 
 /** A server the bot is in, with the roles a mapping may name - not `@everyone`, not managed ones. */

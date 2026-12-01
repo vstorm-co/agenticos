@@ -3871,6 +3871,7 @@ class AgentTriggerService:
             routine_id=trigger.id,
             organization_id=trigger.organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
             # The creator is the authority a fire runs under, not a memory end-user:
             # an unattended run reaches no person's store or connections - unless the
             # creator let this trigger act as them (#2027), and then on the terms
@@ -4161,6 +4162,7 @@ class AgentTriggerService:
                     user_id=trigger.created_by_user_id,
                     organization_id=trigger.organization_id,
                     role=membership.role,
+                    role_perms=membership.role_perms,
                 )
                 accessible_agent = await self.agents.get(ctx, agent.id, perm=Perm.AGENTS_RUN)
                 if accessible_agent.status == AgentStatus.ARCHIVED.value:

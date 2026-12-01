@@ -158,7 +158,7 @@ describe("OrgProactivity", () => {
     "requires the target tenant before exposing profiles (%s)",
     async (tenantId) => {
       state.tenantId = tenantId;
-      state.held = [Perm.budgetsManage, Perm.connectionsManage];
+      state.held = [Perm.budgetsManage, Perm.modelsManage];
       const { rerender } = render(<OrgProactivity org={org(ON)} />);
       expect(screen.queryByRole("radio", { name: /Haiku/ })).toBeNull();
       expect(screen.queryByRole("combobox", { name: "Model" })).toBeNull();
@@ -283,7 +283,7 @@ describe("OrgProactivity", () => {
   });
 
   it("creates and selects a model through the Builder picker before saving proactivity", async () => {
-    state.held = [Perm.budgetsManage, Perm.connectionsManage];
+    state.held = [Perm.budgetsManage, Perm.modelsManage];
     render(<OrgProactivity org={org(ON)} />);
     expect(screen.getByRole("combobox", { name: "Provider" })).toHaveTextContent("Anthropic");
     await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
@@ -315,7 +315,7 @@ describe("OrgProactivity", () => {
   it.each(["success", "failure"])(
     "waits for profile creation before saving settings (%s)",
     async (outcome) => {
-      state.held = [Perm.budgetsManage, Perm.connectionsManage];
+      state.held = [Perm.budgetsManage, Perm.modelsManage];
       const creation = Promise.withResolvers<ModelProfile>();
       state.createModel.mockReturnValueOnce(creation.promise);
       const first = state.profiles[0]!;
@@ -346,7 +346,7 @@ describe("OrgProactivity", () => {
   it.each(["o1", "o2"])(
     "keeps a newer stored model in organization %s after late creation",
     async (targetOrg) => {
-      state.held = [Perm.budgetsManage, Perm.connectionsManage];
+      state.held = [Perm.budgetsManage, Perm.modelsManage];
       const creation = Promise.withResolvers<ModelProfile>();
       state.createModel.mockReturnValueOnce(creation.promise);
       const first = state.profiles[0]!;
@@ -382,7 +382,7 @@ describe("OrgProactivity", () => {
   ])(
     "keeps the newer saved choice $choices when creation finishes",
     async ({ choices, expected }) => {
-      state.held = [Perm.budgetsManage, Perm.connectionsManage];
+      state.held = [Perm.budgetsManage, Perm.modelsManage];
       const first = state.profiles[0]!;
       state.profiles.push({ ...first, id: "mp-2", label: "Second" });
       const creation = Promise.withResolvers<ModelProfile>();
@@ -409,7 +409,7 @@ describe("OrgProactivity", () => {
   );
 
   it("keeps a valid creation when saved-profile metadata arrives without a newer choice", async () => {
-    state.held = [Perm.budgetsManage, Perm.connectionsManage];
+    state.held = [Perm.budgetsManage, Perm.modelsManage];
     const first = state.profiles[0]!;
     state.profiles = [];
     const creation = Promise.withResolvers<ModelProfile>();

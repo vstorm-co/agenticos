@@ -1,5 +1,5 @@
 ---
-source_sha: "6c58413513b4"
+source_sha: "fbe22f44c2d2"
 ---
 
 # Uprawnienia { #permissions }
@@ -96,8 +96,22 @@ Dwa rodzaje uprawnień, i zachowują się różnie.
 
 **Globalne** uprawnienia są binarne i obejmują całą organizację: `members:view`, `members:manage`,
 `roles:manage`, `org:settings`, `org:delete`, `budgets:manage`,
-`approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`,
-`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:manage`, `personal:consent`, `mcp:personal:use`.
+`approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`, `models:manage`,
+`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`.
+
+**Tworzenie** to osobne uprawnienie globalne dla każdego typu zasobu:
+`agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
+`workflows:create`, `secrets:create`, `artifacts:create`, `datasets:create`,
+`event_sources:create` i `projects:create`. Nie ma zakresu, bo nie istnieje jeszcze wiersz,
+do którego zakres mógłby sięgać. Jest oddzielone od `edit`, ponieważ grant
+poszerza `edit` na jednym wierszu, a udostępnienie nigdy nie może dawać prawa do
+dodawania nowych. Każda wbudowana rola ma `<resource>:create` dokładnie tam, gdzie
+ma `<resource>:edit` w jakimkolwiek zakresie, więc Operator ma tylko
+`projects:create`. Wyjątkiem są połączenia MCP: dodanie ich obejmuje `mcp:manage`.
+Zapisanie wizualizacji z czatu jako strony sprawdza `artifacts:create`; strony,
+którą agent publikuje w trakcie runu, tworzy run i tego uprawnienia nie sprawdza.
+Klucze API i granty OAuth wydane przed tym podziałem dostały uprawnienie create dla
+każdego `edit`, który miały (`0400_create_permissions.py`).
 
 Jawny scope `mcp:personal:use` pozwala zewnętrznym runom API lub OAuth korzystać z osobistych połączeń MCP wystawcy credentiala. Wybierz go w **Custom** i potwierdź delegację; żaden preset, także **Full access**, go nie zawiera, a istniejące credentiale zachowują dostęp wyłącznie do zasobów organizacji. Nie daje dostępu do osobistej pamięci, wyszukiwania rozmów ani zgody na routines. Wznowienie po zatwierdzeniu zachowuje pierwotnego właściciela i credential; przed wywołaniem osobistego narzędzia ponownie sprawdzane są połączenia, aktualne scope’y klucza oraz dostęp do agenta głównego i automatycznie dobranych subagentów.
 
@@ -121,9 +135,11 @@ choć te na niej nie przeszły, i zmienia, które suity go strzegą. Mają je ow
 admin; sama promocja nadal wymaga `agents:publish` na agencie.
 
 `api_keys:create` pozwala członkowi wydawać [klucze
-API](api.md#organization-api-keys) dla siebie; `api_keys:manage` pokazuje i
-unieważnia klucze wszystkich. Klucz trzyma podzbiór tych uprawnień, nigdy
-więcej, niż jego wydający ma teraz.
+API](api.md#organization-api-keys) dla siebie, a każdy widzi i unieważnia własne.
+`api_keys:view` pokazuje klucze wszystkich, a `api_keys:revoke` unieważnia klucze
+wszystkich - dwa uprawnienia, żeby rola mogła przejrzeć każdy klucz bez możliwości
+odcięcia komuś integracji. Klucz trzyma podzbiór tych uprawnień, nigdy więcej, niż
+jego wydający ma teraz.
 
 !!! example "Dlaczego `ml:invoke` to nie `agents:run`"
 
@@ -149,11 +165,12 @@ więcej, niż jego wydający ma teraz.
     również tworzenie, edycję i usuwanie. Nic tutaj nie implikuje jednego
     uprawnienia z drugiego, więc rola, która zarządza connections, trzyma oba.
 
-    `connections:manage` edytuje też profile modeli, a edycja przenosi każdego
-    agenta na danym profilu, także agentów, których edytujący nie może edytować:
-    nowy endpoint dostaje ich zapytania od następnego runu. Klucz pozostaje
-    chroniony. Ustawienie klucza profilu albo przeniesienie endpointu profilu,
-    który ma klucz, wymaga `secrets:view` na tym kluczu ([Modele](models.md#changing-a-profiles-key-or-endpoint)).
+    Profile modeli do tego nie należą. Tworzenie, zmiana i usuwanie profilu to
+    `models:manage`, które mają tylko Owner i Admin: edycja przenosi każdego
+    agenta na danym profilu, także agentów, których edytujący nie może edytować, a
+    profil bez klucza można skierować na dowolny host. Ustawienie klucza profilu
+    albo przeniesienie endpointu profilu, który ma klucz, wymaga też
+    `secrets:view` na tym kluczu ([Modele](models.md#changing-a-profiles-key-or-endpoint)).
 
     `connections:manage` wypisuje też integracje synchronizacji organizacji:
     źródła wszystkich baz, z ich konfiguracją, sekretem w vault, którego każde
@@ -213,15 +230,15 @@ Rozróżnienie między `builder` a `admin` jest tym ciekawym: builder widzi cał
 organizację, żeby się od niej uczyć, ale edytuje tylko to, co jego albo co z nim
 udostępniono — więc jeden builder nie przepisze agenta drugiego.
 
-Role nie są edytowalne przez użytkownika i nic ich nie zasiewa: nie ma tabeli ról.
-Rola to string w wierszu członkostwa, a tym, co ona znaczy, jest `ROLE_PERMS` w
-kodzie — dodanie roli jest więc zmianą tam, a nie migracją, i o to właśnie chodzi
-w składaniu ról z uprawnień.
+Sześć ról wbudowanych nie jest edytowalnych przez użytkownika i nic ich nie
+zasiewa. Rola wbudowana to string w wierszu członkostwa, a tym, co ona znaczy,
+jest `ROLE_PERMS` w kodzie — zmiana roli jest więc zmianą tam, a nie migracją, i o
+to właśnie chodzi w składaniu ról z uprawnień. Organizacja dodaje własne jako
+[role własne](#custom-roles).
 
-Kolumna nie niesie żadnego CHECK constraint, inaczej niż `resource_grants.level`.
-Tym, co trzyma zmyśloną rolę na zewnątrz, jest walidator na schematach member i
-invitation, a gdyby jakaś kiedykolwiek się przedostała, nieznana rola rozwiązuje
-się do braku uprawnień, a nie do uprawnień kogoś innego.
+Tym, co trzyma zmyśloną nazwę roli na zewnątrz, jest walidator na schematach
+member i invitation, a gdyby jakaś kiedykolwiek się przedostała, nieznana rola
+rozwiązuje się do braku uprawnień, a nie do uprawnień kogoś innego.
 
 ### Kto może przyznać którą rolę { #who-may-hand-out-which-role }
 
@@ -242,8 +259,8 @@ przyznający trzyma, a ona nie. Dwie konsekwencje, i obie są celem:
   Viewerem, nigdy drugim Adminem — awansowanie równego sobie na własny poziom
   jest decyzją właścicielską.
 
-Wyprowadzone z katalogu, a nie z nazwy roli, więc rola własna (Faza 2) jest
-ograniczona tym, co faktycznie trzyma. Pułap, który został tym zastąpiony,
+Wyprowadzone z katalogu, a nie z nazwy roli, więc rola własna jest ograniczona
+tym, co faktycznie trzyma. Pułap, który został tym zastąpiony,
 porównywał z literałem `"admin"` i takiej roli w ogóle nie widział — na ścieżkach
 zaproszeń tak samo jak na `change_role`, co zamknęło #696.
 
@@ -287,8 +304,36 @@ Rola, której wywołujący nie może przyznać, jest też rolą, dla której tab
 członków nie narysuje wyboru, ponieważ przycisk wyzwalający pokazuje tekst
 wybranej pozycji, a wartość nieobecna na liście renderuje się pusto.
 
-Role własne to Faza 2 i wolno im jedynie na nowo rekombinować powyższe
-uprawnienia; klienci nie mogą wymyślać nowych.
+### Role własne { #custom-roles }
+
+Organizacja może zdefiniować własne role na stronie **Role**: nazwę, opis i
+dowolne z powyższych uprawnień w dowolnym zakresie. Członkostwo z taką rolą niesie
+rolę `custom` i identyfikator roli, a to, co rola znaczy, jest czytane razem z
+członkostwem przy każdym żądaniu.
+
+- **Definiują je i nadają tylko Owner i Admin.** Tworzenie, zmiana, usuwanie i
+  nadawanie roli własnej wymaga `roles:manage`, a rola własna nigdy nie może mieć
+  `roles:manage`, `members:manage` ani `org:delete`, więc zarządzanie rolami i
+  ludźmi zostaje przy Ownerze i Adminie.
+- **Nigdy więcej niż osoba, która ją definiuje.** Rola przed zmianą i po niej
+  musi być taka, którą edytujący [ściśle przewyższa](#who-may-hand-out-which-role).
+  Admin definiuje role poniżej Admina; nikt nie definiuje własnego poziomu.
+- **Osobiście.** Role definiuje i role własne nadaje zalogowana osoba we własnym
+  imieniu - nie przez klucz API, klienta MCP ani pod impersonacją.
+- **Zmiana obejmuje wszystkich, którzy ją mają.** Edycja roli zmienia dostęp
+  każdego posiadacza od jego następnego żądania, a także jego kluczy API, w
+  granicach uprawnień, które dany klucz wymienia. Przed zapisem konsola pokazuje,
+  ile osób ma rolę i co zyskają albo stracą. Każda zmiana trafia do audytu z
+  uprawnieniami roli przed i po.
+- **Usuwana tylko, gdy nieużywana.** Roli, którą ktoś ma, którą oferuje oczekujące
+  zaproszenie, którą wydaje mapowanie katalogu albo Discorda lub którą dostają
+  nowe konta, nie da się usunąć; baza też tego odmawia.
+
+Uprawnienie do zarządzania rolami jest odczytywane z członkostwa osoby, która o to
+prosi. Obejście administratora aplikacji, działające w całym wdrożeniu, nie sięga
+zarządzania rolami w organizacji, w której jego rola na to nie pozwala.
+
+Klienci nie mogą wymyślać uprawnień; rola własna jedynie rekombinuje katalog.
 
 ## Warstwa 3: widoczność i granty { #layer-3-visibility-and-grants }
 
@@ -676,8 +721,9 @@ ignorujący te API nic na tym nie zyskuje.
 
 - **Trzy warstwy, niezależne.** Flaga superadmina wdrożenia, rola w organizacji i
   grant na jednym wierszu. Żadna nie implikuje innej.
-- Rola to **string w wierszu członkostwa**, a tym, co ona znaczy, jest
-  `ROLE_PERMS` w kodzie. Dodanie roli jest zmianą, a nie migracją.
+- Rola wbudowana to **string w wierszu członkostwa**, a tym, co ona znaczy, jest
+  `ROLE_PERMS` w kodzie. **Rola własna** to wiersz zdefiniowany przez
+  organizację, czytany razem z członkostwem przy każdym żądaniu.
 - Efektywny dostęp do jednego wiersza to `max(role scope, grant)`. **Grant
   poszerza; nigdy nie zawęża.**
 - `require(...)` trafia na routy **kolekcyjne**. Cokolwiek działa na jednym

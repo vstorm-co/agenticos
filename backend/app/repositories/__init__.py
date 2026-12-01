@@ -80,6 +80,7 @@ from app.repositories import primary_conversation as primary_conversation_repo
 from app.repositories import system_agent as system_agent_repo
 
 from app.repositories import invitation as invitation_repo
+from app.repositories import custom_role as custom_role_repo
 from app.repositories import member as member_repo
 from app.repositories import organization as organization_repo
 from app.repositories import channel_prompt as channel_prompt_repo
@@ -133,6 +134,7 @@ __all__ = [
     "teams_conversation_repo",
     "organization_assistant_repo",
     "member_repo",
+    "custom_role_repo",
     "invitation_repo",
     "user_slash_command_repo",
     "dashboard_layout_repo",

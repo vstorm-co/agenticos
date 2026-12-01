@@ -127,6 +127,7 @@ class ChatCostVisibilityService:
             user_id=user.id,
             organization_id=organization_id,
             role=member.role if member else "",
+            role_perms=member.role_perms if member else None,
             is_app_admin=user.is_app_admin,
         )
         return (await self._resolve(ctx, member)).effective

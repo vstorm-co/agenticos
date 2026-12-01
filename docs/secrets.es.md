@@ -1,5 +1,5 @@
 ---
-source_sha: "125a69f31f11"
+source_sha: "35c58a4b2632"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -376,9 +376,11 @@ el vault o en una conexión.
 | Permiso | Concede |
 |---|---|
 | `secrets:view` | Ver que un secreto existe, su kind, su etiqueta |
-| `secrets:edit` | Crear, rotar, borrar |
+| `secrets:create` | Guardar un secreto nuevo |
+| `secrets:edit` | Rotar, borrar |
 | `mcp:manage` | Las conexiones MCP de la organización y sus credenciales |
-| `connections:manage` | Credenciales de toda la organización: conexiones a providers de modelos e integraciones de fuentes de sincronización |
+| `connections:manage` | Credenciales de toda la organización: integraciones de fuentes de sincronización y hosts de sandbox |
+| `models:manage` | Perfiles de modelo: su provider, endpoint y clave |
 
 Los scopes difieren según el rol — un Owner edita cualquier secreto de la
 organización, un Member solo los suyos. Un secreto también se puede compartir con

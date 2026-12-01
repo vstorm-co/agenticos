@@ -23,6 +23,18 @@ class DirectoryMappingCreate(BaseSchema):
     role: InvitableRole = Field(
         description="The role a member of the directory group holds here. Never owner."
     )
+    custom_role_id: UUID | None = Field(
+        default=None, description="The custom role, when `role` is `custom`."
+    )
+    priority: int = Field(
+        default=0,
+        ge=-1000,
+        le=1000,
+        description=(
+            "When a person matches several mappings, the highest priority wins; the "
+            "built-in precedence breaks ties."
+        ),
+    )
     group_id: UUID | None = Field(
         default=None, description="A group of this organization the member is also placed in."
     )
@@ -39,6 +51,9 @@ class DirectoryMappingRead(BaseSchema):
     organization_id: UUID
     external_group: str
     role: str
+    custom_role_id: UUID | None = None
+    custom_role_name: str | None = None
+    priority: int = 0
     group_id: UUID | None = None
     group_name: str | None = None
     created_at: datetime

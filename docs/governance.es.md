@@ -1,5 +1,5 @@
 ---
-source_sha: "4d5ef418038d"
+source_sha: "80969492bea0"
 ---
 
 # Governance { #governance }
@@ -633,7 +633,7 @@ pueden recuperar intercambios antiguos que nunca se registraron; los registros
 demasiado grandes indican explícitamente que se recortaron.
 
 El campo del modelo usa el mismo selector de proveedor, modelo y clave del
-Vault que el Builder de agentes. Con `connections:manage`, una persona puede
+Vault que el Builder de agentes. Con `models:manage`, una persona puede
 crear un perfil de modelo allí; sin ese permiso, elige un perfil existente.
 El perfil nuevo se guarda inmediatamente. **Guardar** aplica la selección a las
 sugerencias nocturnas. El briefing enumera hallazgos existentes sin llamar al modelo. Las vigilancias del agente elegido comparten

@@ -1,5 +1,5 @@
 ---
-source_sha: "5e293badfee9"
+source_sha: "f54d4505ccb4"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -520,7 +520,7 @@ Przypadek utworzony przez **Dodaj do datasetu** z odpowiedzi w trybie kodu
 oczekuje wywołań skryptu, a nie `run_code`.
 
 ### Sędzia { #judge }
-Oceniający jest pomocnikiem ewaluacji zdefiniowanym w kodzie. Model, instrukcje, kryteria, skala i próg należą do zakładki **Ustawienia** tego datasetu. Model wybiera się tym samym selektorem providera, modelu i klucza oraz edytorem Markdown co w Agent Builderze. Edycja wymaga `datasets:edit`, a dodanie modelu `connections:manage`. Nie trzeba tworzyć ani publikować osobnego agenta.
+Oceniający jest pomocnikiem ewaluacji zdefiniowanym w kodzie. Model, instrukcje, kryteria, skala i próg należą do zakładki **Ustawienia** tego datasetu. Model wybiera się tym samym selektorem providera, modelu i klucza oraz edytorem Markdown co w Agent Builderze. Edycja wymaga `datasets:edit`, a dodanie modelu `models:manage`. Nie trzeba tworzyć ani publikować osobnego agenta.
 
 Każda ocena zachowuje model, identyfikator opublikowanego pomocnika, hash kryteriów, wersję zadania i hash instrukcji. Model i instrukcje datasetu można zmieniać; ocen z różnych konfiguracji nie traktuje się jako bezpośrednio porównywalnych.
 
@@ -697,7 +697,7 @@ na jego stronie - obie zmiany dotyczą każdej odpowiedzi ocenianej później, w
 | Aby | Potrzebujesz |
 |---|---|
 | Zmienić sposób oceniania datasetu | `datasets:edit` na nim |
-| Utworzyć dla niego sędziego | `datasets:edit` na nim oraz `agents:edit` |
+| Utworzyć dla niego sędziego | `datasets:edit` na nim oraz `agents:create` |
 | Ocenić run względem niego | `datasets:run` na nim oraz `runs:view` |
 | Ocenić odpowiedź ponownie | `datasets:run` na nim oraz `runs:view`; dla odpowiedzi runu ewaluacji także dostęp do agenta, który odpowiedział |
 | Czytać jego wyniki | `datasets:view` na nim |
@@ -716,18 +716,20 @@ oceniona za jednym razem, a wynik porównany z wcześniejszą wersją, uruchom
 Dataset jest współdzielonym zasobem z właścicielem, widocznością i
 grantami, tak jak [skill](skills.md) albo [plik kontekstowy](context.md). Nowy
 dataset widzi cała organizacja, chyba że twórca od początku ustawi go jako
-prywatny; później zmienia się to na stronie datasetu. Katalog ma trzy
+prywatny; później zmienia się to na stronie datasetu. Katalog ma cztery
 uprawnienia dla datasetów:
 
 | Uprawnienie | Pozwala członkowi | Poziom grantu, który je daje |
 |---|---|---|
 | `datasets:view` | Czytać przypadki i wersje datasetu oraz je eksportować | `read` |
-| `datasets:edit` | Tworzyć datasety, zmieniać przypadki, importować, usuwać, udostępniać | `edit` |
+| `datasets:create` | Tworzyć datasety | żaden: grant dotyczy istniejącego datasetu |
+| `datasets:edit` | Zmieniać przypadki, importować, usuwać, udostępniać | `edit` |
 | `datasets:run` | Uruchamiać ewaluacje na datasecie, z `runs:view` | `use` (już nieoferowany, zobacz niżej) |
 
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `datasets:view` | all | all | all | all | shared | shared |
+| `datasets:create` | all | all | all | - | all | - |
 | `datasets:edit` | all | all | shared | - | own | - |
 | `datasets:run` | all | all | all | all | shared | - |
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "4c177ac13838"
+source_sha: "2e3a4a1fe224"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -190,7 +190,7 @@ otro provider u otro modelo, y para un modelo al que das un nombre propio. Usa
 **Name it something else** para dar solo a este agent un modelo aparte.
 
 Una edición sigue las mismas reglas que la creación y necesita el mismo permiso
-`connections:manage`. Una clave nueva debe estar en el vault de esta
+`models:manage`. Una clave nueva debe estar en el vault de esta
 organización, ser visible para ti y estar guardada para el provider del perfil.
 Un endpoint nuevo comprueba la clave guardada del mismo modo, porque el endpoint
 es adonde se envía la clave. Un provider que necesita clave no puede perderla. Un
@@ -203,10 +203,11 @@ API elegida a propósito se mantiene. El registro de auditoría guarda
 `model_profile.updated` con los nombres de los campos cambiados, no sus valores.
 No puedes cambiar el provider ni el id del modelo. Otro modelo es otro perfil.
 
-`connections:manage` es, por tanto, la autoridad para mover a cada agent sobre un
+`models:manage` es, por tanto, la autoridad para mover a cada agent sobre un
 modelo, incluidos los agents que no puedes editar: un endpoint nuevo recibe sus
-peticiones desde el siguiente run. Concédelo a quienes gestionan los modelos de
-la organización.
+peticiones desde el siguiente run. Solo Owner y Admin lo tienen; un
+[rol personalizado](permissions.md#custom-roles) puede dárselo a quienes gestionan los
+modelos de la organización.
 
 ### Un perfil sin clave { #a-profile-without-a-key }
 
@@ -356,7 +357,7 @@ Selecciona **Otari** al añadir un modelo, guarda una clave API de Otari en el v
 
 Después de elegir el endpoint y la clave, pulsa **Load models**. Cualquier cambio requiere confirmar de nuevo el destino; escribir una dirección no envía la clave.
 
-Las sugerencias de modelos proceden del endpoint autenticado `/models` de ese gateway con la clave seleccionada. Un endpoint personalizado requiere `connections:manage` y acceso a esa clave. La caché se separa por endpoint y credencial; un fallo del catálogo personalizado nunca lo sustituye por el alojado. El campo de modelo también acepta un selector como `anthropic:claude-sonnet-4-6`, o un alias o política de routing configurados en Otari.
+Las sugerencias de modelos proceden del endpoint autenticado `/models` de ese gateway con la clave seleccionada. Un endpoint personalizado requiere `models:manage` y acceso a esa clave. La caché se separa por endpoint y credencial; un fallo del catálogo personalizado nunca lo sustituye por el alojado. El campo de modelo también acepta un selector como `anthropic:claude-sonnet-4-6`, o un alias o política de routing configurados en Otari.
 
 La integración utiliza [`pydantic-ai-otari`](https://github.com/mozilla-ai/otari/tree/main/integrations/pydantic-ai-otari): `OtariProvider` entrega el perfil de la familia del modelo al modelo Chat Completions de Pydantic AI, igual que `OtariModel`. Las peticiones siempre usan Chat Completions; el formulario no ofrece Responses ni los controles regionales de Stav. La clave y el endpoint se pasan explícitamente desde el perfil, sin recurrir a las variables `OTARI_*` o `OPENAI_API_KEY`. Los presupuestos y el routing del gateway Otari son controles adicionales; AgenticOS mantiene sus propios presupuestos y aprobaciones.
 

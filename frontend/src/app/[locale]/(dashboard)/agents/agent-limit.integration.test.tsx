@@ -169,7 +169,7 @@ describe("New agent at the organization's agent limit", () => {
   });
 
   it("shows a caller who cannot create agents neither the notice nor New agent", async () => {
-    rig.can = (permission) => permission !== Perm.agentsEdit;
+    rig.can = (permission) => permission !== Perm.agentsCreate;
     listing(limited(1, 1, true));
     render(<AgentsPage />, { wrapper });
 

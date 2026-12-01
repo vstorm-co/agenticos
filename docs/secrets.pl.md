@@ -1,5 +1,5 @@
 ---
-source_sha: "125a69f31f11"
+source_sha: "35c58a4b2632"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -370,9 +370,11 @@ uwierzytelniające potrzebne agentowi należą do vaulta albo połączenia.
 | Uprawnienie | Daje |
 |---|---|
 | `secrets:view` | Zobaczenie, że sekret istnieje, jego rodzaju i etykiety |
-| `secrets:edit` | Tworzenie, rotowanie, usuwanie |
+| `secrets:create` | Zapisanie nowego sekretu |
+| `secrets:edit` | Rotowanie, usuwanie |
 | `mcp:manage` | Połączenia MCP organizacji i ich poświadczenia |
-| `connections:manage` | Poświadczenia całej organizacji: połączenia do providerów modeli i integracje źródeł synchronizacji |
+| `connections:manage` | Poświadczenia całej organizacji: integracje źródeł synchronizacji i hosty sandboxów |
+| `models:manage` | Profile modeli: ich provider, endpoint i klucz |
 
 Zakresy różnią się w zależności od roli — Owner edytuje dowolny sekret
 w organizacji, Member edytuje tylko własne. Sekret można też udostępnić

@@ -271,7 +271,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/solutions/install",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={
             "installation_key": "trial",
             "expected_manifest_hash": "0" * 64,
@@ -284,20 +284,20 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/solutions/prepare",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={"name": "trial", "contexts": [{"key": "policy", "data": {"name": "Policy"}}]},
     ),
     Call(
         "POST",
         "/solutions/install-plan",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={
             "plan_id": "00000000-0000-4000-8000-000000000001",
             "installation_key": "trial",
             "expected_manifest_hash": "0" * 64,
         },
     ),
-    Call("GET", "/solutions/installations/{installation_key}", Perm.AGENTS_EDIT),
+    Call("GET", "/solutions/installations/{installation_key}", Perm.AGENTS_CREATE),
     Call("GET", "/approvals/consents", Perm.APPROVALS_DECIDE),
     Call("DELETE", "/approvals/{approval_id}/consent", Perm.APPROVALS_DECIDE),
     Call("GET", "/api-keys/scopes", Perm.API_KEYS_CREATE),
@@ -319,20 +319,20 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/agents/templates/install",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={"key": "healthcare/procedure-assistant"},
     ),
     Call("GET", "/agents/mcp-catalog", Perm.AGENTS_VIEW),
     Call("GET", "/agents", Perm.AGENTS_VIEW),
     # How close the organization is to its agent limit: only a caller who can
     # create an agent has a use for it.
-    Call("GET", "/agents/ceiling", Perm.AGENTS_EDIT),
-    Call("GET", "/agents/import-destinations", Perm.AGENTS_EDIT, query="?kind=agent"),
-    Call("POST", "/agents/import-preview", Perm.AGENTS_EDIT, body={"text": "{}"}),
+    Call("GET", "/agents/ceiling", Perm.AGENTS_CREATE),
+    Call("GET", "/agents/import-destinations", Perm.AGENTS_CREATE, query="?kind=agent"),
+    Call("POST", "/agents/import-preview", Perm.AGENTS_CREATE, body={"text": "{}"}),
     Call(
         "POST",
         "/agents/import",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={
             "operation_id": str(_SOME_ID),
             "bundle": {
@@ -342,9 +342,9 @@ CALLS: tuple[Call, ...] = (
             "choices": {},
         },
     ),
-    Call("POST", "/agents", Perm.AGENTS_EDIT, body={"spec": _SPEC}),
+    Call("POST", "/agents", Perm.AGENTS_CREATE, body={"spec": _SPEC}),
     # A system agent is an agent too, so it is gated like `create`.
-    Call("POST", "/agents/system", Perm.AGENTS_EDIT, body={"kind": "judge", "name": "Grader"}),
+    Call("POST", "/agents/system", Perm.AGENTS_CREATE, body={"kind": "judge", "name": "Grader"}),
     # Promoting a specialist creates an agent, so it is gated like `create` - and
     # this is where "a specialist created inside someone else's run does not become
     # their agent" is enforced: a caller without `agents:edit` is refused before the
@@ -352,7 +352,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/agents/promote",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={
             "specialist": {
                 "name": "invoice-parser",
@@ -398,7 +398,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/skills/import/preview",
-        Perm.SKILLS_EDIT,
+        Perm.SKILLS_CREATE,
         body={"format": "zip"},
         upload=True,
         upload_field="files",
@@ -406,7 +406,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/skills/import",
-        Perm.SKILLS_EDIT,
+        Perm.SKILLS_CREATE,
         body={"format": "zip", "fingerprint": "a" * 64},
         upload=True,
         upload_field="files",
@@ -419,24 +419,24 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/skills/gallery/install",
-        Perm.SKILLS_EDIT,
+        Perm.SKILLS_CREATE,
         body={"keys": ["healthcare/consent-explainer"]},
     ),
     Call(
         "POST",
         "/skills",
-        Perm.SKILLS_EDIT,
+        Perm.SKILLS_CREATE,
         body={"name": "refunds", "description": "How refunds work"},
     ),
     Call("GET", "/context", Perm.CONTEXT_VIEW),
     Call(
         "POST",
         "/context",
-        Perm.CONTEXT_EDIT,
+        Perm.CONTEXT_CREATE,
         body={"name": "glossary", "description": "What the words mean"},
     ),
     Call("GET", "/datasets", Perm.DATASETS_VIEW),
-    Call("POST", "/datasets", Perm.DATASETS_EDIT, body={"name": "refund questions"}),
+    Call("POST", "/datasets", Perm.DATASETS_CREATE, body={"name": "refund questions"}),
     # A knowledge gap is made of people's questions, so every route reads them
     # only with runs:view; which collection, agent and dataset is the service's.
     Call("GET", "/knowledge-gaps", Perm.RUNS_VIEW),
@@ -547,7 +547,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/providers/model-profiles",
-        Perm.CONNECTIONS_MANAGE,
+        Perm.MODELS_MANAGE,
         # A model names the vault secret it is keyed by; there is no second key
         # store to leave it out and fall back on.
         body={
@@ -560,10 +560,10 @@ CALLS: tuple[Call, ...] = (
     Call(
         "PATCH",
         "/providers/model-profiles/{profile_id}",
-        Perm.CONNECTIONS_MANAGE,
+        Perm.MODELS_MANAGE,
         body={"secret_id": "00000000-0000-0000-0000-000000000001"},
     ),
-    Call("DELETE", "/providers/model-profiles/{profile_id}", Perm.CONNECTIONS_MANAGE),
+    Call("DELETE", "/providers/model-profiles/{profile_id}", Perm.MODELS_MANAGE),
     Call("GET", "/audit", Perm.AUDIT_READ),
     Call(
         "GET",
@@ -645,11 +645,11 @@ CALLS: tuple[Call, ...] = (
     # per-resource route hands the decision to the service, which resolves the
     # caller's scope and grants against the row - `readable_kb`/`writable_kb`.
     Call("GET", "/kb", Perm.COLLECTIONS_VIEW),
-    Call("POST", "/kb", Perm.COLLECTIONS_EDIT, body={"name": "Docs", "scope": "org"}),
+    Call("POST", "/kb", Perm.COLLECTIONS_CREATE, body={"name": "Docs", "scope": "org"}),
     Call(
         "POST",
         "/kb/embedding-probe",
-        Perm.COLLECTIONS_EDIT,
+        Perm.COLLECTIONS_CREATE,
         body={
             "embedding_endpoint_id": "00000000-0000-0000-0000-000000000001",
             "embedding_model": "m",
@@ -682,7 +682,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/secrets/openai-chatgpt",
-        Perm.SECRETS_EDIT,
+        Perm.SECRETS_CREATE,
         body={
             "name": "My plan",
             "callback_url": "http://127.0.0.1:1455/auth/callback?code=c&state=s",
@@ -695,7 +695,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/secrets",
-        Perm.SECRETS_EDIT,
+        Perm.SECRETS_CREATE,
         body={
             "name": "Weather API",
             "value": {"kind": "api_key", "api_key": "not-a-real-key"},
@@ -704,7 +704,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/secrets/openai-codex",
-        Perm.SECRETS_EDIT,
+        Perm.SECRETS_CREATE,
         body={
             "name": "ChatGPT",
             "callback_url": "http://localhost:1455/auth/callback?code=c&state=s",
@@ -986,6 +986,18 @@ class TestPermissionIntrospectionIsOpenToEveryMember:
     why they cannot do something.
     """
 
+    @pytest.fixture(autouse=True)
+    def no_custom_roles(self) -> Iterator[None]:
+        """An organization that has defined none, so the catalog reads no rows."""
+        roles = SimpleNamespace(
+            held=AsyncMock(return_value=None),
+            list_roles=AsyncMock(return_value=[]),
+            may_manage=AsyncMock(return_value=False),
+        )
+        app.dependency_overrides[deps.get_custom_role_service] = lambda: roles
+        yield
+        app.dependency_overrides.pop(deps.get_custom_role_service, None)
+
     @pytest.mark.parametrize("role", list(OrgRoleName), ids=lambda role: role.value)
     async def test_every_role_can_read_its_own_permissions(
         self, role: OrgRoleName, as_role: ClientFactory
@@ -1017,7 +1029,7 @@ class TestPermissionIntrospectionIsOpenToEveryMember:
 _PLATFORM_PREFIXES = (
     "/agents",
     # Organization API keys. Issuing gates on `api_keys:create`; listing and
-    # revoking act on the caller's own keys unless they hold `api_keys:manage`,
+    # revoking act on the caller's own keys unless they hold `api_keys:view` or `api_keys:revoke`,
     # which the service decides per row.
     "/api-keys",
     # The organization's AI Architect (#2063): reading it is every member's,
@@ -1182,7 +1194,7 @@ def _required_permissions(route: RouteContext) -> frozenset[Perm]:
 RESOURCE_AWARE_SERVICES = (
     deps.get_sharing_service,
     # Listing and revoking API keys act on the caller's own unless they hold
-    # `api_keys:manage`; the service decides per key, and answers a key that is
+    # `api_keys:revoke`; the service decides per key, and answers a key that is
     # somebody else's as missing.
     deps.get_api_key_service,
     deps.get_oauth_server_service,

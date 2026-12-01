@@ -122,8 +122,8 @@ class OnboardingService:
             current_step=None if completed else member.onboarding_current_step,
             updated_at=member.onboarding_updated_at,
             snoozed_until=snoozed_until,
-            can_prepare=ctx.has(Perm.AGENTS_EDIT) and ctx.has(Perm.AGENTS_PUBLISH),
-            can_configure_model=ctx.has(Perm.CONNECTIONS_MANAGE),
+            can_prepare=ctx.has(Perm.AGENTS_CREATE) and ctx.has(Perm.AGENTS_PUBLISH),
+            can_configure_model=ctx.has(Perm.MODELS_MANAGE),
             support_email=owner.email if owner is not None else None,
             agents=agents,
             setup_agent=await self._setup_agent(ctx) if not agents else None,
@@ -367,6 +367,7 @@ class OnboardingService:
             user_id=user_id,
             organization_id=ctx.organization_id,
             role=target.role,
+            role_perms=target.role_perms,
             is_app_admin=user.is_app_admin,
         )
         mine = {agent.id for agent in await self._agents(ctx)}
@@ -385,7 +386,7 @@ class OnboardingService:
         budget and scope validation; no provider call, sandbox or integration is needed.
         """
         await self._member(ctx)
-        if not ctx.has(Perm.AGENTS_EDIT) or not ctx.has(Perm.AGENTS_PUBLISH):
+        if not ctx.has(Perm.AGENTS_CREATE) or not ctx.has(Perm.AGENTS_PUBLISH):
             raise AuthorizationError(
                 message="You cannot prepare an agent for this organization", details={}
             )

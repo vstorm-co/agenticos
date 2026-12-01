@@ -46,7 +46,10 @@ export function OrganizationConsoleNavigation({
   const { can } = usePermissions();
   if (isLoading) return <LoadingState variant="pending" />;
   if (error || !catalog) return <ErrorState />;
-  const target = catalog.roles.find((entry) => entry.name === role);
+  // Console defaults are kept per built-in role; a custom role's holders get
+  // the organization's defaults.
+  const builtIn = catalog.roles.filter((entry) => !entry.custom_role_id);
+  const target = builtIn.find((entry) => entry.name === role);
   const managesMcp = target?.permissions.some(
     (entry) => entry.permission === "mcp:manage" && entry.scope !== "none",
   );
@@ -67,15 +70,15 @@ export function OrganizationConsoleNavigation({
           value={role}
           disabled={disabled || dirty}
           onValueChange={(next) => {
-            const found = catalog.roles.find((item) => item.name === next);
-            if (found) setRole(found.name);
+            const found = builtIn.find((item) => item.name === next);
+            if (found) setRole(found.name as OrgRole);
           }}
         >
           <SelectTrigger id={id}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {catalog.roles.map((entry) => (
+            {builtIn.map((entry) => (
               <SelectItem key={entry.name} value={entry.name}>
                 {t(`roles.${entry.name}`)}
               </SelectItem>

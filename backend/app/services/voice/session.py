@@ -175,6 +175,7 @@ async def still_allowed(
             user_id=caller.user_id,
             organization_id=organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
             is_app_admin=is_app_admin,
         )
     if caller.embed_id is not None:
@@ -219,6 +220,7 @@ async def socket_caller(
             user_id=user.id,
             organization_id=organization.id,
             role=membership.role,
+            role_perms=membership.role_perms,
             is_app_admin=user.is_app_admin,
         ),
         user_id=user.id,

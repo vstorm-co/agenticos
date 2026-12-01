@@ -582,6 +582,13 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        {/* A custom role is chosen through the API; shown so the
+                            trigger is not blank, and left by picking a built-in one. */}
+                        {draft.default_organization_role === "custom" && (
+                          <SelectItem value="custom" disabled>
+                            {t("defaultOrganizationCustomRole")}
+                          </SelectItem>
+                        )}
                         {DEFAULT_ORGANIZATION_ROLES.map((role) => (
                           <SelectItem key={role} value={role} className="capitalize">
                             {role}

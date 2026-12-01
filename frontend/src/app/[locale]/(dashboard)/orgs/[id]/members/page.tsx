@@ -73,6 +73,7 @@ import {
 import {
   useUrlState,
   useAssignableRoles,
+  useRoleLabel,
   useAuth,
   useInvitations,
   useMembers,
@@ -81,6 +82,7 @@ import {
   useRoleCatalog,
 } from "@/hooks";
 import { Perm } from "@/types/permissions";
+import { heldRoleKey } from "@/lib/assignable-roles";
 import type { OrganizationMember, OrgRole } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
@@ -107,6 +109,7 @@ const ROLE_VARIANT: Record<OrgRole, "default" | "secondary" | "outline"> = {
   operator: "secondary",
   member: "outline",
   viewer: "outline",
+  custom: "outline",
 };
 
 export default function OrgMembersPage({ params }: PageProps) {
@@ -143,6 +146,7 @@ export default function OrgMembersPage({ params }: PageProps) {
 
   const { can, isLoading: permissionsLoading } = usePermissions();
   const assignable = useAssignableRoles();
+  const roleLabel = useRoleLabel();
   // Every row's role control is derived from the catalog, so a catalog that
   // never arrived leaves the table showing labels - the same pixels a Viewer
   // sees, and a different fact. Said, above the table (#1028).
@@ -194,7 +198,7 @@ export default function OrgMembersPage({ params }: PageProps) {
   const visibleMembers = members.filter((member) => {
     const needle = memberQuery.trim().toLocaleLowerCase(locale);
     return (
-      (roleFilter === "all" || member.role === roleFilter) &&
+      (roleFilter === "all" || heldRoleKey(member) === roleFilter) &&
       `${member.full_name ?? ""} ${member.email}`.toLocaleLowerCase(locale).includes(needle)
     );
   });
@@ -269,7 +273,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           if (canManage && !isOwner && !isSelf && m.can_change_role && assignable.length > 0) {
             return (
               <div className="flex items-center gap-2">
-                <Select value={m.role} onValueChange={(v) => changeRole(m.user_id, v as OrgRole)}>
+                <Select value={heldRoleKey(m)} onValueChange={(v) => changeRole(m.user_id, v)}>
                   <SelectTrigger
                     className="h-8 w-32 capitalize"
                     aria-label={t("roleFor", { email: m.email })}
@@ -284,14 +288,14 @@ export default function OrgMembersPage({ params }: PageProps) {
                       what they may not do. Demoting that peer still is:
                       `change_role` judges the role being handed out, not the
                       one being replaced (#1028). */}
-                    {!assignable.includes(m.role) && (
-                      <SelectItem value={m.role} disabled className="capitalize">
-                        {m.role}
+                    {!assignable.includes(heldRoleKey(m)) && (
+                      <SelectItem value={heldRoleKey(m)} disabled className="capitalize">
+                        {m.custom_role_name ?? m.role}
                       </SelectItem>
                     )}
                     {assignable.map((option) => (
                       <SelectItem key={option} value={option} className="capitalize">
-                        {option}
+                        {roleLabel(option)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -303,7 +307,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           return (
             <div className="flex items-center gap-2">
               <Badge variant={ROLE_VARIANT[m.role]} className="capitalize">
-                {m.role}
+                {m.custom_role_name ?? m.role}
               </Badge>
               {synced}
             </div>
@@ -563,11 +567,11 @@ export default function OrgMembersPage({ params }: PageProps) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">{t("allRoles")}</SelectItem>
-                    {Array.from(new Set(members.map((member) => member.role)))
+                    {Array.from(new Set(members.map((member) => heldRoleKey(member))))
                       .sort()
-                      .map((role) => (
-                        <SelectItem key={role} value={role} className="capitalize">
-                          {role}
+                      .map((key) => (
+                        <SelectItem key={key} value={key} className="capitalize">
+                          {roleLabel(key)}
                         </SelectItem>
                       ))}
                   </SelectContent>
@@ -666,7 +670,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                       </p>
                     </div>
                     <Badge variant={ROLE_VARIANT[inv.role]} className="capitalize">
-                      {inv.role}
+                      {inv.custom_role_name ?? inv.role}
                     </Badge>
                     {canManage && (
                       <Button

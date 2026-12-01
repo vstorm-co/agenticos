@@ -366,6 +366,7 @@ class OrganizationService:
                 email,
                 placement.default_organization_id,
                 role=placement.role,
+                custom_role_id=placement.custom_role_id,
                 invitation_token=invitation_token,
             )
 
@@ -376,6 +377,7 @@ class OrganizationService:
         organization_id: UUID,
         *,
         role: str,
+        custom_role_id: UUID | None = None,
         invitation_token: str | None,
     ) -> None:
         """Join the default organization, unless an invitation to it is about to.
@@ -404,7 +406,11 @@ class OrganizationService:
         ):
             return
         await member_repo.create(
-            self.db, organization_id=organization_id, user_id=user_id, role=role
+            self.db,
+            organization_id=organization_id,
+            user_id=user_id,
+            role=role,
+            custom_role_id=custom_role_id,
         )
         await ProactiveService(self.db).queue_welcome(organization_id, user_id)
 
@@ -503,7 +509,9 @@ class OrganizationService:
         org, membership = await self.get_for_user(org_id, requester_id)
 
         def holds(perm: Perm) -> bool:
-            return role_has(membership.role, perm) and (key_scopes is None or perm in key_scopes)
+            return role_has(membership.role, perm, membership.role_perms) and (
+                key_scopes is None or perm in key_scopes
+            )
 
         wants_budget = "monthly_budget_usd" in data.model_fields_set
         wants_proactive = data.proactive_limit_usd is not None or bool(
@@ -898,7 +906,7 @@ class OrganizationService:
 
         if org.is_personal:
             raise BadRequestError(message="Personal organization cannot be deleted")
-        if not role_has(membership.role, Perm.ORG_DELETE):
+        if not role_has(membership.role, Perm.ORG_DELETE, membership.role_perms):
             raise AuthorizationError(message="Only the Owner can delete the organization")
 
         if org.require_mfa is True:
@@ -1080,7 +1088,7 @@ class OrganizationService:
             raise BadRequestError(message="Avatar image too large. Maximum 2MB.")
 
         org, membership = await self.get_for_user(org_id, requester_id)
-        if not role_has(membership.role, Perm.ORG_SETTINGS):
+        if not role_has(membership.role, Perm.ORG_SETTINGS, membership.role_perms):
             raise AuthorizationError(message="Only Owner or Admin can update the org")
 
         if org.require_mfa is True:

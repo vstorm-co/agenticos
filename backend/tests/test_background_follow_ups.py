@@ -27,7 +27,12 @@ def scenario(monkeypatch):
     org, agent, run, conversation, message, user, version, profile = [uuid4() for _ in range(8)]
     db = AsyncMock()
     row = SimpleNamespace(
-        id=message, role="assistant", content="The answer", run_id=run, conversation_id=conversation
+        id=message,
+        role="assistant",
+        content="The answer",
+        run_id=run,
+        conversation_id=conversation,
+        role_perms=None,
     )
     parent = SimpleNamespace(
         id=run,
@@ -58,7 +63,7 @@ def scenario(monkeypatch):
             SimpleNamespace(organization_id=org, is_archived=False),
         ),
         (module.agent_repo, "get_version", SimpleNamespace(spec=spec.model_dump(mode="json"))),
-        (module.member_repo, "get_active", SimpleNamespace(role="owner")),
+        (module.member_repo, "get_active", SimpleNamespace(role="owner", role_perms=None)),
         (
             module.user_repo,
             "get_by_id",

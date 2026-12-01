@@ -39,8 +39,8 @@ def _run(status: EvalRunStatus) -> SimpleNamespace:
 
 def _read(*, ungraded: int) -> SimpleNamespace:
     summary = _summary(passed=10 - ungraded, ungraded=ungraded)
-    candidate = SimpleNamespace(role=ArmRole.CANDIDATE, summary=summary)
-    baseline = SimpleNamespace(role=ArmRole.BASELINE)
+    candidate = SimpleNamespace(role=ArmRole.CANDIDATE, summary=summary, role_perms=None)
+    baseline = SimpleNamespace(role=ArmRole.BASELINE, role_perms=None)
     return SimpleNamespace(arms=[baseline, candidate])
 
 

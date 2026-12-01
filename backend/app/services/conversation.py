@@ -1014,7 +1014,12 @@ class ConversationService:
         )
         if membership is None:
             return None
-        return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+        return AuthContext(
+            user_id=user_id,
+            organization_id=organization_id,
+            role=membership.role,
+            role_perms=membership.role_perms,
+        )
 
     async def visible_project_ids(
         self, user_id: UUID, organization_id: UUID, *, reader: AuthContext | None = None

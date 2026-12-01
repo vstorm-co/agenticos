@@ -6658,6 +6658,14 @@
       "chat-environments": {
         "title": "Abrir ambiente",
         "body": "Escolha Navegador ou Desktop no menu workspace e abra o ambiente. Você pode usá-lo antes de solicitar algo ao agente. Fechar o painel mantém a sessão; encerrar o ambiente a libera."
+      },
+      "org-custom-roles": {
+        "title": "As suas próprias funções",
+        "body": "Funções que a sua organização define a partir das permissões acima. Owner e Admin criam-nas aqui; uma alteração chega de imediato a todos os que têm a função."
+      },
+      "org-custom-roles-new": {
+        "title": "Definir uma função",
+        "body": "Dê-lhe um nome e escolha as permissões, nunca mais amplas do que as suas. Antes de guardar, o editor indica quantas pessoas têm a função e o que ganham ou perdem."
       }
     },
     "chooseLanguage": "Idioma",
@@ -7599,7 +7607,8 @@
       "passwordSignInTitle": "Métodos de acesso",
       "passwordSignInHint": "O acesso local inclui senhas, cadastro, recuperação de senha e links de acesso por e-mail. Configure um provedor de identidade antes de desativá-lo.",
       "passwordSignInEnabled": "Permitir acesso local",
-      "passwordSignInForced": "A configuração de recuperação do operador está habilitando o acesso local."
+      "passwordSignInForced": "A configuração de recuperação do operador está habilitando o acesso local.",
+      "defaultOrganizationCustomRole": "Uma função personalizada"
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"
@@ -8210,7 +8219,41 @@
       "assistantServicesHint": "Escolha como as pessoas recebem ajuda, recebem atualizações e usam voz.",
       "backgroundServices": "Serviços em segundo plano",
       "backgroundServicesHint": "Modelos e orçamentos para o trabalho interno da plataforma.",
-      "deploymentAdminHint": "Tem todas as permissões nesta organização, independentemente da função atribuída."
+      "deploymentAdminHint": "Tem todas as permissões nesta organização, independentemente da função atribuída.",
+      "customRoles": "Funções personalizadas",
+      "customRolesBody": "As funções próprias da sua organização, compostas pelas permissões acima. Só Owner e Admin as definem, nunca mais amplas do que a própria função.",
+      "newCustomRole": "Nova função",
+      "editCustomRole": "Editar função",
+      "customRoleEditorBody": "Escolha o que esta função pode fazer. Só pode dar uma permissão com o alcance que você mesmo tem, e a administração de funções e membros fica com Owner e Admin.",
+      "customRoleName": "Nome",
+      "customRoleDescription": "Descrição",
+      "customRolePermissions": "Permissões",
+      "scopeFor": "Alcance de {permission}",
+      "scopeNone": "Não permitido",
+      "scope": {
+        "own": "Próprios",
+        "shared": "Partilhados",
+        "team": "Equipa",
+        "all": "Todos"
+      },
+      "scopeOn": "Permitido",
+      "customRoleReaches": "{count, plural, =0 {Ninguém tem esta função ainda.} =1 {1 pessoa tem esta função e é afetada de imediato.} other {# pessoas têm esta função e são afetadas de imediato.}}",
+      "customRoleGains": "Ganham: {permissions}",
+      "customRoleLoses": "Perdem: {permissions}",
+      "customRoleKeysToo": "As suas chaves de API também mudam, dentro das permissões que cada chave indica.",
+      "cancelCustomRole": "Cancelar",
+      "saveCustomRole": "Guardar função",
+      "createCustomRole": "Criar função",
+      "noCustomRoles": "Ainda não há funções personalizadas.",
+      "customRoleHolders": "{count, plural, =0 {Ninguém a tem} =1 {1 pessoa a tem} other {# pessoas a têm}}",
+      "editCustomRoleNamed": "Editar {name}",
+      "deleteCustomRoleNamed": "Eliminar {name}",
+      "deleteCustomRoleBody": "Não é possível eliminar uma função que alguém tem, que um convite pendente oferece ou que um mapeamento de diretório ou do Discord atribui. Mude-os primeiro para outra função.",
+      "deleteCustomRole": "Eliminar função",
+      "customRoleCreated": "Função criada",
+      "customRoleSaved": "Função guardada",
+      "customRoleDeleted": "Função eliminada",
+      "rolesParallel": "Builder e Operator são funções paralelas, não uma acima da outra: um Builder constrói, um Operator aprova e vigia."
     },
     "rag": {
       "active": "Ativo",
@@ -13900,7 +13943,9 @@
     "cancel": "Cancelar",
     "add": "Adicionar",
     "mappingAdded": "Mapeamento adicionado",
-    "mappingDeleted": "Mapeamento excluído"
+    "mappingDeleted": "Mapeamento excluído",
+    "priority": "Prioridade",
+    "priorityHint": "Quando uma pessoa corresponde a vários mapeamentos, ganha a prioridade mais alta. Dê a um mapeamento para uma função personalizada uma mais alta quando ele deva ganhar."
   },
   "apiKeys": {
     "personalMcpWhy": "A delegação de MCP pessoal fica fora de todos os predefinidos. Selecione mcp:personal:use e agents:run em Personalizado para permitir que esta chave ou aplicativo use suas próprias conexões MCP em execuções de agentes externos. Quem tiver a credencial poderá usar essas conexões como você. Não abre memória pessoal, histórico de chat nem sessões de navegador autenticadas.",

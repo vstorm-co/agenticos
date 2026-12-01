@@ -82,6 +82,7 @@ async def start_error_workflow(
             user_id=settings.error_workflow_run_as,
             organization_id=run.organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
             is_app_admin=user.is_app_admin,
         )
         if membership is not None and user is not None and user.is_active

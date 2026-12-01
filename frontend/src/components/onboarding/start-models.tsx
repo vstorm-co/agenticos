@@ -74,7 +74,7 @@ export function StartModels() {
         </Button>
       </div>
     );
-  if (!can(Perm.connectionsManage))
+  if (!can(Perm.modelsManage))
     return (
       <div className={styles.setup}>
         <StartAvailableModels providers={providers.map((entry) => entry.id)} />

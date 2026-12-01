@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "3ac65aec2608"
 ---
 
 # Koncepcje { #concepts }
@@ -662,7 +662,7 @@ dowiedzieć się, kto komu może delegować.
 
 Ocenianie, generowanie przypadków i proponowanie ulepszeń korzystają z pomocników zdefiniowanych w kodzie. Konfiguruje się ich na datasecie; nie występują w katalogu jako agenci do tworzenia i edycji. Architect i asystenci AgenticOS pozostają zwykłymi agentami produktu.
 
-Zakładka **Ocenianie** datasetu wybiera model oceniający, instrukcje, kryteria i próg. **Ustawienia** wybierają model i instrukcje generowania przypadków oraz ulepszania agenta, używając tego samego selektora modeli i edytora Markdown co Agent Builder. Początkowe instrukcje pochodzą z kodu. Zmiany wymagają `datasets:edit`, a dodanie modelu także `connections:manage`.
+Zakładka **Ocenianie** datasetu wybiera model oceniający, instrukcje, kryteria i próg. **Ustawienia** wybierają model i instrukcje generowania przypadków oraz ulepszania agenta, używając tego samego selektora modeli i edytora Markdown co Agent Builder. Początkowe instrukcje pochodzą z kodu. Zmiany wymagają `datasets:edit`, a dodanie modelu także `models:manage`.
 
 Zadania generowania, żądania asystenta i sesje ulepszania zachowują model i instrukcje z chwili startu. Zmiana ustawień dotyczy kolejnych zadań. Historyczne identyfikatory pomocników i opublikowane wersje pozostają w bazie dla historii runów, budżetów i starych przypięć; nie zajmują limitu agentów użytkownika.
 

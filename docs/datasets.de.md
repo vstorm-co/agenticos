@@ -1,5 +1,5 @@
 ---
-source_sha: "5e293badfee9"
+source_sha: "f54d4505ccb4"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -554,7 +554,7 @@ einer Antwort im Code-Modus angelegt wurde, erwartet die Aufrufe des Skripts,
 nicht `run_code`.
 
 ### Der Bewerter { #judge }
-Der Bewerter ist ein im Code definierter Evaluierungshelfer. Modell, Anweisungen, Kriterien, Skala und Bestehensgrenze gehören zum Tab **Einstellungen** dieses Datasets. Modellauswahl und Markdown-Editor entsprechen Agent Builder. Bearbeiten benötigt `datasets:edit`, das Hinzufügen eines Modells `connections:manage`. Ein separater Agent muss weder erstellt noch veröffentlicht werden.
+Der Bewerter ist ein im Code definierter Evaluierungshelfer. Modell, Anweisungen, Kriterien, Skala und Bestehensgrenze gehören zum Tab **Einstellungen** dieses Datasets. Modellauswahl und Markdown-Editor entsprechen Agent Builder. Bearbeiten benötigt `datasets:edit`, das Hinzufügen eines Modells `models:manage`. Ein separater Agent muss weder erstellt noch veröffentlicht werden.
 
 Jeder Score behält Modell, veröffentlichte Helferidentität, Kriterienhash, Aufgabenversion und Anweisungshash. Dataset-Modell und Anweisungen dürfen geändert werden; Bewertungen unterschiedlicher Konfigurationen sind nicht unmittelbar vergleichbar.
 
@@ -746,7 +746,7 @@ danach bewertete Antwort, daher wird keines davon im Dialog geändert.
 | Um | Brauchen Sie |
 |---|---|
 | Zu ändern, wie ein Dataset bewertet wird | `datasets:edit` darauf |
-| Einen Bewerter dafür anzulegen | `datasets:edit` darauf und `agents:edit` |
+| Einen Bewerter dafür anzulegen | `datasets:edit` darauf und `agents:create` |
 | Einen Run dagegen zu bewerten | `datasets:run` darauf und `runs:view` |
 | Eine Antwort erneut zu bewerten | `datasets:run` darauf und `runs:view`; bei der Antwort eines Eval-Runs außerdem Zugriff auf den antwortenden Agent |
 | Seine Scores zu lesen | `datasets:view` darauf |
@@ -765,18 +765,20 @@ starte einen [Eval-Run](evals.md).
 Ein Dataset ist eine geteilte Ressource mit Besitzer, Sichtbarkeit und Grants,
 wie ein [Skill](skills.md) oder eine [Context-Datei](context.md). Ein neues
 Dataset sieht die ganze Organisation, außer der Ersteller legt es von Anfang
-an als privat an; später ändert man das auf seiner Seite. Der Katalog hat drei
+an als privat an; später ändert man das auf seiner Seite. Der Katalog hat vier
 Berechtigungen für Datasets:
 
 | Berechtigung | Erlaubt einem Mitglied | Grant-Stufe, die sie gibt |
 |---|---|---|
 | `datasets:view` | Fälle und Versionen eines Datasets lesen und exportieren | `read` |
-| `datasets:edit` | Datasets anlegen, Fälle ändern, importieren, löschen, freigeben | `edit` |
+| `datasets:create` | Datasets anlegen | keine: ein Grant gilt einem bestehenden Dataset |
+| `datasets:edit` | Fälle ändern, importieren, löschen, freigeben | `edit` |
 | `datasets:run` | Evals über ein Dataset ausführen, mit `runs:view` | `use` (nicht mehr angeboten, siehe unten) |
 
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `datasets:view` | all | all | all | all | shared | shared |
+| `datasets:create` | all | all | all | - | all | - |
 | `datasets:edit` | all | all | shared | - | own | - |
 | `datasets:run` | all | all | all | all | shared | - |
 

@@ -11,7 +11,7 @@ import DatasetsPage from "./page";
  * Who is offered which control on `/datasets`.
  *
  * A dataset's cases are often copied out of real conversations, so the page
- * itself is gated on `datasets:view`, and creating one on `datasets:edit`. A
+ * itself is gated on `datasets:view`, and creating one on `datasets:create`. A
  * control the caller may not use is not drawn - a Viewer sees the datasets
  * shared with them and no button that would answer 403.
  */
@@ -72,7 +72,7 @@ describe("the datasets page", () => {
   });
 
   it("offers somebody who may create datasets the first one when there are none", async () => {
-    granted.perms = [Perm.datasetsView, Perm.datasetsEdit];
+    granted.perms = [Perm.datasetsView, Perm.datasetsEdit, Perm.datasetsCreate];
     get.mockResolvedValue({ items: [], total: 0 });
     render(<DatasetsPage />, { wrapper });
 
@@ -80,7 +80,7 @@ describe("the datasets page", () => {
   });
 
   it("offers a member who may edit datasets the create button", async () => {
-    granted.perms = [Perm.datasetsView, Perm.datasetsEdit];
+    granted.perms = [Perm.datasetsView, Perm.datasetsEdit, Perm.datasetsCreate];
     render(<DatasetsPage />, { wrapper });
     expect(await screen.findByRole("button", { name: "New dataset" })).toBeInTheDocument();
   });

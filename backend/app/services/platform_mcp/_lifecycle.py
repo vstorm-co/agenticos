@@ -68,7 +68,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
     async def prepare_solution(manifest: dict[str, JsonValue]) -> dict[str, JsonValue]:
         """Prepare a private 24-hour review so install_solution need not resend a manifest.
 
-        Read get_authoring_schema(contract="solution") first. Needs agents:edit;
+        Read get_authoring_schema(contract="solution") first. Needs agents:create;
         creates only a bounded temporary review, no solution resources or spend.
         Review resources, permissions and manifest_hash, then install_solution with
         plan_id, installation_key and expected_manifest_hash. After expiry/cache
@@ -77,7 +77,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
         return await call("POST", "/solutions/prepare", body=manifest)
 
     async def get_solution_installation(installation_key: Key) -> dict[str, JsonValue]:
-        """Read your own historical installation identities after an uncertain write. Needs agents:edit.
+        """Read your own historical installation identities after an uncertain write. Needs agents:create.
 
         This is history, not resource readiness or a grant. Inspect a large /resources
         map with read_platform_details; every live resource read checks access again.
@@ -150,7 +150,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
     async def create_model_profile(profile: ModelProfileCreate) -> dict[str, JsonValue]:
         """Create a model profile using an existing secret ID or a keyless endpoint.
 
-        Needs `connections:manage` and access to the referenced secret. Read the
+        Needs `models:manage` and access to the referenced secret. Read the
         provider catalog first. No key value is accepted; endpoint checks and
         credential ownership are enforced by the existing model service.
         """
@@ -161,7 +161,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
     ) -> dict[str, JsonValue]:
         """Change a profile in place; every bound agent sees it on its next run.
 
-        Needs `connections:manage`. Omitted fields stay; explicit nulls follow
+        Needs `models:manage`. Omitted fields stay; explicit nulls follow
         the model profile contract. Describe the shared impact before applying.
         """
         return await call(
@@ -268,7 +268,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
         )
 
     async def create_dataset(dataset: DatasetCreate) -> dict[str, JsonValue]:
-        """Create a test dataset. Needs `datasets:edit`; private visibility is recommended.
+        """Create a test dataset. Needs `datasets:create`; private visibility is recommended.
 
         Adds no cases and calls no model. Add scored expectations before running.
         """

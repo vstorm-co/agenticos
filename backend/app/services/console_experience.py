@@ -89,6 +89,7 @@ class ConsoleExperienceService:
                     user_id=actor.id,
                     organization_id=organization.id,
                     role=member.role,
+                    role_perms=member.role_perms,
                     is_app_admin=actor.is_app_admin,
                 )
                 completed = onboarding_repo.effective_completed_at(

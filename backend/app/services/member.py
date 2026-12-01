@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import Perm, assignable_roles, role_has
+from app.core.permissions import Perm, outranks, role_has
 from app.db.models.organization import MembershipSource, OrganizationMember, OrgRole
 from app.repositories import (
     agent_trigger_repo,
@@ -23,6 +23,7 @@ from app.repositories import (
 )
 from app.repositories import coding_account as coding_account_repo
 from app.repositories import telephony as telephony_repo
+from app.services.custom_role import label_of, may_assign, member_perms, resolve_choice
 from app.services.organization import OrganizationService
 
 
@@ -112,14 +113,14 @@ class MemberService:
         rows = await member_repo.list_for_org(self.db, organization_id, skip=skip, limit=limit)
         total = await member_repo.count_for_org(self.db, organization_id)
         # Whether the requester may change each member's role, decided here rather
-        # than in the client: the rule is catalog-derived (`assignable_roles`), so
+        # than in the client: the rule is catalog-derived (`outranks`), so
         # a client reimplementing it would drift, and a selector offered on a row
         # the server then refuses is a control whose only result is a 403 (#700).
         # The same two checks `change_role` makes - the requester holds
         # `roles:manage`, and their role strictly outranks the target's current
         # one. An Owner target is excluded because no role assigns `owner`.
-        may_manage = role_has(membership.role, Perm.ROLES_MANAGE)
-        assignable = assignable_roles(membership.role)
+        may_manage = role_has(membership.role, Perm.ROLES_MANAGE, membership.role_perms)
+        held = member_perms(membership)
         activity = await audit_log_repo.latest_member_actions(
             self.db, organization_id=organization_id, user_ids=[row[0].user_id for row in rows]
         )
@@ -139,7 +140,7 @@ class MemberService:
                         member, account.onboarding_completed_at if account else None
                     ),
                     activity.get(member.user_id),
-                    may_manage and member.role in assignable,
+                    may_manage and outranks(held, member_perms(member)),
                     (account.totp_secret is not None)
                     if include_mfa and account is not None
                     else None,
@@ -154,6 +155,9 @@ class MemberService:
         target_user_id: UUID,
         new_role: str,
         requester_id: UUID,
+        *,
+        custom_role_id: UUID | None = None,
+        in_person: bool = True,
     ) -> tuple[OrganizationMember, str, str | None, str | None, int | None, bool, datetime | None]:
         """Change a member's role.
 
@@ -161,23 +165,23 @@ class MemberService:
         - The requester needs `roles:manage`.
         - They may only touch a member their own role strictly outranks, and only
           assign a role their own strictly outranks - both
-          :func:`app.core.permissions.assignable_roles`. So no requester hands out
+          :func:`app.core.permissions.outranks`. So no requester hands out
           `owner` or promotes a peer to their own level, and no Admin demotes a
           peer Admin (the same authority `remove` refuses to let one Admin take).
         - OWNER cannot be demoted via this method (use transfer_ownership).
         - A directory-managed membership becomes a manual one: the role an
           administrator chose outlives the next directory sign-in, which only
           rewrites roles the directory set itself (#1773).
+        - A custom role (`custom` with `custom_role_id`) is given only by a person
+          acting `in_person` - not through an API key or under impersonation.
         """
         requester = await member_repo.get(
             self.db, organization_id=organization_id, user_id=requester_id
         )
         # `roles:manage`, not `members:manage`: assigning a role is deciding
         # what someone may do, which is a different entitlement from adding and
-        # removing people. The built-in roles hold both, so nothing changes for
-        # them - but a custom role (Phase 2) must be able to take one without
-        # the other.
-        if not requester or not role_has(requester.role, Perm.ROLES_MANAGE):
+        # removing people.
+        if not requester or not role_has(requester.role, Perm.ROLES_MANAGE, requester.role_perms):
             raise AuthorizationError(message="You cannot change member roles")
 
         # Locked for the rest of this transaction: the role checked below is the
@@ -200,24 +204,37 @@ class MemberService:
         # a peer Admin to Viewer - stripping the authority `remove` refuses to let
         # one Admin take from another (#700). A member is only administrable by a
         # role that strictly outranks their current one, which is what
-        # `assignable_roles` already means, so the Admin-vs-Admin rule is the same
+        # `outranks` already means, so the Admin-vs-Admin rule is the same
         # rule as the assignment ceiling rather than a second one beside it.
-        if target.role not in assignable_roles(requester.role):
+        held = member_perms(requester)
+        if not outranks(held, member_perms(target)):
             raise AuthorizationError(
                 message="You cannot change the role of a member your own does not outrank",
-                details={"target_role": target.role},
+                details={"target_role": label_of(target)},
             )
 
-        if new_role not in assignable_roles(requester.role):
+        choice = await resolve_choice(
+            self.db, organization_id=organization_id, role=new_role, custom_role_id=custom_role_id
+        )
+        if choice.custom_role_id is not None and not in_person:
+            raise AuthorizationError(
+                message="Custom roles are given by a signed-in person in their own name",
+                details={"authentication": "session_required"},
+            )
+        if not may_assign(held, choice):
             raise AuthorizationError(
                 message="You cannot assign a role your own does not outrank",
-                details={"role": new_role},
+                details={"role": choice.label},
             )
 
-        previous_role = target.role
+        previous_role = label_of(target)
         previous_source = target.source
         updated = await member_repo.update_role(
-            self.db, target, role=new_role, source=MembershipSource.MANUAL
+            self.db,
+            target,
+            role=choice.role,
+            custom_role_id=choice.custom_role_id,
+            source=MembershipSource.MANUAL,
         )
         await record_audit(
             self.db,
@@ -226,7 +243,12 @@ class MemberService:
             action="member.role_changed",
             target_type="member",
             target_id=str(target_user_id),
-            details={"from": previous_role, "to": new_role, "source_was": previous_source},
+            details={
+                "from": previous_role,
+                "to": choice.label,
+                "custom_role_id": str(choice.custom_role_id) if choice.custom_role_id else None,
+                "source_was": previous_source,
+            },
         )
         user = await user_repo.get_by_id(self.db, updated.user_id)
         email = user.email if user else ""
@@ -255,7 +277,7 @@ class MemberService:
         requester = await member_repo.get(
             self.db, organization_id=organization_id, user_id=requester_id
         )
-        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE):
+        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE, requester.role_perms):
             raise AuthorizationError(message="You cannot remove members")
 
         # Locked for the same reason `change_role` locks: the role read here is
@@ -287,7 +309,7 @@ class MemberService:
         # that hole open on this side (#700, #1066). The Owner case is decided
         # above, because an Owner may remove a peer Owner and `assignable_roles`
         # never offers Owner.
-        elif target.role not in assignable_roles(requester.role):
+        elif not outranks(member_perms(requester), member_perms(target)):
             raise AuthorizationError(
                 message="You cannot remove a member your own role does not outrank",
                 details={"target_role": target.role},
@@ -350,7 +372,7 @@ class MemberService:
         requester = await member_repo.get(
             self.db, organization_id=organization_id, user_id=requester_id
         )
-        if not requester or not role_has(requester.role, Perm.ORG_DELETE):
+        if not requester or not role_has(requester.role, Perm.ORG_DELETE, requester.role_perms):
             raise AuthorizationError(message="Only the Owner can transfer ownership")
 
         if new_owner_user_id == requester_id:

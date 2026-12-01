@@ -168,6 +168,7 @@ class FollowUpService:
             user_id=user.id,
             organization_id=organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
             is_app_admin=user.is_app_admin,
             subject_is_publisher_fallback=parent.initiated_by_publisher_fallback,
             key_scopes=None

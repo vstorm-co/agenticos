@@ -45,7 +45,12 @@ def _message(
     conversation: SimpleNamespace, *, role: str = "assistant", run_id: UUID | None = None
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        id=uuid4(), conversation_id=conversation.id, role=role, run_id=run_id, ordinal=7
+        id=uuid4(),
+        conversation_id=conversation.id,
+        role=role,
+        run_id=run_id,
+        ordinal=7,
+        role_perms=None,
     )
 
 

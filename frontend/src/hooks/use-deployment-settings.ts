@@ -59,7 +59,9 @@ export interface DeploymentSettings extends BrandingResponse {
   personal_organizations: boolean;
   /** The organization every new account joins, or null for none. */
   default_organization_id: string | null;
-  default_organization_role: DefaultOrganizationRole;
+  /** `custom` when the default organization's custom role is given; set through the API. */
+  default_organization_role: DefaultRoleSetting;
+  default_organization_custom_role_id?: string | null;
   /**
    * Whether dictation accepts WebM, Ogg and MP4 as well as raw PCM WAV. Off
    * until an administrator accepts the risk: a compressed file states its own
@@ -79,6 +81,8 @@ export const DEFAULT_ORGANIZATION_ROLES = [
 ] as const;
 
 export type DefaultOrganizationRole = (typeof DEFAULT_ORGANIZATION_ROLES)[number];
+/** The stored default role: a built-in one, or `custom` for one of the default organization's custom roles. */
+export type DefaultRoleSetting = DefaultOrganizationRole | "custom";
 
 export interface DeploymentSettingsPatch {
   require_mfa?: boolean;
@@ -107,7 +111,7 @@ export interface DeploymentSettingsPatch {
   notify_impersonated_users?: boolean;
   personal_organizations?: boolean;
   default_organization_id?: string | null;
-  default_organization_role?: DefaultOrganizationRole;
+  default_organization_role?: DefaultRoleSetting;
   dictation_compressed_audio?: boolean;
 }
 

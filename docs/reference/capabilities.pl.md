@@ -1,5 +1,5 @@
 ---
-source_sha: "2fa2ad425c82"
+source_sha: "f165b8a61f98"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2470,7 +2470,7 @@ panel delegowania na czacie może zaproponować jej zachowanie, póki run jest j
 na ekranie, a Builder proponuje to samo na specjaliście wewnętrznym.
 
 Awans tworzy wersję roboczą należącą do tego, kto awansował, bramkowaną na
-`agents:edit`, i na tym się zatrzymuje: nie publikuje, nie przypina nowego agenta
+`agents:create`, i na tym się zatrzymuje: nie publikuje, nie przypina nowego agenta
 jako delegata i nie usuwa specjalisty, z którego powstał.
 
 Zobacz [Koncepcje](../concepts.md#delegate-vs-inline-specialist), dlaczego reguła

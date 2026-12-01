@@ -141,7 +141,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.profiles = [profile()];
   state.secrets = [];
-  state.permissions = [Perm.collectionsEdit, Perm.connectionsManage, Perm.secretsEdit];
+  state.permissions = [
+    Perm.collectionsEdit,
+    Perm.connectionsManage,
+    Perm.modelsManage,
+    Perm.secretsEdit,
+    Perm.secretsCreate,
+  ];
   serve();
 });
 
@@ -177,11 +183,11 @@ describe("the model that describes the images", () => {
   });
 
   it("offers no such form to a caller who may not write to the vault", async () => {
-    // `connections:manage` lets somebody define the model; storing the key it
+    // `models:manage` lets somebody define the model; storing the key it
     // runs on is `secrets:edit`, and this dialog is the second surface that
     // renders the form - gating it in the Builder alone would have left this one
     // offering a write that answers 403.
-    state.permissions = [Perm.collectionsEdit, Perm.connectionsManage];
+    state.permissions = [Perm.collectionsEdit, Perm.connectionsManage, Perm.modelsManage];
     show();
 
     await userEvent.click(await screen.findByLabelText("Provider"));
@@ -223,7 +229,7 @@ describe("the model that describes the images", () => {
   });
 
   it("offers no form to somebody who may edit the collection but not add a model", async () => {
-    // `POST /providers/model-profiles` is `connections:manage`, which a
+    // `POST /providers/model-profiles` is `models:manage`, which a
     // collection editor need not hold. Rendering the form for them would be a
     // 403 dressed as a control; the list of what already exists is the honest
     // answer, and it is what this panel showed everybody before.

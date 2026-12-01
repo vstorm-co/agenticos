@@ -224,6 +224,7 @@ class WatchLook:
             user_id=user.id,
             organization_id=organization.id,
             role=member.role,
+            role_perms=member.role_perms,
             fired_as_creator="schedule",
             routine_id=watch.id,
             routine_kind="watch",

@@ -5,6 +5,7 @@ import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-
 import { useMemo, useState } from "react";
 import { KeyRound, Plus, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useAuthStore } from "@/stores";
 
 import { ApiKeyCard, STATUS_VARIANT } from "@/components/settings/api-key-card";
 import { CreateApiKeyDialog } from "@/components/settings/create-api-key-dialog";
@@ -31,7 +32,8 @@ const apiKeyRowId = (key: ApiKey): string => key.id;
 
 /**
  * The caller's organization API keys - every key in the organization for
- * somebody holding `api_keys:manage` - with the create and revoke controls.
+ * somebody holding `api_keys:view` - with the create and revoke controls. A key
+ * is revocable here when it is the caller's own, or with `api_keys:revoke`.
  *
  * Creating is gated on `api_keys:create` and not rendered without it. A key is
  * never shown here, only its prefix: the create dialog is the one place the key
@@ -44,7 +46,10 @@ export function ApiKeysManager() {
   const locale = useLocale();
   const { can } = usePermissions();
   const canCreate = can(Perm.apiKeysCreate);
-  const manages = can(Perm.apiKeysManage);
+  const manages = can(Perm.apiKeysView);
+  const userId = useAuthStore((state) => state.user?.id);
+  const revokesAll = can(Perm.apiKeysRevoke);
+  const mayRevoke = (key: ApiKey) => revokesAll || key.user_id === userId;
   const { keys, isLoading, error, refetch, catalog, catalogError, retryCatalog, create, revoke } =
     useApiKeys({ canCreate });
   const [creating, setCreating] = useState(false);
@@ -124,7 +129,7 @@ export function ApiKeysManager() {
       header: "",
       align: "right",
       cell: (key) =>
-        key.status === "active" ? (
+        key.status === "active" && mayRevoke(key) ? (
           <Button size="sm" variant="outline" onClick={() => setRevoking(key)}>
             {t("revoke")}
           </Button>
@@ -248,6 +253,7 @@ export function ApiKeysManager() {
                         key={key.id}
                         apiKey={key}
                         manages={manages}
+                        canRevoke={mayRevoke(key)}
                         onRevoke={setRevoking}
                       />
                     ))}

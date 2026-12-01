@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import {
   useAssignableRoles,
+  useRoleLabel,
   useDiscordRoleMappings,
   useDiscordServers,
   useGroups,
@@ -23,7 +24,7 @@ import {
 } from "@/hooks";
 import { getErrorMessage, submitFailure } from "@/lib/api-error";
 import { useOrgStore } from "@/stores";
-import type { OrgRole } from "@/types";
+import { roleChoice } from "@/lib/assignable-roles";
 import { Perm } from "@/types/permissions";
 
 /** A Radix select item cannot hold the empty string, so "admit nobody" needs a value of its own. */
@@ -47,6 +48,7 @@ export function DiscordRoleMappingForm({ botId, onDone }: { botId: string; onDon
   const { servers, isLoading, error } = useDiscordServers(botId, true);
   const { groups } = useGroups(orgId);
   const assignable = useAssignableRoles();
+  const roleLabel = useRoleLabel();
   const offered = can(Perm.rolesManage) ? assignable : [];
   const [guildId, setGuildId] = useState("");
   const [roleId, setRoleId] = useState("");
@@ -64,8 +66,7 @@ export function DiscordRoleMappingForm({ botId, onDone }: { botId: string; onDon
         guild_id: guildId,
         discord_role_id: roleId,
         group_id: groupId,
-        // Every item below but NO_ROLE is an `OrgRole` from `offered`.
-        role: orgRole === NO_ROLE ? null : (orgRole as OrgRole),
+        ...(orgRole === NO_ROLE ? { role: null } : roleChoice(orgRole)),
       });
       onDone();
     } catch (failure) {
@@ -146,7 +147,7 @@ export function DiscordRoleMappingForm({ botId, onDone }: { botId: string; onDon
                 <SelectItem value={NO_ROLE}>{t("membersOnly")}</SelectItem>
                 {offered.map((option) => (
                   <SelectItem key={option} value={option} className="capitalize">
-                    {option}
+                    {roleLabel(option)}
                   </SelectItem>
                 ))}
               </SelectContent>

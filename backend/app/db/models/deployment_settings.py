@@ -51,6 +51,11 @@ class DeploymentSettings(Base, TimestampMixin):
             "onboarding_current_step IS NULL OR onboarding_current_step = 'admin.deployment'",
             name="onboarding_step",
         ),
+        CheckConstraint(
+            "(default_organization_role = 'custom') = "
+            "(default_organization_custom_role_id IS NOT NULL)",
+            name="default_custom_role",
+        ),
     )
 
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -209,6 +214,18 @@ class DeploymentSettings(Base, TimestampMixin):
         String(16), nullable=False, default="member", server_default=text("'member'")
     )
     """The role a new account joins `default_organization_id` with. Never `owner`."""
+
+    default_organization_custom_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("custom_roles.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    """The default organization's custom role, set exactly when the role is `custom`.
+
+    RESTRICT, so the role cannot be deleted while new accounts are given it.
+    Changing the default organization returns the role to `member`, since a
+    custom role belongs to one organization.
+    """
 
     allowed_email_domains: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")

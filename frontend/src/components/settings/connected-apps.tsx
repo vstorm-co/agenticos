@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PlugZap } from "lucide-react";
+import { useAuthStore } from "@/stores";
 import { useLocale, useTranslations } from "next-intl";
 
 import { EmptyState, ErrorState } from "@/components/states";
@@ -22,6 +23,7 @@ export function ConnectedApps() {
   const locale = useLocale();
   const { can } = usePermissions();
   const { apps, isLoading, error, refetch, disconnect } = useConnectedApps();
+  const userId = useAuthStore((state) => state.user?.id);
   const [leaving, setLeaving] = useState<ConnectedApp | null>(null);
 
   const columns: Column<ConnectedApp>[] = [
@@ -40,7 +42,7 @@ export function ConnectedApps() {
       ),
       hideBelow: "md",
     },
-    ...(can(Perm.apiKeysManage)
+    ...(can(Perm.apiKeysView)
       ? [
           {
             key: "user",
@@ -62,11 +64,13 @@ export function ConnectedApps() {
       key: "actions",
       header: "",
       align: "right",
-      cell: (app) => (
-        <Button size="sm" variant="outline" onClick={() => setLeaving(app)}>
-          {t("disconnect")}
-        </Button>
-      ),
+      // One's own application, or anybody's with `api_keys:revoke`.
+      cell: (app) =>
+        app.user_id === userId || can(Perm.apiKeysRevoke) ? (
+          <Button size="sm" variant="outline" onClick={() => setLeaving(app)}>
+            {t("disconnect")}
+          </Button>
+        ) : null,
     },
   ];
 

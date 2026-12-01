@@ -14,6 +14,7 @@ from app.api.deps import (
     require_in_path_org,
 )
 from app.api.public_api import INTERNAL, PUBLIC
+from app.core.audit import current_impersonator
 from app.core.permissions import Perm
 from app.schemas.organization import (
     OrganizationMemberList,
@@ -52,6 +53,8 @@ async def list_members(
             user_id=m.user_id,
             role=m.role,
             is_app_admin=is_app_admin,
+            custom_role_id=m.custom_role_id,
+            custom_role_name=m.custom_role.name if m.custom_role else None,
             email=email,
             full_name=full_name,
             avatar_url=avatar_url,
@@ -107,13 +110,22 @@ async def update_member_role(
         avatar_color,
         is_app_admin,
         completed_at,
-    ) = await service.change_role(org_id, target_user_id, data.role, requester_id=ctx.subject_id)
+    ) = await service.change_role(
+        org_id,
+        target_user_id,
+        data.role,
+        requester_id=ctx.subject_id,
+        custom_role_id=data.custom_role_id,
+        in_person=ctx.api_key_id is None and current_impersonator() is None,
+    )
     return OrganizationMemberRead(
         id=member.id,
         organization_id=member.organization_id,
         user_id=member.user_id,
         role=member.role,
         is_app_admin=is_app_admin,
+        custom_role_id=member.custom_role_id,
+        custom_role_name=member.custom_role.name if member.custom_role else None,
         email=email,
         full_name=full_name,
         avatar_url=avatar_url,

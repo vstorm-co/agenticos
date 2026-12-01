@@ -228,7 +228,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
           value={form.modelId}
           onChange={(modelId) => edit({ modelId, ...(modelId === null ? { enabled: false } : {}) })}
           onCreationPendingChange={(creating) => setPending((count) => count + (creating ? 1 : -1))}
-          allowAdd={can(Perm.connectionsManage)}
+          allowAdd={can(Perm.modelsManage)}
           disabled={busy}
         />
         {errors[MODEL_FIELD] ? (

@@ -1,5 +1,5 @@
 ---
-source_sha: "4d5ef418038d"
+source_sha: "80969492bea0"
 ---
 
 # Governance { #governance }
@@ -668,7 +668,7 @@ nicht wiederherstellen; zu große Aufzeichnungen sagen ausdrücklich, dass sie
 gekürzt wurden.
 
 Das Modellfeld verwendet dieselbe Auswahl für Anbieter, Modell und Vault-Schlüssel
-wie der Agent Builder. Mit `connections:manage` kann ein Mitglied dort ein
+wie der Agent Builder. Mit `models:manage` kann ein Mitglied dort ein
 Modellprofil erstellen; ohne diese Berechtigung wählt es ein vorhandenes Profil.
 Ein neues Profil wird sofort gespeichert. **Speichern** übernimmt die Auswahl
 für die nächtlichen Vorschläge. Das Briefing listet vorhandene Funde ohne Modellaufruf. Beobachtungen durch ausgewählte

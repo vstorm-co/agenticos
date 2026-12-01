@@ -983,4 +983,5 @@ class ChatAgentRunner:
             user_id=user.id,
             organization_id=organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
         )

@@ -1,5 +1,10 @@
 import type { OrgRole } from "@/types/organization";
-import type { PermissionEntry, PermissionScope, RoleCatalog } from "@/types/permissions";
+import type {
+  PermissionEntry,
+  PermissionScope,
+  RoleCatalog,
+  RoleDefinition,
+} from "@/types/permissions";
 
 /**
  * `none < own < shared < team < all`, the order the backend's `Scope` defines.
@@ -8,7 +13,7 @@ import type { PermissionEntry, PermissionScope, RoleCatalog } from "@/types/perm
  * refusing string comparison on itself: alphabetically `all < none < own`, the
  * opposite of what the values mean.
  */
-const SCOPE_RANK: Record<PermissionScope, number> = {
+export const SCOPE_RANK: Record<PermissionScope, number> = {
   none: 0,
   own: 1,
   shared: 2,
@@ -17,13 +22,13 @@ const SCOPE_RANK: Record<PermissionScope, number> = {
 };
 
 /** Whether `holder` holds everything `offered` does, at least as widely. */
-function reaches(holder: Map<string, PermissionScope>, offered: PermissionEntry[]): boolean {
+export function reaches(holder: Map<string, PermissionScope>, offered: PermissionEntry[]): boolean {
   return offered.every(
     (entry) => SCOPE_RANK[holder.get(entry.permission) ?? "none"] >= SCOPE_RANK[entry.scope],
   );
 }
 
-function held(entries: PermissionEntry[]): Map<string, PermissionScope> {
+export function held(entries: PermissionEntry[]): Map<string, PermissionScope> {
   return new Map(entries.map((entry) => [entry.permission, entry.scope]));
 }
 
@@ -49,16 +54,64 @@ function held(entries: PermissionEntry[]): Map<string, PermissionScope> {
  * which is the same answer the server gives and the safe direction for a control
  * to be wrong in.
  */
-export function assignableRoles(catalog: RoleCatalog | undefined, role: string): OrgRole[] {
-  const mine = catalog?.roles.find((entry) => entry.name === role);
+export function assignableRoles(catalog: RoleCatalog | undefined, role: string): string[] {
+  // A custom role never holds `roles:manage`, so a caller holding one assigns
+  // nothing; looking it up by `custom` finds no built-in entry and answers that.
+  const mine = catalog?.roles.find((entry) => !entry.custom_role_id && entry.name === role);
   if (catalog === undefined || mine === undefined) return [];
   const mineHeld = held(mine.permissions);
+  const managesRoles = mineHeld.has(ROLES_MANAGE);
   return catalog.roles
     .filter(
       (entry) =>
-        reaches(mineHeld, entry.permissions) && !reaches(held(entry.permissions), mine.permissions),
+        // Giving a custom role takes `roles:manage` beyond the ceiling, as the
+        // server's `may_assign` does.
+        (!entry.custom_role_id || managesRoles) &&
+        reaches(mineHeld, entry.permissions) &&
+        !reaches(held(entry.permissions), mine.permissions),
     )
-    .map((entry) => entry.name);
+    .map(roleKey);
+}
+
+const ROLES_MANAGE = "roles:manage";
+const CUSTOM_PREFIX = "custom:";
+
+/**
+ * How a picker names a role: a built-in role by its name, a custom role as
+ * `custom:<id>` - its name is the organization's label and could change.
+ */
+export function roleKey(entry: Pick<RoleDefinition, "name" | "custom_role_id">): string {
+  return entry.custom_role_id ? `${CUSTOM_PREFIX}${entry.custom_role_id}` : entry.name;
+}
+
+/** The key of the role a membership, invitation or mapping holds now. */
+export function heldRoleKey(holder: {
+  role: string | null;
+  custom_role_id?: string | null;
+}): string {
+  if (holder.role === "custom" && holder.custom_role_id) {
+    return `${CUSTOM_PREFIX}${holder.custom_role_id}`;
+  }
+  return holder.role ?? "";
+}
+
+/**
+ * A picker's key as the API takes it: `role`, and `custom_role_id` for a custom
+ * role. A built-in role sends `role` alone, as every request did before custom
+ * roles existed.
+ */
+export function roleChoice(key: string): { role: OrgRole; custom_role_id?: string } {
+  if (key.startsWith(CUSTOM_PREFIX)) {
+    return { role: "custom", custom_role_id: key.slice(CUSTOM_PREFIX.length) };
+  }
+  return { role: key as OrgRole };
+}
+
+/** A custom role's own name for its key, or null for a built-in role's. */
+export function customRoleName(catalog: RoleCatalog | undefined, key: string): string | null {
+  if (!key.startsWith(CUSTOM_PREFIX)) return null;
+  const id = key.slice(CUSTOM_PREFIX.length);
+  return catalog?.roles.find((entry) => entry.custom_role_id === id)?.name ?? null;
 }
 
 /**
@@ -66,11 +119,12 @@ export function assignableRoles(catalog: RoleCatalog | undefined, role: string):
  *
  * `preferred` when it is on offer - so an Owner or an Admin still starts on
  * Member, as every invite dialog did before this - and otherwise the least
- * privileged role that is, which is the last in catalog order. A picker seeded
- * with a role its own list does not hold renders an empty trigger and submits a
- * value the server refuses.
+ * privileged built-in role that is, the last built-in one in catalog order. A
+ * picker seeded with a role its own list does not hold renders an empty trigger
+ * and submits a value the server refuses.
  */
-export function defaultAssignable(assignable: OrgRole[], preferred: OrgRole): OrgRole | "" {
+export function defaultAssignable(assignable: string[], preferred: OrgRole): string {
   if (assignable.includes(preferred)) return preferred;
-  return assignable.at(-1) ?? "";
+  const builtIn = assignable.filter((key) => !key.startsWith(CUSTOM_PREFIX));
+  return builtIn.at(-1) ?? assignable.at(-1) ?? "";
 }

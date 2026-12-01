@@ -124,7 +124,7 @@ export default function ContextPage() {
   // must not answer it for anybody.
   const [dropped, setDropped] = useState<ContextDraft[]>([]);
 
-  const canCreate = can(Perm.contextEdit);
+  const canCreate = can(Perm.contextCreate);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isSearching = search.trim() !== "";
   const isFiltering = isSearching || groupId !== null;

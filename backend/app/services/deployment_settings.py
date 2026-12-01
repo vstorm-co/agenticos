@@ -29,7 +29,7 @@ import contextlib
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,11 +40,12 @@ from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.field_errors import refused_field
 from app.core.maintenance import publish as publish_maintenance
+from app.core.permissions import CUSTOM_ROLE
 from app.core.sign_in_methods import configured_sign_in_providers
 from app.core.vault import VaultScope, current_key_version, seal
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.updates import writable
-from app.repositories import deployment_settings_repo, organization_repo
+from app.repositories import custom_role_repo, deployment_settings_repo, organization_repo
 from app.schemas.console_experience import ChatHomeOverrides
 from app.schemas.console_presentation import StoredConsolePreferences
 from app.schemas.deployment_settings import (
@@ -188,6 +189,9 @@ class DeploymentSettingsService:
             default_organization_role=(
                 _default_role(row.default_organization_role) if row else "member"
             ),
+            default_organization_custom_role_id=(
+                row.default_organization_custom_role_id if row else None
+            ),
             dictation_compressed_audio=row.dictation_compressed_audio if row else False,
             updated_at=row.updated_at if row else None,
         )
@@ -224,6 +228,60 @@ class DeploymentSettingsService:
             agents_per_organization=row.max_agents_per_organization if row else None,
         )
 
+    async def _place_default_role(self, update_data: dict[str, Any]) -> None:
+        """Keep the default role consistent with the default organization.
+
+        A custom role belongs to one organization, so it is checked against the
+        organization new accounts will join - the one this request names, or the
+        stored one. Choosing a built-in role clears the custom one, and moving the
+        default organization returns a custom default role to `member` unless the
+        request names one of the new organization's roles.
+        """
+        touched = {
+            "default_organization_id",
+            "default_organization_role",
+            "default_organization_custom_role_id",
+        } & update_data.keys()
+        if not touched:
+            return
+        row = await deployment_settings_repo.get(self.db)
+        organization_id = update_data.get(
+            "default_organization_id", row.default_organization_id if row else None
+        )
+        role = update_data.get(
+            "default_organization_role", row.default_organization_role if row else "member"
+        )
+        custom_role_id = update_data.get(
+            "default_organization_custom_role_id",
+            row.default_organization_custom_role_id if row else None,
+        )
+        if role != CUSTOM_ROLE:
+            if custom_role_id is not None:
+                update_data["default_organization_custom_role_id"] = None
+            return
+        moved = (
+            "default_organization_id" in update_data
+            and "default_organization_custom_role_id" not in update_data
+        )
+        if moved or organization_id is None or custom_role_id is None:
+            if "default_organization_role" in update_data and not moved:
+                raise refused_field(
+                    "default_organization_custom_role_id",
+                    "Choose one of the default organization's custom roles.",
+                )
+            update_data["default_organization_role"] = "member"
+            update_data["default_organization_custom_role_id"] = None
+            return
+        custom = await custom_role_repo.get(
+            self.db, custom_role_id, organization_id=organization_id
+        )
+        if custom is None:
+            raise refused_field(
+                "default_organization_custom_role_id",
+                "Choose one of the default organization's custom roles.",
+            )
+        update_data["default_organization_custom_role_id"] = custom.id
+
     async def new_account_placement(self) -> NewAccountPlacement:
         """Where an account created now starts: its own organization, the default one, or both.
 
@@ -238,6 +296,7 @@ class DeploymentSettingsService:
             personal=row.personal_organizations,
             default_organization_id=row.default_organization_id,
             role=_default_role(row.default_organization_role),
+            custom_role_id=row.default_organization_custom_role_id,
         )
 
     async def update(
@@ -267,6 +326,7 @@ class DeploymentSettingsService:
             raise BadRequestError(message="Nothing to change")
         if update_data.get("default_organization_id") is not None:
             await self._check_default_organization(update_data["default_organization_id"])
+        await self._place_default_role(update_data)
         disables_local_sign_in = update_data.get("password_sign_in_enabled") is False
         if disables_local_sign_in and not configured_sign_in_providers(settings):
             raise refused_field(
@@ -570,6 +630,7 @@ _DEFAULT_ROLES: dict[str, DefaultOrganizationRole] = {
     "operator": "operator",
     "member": "member",
     "viewer": "viewer",
+    "custom": "custom",
 }
 
 
@@ -580,6 +641,7 @@ class NewAccountPlacement:
     personal: bool
     default_organization_id: UUID | None
     role: DefaultOrganizationRole
+    custom_role_id: UUID | None = None
 
 
 def _signup_mode(stored: str) -> SignupMode:

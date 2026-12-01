@@ -124,6 +124,7 @@ async def _permitted(
             user_id=user_id,
             organization_id=organization_id,
             role=member.role,
+            role_perms=member.role_perms,
             is_app_admin=user.is_app_admin,
         )
         if await resolve_access(db, reach, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW):

@@ -20,11 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
-import { useAssignableRoles, useDirectoryMappings, useGroups } from "@/hooks";
+import { useAssignableRoles, useDirectoryMappings, useGroups, useRoleLabel } from "@/hooks";
 import { submitFailure } from "@/lib/api-error";
-import { defaultAssignable } from "@/lib/assignable-roles";
+import { defaultAssignable, roleChoice } from "@/lib/assignable-roles";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
-import type { OrgRole } from "@/types";
 
 /** What the backend accepts for a DN or a claim value. */
 const MAX_EXTERNAL = 1024;
@@ -51,7 +50,9 @@ export function DirectoryMappingDialog({ orgId, onClose }: { orgId: string; onCl
   const { groups } = useGroups(orgId);
   const assignable = useAssignableRoles();
   const [externalGroup, setExternalGroup] = useState("");
-  const [chosenRole, setChosenRole] = useState<OrgRole | "">("");
+  const [chosenRole, setChosenRole] = useState("");
+  const [priority, setPriority] = useState("0");
+  const roleLabel = useRoleLabel();
   const [groupId, setGroupId] = useState(NO_GROUP);
   const [problems, setProblems] = useState<Readonly<Record<string, string>>>({});
   // Derived rather than seeded: the catalog the offer is computed from may land
@@ -64,7 +65,8 @@ export function DirectoryMappingDialog({ orgId, onClose }: { orgId: string; onCl
     try {
       await create.mutateAsync({
         external_group: externalGroup.trim(),
-        role,
+        ...roleChoice(role),
+        ...(Number(priority) ? { priority: Number(priority) } : {}),
         group_id: groupId === NO_GROUP ? null : groupId,
       });
       onClose();
@@ -108,20 +110,33 @@ export function DirectoryMappingDialog({ orgId, onClose }: { orgId: string; onCl
             />
           </FormField>
           <FormField label={t("role")} htmlFor="mapping-role">
-            {/* Radix hands back the value of an item below, and every item is an
-                `OrgRole` from `assignable`; the members table narrows the same way. */}
-            <Select value={role} onValueChange={(value) => setChosenRole(value as OrgRole)}>
+            <Select value={role} onValueChange={setChosenRole}>
               <SelectTrigger id="mapping-role" className="capitalize">
                 <SelectValue placeholder={t("noRoleToOffer")} />
               </SelectTrigger>
               <SelectContent>
                 {assignable.map((option) => (
                   <SelectItem key={option} value={option} className="capitalize">
-                    {option}
+                    {roleLabel(option)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+          </FormField>
+          <FormField
+            label={t("priority")}
+            htmlFor="mapping-priority"
+            description={t("priorityHint")}
+          >
+            <Input
+              id="mapping-priority"
+              type="number"
+              min={-1000}
+              max={1000}
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+              className="w-28"
+            />
           </FormField>
           <FormField label={t("group")} htmlFor="mapping-group" description={t("groupHint")}>
             <Select value={groupId} onValueChange={setGroupId}>

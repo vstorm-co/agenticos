@@ -86,6 +86,7 @@ class PersonalCodingSessionFactory:
                 user_id=self.ctx.user_id,
                 organization_id=self.ctx.organization_id,
                 role=membership.role,
+                role_perms=membership.role_perms,
             )
             try:
                 await project_for_workspace(db, fresh, self.project_id)

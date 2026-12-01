@@ -55,6 +55,8 @@ def _invitation() -> SimpleNamespace:
         token=_TOKEN,
         expires_at=datetime.now(UTC) + timedelta(days=7),
         created_at=datetime.now(UTC),
+        custom_role_id=None,
+        custom_role=None,
     )
 
 

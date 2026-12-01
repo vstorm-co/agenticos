@@ -291,6 +291,7 @@ class ApiRunService:
             user_id=job.user_id,
             organization_id=job.organization_id,
             role=membership.role,
+            role_perms=membership.role_perms,
             is_app_admin=user.is_app_admin,
         )
 
