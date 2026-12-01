@@ -18,8 +18,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0395_models_manage"
-down_revision: str | None = "0394_custom_roles"
+revision: str = "0402_models_manage"
+down_revision: str | None = "0401_custom_roles"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

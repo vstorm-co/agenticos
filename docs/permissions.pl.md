@@ -1,5 +1,5 @@
 ---
-source_sha: "6c58413513b4"
+source_sha: "fbe22f44c2d2"
 ---
 
 # Uprawnienia { #permissions }
@@ -111,7 +111,7 @@ ma `<resource>:edit` w jakimkolwiek zakresie, więc Operator ma tylko
 Zapisanie wizualizacji z czatu jako strony sprawdza `artifacts:create`; strony,
 którą agent publikuje w trakcie runu, tworzy run i tego uprawnienia nie sprawdza.
 Klucze API i granty OAuth wydane przed tym podziałem dostały uprawnienie create dla
-każdego `edit`, który miały (`0393_create_permissions.py`).
+każdego `edit`, który miały (`0400_create_permissions.py`).
 
 Jawny scope `mcp:personal:use` pozwala zewnętrznym runom API lub OAuth korzystać z osobistych połączeń MCP wystawcy credentiala. Wybierz go w **Custom** i potwierdź delegację; żaden preset, także **Full access**, go nie zawiera, a istniejące credentiale zachowują dostęp wyłącznie do zasobów organizacji. Nie daje dostępu do osobistej pamięci, wyszukiwania rozmów ani zgody na routines. Wznowienie po zatwierdzeniu zachowuje pierwotnego właściciela i credential; przed wywołaniem osobistego narzędzia ponownie sprawdzane są połączenia, aktualne scope’y klucza oraz dostęp do agenta głównego i automatycznie dobranych subagentów.
 

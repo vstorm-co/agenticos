@@ -1319,7 +1319,7 @@ async def test_mcp_can_pin_staging_promote_and_roll_back_without_republishing(
         Perm.AGENTS_EDIT,
         Perm.AGENTS_CREATE,
         Perm.AGENTS_PUBLISH,
-        Perm.CONNECTIONS_MANAGE,
+        Perm.MODELS_MANAGE,
     )
     async with _connected(key) as session:
         profile = _content(

@@ -45,7 +45,7 @@ export function useConsentRequest(requestId: string) {
   };
 }
 
-/** The applications connected as the caller - everybody's with `api_keys:manage`. */
+/** The applications connected as the caller - everybody's with `api_keys:view`. */
 export function useConnectedApps() {
   const t = useTranslations("mcpOauth");
   const tErrors = useTranslations("errors");

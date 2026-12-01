@@ -103,7 +103,7 @@ the exception: `mcp:manage` covers adding one. Saving a chat visual as a page
 checks `artifacts:create`; a page an agent publishes during a run is created by
 the run and is not checked against it. API keys and OAuth grants issued
 before the split gained the create permission for each `edit` they held
-(`0393_create_permissions.py`).
+(`0400_create_permissions.py`).
 
 The explicit `mcp:personal:use` scope lets external API or OAuth runs use the credential issuer's personal MCP connections. Select it under **Custom** and confirm this delegation; no preset, including **Full access**, includes it, and existing credentials keep organization-only access. It grants no personal memory, conversation search or routine consent. Approval resumes retain the original owner and credential; connected accounts, live key scopes and access to the root and discovered delegates are rechecked before personal tool calls.
 

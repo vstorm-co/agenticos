@@ -1,4 +1,4 @@
-"""The 0393 revision on stored credential scopes.
+"""The 0400 revision on stored credential scopes.
 
 Creating a resource moved from `<resource>:edit` to `<resource>:create`. A key
 stores the scopes it was issued with, so without the backfill every existing
@@ -25,7 +25,7 @@ pytestmark = pytest.mark.anyio
 
 
 def _migration() -> ModuleType:
-    path = Path(__file__).parents[2] / "alembic/versions/0393_create_permissions.py"
+    path = Path(__file__).parents[2] / "alembic/versions/0400_create_permissions.py"
     spec = importlib.util.spec_from_file_location("create_permissions_migration", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

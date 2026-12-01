@@ -28,8 +28,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0394_custom_roles"
-down_revision: str | None = "0393_create_permissions"
+revision: str = "0401_custom_roles"
+down_revision: str | None = "0400_create_permissions"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

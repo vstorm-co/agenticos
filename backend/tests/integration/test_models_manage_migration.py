@@ -1,4 +1,4 @@
-"""The 0395 revision on stored credential scopes.
+"""The 0402 revision on stored credential scopes.
 
 Model profiles moved from `connections:manage` to `models:manage`. A key stores
 the scopes it was issued with, so without the backfill an Owner's or Admin's key
@@ -25,7 +25,7 @@ pytestmark = pytest.mark.anyio
 
 
 def _migration() -> ModuleType:
-    path = Path(__file__).parents[2] / "alembic/versions/0395_models_manage.py"
+    path = Path(__file__).parents[2] / "alembic/versions/0402_models_manage.py"
     spec = importlib.util.spec_from_file_location("models_manage_migration", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

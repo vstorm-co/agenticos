@@ -1,5 +1,5 @@
 ---
-source_sha: "6c58413513b4"
+source_sha: "fbe22f44c2d2"
 ---
 
 # Permisos { #permissions }
@@ -115,7 +115,7 @@ una. Guardar una visualización del chat como página comprueba `artifacts:creat
 una página que un agente publica durante un run la crea el run y no se comprueba
 contra él. Las claves de API y los grants OAuth emitidos antes de la separación
 recibieron el permiso create de cada `edit` que tenían
-(`0393_create_permissions.py`).
+(`0400_create_permissions.py`).
 
 El scope explícito `mcp:personal:use` permite que las ejecuciones externas por API u OAuth usen las conexiones MCP personales del emisor de la credencial. Selecciónelo en **Custom** y confirme la delegación; ningún ajuste predefinido, incluido **Full access**, lo contiene, y las credenciales existentes conservan solo el acceso de la organización. No concede memoria personal, búsqueda de conversaciones ni consentimiento para rutinas. Las reanudaciones tras una aprobación conservan el propietario y la credencial originales; antes de invocar herramientas personales se comprueban de nuevo las cuentas conectadas, los scopes actuales de la clave y el acceso al agente principal y a los subagentes seleccionados automáticamente.
 
