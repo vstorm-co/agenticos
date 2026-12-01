@@ -342,8 +342,10 @@ test.describe("desktop pointer controls", () => {
       await expect(panel.getByRole("treeitem")).toHaveCount(120);
       await settleEntrances(page);
 
+      // The modal drawer hides background panels from the accessibility tree,
+      // while their visible DOM geometry must remain unchanged behind it.
       const dockGeometry = () =>
-        panel.evaluate((element) => {
+        page.locator('[data-workspace-panel="files"]:visible').evaluate((element) => {
           const chat = element.closest(".chat-surface")?.getBoundingClientRect();
           const container = element.parentElement?.getBoundingClientRect();
           if (!chat || !container)
