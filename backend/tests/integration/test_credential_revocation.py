@@ -1,10 +1,8 @@
-"""Recovering an account ends what acts as the person, not only their sessions.
+"""Credential revocation is explicit; recovering an account ends sessions only.
 
-Whoever held a session could have issued an API key, connected an application,
-linked their own chat account or set up a routine that runs as the person and is
-fired by a secret they kept. Changing or resetting the password ends all of it
-unless the person says otherwise, and so does asking for it outright - in every
-organization, through the real routes, against real rows.
+The account's keys, connected applications, linked chat accounts and automations
+survive password recovery. A separate requested revocation still ends them in
+every organization, through the real routes, against real rows.
 """
 
 import uuid
@@ -243,6 +241,24 @@ async def _works(api: AsyncClient, key: str) -> bool:
     return response.status_code == 200
 
 
+async def _assert_integrations_remain(db: AsyncSession, api: AsyncClient, world: World) -> None:
+    assert await _works(api, world.acme_key)
+    assert await _works(api, world.globex_key)
+    grant = await oauth_repo.get_grant(db, world.grant_id)
+    assert grant is not None
+    await db.refresh(grant)
+    assert grant.revoked_at is None
+    identity = await channel_identity_repo.get_by_id(db, world.identity_id)
+    assert identity is not None
+    await db.refresh(identity)
+    assert identity.user_id == world.person.id
+    await db.refresh(world.signed)
+    await db.refresh(world.scheduled)
+    assert world.signed.is_active is True
+    assert world.signed.event_secret_encrypted == "sealed-ciphertext"
+    assert world.scheduled.is_active is True
+
+
 class TestWhatIsListed:
     async def test_everything_acting_as_the_person_in_every_organization(
         self, db: AsyncSession, world: World
@@ -437,45 +453,42 @@ class TestRevokingEverything:
 
 
 class TestRecoveringTheAccount:
-    async def test_changing_the_password_ends_the_keys_unless_asked_not_to(
+    async def test_changing_the_password_keeps_integrations_and_ends_old_sessions(
         self, db: AsyncSession, api: AsyncClient, world: World
     ) -> None:
-        kept = await api.post(
-            _url("/auth/password/change"),
-            json={
-                "current_password": _PASSWORD,
-                "new_password": "a-second-password",
-                "revoke_credentials": False,
-            },
-            headers=await _signed_in(db, world.person),
-        )
-        assert kept.status_code == 200
-        assert await _works(api, world.acme_key)
-
+        previous_session = await _signed_in(db, world.person)
+        before = await CredentialRevocationService(db).list_for(world.person.id)
         changed = await api.post(
             _url("/auth/password/change"),
-            json={"current_password": "a-second-password", "new_password": "a-third-password"},
-            headers={"Authorization": f"Bearer {kept.json()['access_token']}"},
+            json={"current_password": _PASSWORD, "new_password": "a-replacement-password"},
+            headers=previous_session,
         )
 
         assert changed.status_code == 200
-        assert not await _works(api, world.acme_key)
-        assert not await _works(api, world.globex_key)
+        assert (await api.get(_url("/users/me"), headers=previous_session)).status_code == 401
+        replacement = {"Authorization": f"Bearer {changed.json()['access_token']}"}
+        assert (await api.get(_url("/users/me"), headers=replacement)).status_code == 200
+        assert await CredentialRevocationService(db).list_for(world.person.id) == before
+        await _assert_integrations_remain(db, api, world)
 
-    async def test_resetting_the_password_ends_them_too(
+    async def test_resetting_the_password_keeps_integrations_and_ends_old_sessions(
         self, db: AsyncSession, api: AsyncClient, world: World
     ) -> None:
+        world.person.email_verified_at = datetime.now(UTC)
+        previous_session = await _signed_in(db, world.person)
+        before = await CredentialRevocationService(db).list_for(world.person.id)
         token = create_password_reset_token(
             subject=str(world.person.id), credential_version=world.person.credential_version
         )
-
         response = await api.post(
             _url("/auth/password-reset/confirm"),
             json={"token": token, "new_password": "a-reset-password"},
         )
 
         assert response.status_code == 200
-        assert not await _works(api, world.acme_key)
+        assert (await api.get(_url("/users/me"), headers=previous_session)).status_code == 401
+        assert await CredentialRevocationService(db).list_for(world.person.id) == before
+        await _assert_integrations_remain(db, api, world)
 
     async def test_signing_out_everywhere_ends_sessions_only(
         self, db: AsyncSession, api: AsyncClient, world: World

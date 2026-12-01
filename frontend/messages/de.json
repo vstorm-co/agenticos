@@ -1285,8 +1285,7 @@
       "strengthWeak": "Schwach",
       "submit": "Passwort aktualisieren",
       "submitting": "Wird aktualisiert …",
-      "successToast": "Passwort aktualisiert. Melden Sie sich an, um fortzufahren.",
-      "revokeCredentials": "Auch alles widerrufen, was in meinem Namen handelt: API-Schlüssel, verbundene Anwendungen, Chat-Konten und Signaturgeheimnisse von Routinen"
+      "successToast": "Passwort aktualisiert. Melden Sie sich an, um fortzufahren."
     },
     "sendResetLink": "Link zum Zurücksetzen senden",
     "sending": "Wird gesendet …",
@@ -8157,8 +8156,7 @@
       "notificationClearSearch": "Suche zurücksetzen",
       "notificationEventCount": "{count, plural, =1 {1 Ereignis} other {# Ereignisse}}",
       "mobileAccountHint": "AgenticOS auf dem Handy mit demselben Konto nutzen.",
-      "openMobileApp": "Mobile App einrichten",
-      "revokeCredentialsOnChange": "Auch alles widerrufen, was in meinem Namen handelt: API-Schlüssel, verbundene Anwendungen, Chat-Konten und Signaturgeheimnisse von Routinen"
+      "openMobileApp": "Mobile App einrichten"
     },
     "skills": {
       "allCategories": "Alle Kategorien",

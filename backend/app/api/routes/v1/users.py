@@ -136,8 +136,8 @@ async def list_acting_credentials(
     """What acts as me without a session, in every organization I belong to.
 
     API keys I issued, applications I connected, chat accounts linked to me, and
-    the signing secrets of routines that run as me - what revoking everything,
-    or changing my password, would end.
+    the signing secrets of routines that run as me. The separate explicit revoke
+    action ends them; changing or resetting my password preserves them.
     """
     return await credentials.list_for(current_user.id)
 

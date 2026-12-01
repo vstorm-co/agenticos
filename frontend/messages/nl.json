@@ -1285,8 +1285,7 @@
       "strengthWeak": "Zwak",
       "submit": "Wachtwoord bijwerken",
       "submitting": "Bijwerken…",
-      "successToast": "Wachtwoord bijgewerkt. Log in om verder te gaan.",
-      "revokeCredentials": "Ook alles intrekken wat namens mij handelt: API-sleutels, gekoppelde applicaties, chataccounts en ondertekeningsgeheimen van routines"
+      "successToast": "Wachtwoord bijgewerkt. Log in om verder te gaan."
     },
     "sendResetLink": "Resetlink versturen",
     "sending": "Versturen…",
@@ -8771,8 +8770,7 @@
       "notificationClearSearch": "Zoekopdracht wissen",
       "notificationEventCount": "{count, plural, =1 {1 gebeurtenis} other {# gebeurtenissen}}",
       "mobileAccountHint": "Gebruik AgenticOS op je telefoon met hetzelfde account.",
-      "openMobileApp": "Mobiele app instellen",
-      "revokeCredentialsOnChange": "Ook alles intrekken wat namens mij handelt: API-sleutels, gekoppelde applicaties, chataccounts en ondertekeningsgeheimen van routines"
+      "openMobileApp": "Mobiele app instellen"
     },
     "skills": {
       "allCategories": "Alle categorieën",

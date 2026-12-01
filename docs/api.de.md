@@ -1,5 +1,5 @@
 ---
-source_sha: "2888f8f8d0c1"
+source_sha: "5cd0d560af11"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -199,9 +199,10 @@ Person ausgestellt hat, Anwendungen, die sie verbunden hat, mit ihr verknüpfte
 Chat-Konten und die Signaturgeheimnisse von Ereignis-Routinen, die als sie laufen,
 funktionieren weiter. `GET /api/v1/users/me/credentials` listet sie über alle
 Organisationen auf, und `POST /api/v1/users/me/credentials/revoke` beendet sie
-zusammen. Eine Passwortänderung (`POST /auth/password/change`) oder ein
-Zurücksetzen (`POST /auth/password-reset/confirm`) beendet sie ebenfalls, es sei
-denn, die Anfrage sendet `"revoke_credentials": false`.
+zusammen, nur wenn Sie dies ausdrücklich anfordern. Eine Passwortänderung
+(`POST /auth/password/change`) oder ein Zurücksetzen
+(`POST /auth/password-reset/confirm`) beendet bestehende Sessions und erhält
+diese Integrationen.
 
 Das ersetzte Geheimnis
 einer Routine wird niemandem gezeigt: Rotieren Sie es erneut, um eines zum
@@ -210,7 +211,7 @@ erhalten auf dieselbe Weise ein neues Geheimnis, Ereignisquellen, die ihr gehör
 nehmen keine Lieferungen mehr an, und ihre Routinen und Workflows, die aus einer
 Quelle einer anderen Person gespeist werden, werden pausiert.
 
-Die gebündelte Wiederherstellung protokolliert nach Abschluss aller Änderungen
+Der ausdrücklich angeforderte Sammelwiderruf protokolliert nach Abschluss aller Änderungen
 `user.credentials_revoked`-Zusammenfassungen für geänderte Organisationszugänge
 und das Konto. Sie erzeugt keine einzelnen Rotations-, Trennungs- oder
 Discord-Synchronisationseinträge aus diesem Vorgang. Manuelle Aktionen behalten
@@ -218,6 +219,8 @@ ihre üblichen Audit-Einträge; Zusammenfassungen enthalten Anzahlen, niemals
 Zugangsdaten.
 
 ### Bestätigen, dass Sie es sind { #confirming-its-you }
+
+Sensible Aktionen desselben Kontos warten bis zum Commit der jeweils laufenden Anfrage aufeinander. Normale Chats, Agentenausführungen und Anfragen mit API-Schlüsseln behalten ihre bisherige Parallelität.
 
 Die E-Mail-Adresse des Kontos ändern, die Eigentümerschaft einer Organisation
 übertragen, eine Organisation löschen, Personen einladen, einen API-Schlüssel

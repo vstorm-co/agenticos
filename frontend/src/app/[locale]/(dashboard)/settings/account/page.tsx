@@ -20,19 +20,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
-  Checkbox,
   FormField,
   Input,
-  Label,
 } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
-import {
-  ActingCredentialsSection,
-  ActingCredentialSummary,
-} from "@/components/settings/acting-credentials";
+import { ActingCredentialsSection } from "@/components/settings/acting-credentials";
 import { SecurityActivitySection } from "@/components/settings/account-activity";
-import { useActingCredentials } from "@/hooks/use-acting-credentials";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -49,8 +43,6 @@ export default function AccountSettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [revokeCredentials, setRevokeCredentials] = useState(true);
-  const acting = useActingCredentials();
 
   const handleChangePassword = async () => {
     if (newPassword.length < 8) {
@@ -66,10 +58,8 @@ export default function AccountSettingsPage() {
       await apiClient.post("/auth/password/change", {
         current_password: currentPassword,
         new_password: newPassword,
-        revoke_credentials: revokeCredentials,
       });
       toast.success(t("passwordUpdated"));
-      void acting.refetch();
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -147,22 +137,6 @@ export default function AccountSettingsPage() {
                 autoComplete="new-password"
               />
             </FormField>
-          </div>
-          <div className="space-y-2">
-            <div className="flex items-start gap-2">
-              <Checkbox
-                id="revoke-credentials"
-                checked={revokeCredentials}
-                disabled={saving}
-                onCheckedChange={(checked) => setRevokeCredentials(checked === true)}
-              />
-              <Label htmlFor="revoke-credentials" className="leading-snug font-normal">
-                {t("revokeCredentialsOnChange")}
-              </Label>
-            </div>
-            {revokeCredentials && acting.data !== undefined && (
-              <ActingCredentialSummary items={acting.data.items} />
-            )}
           </div>
           <div className="pt-1">
             <Button

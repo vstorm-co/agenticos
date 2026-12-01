@@ -354,7 +354,6 @@ async def test_a_password_change_returns_a_fresh_session_at_the_new_version(
     kwargs = mock_user_service.change_password.await_args.kwargs
     assert kwargs["current_password"] == "old-password"
     assert kwargs["new_password"] == "newpassword123"
-    assert kwargs["revoke_credentials"] is True
     assert "current_session_id" not in kwargs
 
 

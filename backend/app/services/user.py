@@ -954,7 +954,6 @@ class UserService:
         *,
         current_password: str,
         new_password: str,
-        revoke_credentials: bool = False,
     ) -> User:
         """Change a signed-in user's own password, proving they know the current one.
 
@@ -990,8 +989,6 @@ class UserService:
         if not ok:
             raise AuthenticationError(message="Current password is incorrect")
         updated = await self.update(locked.id, UserUpdate(password=new_password))
-        if revoke_credentials:
-            await self._revoke_credentials(updated, reason="password_changed")
         await record_audit(
             self.db,
             actor_user_id=updated.id,
@@ -1582,14 +1579,11 @@ class UserService:
         )
         return url if delivery == "link" else None
 
-    async def confirm_password_reset(
-        self, token: str, new_password: str, *, revoke_credentials: bool = False
-    ) -> User:
+    async def confirm_password_reset(self, token: str, new_password: str) -> User:
         """Set a new password from a reset link, ending every session.
 
-        `revoke_credentials` also revokes what acts as the person without a session.
-        A reset that confirms the address for the first time revokes it either way,
-        once (:meth:`prove_address`).
+        What acts as the person without a session stays, unless the reset is the
+        first confirmation of the address (:meth:`prove_address`).
         """
         payload = verify_special_token(token, expected_type="password_reset")
         if payload is None or "sub" not in payload:
@@ -1626,11 +1620,9 @@ class UserService:
         # outlive a password reset. The current request returns no tokens - the
         # user must log in again.
         await session_repo.deactivate_all_user_sessions(self.db, user.id)
-        ended = await self.prove_address(
+        await self.prove_address(
             user, email=user.email, method="password_reset", keeps_access=False
         )
-        if revoke_credentials and not ended:
-            await self._revoke_credentials(user, reason="password_reset")
         await record_audit(
             self.db,
             actor_user_id=user.id,

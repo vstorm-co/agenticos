@@ -1,10 +1,8 @@
-"""A credential minted while the account is being recovered does not outlive the recovery.
+"""A sensitive action racing password recovery waits and refuses its ended session.
 
-Recovering an account locks the person's row, ends their sessions and revokes
-what acts as them. The recent-sign-in check a credential is minted under holds a
-share of that row until the mint commits, so a mint racing a recovery waits for
-it and then finds its session ended. Only two transactions on a real database
-can show it.
+The recent-sign-in gate holds the account row until the action commits. A
+password recovery takes that row before ending sessions, so a competing gate
+waits and then observes the ended session. Integration credentials are preserved.
 """
 
 import asyncio

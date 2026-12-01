@@ -584,9 +584,7 @@ class TestWhatTheFirstConfirmationEnds:
         user, _earlier, _key = await self._registered_and_in_use(db)
         token = create_password_reset_token(subject=str(user.id), credential_version=0)
 
-        await UserService(db).confirm_password_reset(
-            token, "a-new-password-1", revoke_credentials=True
-        )
+        await UserService(db).confirm_password_reset(token, "a-new-password-1")
 
         revoked = (
             await db.execute(

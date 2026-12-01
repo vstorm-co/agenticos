@@ -91,8 +91,7 @@
       "strengthWeak": "Zayıf",
       "submit": "Şifreyi güncelle",
       "submitting": "Güncelleniyor…",
-      "successToast": "Şifre güncellendi. Devam etmek için giriş yapın.",
-      "revokeCredentials": "Benim adıma işlem yapan her şeyi de iptal et: API anahtarları, bağlı uygulamalar, sohbet hesapları ve rutin imza sırları"
+      "successToast": "Şifre güncellendi. Devam etmek için giriş yapın."
     },
     "sendResetLink": "Sıfırlama bağlantısı gönder",
     "sending": "Gönderiliyor…",
@@ -3930,8 +3929,7 @@
       "notificationClearSearch": "Aramayı temizle",
       "notificationEventCount": "{count, plural, =1 {1 olay} other {# olay}}",
       "mobileAccountHint": "AgenticOS’u aynı hesapla telefonunuzda kullanın.",
-      "openMobileApp": "Mobil uygulamayı kur",
-      "revokeCredentialsOnChange": "Benim adıma işlem yapan her şeyi de iptal et: API anahtarları, bağlı uygulamalar, sohbet hesapları ve rutin imza sırları"
+      "openMobileApp": "Mobil uygulamayı kur"
     },
     "rag": {
       "active": "Etkin",

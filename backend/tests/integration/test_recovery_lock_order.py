@@ -7,7 +7,6 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
-from httpx import AsyncClient
 from pydantic import JsonValue, SecretStr
 from sqlalchemy import func, select
 from sqlalchemy.exc import DBAPIError
@@ -38,11 +37,6 @@ from tests.integration.test_credential_revocation import (
     _event,
     _organization,
     _person,
-    _signed_in,
-    _url,
-)
-from tests.integration.test_credential_revocation import (
-    api as api,
 )
 from tests.integration.test_workflow_exposures import _ctx
 
@@ -95,19 +89,14 @@ async def test_recovery_does_not_count_a_discord_unlink_completed_by_another_req
 
 
 @pytest.mark.parametrize("with_sources", [False, True])
-@pytest.mark.parametrize(
-    "mode", ["requested", "password_changed", "password_reset", "first_reset", "first_link"]
-)
+@pytest.mark.parametrize("mode", ["requested", "first_reset", "first_link"])
 async def test_discord_and_sources_finish_before_sorted_aggregate_audit(
     db: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
     with_sources: bool,
     mode: str,
-    api: AsyncClient,
 ) -> None:
     user = await _person(db)
-    if mode in {"password_changed", "password_reset"}:
-        user.email_verified_at = datetime.now(UTC)
     organizations = [
         await _organization(db, user, "First"),
         await _organization(db, user, "Second"),
@@ -141,7 +130,6 @@ async def test_discord_and_sources_finish_before_sorted_aggregate_audit(
     )
     db.add(identity)
     await db.flush()
-    headers = await _signed_in(db, user)
     before = await db.scalar(select(func.max(AppAdminAuditLog.seq))) or 0
     await db.commit()
     adapter = MagicMock()
@@ -198,23 +186,14 @@ async def test_discord_and_sources_finish_before_sorted_aggregate_audit(
             user.id, reason="requested", actor_user_id=user.id
         )
         assert revoked.chat_accounts == 1 and revoked.event_sources == len(source_ids)
-    elif mode == "password_changed":
-        response = await api.post(
-            _url("/auth/password/change"),
-            json={"current_password": _PASSWORD, "new_password": "a-replacement-password"},
-            headers=headers,
-        )
-        assert response.status_code == 200
-        reason = "password_changed"
-    elif mode in {"password_reset", "first_reset"}:
+    elif mode == "first_reset":
         await service.confirm_password_reset(
             create_password_reset_token(
                 subject=str(user.id), credential_version=user.credential_version
             ),
             "a-replacement-password",
-            revoke_credentials=True,
         )
-        reason = "address_confirmed" if mode == "first_reset" else "password_reset"
+        reason = "address_confirmed"
     else:
         issued = await service.issue_magic_link_token(user.email)
         assert issued is not None

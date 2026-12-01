@@ -1285,8 +1285,7 @@
       "strengthWeak": "Weak",
       "submit": "Update password",
       "submitting": "Updating…",
-      "successToast": "Password updated. Sign in to continue.",
-      "revokeCredentials": "Also revoke everything that acts as me: API keys, connected applications, chat accounts and routine signing secrets"
+      "successToast": "Password updated. Sign in to continue."
     },
     "sendResetLink": "Send reset link",
     "sending": "Sending…",
@@ -8887,8 +8886,7 @@
       "notificationClearSearch": "Clear search",
       "notificationEventCount": "{count, plural, =1 {1 event} other {# events}}",
       "mobileAccountHint": "Use AgenticOS on your phone with the same account.",
-      "openMobileApp": "Set up mobile app",
-      "revokeCredentialsOnChange": "Also revoke everything that acts as me: API keys, connected applications, chat accounts and routine signing secrets"
+      "openMobileApp": "Set up mobile app"
     },
     "skills": {
       "allCategories": "All categories",
