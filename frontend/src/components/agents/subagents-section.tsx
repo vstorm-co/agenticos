@@ -278,16 +278,21 @@ function ShareWithDelegates({
   const t = useTranslations("agents");
   const shareable = catalog.filter((entry) => bound.has(entry.id));
   const chosen = new Set(shared);
+  const catalogById = new Map(catalog.map((entry) => [entry.id, entry.name]));
+  const orphaned = shared
+    .filter((id) => !bound.has(id))
+    .map((id) => ({ id, name: catalogById.get(id) ?? id }));
+  const items = [...shareable, ...orphaned];
 
   return (
     <div className="space-y-1.5">
       <Label>{t("shareWithDelegates")}</Label>
       <p className="text-muted-foreground text-xs">{t("shareWithDelegatesDetail")}</p>
-      {shareable.length === 0 ? (
+      {items.length === 0 ? (
         <p className="text-muted-foreground text-xs">{t("nothingToShareWithDelegates")}</p>
       ) : (
         <div className="grid gap-1.5 sm:grid-cols-2">
-          {shareable.map((entry) => (
+          {items.map((entry) => (
             <div
               key={entry.id}
               className="border-border flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5"

@@ -516,6 +516,19 @@ describe("the accessible published-agent catalog", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("surfaces orphaned share_with_delegates entries so they can be toggled off (#3647)", async () => {
+    const user = userEvent.setup();
+    const { onChange } = mount({ bound: binding({ config: { share_with_delegates: ["sandbox"] } }) });
+    const toggle = screen.getByRole("switch", { name: /sandbox/i });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        config: { share_with_delegates: [] },
+      }),
+    );
+  });
+
   it("cannot change a disabled control", async () => {
     const user = userEvent.setup();
     const { onChange } = mount({ disabled: true });
