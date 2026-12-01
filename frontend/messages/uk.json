@@ -14636,6 +14636,10 @@
         "title": "Обмеження розміру",
         "description": "Size at or above which a return is reduced. Characters by default; estimated tokens when ’over tokens’ is set, where it defaults to 15,000"
       },
+      "pack_threshold": {
+        "title": "Пакувати понад",
+        "description": "Для «pack»: кількість символів, понад яку результат із попереднього ходу надсилається як уривок із дескриптором, за яким модель може прочитати його знову, щойно кеш постачальника спливе. Менше за ліміт розміру"
+      },
       "over_tokens": {
         "title": "Загальна кількість об’єктів tokens",
         "description": "Вимірювати прапор в tokens замість символів"
