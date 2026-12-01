@@ -39,6 +39,7 @@ from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.capabilities.media import MediaOffload
 from app.agents.deps import AgentDeps
 from app.agents.loop_guard import ToolLoopStopped
+from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.steering import SteeringInbox
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import OrgRoleName
@@ -176,6 +177,9 @@ class _Iteration:
 
     async def __aexit__(self, *exc_info: object) -> bool:
         return False
+
+
+_KEY = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
 
 
 def _user() -> MagicMock:
@@ -1132,6 +1136,40 @@ class TestAttachmentsAreRoutedHereAndNotBySurfaces:
         assert "month,total" in written["context"]
 
     @pytest.mark.security
+    async def test_with_the_guardrail_a_key_in_a_file_s_briefing_is_kept_cleared(self):
+        attachment = SimpleNamespace(
+            id=uuid.uuid4(),
+            filename="deploy.env",
+            mime_type="text/plain",
+            size=64,
+            storage_path="u/1/deploy.env",
+            file_type="text",
+            parsed_content=f"ANTHROPIC_API_KEY={_KEY}",
+        )
+        prepared = _prepared()
+        prepared.workspace = None
+        prepared.built.deps.redacts_question_secrets = True
+
+        with (
+            _runner(prepared),
+            patch("app.services.agent_chat.conversation_repo.link_message_to_run", new=AsyncMock()),
+            patch(
+                "app.services.agent_chat.conversation_repo.set_attachment_context",
+                new=AsyncMock(),
+            ) as kept,
+        ):
+            await _run(
+                _db(),
+                attachments=[attachment],
+                conversation_id=uuid.uuid4(),
+                prompt_message_id=uuid.uuid4(),
+            )
+
+        context = kept.await_args.kwargs["context"]
+        assert "deploy.env" in context and "[redacted:" in context
+        assert _KEY not in context
+
+    @pytest.mark.security
     async def test_a_blocked_turn_does_not_keep_what_its_file_added(self):
         """#2578: the briefing is written before the input edge runs, and every
         later turn replays it - so a file the edge refused reached the model one
@@ -1384,6 +1422,51 @@ class TestAddingToTheTurnAndAskingAside:
             await _run(_db(), steering=inbox)
 
         assert prepared.deps.steering is inbox
+
+
+class TestTheAgentsGuardrailDecides:
+    """What the person writes is cleared only when the agent's guardrail asks."""
+
+    @pytest.mark.parametrize(("redacts", "cleared"), [(True, True), (False, False)])
+    async def test_a_delegate_s_question_is_answered_as_the_guardrail_says(
+        self, redacts: bool, cleared: bool
+    ):
+        prepared = _prepared()
+        prepared.built.deps.redacts_question_secrets = redacts
+
+        with _runner(prepared):
+            await _run(_db(), ask_user=AsyncMock(return_value=f"use {_KEY}"))
+
+        answer = await prepared.deps.ask_user("Which key?", [])
+        assert (_KEY not in answer) is cleared
+
+    @pytest.mark.parametrize("draft", [True, False])
+    async def test_the_turn_reads_the_spec_it_will_run(self, draft: bool):
+        guarded = AgentSpec(
+            name="Ops",
+            capabilities=[
+                CapabilityBindingSpec(id="guardrails", config={"redact_secrets_in": True})
+            ],
+        )
+        environment_id = uuid.uuid4()
+        with _runner(_prepared()) as runner:
+            runner.registry.get_draft_spec = AsyncMock(return_value=(MagicMock(), guarded))
+            runner.registry.get_runnable_spec = AsyncMock(
+                return_value=(MagicMock(), AgentSpec(name="Ops"), uuid.uuid4())
+            )
+            redacts = await ChatAgentRunner(_db()).turn_redacts_question_secrets(
+                user=_user(),
+                organization_id=uuid.uuid4(),
+                agent_id=uuid.uuid4(),
+                environment_id=environment_id,
+                draft=draft,
+            )
+
+        assert redacts is draft
+        if not draft:
+            assert runner.registry.get_runnable_spec.await_args.kwargs == {
+                "environment_id": environment_id
+            }
 
 
 class TestDrafts:

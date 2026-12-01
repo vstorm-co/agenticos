@@ -1,5 +1,5 @@
 ---
-source_sha: "136b96c9bfe0"
+source_sha: "19ddcf25aba3"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3161,12 +3161,24 @@ Ponieważ ekran podpina się pod strumień zdarzeń runu, żądania do modelu ag
 guardrailem są streamowane nawet przez HTTP API, więc jego model musi obsługiwać
 streaming.
 
-**Krawędź wejścia zmienia to, co czyta model, a nie transkrypt.** Zredagowany prompt
-dociera do modelu wyczyszczony, ale rozmowa przechowuje wiadomość tak, jak wpisała ją
-osoba, łącznie z danymi osobowymi. Każdy, kto może czytać rozmowę, może przeczytać tę
-wiadomość.
+**Dla danych osobowych krawędź wejścia zmienia to, co czyta model, a nie
+transkrypt.** Zredagowany prompt dociera do modelu wyczyszczony, ale rozmowa
+przechowuje wiadomość tak, jak wpisała ją osoba, łącznie z danymi osobowymi. Każdy,
+kto może czytać rozmowę, może przeczytać tę wiadomość.
 
-Transkrypt dla człowieka pozostaje oryginalnym zapisem audytowym. Osobna kopia po redakcji, wraz z briefingiem załącznika, jest zapisywana do odtwarzania przez model i cytowania. Kolejne tury zachowują tę kopię nawet po późniejszym wyłączeniu redakcji wejścia. Starsza historia jest sprawdzana przed zarządzaniem kontekstem runu; zablokowane tury nadal używają znacznika odmowy.
+**`redact_secrets_in` czyści też to, co jest zapisywane.** Gdy jest włączone, dane
+uwierzytelniające, które osoba wpisze albo wklei, stają się znacznikiem w rodzaju
+`[redacted:anthropic_key]`, zanim zostaną zapisane, pokazane innym uczestnikom
+rozmowy albo wysłane do modelu. Dotyczy to wiadomości, briefingu załączonego pliku,
+odpowiedzi na pytanie agenta i notatki napisanej przy odrzuceniu wywołania narzędzia.
+Bez tej opcji wklejony klucz jest zapisywany i wysyłany tak, jak go wpisano. Krok
+zatwierdzenia w workflow nie ma własnego guardraila: jego notatka i zatwierdzona
+wersja zostają takie, jak je napisano, a krok agenta po nim czyta je przez własną
+krawędź wejścia. Dane uwierzytelniające potrzebne agentowi należą do
+[vaulta](../secrets.md) albo połączenia.
+
+Transkrypt dla człowieka pozostaje oryginalnym zapisem audytowym, bez danych
+uwierzytelniających, gdy `redact_secrets_in` jest włączone. Osobna kopia po redakcji, wraz z briefingiem załącznika, jest zapisywana do odtwarzania przez model i cytowania. Kolejne tury zachowują tę kopię nawet po późniejszym wyłączeniu redakcji wejścia. Starsza historia jest sprawdzana przed zarządzaniem kontekstem runu; zablokowane tury nadal używają znacznika odmowy.
 
 **Krawędź wejścia sprawdza załącznik, zanim zostanie zapisany.** Załączony plik
 trafia do promptu jako nazwa, ścieżka i pierwsze 20 linii (najwyżej 2000 znaków), a

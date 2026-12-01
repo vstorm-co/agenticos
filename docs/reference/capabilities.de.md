@@ -1,5 +1,5 @@
 ---
-source_sha: "136b96c9bfe0"
+source_sha: "19ddcf25aba3"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3395,12 +3395,26 @@ täte. Weil sich der Filter in den Event-Stream des Runs einhängt, streamen die
 Modellanfragen eines Agents mit Guardrail auch über die HTTP-API, sein Modell muss
 also Streaming unterstützen.
 
-**Die Eingabekante ändert, was das Modell liest, nicht das Transkript.** Ein
-geschwärzter Prompt erreicht das Modell bereinigt, aber die Unterhaltung speichert die
-Nachricht so, wie die Person sie eingegeben hat, einschließlich personenbezogener
-Daten. Wer die Unterhaltung lesen kann, kann auch diese Nachricht lesen.
+**Bei personenbezogenen Daten ändert die Eingabekante, was das Modell liest, nicht
+das Transkript.** Ein geschwärzter Prompt erreicht das Modell bereinigt, aber die
+Unterhaltung speichert die Nachricht so, wie die Person sie eingegeben hat,
+einschließlich personenbezogener Daten. Wer die Unterhaltung lesen kann, kann auch
+diese Nachricht lesen.
 
-Das für Menschen sichtbare Transkript bleibt das ursprüngliche Auditprotokoll. Eine separate bereinigte Kopie einschließlich Anhangsbeschreibung wird für Modellhistorie und Zitate gespeichert. Spätere Züge behalten diese Kopie auch nach Deaktivierung der Eingabeschwärzung. Ältere Historie wird vor der Kontextverwaltung geprüft; blockierte Züge verwenden weiterhin den Ablehnungsmarker.
+**`redact_secrets_in` bereinigt auch, was gespeichert wird.** Ist es eingeschaltet,
+wird ein Zugangsdatum, das die Person eingibt oder einfügt, zu einem Platzhalter wie
+`[redacted:anthropic_key]`, bevor es gespeichert, den anderen Teilnehmern der
+Unterhaltung gezeigt oder an das Modell gesendet wird. Das gilt für die Nachricht,
+die Beschreibung einer angehängten Datei, eine Antwort auf eine Frage des Agents und
+die Notiz beim Ablehnen eines Tool-Aufrufs. Ohne diese Option wird ein eingefügter
+Schlüssel so gespeichert und gesendet, wie er eingegeben wurde. Ein Freigabeschritt
+in einem Workflow hat keine eigene Schutzregel: Seine Notiz und die freigegebene
+Fassung bleiben, wie sie geschrieben wurden, und ein Agent-Schritt danach liest sie
+über seine eigene Eingabekante. Zugangsdaten, die ein Agent braucht, gehören in den
+[Vault](../secrets.md) oder eine Verbindung.
+
+Das für Menschen sichtbare Transkript bleibt das ursprüngliche Auditprotokoll, ohne
+seine Zugangsdaten, wenn `redact_secrets_in` eingeschaltet ist. Eine separate bereinigte Kopie einschließlich Anhangsbeschreibung wird für Modellhistorie und Zitate gespeichert. Spätere Züge behalten diese Kopie auch nach Deaktivierung der Eingabeschwärzung. Ältere Historie wird vor der Kontextverwaltung geprüft; blockierte Züge verwenden weiterhin den Ablehnungsmarker.
 
 **Die Eingabekante prüft einen Anhang, bevor er geschrieben wird.** Eine angehängte
 Datei erreicht den Prompt als ihr Name, ihr Pfad und ihre ersten 20 Zeilen

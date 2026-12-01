@@ -1,5 +1,5 @@
 ---
-source_sha: "2fc96804ba4b"
+source_sha: "125a69f31f11"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -363,6 +363,13 @@ organización puede traer su propia clave:
   no la ve en absoluto.
 
 Esas cuatro están fijadas por tests, no por convención.
+
+Una credencial que alguien escribe o pega en un chat no es un secreto del vault. Sin
+una regla de protección se guarda con la conversación y se envía al modelo tal como
+se escribió. Con `redact_secrets_in` activado en la capability de
+[reglas de protección](reference/capabilities.md#guardrails), llega al modelo y a la
+conversación guardada como un marcador. Las credenciales que necesita un agent van en
+el vault o en una conexión.
 
 ## Acceso { #access }
 

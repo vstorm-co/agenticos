@@ -135,6 +135,10 @@ class AgentDeps:
     # as a deferral of the parent's `task` call with nothing to decide, and the run
     # would wait for ever, so a delegate's question is declined instead.
     parks_questions: bool = False
+    # Whether the agent's guardrail clears secrets from the person's words, so an
+    # answer typed into a question card reaches the model and the transcript cleared.
+    # Handed to a delegate: the person answering its question is the parent's.
+    redacts_question_secrets: bool = False
 
     # True in a delegated run. What it shows is not the conversation's: its tool
     # calls stay in its own run, so a tool whose result is meant to be seen there
@@ -259,6 +263,7 @@ class AgentDeps:
             conversation_id=self.conversation_id,
             ask_user=self.ask_user,
             ask_questions=None if self.parks_questions else self.ask_questions,
+            redacts_question_secrets=self.redacts_question_secrets,
             request_approval=self.request_approval,
             code_continuations=self.code_continuations,
             subagent_events=self.subagent_events,

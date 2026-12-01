@@ -12,8 +12,8 @@ PLATFORM_SECRET_PATTERNS: dict[str, str] = {
     "url_credentials": r"(?<=://)[^\s:/?#@\[\]]*:[^\s/?#@\[\]]+(?=@)",
     "query_secret": (
         r"(?i)(?<![A-Za-z0-9_-])(?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?token"
-        r"|id[_-]?token|auth[_-]?token|token|client[_-]?secret|secret|password|passwd)"
-        r"=(?!\[redacted:)[^&\s#\"'<>]+"
+        r"|id[_-]?token|auth[_-]?token|token|client[_-]?secret|secret|password|passwd|pwd)"
+        r"=(?!\[redacted:)[^&;\s#\"'<>]+"
     ),
     "basic_authorization": (
         r"(?i)\bauthorization[\"']?\s*[:=]\s*[\"']?basic\s+[A-Za-z0-9+/]+={0,2}"
@@ -35,6 +35,12 @@ PLATFORM_SECRET_PATTERNS: dict[str, str] = {
 }
 
 redact_secrets = secret_data(extra=PLATFORM_SECRET_PATTERNS)
+
+
+def scrubbed(text: str) -> str:
+    """`text` with every credential this detector finds replaced by its placeholder."""
+    verdict = redact_secrets(text)
+    return str(verdict.replacement) if verdict.action == "replace" else text
 
 
 def holds_credential(value: object) -> bool:

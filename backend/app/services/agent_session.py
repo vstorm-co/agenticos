@@ -56,6 +56,7 @@ from app.core.exceptions import (
     RunExecutionError,
 )
 from app.core.permissions import AuthContext
+from app.core.redaction import scrubbed
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
@@ -226,6 +227,16 @@ class _RunAnswerRequest(QuestionAnswers):
     run_id: UUID
 
 
+def _cleared_answers(answers: list[Any]) -> list[Any]:
+    """Each answer with every credential in its typed text replaced by its placeholder."""
+    return [
+        {**answer, "answer": scrubbed(answer["answer"])}
+        if isinstance(answer, dict) and isinstance(answer.get("answer"), str)
+        else answer
+        for answer in answers
+    ]
+
+
 class AgentSession:
     """One WebSocket session with the AI agent."""
 
@@ -270,6 +281,9 @@ class AgentSession:
         self._pending_asked_by: str | None = None
         self._runtime_question_id: str | None = None
         self._runtime_request: RuntimeQuestionRequest | None = None
+        # Whether the agent answering this turn clears secrets from what the person
+        # writes, so a typed answer is cleared before the timeline records it.
+        self._turn_redacts = False
         self._question_detached = False
         # One question round on the wire at a time. The client renders a single
         # `ask_user` form and its `ask_user_response` carries no correlation, and
@@ -381,6 +395,8 @@ class AgentSession:
                 return
             raw = data.get("answers")
             answers = raw if isinstance(raw, list) else []
+            if self._turn_redacts:
+                answers = _cleared_answers(answers)
             if self._runtime_request is not None:
                 normalized = normalize_runtime_answers(self._runtime_request, answers)
                 answers = [answer.model_dump() for answer in normalized.answers]
@@ -912,9 +928,29 @@ class AgentSession:
             )
         await self._emit("complete", {"conversation_id": self.current_conversation_id})
 
+    async def _redacts_question_secrets(
+        self, chat: ChatAgentRunner, agent_id: UUID, data: dict[str, Any]
+    ) -> bool:
+        """Whether this turn's agent clears secrets from what the person writes.
+
+        A frame or an agent the run will refuse clears nothing here: the run refuses
+        it once the turn is kept, and nothing reaches the model.
+        """
+        try:
+            return await chat.turn_redacts_question_secrets(
+                user=self.user,
+                organization_id=self.organization_id,
+                agent_id=agent_id,
+                environment_id=requested_environment_id(data),
+                draft=requested_testing(data).draft,
+            )
+        except AppException:
+            return False
+
     async def process_message(self, data: dict[str, Any]) -> None:
         """Process one user turn: persist input, run the agent, stream events, persist output."""
         self._outcome = None
+        self._turn_redacts = False
         user_message = data.get("message", "")
         file_ids = data.get("file_ids", [])
 
@@ -980,12 +1016,21 @@ class AgentSession:
             self.current_conversation_id = None
         try:
             async with get_db_context() as db:
-                await ChatAgentRunner(db).refuse_system_agent(
+                chat = ChatAgentRunner(db)
+                await chat.refuse_system_agent(
                     user=self.user, organization_id=self.organization_id, agent_id=agent_id
+                )
+                # The setup card answers the turn without running the agent.
+                redacts = setup_agent is None and await self._redacts_question_secrets(
+                    chat, agent_id, data
                 )
         except AppException as exc:
             await send_event(self.websocket, "error", {"message": exc.message})
             return
+        self._turn_redacts = redacts
+        if redacts and isinstance(user_message, str):
+            # Before anything stores, echoes, traces or answers it.
+            user_message = scrubbed(user_message)
         try:
             prompt = await persist_user_turn(
                 self.user,

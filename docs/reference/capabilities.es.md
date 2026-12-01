@@ -1,5 +1,5 @@
 ---
-source_sha: "136b96c9bfe0"
+source_sha: "19ddcf25aba3"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3251,12 +3251,24 @@ la respuesta final. Como el filtro se engancha al flujo de eventos del run, las
 peticiones al modelo de un agent con guardrail se transmiten en streaming incluso a
 través de la API HTTP, así que su modelo debe admitir streaming.
 
-**El borde de entrada cambia lo que lee el modelo, no la transcripción.** Un prompt
-censurado llega al modelo limpio, pero la conversación guarda el mensaje tal como lo
-escribió la persona, datos personales incluidos. Quien pueda leer la conversación
-puede leer ese mensaje.
+**Con los datos personales, el borde de entrada cambia lo que lee el modelo, no la
+transcripción.** Un prompt censurado llega al modelo limpio, pero la conversación
+guarda el mensaje tal como lo escribió la persona, datos personales incluidos. Quien
+pueda leer la conversación puede leer ese mensaje.
 
-La transcripción para personas conserva el registro original de auditoría. Se guarda otra copia censurada, incluida la descripción de adjuntos, para el historial del modelo y las citas. Los turnos posteriores conservan esa copia aunque después se desactive la censura de entrada. El historial antiguo se revisa antes de gestionar el contexto del run; los turnos bloqueados siguen usando el marcador de rechazo.
+**`redact_secrets_in` también limpia lo que se guarda.** Con la opción activada, una
+credencial que la persona escribe o pega se convierte en un marcador del tipo
+`[redacted:anthropic_key]` antes de guardarse, mostrarse a los demás participantes de
+la conversación o enviarse al modelo. Esto cubre el mensaje, la descripción de un
+archivo adjunto, la respuesta a una pregunta del agent y la nota escrita al rechazar
+una llamada a una herramienta. Sin ella, una clave pegada se guarda y se envía tal
+como se escribió. Un paso de aprobación de un workflow no tiene regla de protección
+propia: su nota y la versión aprobada se quedan como se escribieron, y un paso de
+agent posterior las lee a través de su propio borde de entrada. Las credenciales que
+necesita un agent van en el [vault](../secrets.md) o en una conexión.
+
+La transcripción para personas conserva el registro original de auditoría, sin sus
+credenciales cuando `redact_secrets_in` está activado. Se guarda otra copia censurada, incluida la descripción de adjuntos, para el historial del modelo y las citas. Los turnos posteriores conservan esa copia aunque después se desactive la censura de entrada. El historial antiguo se revisa antes de gestionar el contexto del run; los turnos bloqueados siguen usando el marcador de rechazo.
 
 **El borde de entrada revisa un adjunto antes de escribirlo.** Un archivo adjunto
 llega al prompt como su nombre, su ruta y sus primeras 20 líneas (como máximo 2.000

@@ -1790,6 +1790,19 @@ def test_browser_history_pruning_runs_after_compaction_and_before_reminders(
     assert ("press" in browser.report_tool_names) is (override == "name")
 
 
+@pytest.mark.parametrize(
+    ("config", "redacts"),
+    [({"redact_secrets_in": True}, True), ({"redact_secrets_out": True}, False)],
+)
+def test_the_run_knows_whether_its_guardrail_clears_what_the_person_writes(config, redacts):
+    spec = AgentSpec(name="Clerk", capabilities=[{"id": "guardrails", "config": config}])
+
+    built = build_agent(spec, _model_spec(), organization_id=uuid.uuid4())
+
+    assert built.deps.redacts_question_secrets is redacts
+    assert built.deps.clone_for_subagent(max_depth=0).redacts_question_secrets is redacts
+
+
 def test_the_factory_hands_guardrails_the_tools_whose_arguments_are_the_answer():
     from app.agents.capabilities.guardrails._capability import ScreenedToolArgs
 
