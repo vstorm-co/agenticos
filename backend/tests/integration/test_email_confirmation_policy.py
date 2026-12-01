@@ -15,6 +15,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
+from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
@@ -150,6 +151,16 @@ class TestByDefault:
         assert await member_repo.get(db, organization_id=company.id, user_id=user.id)
         assert user.joins_default_on_confirmation is False
 
+    async def test_the_waiting_placement_is_taken_once(self, db: AsyncSession):
+        await _company(db)
+        await _require(db)
+        user = await UserService(db).register(
+            UserCreate(email=f"{uuid.uuid4().hex}@acme.com", password=_PASSWORD)
+        )
+
+        assert await user_repo.claim_default_placement(db, user_id=user.id) is True
+        assert await user_repo.claim_default_placement(db, user_id=user.id) is False
+
     async def test_the_sign_in_form_is_told_nothing_is_required(self, db: AsyncSession):
         assert (await DeploymentSettingsService(db).branding()).email_confirmation_required is False
 
@@ -189,6 +200,22 @@ class TestWhenRequired:
             await UserService(db).authenticate(user.email, _PASSWORD)
 
         assert refused.value.code == "EMAIL_CONFIRMATION_REQUIRED"
+        assert await _proof_links(db, user) == 1
+
+    async def test_a_link_still_being_sent_is_not_sent_again(self, db: AsyncSession):
+        user = await _person(db)
+        await _require(db)
+        with pytest.raises(EmailConfirmationRequiredError):
+            await UserService(db).authenticate(user.email, _PASSWORD)
+        await db.execute(
+            sql_update(BackgroundJob)
+            .where(BackgroundJob.kind == jobs.SEND_ADDRESS_PROOF.kind)
+            .values(status="running")
+        )
+
+        with pytest.raises(EmailConfirmationRequiredError):
+            await UserService(db).authenticate(user.email, _PASSWORD)
+
         assert await _proof_links(db, user) == 1
 
     async def test_a_wrong_password_is_refused_as_one_and_mails_nothing(self, db: AsyncSession):
@@ -259,6 +286,17 @@ class TestAnAccountAlreadySignedInWhenItIsTurnedOn:
 
         with pytest.raises(EmailConfirmationRequiredError):
             await ApiKeyService(db).authenticate(key.key)
+
+    async def test_a_run_it_had_already_started_keeps_its_platform_credential(
+        self, db: AsyncSession
+    ):
+        user = await _person(db)
+        org = await _org(db, owner=user)
+        credential = await ApiKeyService(db).issue_for_run(_ctx(user, org))
+        assert credential is not None
+        await _require(db)
+
+        assert (await ApiKeyService(db).authenticate(credential)).user.id == user.id
 
     async def test_a_key_works_again_once_the_address_is_confirmed(self, db: AsyncSession):
         user = await _person(db)

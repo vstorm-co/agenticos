@@ -418,6 +418,7 @@ class UserService:
                 jobs.SEND_ADDRESS_PROOF,
                 jobs.AddressProof(user_id=user.id),
                 dedupe_key=f"address-proof:{user.id}",
+                dedupe_active=True,
             )
         return user
 
@@ -538,6 +539,7 @@ class UserService:
                 jobs.SEND_ADDRESS_PROOF,
                 jobs.AddressProof(user_id=user.id),
                 dedupe_key=f"address-proof:{user.id}",
+                dedupe_active=True,
             )
 
     async def issue_address_proof(self, user_id: UUID) -> tuple[User, str] | None:
@@ -595,8 +597,9 @@ class UserService:
     async def _join_default_if_waiting(self, user: User, email: str) -> None:
         """Settle registration placement, preserving an invitation's current authority."""
         pending_id = user.pending_registration_invitation_id
-        if user.joins_default_on_confirmation:
-            user.joins_default_on_confirmation = False
+        if user.joins_default_on_confirmation and await user_repo.claim_default_placement(
+            self.db, user_id=user.id
+        ):
             await OrganizationService(self.db).settle_proved_account(
                 user.id, email, pending_invitation_id=pending_id
             )

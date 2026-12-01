@@ -464,7 +464,8 @@ class ApiKeyService:
         organization = await organization_repo.get_by_id(self.db, key.organization_id)
         if membership is None or issuer is None or not issuer.is_active or organization is None:
             raise AuthenticationError(message=_REFUSED, details={"prefix": key.prefix})
-        await require_confirmed_address(self.db, issuer)
+        if not key.internal:
+            await require_confirmed_address(self.db, issuer)
         deployment_admin_granted = bool(
             key.oauth_grant_id is not None
             and not key.internal

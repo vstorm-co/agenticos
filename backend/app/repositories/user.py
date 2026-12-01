@@ -399,6 +399,18 @@ async def clear_address_proof(db: AsyncSession, *, user_id: UUID) -> None:
     await db.flush()
 
 
+async def claim_default_placement(db: AsyncSession, *, user_id: UUID) -> bool:
+    """Take the account's deferred default-organization placement: True for one caller only."""
+    result = await db.execute(
+        sql_update(User)
+        .where(User.id == user_id, User.joins_default_on_confirmation.is_(True))
+        .values(joins_default_on_confirmation=False)
+        .returning(User.id)
+    )
+    await db.flush()
+    return result.scalar_one_or_none() is not None
+
+
 async def mark_address_proved(db: AsyncSession, *, user_id: UUID, email: str) -> bool:
     """Record that `email` was shown to be the account's, once: True only the first time."""
     result = await db.execute(
