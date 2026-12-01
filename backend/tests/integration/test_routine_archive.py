@@ -30,6 +30,7 @@ from app.repositories import watch as watch_repo
 from app.schemas.agent_trigger import TriggerUpdate
 from app.services.agent_trigger import AgentTriggerService
 from app.services.portals.base import RegisteredWebhook
+from app.services.watches import MAX_WATCHES
 
 pytestmark = pytest.mark.anyio
 
@@ -195,6 +196,16 @@ class TestAnArchivedRowIsNeverLive:
 
         assert [row.id for row in default] == [kept.id]
         assert {row.id for row in everything} == {kept.id, archived.id}
+
+
+async def test_archived_watches_leave_room_under_the_limit(db: AsyncSession):
+    org, user = await _org(db)
+    for _ in range(MAX_WATCHES):
+        await _watch(db, org, user, is_active=False, archived_at=datetime.now(UTC))
+
+    in_use = await watch_repo.list_own(db, organization_id=org.id, user_id=user.id)
+
+    assert in_use == []
 
 
 class TestArchivingARoutine:

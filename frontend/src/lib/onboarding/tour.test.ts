@@ -694,9 +694,10 @@ describe("the Routines page", () => {
     );
     const allowed = stepsForPage(ROUTES.ROUTINES, () => true).map((step) => step.id);
 
-    expect(refused).toEqual(["routines-list", "routine-access"]);
+    expect(refused).toEqual(["routines-list", "routines-archived", "routine-access"]);
     expect(allowed).toEqual([
       "routines-list",
+      "routines-archived",
       "routine-access",
       "routines-create",
       "routine-advanced",

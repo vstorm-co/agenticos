@@ -105,7 +105,12 @@ function RoutineResults({
           routineId === null ? (
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Select value={shown} onValueChange={(value) => setShown(value as Shown)}>
-                <SelectTrigger size="sm" className="w-32" aria-label={t("listFilter.label")}>
+                <SelectTrigger
+                  size="sm"
+                  className="w-32"
+                  aria-label={t("listFilter.label")}
+                  data-tour="routines-archived"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

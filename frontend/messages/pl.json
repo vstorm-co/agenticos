@@ -7497,6 +7497,10 @@
         "title": "Co działa bez Ciebie",
         "body": "Każdy harmonogram i wyzwalacz w organizacji, z tym, co ostatnio zrobił. Agent pracujący, gdy nikt nie siedzi przy klawiaturze, pojawia się tu pierwszy."
       },
+      "routines-archived": {
+        "title": "Odłożone, nie usunięte",
+        "body": "Rutynę, której nikt już nie potrzebuje, można zarchiwizować: zatrzymuje się, znika z tej listy i zachowuje historię. Zarchiwizowane pokazuje je znowu, a Przywróć sprowadza rutynę jako wstrzymaną."
+      },
       "run-detail-input": {
         "title": "Co model faktycznie dostał",
         "body": "Prompt w postaci, w jakiej został złożony i wysłany, każde narzędzie z opisem, który czyta model, ustawienia i jeden pasek na żądanie - zapisane z przewodu, więc to jest to, co wysłano, a nie to, co mówi spec."

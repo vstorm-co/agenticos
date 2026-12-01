@@ -5721,6 +5721,10 @@
         "title": "Was ohne Sie läuft",
         "body": "Jeder Zeitplan und jeder Trigger in der Organisation, mit dem, was er zuletzt getan hat. Ein Agent, der arbeitet, während niemand an der Tastatur sitzt, taucht hier zuerst auf."
       },
+      "routines-archived": {
+        "title": "Weggelegt, nicht gelöscht",
+        "body": "Eine Routine, die niemand mehr braucht, lässt sich archivieren: Sie hält an, verschwindet aus dieser Liste und behält ihren Verlauf. Archiviert zeigt sie wieder, und Wiederherstellen bringt eine pausiert zurück."
+      },
       "run-detail-input": {
         "title": "Was das Modell tatsächlich bekommen hat",
         "body": "Der Prompt, wie er zusammengestellt und gesendet wurde, jedes Tool mit der Beschreibung, die das Modell liest, die Einstellungen und ein Balken pro Anfrage - von der Leitung aufgezeichnet, es ist also das, was gesendet wurde, und nicht das, was der Spec sagt."

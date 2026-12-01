@@ -5726,6 +5726,10 @@
         "title": "O que roda sem você",
         "body": "Cada agenda e gatilho da organização, com o que fez por último. Um agente trabalhando enquanto ninguém está no teclado aparece aqui primeiro."
       },
+      "routines-archived": {
+        "title": "Guardada, não excluída",
+        "body": "Uma rotina de que ninguém mais precisa pode ser arquivada: ela para, sai desta lista e mantém seu histórico. Arquivadas as mostra de novo, e Restaurar traz uma de volta pausada."
+      },
       "run-detail-input": {
         "title": "O que o modelo recebeu de fato",
         "body": "O prompt como foi montado e enviado, todas as ferramentas com a descrição que o modelo lê, as configurações e uma barra por requisição. Tudo é registrado a partir da comunicação real, então mostra o que foi enviado, e não o que a especificação diz."

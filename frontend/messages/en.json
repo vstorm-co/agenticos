@@ -5842,6 +5842,10 @@
         "title": "What runs without you",
         "body": "Every schedule and trigger across the organization, with what it last did. An agent working while nobody is at the keyboard shows up here first."
       },
+      "routines-archived": {
+        "title": "Put away, not deleted",
+        "body": "A routine nobody needs any more can be archived: it stops, leaves this list and keeps its history. Archived shows them again, and Restore brings one back paused."
+      },
       "run-detail-input": {
         "title": "What the model was actually given",
         "body": "The prompt as it was composed and sent, every tool with the description the model reads, the settings, and one bar per request - recorded from the wire, so it is what was sent rather than what the spec says."

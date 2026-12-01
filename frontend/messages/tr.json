@@ -8944,6 +8944,10 @@
         "title": "Siz yokken çalışanlar",
         "body": "Kuruluştaki tüm schedule ve trigger’lar, son yaptıklarıyla birlikte listelenir. Klavye başında kimse yokken çalışan agent’lar önce burada görünür."
       },
+      "routines-archived": {
+        "title": "Kaldırıldı, silinmedi",
+        "body": "Artık kimsenin ihtiyaç duymadığı bir routine arşivlenebilir: durur, bu listeden çıkar ve geçmişini korur. Arşivlenenler onları yeniden gösterir, Geri yükle ise birini duraklatılmış olarak geri getirir."
+      },
       "run-detail-input": {
         "title": "Modele gerçekte ne verildi?",
         "body": "Oluşturulup gönderilen prompt, modelin okuduğu açıklamalarıyla her araç, ayarlar ve her istek için bir satır. Ağ üzerinden kaydedilir; yani spec’te yazanı değil, gerçekten gönderileni görürsünüz."

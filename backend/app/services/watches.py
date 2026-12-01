@@ -246,14 +246,7 @@ class WatchService:
             preset = watch_presets.BY_KEY.get(data.preset_key)
             if preset is None or preset.catalog_key != connection.catalog_key:
                 raise refused_field("preset_key", "That preset is not for this server")
-        mine = await watch_repo.list_own(
-            self.db, organization_id=ctx.organization_id, user_id=person, include_archived=True
-        )
-        if len(mine) >= MAX_WATCHES:
-            raise BadRequestError(
-                message=f"You can have at most {MAX_WATCHES} watches",
-                details={"limit": MAX_WATCHES},
-            )
+        await self._refuse_past_the_limit(ctx, person)
         self._end(data.ends_at)
         spec = await self._selected_spec(
             ctx,
@@ -374,6 +367,8 @@ class WatchService:
             raise BadRequestError(
                 message=f"Watch '{watch.title}' is not archived", details={"watch_id": watch.id}
             )
+        # The limit counts watches in use, so restoring one is a transition into it.
+        await self._refuse_past_the_limit(ctx, person)
         connection = await self._own_connection(person, watch.connection_id)
         now = datetime.now(UTC)
         watch = await watch_repo.update_fields(
@@ -389,6 +384,17 @@ class WatchService:
         )
         await self._audit(ctx, watch, "watch.unarchived")
         return watch_read(watch, organization=organization, connection=connection)
+
+    async def _refuse_past_the_limit(self, ctx: AuthContext, person: UUID) -> None:
+        """Refuse one more watch in use; archived ones do not count, as archived agents do not."""
+        mine = await watch_repo.list_own(
+            self.db, organization_id=ctx.organization_id, user_id=person
+        )
+        if len(mine) >= MAX_WATCHES:
+            raise BadRequestError(
+                message=f"You can have at most {MAX_WATCHES} watches",
+                details={"limit": MAX_WATCHES},
+            )
 
     async def _audit(self, ctx: AuthContext, watch: Watch, action: str) -> None:
         await record_audit(

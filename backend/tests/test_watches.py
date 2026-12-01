@@ -272,9 +272,17 @@ class TestSettingOneUp:
 
     async def test_a_person_has_at_most_so_many(self):
         create, patches = self._patches(_organization(), _named(_connection()), mine=MAX_WATCHES)
-        with patches[0], patches[1], patches[2], patches[3], pytest.raises(BadRequestError):
+        with (
+            patches[0],
+            patches[1],
+            patches[2] as listed,
+            patches[3],
+            pytest.raises(BadRequestError),
+        ):
             await WatchService(MagicMock()).create(_ctx(), _create())
         create.assert_not_awaited()
+        # Only watches in use count: an archived one leaves room, as an archived agent does.
+        assert "include_archived" not in listed.await_args.kwargs
 
     async def test_nobody_signed_in_has_watches(self):
         with pytest.raises(AuthenticationError):
@@ -475,6 +483,7 @@ class TestArchivingOne:
             ),
             patch(f"{SERVICE}.OutcomeService.resolve_routine_attention", new=AsyncMock()),
             patch(f"{SERVICE}.record_audit", new=AsyncMock()),
+            patch(f"{SERVICE}.watch_repo.list_own", new=AsyncMock(return_value=[])),
         )
 
     async def test_archiving_switches_it_off_puts_it_away_and_is_audited(self):
@@ -516,6 +525,18 @@ class TestArchivingOne:
         assert "is_active" not in changes
         assert read.is_active is False and read.archived_at is None
         assert mocks[5].await_args.kwargs["action"] == "watch.unarchived"
+
+    async def test_restoring_one_past_the_limit_is_refused(self):
+        watch = _watch(is_active=False, archived_at=NOW)
+        update, patches = self._patches(watch, _named(_connection()))
+        with ExitStack() as stack:
+            mocks = [stack.enter_context(p) for p in patches]
+            mocks[-1].return_value = [_watch() for _ in range(MAX_WATCHES)]
+            with pytest.raises(BadRequestError):
+                await WatchService(MagicMock()).unarchive(_ctx(), watch.id)
+
+        update.assert_not_awaited()
+        assert "include_archived" not in mocks[-1].await_args.kwargs
 
     async def test_restoring_one_that_is_not_archived_is_refused(self):
         watch = _watch()

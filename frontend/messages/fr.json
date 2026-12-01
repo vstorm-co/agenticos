@@ -5626,6 +5626,10 @@
         "title": "Ce qui s’exécute sans vous",
         "body": "Chaque planification et chaque déclencheur de l’organisation, avec ce qu’il a fait en dernier. Un agent qui travaille alors que personne n’est au clavier apparaît ici en premier."
       },
+      "routines-archived": {
+        "title": "Rangée, pas supprimée",
+        "body": "Une routine dont plus personne n’a besoin peut être archivée : elle s’arrête, quitte cette liste et garde son historique. Archivées les affiche à nouveau, et Restaurer en ramène une en pause."
+      },
       "run-detail-input": {
         "title": "Ce que le modèle a réellement reçu",
         "body": "Le prompt tel qu’il a été composé et envoyé, chaque outil avec la description que lit le modèle, les paramètres, et une barre par requête : enregistré depuis le fil, donc c’est ce qui a été envoyé plutôt que ce que dit le spec."
