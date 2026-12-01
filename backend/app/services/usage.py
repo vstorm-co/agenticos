@@ -1,0 +1,142 @@
+"""When each agent, skill, knowledge base, MCP connection, bot, routine and watch was last used.
+
+Housekeeping asks "unused for how long", and the rows that answer it - runs, tool
+calls, searches, chat sessions, reads - are deleted by run and conversation
+retention. Their latest use per resource is copied into `resource_last_uses`,
+which retention does not touch.
+
+The copy is a daily job rather than a write at every use. A use is recorded in
+several places (an MCP call alone is saved by the runner's transcript, the chat
+path and the voice path), and a write in each would add a query and a failure
+mode to a run, a read and a channel message. The thresholds read from it are
+measured in tens of days, so a day's lag is invisible to them.
+
+Example:
+    ```python
+    service = UsageService(db)
+    await service.aggregate()
+    uses = await service.last_uses(organization_id, "agent", [agent_id])
+    ```
+"""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.repositories import resource_last_use_repo
+
+AGGREGATION_MARGIN = timedelta(days=1)
+"""How far before the watermark each pass reads again, for rows committed after it ran.
+
+A run's row carries the time it started, and a transcript is written when the run
+ends, so a use can land in the source tables well after the instant it is dated.
+"""
+
+_BEFORE_ANY_USE = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+@dataclass(frozen=True)
+class LastUse:
+    """One resource's last use, as the suggestion engine and the Usage card read it.
+
+    Attributes:
+        last_used_at: The latest use, or None when none was ever recorded.
+        last_used_by_user_id: Who made it, when a member did.
+        unused_since: What "unused for N days" counts from: the last use, or for a
+            resource with none, the later of its creation and the day this
+            deployment started recording uses.
+    """
+
+    last_used_at: datetime | None
+    last_used_by_user_id: UUID | None
+    unused_since: datetime
+
+
+@dataclass(frozen=True)
+class Aggregation:
+    """What one daily pass copied and cleaned up.
+
+    Attributes:
+        through: The new watermark; everything before it has been copied.
+        written: Rows inserted or moved forward, per resource type.
+        pruned: Rows removed because their resource is gone.
+    """
+
+    through: datetime
+    written: dict[str, int]
+    pruned: int
+
+
+class UsageService:
+    """Copies resources' last uses out of the tables retention deletes, and reads them back."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+
+    async def aggregate(self, *, now: datetime | None = None) -> Aggregation:
+        """Copy every use since the last successful pass, prune orphans, move the watermark.
+
+        Read from the watermark less a margin, never from a fixed number of days:
+        a job that did not run for a week picks the week up.
+        """
+        through = now or datetime.now(UTC)
+        written = await resource_last_use_repo.aggregate(
+            self.db, since=await self._since(), until=through
+        )
+        pruned = await resource_last_use_repo.prune_orphans(self.db)
+        await resource_last_use_repo.mark_aggregated(self.db, through=through)
+        return Aggregation(through=through, written=written, pruned=pruned)
+
+    async def aggregate_organization(
+        self, organization_id: UUID, *, now: datetime | None = None
+    ) -> None:
+        """Copy one organization's uses since the watermark, ahead of its retention sweep.
+
+        Retention deletes runs and conversations by age, and a use of something
+        idle since then would otherwise go with them before the next daily pass.
+        The watermark is not moved: it speaks for every organization.
+        """
+        await resource_last_use_repo.aggregate(
+            self.db,
+            since=await self._since(),
+            until=now or datetime.now(UTC),
+            organization_id=organization_id,
+        )
+
+    async def as_of(self) -> datetime | None:
+        """Up to when last uses are current, for a page to say so; None before the first pass."""
+        return await resource_last_use_repo.aggregated_through(self.db)
+
+    async def last_uses(
+        self, organization_id: UUID, resource_type: str, resource_ids: list[UUID]
+    ) -> dict[UUID, LastUse]:
+        """Each of these resources' last use, in this organization only.
+
+        A resource of another organization is left out rather than reported unused.
+        """
+        rows = await resource_last_use_repo.last_uses(
+            self.db,
+            organization_id=organization_id,
+            resource_type=resource_type,
+            resource_ids=resource_ids,
+        )
+        uses: dict[UUID, LastUse] = {}
+        for resource_id, created_at, row in rows:
+            if row is not None and row.last_used_at is not None:
+                uses[resource_id] = LastUse(
+                    last_used_at=row.last_used_at,
+                    last_used_by_user_id=row.last_used_by_user_id,
+                    unused_since=row.last_used_at,
+                )
+                continue
+            baseline = created_at if row is None else max(created_at, row.tracked_since)
+            uses[resource_id] = LastUse(
+                last_used_at=None, last_used_by_user_id=None, unused_since=baseline
+            )
+        return uses
+
+    async def _since(self) -> datetime:
+        watermark = await resource_last_use_repo.aggregated_through(self.db)
+        return _BEFORE_ANY_USE if watermark is None else watermark - AGGREGATION_MARGIN

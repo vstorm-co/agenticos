@@ -80,6 +80,7 @@ def production() -> Handlers:
         task_tasks,
         teardown_tasks,
         trigger_tasks,
+        usage_tasks,
         voice_tasks,
         workflow_tasks,
     )
@@ -176,6 +177,10 @@ def production() -> Handlers:
             Handler(jobs.SWEEP_RAG_SCRATCH, _each_tick(teardown_tasks.sweep_rag_scratch)),
             Handler(jobs.APPLY_RETENTION, _each_tick(rag_tasks.apply_retention)),
             Handler(jobs.SWEEP_NOTIFICATIONS, _each_tick(notification_tasks.sweep_notifications)),
+            Handler(
+                jobs.AGGREGATE_RESOURCE_LAST_USES,
+                _each_tick(usage_tasks.aggregate_resource_last_uses),
+            ),
             Handler(jobs.SWEEP_PORTABLE_TRANSFERS, _each_tick(portability_tasks.sweep_transfers)),
             Handler(jobs.SWEEP_BACKGROUND_JOBS, _each_tick(sweep_background_jobs)),
             Handler(jobs.CONSOLIDATE_MEMORY, _each_tick(memory_tasks.consolidate_memory)),

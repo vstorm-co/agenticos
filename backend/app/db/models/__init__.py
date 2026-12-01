@@ -20,6 +20,7 @@ from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
+from app.db.models.resource_last_use import ResourceLastUse, UsageAggregation
 from app.db.models.browser_sign_in import BrowserSignIn
 from app.db.models.browser_profile import BrowserProfile
 from app.db.models.coding_account import CodingAccount
@@ -304,6 +305,8 @@ __all__ = [
     "SyncSource",
     "ConversationFavourite",
     "ConversationLastRead",
+    "ResourceLastUse",
+    "UsageAggregation",
     "ConversationShare",
     "ChannelBot",
     "ChannelIdentity",
