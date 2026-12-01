@@ -26,7 +26,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.skills import SkillBody
-from app.agents.spec import AgentSpec
 from app.core.exceptions import (
     AppException,
     NotFoundError,
@@ -584,10 +583,6 @@ class SkillBodySubject(SearchSubject[SkillImprovementRun, SkillImprovementIterat
             db, run.base_version_id, organization_id=self.organization_id, skill_id=run.skill_id
         )
         assert base is not None, "a session's base is a version its line served"
-        served = await agent_repo.get_version(
-            db, UUID(target["version_id"]), organization_id=self.organization_id
-        )
-        assert served is not None, "a search pins a version its agent published"
         return Answerer(
             agent_id=UUID(target["agent_id"]),
             seed=base.content,
@@ -597,11 +592,8 @@ class SkillBodySubject(SearchSubject[SkillImprovementRun, SkillImprovementIterat
                 dataset_version=target["dataset_version"],
                 version=target["agent_version"],
             ),
-            # The body is read in place of the line's: a longer one costs each answer its
-            # extra length at the served version's model.
-            priced_as=AgentSpec.model_validate(served.spec).model_copy(
-                update={"instructions": base.content}
-            ),
+            # The estimate reserves a served skill body whole, a variant's included.
+            priced_as=None,
         )
 
     async def may_go_on(

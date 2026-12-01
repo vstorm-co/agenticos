@@ -652,13 +652,14 @@ class Answerer:
         request: The eval request a variant is priced with, on the questions' dataset.
         priced_as: The spec an answer is priced on, its instructions the text a variant
             replaces: a longer variant costs each answer its extra length at that model.
+            `None` when the eval estimate already reserves the variant's whole text.
     """
 
     agent_id: UUID
     seed: str
     candidate: Callable[[str], Candidate]
     request: EvalRunRequest
-    priced_as: AgentSpec
+    priced_as: AgentSpec | None
 
 
 class SearchSubject[
@@ -1042,7 +1043,11 @@ class SearchLoop[
         asked = {question.case_id for question in questions}
         earlier = {case_id: kept for case_id, kept in earlier.items() if case_id in asked}
         questions = [question for question in questions if question.case_id not in earlier]
-        longer = await _longer_instructions_usd(db, ctx, answerer.priced_as, variant.instructions)
+        longer = (
+            Decimal(0)
+            if answerer.priced_as is None
+            else await _longer_instructions_usd(db, ctx, answerer.priced_as, variant.instructions)
+        )
         estimate = (priced.total_usd / max(1, priced.cases) + longer) * len(questions)
         if estimate > left:
             await self._end(db, run, attempt, progress, "budget")

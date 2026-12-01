@@ -1637,21 +1637,18 @@ class TestASkillSearchTakesTheLoopsLimits:
         assert (run.status, run.stop_reason) == ("stopped", "permission")
         assert run.error is not None and "can no longer run" in run.error
 
-    async def test_a_longer_body_is_priced_at_the_answering_versions_model(self, db, monkeypatch):
+    async def test_a_longer_body_is_not_charged_on_top_of_the_reserved_body(self, db, monkeypatch):
         line = await _line(db, monkeypatch)
         _checked(db, monkeypatch)
         run = await _begun(db, line)
-        priced: list[tuple[str, str]] = []
-
-        async def surcharge(_db: object, _ctx: object, spec: Any, text: str) -> Decimal:
-            priced.append((spec.instructions, text))
-            return Decimal(0)
+        surcharge = AsyncMock(return_value=Decimal(1))
 
         with patch("app.services.improvement_search._longer_instructions_usd", surcharge):
             await _units(db, run, Searcher(db))
 
-        assert priced and all(base == _BODY for base, _ in priced)
-        assert {text for _, text in priced} >= {_BODY, _WINDOW}
+        surcharge.assert_not_awaited()
+        search = (await _attempt(db, run)).search
+        assert search is not None and search["stop_reason"] != "budget"
 
     async def test_erasing_a_person_in_its_dataset_clears_the_variants_edits_and_check(
         self, db, monkeypatch
