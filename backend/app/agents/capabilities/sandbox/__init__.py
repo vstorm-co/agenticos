@@ -127,7 +127,8 @@ class SandboxConfig(BaseModel):
         max_length=64,
         description=(
             "Optional provider-specific runtime override, up to 64 characters: "
-            "a sandboxd alias, E2B template, Daytona snapshot or OpenSandbox image. "
+            "a sandboxd alias, E2B template, Daytona snapshot, OpenSandbox image "
+            "or boxd snapshot. "
             "Empty uses the connection's default; configure longer OpenSandbox "
             "image references on the connection."
         ),

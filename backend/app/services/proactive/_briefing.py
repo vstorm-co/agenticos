@@ -29,6 +29,7 @@ HEADING = {
     "nl": "Nieuwe bevindingen van je bewakingen ({count}):",
     "pt": "{count} novas descobertas dos seus monitoramentos:",
     "uk": "Нові результати ваших спостережень ({count}):",
+    "vi": "{count} phát hiện mới từ các mục theo dõi của bạn:",
 }
 MORE = {
     "en": "…and {count} more.",
@@ -39,6 +40,7 @@ MORE = {
     "nl": "…en nog {count}.",
     "pt": "…e mais {count}.",
     "uk": "…і ще {count}.",  # noqa: RUF001 - Ukrainian Cyrillic
+    "vi": "…và {count} mục nữa.",
 }
 OPEN = {
     "en": "All of it in your inbox: {url}",
@@ -49,6 +51,7 @@ OPEN = {
     "nl": "Alles staat in je inbox: {url}",
     "pt": "Tudo na sua inbox: {url}",
     "uk": "Усі результати у вхідних: {url}",  # noqa: RUF001 - Ukrainian Cyrillic
+    "vi": "Xem tất cả trong hộp thư của bạn: {url}",
 }
 
 

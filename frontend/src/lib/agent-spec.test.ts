@@ -550,3 +550,60 @@ it("shows and saves the same retention default for a newly granted browser", () 
   const legacy = binding("browser_use");
   expect(withCapability([legacy], "browser_use", true)).toEqual([legacy]);
 });
+
+describe("withdrawn delegation sharing", () => {
+  it.each(["removed", "disabled"] as const)(
+    "withdraws only the %s capability in the same edit",
+    (edit) => {
+      const shared = binding("subagents", {
+        config: {
+          share_with_delegates: ["charts", "clock", "old-orphan"],
+          max_depth: 2,
+        },
+      });
+      const charts = binding("charts", { config: { format: "svg" }, approval: "required" });
+      const before = [shared, charts, binding("clock")];
+      const after =
+        edit === "removed"
+          ? withCapability(before, "charts", false)
+          : withCapabilitySettings(before, { ...charts, enabled: false }, undefined);
+      expect(after.find((item) => item.id === "subagents")?.config).toEqual({
+        share_with_delegates: ["clock", "old-orphan"],
+        max_depth: 2,
+      });
+      expect(shared.config.share_with_delegates).toEqual(["charts", "clock", "old-orphan"]);
+      expect(
+        withCapability(after, "charts", false).find((item) => item.id === "subagents")?.config,
+      ).toEqual(after.find((item) => item.id === "subagents")?.config);
+      if (edit === "disabled")
+        expect(after.find((item) => item.id === "charts")).toEqual({ ...charts, enabled: false });
+    },
+  );
+
+  it.each([undefined, null, "charts", 23])(
+    "leaves malformed legacy sharing untouched when removing another binding (%j)",
+    (share) => {
+      const delegation = binding("subagents", { config: { share_with_delegates: share } });
+      expect(withCapability([delegation, binding("clock")], "clock", false)).toEqual([delegation]);
+      expect(readSubagentsConfig(delegation).share_with_delegates).toEqual([]);
+    },
+  );
+
+  it("preserves explicit sharing across unrelated settings and re-enablement", () => {
+    const delegation = binding("subagents", { config: { share_with_delegates: ["charts"] } });
+    const charts = binding("charts");
+    expect(
+      withCapabilitySettings([delegation, charts], { ...charts, approval: "never" }, undefined)[0],
+    ).toBe(delegation);
+    expect(withCapability([delegation, charts], "charts", true)).toEqual([delegation, charts]);
+    expect(withCapability([delegation, charts], "clock", false)).toEqual([delegation, charts]);
+  });
+
+  it("reads only unique string IDs without rewriting stored mixed JSON", () => {
+    const delegation = binding("subagents", {
+      config: { share_with_delegates: ["charts", null, "charts", 42, "old"] },
+    });
+    expect(readSubagentsConfig(delegation).share_with_delegates).toEqual(["charts", "old"]);
+    expect(delegation.config.share_with_delegates).toEqual(["charts", null, "charts", 42, "old"]);
+  });
+});
