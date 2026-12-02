@@ -299,8 +299,8 @@ function refreshAccessToken(context: SessionContext): Promise<RefreshOutcome> {
       if (!sameSession(context)) return "cancelled";
       if (!res.ok) {
         const impersonationEnded = await refusedAsEndedImpersonation(res);
-        requestSignal?.throwIfAborted();
         if (!sameSession(context)) return "cancelled";
+        requestSignal?.throwIfAborted();
         if (impersonationEnded) {
           stopObserving();
           useAuthStore.getState().setImpersonationRevoked(true);
