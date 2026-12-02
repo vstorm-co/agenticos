@@ -1,4 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
+import Link from "next/link";
+import type { MouseEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { activateTab } from "./activate-tab";
@@ -112,6 +114,24 @@ describe("activateTab on a plain button", () => {
     act(() => activateTab(screen.getByRole("button", { name: "Result" })));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+});
+
+it("follows a section link while the tour marks it expanded", () => {
+  const onClick = vi.fn((event: MouseEvent<HTMLAnchorElement>) => event.preventDefault());
+  render(
+    <Link
+      href="/orgs/1/members?tab=governance"
+      aria-controls="driver-popover-content"
+      aria-expanded="true"
+      aria-haspopup="dialog"
+      onClick={onClick}
+    >
+      Budget and approvals
+    </Link>,
+  );
+
+  act(() => activateTab(screen.getByRole("link", { name: "Budget and approvals" })));
+  expect(onClick).toHaveBeenCalledOnce();
 });
 
 it("opens a disclosure once and leaves an open one alone", () => {

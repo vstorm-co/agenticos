@@ -353,7 +353,8 @@ export function OnboardingTour() {
           trigger instanceof HTMLElement &&
           !OPEN_STATES.has(trigger.getAttribute("data-state") ?? "") &&
           !trigger.closest('[aria-current="step"]') &&
-          (trigger.getAttribute("role") === "tab" ||
+          trigger.getAttribute("aria-current") !== "page" &&
+          (trigger.matches('[role="tab"], a[href]') ||
             trigger.getAttribute("aria-expanded") !== "true")
         ) {
           await show(trigger);

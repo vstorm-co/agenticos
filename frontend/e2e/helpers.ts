@@ -517,8 +517,8 @@ export async function gotoRoleMatrix(page: Page): Promise<void> {
  * The scope the role catalog grants `role` for `permission`, read off the
  * matrix. Returns null when the permission or the role is not in the catalog.
  *
- * "-" is the catalog saying no; every other value ("yes", "own", "all", …) is
- * a grant.
+ * The accessible label "No" means there is no grant. Return "-" for this
+ * state so callers can distinguish it from a missing role or permission.
  */
 export async function scopeInMatrix(
   page: Page,
@@ -539,7 +539,11 @@ export async function scopeInMatrix(
     // The row header reads "agents:edit" or "agents:edit (scoped)".
     const name = (await label.innerText()).trim();
     if (name === permission || name.startsWith(`${permission} `)) {
-      return (await row.getByRole("cell").nth(column).innerText()).trim();
+      const cell = row.getByRole("cell").nth(column);
+      if (await cell.and(page.getByRole("cell", { name: "No", exact: true })).count()) {
+        return "-";
+      }
+      return (await cell.innerText()).trim();
     }
   }
   return null;
