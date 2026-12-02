@@ -4752,9 +4752,7 @@
       "title": "Getting started",
       "carousel": "carousel",
       "slide": "slide",
-      "position": "{current} of {total}",
-      "previous": "Previous card",
-      "next": "Next card"
+      "position": "{current} of {total}"
     }
   },
   "legal": {
@@ -18914,7 +18912,6 @@
       "manualHint": "Return to setup whenever you need, even with reminders turned off.",
       "manualAction": "Open setup",
       "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}",
-      "deploymentHint": "Configure this installation once.",
       "organizationHint": "Set shared defaults for your team."
     },
     "administration": {

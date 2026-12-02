@@ -4752,9 +4752,7 @@
       "title": "Primeiros passos",
       "carousel": "carrossel",
       "slide": "diapositivo",
-      "position": "{current} de {total}",
-      "previous": "Cartão anterior",
-      "next": "Próximo cartão"
+      "position": "{current} de {total}"
     }
   },
   "legal": {
@@ -18798,7 +18796,6 @@
       "manualHint": "Volte à configuração sempre que precisar, mesmo com os lembretes desativados.",
       "manualAction": "Abrir configuração",
       "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}",
-      "deploymentHint": "Configure esta instalação uma única vez.",
       "organizationHint": "Defina as configurações compartilhadas da equipe."
     },
     "administration": {

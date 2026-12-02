@@ -434,9 +434,7 @@
       "title": "Başlangıç",
       "carousel": "karusel",
       "slide": "slayt",
-      "position": "{current} / {total}",
-      "previous": "Önceki kart",
-      "next": "Sonraki kart"
+      "position": "{current} / {total}"
     }
   },
   "ui": {
@@ -14550,7 +14548,6 @@
       "manualHint": "Hatırlatıcılar kapalıyken bile istediğiniz zaman kuruluma dönebilirsiniz.",
       "manualAction": "Kurulumu aç",
       "snoozeDays": "{days, plural, one {Yarın hatırlat} other {# gün sonra hatırlat}}",
-      "deploymentHint": "Bu kurulumu bir kez yapılandırın.",
       "organizationHint": "Ekibiniz için ortak varsayılanları belirleyin."
     },
     "administration": {

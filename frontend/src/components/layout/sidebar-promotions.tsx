@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { OnboardingReminderCard } from "@/components/onboarding/onboarding-reminder";
 import { useOnboardingResume } from "@/components/onboarding/onboarding-resume-link";
 import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
 import type { SidebarPromotion } from "@/lib/sidebar-promotions-api";
+import cardStyles from "@/components/onboarding/onboarding-reminder.module.css";
 import { DesktopInstallCard } from "./desktop-install-prompt";
 import styles from "./sidebar-promotions.module.css";
 
@@ -20,6 +20,9 @@ export function SidebarPromotions({
 }) {
   const promotions = useSidebarPromotions();
   const { href } = useOnboardingResume();
+  const setup = useTranslations("start.scopes");
+  const personal = useTranslations("start.sidebarReminder");
+  const desktop = useTranslations("layout.desktopInstall");
   if (!promotions.data) return null;
   const items = collapsed
     ? promotions.data.items.filter((item) => item.kind === "onboarding")
@@ -50,20 +53,71 @@ export function SidebarPromotions({
   return (
     <PromotionCarousel
       key={items.map((item) => item.kind).join(":")}
-      cards={items.map((item) => ({ kind: item.kind, content: card(item, true) }))}
+      cards={items.map((item) => ({
+        kind: item.kind,
+        title:
+          item.kind === "desktop"
+            ? desktop("title")
+            : item.scope === "personal"
+              ? personal("heading")
+              : setup(`${item.scope}.title`),
+        content: card(item, true),
+      }))}
     />
   );
 }
 
-function PromotionCarousel({ cards }: { cards: readonly { kind: string; content: ReactNode }[] }) {
+function PromotionCarousel({
+  cards,
+}: {
+  cards: readonly { kind: SidebarPromotion["kind"]; title: string; content: ReactNode }[];
+}) {
   const t = useTranslations("layout.sidebarPromotions");
+  const id = useId();
+  const track = useRef<HTMLDivElement>(null);
   const [slide, setSlide] = useState(0);
+
+  const select = (index: number) => {
+    const viewport = track.current;
+    const target = viewport?.children.item(index);
+    if (!viewport || !target) return;
+    viewport.scrollLeft +=
+      target.getBoundingClientRect().left - viewport.getBoundingClientRect().left;
+    setSlide(index);
+  };
+
   return (
-    <section aria-label={t("title")} aria-roledescription={t("carousel")} className={styles.card}>
-      <div className={styles.slides} aria-live="polite" aria-atomic="true">
+    <section
+      aria-label={t("title")}
+      aria-roledescription={t("carousel")}
+      className={cardStyles.card}
+    >
+      <div className={styles.controls}>
+        {cards.map(({ kind, title }, index) => (
+          <button
+            key={kind}
+            type="button"
+            aria-label={title}
+            aria-controls={`${id}-${kind}`}
+            aria-current={slide === index ? "true" : undefined}
+            onClick={() => select(index)}
+          />
+        ))}
+      </div>
+      <div
+        ref={track}
+        className={styles.slides}
+        onScroll={(event) => {
+          const { clientWidth, scrollLeft } = event.currentTarget;
+          if (clientWidth > 0) {
+            setSlide(Math.min(cards.length - 1, Math.round(Math.abs(scrollLeft) / clientWidth)));
+          }
+        }}
+      >
         {cards.map(({ kind, content }, index) => (
           <div
             key={kind}
+            id={`${id}-${kind}`}
             className={styles.slide}
             aria-hidden={slide !== index}
             inert={slide !== index}
@@ -75,23 +129,9 @@ function PromotionCarousel({ cards }: { cards: readonly { kind: string; content:
           </div>
         ))}
       </div>
-      <div className={styles.controls}>
-        <button
-          type="button"
-          aria-label={t("previous")}
-          onClick={() => setSlide((value) => (value + cards.length - 1) % cards.length)}
-        >
-          <ChevronLeft className="size-3.5" aria-hidden />
-        </button>
-        <span aria-hidden>{t("position", { current: slide + 1, total: cards.length })}</span>
-        <button
-          type="button"
-          aria-label={t("next")}
-          onClick={() => setSlide((value) => (value + 1) % cards.length)}
-        >
-          <ChevronRight className="size-3.5" aria-hidden />
-        </button>
-      </div>
+      <span className="sr-only" role="status">
+        {t("position", { current: slide + 1, total: cards.length })}
+      </span>
     </section>
   );
 }

@@ -6470,9 +6470,7 @@
       "title": "Na początek",
       "carousel": "karuzela",
       "slide": "slajd",
-      "position": "{current} z {total}",
-      "previous": "Poprzednia karta",
-      "next": "Następna karta"
+      "position": "{current} z {total}"
     }
   },
   "teams": {
@@ -18687,7 +18685,6 @@
       "manualHint": "Wróć do konfiguracji w dowolnym momencie, także przy wyłączonych przypomnieniach.",
       "manualAction": "Otwórz konfigurację",
       "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}",
-      "deploymentHint": "Skonfiguruj tę instalację.",
       "organizationHint": "Ustaw wspólne opcje dla zespołu."
     },
     "administration": {

@@ -4713,9 +4713,7 @@
       "title": "Bắt đầu",
       "carousel": "băng chuyền thẻ",
       "slide": "thẻ",
-      "position": "{current} trên {total}",
-      "previous": "Thẻ trước",
-      "next": "Thẻ tiếp theo"
+      "position": "{current} trên {total}"
     }
   },
   "legal": {
@@ -18819,7 +18817,6 @@
       "manualHint": "Quay lại thiết lập bất cứ lúc nào, kể cả khi đã tắt lời nhắc.",
       "manualAction": "Mở thiết lập",
       "snoozeDays": "{days, plural, other {Nhắc tôi sau # ngày}}",
-      "deploymentHint": "Thiết lập bản cài đặt này một lần.",
       "organizationHint": "Đặt các giá trị mặc định dùng chung cho nhóm."
     },
     "administration": {

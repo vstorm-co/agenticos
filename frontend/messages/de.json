@@ -4752,9 +4752,7 @@
       "title": "Erste Schritte",
       "carousel": "Karussell",
       "slide": "Folie",
-      "position": "{current} von {total}",
-      "previous": "Vorherige Karte",
-      "next": "Nächste Karte"
+      "position": "{current} von {total}"
     }
   },
   "legal": {
@@ -18606,7 +18604,6 @@
       "manualHint": "Kehren Sie jederzeit zur Einrichtung zurück, auch bei ausgeschalteten Erinnerungen.",
       "manualAction": "Einrichtung öffnen",
       "snoozeDays": "{days, plural, one {Morgen erinnern} other {In # Tagen erinnern}}",
-      "deploymentHint": "Richte diese Installation einmalig ein.",
       "organizationHint": "Lege gemeinsame Vorgaben für dein Team fest."
     },
     "administration": {

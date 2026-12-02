@@ -4752,9 +4752,7 @@
       "title": "Aan de slag",
       "carousel": "carrousel",
       "slide": "dia",
-      "position": "{current} van {total}",
-      "previous": "Vorige kaart",
-      "next": "Volgende kaart"
+      "position": "{current} van {total}"
     }
   },
   "legal": {
@@ -18798,7 +18796,6 @@
       "manualHint": "Keer terug naar de configuratie wanneer je wilt, ook met herinneringen uit.",
       "manualAction": "Configuratie openen",
       "snoozeDays": "{days, plural, one {Herinner me morgen} other {Herinner me over # dagen}}",
-      "deploymentHint": "Configureer deze installatie eenmalig.",
       "organizationHint": "Stel gedeelde voorkeuren voor je team in."
     },
     "administration": {
