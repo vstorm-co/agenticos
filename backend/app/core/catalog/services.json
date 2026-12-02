@@ -111,6 +111,14 @@
     "description": "Cloud sandboxes and desktops an agent works in, billed to this organization's own E2B account."
   },
   {
+    "id": "boxd",
+    "label": "boxd",
+    "category": "other",
+    "kind": "api_key",
+    "help_url": "https://docs.boxd.sh/cli/authentication?ref=agenticos#api-keys",
+    "description": "Isolated cloud machines an agent works in, billed to this organization's own boxd account."
+  },
+  {
     "id": "github_oauth_app",
     "label": "GitHub OAuth App",
     "category": "other",

@@ -12,6 +12,7 @@ import fr from "./fr.json";
 import nl from "./nl.json";
 import pt from "./pt.json";
 import uk from "./uk.json";
+import vi from "./vi.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -166,6 +167,7 @@ describe.each([
   ["nl.json", nl],
   ["pt.json", pt],
   ["uk.json", uk],
+  ["vi.json", vi],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -567,4 +569,40 @@ it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", 
   expect(t("snoozeDays", { days: 21 })).toBe("Нагадати через 21 день");
   expect(t("snoozeDays", { days: 22 })).toBe("Нагадати через 22 дні");
   expect(t("snoozeDays", { days: 25 })).toBe("Нагадати через 25 днів");
+});
+
+describe("Vietnamese catalogue", () => {
+  it("covers the current English catalogue without fallback or removed keys", () => {
+    expect(
+      entries(vi)
+        .map(([key]) => key)
+        .sort(),
+    ).toEqual(
+      entries(en)
+        .map(([key]) => key)
+        .sort(),
+    );
+  });
+
+  it("preserves every caller argument, rich-text tag and selector", () => {
+    const translated = new Map(entries(vi));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      return value !== undefined &&
+        JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("translates readable labels while keeping product names and identifiers", () => {
+    expect(vi.agents.signingSecret).toBe("Bí mật ký");
+    expect(vi.pages.runs.systemPrompt).toBe("Prompt hệ thống");
+    expect(vi.tables.cells.true).toBe("Đúng");
+    expect(vi.tables.cells.false).toBe("Sai");
+    expect(vi.desktop.blobby.lines.byte["1"]).toBe("Mã thoát 0.");
+    expect(vi.artifacts.embedSnippet).toContain("embed");
+    expect(vi.notifications.kind.routineBudgetPaused).toContain("budget");
+  });
 });
