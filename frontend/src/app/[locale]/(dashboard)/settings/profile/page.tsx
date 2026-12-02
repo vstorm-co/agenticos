@@ -14,14 +14,14 @@ export default function ProfileSettingsPage() {
   return (
     <div className="@container/profile grid min-w-0 flex-1 content-start gap-4">
       <ProfileIdentitySettings unifiedSave />
-      <div className="bg-card min-w-0 self-start rounded-xl border px-4 pb-2">
-        <ChatAccounts />
-        <CodingAccounts />
-      </div>
       <div className="bg-card min-w-0 rounded-xl border px-4 pb-2">
         <AppearanceSettings />
         <ChatHomePreferences />
         <OnboardingResumeLink />
+      </div>
+      <div className="bg-card min-w-0 self-start rounded-xl border px-4 pb-2">
+        <ChatAccounts />
+        <CodingAccounts />
       </div>
       <PersonalModelKeys />
       <div>

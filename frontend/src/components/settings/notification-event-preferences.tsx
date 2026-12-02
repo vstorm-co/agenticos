@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon
 import { ErrorState } from "@/components/states";
 import {
   ListCardEmpty,
+  Label,
   Pager,
   SearchInput,
   Select,
@@ -38,6 +39,7 @@ export function NotificationEventPreferences() {
   const tc = useTranslations("common");
   const errors = useTranslations("errors");
   const rows = useRef<HTMLUListElement>(null);
+  const channelId = useId();
   const [chatChannel, setChatChannel] = useState<ChatNotificationChannel>("slack");
   const [pending, setPending] = useState<Set<string>>(new Set());
   const { isEnabled, setPreference, isLoading, error, retry } = useNotificationPreferences();
@@ -72,37 +74,39 @@ export function NotificationEventPreferences() {
         <ErrorState description={error} cta={{ label: tc("retry"), onClick: retry }} />
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <SearchInput
               value={list.query}
               onChange={list.setQuery}
               placeholder={t("notificationSearch")}
               className="w-full sm:w-full"
             />
-            <Select
-              value={chatChannel}
-              onValueChange={(value) => {
-                const channel = CHAT_NOTIFICATION_CHANNELS.find((item) => item === value);
-                if (channel) setChatChannel(channel);
-              }}
-            >
-              <SelectTrigger
-                aria-label={t("chatChannelPreferences")}
-                className="w-full sm:w-56 sm:shrink-0"
+            <div className="space-y-1 sm:w-56 sm:shrink-0">
+              <Label htmlFor={channelId} className="text-muted-foreground text-xs">
+                {t("chatChannelPreferences")}
+              </Label>
+              <Select
+                value={chatChannel}
+                onValueChange={(value) => {
+                  const channel = CHAT_NOTIFICATION_CHANNELS.find((item) => item === value);
+                  if (channel) setChatChannel(channel);
+                }}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CHAT_NOTIFICATION_CHANNELS.map((channel) => (
-                  <SelectItem key={channel} value={channel}>
-                    <span className="flex items-center gap-2">
-                      <ChannelPlatformIcon platform={channel} className="size-5 bg-transparent" />
-                      {t(CHANNEL_LABEL[channel])}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <SelectTrigger id={channelId} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CHAT_NOTIFICATION_CHANNELS.map((channel) => (
+                    <SelectItem key={channel} value={channel}>
+                      <span className="flex items-center gap-2">
+                        <ChannelPlatformIcon platform={channel} className="size-5 bg-transparent" />
+                        {t(CHANNEL_LABEL[channel])}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <LoadingForm loading={isLoading}>
             {list.visible.length === 0 ? (

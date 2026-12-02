@@ -156,22 +156,6 @@ export default function AccountSettingsPage() {
         </div>
       </div>
       <ActiveSessions framed />
-      <ActingCredentialsSection />
-      <SectionCard
-        framed
-        icon={Smartphone}
-        title={nav("mobileApp")}
-        description={t("mobileAccountHint")}
-        action={
-          <Button asChild variant="outline">
-            <Link href={ROUTES.SETTINGS_MOBILE}>
-              {t("openMobileApp")}
-              <ArrowUpRight aria-hidden className="size-4" />
-            </Link>
-          </Button>
-        }
-      />
-
       <SectionCard
         framed
         icon={LogOut}
@@ -210,6 +194,23 @@ export default function AccountSettingsPage() {
         </AlertDialog>
       </SectionCard>
 
+      <ActingCredentialsSection />
+      <SectionCard
+        framed
+        icon={Smartphone}
+        title={nav("mobileApp")}
+        description={t("mobileAccountHint")}
+        action={
+          <Button asChild variant="outline">
+            <Link href={ROUTES.SETTINGS_MOBILE}>
+              {t("openMobileApp")}
+              <ArrowUpRight aria-hidden className="size-4" />
+            </Link>
+          </Button>
+        }
+      />
+
+      <AssistantSettings />
       <SectionCard
         icon={AlertTriangle}
         danger
@@ -255,7 +256,6 @@ export default function AccountSettingsPage() {
           </AlertDialog>
         </div>
       </SectionCard>
-      <AssistantSettings />
     </div>
   );
 }

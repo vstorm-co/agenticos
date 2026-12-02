@@ -64,7 +64,7 @@ is opened only after confirmation, under the phone's own name. Typing the server
 address and signing in works too. The session survives restarts, and the app
 locks behind Face ID, Touch ID or the fingerprint after five minutes away.
 
-**Active sessions**, under Settings → Profile, lists every signed-in device:
+**Active sessions**, under Settings → Account & security, lists every signed-in device:
 "AgenticOS for iOS 0.2.0" for the app, the browser otherwise, and which of them
 receive push. Revoking one there signs that app out at once.
 

@@ -21,7 +21,7 @@ import { PhoneSettings } from "@/components/phone/phone-settings";
 import { NotificationRoutes } from "@/components/settings/notification-routes";
 import { PushSettings } from "@/components/settings/push-settings";
 import { NotificationEventPreferences } from "@/components/settings/notification-event-preferences";
-import { SectionCard } from "@/components/settings/settings-section";
+import { SectionCard, SettingsSection } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/stores";
@@ -149,42 +149,53 @@ export default function NotificationsSettingsPage() {
       </div>
       <PhoneSettings />
 
-      <SectionCard title={t("alwaysSent")} description={t("transactionalEmailsWhatTriggers")}>
-        <ul className="divide-border divide-y">
-          {SENT_EMAILS.map((email) => (
-            <li key={email.key} className="flex gap-3 py-4 first:pt-0 last:pb-0">
-              <span className="bg-muted text-muted-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
-                <email.icon className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 space-y-1">
-                <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
-                  {t(email.words)}
-                </p>
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  {t(`${email.words}Trigger`)}
-                </p>
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  <span className="text-foreground/70 font-medium">{t("notOptional")}</span>
-                  {t(`${email.words}Reason`)}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </SectionCard>
+      <div className="bg-card rounded-xl border px-4 pb-1">
+        <SettingsSection
+          collapsible
+          title={t("alwaysSent")}
+          description={t("transactionalEmailsWhatTriggers")}
+        >
+          <ul className="divide-border divide-y">
+            {SENT_EMAILS.map((email) => (
+              <li key={email.key} className="flex gap-3 py-4 first:pt-0 last:pb-0">
+                <span className="bg-muted text-muted-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+                  <email.icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <p className="text-foreground text-sm font-medium [overflow-wrap:anywhere]">
+                    {t(email.words)}
+                  </p>
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    {t(`${email.words}Trigger`)}
+                  </p>
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    <span className="text-foreground/70 font-medium">{t("notOptional")}</span>
+                    {t(`${email.words}Reason`)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </SettingsSection>
 
-      <SectionCard title={t("whatNotSent")} description={t("absencesWorthStatingBecause")}>
-        <ul className="text-muted-foreground space-y-2 text-xs leading-relaxed">
-          <li>
-            <span className="text-foreground/70 font-medium">{t("noMarketingEmail")}</span>
-            {t("selfHostedDeploymentThere")}
-          </li>
-          <li>
-            <span className="text-foreground/70 font-medium">{t("noBillingEmail")}</span>
-            {t("nothingHereChargesYou")}
-          </li>
-        </ul>
-      </SectionCard>
+        <SettingsSection
+          collapsible
+          title={t("whatNotSent")}
+          description={t("absencesWorthStatingBecause")}
+          className="border-b-0"
+        >
+          <ul className="text-muted-foreground space-y-2 text-xs leading-relaxed">
+            <li>
+              <span className="text-foreground/70 font-medium">{t("noMarketingEmail")}</span>
+              {t("selfHostedDeploymentThere")}
+            </li>
+            <li>
+              <span className="text-foreground/70 font-medium">{t("noBillingEmail")}</span>
+              {t("nothingHereChargesYou")}
+            </li>
+          </ul>
+        </SettingsSection>
+      </div>
     </div>
   );
 }

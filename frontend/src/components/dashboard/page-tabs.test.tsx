@@ -17,6 +17,27 @@ const TABS = [
 ];
 
 describe("PageTabs", () => {
+  it("explains the destinations in the compact menu and marks the current page", async () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <PageTabs
+          overflow="compact"
+          tabs={[
+            { labelKey: "profile", href: "/settings/profile", summary: "Edit your profile." },
+            { labelKey: "api", href: "/settings/api-keys", summary: "Manage API keys." },
+          ]}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText("Manage API keys.")).toBeVisible();
+    expect(screen.getByRole("navigation")).toHaveClass("hidden", "md:flex");
+    await userEvent.click(screen.getByRole("button", { name: "Section: API" }));
+    const profile = screen.getByRole("menuitem", { name: "Profile" });
+    expect(profile).toHaveAccessibleDescription("Edit your profile.");
+    expect(profile).toHaveAttribute("href", "/settings/profile");
+    expect(screen.getByRole("menuitem", { name: "API" })).toHaveAttribute("aria-current", "page");
+  });
+
   it("keeps every settings section in a visible strip when scrolling is selected", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>

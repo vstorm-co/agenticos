@@ -25,6 +25,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Open organization permissions on the assigned role, add search to directory mappings, and distinguish inherited retention periods from explicitly indefinite requests.
 
+- Explain each personal and admin destination, offer a section chooser on phones, open API & MCP on API keys, and separate user details from account actions.
+
 ## [1.102.2] - 2026-12-02
 
 ### Fixed

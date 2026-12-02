@@ -1,5 +1,5 @@
 ---
-source_sha: "7f5b36a32e11"
+source_sha: "3716a4882577"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -70,7 +70,7 @@ También funciona escribir la dirección del servidor e iniciar sesión. La sesi
 sobrevive a los reinicios, y la app se bloquea tras Face ID, Touch ID o la huella
 después de cinco minutos fuera.
 
-**Sesiones activas**, en Ajustes → Perfil, lista cada dispositivo con sesión
+**Sesiones activas**, en Ajustes → Cuenta y seguridad, lista cada dispositivo con sesión
 iniciada: «AgenticOS for iOS 0.2.0» para la app, el navegador en otro caso, y
 cuáles reciben push. Revocar una allí cierra la sesión de esa app al instante.
 

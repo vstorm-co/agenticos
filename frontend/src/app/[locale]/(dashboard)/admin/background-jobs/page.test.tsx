@@ -48,7 +48,7 @@ describe("the Background jobs page", () => {
       expect(jobs.getByText(title)).toBeInTheDocument();
     }
     expect(screen.getByRole("tab", { name: "Workers & schedules" })).toBeVisible();
-    expect(screen.getByRole("tab", { name: "Paused kinds" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Paused job types" })).toBeVisible();
     const counts = screen.getByRole("button", { name: "Queued" }).parentElement;
     expect(counts?.children).toHaveLength(5);
     expect(screen.getByRole("button", { name: "Queued" })).toBeDisabled();
@@ -68,12 +68,12 @@ describe("the Background jobs page", () => {
     expect(refetch).toHaveBeenCalled();
   });
 
-  it("resumes paused work from the Paused kinds tab", async () => {
+  it("resumes paused work from the Paused job types tab", async () => {
     overview = { isPending: false, error: null, data: DATA };
     render(<BackgroundJobsPage />);
 
     expect(screen.getByRole("tab", { name: "Jobs", selected: true })).toBeVisible();
-    await userEvent.click(screen.getByRole("tab", { name: "Paused kinds" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Paused job types" }));
     expect(screen.getByText("A kind of job is paused")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(resumeMutate).toHaveBeenCalledWith(
@@ -90,7 +90,7 @@ describe("the Background jobs page", () => {
     };
     render(<BackgroundJobsPage />);
 
-    await userEvent.click(screen.getByRole("tab", { name: "Paused kinds" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Paused job types" }));
     expect(screen.getByRole("button", { name: "Resume" })).toBeDisabled();
   });
 
