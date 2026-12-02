@@ -44,6 +44,7 @@ logger = logging.getLogger(__name__)
 type ErrorCode = Literal[
     "invalid_arguments",
     "tool_unavailable",
+    "capacity_reached",
     "permission_denied",
     "transient_failure",
     "execution_unknown",
@@ -300,7 +301,7 @@ def controlled_failure(tool: str, error: Exception) -> ControlledToolError:
     recovery: Recovery = "inspect_execution_status"
     execution: ExecutionDisposition = "unknown"
     if isinstance(error, EnvironmentCapacityError):
-        code, recovery, execution = "tool_unavailable", "stop", "not_started"
+        code, recovery, execution = "capacity_reached", "stop", "not_started"
     elif isinstance(error, PermissionError) or (
         isinstance(error, AppException) and error.status_code in (401, 403)
     ):

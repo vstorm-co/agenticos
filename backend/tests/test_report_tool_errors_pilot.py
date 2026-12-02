@@ -43,7 +43,7 @@ from tests.test_tool_errors import _McpSchemaTools
 pytestmark = pytest.mark.anyio
 
 # The code a capacity refusal carries in the model-visible envelope.
-CAPACITY_CODE = "tool_unavailable"
+CAPACITY_CODE = "capacity_reached"
 
 type Config = Literal["local", "pilot", "default"]
 CONFIGS: tuple[Config, ...] = ("local", "pilot", "default")
