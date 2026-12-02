@@ -22,6 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - Keep **Send answers** reachable when scrolling a long question review in web chat.
+- The first call to a pinned subscription model after an idle gateway restart waits for that account's model to become available.
 
 ## [1.102.1] - 2026-12-01
 
