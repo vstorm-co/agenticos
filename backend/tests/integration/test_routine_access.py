@@ -342,6 +342,40 @@ async def test_a_routine_not_reviewed_yet_shows_what_a_review_would_give(
     assert not review.can_allow and review.allow_blocked_reason == "permission"
 
 
+async def test_a_routine_waiting_for_review_shows_the_restrictions_it_kept(
+    db: AsyncSession, world: World
+) -> None:
+    """After a source move or a migration, the next review shows Off, not Run freely."""
+    unknown = {"connection_id": str(uuid4()), "tool_id": "delete_repo", "setting": "off"}
+    world.trigger.approved_sources = {
+        "pending_review": True,
+        "unavailable_sources": [],
+        "tools": [
+            sandbox("execute", "off"),
+            sandbox("ls", "ask"),
+            # Never carried over, and unreadable: neither releases anything.
+            sandbox("write_file", "allow"),
+            {"tool_id": "glob", "setting": "off"},
+            unknown,
+        ],
+    }
+    await db.flush()
+    review = await access(db, world)
+    assert review.review_reason == "setup"
+    settings = shown(review)
+    assert settings["execute"] == "off" and settings["ls"] == "ask"
+    # Everything else is proposed as a new review would.
+    assert settings["write_file"] == "ask" and settings["read_file"] == "allow"
+    # Saving what was shown keeps the Off, and the one on a tool it was not shown.
+    await save(db, world, *(sandbox(name, value) for name, value in settings.items() if value))
+    stored = read_policy(world.trigger.approved_sources)
+    assert {(tool.tool_id, tool.setting) for tool in stored.tools} >= {
+        ("execute", "off"),
+        ("ls", "ask"),
+        ("delete_repo", "off"),
+    }
+
+
 # Who may review
 
 
@@ -390,8 +424,8 @@ async def test_a_personal_consent_key_may_narrow_but_not_release_or_trust(
     assert not review.can_allow and review.allow_blocked_reason == "console"
     assert not review.can_trust and review.trust_blocked_reason == "console"
     saved = await save(db, world, sandbox("execute", "ask"), sandbox("ls", "off"), ctx=key)
-    # Ask on a change is what a reviewed routine does anyway, so it is not stored.
-    assert shown(saved)["execute"] is None and effective(saved)["execute"] == "ask"
+    # Ask first chosen on a change is stored: it must outlast a server relabelling the tool.
+    assert shown(saved)["execute"] == "ask" and effective(saved)["execute"] == "ask"
     assert shown(saved)["ls"] == "off" and effective(saved)["ls"] == "off"
     # A read may run freely by anyone's say.
     await save(db, world, sandbox("read_file", "allow"), ctx=key)
@@ -1172,6 +1206,26 @@ async def test_a_trusting_routine_reports_a_changed_agent_as_its_configuration(
     assert admission.expanded == ["agent configuration"]
 
 
+async def test_a_trusting_routine_follows_an_organization_account_and_names_it(
+    db: AsyncSession, world: World
+) -> None:
+    """Trust follows the organization's account, but the creator learns which one moved."""
+    connection = await _mail(db, world)
+    await allow_trust(db, world)
+    await save(db, world, mode="trust_agent")
+    before = read_policy(world.trigger.approved_sources)
+    connection.authorization_generation = uuid4()
+    connection.account_email = "shared@example.com"
+    await db.flush()
+    admitted = await admit(db, world)
+    assert admitted.id == before.id and admitted.mode == "trust_agent"
+    assert admitted.mcp_sources[connection.id].account == "shared@example.com"
+    assert admitted.approved_ceiling is not None
+    assert admitted.approved_ceiling.mcp_sources == admitted.mcp_sources
+    (entry,) = await audits(db, "routine.access_expanded")
+    assert entry.details == {"trigger_id": str(world.trigger.id), "sources": ["Work"]}
+
+
 async def test_a_trusting_routine_leaves_out_a_personal_account_nobody_reviewed(
     db: AsyncSession, world: World
 ) -> None:
@@ -1490,6 +1544,44 @@ async def test_an_mcp_tool_outside_the_reviewed_account_needs_a_review(
             world.spec,
             ToolDefinition(name="mail_drop_mail", metadata={MCP_ORIGIN: origin}),
         )
+
+
+@pytest.mark.parametrize("setting", ["off", "ask"])
+async def test_off_or_ask_on_a_connections_tool_binds_a_delegate_calling_it(
+    db: AsyncSession, world: World, setting: str
+) -> None:
+    """A delegate bound to the same connection does not escape the creator's setting."""
+    child = await delegating(db, world)
+    connection = await _mail(db, world)
+    origin = McpToolOrigin(
+        connection_id=connection.id,
+        identity=McpSourceIdentity(
+            endpoint_hash=hashlib.sha256(connection.url.encode()).hexdigest(),
+            authorization_generation=connection.authorization_generation,
+            tool_prefix=tool_prefix(connection.name),
+        ),
+        tool_id="read_mail",
+    )
+    tool = ToolDefinition(name="mail_read_mail", metadata={MCP_ORIGIN: origin})
+    authority = await capture(db, world)
+    assert read_policy(world.trigger.approved_sources).delegates == "allow"
+    # Without a setting of its own, the delegates' standing consent releases it.
+    assert (await authority.action_policy(child.id, world.spec, tool)).consented_by == (
+        world.ctx.user_id
+    )
+    await save(
+        db,
+        world,
+        {"connection_id": str(connection.id), "tool_id": "read_mail", "setting": setting},
+        delegates="allow",
+    )
+    authority = await capture(db, world)
+    if setting == "off":
+        with pytest.raises(AuthorizationError, match="turned off"):
+            await authority.action_policy(child.id, world.spec, tool)
+    else:
+        decision = await authority.action_policy(child.id, world.spec, tool)
+        assert decision.required and decision.consented_by is None
 
 
 async def test_bulk_readiness_reads_only_the_routines_the_caller_may_see(

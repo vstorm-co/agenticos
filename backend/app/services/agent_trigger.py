@@ -143,7 +143,7 @@ from app.services.portal_catalog import DeliveryMode
 from app.services.portals.github_app import GitHubAppPortalAdapter
 from app.services.primary_conversation import PrimaryConversationService
 from app.services.project import ProjectService
-from app.services.routine_access import RoutineAccessService
+from app.services.routine_access import RoutineAccessService, pending_review
 from app.services.routine_devices import (
     RoutineActivationObsolete,
     RoutineDeviceOffline,
@@ -1488,10 +1488,8 @@ class AgentTriggerService:
                 # Moving back to a former source must not revive its earlier consent.
                 changes["is_active"] = False
                 if not trigger.setup_required:
-                    changes["approved_sources"] = {
-                        "pending_review": True,
-                        "unavailable_sources": [],
-                    }
+                    # The creator's `off` and `ask` survive the move; only `allow` is consent.
+                    changes["approved_sources"] = pending_review(trigger.approved_sources)
             changes["event_source"] = source.provider
             changes["event_config"] = self._merged_source_config(
                 source.provider, changes.get("event_config", trigger.event_config)
@@ -1607,8 +1605,13 @@ class AgentTriggerService:
                     update_data={"title": updated.name or f"{agent.name} - {suffix}"},
                 )
         if changes.get("is_active") is True:
+            # Admitted as the routine fires, as its creator: whoever resumes it
+            # neither lends it their own trust nor narrows it to what they can see.
+            creator = await self._creator_context(updated)
+            if creator is None:
+                raise RoutineSourcesRequired()
             await self.sources.require_current(
-                ctx, updated, expected_id=read_policy(updated.approved_sources).id
+                creator, updated, expected_id=read_policy(updated.approved_sources).id
             )
         await record_audit(
             self.db,

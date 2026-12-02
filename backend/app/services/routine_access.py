@@ -70,6 +70,7 @@ from app.services.routine_sources import (
 )
 
 MCP_TOOLS = TypeAdapter(list[McpToolRead])
+SETTING = TypeAdapter(RoutineToolSetting)
 
 INBOX_FINDING = "publish_inbox_finding"
 """The routine's own report. Turning it off would only silence the routine."""
@@ -88,6 +89,41 @@ def setting_key(setting: RoutineToolSetting | RoutineToolOption) -> RoutineToolK
 
 def settings_of(policy: RoutineSourcePolicy) -> dict[RoutineToolKey, RoutineToolSettingValue]:
     return {setting_key(setting): setting.setting for setting in policy.tools}
+
+
+def restrictions_of(
+    value: dict[str, object] | None,
+) -> dict[RoutineToolKey, RoutineToolSettingValue]:
+    """The `off` and `ask` in a stored review, or in one waiting for its creator.
+
+    A source move or a departed creator sends a routine back for review without
+    dropping the restrictions the creator chose: the next review shows them
+    rather than proposing **Run freely**. An `allow` is consent and is never
+    carried over. An entry this version cannot read names no tool it offers,
+    so it is skipped.
+    """
+    tools = (value or {}).get("tools")
+    kept: dict[RoutineToolKey, RoutineToolSettingValue] = {}
+    for entry in tools if isinstance(tools, list) else []:
+        try:
+            setting = SETTING.validate_python(entry)
+        except ValidationError:
+            continue
+        if setting.setting != "allow":
+            kept[setting_key(setting)] = setting.setting
+    return kept
+
+
+def pending_review(value: dict[str, object] | None) -> dict[str, object]:
+    """A review waiting for the creator that keeps `value`'s restrictions."""
+    pending: dict[str, object] = {"pending_review": True, "unavailable_sources": []}
+    tools = [
+        _setting(key, setting).model_dump(mode="json")
+        for key, setting in restrictions_of(value).items()
+    ]
+    if tools:
+        pending["tools"] = tools
+    return pending
 
 
 def _setting(key: RoutineToolKey, value: RoutineToolSettingValue) -> RoutineToolSetting:
@@ -265,17 +301,22 @@ def decide_delegate(
 def kept(
     option: RoutineToolOption, value: RoutineToolSettingValue, mode: RoutineAccessMode
 ) -> bool:
-    """Whether storing `value` for this tool does anything its absence would not.
+    """Whether `value` is the creator's decision rather than what the tool does anyway.
 
     Only such a setting is stored. An `ask` on a tool the agent asks before
     anyway is the only choice the review offers there besides `off`, not a
     decision; stored, it would outlive the agent's own setting and keep the
-    routine asking after the agent stopped.
+    routine asking after the agent stopped. Any other `ask` is stored even where
+    it matches the mode's default: whether a tool changes something is worked
+    out again on every call (an MCP server's `readOnlyHint`), and an Ask first
+    chosen on purpose must not end when a server relabels its tool.
     """
     if value == "off":
         return True
     if option.agent == "ask":
         return False
+    if value == "ask":
+        return True
 
     def outcome(setting: RoutineToolSettingValue | None) -> RoutineToolEffect:
         return decide(
@@ -441,7 +482,13 @@ class RoutineAccessService:
                     if (refusal.details or {}).get("unavailable_sources")
                     else "sources"
                 )
-        settings = {} if stored is None else settings_of(stored)
+        settings = (
+            restrictions_of(trigger.approved_sources)
+            if trigger.setup_required
+            else {}
+            if stored is None
+            else settings_of(stored)
+        )
         # The run checks the creator's standing consent as they stand, not as this
         # session does: a review read through a personal key shows the same.
         holds = stored is not None and await allow_holds(
@@ -575,10 +622,13 @@ class RoutineAccessService:
                 raise AuthorizationError(
                     message="This routine may not trust its agent", details={"reason": trust_reason}
                 )
-        try:
-            previous = settings_of(read_policy(current.approved_sources))
-        except RoutineSourcesRequired:
-            previous = {}
+        if current.setup_required:
+            previous = restrictions_of(current.approved_sources)
+        else:
+            try:
+                previous = settings_of(read_policy(current.approved_sources))
+            except RoutineSourcesRequired:
+                previous = {}
         # A saved setting for a tool not offered now (an account whose tool list
         # is unknown, an optional source that is down) is kept as it was: the
         # creator was not shown it, so the save cannot have changed it, and
@@ -640,7 +690,8 @@ class RoutineAccessService:
                 (
                     _setting(setting_key(option), value)
                     for option, value in proposed
-                    if kept(option, value, "reviewed")
+                    # A proposed `ask` is the mode's default, not the creator's choice.
+                    if value != "ask" and kept(option, value, "reviewed")
                 ),
                 key=lambda setting: setting.model_dump_json(),
             )

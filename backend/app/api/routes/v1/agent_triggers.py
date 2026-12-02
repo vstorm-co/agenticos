@@ -284,7 +284,8 @@ async def routine_access(
 
     Lists every tool the routine's agent version gives it, reads included, with
     the agent's own setting, the routine's reviewed setting and what the caller
-    may choose. Console session of the routine's creator only.
+    may choose. The routine's creator only, in a console session or through a
+    key they issued with `personal:consent`.
     """
     return await service.access(ctx, agent_id, trigger_id)
 
@@ -300,7 +301,9 @@ async def replace_routine_access(
     """Save the routine's access review, replacing the previous one.
 
     Send the `review_token` from GET: a changed source, tool or routine is
-    refused with 409 rather than reviewed unseen. A tool left out asks.
+    refused with 409 rather than reviewed unseen. A tool left out takes its
+    mode's default: in `reviewed` a read runs and a tool that changes something
+    asks; under `trust_agent` the agent decides.
 
     - `allow` runs a tool without asking only where the agent lets it run freely;
       on a tool that changes something it needs `approvals:decide` and the
@@ -309,8 +312,10 @@ async def replace_routine_access(
       It needs `approvals:decide`, the organization's `routines_may_trust_agent`
       and a schedule routine; the creator's personal accounts are still reviewed.
 
-    Console session of the routine's creator only. Saving does not enable a
-    paused routine.
+    The routine's creator only, in a console session or through a key they
+    issued with `personal:consent`; `allow` on a tool that changes something,
+    `delegates: allow` and `trust_agent` need the console session. Saving does
+    not enable a paused routine.
     """
     return await service.set_access(ctx, agent_id, trigger_id, data)
 

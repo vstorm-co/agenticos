@@ -573,7 +573,9 @@ class RoutineAuthority:
 
         `off` refuses it. In a reviewed routine an effectful call asks unless its
         review allows it and the creator may still allow it; a trusting routine
-        leaves the decision to the agent unless the review says ask.
+        leaves the decision to the agent unless the review says ask. A delegate
+        follows the routine's delegate setting, except that `off` and `ask` on an
+        MCP connection's or platform tool bind every agent calling it.
         """
         async with get_db_context() as db:
             await self.check_in(db, agent_id)
@@ -587,7 +589,12 @@ class RoutineAuthority:
                 else None
             )
             root = namespace == "root" and agent_id == self.root_agent_id
-            key = self.tool_key(spec, tool) if root and trigger is not None else None
+            key = self.tool_key(spec, tool) if trigger is not None else None
+            if not root and isinstance(key, RoutineCapabilityToolKey):
+                # A delegate's capability tool is its own spec's, not the root's
+                # of the same name. An MCP or platform key names one connection,
+                # or the creator's platform identity, whichever agent calls it.
+                key = None
             setting = None if key is None else self.tool_settings.get(key)
             if setting == "off":
                 raise AuthorizationError(message="This tool is turned off for this routine")
@@ -616,6 +623,9 @@ class RoutineAuthority:
                     can_allow=True,
                 )
             )
+            if not root and setting == "ask":
+                # Delegates share one setting, but not past the creator's own Ask first.
+                outcome = "ask"
             if outcome == "run":
                 # The normal ApprovalGate still enforces the agent, connection,
                 # mandatory platform and native consent floors.

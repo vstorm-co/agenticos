@@ -846,6 +846,12 @@ nothing. A saved setting for a tool not offered at the time, such as one on an a
 whose list is unknown, is kept as it was. Saving does not enable a paused routine, and it is audited as
 `routine.access_reviewed` with the mode and the number of tools set to each choice.
 
+**Ask first** chosen on a tool the agent lets run is stored, so it holds even if the tool
+is later reported as a read. **Off** and **Ask first** on an MCP connection's tool or a
+platform tool also apply when a delegate calls that tool. A routine moved to another
+event source, or one whose creator left the organization, waits for its creator's review
+again and keeps its **Off** and **Ask first** for it, but not its **Run freely**.
+
 Each admitted run keeps the review it started under; a parked run cannot borrow a later
 review. Membership, permissions, organization policy and the review are checked again
 before each tool. Every call that runs freely on the creator's consent still writes an
@@ -859,8 +865,8 @@ standing consent, and has no delegates row. The routine row shows a **Trusts age
 schedule, not an event routine whose input comes from outside, to a creator holding
 `approvals:decide`, in an organization that has turned on **Routines may trust their
 agent** (`routines_may_trust_agent`). That switch sits beside the approval waiver under
-**Budget and approvals**, is off by default and is changed by someone holding
-`approvals:decide`, audited as `organization.routine_trust_changed`.
+**Budget and approvals**, is off by default and is changed by someone holding both
+`org:settings` and `approvals:decide`, audited as `organization.routine_trust_changed`.
 
 A trusting routine still reviews the creator's personal resources: their personal MCP
 accounts, terminal accounts and the platform server acting as them. A personal account
@@ -869,6 +875,10 @@ or a newly added platform binding blocks the routine. When organization sources 
 beyond the ceiling, the next run records `routine.access_expanded`, notifies the creator
 and moves the ceiling. If the permission, the organization setting or the schedule stops
 holding, the routine blocks (`trust_not_allowed`) until it is reviewed again.
+
+An organization MCP connection reconnected as a different account counts as growth: the
+routine follows the organization's account, and the entry and the notification name the
+connection. A routine is resumed as its creator, not as whoever resumes it.
 
 ### Resumed routine answers { #resumed-routine-answers }
 

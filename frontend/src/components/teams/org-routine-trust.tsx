@@ -15,14 +15,15 @@ import { Perm } from "@/types/permissions";
  * Whether a routine here may trust its agent: use the agent's future sources and
  * tools without its creator reviewing them again.
  *
- * Off until somebody turns it on. Gated on `approvals:decide`, like the approval
- * waiver beside it and like the PATCH: it is the same kind of decision - letting
- * work go ahead that nobody reviewed - and who may then choose it per routine is
+ * Off until somebody turns it on. Shown to whoever may save it: the PATCH that
+ * does is gated on `org:settings`, and the service also asks `approvals:decide`,
+ * since this is the same kind of decision as the approval waiver - letting work go
+ * ahead that nobody reviewed. Who may then choose it per routine is
  * `approvals:decide` again, on the routine's creator.
  */
 export function OrgRoutineTrust({ org }: { org: Organization }) {
   const { can } = usePermissions();
-  return can(Perm.approvalsDecide) ? <TrustSwitch org={org} /> : null;
+  return can(Perm.approvalsDecide) && can(Perm.orgSettings) ? <TrustSwitch org={org} /> : null;
 }
 
 function TrustSwitch({ org }: { org: Organization }) {

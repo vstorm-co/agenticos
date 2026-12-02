@@ -125,14 +125,15 @@ def test_same_version_consent_asks_again_and_stale_consent_is_dropped() -> None:
             _consent(connection_id=CONNECTION, tool_id="create_issue"),
             _consent(kind="platform", tool_id="create_task"),
             _consent(version=str(uuid4()), capability_id="sandbox", tool_id="write_file"),
-            # Unreadable: no tool, or no kind of key.
+            # Unreadable: no tool, no kind of key, or not an object. Dropping one
+            # can only withhold a tool it would have released.
             _consent(capability_id="sandbox", tool_id=None),
             _consent(tool_id="orphan"),
+            "execute",
         ],
         settings=[
             # An owner's narrowing wins over a consent to the same tool.
             {"capability_id": "sandbox", "tool_id": "execute", "setting": "ask"},
-            {"capability_id": "sandbox", "tool_id": "read_file", "setting": "free"},
         ],
     )
     assert review.grandfathered is False
@@ -164,6 +165,52 @@ def test_a_pending_or_missing_review_stays_what_it_was() -> None:
         "unavailable_sources": ["GitHub"],
     }
     assert MIGRATION._review(None, None, [], []) is None
+
+
+OFF = {"capability_id": "sandbox", "tool_id": "execute", "setting": "off"}
+ASK = {"connection_id": CONNECTION, "tool_id": "create_issue", "setting": "ask"}
+
+
+def test_a_pending_review_keeps_its_restrictions() -> None:
+    """A routine waiting for its sources review keeps its 1.94.0 Off and Ask first."""
+    pending = {"pending_review": True, "mode": "restricted", "unavailable_sources": []}
+    review = MIGRATION._review(pending, "per_tool", [_consent()], [OFF, ASK])
+    assert review["pending_review"] is True
+    assert review["tools"] == [OFF, ASK]
+    # Consent is not carried onto a review nobody has approved.
+    assert not any(tool["setting"] == "allow" for tool in review["tools"])
+
+
+def test_a_routine_without_a_review_keeps_its_restrictions_on_a_pending_one() -> None:
+    """A departed creator's routine has no review, and its Off must not become Run freely."""
+    assert MIGRATION._review(None, None, [], [OFF]) == {
+        "pending_review": True,
+        "unavailable_sources": [],
+        "tools": [OFF],
+    }
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        ["execute"],
+        [{"tool_id": "execute", "setting": "off"}],
+        [{**OFF, "setting": "free"}],
+        {"execute": "off"},
+    ],
+)
+def test_unreadable_settings_leave_the_routine_waiting_for_review(settings: object) -> None:
+    """The previous version refused these routines; they must not come out runnable."""
+    review = MIGRATION._review(
+        _legacy("restricted"),
+        "agent",
+        [],
+        [*settings, ASK] if isinstance(settings, list) else settings,
+    )
+    assert review["pending_review"] is True
+    assert "grandfathered" not in review
+    if isinstance(settings, list):
+        assert review["tools"] == [ASK]
 
 
 @pytest.mark.parametrize("key", [{"tool_id": 3}, {"tool_id": "x"}])
@@ -201,7 +248,11 @@ def test_a_downgrade_returns_each_review_to_the_mode_it_came_from() -> None:
     assert "personal" not in legacy["input_source"]
 
     pending = {"pending_review": True, "unavailable_sources": []}
-    assert MIGRATION._legacy(pending) == ({**pending, "mode": "restricted"}, "agent")
+    # Approved on the previous version, it asks before what changes something.
+    assert MIGRATION._legacy({**pending, "tools": [OFF]}) == (
+        {**pending, "mode": "restricted"},
+        "per_tool",
+    )
     assert MIGRATION._legacy(None) == (None, "per_tool")
 
 

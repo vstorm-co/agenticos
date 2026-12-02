@@ -248,17 +248,18 @@ def test_no_routine_setting_releases_what_the_agent_or_the_routine_holds_back(
         ("ask", True, "reviewed", "off", True),
         # What the mode does anyway is not stored.
         ("free", False, "reviewed", "allow", False),
-        ("free", True, "reviewed", "ask", False),
         ("free", True, "trust_agent", "allow", False),
         ("free", False, "trust_agent", "allow", False),
-        # What differs from it is.
+        # What differs from it is, and so is an Ask first chosen on purpose: whether
+        # the tool changes something is worked out again on every call.
+        ("free", True, "reviewed", "ask", True),
         ("free", True, "reviewed", "allow", True),
         ("free", False, "reviewed", "ask", True),
         ("free", True, "trust_agent", "ask", True),
         ("free", False, "reviewed", "off", True),
     ],
 )
-def test_a_review_stores_only_what_differs_from_its_modes_default(
+def test_a_review_stores_only_the_creators_decisions(
     agent: str, effect: bool, mode: str, value: str, stored: bool
 ) -> None:
     assert (

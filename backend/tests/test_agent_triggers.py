@@ -789,6 +789,7 @@ class TestChangingASchedule:
     async def test_pausing_and_resuming_are_recorded_as_different_acts(self, is_active, action):
         agent = _agent()
         service = _service(agent)
+        service._creator_context = AsyncMock(return_value=_ctx())
         trigger = _trigger(agent_id=agent.id)
         audit = AsyncMock()
         with (
@@ -807,6 +808,35 @@ class TestChangingASchedule:
         # Resuming a schedule advances its next fire from now; pausing leaves it.
         assert ("next_fire_at" in changes) is is_active
         assert audit.call_args.kwargs["action"] == action
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("creator_present", [True, False])
+    async def test_resuming_admits_the_routine_as_its_creator(self, creator_present):
+        """An editor's own trust or visibility is not what the resumed routine runs on."""
+        from app.services.routine_sources import RoutineSourcesRequired
+
+        agent = _agent()
+        service = _service(agent)
+        creator = _ctx()
+        service._creator_context = AsyncMock(return_value=creator if creator_present else None)
+        trigger = _trigger(agent_id=agent.id, is_active=False)
+        editor = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER)
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
+            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+        ):
+            repo.get = AsyncMock(return_value=trigger)
+            repo.update = AsyncMock(return_value=trigger)
+            if not creator_present:
+                with pytest.raises(RoutineSourcesRequired):
+                    await service.update(
+                        editor, agent.id, trigger.id, TriggerUpdate(is_active=True)
+                    )
+                service.sources.require_current.assert_not_awaited()
+                return
+            await service.update(editor, agent.id, trigger.id, TriggerUpdate(is_active=True))
+        assert service.sources.require_current.await_args.args[0] is creator
 
     async def test_retiming_to_a_cron_that_never_fires_is_refused_not_a_500(self):
         """A retime reaches `_resolve_cadence`, not the create schema, so the same
@@ -4388,6 +4418,7 @@ class TestRunningAsTheCreator:
             if as_creator
             else AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER)
         )
+        service._creator_context = AsyncMock(return_value=_ctx())
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -5888,6 +5919,40 @@ async def test_routine_source_edit_retires_consent_only_when_the_source_changes(
         if same_source or pending
         else {"pending_review": True, "unavailable_sources": []}
     )
+
+
+@pytest.mark.security
+async def test_moving_a_routine_to_another_source_keeps_its_off_and_ask_but_not_its_allow():
+    """Moving back to a former source must not revive consent, nor lose a narrowing."""
+    trigger = _event_trigger(source_id=uuid.uuid4(), event_source="webhook", event_config={})
+    off = {"capability_id": "sandbox", "tool_id": "execute", "setting": "off"}
+    ask = {"connection_id": str(uuid.uuid4()), "tool_id": "delete_repo", "setting": "ask"}
+    allow = {"kind": "platform", "tool_id": "create_task", "setting": "allow"}
+    trigger.approved_sources = {**(trigger.approved_sources or {}), "tools": [off, allow, ask]}
+    selected_id = uuid.uuid4()
+    service = _service(_agent(agent_id=trigger.agent_id))
+
+    async def update(_db, *, trigger, update_data):
+        for key, value in update_data.items():
+            setattr(trigger, key, value)
+        return trigger
+
+    with (
+        patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+        patch("app.services.event_sources.EventSourceService") as sources,
+        patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
+    ):
+        repo.get = AsyncMock(return_value=trigger)
+        repo.update = AsyncMock(side_effect=update)
+        sources.return_value.require_use = AsyncMock(
+            return_value=SimpleNamespace(id=selected_id, provider="webhook")
+        )
+        sources.return_value.bind_routine = AsyncMock()
+        await service.update(
+            _ctx(), trigger.agent_id, trigger.id, TriggerUpdate(source_id=selected_id)
+        )
+    assert trigger.approved_sources["pending_review"] is True
+    assert sorted(trigger.approved_sources["tools"], key=str) == sorted([off, ask], key=str)
 
 
 @pytest.mark.security

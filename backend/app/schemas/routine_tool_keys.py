@@ -47,7 +47,9 @@ class RoutineMcpToolKey(BaseModel):
     """One MCP connection's tool, by the name the server gives it.
 
     Keyed by the connection alone: reconnecting the same account keeps the
-    setting, and a different account is caught by the source review.
+    setting. A different account is caught by the source review, except that a
+    routine trusting its agent follows an organization connection to its new
+    account and tells the creator (`routine.access_expanded`).
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)

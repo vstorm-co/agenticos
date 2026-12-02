@@ -3571,6 +3571,7 @@ def test_routine_access_review_converts_each_routine_and_its_parked_run_and_back
             "intent_hash": "e" * 64,
         }
 
+    OFF = {"capability_id": "sandbox", "tool_id": "execute", "setting": "off"}
     rows = {
         "agent": (legacy("restricted"), "agent", [], []),
         "follow": (
@@ -3590,8 +3591,12 @@ def test_routine_access_review_converts_each_routine_and_its_parked_run_and_back
             {"pending_review": True, "mode": "follow_agent", "unavailable_sources": ["Notion"]},
             None,
             [],
-            [],
+            [OFF],
         ),
+        # A departed creator's routine: no review, but its narrowing.
+        "removed": (None, None, [], [OFF]),
+        # The previous version refused to read these settings.
+        "unreadable": (legacy("restricted"), "agent", [], [OFF, "execute"]),
     }
     try:
         with DatabaseSession(engine, expire_on_commit=False) as db:
@@ -3629,56 +3634,90 @@ def test_routine_access_review_converts_each_routine_and_its_parked_run_and_back
                         "settings": json.dumps(settings),
                     },
                 )
-            parked = uuid4()
-            db.execute(
-                text(
-                    "INSERT INTO agent_runs (id, organization_id, agent_id, surface, status, "
-                    "input_tokens, output_tokens, cost_usd, cost_is_partial, routine_kind, routine_policy) "
-                    "VALUES (:id, :org, :agent, 'schedule', 'awaiting_approval', 0, 0, 0, false, "
-                    "'trigger', CAST(:policy AS jsonb))"
+            parked, answering = uuid4(), uuid4()
+            for run_id, status, policy in (
+                (
+                    parked,
+                    "awaiting_approval",
+                    {
+                        "acts_as_creator": True,
+                        "approved_sources": legacy("restricted"),
+                        "action_mode": "per_tool",
+                        "action_consents": [consent("execute", version)],
+                        "tool_settings": [],
+                    },
                 ),
-                {
-                    "id": parked,
-                    "org": org_id,
-                    "agent": agent_id,
-                    "policy": json.dumps(
-                        {
-                            "acts_as_creator": True,
-                            "approved_sources": legacy("restricted"),
-                            "action_mode": "per_tool",
-                            "action_consents": [consent("execute", version)],
-                            "tool_settings": [],
-                        }
+                (
+                    answering,
+                    "awaiting_answer",
+                    {
+                        "acts_as_creator": True,
+                        "approved_sources": legacy("follow_agent"),
+                        "action_mode": None,
+                        "action_consents": [],
+                        "tool_settings": [OFF],
+                    },
+                ),
+            ):
+                db.execute(
+                    text(
+                        "INSERT INTO agent_runs (id, organization_id, agent_id, surface, status, "
+                        "input_tokens, output_tokens, cost_usd, cost_is_partial, routine_kind, routine_policy) "
+                        "VALUES (:id, :org, :agent, 'schedule', :status, 0, 0, 0, false, "
+                        "'trigger', CAST(:policy AS jsonb))"
                     ),
-                },
-            )
+                    {
+                        "id": run_id,
+                        "org": org_id,
+                        "agent": agent_id,
+                        "status": status,
+                        "policy": json.dumps(policy),
+                    },
+                )
             db.commit()
 
         result = _alembic("upgrade", "head")
         assert result.returncode == 0, result.stderr
         with engine.connect() as db:
-            stored = {
-                row.name: row.approved_sources
-                for row in db.execute(
-                    text(
-                        "SELECT name, approved_sources FROM agent_triggers WHERE organization_id = :org"
-                    ),
-                    {"org": org_id},
-                )
-            }
-            snapshot = db.execute(
-                text("SELECT routine_policy FROM agent_runs WHERE id = :id"), {"id": parked}
-            ).scalar_one()
+            stored, active = {}, {}
+            for row in db.execute(
+                text(
+                    "SELECT name, approved_sources, is_active FROM agent_triggers "
+                    "WHERE organization_id = :org"
+                ),
+                {"org": org_id},
+            ):
+                stored[row.name], active[row.name] = row.approved_sources, row.is_active
+            snapshot, answering_snapshot = (
+                db.execute(
+                    text("SELECT routine_policy FROM agent_runs WHERE id = :id"), {"id": run_id}
+                ).scalar_one()
+                for run_id in (parked, answering)
+            )
             trust = db.execute(
                 text("SELECT routines_may_trust_agent FROM organizations WHERE id = :id"),
                 {"id": org_id},
             ).scalar_one()
         assert trust is False
-        assert stored["pending"] == {"pending_review": True, "unavailable_sources": ["Notion"]}
+        # Waiting for review keeps the Off a later review must show, and does not fire.
+        assert stored["pending"] == {
+            "pending_review": True,
+            "unavailable_sources": ["Notion"],
+            "tools": [OFF],
+        }
+        assert stored["removed"] == {
+            "pending_review": True,
+            "unavailable_sources": [],
+            "tools": [OFF],
+        }
+        assert stored["unreadable"] == stored["removed"]
+        waiting = ("pending", "removed", "unreadable")
+        assert {name: active[name] for name in waiting} == dict.fromkeys(waiting, False)
+        assert active["agent"] is True
         reviews = {
             name: RoutineSourcePolicy.model_validate(value)
             for name, value in stored.items()
-            if name != "pending"
+            if name not in waiting
         }
         assert {name: review.mode for name, review in reviews.items()} == dict.fromkeys(
             reviews, "reviewed"
@@ -3710,6 +3749,13 @@ def test_routine_access_review_converts_each_routine_and_its_parked_run_and_back
         assert [(tool.tool_id, tool.setting) for tool in parked_review.tools] == [
             ("execute", "ask")
         ]
+        answering_review = RoutineSourcePolicy.model_validate(
+            answering_snapshot["approved_sources"]
+        )
+        assert answering_review.grandfathered is True
+        assert [(tool.tool_id, tool.setting) for tool in answering_review.tools] == [
+            ("execute", "off")
+        ]
 
         result = _alembic("downgrade", previous)
         assert result.returncode == 0, result.stderr
@@ -3724,23 +3770,27 @@ def test_routine_access_review_converts_each_routine_and_its_parked_run_and_back
                 )
             }
         with engine.connect() as db:
-            restored_settings = db.execute(
-                text(
-                    "SELECT tool_settings FROM agent_triggers "
-                    "WHERE organization_id = :org AND name = 'follow'"
-                ),
-                {"org": org_id},
-            ).scalar_one()
-        assert restored_settings == [
-            {"capability_id": "sandbox", "tool_id": "execute", "setting": "off"}
-        ]
+            restored_settings = {
+                row.name: row.tool_settings
+                for row in db.execute(
+                    text(
+                        "SELECT name, tool_settings FROM agent_triggers "
+                        "WHERE organization_id = :org AND name IN ('follow', 'pending')"
+                    ),
+                    {"org": org_id},
+                )
+            }
+        assert restored_settings == {"follow": [OFF], "pending": [OFF]}
         # Grandfathered reviews run as the agent allows again; every other allow is lost.
         assert restored == {
             "agent": ("restricted", "agent", []),
             "follow": ("follow_agent", "agent", []),
             "per_tool": ("restricted", "per_tool", []),
             "manual": ("restricted", "per_tool", []),
-            "pending": ("restricted", "agent", []),
+            # Once approved on the previous version, it asks before what changes something.
+            "pending": ("restricted", "per_tool", []),
+            "removed": ("restricted", "per_tool", []),
+            "unreadable": ("restricted", "per_tool", []),
         }
         result = _alembic("upgrade", "head")
         assert result.returncode == 0, result.stderr

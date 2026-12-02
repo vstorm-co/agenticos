@@ -257,3 +257,80 @@ async def test_an_admission_refresh_cannot_overwrite_a_review_committed_after_it
     await db.refresh(world.trigger)
     assert read_policy(world.trigger.approved_sources).id == expected_id
     assert blocked
+
+
+async def test_two_fires_refreshing_the_same_review_are_both_admitted(
+    db: AsyncSession, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An event burst, or Run now beside a schedule: the loser re-admits, not refused."""
+    import asyncio
+    from uuid import UUID
+
+    from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
+
+    from app.agents.spec import CapabilityBindingSpec
+    from app.core.permissions import AuthContext
+    from app.db.models.agent_trigger import AgentTrigger
+    from app.repositories import agent_trigger_repo
+    from app.services.routine_access import RoutineAccessService
+    from app.services.routine_sources import Admission, RoutineSourceService, read_policy
+    from tests.integration.test_routine_access import publish
+
+    original = world.spec
+    await publish(
+        db,
+        world,
+        original.model_copy(
+            update={"capabilities": [*original.capabilities, CapabilityBindingSpec(id="web_fetch")]}
+        ),
+    )
+    world.trigger.approved_sources = (
+        await RoutineAccessService(db).initial(world.ctx, world.trigger)
+    ).model_dump(mode="json")
+    await db.flush()
+    # Removing a reviewed source is admitted and refreshes the current snapshot.
+    await publish(db, world, original)
+    await db.commit()
+    reviewed_id = read_policy(world.trigger.approved_sources).id
+    assert isinstance(db.bind, AsyncEngine)
+    sessions = async_sessionmaker(db.bind, expire_on_commit=False)
+    computed, resume = asyncio.Event(), asyncio.Event()
+    current = RoutineSourceService.current
+    async with sessions() as slow, sessions() as fast:
+
+        async def paused_current(
+            service: RoutineSourceService,
+            ctx: AuthContext,
+            target: AgentTrigger,
+            *,
+            expected_id: UUID | None,
+        ) -> Admission:
+            admission = await current(service, ctx, target, expected_id=expected_id)
+            if service.db is slow and not computed.is_set():
+                computed.set()
+                assert admission.refreshed
+                await resume.wait()
+            return admission
+
+        monkeypatch.setattr(RoutineSourceService, "current", paused_current)
+
+        async def fire(session: AsyncSession) -> UUID:
+            trigger = await agent_trigger_repo.get(
+                session, world.trigger.id, organization_id=world.ctx.organization_id
+            )
+            assert trigger is not None
+            admitted = await RoutineSourceService(session).require_current(
+                world.ctx, trigger, expected_id=reviewed_id
+            )
+            await session.commit()
+            return admitted.id
+
+        first = asyncio.create_task(fire(slow))
+        try:
+            await asyncio.wait_for(computed.wait(), timeout=10)
+            assert await fire(fast) == reviewed_id
+        finally:
+            resume.set()
+        assert await asyncio.wait_for(first, timeout=10) == reviewed_id
+    await db.refresh(world.trigger)
+    assert read_policy(world.trigger.approved_sources).id == reviewed_id

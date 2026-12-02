@@ -1,5 +1,5 @@
 ---
-source_sha: "beb039dcacc7"
+source_sha: "68089bd61922"
 ---
 
 # Governance { #governance }
@@ -919,6 +919,13 @@ tal cual. Guardar no activa una rutina en pausa, y se
 audita como `routine.access_reviewed` con el modo y el número de herramientas de cada
 opción.
 
+**Ask first** elegido para una herramienta que el agent deja ejecutar
+libremente se guarda, así que se mantiene aunque la herramienta pase a declararse como
+lectura. **Off** y **Ask first** en una herramienta de una conexión MCP o de la
+plataforma se aplican también cuando la llama un delegado. Una rutina movida a otra
+fuente de eventos, o cuyo creador dejó la organización, vuelve a esperar la revisión de
+su creador y conserva para ella sus **Off** y **Ask first**, pero no sus **Run freely**.
+
 Cada run admitido conserva la revisión con la que empezó; un run aparcado no puede tomar
 una revisión posterior. La membresía, los permisos, la política de la organización y la
 revisión se comprueban de nuevo antes de cada herramienta. Cada llamada que se ejecuta
@@ -934,7 +941,7 @@ de **Run freely**, que no exige consentimiento permanente, y no tiene fila de de
 entrada llega de fuera, a un creador con `approvals:decide`, en una organización que ha
 activado **Routines may trust their agent** (`routines_may_trust_agent`). Ese interruptor
 está junto a la renuncia a aprobaciones en **Budget and approvals**, viene desactivado y
-lo cambia alguien con `approvals:decide`; se audita como
+lo cambia alguien con `org:settings` y `approvals:decide`; se audita como
 `organization.routine_trust_changed`.
 
 Una rutina que confía en su agent sigue revisando los recursos personales del creador:
@@ -945,6 +952,11 @@ añadida bloquea la rutina. Cuando las fuentes de la organización crecen por en
 techo, el siguiente run registra `routine.access_expanded`, avisa al creador y mueve el
 techo. Si el permiso, el ajuste de la organización o el horario dejan de cumplirse, la
 rutina se bloquea (`trust_not_allowed`) hasta que se revise de nuevo.
+
+Una conexión MCP de la organización reconectada como otra cuenta cuenta como
+crecimiento: la rutina sigue a la cuenta de la organización, y la entrada y el aviso
+nombran la conexión. Una rutina reanudada se admite como su creador, no como quien la
+reanuda.
 
 ### Respuestas de rutinas reanudadas { #resumed-routine-answers }
 

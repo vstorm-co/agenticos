@@ -1,5 +1,5 @@
 ---
-source_sha: "beb039dcacc7"
+source_sha: "68089bd61922"
 ---
 
 # Governance { #governance }
@@ -901,6 +901,14 @@ pokazuje dialog, niczego nie zmienia. Zapisane ustawienie narzędzia, którego w
 nie ma w ofercie, na przykład na koncie o nieznanej liście, zostaje bez zmian. Zapis nie włącza wstrzymanej rutyny i trafia do
 audytu jako `routine.access_reviewed` z trybem i liczbą narzędzi przy każdym wyborze.
 
+**Najpierw zapytaj** wybrane dla narzędzia, które agent uruchamia bez pytania, jest
+zapisywane, więc obowiązuje nawet wtedy, gdy narzędzie zostanie później zgłoszone jako
+odczyt. **Wyłączone** i **Najpierw zapytaj** dla narzędzia połączenia MCP lub narzędzia
+platformy obowiązują także wtedy, gdy wywołuje je delegat. Rutyna przeniesiona do innego
+źródła zdarzeń albo taka, której twórca opuścił organizację, ponownie czeka na przegląd
+twórcy i zachowuje na niego swoje **Wyłączone** i **Najpierw zapytaj**, ale nie **Bez
+pytania**.
+
 Każdy dopuszczony run zachowuje przegląd, z którym wystartował; zaparkowany run nie
 może pożyczyć późniejszego przeglądu. Przed każdym narzędziem ponownie sprawdzane są
 członkostwo, uprawnienia, polityka organizacji i przegląd. Każde wywołanie wykonane bez
@@ -916,8 +924,8 @@ oznaczenie **Ufa agentowi**. Opcja jest dostępna tylko dla harmonogramu, nie dl
 rutyny zdarzeniowej, której wejście pochodzi z zewnątrz, dla twórcy z
 `approvals:decide`, w organizacji, która włączyła **Rutyny mogą ufać swojemu agentowi**
 (`routines_may_trust_agent`). Ten przełącznik jest obok zgody na pomijanie zatwierdzeń
-w **Budżet i zatwierdzenia**, domyślnie wyłączony i zmieniany przez osobę z
-`approvals:decide`, z wpisem audytu `organization.routine_trust_changed`.
+w **Budżet i zatwierdzenia**, domyślnie wyłączony i zmieniany przez osobę mającą
+zarówno `org:settings`, jak i `approvals:decide`, z wpisem audytu `organization.routine_trust_changed`.
 
 Ufająca rutyna nadal przegląda osobiste zasoby twórcy: jego osobiste konta MCP, konta
 terminala i serwer platformy działający w jego imieniu. Osobiste konto lub narzędzie
@@ -926,6 +934,10 @@ dodane powiązanie platformy blokuje rutynę. Gdy źródła organizacji wychodz�
 kolejny run zapisuje `routine.access_expanded`, powiadamia twórcę i przesuwa pułap.
 Jeśli uprawnienie, ustawienie organizacji lub harmonogram przestaną obowiązywać, rutyna
 jest blokowana (`trust_not_allowed`) do ponownego przeglądu.
+
+Połączenie MCP organizacji podłączone ponownie jako inne konto liczy się jako wzrost:
+rutyna podąża za kontem organizacji, a wpis i powiadomienie podają nazwę połączenia.
+Wznowiona rutyna jest dopuszczana jako jej twórca, nie jako osoba, która ją wznawia.
 
 ### Odpowiedzi wznowionych rutyn { #resumed-routine-answers }
 

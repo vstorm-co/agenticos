@@ -599,3 +599,27 @@ def test_a_binding_reviewed_with_its_former_fingerprint_is_still_recognised() ->
     assert _within_behavior(current, former, aliases=aliases)
     assert not _within_behavior(current, former)
     assert not _within_behavior(current, {}, aliases=aliases)
+
+
+@pytest.mark.parametrize("winner", ["deleted", "still_stale"])
+async def test_a_lost_refresh_is_refused_unless_the_row_it_lost_to_admits_it(
+    winner: str,
+) -> None:
+    """Re-admission after a concurrent write never writes the refresh unconditionally."""
+    from app.services.routine_sources import Admission
+
+    policy = _policy()
+    trigger = _trigger(approved_sources=policy.model_dump(mode="json"))
+    service = RoutineSourceService(AsyncMock())
+    service.current = AsyncMock(return_value=Admission(policy=policy, refreshed=True))
+    with patch.object(routine_sources, "agent_trigger_repo") as repo:
+        repo.refresh_sources_if_current = AsyncMock(return_value=False)
+        repo.get_by_id = AsyncMock(return_value=None if winner == "deleted" else trigger)
+        with pytest.raises(RoutineSourcesRequired):
+            await service.require_current(
+                AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+                trigger,
+                expected_id=policy.id,
+            )
+    repo.refresh_sources_if_current.assert_awaited_once()
+    assert service.current.await_count == (1 if winner == "deleted" else 2)

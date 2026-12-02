@@ -658,7 +658,10 @@ async def test_leaving_and_rejoining_cannot_restore_routine_waivers(db: AsyncSes
     from app.services.member import end_membership
 
     world = await _world(db)
-    world.trigger.approved_sources = {"old_membership": True}
+    off = {"capability_id": "sandbox", "tool_id": "execute", "setting": "off"}
+    ask = {"kind": "platform", "tool_id": "create_task", "setting": "ask"}
+    allow = {"capability_id": "sandbox", "tool_id": "write_file", "setting": "allow"}
+    world.trigger.approved_sources = {"old_membership": True, "tools": [off, allow, ask]}
     world.trigger.is_active = True
     await db.flush()
     await end_membership(db, world.member)
@@ -670,7 +673,29 @@ async def test_leaving_and_rejoining_cannot_restore_routine_waivers(db: AsyncSes
     await db.flush()
     await db.refresh(world.trigger)
     assert not world.trigger.is_active
-    assert world.trigger.approved_sources is None
+    # The consent is gone; the creator's own narrowing waits for their next review.
+    assert world.trigger.approved_sources == {
+        "pending_review": True,
+        "unavailable_sources": [],
+        "tools": [off, ask],
+    }
+
+
+async def test_a_routine_without_a_review_is_left_waiting_when_its_creator_leaves(
+    db: AsyncSession,
+) -> None:
+    from app.services.member import end_membership
+
+    world = await _world(db)
+    world.trigger.approved_sources = None
+    await db.flush()
+    await end_membership(db, world.member)
+    await db.refresh(world.trigger)
+    assert world.trigger.approved_sources == {
+        "pending_review": True,
+        "unavailable_sources": [],
+        "tools": [],
+    }
 
 
 @pytest.mark.parametrize(

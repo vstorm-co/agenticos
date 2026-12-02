@@ -89,7 +89,7 @@ export function StartOrganizationSettings({
             </summary>
             <div>
               {can(Perm.approvalsDecide) && <OrgApprovalWaiver org={org} />}
-              {can(Perm.approvalsDecide) && <OrgRoutineTrust org={org} />}
+              <OrgRoutineTrust org={org} />
               {can(Perm.orgSettings) && <OrgPublicLiveData org={org} />}
               <Link
                 href={`/orgs/${org.id}/members?tab=governance`}

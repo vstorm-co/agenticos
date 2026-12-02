@@ -1,5 +1,5 @@
 ---
-source_sha: "beb039dcacc7"
+source_sha: "68089bd61922"
 ---
 
 # Governance { #governance }
@@ -961,6 +961,14 @@ unverändert. Speichern aktiviert keine
 pausierte Routine und wird als `routine.access_reviewed` mit dem Modus und der Anzahl der
 Tools je Auswahl protokolliert.
 
+**Erst fragen**, gewählt für ein Tool, das der Agent ohne Rückfrage laufen
+lässt, wird gespeichert und gilt also auch dann, wenn das Tool später als Lesezugriff
+gemeldet wird. **Off** und **Erst fragen** für ein Tool einer MCP-Verbindung oder ein
+Plattform-Tool gelten auch, wenn ein Delegat dieses Tool aufruft. Eine Routine, die auf
+eine andere Ereignisquelle verschoben wurde oder deren Ersteller die Organisation
+verlassen hat, wartet wieder auf die Prüfung ihres Erstellers und behält dafür ihr
+**Off** und **Erst fragen**, aber nicht ihr **Ohne Rückfrage**.
+
 Jeder zugelassene Run behält die Prüfung, unter der er startete; ein geparkter Run kann
 keine spätere Prüfung übernehmen. Mitgliedschaft, Berechtigungen, Organisationsrichtlinie
 und die Prüfung werden vor jedem Tool erneut geprüft. Jeder Aufruf, der mit Zustimmung
@@ -976,7 +984,8 @@ agent**. Angeboten wird das nur für einen Zeitplan, nicht für eine Ereignisrou
 Eingabe von außen kommt, einem Ersteller mit `approvals:decide`, in einer Organisation,
 die **Routines may trust their agent** (`routines_may_trust_agent`) eingeschaltet hat.
 Dieser Schalter steht neben dem Bestätigungsverzicht unter **Budget and approvals**, ist
-standardmäßig aus und wird von jemandem mit `approvals:decide` geändert; protokolliert
+standardmäßig aus und wird von jemandem geändert, der sowohl `org:settings` als auch
+`approvals:decide` hat; protokolliert
 als `organization.routine_trust_changed`.
 
 Eine vertrauende Routine prüft die persönlichen Ressourcen des Erstellers weiterhin:
@@ -988,6 +997,12 @@ Obergrenze hinaus, protokolliert der nächste Run `routine.access_expanded`,
 benachrichtigt den Ersteller und verschiebt die Obergrenze. Gilt die Berechtigung, die
 Organisationseinstellung oder der Zeitplan nicht mehr, wird die Routine blockiert
 (`trust_not_allowed`), bis sie erneut geprüft wird.
+
+Eine MCP-Verbindung der
+Organisation, die als anderes Konto neu verbunden wurde, zählt als Wachstum: Die Routine
+folgt dem Konto der Organisation, und Eintrag und Benachrichtigung nennen die
+Verbindung. Eine fortgesetzte Routine wird als ihr Ersteller zugelassen, nicht als die
+Person, die sie fortsetzt.
 
 ### Antworten fortgesetzter Routinen { #resumed-routine-answers }
 

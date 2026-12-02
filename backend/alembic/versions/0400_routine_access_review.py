@@ -18,14 +18,22 @@ Every routine converts in place without granting unverifiable authority:
   The creator must review them again before they can run without asking.
 - `manual` keeps no `allow`.
 - Delegates' effectful tools were free only under the agent's settings.
+- A tool set to `off` or `ask` keeps that setting, on a review waiting for
+  its creator too. A routine without a review, such as one whose creator left
+  the organization, keeps its settings on a review waiting for its creator.
+- `tool_settings` the previous version would have refused to read (an entry
+  that is not an object, names no tool, or holds another value) leave the
+  routine paused, waiting for its creator's review, with the readable `off` and
+  `ask` settings kept, rather than runnable with fewer restrictions.
 
 Reviews converted here carry no `intent_hash`, so a later prompt edit is not
 detected until they are saved again. Parked runs' snapshots convert the same
 way so they can resume. `organizations.routines_may_trust_agent` is new and off.
 
-`downgrade()` restores the columns and keeps `ask` / `off` tool settings. Grandfathered and trusting reviews return
-to `action_mode = agent`, every other one to `per_tool` without consents, so
-those routines ask again; parked runs' snapshots are left as they are.
+`downgrade()` restores the columns and keeps `ask` / `off` tool settings.
+Grandfathered and trusting reviews return to `action_mode = agent`, every
+other one to `per_tool` without consents, so those routines ask again; parked
+runs' snapshots are left as they are.
 """
 
 import json
@@ -67,34 +75,64 @@ def _reviewed(value: dict[str, Any] | None) -> dict[str, Any] | None:
     return converted
 
 
+def _restrictions(settings: object) -> tuple[dict[str, dict[str, Any]], bool]:
+    """The `ask` / `off` settings by tool, and whether every entry could be read.
+
+    The previous version refused a routine whose `tool_settings` it could not
+    read, so an unreadable entry is not skipped as though it said nothing.
+    """
+    if not isinstance(settings, list):
+        return {}, False
+    tools: dict[str, dict[str, Any]] = {}
+    readable = True
+    for setting in settings:
+        key = _key(setting) if isinstance(setting, dict) else None
+        if key is None or setting.get("setting") not in ("ask", "off"):
+            readable = False
+            continue
+        tools[json.dumps(key, sort_keys=True)] = {**key, "setting": setting["setting"]}
+    return tools, readable
+
+
+def _pending(policy: dict[str, Any] | None, tools: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """A review waiting for the creator, keeping the restrictions they chose."""
+    pending: dict[str, Any] = {"pending_review": True, "unavailable_sources": []}
+    if policy is not None:
+        pending.update((key, item) for key, item in policy.items() if key not in ("mode", "tools"))
+    if tools:
+        pending["tools"] = [tools[name] for name in sorted(tools)]
+    return pending
+
+
 def _review(
     policy: dict[str, Any] | None,
     action_mode: str | None,
-    consents: list[dict[str, Any]],
-    settings: list[dict[str, Any]],
+    consents: object,
+    settings: object,
 ) -> dict[str, Any] | None:
-    if not isinstance(policy, dict):
+    if policy is not None and not isinstance(policy, dict):
         return policy
+    tools, readable = _restrictions(settings)
+    if policy is None:
+        return _pending(None, tools) if tools or not readable else None
     if policy.get("pending_review") is True:
-        return {key: item for key, item in policy.items() if key != "mode"}
+        return _pending(policy, tools)
+    if not readable:
+        return _pending(None, tools)
     mode = action_mode or ("agent" if policy.get("mode") == "follow_agent" else "per_tool")
     review = _reviewed(policy)
     assert review is not None
     if isinstance(policy.get("approved_ceiling"), dict):
         review["approved_ceiling"] = _reviewed(policy["approved_ceiling"])
-    tools: dict[str, dict[str, Any]] = {}
-    for setting in settings:
-        key = _key(setting)
-        if key is not None and setting.get("setting") in ("ask", "off"):
-            tools[json.dumps(key, sort_keys=True)] = {**key, "setting": setting["setting"]}
     if mode == "agent":
         review["grandfathered"] = True
         review["delegates"] = "allow"
     else:
         review["delegates"] = "ask"
-    if mode == "per_tool":
+    if mode == "per_tool" and isinstance(consents, list):
         for consent in consents:
-            key = _key(consent)
+            # An unreadable consent is dropped: it could only have released a tool.
+            key = _key(consent) if isinstance(consent, dict) else None
             if key is None or consent.get("version_id") != policy.get("version_id"):
                 continue
             # The old runtime checked actor, intent and instruction fingerprints
@@ -109,7 +147,10 @@ def _legacy(policy: dict[str, Any] | None) -> tuple[dict[str, Any] | None, str]:
     if not isinstance(policy, dict):
         return policy, "per_tool"
     if policy.get("pending_review") is True:
-        return {**policy, "mode": "restricted"}, "agent"
+        # Its tools return as `tool_settings`; once approved on the previous
+        # version, the routine asks before what changes something.
+        pending = {key: item for key, item in policy.items() if key != "tools"}
+        return {**pending, "mode": "restricted"}, "per_tool"
     action_mode = (
         "agent"
         if policy.get("grandfathered") or policy.get("mode") == "trust_agent"
@@ -155,21 +196,22 @@ def upgrade() -> None:
     rows = bind.execute(
         sa.text(
             "SELECT id, approved_sources, action_mode, action_consents, tool_settings "
-            "FROM agent_triggers WHERE approved_sources IS NOT NULL"
+            "FROM agent_triggers "
+            "WHERE approved_sources IS NOT NULL OR tool_settings <> '[]'::jsonb"
         )
     ).all()
     for row in rows:
         review = _review(
-            row.approved_sources,
-            row.action_mode,
-            row.action_consents or [],
-            row.tool_settings or [],
+            row.approved_sources, row.action_mode, row.action_consents, row.tool_settings
         )
+        # A routine that now waits for its creator's review does not fire meanwhile.
+        paused = isinstance(review, dict) and review.get("pending_review") is True
         bind.execute(
             sa.text(
-                "UPDATE agent_triggers SET approved_sources = :review WHERE id = :id"
+                "UPDATE agent_triggers SET approved_sources = :review, "
+                "is_active = is_active AND NOT :paused WHERE id = :id"
             ).bindparams(sa.bindparam("review", type_=postgresql.JSONB)),
-            {"review": review, "id": row.id},
+            {"review": review, "paused": paused, "id": row.id},
         )
     runs = bind.execute(
         sa.text(
@@ -180,12 +222,16 @@ def upgrade() -> None:
     ).all()
     for run in runs:
         snapshot = dict(run.routine_policy)
-        snapshot["approved_sources"] = _review(
-            snapshot.get("approved_sources"),
-            snapshot.pop("action_mode", None),
-            snapshot.pop("action_consents", None) or [],
-            snapshot.pop("tool_settings", None) or [],
-        )
+        settings = snapshot.pop("tool_settings", None)
+        consents = snapshot.pop("action_consents", None)
+        action_mode = snapshot.pop("action_mode", None)
+        if snapshot.get("approved_sources") is not None:
+            snapshot["approved_sources"] = _review(
+                snapshot["approved_sources"],
+                action_mode,
+                consents,
+                [] if settings is None else settings,
+            )
         bind.execute(
             sa.text("UPDATE agent_runs SET routine_policy = :snapshot WHERE id = :id").bindparams(
                 sa.bindparam("snapshot", type_=postgresql.JSONB)

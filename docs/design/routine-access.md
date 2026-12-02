@@ -74,7 +74,19 @@ For the root agent's tools:
 
 A delegate agent's effectful tools ask unless `delegates` is `allow`, which
 has the same permission requirement as `allow`. In `trust_agent` mode
-delegates follow their own settings.
+delegates follow their own settings. `off` and `ask` on an MCP connection's
+tool or a platform tool bind a delegate calling that tool too: the key names
+one connection, or the creator's platform identity, whichever agent calls it.
+A capability tool's setting stays the root's alone.
+
+Only a decision is stored: `off`, an `allow` that differs from the mode's
+default, and an `ask` the creator chose on a tool the agent lets run freely.
+The last is stored even where it matches the default, because whether a tool
+changes something is worked out again on every call (for an MCP tool, the
+server's live `readOnlyHint`), and a server relabelling a tool must not end an
+*Ask first* chosen on purpose. An `ask` on a tool the agent asks before anyway
+is not stored, so it ends when the agent stops asking. A new routine's proposed
+`ask`s are defaults, not decisions, and are not stored either.
 
 ### When a review goes stale (`reviewed`)
 
@@ -105,7 +117,18 @@ delegates follow their own settings.
 
 Admission refreshes compare the complete stored review before writing. A newer
 review saved while sources were checked wins; the old admission stops rather
-than restoring its earlier permissions.
+than restoring its earlier permissions. When two fires of the same review both
+refresh (an event burst, or *Run now* beside a schedule), the one that loses
+is admitted again against the row the other wrote, and runs.
+
+### Waiting for review
+
+A routine moved to another event source, or one whose creator left the
+organization, goes back to waiting for its creator's review
+(`pending_review`). It keeps its `off` and `ask` settings there, never an
+`allow`, and the next review shows them rather than proposing *Run freely*.
+Resuming a routine admits it as its creator, as a fire does, not as whoever
+resumed it.
 
 ### `trust_agent` (danger zone)
 
@@ -119,11 +142,14 @@ The routine uses the agent's current sources and tools without a new review.
   binding blocks the routine.
 - **Expansion is reported, not blocked.** When organization sources grow
   beyond the ceiling, the next admission records the audit event
-  `routine.access_expanded`, notifies the creator and moves the ceiling.
+  `routine.access_expanded`, notifies the creator and moves the ceiling. An
+  organization MCP connection reconnected as a different account counts as
+  growth: the routine follows the organization's account, and the event and
+  the notification name the connection.
 - **Allowed only** for a schedule (not an event routine, whose input comes from
   outside), by a creator holding `approvals:decide`, in an organization with
   `routines_may_trust_agent` on. The setting defaults to off and is changed by
-  someone with `approvals:decide`. If any condition stops holding, the routine
+  someone with both `org:settings` and `approvals:decide`. If any condition stops holding, the routine
   blocks until it is reviewed again.
 
 The scope and intent rules above still apply.
@@ -167,6 +193,15 @@ new authority:
 | `per_tool` | Same-version consent keys become `ask`; their live actor, intent and instruction fingerprints cannot be verified from the stored review alone. The creator must review them again before unattended effects. `delegates = ask` |
 | `manual` | No `allow` entries; `delegates = ask` |
 
+A routine waiting for its review keeps its `ask` and `off` settings on the
+pending review. So does a routine with no review at all, such as one whose
+creator left the organization: it becomes a pending review carrying them.
+`tool_settings` the previous version refused to read (an entry that is not an
+object, names no tool, or holds another value) leave the routine paused and
+waiting for review, with its readable settings kept, rather than runnable with
+fewer restrictions. An unreadable consent is dropped: it could only release a
+tool.
+
 `grandfathered` is cleared the next time the creator saves the review. From
 then the permission rules apply. Reviews migrated without an `intent_hash` do
 not detect prompt changes until they are saved again.
@@ -178,7 +213,8 @@ restrictions stop the old run even when migration preserved its review id.
 
 `downgrade()` restores the columns. Reviews map back to `restricted` or
 `follow_agent`, and grandfathered and trusting ones to `action_mode = agent`. Other
-`allow` entries are lost, so `per_tool` routines ask again. `ask` and `off`
+`allow` entries are lost, so `per_tool` routines ask again; a pending review
+also returns as `per_tool`. `ask` and `off`
 settings return to `tool_settings`, preserving the creator's narrowing.
 
 ## Console

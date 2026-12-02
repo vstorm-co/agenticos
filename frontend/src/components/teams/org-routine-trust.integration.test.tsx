@@ -15,9 +15,11 @@ vi.mock("@/lib/api-client", async () => {
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const state = vi.hoisted(() => ({ mayDecide: true }));
+const state = vi.hoisted(() => ({ mayDecide: true, maySetUp: true }));
 vi.mock("@/hooks/use-permissions", () => ({
-  usePermissions: () => ({ can: () => state.mayDecide }),
+  usePermissions: () => ({
+    can: (perm: string) => (perm === "org:settings" ? state.maySetUp : state.mayDecide),
+  }),
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -56,6 +58,7 @@ function org(overrides: Partial<Organization> = {}): Organization {
 beforeEach(() => {
   vi.clearAllMocks();
   state.mayDecide = true;
+  state.maySetUp = true;
   vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
   vi.mocked(apiClient.patch).mockImplementation(async (_path, body) =>
     org(body as Partial<Organization>),
@@ -115,6 +118,14 @@ describe("the routine trust switch", () => {
 
   it("is not rendered at all for somebody who may not decide approvals", () => {
     state.mayDecide = false;
+
+    render(<OrgRoutineTrust org={org()} />, { wrapper });
+
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("is not rendered for an Operator, who may decide approvals but not save settings", () => {
+    state.maySetUp = false;
 
     render(<OrgRoutineTrust org={org()} />, { wrapper });
 

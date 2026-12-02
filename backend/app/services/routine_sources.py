@@ -1066,7 +1066,14 @@ class RoutineSourceService:
             expected=previous,
             refreshed=admission.policy.model_dump(mode="json"),
         ):
-            raise RoutineSourcesRequired()
+            # Another write won. A concurrent fire's identical refresh is admitted
+            # once more against the row it left; a replaced review fails the id check.
+            fresh = await agent_trigger_repo.get_by_id(self.db, trigger.id, fresh=True)
+            if fresh is None:
+                raise RoutineSourcesRequired()
+            admission = await self.current(ctx, fresh, expected_id=expected_id)
+            if admission.refreshed:
+                raise RoutineSourcesRequired()
         if admission.expanded:
             await record_audit(
                 self.db,
@@ -1298,7 +1305,13 @@ def _grown(
     grown: set[str] = set()
     for key, source in current.mcp_sources.items():
         previous = approved.mcp_sources.get(key)
-        if previous is None or not set(source.tool_ids).issubset(previous.tool_ids):
+        # An organization connection reconnected as another account is followed,
+        # like a new connection, and named so the creator learns which one moved.
+        if (
+            previous is None
+            or not _same_account(source, previous)
+            or not set(source.tool_ids).issubset(previous.tool_ids)
+        ):
             grown.add(names.get(str(key)) or str(key))
     for now, before in (
         (current.secret_sources, approved.secret_sources),
