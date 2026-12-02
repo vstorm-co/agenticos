@@ -1457,8 +1457,11 @@ class ApprovalChannel:
     run_id: UUID
     decided: dict[str, ApprovalDecision] = field(default_factory=dict)
     parked: dict[str, str] = field(default_factory=dict)
-    continuing: set[str] = field(default_factory=set)
-    """The `task` calls of delegations this resume continues.
+    continuing: dict[str, str | None] = field(default_factory=dict)
+    """The `task` calls of delegations this resume continues, each with its owner.
+
+    The owner is the task id of the delegation whose history holds the call, or
+    `None` for the run's own agent: the level that has to be the one asking.
 
     Each already passed its gate - its delegate ran, and parked inside it - so the
     replay that reaches it again is the same call carrying on, not a new act. Its
@@ -1505,14 +1508,38 @@ class ApprovalChannel:
 
         return await decide_live(self, request, user_id=user_id, questions=questions)
 
+    def _continues(self, request: ApprovalRequest) -> bool:
+        """Whether `request` is the replayed delegation a resume was told to continue.
+
+        A call id alone is not enough: ids come from the model or provider, so a
+        different gated call - or a delegate's own, whose conversation numbers its
+        calls separately - can carry one. It has to be the delegation tool, which is
+        matched by its stable id because a binding can rename the tool, and asked
+        by the level that made the call.
+        """
+        if request.tool_call_id not in self.continuing:
+            return False
+        owner = self.continuing[request.tool_call_id]
+        delegate = acting_delegate()
+        return (
+            request.capability_id == "subagents"
+            and request.capability_tool_id == "task"
+            and (
+                delegate is None
+                if owner is None
+                else delegate is not None and delegate.task_id == owner
+            )
+        )
+
     async def __call__(self, request: ApprovalRequest) -> ApprovalDecision:
         decision = self.decided.pop(request.tool_call_id, None)
         if decision is not None:
             return decision
-        if request.tool_call_id in self.continuing:
-            self.continuing.discard(request.tool_call_id)
+        if self._continues(request):
+            self.continuing.pop(request.tool_call_id)
             # The replayed call's own arguments: the history it is replayed from
-            # holds the call exactly as it was approved and ran.
+            # holds the call exactly as it was approved and ran. Not compared with
+            # the request's: repair may legitimately change them on replay.
             return ApprovalGranted(request.tool_args)
         # Described only now that a row will be written - parked, or recorded under
         # standing consent - and never for a call the resume already decided.
@@ -1705,6 +1732,15 @@ class _ResumePlan:
     the resume that settled it.
     """
 
+    continuing: dict[str, str | None]
+    """Each delegation in the tree, by its `task` call, with the level that made it.
+
+    The owner is `DelegationFrame.parent_task_id`: `None` for the run's own agent,
+    otherwise the task id of the delegation whose history holds the call. Filled for
+    exactly the frames `started` is, and read only by the approval channel, which
+    grants a replayed `task` call to the level that made it and to nothing else.
+    """
+
     specialists: dict[str, list[RegisteredSpecialist]]
     """The specialists each *continued* delegate kept, on the same `task`-call key.
 
@@ -1763,6 +1799,7 @@ def _resume_plan(state: PausedRunState, decided_args: Mapping[str, dict[str, Any
     resuming: dict[str, ResumedDelegation] = {}
     spent: dict[str, DelegationSpend] = {}
     started: dict[str, datetime | None] = {}
+    continuing: dict[str, str | None] = {}
     specialists: dict[str, list[RegisteredSpecialist]] = {}
 
     def level(frames: list[DelegationFrame], own: list[str]) -> DeferredToolResults:
@@ -1798,6 +1835,7 @@ def _resume_plan(state: PausedRunState, decided_args: Mapping[str, dict[str, Any
                 billed_has_unpriced_models=frame.billed_cost_is_partial,
             )
             started[frame.tool_call_id] = frame.started_at
+            continuing[frame.tool_call_id] = frame.parent_task_id
             if not frame.messages:
                 # The delegate's place was not kept, so there is nothing to
                 # continue. The `task` call is still answered above - a parked call
@@ -1829,6 +1867,7 @@ def _resume_plan(state: PausedRunState, decided_args: Mapping[str, dict[str, Any
         delegations=resuming,
         spent=spent,
         started=started,
+        continuing=continuing,
         specialists=specialists,
     )
 
@@ -4322,6 +4361,7 @@ class AgentRunnerService:
             resuming={},
             already_spent={},
             already_started={},
+            already_continuing={},
             version_id=version_id,
             environment_id=effective_environment_id,
             approval_mode=await self._allowed_approval_mode(ctx, approval_mode, surface=surface),
@@ -4471,6 +4511,7 @@ class AgentRunnerService:
         resuming: dict[str, ResumedDelegation],
         already_spent: dict[str, DelegationSpend],
         already_started: dict[str, datetime | None],
+        already_continuing: dict[str, str | None],
         approval_mode: ApprovalMode = ApprovalMode.FOLLOW_AGENT,
         local: LocalTarget | None = None,
         project_execution_target: ProjectExecutionTarget | None = None,
@@ -5650,7 +5691,7 @@ class AgentRunnerService:
             run_id=run.id,
             decided=decided,
             # One entry per delegation the run parked inside, nested ones included.
-            continuing=set(already_started),
+            continuing=dict(already_continuing),
             tool_consent=(
                 tool_consent
                 if approval_mode is ApprovalMode.FOLLOW_AGENT
@@ -8893,6 +8934,7 @@ class AgentRunnerService:
             mirage_authorities=state.mirage_authorities,
             already_spent=plan.spent,
             already_started=plan.started,
+            already_continuing=plan.continuing,
             # The specialists each level kept before it parked, rebuilt into that
             # level's fresh registry before the replay so `task` reaches them again.
             # `None` is the run's own agent, off the flat state list; a nested

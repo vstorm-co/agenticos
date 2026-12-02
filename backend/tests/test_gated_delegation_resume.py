@@ -14,7 +14,7 @@ the real capability, the real gate and the runner's real verdict split through
 every park until the run answers, one level down and two.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -34,6 +34,7 @@ from app.agents.capabilities.approval import (
     ApprovalPending,
     ApprovalRequest,
 )
+from app.agents.capabilities.subagents._journal import ActingDelegate
 from app.agents.deps import AgentDeps
 from app.agents.subagent_runtime import DelegationStash, ResolvedSubagent
 from app.db.models.agent_run import ApprovalStatus, RunSurface
@@ -63,6 +64,7 @@ from tests.test_subagent_nested_resume import (
     _answer,
     _capability,
     _delegating_model,
+    _Looking,
     _parked_state,
     _Queue,
     _resolved,
@@ -80,7 +82,9 @@ DELEGATION_TOOL = "task"
 
 def _gating_delegation() -> ApprovalGate:
     """What an agent whose `task` asks first is built with."""
-    return ApprovalGate(required_tool_names=frozenset({DELEGATION_TOOL}))
+    return ApprovalGate(
+        required_tool_names=frozenset({DELEGATION_TOOL}), tool_ids={DELEGATION_TOOL: "task"}
+    )
 
 
 def _gated_middle(
@@ -139,12 +143,28 @@ class _Run:
 
 
 def _parent(
-    delegate: Any, stash: DelegationStash, filing: _Filing | None
+    delegate: Any,
+    stash: DelegationStash,
+    filing: _Filing | None,
+    *,
+    gate_task: bool = True,
+    task_call_id: str | None = None,
 ) -> PydanticAgent[Any, Any]:
     """The run somebody started: it delegates, and may then file a report itself."""
     if filing is None:
-        model = _delegating_model("answer", delegate(stash).name)
-        gate = _gating_delegation()
+        model = (
+            _delegating_model("answer", delegate(stash).name)
+            if task_call_id is None
+            else _tools_then_report(
+                "answer",
+                ToolCallPart(
+                    DELEGATION_TOOL,
+                    {"description": "the weather in Krakow", "subagent_type": delegate(stash).name},
+                    tool_call_id=task_call_id,
+                ),
+            )
+        )
+        gate = _gating_delegation() if gate_task else ApprovalGate(required_tool_names=frozenset())
         extra: list[AbstractCapability[AgentDeps]] = []
     else:
         model = _tools_then_report(
@@ -155,7 +175,10 @@ def _parent(
             ),
             ToolCallPart(FILING_TOOL, {"title": "weather"}),
         )
-        gate = ApprovalGate(required_tool_names=frozenset({DELEGATION_TOOL, FILING_TOOL}))
+        gate = ApprovalGate(
+            required_tool_names=frozenset({DELEGATION_TOOL, FILING_TOOL}),
+            tool_ids={DELEGATION_TOOL: "task"},
+        )
         filing.id = "filing"
         extra = [filing]
     return PydanticAgent(
@@ -198,6 +221,8 @@ async def _approve_until_it_answers(
     most: int = 8,
     filing: _Filing | None = None,
     earlier: list[SimpleNamespace] | None = None,
+    gate_task: bool = True,
+    task_call_id: str | None = None,
 ) -> tuple[Any, _Run]:
     """Start a run whose `task` asks first and approve every park until it answers.
 
@@ -215,7 +240,9 @@ async def _approve_until_it_answers(
     service = AgentRunnerService(MagicMock())
     stash = DelegationStash()
     channel = ApprovalChannel(organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4())
-    result = await _parent(delegate, stash, filing).run(
+    result = await _parent(
+        delegate, stash, filing, gate_task=gate_task, task_call_id=task_call_id
+    ).run(
         "what is the weather in Krakow",
         deps=AgentDeps(organization_id=uuid4(), run_id=uuid4(), request_approval=channel),
     )
@@ -249,9 +276,11 @@ async def _approve_until_it_answers(
             agent_id=uuid4(),
             run_id=uuid4(),
             decided=decided,
-            continuing=set(plan.started) if continuing else set(),
+            continuing=dict(plan.continuing) if continuing else {},
         )
-        result = await _parent(delegate, stash, filing).run(
+        result = await _parent(
+            delegate, stash, filing, gate_task=gate_task, task_call_id=task_call_id
+        ).run(
             None,
             deps=AgentDeps(organization_id=uuid4(), run_id=uuid4(), request_approval=channel),
             message_history=ModelMessagesTypeAdapter.validate_python(state.messages),
@@ -402,10 +431,11 @@ async def test_the_runner_hands_its_channel_the_delegations_it_resumed(
         resuming={},
         already_spent={},
         already_started={"task-call-1": None, "task-call-2": None},
+        already_continuing={"task-call-1": None, "task-call-2": "delegate-A"},
     )
 
     channel = state.factory.call_args.kwargs["request_approval"]
-    assert channel.continuing == {"task-call-1", "task-call-2"}
+    assert channel.continuing == {"task-call-1": None, "task-call-2": "delegate-A"}
 
 
 class TestTheChannelContinuesOnlyWhatItWasTold:
@@ -415,12 +445,13 @@ class TestTheChannelContinuesOnlyWhatItWasTold:
             capability_id="subagents",
             tool_name=DELEGATION_TOOL,
             tool_call_id=tool_call_id,
+            capability_tool_id="task",
             tool_args={"subagent_type": SPECIALIST, "description": "the weather in Krakow"},
         )
 
     async def test_a_continued_delegation_runs_with_its_own_arguments_once(self):
         channel = ApprovalChannel(
-            organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4(), continuing={"call-1"}
+            organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4(), continuing={"call-1": None}
         )
 
         first = await channel(self._asking("call-1"))
@@ -433,8 +464,151 @@ class TestTheChannelContinuesOnlyWhatItWasTold:
 
     async def test_another_call_is_not_continued(self):
         channel = ApprovalChannel(
-            organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4(), continuing={"call-1"}
+            organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4(), continuing={"call-1": None}
         )
 
         assert isinstance(await channel(self._asking("call-2")), ApprovalPending)
-        assert channel.continuing == {"call-1"}
+        assert channel.continuing == {"call-1": None}
+
+
+def _as_delegate(task_id: str | None) -> Any:
+    """Make `acting_delegate()` answer as it does inside that delegation's run."""
+    return patch(
+        "app.services.agent_runner.acting_delegate",
+        return_value=None
+        if task_id is None
+        else ActingDelegate(name=SPECIALIST, task_id=task_id, agent_id=None, depth=1),
+    )
+
+
+@pytest.mark.security
+class TestAContinuedDelegationIsGrantedOnlyToItsOwnReplayedTask:
+    @staticmethod
+    def _channel(owner: str | None = None) -> ApprovalChannel:
+        return ApprovalChannel(
+            organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4(), continuing={"call-1": owner}
+        )
+
+    async def test_a_gated_call_that_is_not_the_delegation_tool_parks(self):
+        channel = self._channel()
+        email = ApprovalRequest(
+            capability_id="email",
+            tool_name="send_email",
+            tool_call_id="call-1",
+            capability_tool_id="send_email",
+            tool_args={"to": "a@example.com"},
+        )
+
+        with _as_delegate(None):
+            decision = await channel(email)
+
+        assert isinstance(decision, ApprovalPending)
+        assert [parked.tool_call_id for parked in channel.requested] == ["call-1"]
+        assert channel.continuing == {"call-1": None}
+
+    async def test_a_renamed_delegation_tool_is_still_the_delegation_tool(self):
+        channel = self._channel()
+        renamed = replace(
+            TestTheChannelContinuesOnlyWhatItWasTold._asking("call-1"), tool_name="hand_over"
+        )
+
+        with _as_delegate(None):
+            assert isinstance(await channel(renamed), ApprovalGranted)
+
+    async def test_a_tool_with_the_delegations_name_but_another_owner_parks(self):
+        channel = self._channel()
+        lookalike = ApprovalRequest(
+            capability_id="mcp",
+            tool_name=DELEGATION_TOOL,
+            tool_call_id="call-1",
+            tool_args={},
+        )
+
+        with _as_delegate(None):
+            assert isinstance(await channel(lookalike), ApprovalPending)
+
+    async def test_the_delegation_asked_from_another_level_parks(self):
+        asking = TestTheChannelContinuesOnlyWhatItWasTold._asking("call-1")
+
+        run_owned = self._channel(None)
+        with _as_delegate("delegate-A"):
+            assert isinstance(await run_owned(asking), ApprovalPending)
+
+        delegate_owned = self._channel("delegate-A")
+        with _as_delegate(None):
+            assert isinstance(await delegate_owned(asking), ApprovalPending)
+        with _as_delegate("delegate-B"):
+            assert isinstance(
+                await self._channel("delegate-A")(
+                    TestTheChannelContinuesOnlyWhatItWasTold._asking("call-1")
+                ),
+                ApprovalPending,
+            )
+
+    async def test_a_delegate_with_no_task_id_is_not_the_runs_own_agent(self):
+        channel = self._channel(None)
+        asking = TestTheChannelContinuesOnlyWhatItWasTold._asking("call-1")
+
+        with patch(
+            "app.services.agent_runner.acting_delegate",
+            return_value=ActingDelegate(name=SPECIALIST, task_id=None, agent_id=None, depth=1),
+        ):
+            assert isinstance(await channel(asking), ApprovalPending)
+
+    async def test_the_delegation_from_its_own_level_is_granted_once(self):
+        channel = self._channel("delegate-A")
+        asking = TestTheChannelContinuesOnlyWhatItWasTold._asking("call-1")
+
+        with _as_delegate("delegate-A"):
+            first = await channel(asking)
+            again = await channel(asking)
+
+        assert first == ApprovalGranted(asking.tool_args)
+        assert isinstance(again, ApprovalPending)
+        assert channel.continuing == {}
+
+    async def test_an_ungated_delegations_entry_grants_nothing_to_another_tool(self):
+        channel = self._channel()
+        email = ApprovalRequest(
+            capability_id="email",
+            tool_name="send_email",
+            tool_call_id="call-1",
+            capability_tool_id="send_email",
+            tool_args={},
+        )
+
+        with _as_delegate(None):
+            assert isinstance(await channel(email), ApprovalPending)
+            assert isinstance(await channel(email), ApprovalPending)
+
+    async def test_a_delegates_gated_tool_sharing_a_continuing_id_still_asks(self):
+        """The delegate's second tool call carries the id of the parent's ungated `task`."""
+        calls: list[dict[str, Any]] = []
+        looking = _Looking(calls=calls)
+
+        def delegate(stash: DelegationStash) -> ResolvedSubagent:
+            def build_it() -> PydanticAgent[Any, Any]:
+                looking.id = "looking"
+                return PydanticAgent(
+                    _tools_then_report(
+                        "weather",
+                        ToolCallPart(GATED_TOOL, {"city": "Krakow"}, tool_call_id="own-1"),
+                        ToolCallPart(GATED_TOOL, {"city": "Warsaw"}, tool_call_id="the-task-call"),
+                    ),
+                    output_type=[str, DeferredToolRequests],
+                    capabilities=[
+                        ApprovalGate(required_tool_names=frozenset({GATED_TOOL})),
+                        looking,
+                    ],
+                )
+
+            return _resolved(SPECIALIST, build_it)
+
+        result, run = await _approve_until_it_answers(
+            delegate, gate_task=False, task_call_id="the-task-call"
+        )
+
+        assert not isinstance(result.output, DeferredToolRequests), run.asked
+        assert run.asked == [(GATED_TOOL, SPECIALIST), (GATED_TOOL, SPECIALIST)]
+        assert run.call_ids == ["own-1", "the-task-call"]
+        assert calls == [{"city": "Krakow"}, {"city": "Warsaw"}]
