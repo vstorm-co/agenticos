@@ -1,9 +1,12 @@
 """Release preparation aligns embedded app versions without changing source tags."""
 
+import base64
+import gzip
 import importlib.util
 import json
 import os
 import plistlib
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -141,6 +144,25 @@ def test_release_versions_include_apple_extensions(
         module.prepare(tmp_path, "v1.8.3")
 
 
+def test_ios_targets_and_shared_storage_use_the_same_app_group() -> None:
+    mobile = ROOT / "mobile/src-tauri"
+    apple = mobile / "gen/apple"
+    project = yaml.safe_load((apple / "project.yml").read_text())
+    group_key = "com.apple.security.application-groups"
+    expected_group = "group.co.vstorm.agenticos.ios"
+    target_entitlements = [
+        target["entitlements"] for target in project["targets"].values() if "entitlements" in target
+    ]
+    assert len(target_entitlements) == 3
+    for target in target_entitlements:
+        assert target["properties"][group_key] == [expected_group]
+        plist = plistlib.loads((apple / target["path"]).read_bytes())
+        assert plist[group_key] == [expected_group]
+
+    shared = (mobile / "ios/Sources/AgenticOSNative/Shared/Shared.swift").read_text()
+    assert f'public static let id = "{expected_group}"' in shared
+
+
 def test_homebrew_cask_hashes_both_architectures_and_refuses_ambiguity(tmp_path: Path) -> None:
     spec = importlib.util.spec_from_file_location(
         "homebrew_cask", ROOT / "scripts/homebrew_cask.py"
@@ -165,12 +187,12 @@ def test_homebrew_cask_hashes_both_architectures_and_refuses_ambiguity(tmp_path:
 def test_mobile_publication_is_opt_in_without_disabling_ci_builds() -> None:
     release = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
     builds = yaml.safe_load((ROOT / ".github/workflows/apps.yml").read_text())
-    mobile_gate = "vars.AGENTICOS_MOBILE_RELEASES_ENABLED == 'true'"
-    assert release["jobs"]["android"]["if"] == mobile_gate
-    assert release["jobs"]["ios"]["if"] == (
-        mobile_gate + " && vars.AGENTICOS_TESTFLIGHT_ENABLED == 'true'"
+    jobs = release["jobs"]
+    assert jobs["ios"]["if"] == "vars.AGENTICOS_TESTFLIGHT_ENABLED == 'true'"
+    assert jobs["android"]["if"] == (
+        "!inputs.ios_only && vars.AGENTICOS_MOBILE_RELEASES_ENABLED == 'true'"
     )
-    assert "AGENTICOS_MOBILE_RELEASES_ENABLED" not in str(release["jobs"]["desktop"])
+    assert "AGENTICOS_MOBILE_RELEASES_ENABLED" not in str(jobs["desktop"])
     for platform in ("android", "ios"):
         job = builds["jobs"][platform]
         assert "if" not in job
@@ -179,6 +201,56 @@ def test_mobile_publication_is_opt_in_without_disabling_ci_builds() -> None:
             assert "tauri android build --debug" in commands
         else:
             assert "--target aarch64-sim --no-sign" in commands
+
+
+def test_ios_only_dispatch_skips_other_release_jobs() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    ios_only = workflow[True]["workflow_dispatch"]["inputs"]["ios_only"]
+    assert ios_only["type"] == "boolean"
+    assert ios_only["default"] is False
+    jobs = workflow["jobs"]
+    for name in ("desktop", "arch", "android"):
+        assert jobs[name]["if"].startswith("!inputs.ios_only")
+    for name in ("updater", "homebrew"):
+        assert "desktop" in jobs[name]["needs"]
+        assert "if" not in jobs[name]
+    assert jobs["ios"]["needs"] == "resolve"
+    assert jobs["resolve"]["steps"][0]["if"] == (
+        "inputs.ios_only && vars.AGENTICOS_TESTFLIGHT_ENABLED != 'true'"
+    )
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+def test_ios_installs_plain_and_compressed_provisioning_profiles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compressed: bool
+) -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    step = next(
+        step
+        for step in workflow["jobs"]["ios"]["steps"]
+        if step.get("name") == "Prepare distribution identity and provisioning"
+    )
+    installer = tmp_path / "install_profiles.py"
+    installer.write_text(step["run"].split("python3 - <<'PY'\n", 1)[1].split("\nPY\n", 1)[0])
+    security = tmp_path / "security"
+    security.write_text("#!/bin/sh\ncat\n")
+    security.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("API_KEY_ID", "EXAMPLE")
+    monkeypatch.setenv("API_KEY", "example key")
+
+    profile_id = "00000000-0000-0000-0000-000000000001"
+    profile = plistlib.dumps({"UUID": profile_id})
+    profiles = json.dumps([base64.b64encode(profile).decode()])
+    packed = base64.b64encode(gzip.compress(profiles.encode())).decode()
+    monkeypatch.setenv("PROFILES", "" if compressed else profiles)
+    monkeypatch.setenv("PROFILES_GZIP", packed if compressed else "")
+
+    runpy.run_path(str(installer))
+
+    destination = tmp_path / "Library/Developer/Xcode/UserData/Provisioning Profiles"
+    assert (destination / f"{profile_id}.mobileprovision").read_bytes() == profile
 
 
 def test_desktop_updater_manifest_has_only_one_writer() -> None:
