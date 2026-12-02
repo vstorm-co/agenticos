@@ -3216,6 +3216,8 @@ def test_routine_archive_migration_dates_existing_pauses_and_tracks_new_ones() -
         assert result.returncode == 0, result.stderr
     finally:
         engine.dispose()
+        # Back to head whatever happened: the next test on this worker expects it.
+        _alembic("upgrade", "head")
 
 
 def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() -> None:
@@ -3287,6 +3289,8 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
         assert _alembic("upgrade", "head").returncode == 0
     finally:
         engine.dispose()
+        # Back to head whatever happened: the next test on this worker expects it.
+        _alembic("upgrade", "head")
 
 
 def test_knowledge_base_archive_migration_adds_and_drops_the_column() -> None:
@@ -4088,8 +4092,7 @@ def test_desktop_install_snooze_round_trip_preserves_accounts_and_matches_models
 
 
 def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_models() -> None:
-    from app.db.models.event_source import EventDelivery, EventSource, EventSourceCredential
-    from app.db.models.organization import Organization
+    from app.db.models.event_source import EventDelivery
 
     previous = "0389_eval_arm_answer_prices"
     result = _alembic("upgrade", previous)
@@ -4099,45 +4102,46 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
     try:
         with DatabaseSession(engine) as db:
             db.execute(_HISTORICAL_USER_INSERT, {"id": actor, "email": f"{actor}@example.test"})
-            db.add(
-                Organization(
-                    id=organization,
-                    name="History",
-                    slug=f"history-{organization}",
-                    created_by_user_id=actor,
-                )
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {
+                    "id": organization,
+                    "name": "History",
+                    "slug": f"history-{organization}",
+                    "owner": actor,
+                },
             )
-            db.flush()
-            db.add(
-                EventSourceCredential(
-                    id=secret,
-                    organization_id=organization,
-                    sealed_secret="opaque-test-envelope",
-                    secret_key_version=1,
-                )
+            # Raw SQL with the columns these tables had at `previous`: the models
+            # carry columns added since, which a database at that revision lacks.
+            db.execute(
+                text(
+                    "INSERT INTO event_source_credentials "
+                    "(id, organization_id, sealed_secret, secret_key_version) "
+                    "VALUES (:id, :org, 'opaque-test-envelope', 1)"
+                ),
+                {"id": secret, "org": organization},
             )
-            db.flush()
-            db.add(
-                EventSource(
-                    id=source,
-                    organization_id=organization,
-                    owner_user_id=actor,
-                    name="History",
-                    provider="github",
-                    auth={},
-                    secret_id=secret,
-                )
+            db.execute(
+                text(
+                    "INSERT INTO event_sources (id, organization_id, owner_user_id, name, "
+                    "provider, auth, visibility, is_active, secret_id) VALUES (:id, :org, "
+                    ":owner, 'History', 'github', '{}', 'private', true, :secret)"
+                ),
+                {"id": source, "org": organization, "owner": actor, "secret": secret},
             )
-            db.flush()
-            db.add(
-                EventDelivery(
-                    id=receipt,
-                    organization_id=organization,
-                    source_id=source,
-                    external_id="original",
-                    body={"retained": True},
-                    headers={"x-github-event": "issues"},
-                )
+            db.execute(
+                text(
+                    "INSERT INTO event_deliveries (id, organization_id, source_id, external_id, "
+                    "body, headers) VALUES (:id, :org, :source, 'original', "
+                    "CAST(:body AS jsonb), CAST(:headers AS jsonb))"
+                ),
+                {
+                    "id": receipt,
+                    "org": organization,
+                    "source": source,
+                    "body": '{"retained": true}',
+                    "headers": '{"x-github-event": "issues"}',
+                },
             )
             db.commit()
         expected_columns = ["organization_id", "source_id", "created_at", "id"]
