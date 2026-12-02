@@ -1,5 +1,5 @@
 ---
-source_sha: "b89b75c15f7b"
+source_sha: "b7866a1f84b4"
 ---
 
 # Begriffe { #concepts }
@@ -220,6 +220,10 @@ anhält. Nur was eingeschaltet war, wird angefasst, und jedes Element wird
 festgehalten. Wer sonst eine Routine oder Beobachtung damit verliert, erfährt es
 in der App. Eine Beobachtung gehört ihrem Eigentümer, daher zählen die Bestätigung
 und die Karte unten Beobachtungen anderer Mitglieder, ohne sie zu nennen.
+
+Solange er archiviert ist, lässt sich für ihn keine Routine, keine
+Kanalbindung, kein Embed und keine Eval-Suite anlegen oder einschalten; erst
+muss er wiederhergestellt werden.
 
 Das Wiederherstellen des Agents stellt den Agent wieder her. Seine Routinen und
 Beobachtungen kommen pausiert zurück - eine Beobachtung, deren Eigentümer schon

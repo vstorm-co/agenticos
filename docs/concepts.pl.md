@@ -1,5 +1,5 @@
 ---
-source_sha: "b89b75c15f7b"
+source_sha: "b7866a1f84b4"
 ---
 
 # Koncepcje { #concepts }
@@ -209,6 +209,10 @@ osoba, której rutyna lub obserwacja odeszła razem z agentem, dostaje
 powiadomienie w aplikacji. Obserwacja należy do swojego właściciela, więc
 potwierdzenie i opisana niżej karta liczą obserwacje innych osób, nie podając ich
 nazw.
+
+Dopóki agent jest zarchiwizowany, nie można dla niego utworzyć ani włączyć
+rutyny, powiązania z kanałem, embedu ani zestawu ewaluacji; najpierw trzeba go
+przywrócić.
 
 Przywrócenie agenta przywraca agenta. Jego rutyny i obserwacje wracają
 wstrzymane - obserwacja, której właściciel ma już maksymalną dozwoloną liczbę,
