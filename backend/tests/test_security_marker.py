@@ -131,6 +131,7 @@ EXEMPT: dict[str, str] = {
     "tests/test_channel_prompts.py::TestOffering::test_each_approval_and_each_question_is_its_own_message": "what a chat is offered, display, no refusal",
     "tests/test_discord_adapter.py::TestPrompts::test_an_approval_is_buttons_and_a_press_takes_them_off": "how a prompt is drawn and cleared on Discord, display, no refusal",
     "tests/test_agent_runner.py::TestParkedQuestions::test_a_question_parked_beside_an_approval_is_declined_when_it_resumes": "a question's resume answer beside an approval, no refusal",
+    "tests/test_agent_runner.py::TestParkedQuestions::test_a_question_declined_beside_an_approval_is_recorded_as_declined": "a declined question recorded beside an approval, no refusal",
     "tests/api/test_platform_routes.py::TestEveryPlatformRouteIsGuarded::test_every_gated_route_is_named_in_the_permission_table": "meta test that the CALLS gate fixture is complete, no runtime refusal",
     "tests/integration/test_virtual_table_retention.py::test_a_smaller_table_sweep_budget_leaves_the_remainder_for_the_next_pass": "retention sweep batch budget, not a security refusal, keyword coincidental",
     "tests/integration/test_virtual_table_retention.py::test_the_table_sweep_budget_scales_with_the_write_rate_and_member_count": "retention sweep batch budget, not a security refusal, keyword coincidental",
