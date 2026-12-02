@@ -1,5 +1,5 @@
 ---
-source_sha: "d6af40d6cdba"
+source_sha: "3e0345777843"
 ---
 
 # Governance { #governance }
@@ -2622,8 +2622,8 @@ Hoy se generan dos sugerencias:
 - **Borrar** una rutina, vigilancia, workflow o agent archivado cuando lleva
   archivado más que el último umbral. Un agent solo se sugiere si nunca se usó;
   un agent con historial sigue archivado.
-- **Archivar** un borrador de agent que nunca se publicó y es más antiguo que el
-  umbral de los agents.
+- **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
+  antiguo que el umbral de los agents.
 
 Los demás umbrales se guardan para las sugerencias que los leen.
 

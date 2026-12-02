@@ -1,5 +1,5 @@
 ---
-source_sha: "d6af40d6cdba"
+source_sha: "3e0345777843"
 ---
 
 # Governance { #governance }
@@ -2768,8 +2768,8 @@ Heute entstehen zwei Vorschläge:
   Agents, sobald sie länger als die letzte Schwelle archiviert sind. Ein Agent
   wird nur vorgeschlagen, wenn er nie genutzt wurde; ein Agent mit Verlauf
   bleibt archiviert.
-- **Archivieren** eines Agent-Entwurfs, der nie veröffentlicht wurde und älter
-  als die Schwelle für Agents ist.
+- **Löschen** eines Agent-Entwurfs, der nie veröffentlicht und nie genutzt
+  wurde, sobald er älter als die Schwelle für Agents ist.
 
 Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen.
 

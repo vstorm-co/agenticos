@@ -1,5 +1,5 @@
 ---
-source_sha: "d6af40d6cdba"
+source_sha: "3e0345777843"
 ---
 
 # Governance { #governance }
@@ -2604,8 +2604,8 @@ Dziś pojawiają się dwie podpowiedzi:
 - **Usuń** zarchiwizowaną rutynę, obserwację, workflow albo agenta, gdy leży w
   archiwum dłużej niż ostatni próg. Agent jest podpowiadany tylko wtedy, gdy
   nigdy nie był użyty; agent z historią zostaje w archiwum.
-- **Zarchiwizuj** szkic agenta, który nigdy nie został opublikowany i jest
-  starszy niż próg dla agentów.
+- **Usuń** szkic agenta, który nigdy nie został opublikowany ani użyty, gdy
+  jest starszy niż próg dla agentów.
 
 Pozostałe progi czekają na podpowiedzi, które z nich korzystają.
 

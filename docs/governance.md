@@ -2466,8 +2466,8 @@ Two suggestions are raised today:
 - **Delete** an archived routine, watch, workflow or agent once it has been
   archived longer than the last threshold. An agent is suggested only when it
   was never used; an agent with a history stays archived.
-- **Archive** an agent draft that was never published and is older than the
-  agent threshold.
+- **Delete** an agent draft that was never published and never used, once it
+  is older than the agent threshold.
 
 The other thresholds are kept for the suggestions that read them.
 
