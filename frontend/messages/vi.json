@@ -6739,6 +6739,10 @@
       "chat-environments": {
         "title": "Mở môi trường trực tiếp",
         "body": "Mở Trình duyệt hoặc Máy tính từ menu workspace rồi chọn Mở môi trường. Bạn có thể sử dụng trước khi yêu cầu agent. Đóng bảng vẫn giữ phiên; Kết thúc môi trường sẽ giải phóng phiên."
+      },
+      "routines-archived": {
+        "title": "Cất đi, không xoá",
+        "body": "Một tác vụ định kỳ không còn ai cần có thể được lưu trữ: nó dừng lại, rời khỏi danh sách này và giữ nguyên lịch sử. Mục Đã lưu trữ hiện lại chúng, và Khôi phục đưa một tác vụ trở lại ở trạng thái tạm dừng."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -11242,7 +11246,20 @@
       "unavailableSettings": "Hạn chế cho công cụ hiện không có sẵn",
       "unavailableSettingsBody": "Các hạn chế đã lưu này được giữ lại ngay cả khi công cụ hiện không được cung cấp. Xóa rõ từng hạn chế nếu không muốn tiếp tục giữ lại.",
       "removeRestriction": "Xóa hạn chế cho {name}"
-    }
+    },
+    "archive": "Lưu trữ",
+    "restore": "Khôi phục",
+    "archivedBadge": "Đã lưu trữ",
+    "archivedToast": "Đã lưu trữ tác vụ định kỳ",
+    "restoredToast": "Đã khôi phục tác vụ định kỳ. Nó vẫn tạm dừng cho đến khi bạn tiếp tục",
+    "listFilter": {
+      "label": "Hiện tác vụ định kỳ",
+      "all": "Tất cả",
+      "archived": "Đã lưu trữ"
+    },
+    "archivedEmptyTitle": "Không có tác vụ định kỳ nào đã lưu trữ",
+    "showArchived": "{count, plural, =1 {Hiện 1 tác vụ định kỳ đã lưu trữ} other {Hiện # tác vụ định kỳ đã lưu trữ}}",
+    "hideArchived": "Ẩn tác vụ định kỳ đã lưu trữ"
   },
   "portals": {
     "backToServices": "Quay lại các dịch vụ",
@@ -15871,7 +15888,11 @@
     "reportMode": "Khi nào báo cáo",
     "reportModeHint": "Một lần đọc thất bại hoặc không khả dụng luôn được hiển thị là lỗi.",
     "changesOnly": "Chỉ khi có thay đổi liên quan",
-    "everyCheck": "Sau mỗi lần kiểm tra, kể cả khi không có thay đổi"
+    "everyCheck": "Sau mỗi lần kiểm tra, kể cả khi không có thay đổi",
+    "archiveLabel": "Lưu trữ {title}",
+    "restoreLabel": "Khôi phục {title}",
+    "archived": "Đã lưu trữ mục theo dõi",
+    "restored": "Đã khôi phục mục theo dõi. Nó vẫn tạm dừng cho đến khi bạn bật lại"
   },
   "inbox": {
     "title": "Hộp thư",
