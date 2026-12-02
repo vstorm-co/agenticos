@@ -4435,7 +4435,8 @@
         "integer": "To musi być liczba całkowita.",
         "date": "To musi być data.",
         "choice": "Wybierz jedną z opcji.",
-        "invalid": "Ta odpowiedź nie pasuje - sprawdź ją."
+        "invalid": "Ta odpowiedź nie pasuje - sprawdź ją.",
+        "file": "Najpierw dodaj plik w zadaniu aplikacji."
       },
       "exposureManualDescription": "Uruchamia go osoba przyciskiem Run w edytorze albo Start a run na stronie runów.",
       "runDraft": "Testuj draft",
@@ -4773,7 +4774,8 @@
       "runQuestionsFailed": "Nie udało się wczytać pytań.",
       "runQuestionsRetry": "Spróbuj ponownie",
       "startRunSchema": "Oczekiwany schemat wejścia",
-      "nameRequired": "Podaj nazwę workflow."
+      "nameRequired": "Podaj nazwę workflow.",
+      "startRunFileField": "Pliki pochodzą z zadania w aplikacji: otwórz aplikację, z której uruchamia się ten workflow, i dodaj je tam."
     },
     "adminApns": {
       "title": "Powiadomienia na iPhone'a",
@@ -6750,7 +6752,8 @@
       "inProject": "Pliki projektu",
       "inWorkspace": "Workspace agenta",
       "unavailable": "Niedostępny: usunięty albo nie masz już dostępu",
-      "missing": "Nie ma go już w: {place} (usunięty lub przeniesiony)"
+      "missing": "Nie ma go już w: {place} (usunięty lub przeniesiony)",
+      "inTask": "Pliki tego zadania"
     }
   },
   "ragStatus": {
@@ -12169,6 +12172,38 @@
       "addSelected": "Dodaj wybrane ({count})",
       "filterHint": "Wybierz projekt, aby przefiltrować ten katalog.",
       "noMatches": "Brak pasujących zasobów."
+    },
+    "runs": {
+      "title": "Runy workflowów",
+      "status": "Status",
+      "anyStatus": "Dowolny status",
+      "workflow": "Workflow",
+      "anyWorkflow": "Dowolny workflow",
+      "since": "Od",
+      "until": "Do",
+      "clearFilters": "Wyczyść filtry",
+      "empty": "Brak runów workflowów",
+      "emptyHint": "Praca wykonana przez aplikację w zadaniu przechowywanym w tym projekcie pojawia się tutaj, run po runie.",
+      "noMatches": "Żaden run nie pasuje",
+      "noMatchesHint": "Zmień lub wyczyść filtry.",
+      "count": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
+      "rowFacts": "{app} · {person} · {when}",
+      "someone": "ktoś",
+      "runCount": "{count, plural, one {# run} few {# runy} many {# runów} other {# runu}}",
+      "openInApp": "Otwórz w {app}",
+      "delete": "Usuń zadanie",
+      "deleteTitle": "Usunąć „{task}”?",
+      "deleteWhy": "Usunięte zostaną historia, zapisane odpowiedzi i własne kopie plików wejściowych. Pliki, które są już w projekcie, zostają.",
+      "runs": "Runy",
+      "noRuns": "Jeszcze nie uruchomiono.",
+      "aWorkflow": "Workflow",
+      "runFacts": "uruchomił(a) {person}, {when}",
+      "retry": "ponowienie",
+      "inputs": "Dane wejściowe",
+      "noInputs": "Nie podano plików.",
+      "inputCleaned": "usunięty",
+      "answers": "{count, plural, =0 {Brak zapisanych odpowiedzi.} one {# zapisana odpowiedź.} few {# zapisane odpowiedzi.} many {# zapisanych odpowiedzi.} other {# zapisanej odpowiedzi.}}",
+      "results": "Wyniki"
     }
   },
   "voiceGlow": {
@@ -12680,7 +12715,9 @@
         "integer": "Całkowita",
         "boolean": "Tak lub nie",
         "date": "Data",
-        "choice": "Wybór"
+        "choice": "Wybór",
+        "file": "Plik",
+        "files": "Pliki"
       },
       "contractFormat": "Kontrakt wejścia",
       "simpleFields": "Proste pola",
@@ -13343,7 +13380,10 @@
       "waiting": "{name} czeka na kogoś.",
       "openRun": "Otwórz run",
       "canRun": "Ta strona może uruchomić: {names}",
-      "runsOf": "Runy tych workflowów"
+      "runsOf": "Runy tych workflowów",
+      "task": "Zadanie",
+      "savedInProject": "Pliki są zapisywane w projekcie {project}, w folderze {folder}, gdzie widzą je jego członkowie.",
+      "savedPersonal": "Zadanie osobiste: tylko Ty widzisz jego pliki."
     },
     "openLinkTitle": "Otworzyć ten link?",
     "openLinkWhy": "Aplikacja chce otworzyć inną witrynę w nowej karcie. Sprawdź adres, zanim przejdziesz dalej.",
@@ -13567,7 +13607,60 @@
     "linkSettings": "Ustawienia linku",
     "passwordProtected": "Chroniony hasłem",
     "expiresOn": "Wygasa {date}",
-    "embedSiteCount": "{count, plural, one {# witryna osadzająca} few {# witryny osadzające} many {# witryn osadzających} other {# witryny osadzającej}}"
+    "embedSiteCount": "{count, plural, one {# witryna osadzająca} few {# witryny osadzające} many {# witryn osadzających} other {# witryny osadzającej}}",
+    "tasks": {
+      "status": {
+        "draft": "Szkic",
+        "waiting_for_answers": "Czeka na odpowiedzi",
+        "queued": "W kolejce",
+        "running": "W toku",
+        "completed": "Zakończone",
+        "failed": "Nieudane",
+        "cancelled": "Anulowane"
+      },
+      "aProject": "projekt",
+      "chooseFiles": "Wybierz pliki",
+      "chooseFile": "Wybierz plik",
+      "chooseWhy": "Prosi o to strona. To, co dodasz, zachowa zadanie „{task}” i trafi do jego następnego runu.",
+      "fromComputer": "Z komputera",
+      "fromProject": "Z projektu",
+      "browseFiles": "Przeglądaj pliki",
+      "browseFile": "Wybierz plik z dysku",
+      "acceptedTypes": "Dokumenty, arkusze, prezentacje, tekst, obrazy i archiwa ZIP.",
+      "removeChosen": "Usuń {name}",
+      "searchProjectFiles": "Szukaj w plikach projektu",
+      "noProjectFiles": "Żaden plik projektu nie pasuje.",
+      "addFiles": "{count, plural, =0 {Dodaj} one {Dodaj # plik} few {Dodaj # pliki} many {Dodaj # plików} other {Dodaj # pliku}}",
+      "newTitle": "Nowe zadanie",
+      "newWhy": "Zadanie przechowuje Twoją pracę w {app}: odpowiedzi, dodane pliki, runy i to, co dostarczyły. Możesz do niego wrócić później.",
+      "name": "Nazwa",
+      "namePlaceholder": "np. Umowy z dostawcami Q3",
+      "whereKept": "Gdzie są przechowywane pliki",
+      "inProject": "W projekcie",
+      "inProjectHint": "Oryginały i wyniki trafiają do folderu projektu, który członkowie widzą i mogą kontynuować.",
+      "personal": "Osobiste",
+      "personalHint": "Widzisz je tylko Ty. Jego kopie plików wejściowych są po pewnym czasie usuwane; wyniki zostają.",
+      "project": "Projekt",
+      "loadingProjects": "Ładowanie projektów...",
+      "chooseProject": "Wybierz projekt",
+      "noUsableProjects": "Nie należysz do projektu, do którego możesz dodawać pracę.",
+      "folder": "Folder",
+      "folderHint": "Tu trafiają oryginały, a wyniki do podfolderu results.",
+      "start": "Rozpocznij zadanie",
+      "noResults": "Jeszcze nie ma wyników.",
+      "resultDeleted": "Usunięty",
+      "choose": "Zadanie",
+      "none": "Bez zadania",
+      "unavailable": "Zadanie niedostępne",
+      "unavailableWhy": "Zostało usunięte albo nie masz już do niego dostępu.",
+      "noneWhy": "Rozpocznij zadanie, aby zachować pliki, odpowiedzi i wyniki między wizytami.",
+      "new": "Nowe zadanie",
+      "keptIn": "{project} / {folder}",
+      "personalShort": "Osobiste",
+      "readOnly": "Tylko odczyt",
+      "results": "{count, plural, =0 {Wyniki} one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}",
+      "resultsTitle": "Co dostarczyły runy tego zadania"
+    }
   },
   "tables": {
     "cells": {

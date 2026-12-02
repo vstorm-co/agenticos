@@ -4275,7 +4275,8 @@
       "inProject": "Projectbestanden",
       "inWorkspace": "Agentwerkruimte",
       "unavailable": "Niet beschikbaar: verwijderd, of je hebt geen toegang meer",
-      "missing": "Niet meer in {place}: verwijderd of verplaatst"
+      "missing": "Niet meer in {place}: verwijderd of verplaatst",
+      "inTask": "Bestanden van deze taak"
     }
   },
   "hosted": {
@@ -6976,7 +6977,8 @@
         "integer": "Dit moet een geheel getal zijn.",
         "date": "Dit moet een datum zijn.",
         "choice": "Kies een van de opties.",
-        "invalid": "Dit antwoord past niet - controleer het."
+        "invalid": "Dit antwoord past niet - controleer het.",
+        "file": "Voeg eerst een bestand toe in de taak van de App."
       },
       "exposureManualDescription": "Een persoon start hem met Uitvoeren in de editor of Een run starten op de pagina met runs.",
       "runDraft": "Concept testen",
@@ -7316,7 +7318,8 @@
       "startRunSchema": "Verwacht invoerschema",
       "nameRequired": "Vul een naam in voor deze workflow.",
       "triggerSourceCredentials": "Inloggegevens beheren bij Gebeurtenisbronnen",
-      "runPythonCall": "Aanroep {index}: {name}"
+      "runPythonCall": "Aanroep {index}: {name}",
+      "startRunFileField": "Bestanden komen uit een App-taak: open de App waaruit deze workflow draait en voeg ze daar toe."
     },
     "retention": {
       "title": "Bewaring van gegevens",
@@ -12380,7 +12383,9 @@
         "integer": "Geheel getal",
         "boolean": "Ja of nee",
         "date": "Datum",
-        "choice": "Keuze"
+        "choice": "Keuze",
+        "file": "Bestand",
+        "files": "Bestanden"
       },
       "contractFormat": "Invoercontract",
       "simpleFields": "Eenvoudige velden",
@@ -13043,7 +13048,10 @@
       "waiting": "{name} wacht op iemand.",
       "openRun": "Run openen",
       "canRun": "Deze pagina kan uitvoeren: {names}",
-      "runsOf": "Runs van deze workflows"
+      "runsOf": "Runs van deze workflows",
+      "task": "Taak",
+      "savedInProject": "Bestanden worden opgeslagen in {project}, map {folder}, waar de leden ze zien.",
+      "savedPersonal": "Een persoonlijke taak: alleen jij ziet de bestanden."
     },
     "openLinkTitle": "Deze link openen?",
     "openLinkWhy": "De app wil een andere site openen in een nieuw tabblad. Controleer het adres voordat je verdergaat.",
@@ -13267,7 +13275,60 @@
     "linkSettings": "Linkinstellingen",
     "passwordProtected": "Beveiligd met wachtwoord",
     "expiresOn": "Verloopt {date}",
-    "embedSiteCount": "{count, plural, one {# insluitende site} other {# insluitende sites}}"
+    "embedSiteCount": "{count, plural, one {# insluitende site} other {# insluitende sites}}",
+    "tasks": {
+      "status": {
+        "draft": "Concept",
+        "waiting_for_answers": "Wacht op antwoorden",
+        "queued": "In de wachtrij",
+        "running": "Bezig",
+        "completed": "Voltooid",
+        "failed": "Mislukt",
+        "cancelled": "Geannuleerd"
+      },
+      "aProject": "een project",
+      "chooseFiles": "Bestanden kiezen",
+      "chooseFile": "Bestand kiezen",
+      "chooseWhy": "De pagina vraagt erom. Wat je toevoegt, bewaart de taak ‘{task}’ en gaat mee in de volgende run.",
+      "fromComputer": "Van je computer",
+      "fromProject": "Uit het project",
+      "browseFiles": "Bestanden bladeren",
+      "browseFile": "Bestand bladeren",
+      "acceptedTypes": "Documenten, spreadsheets, presentaties, tekst, afbeeldingen en ZIP-archieven.",
+      "removeChosen": "{name} verwijderen",
+      "searchProjectFiles": "Zoek in de projectbestanden",
+      "noProjectFiles": "Geen projectbestanden komen overeen.",
+      "addFiles": "{count, plural, =0 {Toevoegen} one {# bestand toevoegen} other {# bestanden toevoegen}}",
+      "newTitle": "Nieuwe taak",
+      "newWhy": "Een taak bewaart je werk in {app}: de antwoorden, de bestanden die je toevoegt, de runs en wat ze opleveren. Je kunt er later naar terugkeren.",
+      "name": "Naam",
+      "namePlaceholder": "bijv. Leverancierscontracten Q3",
+      "whereKept": "Waar de bestanden worden bewaard",
+      "inProject": "In een project",
+      "inProjectHint": "Originelen en resultaten gaan naar een projectmap die de leden kunnen zien en voortzetten.",
+      "personal": "Persoonlijk",
+      "personalHint": "Alleen jij ziet het. De eigen kopieën van je invoer worden na een tijd opgeruimd; resultaten blijven.",
+      "project": "Project",
+      "loadingProjects": "Projecten laden...",
+      "chooseProject": "Kies een project",
+      "noUsableProjects": "Je bent geen lid van een project waaraan je werk mag toevoegen.",
+      "folder": "Map",
+      "folderHint": "Originelen komen hier, resultaten in de submap results.",
+      "start": "Taak starten",
+      "noResults": "Nog geen resultaten.",
+      "resultDeleted": "Verwijderd",
+      "choose": "Taak",
+      "none": "Geen taak",
+      "unavailable": "Taak niet beschikbaar",
+      "unavailableWhy": "Hij is verwijderd of je hebt er geen toegang meer toe.",
+      "noneWhy": "Start een taak om bestanden, antwoorden en resultaten tussen bezoeken te bewaren.",
+      "new": "Nieuwe taak",
+      "keptIn": "{project} / {folder}",
+      "personalShort": "Persoonlijk",
+      "readOnly": "Alleen lezen",
+      "results": "{count, plural, =0 {Resultaten} one {# resultaat} other {# resultaten}}",
+      "resultsTitle": "Wat de runs van deze taak opleverden"
+    }
   },
   "tables": {
     "cells": {
@@ -15533,6 +15594,38 @@
       "addSelected": "Selectie toevoegen ({count})",
       "filterHint": "Kies een project om deze catalogus te filteren.",
       "noMatches": "Geen overeenkomende resources."
+    },
+    "runs": {
+      "title": "Workflow-runs",
+      "status": "Status",
+      "anyStatus": "Elke status",
+      "workflow": "Workflow",
+      "anyWorkflow": "Elke workflow",
+      "since": "Van",
+      "until": "Tot",
+      "clearFilters": "Filters wissen",
+      "empty": "Nog geen workflow-runs",
+      "emptyHint": "Werk dat via een App wordt gedaan in een taak van dit project verschijnt hier, run voor run.",
+      "noMatches": "Geen runs komen overeen",
+      "noMatchesHint": "Wijzig of wis de filters.",
+      "count": "{count, plural, one {# taak} other {# taken}}",
+      "rowFacts": "{app} · {person} · {when}",
+      "someone": "iemand",
+      "runCount": "{count, plural, one {# run} other {# runs}}",
+      "openInApp": "Openen in {app}",
+      "delete": "Taak verwijderen",
+      "deleteTitle": "‘{task}’ verwijderen?",
+      "deleteWhy": "De geschiedenis, opgeslagen antwoorden en eigen kopieën van invoer worden verwijderd. Bestanden in het project blijven staan.",
+      "runs": "Runs",
+      "noRuns": "Nog niet gedraaid.",
+      "aWorkflow": "Een workflow",
+      "runFacts": "gestart door {person}, {when}",
+      "retry": "herhaling",
+      "inputs": "Invoer",
+      "noInputs": "Geen bestanden opgegeven.",
+      "inputCleaned": "opgeruimd",
+      "answers": "{count, plural, =0 {Geen opgeslagen antwoorden.} one {# opgeslagen antwoord.} other {# opgeslagen antwoorden.}}",
+      "results": "Resultaten"
     }
   },
   "voiceGlow": {

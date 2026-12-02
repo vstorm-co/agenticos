@@ -18,6 +18,7 @@ import {
   type FormValue,
   type InputField,
   fieldCaption,
+  isFileField,
 } from "@/lib/workflows/input-fields";
 
 interface RunFieldProps {
@@ -54,6 +55,19 @@ export function RunField({
           )}
         </div>
         <Switch id={id} checked={value === true} onCheckedChange={onChange} />
+      </div>
+    );
+  }
+
+  if (isFileField(field)) {
+    // A file comes from an App task, which stages it for the run; this form uploads none.
+    return (
+      <div className="space-y-1.5">
+        <p className="text-sm font-medium">{caption}</p>
+        <p className="text-muted-foreground text-xs">{t("startRunFileField")}</p>
+        {problem !== undefined && (
+          <p className="text-destructive text-xs">{t(`startRunFieldProblem.${problem}`)}</p>
+        )}
       </div>
     );
   }

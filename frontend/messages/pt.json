@@ -4275,7 +4275,8 @@
       "inProject": "Ficheiros do projeto",
       "inWorkspace": "Espaço de trabalho do agente",
       "unavailable": "Indisponível: foi removido ou já não tem acesso",
-      "missing": "Já não está em {place}: eliminado ou movido"
+      "missing": "Já não está em {place}: eliminado ou movido",
+      "inTask": "Arquivos desta tarefa"
     }
   },
   "hosted": {
@@ -6976,7 +6977,8 @@
         "integer": "Isto precisa ser um número inteiro.",
         "date": "Isto precisa ser uma data.",
         "choice": "Escolha uma das opções.",
-        "invalid": "Esta resposta não é válida - verifique."
+        "invalid": "Esta resposta não é válida - verifique.",
+        "file": "Adicione primeiro um arquivo na tarefa do App."
       },
       "exposureManualDescription": "Uma pessoa o inicia com Executar no editor ou com Iniciar uma execução na página de execuções dele.",
       "runDraft": "Testar rascunho",
@@ -7316,7 +7318,8 @@
       "startRunSchema": "Esquema de entrada esperado",
       "nameRequired": "Digite um nome para este workflow.",
       "triggerSourceCredentials": "Gerenciar credenciais em Fontes de eventos",
-      "runPythonCall": "Chamada {index}: {name}"
+      "runPythonCall": "Chamada {index}: {name}",
+      "startRunFileField": "Os arquivos vêm de uma tarefa de App: abra o App que executa este workflow e adicione-os lá."
     },
     "retention": {
       "title": "Retenção de dados",
@@ -12380,7 +12383,9 @@
         "integer": "Inteiro",
         "boolean": "Sim ou não",
         "date": "Data",
-        "choice": "Escolha"
+        "choice": "Escolha",
+        "file": "Arquivo",
+        "files": "Arquivos"
       },
       "contractFormat": "Contrato de entrada",
       "simpleFields": "Campos simples",
@@ -13043,7 +13048,10 @@
       "waiting": "{name} está aguardando alguém.",
       "openRun": "Abrir execução",
       "canRun": "Esta página pode executar: {names}",
-      "runsOf": "Execuções destes workflows"
+      "runsOf": "Execuções destes workflows",
+      "task": "Tarefa",
+      "savedInProject": "Os arquivos são salvos em {project}, pasta {folder}, onde os membros os veem.",
+      "savedPersonal": "Uma tarefa pessoal: só você vê os arquivos dela."
     },
     "openLinkTitle": "Abrir este link?",
     "openLinkWhy": "O app quer abrir outro site em uma nova aba. Confira o endereço antes de continuar.",
@@ -13267,7 +13275,60 @@
     "linkSettings": "Configurações do link",
     "passwordProtected": "Protegido por senha",
     "expiresOn": "Expira em {date}",
-    "embedSiteCount": "{count, plural, one {# site incorporador} other {# sites incorporadores}}"
+    "embedSiteCount": "{count, plural, one {# site incorporador} other {# sites incorporadores}}",
+    "tasks": {
+      "status": {
+        "draft": "Rascunho",
+        "waiting_for_answers": "Aguardando respostas",
+        "queued": "Na fila",
+        "running": "Em execução",
+        "completed": "Concluída",
+        "failed": "Falhou",
+        "cancelled": "Cancelada"
+      },
+      "aProject": "um projeto",
+      "chooseFiles": "Escolher arquivos",
+      "chooseFile": "Escolher um arquivo",
+      "chooseWhy": "A página pede isso. O que você adicionar fica com a tarefa \"{task}\" e vai para a próxima execução.",
+      "fromComputer": "Do seu computador",
+      "fromProject": "Do projeto",
+      "browseFiles": "Procurar arquivos",
+      "browseFile": "Procurar um arquivo",
+      "acceptedTypes": "Documentos, planilhas, apresentações, texto, imagens e arquivos ZIP.",
+      "removeChosen": "Remover {name}",
+      "searchProjectFiles": "Pesquisar arquivos do projeto",
+      "noProjectFiles": "Nenhum arquivo do projeto corresponde.",
+      "addFiles": "{count, plural, =0 {Adicionar} one {Adicionar # arquivo} other {Adicionar # arquivos}}",
+      "newTitle": "Nova tarefa",
+      "newWhy": "Uma tarefa guarda seu trabalho em {app}: as respostas, os arquivos adicionados, as execuções e o que elas entregam. Você pode voltar depois.",
+      "name": "Nome",
+      "namePlaceholder": "ex.: Contratos de fornecedores T3",
+      "whereKept": "Onde os arquivos ficam",
+      "inProject": "Em um projeto",
+      "inProjectHint": "Originais e resultados vão para uma pasta do projeto que os membros podem ver e continuar.",
+      "personal": "Pessoal",
+      "personalHint": "Só você a vê. As cópias dos seus arquivos de entrada são limpas depois de um tempo; os resultados ficam.",
+      "project": "Projeto",
+      "loadingProjects": "Carregando projetos...",
+      "chooseProject": "Escolha um projeto",
+      "noUsableProjects": "Você não é membro de um projeto ao qual possa adicionar trabalho.",
+      "folder": "Pasta",
+      "folderHint": "Os originais vão aqui, e os resultados para a subpasta results.",
+      "start": "Iniciar tarefa",
+      "noResults": "Ainda sem resultados.",
+      "resultDeleted": "Excluído",
+      "choose": "Tarefa",
+      "none": "Sem tarefa",
+      "unavailable": "Tarefa indisponível",
+      "unavailableWhy": "Ela foi excluída ou você não tem mais acesso.",
+      "noneWhy": "Inicie uma tarefa para manter arquivos, respostas e resultados entre visitas.",
+      "new": "Nova tarefa",
+      "keptIn": "{project} / {folder}",
+      "personalShort": "Pessoal",
+      "readOnly": "Somente leitura",
+      "results": "{count, plural, =0 {Resultados} one {# resultado} other {# resultados}}",
+      "resultsTitle": "O que as execuções desta tarefa entregaram"
+    }
   },
   "tables": {
     "cells": {
@@ -15533,6 +15594,38 @@
       "addSelected": "Adicionar seleção ({count})",
       "filterHint": "Escolha um projeto para filtrar este catálogo.",
       "noMatches": "Nenhum recurso correspondente."
+    },
+    "runs": {
+      "title": "Execuções de workflows",
+      "status": "Status",
+      "anyStatus": "Qualquer status",
+      "workflow": "Workflow",
+      "anyWorkflow": "Qualquer workflow",
+      "since": "De",
+      "until": "Até",
+      "clearFilters": "Limpar filtros",
+      "empty": "Nenhuma execução de workflow ainda",
+      "emptyHint": "O trabalho feito por um App em uma tarefa guardada neste projeto aparece aqui, execução por execução.",
+      "noMatches": "Nenhuma execução corresponde",
+      "noMatchesHint": "Altere ou limpe os filtros.",
+      "count": "{count, plural, one {# tarefa} other {# tarefas}}",
+      "rowFacts": "{app} · {person} · {when}",
+      "someone": "alguém",
+      "runCount": "{count, plural, one {# execução} other {# execuções}}",
+      "openInApp": "Abrir em {app}",
+      "delete": "Excluir tarefa",
+      "deleteTitle": "Excluir \"{task}\"?",
+      "deleteWhy": "O histórico, as respostas salvas e as cópias das entradas são excluídos. Os arquivos já no projeto continuam lá.",
+      "runs": "Execuções",
+      "noRuns": "Ainda não executada.",
+      "aWorkflow": "Um workflow",
+      "runFacts": "iniciada por {person}, {when}",
+      "retry": "nova tentativa",
+      "inputs": "Entradas",
+      "noInputs": "Nenhum arquivo fornecido.",
+      "inputCleaned": "limpo",
+      "answers": "{count, plural, =0 {Nenhuma resposta salva.} one {# resposta salva.} other {# respostas salvas.}}",
+      "results": "Resultados"
     }
   },
   "voiceGlow": {

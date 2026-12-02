@@ -4236,7 +4236,8 @@
       "inProject": "Tệp dự án",
       "inWorkspace": "Không gian làm việc của tác tử",
       "unavailable": "Không khả dụng: đã bị xóa hoặc bạn không còn quyền truy cập",
-      "missing": "Không còn trong {place}: đã xóa hoặc di chuyển"
+      "missing": "Không còn trong {place}: đã xóa hoặc di chuyển",
+      "inTask": "Tệp của nhiệm vụ này"
     }
   },
   "hosted": {
@@ -7053,7 +7054,8 @@
         "integer": "Mục này phải là một số nguyên.",
         "date": "Mục này phải là một ngày.",
         "choice": "Hãy chọn một trong các tuỳ chọn.",
-        "invalid": "Câu trả lời này không phù hợp - hãy kiểm tra lại."
+        "invalid": "Câu trả lời này không phù hợp - hãy kiểm tra lại.",
+        "file": "Hãy thêm tệp trong nhiệm vụ của App trước."
       },
       "exposureManualDescription": "Một người bắt đầu nó bằng Chạy trong trình chỉnh sửa hoặc Bắt đầu run trên trang các run của nó.",
       "runDraft": "Thử bản nháp",
@@ -7393,7 +7395,8 @@
       "startRunSchema": "Schema đầu vào mong đợi",
       "nameRequired": "Hãy nhập tên cho quy trình này.",
       "runPythonCall": "Lệnh gọi {index}: {name}",
-      "triggerSourceCredentials": "Quản lý thông tin xác thực trong Nguồn sự kiện"
+      "triggerSourceCredentials": "Quản lý thông tin xác thực trong Nguồn sự kiện",
+      "startRunFileField": "Tệp đến từ một nhiệm vụ của App: mở App chạy workflow này và thêm tệp ở đó."
     },
     "retention": {
       "title": "Lưu giữ dữ liệu",
@@ -12456,7 +12459,9 @@
         "integer": "Số nguyên",
         "boolean": "Có hoặc không",
         "date": "Ngày",
-        "choice": "Lựa chọn"
+        "choice": "Lựa chọn",
+        "file": "Tệp",
+        "files": "Các tệp"
       },
       "contractFormat": "Hợp đồng đầu vào",
       "simpleFields": "Trường đơn giản",
@@ -13120,7 +13125,10 @@
       "waiting": "{name} đang chờ một người.",
       "openRun": "Mở run",
       "canRun": "Trang này có thể chạy: {names}",
-      "runsOf": "Các run của những quy trình này"
+      "runsOf": "Các run của những quy trình này",
+      "task": "Nhiệm vụ",
+      "savedInProject": "Tệp được lưu trong {project}, thư mục {folder}, nơi các thành viên thấy chúng.",
+      "savedPersonal": "Nhiệm vụ cá nhân: chỉ bạn thấy các tệp của nó."
     },
     "openLinkTitle": "Mở liên kết này?",
     "openLinkWhy": "App muốn mở một trang web khác trong tab mới. Hãy kiểm tra địa chỉ trước khi tiếp tục.",
@@ -13344,7 +13352,60 @@
     "linkSettings": "Cài đặt liên kết",
     "passwordProtected": "Được bảo vệ bằng mật khẩu",
     "expiresOn": "Hết hạn {date}",
-    "embedSiteCount": "{count, plural, other {# trang web nhúng}}"
+    "embedSiteCount": "{count, plural, other {# trang web nhúng}}",
+    "tasks": {
+      "status": {
+        "draft": "Bản nháp",
+        "waiting_for_answers": "Đang chờ câu trả lời",
+        "queued": "Đang xếp hàng",
+        "running": "Đang chạy",
+        "completed": "Hoàn tất",
+        "failed": "Thất bại",
+        "cancelled": "Đã hủy"
+      },
+      "aProject": "một dự án",
+      "chooseFiles": "Chọn tệp",
+      "chooseFile": "Chọn một tệp",
+      "chooseWhy": "Trang yêu cầu điều này. Những gì bạn thêm được nhiệm vụ \"{task}\" giữ lại và dùng cho lần chạy tiếp theo.",
+      "fromComputer": "Từ máy tính",
+      "fromProject": "Từ dự án",
+      "browseFiles": "Duyệt tệp",
+      "browseFile": "Duyệt một tệp",
+      "acceptedTypes": "Tài liệu, bảng tính, bản trình bày, văn bản, hình ảnh và tệp ZIP.",
+      "removeChosen": "Xóa {name}",
+      "searchProjectFiles": "Tìm trong tệp của dự án",
+      "noProjectFiles": "Không có tệp nào của dự án khớp.",
+      "addFiles": "{count, plural, =0 {Thêm} other {Thêm # tệp}}",
+      "newTitle": "Nhiệm vụ mới",
+      "newWhy": "Nhiệm vụ lưu công việc của bạn trong {app}: câu trả lời, tệp đã thêm, các lần chạy và kết quả. Bạn có thể quay lại sau.",
+      "name": "Tên",
+      "namePlaceholder": "vd. Hợp đồng nhà cung cấp Q3",
+      "whereKept": "Nơi lưu tệp",
+      "inProject": "Trong một dự án",
+      "inProjectHint": "Bản gốc và kết quả được đưa vào thư mục dự án mà các thành viên có thể xem và tiếp tục.",
+      "personal": "Cá nhân",
+      "personalHint": "Chỉ bạn thấy. Bản sao tệp đầu vào sẽ được dọn sau một thời gian; kết quả được giữ lại.",
+      "project": "Dự án",
+      "loadingProjects": "Đang tải dự án...",
+      "chooseProject": "Chọn một dự án",
+      "noUsableProjects": "Bạn không thuộc dự án nào mà bạn có thể thêm công việc.",
+      "folder": "Thư mục",
+      "folderHint": "Bản gốc lưu ở đây, kết quả lưu trong thư mục con results.",
+      "start": "Bắt đầu nhiệm vụ",
+      "noResults": "Chưa có kết quả.",
+      "resultDeleted": "Đã xóa",
+      "choose": "Nhiệm vụ",
+      "none": "Không có nhiệm vụ",
+      "unavailable": "Nhiệm vụ không khả dụng",
+      "unavailableWhy": "Nhiệm vụ đã bị xóa hoặc bạn không còn quyền truy cập.",
+      "noneWhy": "Bắt đầu một nhiệm vụ để giữ tệp, câu trả lời và kết quả giữa các lần truy cập.",
+      "new": "Nhiệm vụ mới",
+      "keptIn": "{project} / {folder}",
+      "personalShort": "Cá nhân",
+      "readOnly": "Chỉ đọc",
+      "results": "{count, plural, =0 {Kết quả} other {# kết quả}}",
+      "resultsTitle": "Kết quả các lần chạy của nhiệm vụ này"
+    }
   },
   "tables": {
     "cells": {
@@ -15610,6 +15671,38 @@
       "addSelected": "Thêm mục đã chọn ({count})",
       "filterHint": "Chọn dự án để lọc danh mục này.",
       "noMatches": "Không có tài nguyên phù hợp."
+    },
+    "runs": {
+      "title": "Lần chạy workflow",
+      "status": "Trạng thái",
+      "anyStatus": "Mọi trạng thái",
+      "workflow": "Workflow",
+      "anyWorkflow": "Mọi workflow",
+      "since": "Từ",
+      "until": "Đến",
+      "clearFilters": "Xóa bộ lọc",
+      "empty": "Chưa có lần chạy workflow nào",
+      "emptyHint": "Công việc thực hiện qua App trong nhiệm vụ của dự án này xuất hiện ở đây, theo từng lần chạy.",
+      "noMatches": "Không có lần chạy nào khớp",
+      "noMatchesHint": "Thay đổi hoặc xóa bộ lọc.",
+      "count": "{count, plural, other {# nhiệm vụ}}",
+      "rowFacts": "{app} · {person} · {when}",
+      "someone": "ai đó",
+      "runCount": "{count, plural, other {# lần chạy}}",
+      "openInApp": "Mở trong {app}",
+      "delete": "Xóa nhiệm vụ",
+      "deleteTitle": "Xóa \"{task}\"?",
+      "deleteWhy": "Lịch sử, câu trả lời đã lưu và bản sao tệp đầu vào sẽ bị xóa. Tệp đã có trong dự án vẫn được giữ.",
+      "runs": "Lần chạy",
+      "noRuns": "Chưa chạy.",
+      "aWorkflow": "Một workflow",
+      "runFacts": "do {person} bắt đầu, {when}",
+      "retry": "chạy lại",
+      "inputs": "Đầu vào",
+      "noInputs": "Chưa cung cấp tệp.",
+      "inputCleaned": "đã dọn",
+      "answers": "{count, plural, =0 {Chưa có câu trả lời đã lưu.} other {# câu trả lời đã lưu.}}",
+      "results": "Kết quả"
     }
   },
   "voiceGlow": {

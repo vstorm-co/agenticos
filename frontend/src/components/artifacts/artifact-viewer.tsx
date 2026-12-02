@@ -10,6 +10,7 @@ import {
   ArchivedArtifactNotice,
   DeleteArtifactDialog,
 } from "@/components/artifacts/artifact-archive";
+import { AppTaskBar } from "@/components/app-tasks/app-task-bar";
 import { ArtifactFrame, type DataBridge } from "@/components/artifacts/artifact-frame";
 import { PausedRuns } from "@/components/artifacts/artifact-run-dialog";
 import { ChangeOwnerDialog } from "@/components/artifacts/change-owner-dialog";
@@ -32,8 +33,10 @@ import { VersionPicker } from "@/components/artifacts/version-picker";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/states";
 import { Button } from "@/components/ui";
+import { useOpenAppTask, useRefreshAppTask } from "@/hooks/use-app-tasks";
 import { useArtifactRequestActions, useArtifactRequests } from "@/hooks/use-artifact-requests";
 import { useArtifact } from "@/hooks/use-artifacts";
+import { useUrlState } from "@/hooks/use-url-state";
 import { ApiError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
@@ -119,6 +122,11 @@ export function ArtifactViewer({
   const { decline } = useArtifactRequestActions(artifactId);
   const waiting = requests.filter((request) => request.status === "pending" && request.can_decide);
   const versionRequest = waiting.find((request) => request.kind === "version") ?? null;
+
+  // The App task the page works in (#3712), kept in the address so a refresh restores it.
+  const [taskId, setTaskId] = useUrlState("task");
+  const { open: openTask, missing: taskMissing } = useOpenAppTask(artifactId, taskId);
+  const refreshTask = useRefreshAppTask();
 
   // A link to the version that is current - a chat card names the version its run
   // published - opens the current one, so the page follows what is published next
@@ -388,6 +396,16 @@ export function ArtifactViewer({
       )}
       {live && bridge !== null && <LiveDataNotice artifact={artifact} status={bridge.status} />}
       {bridge !== null && <PausedRuns runs={bridge.paused} />}
+      {current && bridge !== null && bridge.actions.length > 0 && (
+        <AppTaskBar
+          artifactId={artifact.id}
+          appTitle={artifact.title}
+          taskId={taskId}
+          open={openTask}
+          missing={taskMissing}
+          onSelect={setTaskId}
+        />
+      )}
       {artifact.live && !current && (
         <ViewerNotice tone="info" icon={Info}>
           <span>{t("liveOnlyCurrent")}</span>
@@ -406,6 +424,9 @@ export function ArtifactViewer({
           className="min-h-0 rounded-none border-0"
           onBridge={setBridge}
           fetchReasons={artifact.can_edit}
+          // Only the current version runs actions, so only it works in a task.
+          task={current ? openTask : null}
+          onTaskRun={refreshTask}
         />
       </div>
       <ArtifactShareDialog

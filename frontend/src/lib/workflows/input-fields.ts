@@ -18,9 +18,24 @@ export const INPUT_FIELD_TYPES = [
   "boolean",
   "date",
   "choice",
+  "file",
+  "files",
 ] as const;
 
 export type InputFieldType = (typeof INPUT_FIELD_TYPES)[number];
+
+/**
+ * The types whose value is a file an App task supplies (#3712): a public form has
+ * nowhere to keep one, and the Run dialog does not upload one.
+ */
+export const FILE_FIELD_TYPES: readonly InputFieldType[] = ["file", "files"];
+
+/** The most files one `files` field takes - `MAX_FIELD_FILES`. */
+export const MAX_FIELD_FILES = 20;
+
+export function isFileField(field: Pick<InputField, "type">): boolean {
+  return FILE_FIELD_TYPES.includes(field.type);
+}
 
 export interface InputField {
   name: string;
@@ -95,6 +110,20 @@ const JSON_TYPE: Record<InputFieldType, string> = {
   boolean: "boolean",
   date: "string",
   choice: "string",
+  file: "object",
+  files: "array",
+};
+
+/** A file reference, as an App task puts one in a run's input. */
+const FILE_REF: JsonSchema = {
+  type: "object",
+  properties: {
+    kind: { const: "file" },
+    file_id: { type: "string", format: "uuid" },
+    content_type: { type: "string" },
+    byte_size: { type: "integer" },
+  },
+  required: ["kind", "file_id", "content_type", "byte_size"],
 };
 
 /**
@@ -102,8 +131,9 @@ const JSON_TYPE: Record<InputFieldType, string> = {
  * value's own type, or that or `null` when the field may be left out.
  */
 function fieldSchema(field: InputField): JsonSchema {
-  const own: JsonSchema = { type: JSON_TYPE[field.type] };
+  const own: JsonSchema = field.type === "file" ? { ...FILE_REF } : { type: JSON_TYPE[field.type] };
   if (field.type === "string_list") own["items"] = { type: "string" };
+  if (field.type === "files") own["items"] = FILE_REF;
   const title = fieldCaption(field);
   return field.required
     ? { ...own, title }
@@ -146,7 +176,8 @@ export function initialValues(fields: readonly InputField[]): Record<string, For
 }
 
 /** Why a field's value cannot start the run. */
-export type FieldProblem = "required" | "number" | "integer" | "date" | "choice" | "invalid";
+export type FieldProblem =
+  "required" | "number" | "integer" | "date" | "choice" | "invalid" | "file";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -162,6 +193,8 @@ function fieldValue(
   value: FormValue,
 ): { value: unknown } | { problem: FieldProblem } | null {
   if (typeof value === "boolean") return { value };
+  // Only an App task stages a file for a run; the Run form has none to give.
+  if (isFileField(field)) return field.required ? { problem: "file" } : null;
   const text = value.trim();
   if (text === "") return field.required ? { problem: "required" } : null;
   switch (field.type) {
@@ -211,7 +244,8 @@ export function runInputFrom(
 
 /** The server's refusal kind for one answer, as the field problem it names. */
 function problemOfType(type: string, field: InputField): FieldProblem {
-  if (type === "missing") return "required";
+  if (type === "file_not_supplied") return "file";
+  if (type === "missing") return isFileField(field) ? "file" : "required";
   if (type.startsWith("int_")) return "integer";
   if (type.startsWith("float_") || type.startsWith("decimal_")) return "number";
   if (type.startsWith("date_")) return "date";

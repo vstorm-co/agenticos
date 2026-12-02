@@ -11,20 +11,19 @@ import type { FileAccess } from "@/lib/file-access";
 import { resolveFileKind, suffixOf } from "@/lib/file-kinds";
 import {
   listedEntry,
+  presentedFileAccess,
   presentedFileListing,
-  presentedFileSource,
   type PresentedFile,
 } from "@/lib/presented-file";
-import { workspaceFileAccess } from "@/lib/workspace-files";
 
 import { FileIcon } from "./file-icon";
 import { FileViewer } from "./file-viewer";
 
 /**
- * An existing file shown as a card, read where it is kept (#3686).
+ * An existing file shown as a card, read where it is kept (#3686, #3712).
  *
- * The listing of the file's own origin - the project's files, or the agent
- * workspace's - says whether it is still there and whether this reader may see
+ * The listing of the file's own origin - the project's files, the agent
+ * workspace's, or a personal App task's - says whether it is still there and whether this reader may see
  * it at all. A listing that refuses is the reader's access gone or the location
  * removed; a listing without the file is the file deleted or moved. While the
  * turn that presented it is still running, a workspace that flushes at the end
@@ -43,10 +42,14 @@ export function PresentedFileCard({ file, live = false }: { file: PresentedFile;
     !listing.data.truncated &&
     listing.data.unreadable_reason === null;
   const path = entry?.path ?? file.path;
-  const access = workspaceFileAccess(presentedFileSource(file), path);
+  const access = presentedFileAccess(file, path);
   const suffix = suffixOf(file.name);
   const place =
-    file.origin.kind === "project" ? t("presented.inProject") : t("presented.inWorkspace");
+    file.origin.kind === "project"
+      ? t("presented.inProject")
+      : file.origin.kind === "task"
+        ? t("presented.inTask")
+        : t("presented.inWorkspace");
 
   return (
     <div
