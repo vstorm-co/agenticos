@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.api.deps import CurrentUser, PersonalDataSvc, limit_personal_data_export
 from app.schemas.personal_data import PersonalDataExport
@@ -16,6 +16,7 @@ router = APIRouter()
     dependencies=[Depends(limit_personal_data_export)],
 )
 async def export_my_data(
+    request: Request,
     service: PersonalDataSvc,
     current_user: CurrentUser,
 ) -> Any:
@@ -41,4 +42,8 @@ async def export_my_data(
     yourself. An export is the shape of a breach when the caller is not who they
     claim to be, and the entry is what makes that readable afterwards.
     """
-    return await service.export(current_user.id, actor_user_id=current_user.id)
+    return await service.export(
+        current_user.id,
+        actor_user_id=current_user.id,
+        mfa_verified=getattr(request.state, "mfa_verified", False) is True,
+    )

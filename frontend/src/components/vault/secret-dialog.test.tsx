@@ -262,6 +262,48 @@ describe("AddSecretDialog", () => {
     });
   });
 
+  it("stores the key for the addresses typed with it", async () => {
+    const onSubmit = open();
+
+    await screen.findByDisplayValue("OpenAI");
+    await userEvent.type(screen.getByLabelText(/Api Key/, { selector: "input" }), "sk-x");
+    await userEvent.type(
+      screen.getByLabelText("Addresses this key may be sent to"),
+      "https://gateway.example.com/v1{enter}{enter} http://vllm.internal:8000 ",
+    );
+    await userEvent.click(store());
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoints: ["https://gateway.example.com/v1", "http://vllm.internal:8000"],
+      }),
+    );
+  });
+
+  it("puts a refused address on the field, with its line", async () => {
+    const body = {
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Validation failed",
+        details: {
+          fields: [{ field: "endpoints.1", message: "Leave credentials out of the URL" }],
+        },
+      },
+    };
+    const onSubmit = open(vi.fn().mockRejectedValue(new ApiError(422, "Validation failed", body)));
+
+    await screen.findByDisplayValue("OpenAI");
+    await userEvent.type(screen.getByLabelText(/Api Key/, { selector: "input" }), "sk-x");
+    await userEvent.type(
+      screen.getByLabelText("Addresses this key may be sent to"),
+      "https://a.example{enter}https://u:p@b.example",
+    );
+    await userEvent.click(store());
+
+    expect(onSubmit).toHaveBeenCalled();
+    expect(await screen.findByText("Line 2: Leave credentials out of the URL")).toBeInTheDocument();
+  });
+
   it("sends no description rather than an empty one", async () => {
     // `null` is "nobody said", which is what the backend stores. An empty
     // string would render as a blank line under every such row.
@@ -373,6 +415,40 @@ describe("RotateSecretDialog", () => {
     expect(onSubmit).toHaveBeenCalledWith({
       id: "s1",
       value: { kind: "api_key", api_key: "sk-new" },
+    });
+  });
+
+  it("leaves the stored addresses to the server when the field is not edited", async () => {
+    const onSubmit = open(vi.fn().mockResolvedValue({}), {
+      ...STORED,
+      endpoints: ["https://gateway.example.com/v1"],
+    });
+
+    await userEvent.type(screen.getByLabelText(/Api Key/, { selector: "input" }), "sk-new");
+    await userEvent.click(screen.getByRole("button", { name: "Rotate" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      id: "s1",
+      value: { kind: "api_key", api_key: "sk-new" },
+    });
+  });
+
+  it("keeps where the key may go unless the new value says otherwise", async () => {
+    const onSubmit = open(vi.fn().mockResolvedValue({}), {
+      ...STORED,
+      endpoints: ["https://gateway.example.com/v1"],
+    });
+    const field = screen.getByLabelText("Addresses this key may be sent to");
+    expect(field).toHaveValue("https://gateway.example.com/v1");
+
+    await userEvent.type(field, "{enter}http://vllm.internal:8000");
+    await userEvent.type(screen.getByLabelText(/Api Key/, { selector: "input" }), "sk-new");
+    await userEvent.click(screen.getByRole("button", { name: "Rotate" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      id: "s1",
+      value: { kind: "api_key", api_key: "sk-new" },
+      endpoints: ["https://gateway.example.com/v1", "http://vllm.internal:8000"],
     });
   });
 

@@ -218,7 +218,11 @@ class RoutineToolService(RoutineActionService):
         mcp, unavailable = await self._mcp_tools(ctx, trigger, spec)
         from app.services.channel_actions import ChannelActionService, with_actions
 
-        spec = with_actions(spec, await ChannelActionService(ctx, trigger.agent_id).tools(self.db))
+        spec = with_actions(
+            spec,
+            await ChannelActionService(ctx, trigger.agent_id).tools(self.db),
+            ask_before_sending=False,
+        )
         return RoutineToolOptions(
             unavailable_sources=unavailable,
             items=[

@@ -69,7 +69,7 @@ function Frame({
         !fullscreen && !contained && workspace.shared && "md:absolute",
         !fullscreen &&
           !contained &&
-          "@min-[1000px]/browser-layout:relative @min-[1000px]/browser-layout:inset-auto @min-[1000px]/browser-layout:z-20 @min-[1000px]/browser-layout:h-full @min-[1000px]/browser-layout:w-(--browser-panel-width) @min-[1000px]/browser-layout:shrink-0 @min-[1000px]/browser-layout:border-l",
+          "@min-[900px]/browser-layout:relative @min-[900px]/browser-layout:inset-auto @min-[900px]/browser-layout:z-20 @min-[900px]/browser-layout:h-full @min-[900px]/browser-layout:w-(--browser-panel-width) @min-[900px]/browser-layout:shrink-0 @min-[900px]/browser-layout:border-l",
       )}
     >
       {!fullscreen && !contained && (
@@ -79,7 +79,7 @@ function Frame({
           width={width}
           onWidthChange={setWidth}
           getBounds={() => panel.current?.parentElement?.getBoundingClientRect()}
-          className="hover:bg-foreground/10 focus-visible:bg-foreground/10 absolute inset-y-0 left-0 z-30 hidden w-3 -translate-x-1/2 cursor-col-resize touch-none bg-transparent focus-visible:outline-none @min-[1000px]/browser-layout:block"
+          className="hover:bg-foreground/10 focus-visible:bg-foreground/10 absolute inset-y-0 left-0 z-30 hidden w-3 -translate-x-1/2 cursor-col-resize touch-none bg-transparent focus-visible:outline-none @min-[900px]/browser-layout:block"
         />
       )}
       {visible && <ChatWorkspaceTabs panel={kind} canExpand={!contained} />}

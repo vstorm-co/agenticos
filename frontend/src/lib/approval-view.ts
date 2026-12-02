@@ -118,6 +118,65 @@ const TELLING = [
   "task",
 ];
 
+/**
+ * The arguments that say where a call sends or writes: a recipient, a channel, a
+ * repository, an address, a path or an account. A summary says what a call is
+ * about, which is often its subject; where the subject goes is shown beside it.
+ */
+const DESTINATIONS = [
+  "to",
+  "cc",
+  "bcc",
+  "recipient",
+  "recipients",
+  "email",
+  "channel",
+  "channel_id",
+  "chat_id",
+  "owner",
+  "repo",
+  "repository",
+  "url",
+  "start_url",
+  "host",
+  "path",
+  "file_path",
+  "account",
+];
+
+/** The objects platform writes and many MCP tools wrap a call's subject in. */
+const WRAPPERS = ["task", "record", "data", "draft", "payload", "values"];
+
+/**
+ * Each argument that says where a call goes, as `[name, value]`, in a fixed order:
+ * top-level arguments first, then those inside a wrapping object (`payload.to`).
+ */
+export function destinationArgs(args: Record<string, unknown>): [string, string][] {
+  const scopes: [string, Record<string, unknown>][] = [
+    ["", args],
+    ...WRAPPERS.flatMap((key): [string, Record<string, unknown>][] => {
+      const nested = args[key];
+      return isRecord(nested) ? [[`${key}.`, nested]] : [];
+    }),
+  ];
+  return scopes.flatMap(([prefix, scope]) =>
+    DESTINATIONS.flatMap((name): [string, string][] => {
+      const value = scope[name];
+      const named = `${prefix}${name}`;
+      if (typeof value === "string") return value.trim() === "" ? [] : [[named, value]];
+      if (typeof value === "number") return [[named, String(value)]];
+      if (Array.isArray(value)) {
+        const items = value.filter(
+          (item): item is string | number =>
+            (typeof item === "string" && item.trim() !== "") || typeof item === "number",
+        );
+        return items.length > 0 ? [[named, items.map(String).join(", ")]] : [];
+      }
+      return [];
+    }),
+  );
+}
+
 /** How much of the telling argument the line shows before it stops. */
 const SUMMARY_LENGTH = 160;
 
@@ -193,7 +252,7 @@ function summaryValue(
   // Platform writes wrap their subject in a typed payload. Prefer its title
   // over a top-level table UUID, and keep arbitrary nested schemas out of view.
   if (depth < 2) {
-    for (const key of ["task", "record", "data", "draft", "payload", "values"]) {
+    for (const key of WRAPPERS) {
       const nested = args[key];
       if (!isRecord(nested)) continue;
       const subject = summaryValue(nested, depth + 1, allowFallback, omitOpaqueIds);
@@ -201,7 +260,8 @@ function summaryValue(
     }
   }
   if (allowFallback) {
-    for (const [, value] of strings) {
+    // The agent's own account of why it asks is not what the call does.
+    for (const [, value] of strings.filter(([name]) => name !== "reason")) {
       const subject = summaryText(value, depth, omitOpaqueIds);
       if (subject !== null) return subject;
     }

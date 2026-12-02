@@ -9,6 +9,7 @@ from app.agents.model_resolver import ModelRequestSpec
 from app.agents.spec import AgentSpec
 from app.db.models.conversation import Conversation
 from app.db.models.credential import ModelProfile
+from app.db.models.organization_secret import OrganizationSecret
 from app.services.agent_runner import AgentRunnerService
 from app.services.conversation import ConversationService
 from tests.integration.test_platform_flows import _keyed_model_profile, _published_agent, _tenant
@@ -65,6 +66,9 @@ async def test_private_tools_follow_the_resolved_destination_across_real_runs(
         )
     elif change == "endpoint":
         model.base_url = "https://another-gateway.example/v1"
+        key = await db.get(OrganizationSecret, model.secret_id)
+        assert key is not None
+        key.endpoints = [model.base_url]
     elif change in {"override", "fallback"}:
         other = ModelProfile(
             organization_id=tenant.organization.id,

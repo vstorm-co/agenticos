@@ -50,8 +50,8 @@ flowchart LR
 
 `sandboxd` is the server from [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend),
 shipped as `ghcr.io/vstorm-co/sandboxd`; the backend talks to it over HTTP with
-the token in `SANDBOXD_TOKEN`. The other sandbox backends — `daytona` and `e2b`
-connections, and `state` — are hosted services and a document in Postgres, and
+the token in `SANDBOXD_TOKEN`. The other sandbox backends — `daytona`, `e2b`
+and `boxd` connections, and `state` — are hosted services and a document in Postgres, and
 none of them involves any of the above; neither does the person's own computer
 (see [Beyond sandboxd](#beyond-sandboxd)).
 
@@ -770,7 +770,7 @@ sandboxes run, and are billed, on its own account. A sandbox is paused at the en
 of its hour rather than killed, so a longer-scoped workspace keeps its files, and
 the destroy sweep ends it as it ends a Daytona one.
 
-**An OpenSandbox connection.** Select `opensandbox` in **Settings → Sandboxes → Connections**, enter the backend-reachable server URL, choose that server’s API key from the vault and set a sandbox image such as `python:3.12-slim`. The image needs a POSIX shell and basic file tools. The server is operated separately; both Docker and Kubernetes deployments are supported. Follow the [OpenSandbox server configuration](https://open-sandbox.ai/getting-started/configuration). Use server/execd `release-1.2.0` or later compatible releases; execd must be at least 1.1.1 for command output. AgenticOS uses SDK 1.2 with retries disabled for commands and creation.
+**An OpenSandbox connection.** Select `opensandbox` in **Settings → Sandboxes → Connections**, enter the backend-reachable server URL, choose that server’s API key from the vault, [stored for that URL](secrets.md#where-a-key-may-be-sent), and set a sandbox image such as `python:3.12-slim`. The image needs a POSIX shell and basic file tools. The server is operated separately; both Docker and Kubernetes deployments are supported. Follow the [OpenSandbox server configuration](https://open-sandbox.ai/getting-started/configuration). Use server/execd `release-1.2.0` or later compatible releases; execd must be at least 1.1.1 for command output. AgenticOS uses SDK 1.2 with retries disabled for commands and creation.
 
 Press **Test server and image** to create one disposable sandbox, check its shell and remove it. This explicit test can pull the image and use server capacity; opening the form never creates one. Publish an agent with the existing sandbox capability on this connection; the file and shell tools and workspace sharing scopes work as before. The connection default holds image references up to 512 characters; an agent’s optional runtime override remains limited to 64.
 
@@ -783,6 +783,39 @@ Validation for this integration covered the Docker lifecycle, file persistence, 
 Local OpenShift 5.0.0 validation also exercised Kubernetes BatchSandbox, Secure Access, shell probing and file persistence on server/controller/execd/gateway 1.2.1. Conversation deletion needs the cleanup-order fix described in the [Kubernetes guide](kubernetes.md#oidc-and-sandbox-configuration); released 1.80.0 leaves remote workspaces behind. Agent tools can read/write files, but the console workspace archive API does not browse or download OpenSandbox files.
 
  Downgrading migration `0317_opensandbox_connections.py` is refused while OpenSandbox connections or runtime names longer than 64 characters remain.
+
+**A boxd connection.** A sandbox connection of kind `boxd` runs each workspace
+in its own [boxd](https://boxd.sh/?ref=agenticos) machine, a Linux virtual
+machine with its own disk, on the organization's own boxd account. Create an API
+key for the boxd organization, store it in the vault, and select `boxd` in
+**Settings → Sandboxes → Connections**. The connection's default runtime names a
+boxd snapshot new machines start from; empty starts from boxd's default image.
+Every create, attach and delete is made with that key, never with a
+`BOXD_API_KEY` the deployment's process has or the credential of a boxd machine
+the deployment itself runs in, so each organization's machines run, and are
+billed, in its own boxd organization.
+
+Every machine is created isolated: it has no route to the organization's other
+boxd machines and holds no boxd credential. AgenticOS refuses to attach to or
+delete a machine that is not isolated, so a tampered reference cannot point an
+agent at another machine. Machines are named `agenticos-` and a random suffix.
+Save a default snapshot from a machine on no named boxd network: a machine made
+from a snapshot keeps the networks of the machine it was saved from, and
+AgenticOS refuses a machine on one, so every turn on that connection fails.
+
+A machine keeps its files between turns; when it is idle, the boxd
+organization's own settings suspend or hibernate it, and the next command wakes
+it. A later turn attaches to its recorded machine. As with OpenSandbox, a
+missing machine is refused and its reference is kept rather than replaced with
+an empty machine, and one found stopped is started again. A `run`-scoped
+workspace's machine is deleted when the run ends, and deleting a conversation
+deletes its machine through the destroy queue above.
+
+Computer use's sandbox
+desktop is not offered on this connection, because its runtime names a snapshot
+rather than the `desktop` runtime. The agent's tools read and write the files;
+the console's Files panel and the sandboxd session panels do not describe this
+provider.
 
 **The person's own computer.** In the [desktop app](desktop.md#work-on-this-computer)
 a chat can work in a folder on the computer it runs on. The tools reach it

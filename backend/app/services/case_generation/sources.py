@@ -160,7 +160,9 @@ class SourceGatherer:
             BadRequestError: Naming `sources`, for a source the caller may not use
                 or that has nothing to draft from.
         """
-        agent = await AgentRegistryService(self.db).get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
+        agent = await AgentRegistryService(self.db).get(
+            ctx, agent_id, perm=Perm.AGENTS_CONFIGURATION
+        )
         spec = await self._spec(ctx, agent)
         material = Material(agent=await self._agent(ctx, agent, spec))
         if CaseOrigin.KNOWLEDGE in sources:

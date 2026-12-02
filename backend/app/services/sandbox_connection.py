@@ -25,7 +25,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.config import settings
-from app.core.exceptions import AlreadyExistsError, AppException, BadRequestError, NotFoundError
+from app.core.exceptions import (
+    AlreadyExistsError,
+    AppException,
+    BadRequestError,
+    ConcurrentChangeError,
+    NotFoundError,
+)
 from app.core.field_errors import field_details, refused_field
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.secret_kinds import ApiKeySecret
@@ -43,11 +49,13 @@ from app.repositories import (
 )
 from app.repositories import conversation as conversation_repo
 from app.repositories import pending_sandbox_destroy as pending_destroy_repo
+from app.schemas.project import ProjectExecutionStatus
 from app.schemas.sandbox_connection import (
     SandboxConnectionCreate,
     SandboxConnectionRead,
     SandboxConnectionUpdate,
     SandboxEventList,
+    SandboxFilesystemReadiness,
     SandboxLocalCredentialRead,
     SandboxLocalServiceRead,
     SandboxOperationList,
@@ -65,7 +73,7 @@ from app.services.sandbox_runtimes import CATALOG
 
 logger = logging.getLogger(__name__)
 
-CONNECTION_KINDS = ("docker", "daytona", "e2b", "opensandbox")
+CONNECTION_KINDS = ("docker", "daytona", "e2b", "opensandbox", "boxd")
 
 LOCAL_SERVICE_URLS = ("http://sandboxd:8080", "http://localhost:8080")
 """Where this project's own compose file puts a sandbox service.
@@ -179,6 +187,8 @@ class SandboxConnectionService:
             default_runtime=data.default_runtime,
             secure_access=data.secure_access,
         )
+        if data.secret_id is not None:
+            await self.secrets.check_sendable(ctx, data.secret_id, data.base_url, field="base_url")
 
         await self._validate_credential_host(
             ctx, data.kind, data.base_url, data.secret_id, require_remote_key=True
@@ -234,6 +244,9 @@ class SandboxConnectionService:
                 details={"connection_id": str(connection_id)},
             )
         changes = writable(data, over=SandboxConnection)
+        kind = changes.get("kind", row.kind)
+        if kind != row.kind and "boxd" in {kind, row.kind}:
+            await self._refuse_switching_with_sandboxes(row)
 
         if "name" in changes and changes["name"] != row.name:
             await self._refuse_duplicate_name(ctx, changes["name"])
@@ -243,6 +256,11 @@ class SandboxConnectionService:
             default_runtime=changes.get("default_runtime", row.default_runtime),
             secure_access=changes.get("secure_access", row.secure_access),
         )
+        secret_id = changes.get("secret_id", row.secret_id)
+        if secret_id is not None and ("secret_id" in changes or "base_url" in changes):
+            await self.secrets.check_sendable(
+                ctx, secret_id, changes.get("base_url", row.base_url), field="base_url"
+            )
 
         await self._validate_credential_host(
             ctx,
@@ -335,6 +353,27 @@ class SandboxConnectionService:
             details={"name": row.name, "forgotten_pending_destroys": forgotten},
         )
         await notifications.security_event(entry, recipients=audience)
+
+    async def _refuse_switching_with_sandboxes(self, row: SandboxConnection) -> None:
+        """Refuse moving a connection to or from boxd once it has opened sandboxes.
+
+        A workspace records the connection and the provider's own id for its
+        sandbox, not which provider that was. A boxd workspace attaches by the
+        machine id it recorded and keeps that id after a loss, so an id from
+        another provider would fail on every turn, and a purge would send one
+        provider's id to the other and leave the sandbox standing. A new
+        connection starts clean.
+        """
+        workspaces = await agent_workspace_repo.count_on_connection(self.db, connection_id=row.id)
+        pending = await pending_destroy_repo.count_on_connection(self.db, connection_id=row.id)
+        if workspaces or pending:
+            raise refused_field(
+                "kind",
+                "This connection already has sandboxes. Add a new connection for the "
+                "other kind instead.",
+                workspaces=workspaces,
+                pending_destroys=pending,
+            )
 
     @staticmethod
     def _sandboxes_pending(pending: int) -> BadRequestError:
@@ -550,7 +589,11 @@ class SandboxConnectionService:
         )
         if existing is not None:
             secret = await self.secrets.update(
-                ctx, existing.id, value=value, _deployment_managed=True
+                ctx,
+                existing.id,
+                value=value,
+                endpoints=list(LOCAL_SERVICE_URLS),
+                _deployment_managed=True,
             )
         else:
             secret = await self.secrets.create(
@@ -560,6 +603,7 @@ class SandboxConnectionService:
                 purpose="sandboxd",
                 _deployment_managed=True,
                 description="Generated by `make sandbox-token` and read from this deployment's own environment.",
+                endpoints=list(LOCAL_SERVICE_URLS),
             )
         return SandboxLocalCredentialRead(secret_id=secret.id, name=secret.name, hint=secret.hint)
 
@@ -639,8 +683,8 @@ class SandboxConnectionService:
                 "secret_id", "Pick the key this service was started with before testing it"
             )
         await self._validate_credential_host(ctx, data.kind, data.base_url, data.secret_id)
-        secrets = await self.secrets.resolve_for_bindings(ctx, [data.secret_id])
-        secret = secrets.get(data.secret_id)
+        await self.secrets.check_sendable(ctx, data.secret_id, data.base_url, field="base_url")
+        secret = await self.secrets.open_for_address(ctx, data.secret_id, data.base_url)
         if not isinstance(secret, ApiKeySecret):
             raise BadRequestError(
                 message="That credential is not an API key, so it cannot authenticate a service",
@@ -735,6 +779,25 @@ class SandboxConnectionService:
             )
         return await self._unsealed(ctx, row)
 
+    async def assert_workspace_kind(
+        self, *, organization_id: UUID, connection_id: UUID, expected_kind: str
+    ) -> None:
+        """Refuse a retained first open resolved before a concurrent provider change.
+
+        The caller has inserted its workspace row: its foreign-key KEY SHARE lock
+        now excludes the updater's FOR UPDATE lock until this transaction commits.
+        A provider change that won before that insert must be detected using a scalar
+        read, not an ORM refresh which would mutate the resolved provider in place.
+        """
+        kind = await sandbox_connection_repo.workspace_kind(
+            self.db, connection_id, organization_id=organization_id
+        )
+        if kind != expected_kind:
+            raise ConcurrentChangeError(
+                message="The sandbox connection changed while this workspace was opening. Try again.",
+                details={"connection_id": str(connection_id)},
+            )
+
     async def resolve_for_teardown(
         self, ctx: AuthContext, connection_id: UUID
     ) -> ResolvedConnection:
@@ -789,8 +852,12 @@ class SandboxConnectionService:
             )
 
         await self._validate_credential_host(ctx, row.kind, row.base_url, row.secret_id)
-        secrets = await self.secrets.resolve_for_bindings(ctx, [row.secret_id])
-        secret = secrets.get(row.secret_id)
+        if row.base_url is None:
+            secret = (await self.secrets.resolve_for_bindings(ctx, [row.secret_id])).get(
+                row.secret_id
+            )
+        else:
+            secret = await self.secrets.open_for_address(ctx, row.secret_id, row.base_url)
         if not isinstance(secret, ApiKeySecret):
             raise BadRequestError(
                 message=(
@@ -872,6 +939,32 @@ class SandboxConnectionService:
         payload = await self._read(resolved, "/policy", resolved.row.id)
         policy = SandboxPolicyRead.model_validate({**payload, "kind": resolved.kind})
         return policy.filesystem_mounts and policy.filesystem_mount_path == "/project"
+
+    async def project_filesystem_status(
+        self, resolved: ResolvedConnection
+    ) -> ProjectExecutionStatus:
+        """Inspect mount configuration and optional verified gateway transport without provisioning.
+
+        Published 0.3.0 hosts predate the diagnostic endpoint. Their existing
+        public-root mount contract remains usable, explicitly unverified here.
+        Responses contain no operator configuration or provider error details.
+        """
+        if resolved.kind != "docker":
+            return "docker_required"
+        payload = await self._read(resolved, "/policy", resolved.row.id)
+        policy = SandboxPolicyRead.model_validate({**payload, "kind": resolved.kind})
+        if not policy.filesystem_mounts or policy.filesystem_mount_path != "/project":
+            return "mounts_disabled"
+        if not policy.filesystem_readiness:
+            return "transport_unchecked"
+        readiness = SandboxFilesystemReadiness.model_validate(
+            await self._read(resolved, "/filesystem-readiness", resolved.row.id)
+        )
+        return (
+            "ready"
+            if readiness.configured and readiness.gateway_transport_ready
+            else "gateway_unavailable"
+        )
 
     async def sessions(
         self, ctx: AuthContext, connection_id: UUID, *, usage: bool = False

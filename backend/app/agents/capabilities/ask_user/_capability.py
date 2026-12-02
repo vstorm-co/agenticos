@@ -19,6 +19,7 @@ from pydantic_ai_harness.ask_user import (
 )
 from pydantic_ai_harness.ask_user._types import Questions
 
+from app.agents.ask_user import cleared_response
 from app.agents.deps import AgentDeps, QuestionsCallback
 
 _channel: ContextVar[QuestionsCallback | None] = ContextVar("ask_user_channel", default=None)
@@ -70,6 +71,8 @@ class SurfaceQuestions(AskUserToolset[AgentDeps]):
                 )
             )
             raise
+        if ctx.deps.redacts_question_secrets:
+            response = cleared_response(response)
         await ctx.emit(AskUserAnsweredEvent(request_id=request.id, response=response))
         return ask_user_result(request, response)
 

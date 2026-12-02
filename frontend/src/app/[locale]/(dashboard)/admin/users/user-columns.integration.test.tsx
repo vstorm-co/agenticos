@@ -130,3 +130,23 @@ it("keeps organization onboarding out of the deployment-wide user table", async 
   await screen.findByText("kacper@example.com");
   expect(screen.queryByRole("columnheader", { name: "Onboarding" })).not.toBeInTheDocument();
 });
+
+it("distinguishes an enabled authenticator, previous OIDC verification, and no setup", async () => {
+  const [first, second] = USERS;
+  vi.mocked(apiClient.get).mockResolvedValue({
+    items: [
+      { ...first, totp_enabled: true },
+      { ...second, oidc_mfa_verified_at: "2026-11-19T11:35:00Z" },
+      { ...second, id: "u-3", email: "sam@example.com", totp_enabled: false },
+    ],
+    total: 3,
+  });
+  render(<AdminUsersPage />, { wrapper });
+
+  expect(await screen.findByText("Authenticator enabled")).toBeInTheDocument();
+  expect(screen.getByText("OIDC verified")).toHaveAttribute(
+    "title",
+    expect.stringMatching(/OIDC MFA last verified/),
+  );
+  expect(screen.getByText("Not configured")).toBeInTheDocument();
+});

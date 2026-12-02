@@ -10,8 +10,8 @@
  * after the first tab's `Set-Cookie` has landed, so it carries the new cookie.
  *
  * `navigator.locks` exists only in a secure context. A deployment served over
- * plain HTTP runs `fn` unserialized, and the backend's reuse grace window is
- * what keeps that case signed in.
+ * plain HTTP uses a queue in this tab only. Ordering across tabs requires a
+ * secure context with Web Locks; the local queue cannot observe another tab.
  */
 
 const LOCK_NAME = "agenticos-auth-refresh";
@@ -21,11 +21,71 @@ const REFRESHED_AT_KEY = "agenticos:auth-refreshed-at";
 // this tab is about to send, so this tab's own refresh would only spend them again.
 const RECENT_REFRESH_MS = 10_000;
 
-export function withAuthLock<T>(fn: () => Promise<T>): Promise<T> {
-  if (typeof navigator === "undefined" || !("locks" in navigator) || !navigator.locks) {
-    return fn();
+// Keep sign-in checks from holding the lock indefinitely. If the server already
+// rotated the refresh token, the next request can recover it within the backend's
+// refresh-reuse grace window.
+export const MAX_LOCK_HOLD_MS = 20_000;
+
+let localQueue: Promise<void> = Promise.resolve();
+
+/**
+ * Run under the auth lock. Sign-in checks and refreshes opt into a deadline by
+ * passing the callback's signal to their request. A timed-out request must abort
+ * before the next holder starts: these responses can also write session cookies.
+ */
+export function withAuthLock<T>(
+  fn: (requestSignal?: AbortSignal) => Promise<T>,
+  signal?: AbortSignal,
+  { cancelOnTimeout = false } = {},
+): Promise<T> {
+  if (signal?.aborted) return Promise.reject(signal.reason);
+  const run = async () => {
+    signal?.throwIfAborted();
+    if (!cancelOnTimeout) return fn(signal);
+
+    const controller = new AbortController();
+    const abort = () => controller.abort(signal?.reason);
+    signal?.addEventListener("abort", abort, { once: true });
+    const timer = setTimeout(
+      () => controller.abort(new DOMException(undefined, "TimeoutError")),
+      MAX_LOCK_HOLD_MS,
+    );
+    try {
+      return await fn(controller.signal);
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+    }
+  };
+  if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks) {
+    return signal
+      ? navigator.locks.request(LOCK_NAME, { signal }, run)
+      : navigator.locks.request(LOCK_NAME, run);
   }
-  return navigator.locks.request(LOCK_NAME, fn);
+  const result = localQueue.then(run);
+  localQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  if (!signal) return result;
+  return new Promise<T>((resolve, reject) => {
+    const cleanup = () => signal.removeEventListener("abort", abort);
+    const abort = () => {
+      cleanup();
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", abort, { once: true });
+    result.then(
+      (value) => {
+        cleanup();
+        resolve(value);
+      },
+      (error: unknown) => {
+        cleanup();
+        reject(error);
+      },
+    );
+  });
 }
 
 /** Record that this tab just refreshed, for the others to read. */

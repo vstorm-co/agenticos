@@ -1,5 +1,5 @@
 ---
-source_sha: "e84c0975e059"
+source_sha: "ce063e9af839"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -52,17 +52,19 @@ Przy uruchomieniu wpisz adres swojego wdrożenia. Musi być osiągalny z telefon
 korzystać z [wersji przeglądarkowej dodanej do ekranu głównego](#installing-the-console-instead)
 bez budowania natywnej aplikacji.
 
-Publiczna dystrybucja mobilna jest domyślnie wyłączona w workflow wydawniczym.
-Późniejsze włączenie wymaga `AGENTICOS_MOBILE_RELEASES_ENABLED=true`; iOS dodatkowo
-wymaga `AGENTICOS_TESTFLIGHT_ENABLED=true` i konfiguracji podpisywania opisanej
-w [wydaniach aplikacji](desktop.md#installers-and-updates). Zwykłe buildy CI pozostają aktywne.
+Workflow wydawniczy włącza dystrybucję osobno dla każdej platformy. Android używa
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS używa `AGENTICOS_TESTFLIGHT_ENABLED=true`
+i konfiguracji podpisywania opisanej w [wydaniach aplikacji](desktop.md#installers-and-updates).
+Zwykłe buildy CI pozostają aktywne.
 
 ## Logowanie { #signing-in }
 
 Skanowanie najpierw pokazuje nazwę i e-mail konta docelowego. Potwierdź konto, aby się zalogować; anulowanie pozostawia obecną sesję bez zmian. Podgląd nie zużywa kodu ani nie przedłuża jego minutowej ważności.
 
 **Ustawienia → Aplikacja mobilna** w konsoli pokazuje kod QR; zeskanowanie go
-aplikacją pozwala potwierdzić logowanie na Twoje konto. Kod działa raz, przez minutę, a sesja telefonu
+aplikacją pozwala potwierdzić logowanie na Twoje konto. Pokazanie go prosi o potwierdzenie, że to Ty,
+jeśli logowałeś się dawno. Kod działa raz, przez minutę, póki sesja konsoli, która go pokazała,
+jest zalogowana, a sesja telefonu
 jest otwierana dopiero po potwierdzeniu, pod własną nazwą telefonu. Wpisanie adresu
 serwera i zalogowanie się też działa. Sesja przetrwa restarty, a aplikacja
 blokuje się za Face ID, Touch ID albo odciskiem palca po pięciu minutach

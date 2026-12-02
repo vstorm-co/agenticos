@@ -1,26 +1,43 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VersionField } from "./version-field";
 
+const versionsQuery = vi.hoisted(() => vi.fn());
+beforeEach(() => versionsQuery.mockClear());
 vi.mock("@/hooks/use-agents", () => ({
-  useAllAgentVersions: () => ({
-    versions: [
-      { id: "v1", version: 1, note: "Original" },
-      { id: "v2", version: 2, note: null },
-    ],
-    isLoading: false,
-  }),
+  useAllAgentVersions: (...args: unknown[]) => {
+    versionsQuery(...args);
+    return {
+      versions: [
+        { id: "v1", version: 1, note: "Original" },
+        { id: "v2", version: 2, note: null },
+      ],
+      isLoading: false,
+    };
+  },
 }));
 
-function Harness({ initial = null }: { initial?: string | null }) {
+function Harness({
+  initial = null,
+  configurable = true,
+}: {
+  initial?: string | null;
+  configurable?: boolean;
+}) {
   const [version, setVersion] = useState<string | null>(initial);
   const [valid, setValid] = useState(true);
   return (
     <>
-      <VersionField agentId="a1" value={version} onChange={setVersion} onValidChange={setValid} />
+      <VersionField
+        agentId="a1"
+        value={version}
+        onChange={setVersion}
+        onValidChange={setValid}
+        canViewConfiguration={configurable}
+      />
       <button disabled={!valid}>Save</button>
       <output data-testid="version">{version ?? "following"}</output>
     </>
@@ -51,4 +68,22 @@ describe("routine version policy", () => {
     );
     expect(screen.getByTestId("version")).toHaveTextContent("missing");
   });
+});
+
+it("offers follow only to a chat-only caller without fetching versions", async () => {
+  render(<Harness configurable={false} />);
+  await userEvent.click(screen.getByRole("combobox", { name: "Version policy" }));
+  expect(screen.getByRole("option", { name: "Follow published version" })).toBeVisible();
+  expect(screen.queryByRole("option", { name: "Pin a published version" })).not.toBeInTheDocument();
+  expect(versionsQuery).not.toHaveBeenCalled();
+});
+
+it("preserves a held pin without configuration and changes only on explicit follow", async () => {
+  render(<Harness configurable={false} initial="held-pin" />);
+  expect(screen.getByTestId("version")).toHaveTextContent("held-pin");
+  expect(screen.queryByRole("combobox", { name: "Pinned version" })).not.toBeInTheDocument();
+  expect(versionsQuery).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("combobox", { name: "Version policy" }));
+  await userEvent.click(screen.getByRole("option", { name: "Follow published version" }));
+  expect(screen.getByTestId("version")).toHaveTextContent("following");
 });

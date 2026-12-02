@@ -1126,6 +1126,13 @@ are derived from what people call their knowledge bases, so confirming that
 collection, so reaching one reaches every document in it — which is the thing to weigh
 when deciding what to ingest where.
 
+Search identifies chunks by document, page and chunk number. Repeated hits for
+the same chunk are combined, with at most one fusion vote per ranked list.
+
+Older chunks without page metadata retain their document-local numbering. When
+the chunk number is missing, the text supplies a fallback within the known
+document and page. Existing documents need no re-ingestion.
+
 ### Narrowing a search { #narrowing-a-search }
 
 `POST /rag/search` and the agent's retrieval tool take a `filters` object beside the

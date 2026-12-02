@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { CurrencyProvider } from "@/components/providers/currency-provider";
@@ -28,6 +28,8 @@ const env = vi.hoisted(() => ({
   loading: false,
   permissions: new Set<Permission>(),
   permissionsFailed: false,
+  verified: false,
+  setMfaPolicy: vi.fn(),
   currency: null as CurrencyContext | null,
 }));
 vi.mock("@/hooks/use-currencies", () => ({
@@ -47,7 +49,7 @@ vi.mock("@/hooks/use-deployment-settings", () => ({
   }),
 }));
 vi.mock("@/hooks/use-organizations", () => ({
-  useOrganizations: () => ({ setMonthlyBudget: env.budget }),
+  useOrganizations: () => ({ setMonthlyBudget: env.budget, setMfaPolicy: env.setMfaPolicy }),
 }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({
@@ -64,6 +66,18 @@ vi.mock("@/components/teams", () => ({
   OrgProactivity: () => <p>Automation</p>,
   OrgAssistant: () => <p>Assistant</p>,
   OrgSystemAgents: () => <p>System agents</p>,
+}));
+vi.mock("@/stores/auth-store", () => ({
+  useAuthStore: (select: (state: { user: { mfa_verified: boolean } }) => unknown) =>
+    select({ user: { mfa_verified: env.verified } }),
+}));
+vi.mock("@/stores", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/stores")>()),
+  useAuthStore: (select: (state: { user: { mfa_verified: boolean } }) => unknown) =>
+    select({ user: { mfa_verified: env.verified } }),
+}));
+vi.mock("./start-account-mfa", () => ({
+  StartAccountMfa: () => (!env.verified ? <p>Authenticator setup</p> : null),
 }));
 vi.mock("./start-guide", () => ({
   StartGuide: ({ message }: { message: string }) => <aside>{message}</aside>,
@@ -97,6 +111,7 @@ beforeEach(() => {
   env.failed = false;
   env.loading = false;
   env.permissionsFailed = false;
+  env.verified = false;
   env.currency = null;
   env.permissions = new Set();
   env.save.mockResolvedValue({});
@@ -538,4 +553,37 @@ it("runs deployment setup before the first organization without a fake destinati
   expect(screen.getByRole("heading", { name: "A first hello for your team?" })).toBeVisible();
   expect(screen.queryByText("Northwind")).not.toBeInTheDocument();
   expect(env.next).not.toHaveBeenCalled();
+});
+
+it("lets a verified installation administrator require MFA during the access step", async () => {
+  const deployment = <StartDeployment org={org} onContinue={env.next} />;
+  const view = render(deployment);
+  const toggle = screen.getByRole("switch", { name: "Require two-step verification" });
+  expect(toggle).toBeDisabled();
+  expect(toggle).toHaveAccessibleDescription(
+    "Everyone must complete two-step verification before accessing this installation.",
+  );
+  expect(screen.getByText("Authenticator setup")).toBeVisible();
+  env.verified = true;
+  view.rerender(<StartDeployment org={org} onContinue={env.next} />);
+  await userEvent.click(toggle);
+  expect(env.save).not.toHaveBeenCalled();
+  await proceed();
+  expect(env.save).toHaveBeenCalledWith({ require_mfa: true });
+});
+
+it("offers the organization MFA policy only to organization settings administrators", async () => {
+  env.verified = true;
+  env.setMfaPolicy.mockResolvedValue({ ...org, require_mfa: true });
+  const view = render(<StartOrganizationSettings org={org} onContinue={env.next} />);
+  expect(screen.queryByRole("switch", { name: "Require two-step verification" })).toBeNull();
+
+  env.permissions.add(Perm.orgSettings);
+  view.rerender(<StartOrganizationSettings org={org} onContinue={env.next} />);
+  await userEvent.click(screen.getByRole("switch", { name: "Require two-step verification" }));
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Require two-step verification" }),
+  );
+  expect(env.setMfaPolicy).toHaveBeenCalledWith(org.id, true);
 });

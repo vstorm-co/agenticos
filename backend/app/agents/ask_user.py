@@ -11,6 +11,7 @@ declined. `AgentDeps.ask_user` is the separate, optional callback for a
 delegate's live question.
 """
 
+from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from typing import Any
 
@@ -20,6 +21,8 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
 from pydantic_ai_harness.ask_user import AskUserAnswer, AskUserRequest, AskUserResponse
 from subagents_pydantic_ai import current_subagent_state
+
+from app.core.redaction import scrubbed
 
 MAX_QUESTIONS = 10
 QUESTION_DEFERRED_KIND = "ask_user"
@@ -85,6 +88,8 @@ def answers_to_response(request: AskUserRequest, answers: list[Any]) -> AskUserR
     question did not offer is dropped, a second pick on a single-select question
     is ignored, and a question left without a usable answer reads "(skipped)".
     Every question skipped is the person declining, which the model is told.
+    Picks sent with typed text become one typed answer, the labels first, because
+    the harness takes either picks or text for a question, never both.
     """
     picked: list[AskUserAnswer] = []
     answered = False
@@ -100,18 +105,45 @@ def answers_to_response(request: AskUserRequest, answers: list[Any]) -> AskUserR
         ]
         if not question.multi_select:
             labels = labels[:1]
-        typed = "" if entry.get("skipped") else _custom(entry.get("answer", ""))
-        if labels:
-            picked.append(AskUserAnswer(header=question.header, selected=tuple(labels)))
-            answered = True
-        elif typed:
+        text = entry.get("answer")
+        typed = "" if entry.get("skipped") or text is None else _custom(text)
+        if typed:
+            if labels:
+                typed = f"{', '.join(labels)}: {typed}"
             picked.append(AskUserAnswer(header=question.header, custom_answer=typed))
+            answered = True
+        elif labels:
+            picked.append(AskUserAnswer(header=question.header, selected=tuple(labels)))
             answered = True
         else:
             picked.append(AskUserAnswer(header=question.header, custom_answer="(skipped)"))
     if not answered:
         return AskUserResponse(cancelled=True)
     return AskUserResponse(answers=tuple(picked))
+
+
+def cleared_response(response: AskUserResponse) -> AskUserResponse:
+    """`response` with every credential in a typed answer replaced by its placeholder."""
+    return replace(
+        response,
+        answers=tuple(
+            answer
+            if answer.custom_answer is None
+            else replace(answer, custom_answer=scrubbed(answer.custom_answer))
+            for answer in response.answers
+        ),
+    )
+
+
+def clearing(
+    ask: Callable[[str, list[str]], Awaitable[str]],
+) -> Callable[[str, list[str]], Awaitable[str]]:
+    """`ask`, its typed answer returned with every credential replaced by its placeholder."""
+
+    async def ask_cleared(question: str, options: list[str]) -> str:
+        return scrubbed(await ask(question, options))
+
+    return ask_cleared
 
 
 def asking_delegate() -> str | None:
@@ -144,9 +176,12 @@ def render_answer(answer: dict[str, Any] | None) -> str:
     if answer.get("skipped"):
         return "(skipped)"
     selected = answer.get("selected")
+    text = answer.get("answer")
+    typed = "" if text is None else str(text).strip()
     if isinstance(selected, list) and selected:
-        return ", ".join(str(label) for label in selected)
-    return str(answer.get("answer", "")).strip() or "(no answer)"
+        labels = ", ".join(str(label) for label in selected)
+        return f"{labels}: {typed}" if typed else labels
+    return typed or "(no answer)"
 
 
 def format_answers(questions: list[dict[str, Any]], answers: list[dict[str, Any]]) -> str:

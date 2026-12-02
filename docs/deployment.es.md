@@ -1,5 +1,5 @@
 ---
-source_sha: "02fa31bb1dcc"
+source_sha: "50e271ed8da9"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -165,6 +165,30 @@ administrador existente o el formulario habitual para restablecerla tras activar
 la anulación. Repare el
 proveedor, retire la anulación y reinicie las réplicas. La variable por sí sola
 no concede ninguna cuenta, rol ni sesión.
+
+## Verificación en dos pasos para cuentas locales { #local-two-step-verification }
+
+Ve a **Ajustes → Perfil → Verificación en dos pasos** e introduce tu contraseña actual. Escanea el código QR con la aplicación de autenticación o introduce la clave manualmente. Introduce el primer código de seis dígitos y guarda los diez códigos de recuperación en un lugar seguro. Cada código funciona una sola vez.
+
+Usa **Descargar .txt** para guardarlos en un archivo de texto o **Copiar todos los códigos** para copiarlos al portapapeles. Ambas acciones se realizan localmente en el navegador, sin otra petición a la API. Guarda el archivo o los códigos en un lugar seguro antes de elegir **Listo**; no se podrán volver a mostrar.
+
+Después de activarla, tanto la contraseña como el enlace de correo requieren el segundo paso. Para desactivarla, introduce tu contraseña actual y un código de autenticación o de recuperación. Cambiar o restablecer la contraseña conserva la verificación. Activarla o desactivarla cierra la sesión de los demás dispositivos e invalida los códigos de emparejamiento emitidos.
+
+Cada cuenta tiene dos límites duraderos e independientes: 100 intentos fallidos del autenticador y 100 intentos fallidos de códigos de recuperación. Al agotarse un límite, ese método se bloquea antes de comprobar otro código. Un enlace nuevo, otra ventana de tiempo, otra dirección IP o sustituir el autenticador no reinician el contador. Una verificación correcta con el otro método desbloqueado reinicia ambos límites. Las contraseñas incorrectas no consumen intentos del segundo factor.
+
+Si ambos métodos están bloqueados, el operador del despliegue debe verificar al titular mediante un proceso de recuperación adecuado y ejecutar desde el directorio backend `uv run agenticos cmd mfa-unlock --user ACCOUNT_UUID --reason "Owner identity verified"`. El motivo no debe incluir credenciales. El comando registra la recuperación en la auditoría y solo reinicia los contadores: no elimina el autenticador, no sustituye los códigos de recuperación ni relaja la política de MFA.
+
+Una cuenta con autenticador local también puede iniciar sesión por OIDC si el despliegue comprueba un contexto de MFA aceptado. Los demás proveedores remiten esa cuenta al acceso local. Guarda un código de recuperación por si pierdes el autenticador.
+
+Los administradores de la instalación pueden exigir la verificación en dos pasos en **Administración → Despliegue → Acceso y cuentas**. Los propietarios y administradores de una organización pueden exigirla en **Seguridad**. Inicia sesión con un segundo factor verificado antes de cambiar cualquiera de las políticas. La política del despliegue se aplica en todas partes. La de la organización se aplica solo a esa organización.
+
+La administración y las acciones de compartir desde una sesión personal siguen la política de la organización propietaria del recurso, aunque esté seleccionada otra. Sigue siendo posible rechazar una invitación propia cuando solo la organización exige MFA; el requisito de MFA para todo el despliegue sigue aplicándose. La exportación de datos propios que incluya cualquier contenido de una organización protegida requiere una sesión verificada y se rechaza por completo si no la hay. Sigue disponible una exportación que contenga únicamente metadatos de la cuenta, la mera pertenencia o contenido de organizaciones sin ese requisito.
+
+Una sesión existente sin MFA verificada permite configurar la aplicación de autenticación. El acceso se recupera al configurarla o al volver a iniciar sesión con MFA verificada. Con OIDC, AgenticOS comprueba el contexto aceptado en el token de ID. Las claves de API y las identidades de servicio conservan sus permisos. Los enlaces públicos diseñados para el acceso anónimo siguen siendo públicos.
+
+La lista de usuarios del despliegue y la lista de miembros para los administradores de la organización muestran la aplicación local y la verificación previa de MFA mediante OIDC. La insignia de OIDC indica la última verificación. El control de acceso se basa en la sesión actual.
+
+En la configuración guiada puedes añadir una aplicación de autenticación al configurar tu perfil. Cuando MFA es opcional, puedes continuar sin configurarla. Los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
 
 ## Quién puede registrarse { #who-may-register }
 

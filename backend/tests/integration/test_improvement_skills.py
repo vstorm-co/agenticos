@@ -185,7 +185,10 @@ class TestTheSessionsSkills:
         run = await _session(db, owner, agent)
         await _found(db, owner, run, skill, "It says ninety days")
         blind = replace(
-            owner, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.RUNS_VIEW, Perm.AGENTS_EDIT})
+            owner,
+            key_scopes=frozenset(
+                {Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.RUNS_VIEW, Perm.AGENTS_EDIT}
+            ),
         )
         service = ImprovementPipelineService(db)
 
@@ -216,10 +219,11 @@ class TestTheSessionsSkills:
         other = await _serving(db, owner, "Other", _spec(skill))
         run = await _session(db, owner, agent)
         service = ImprovementPipelineService(db)
-        member = await _member(db, owner, OrgRoleName.MEMBER)
-        no_runs = replace(member, key_scopes=frozenset({Perm.AGENTS_VIEW}))
+        no_runs = replace(
+            owner, key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION})
+        )
 
-        with pytest.raises(AuthorizationError):
+        with pytest.raises(AuthorizationError, match="runs:view"):
             await service.skills(no_runs, agent.id, run.id)
         with pytest.raises(NotFoundError):
             await service.skills(owner, other.id, run.id)

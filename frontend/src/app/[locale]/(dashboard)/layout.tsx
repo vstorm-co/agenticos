@@ -17,7 +17,9 @@ import { AccountLocale } from "@/components/layout/account-locale";
 import { AccountTimeZone } from "@/components/layout/account-time-zone";
 import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { OnScreenKeyboard } from "@/components/layout/on-screen-keyboard";
+import { ResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { OrganizationMfaGate } from "@/components/layout/mfa-policy-gate";
 import { AuthGuard } from "@/components/layout/auth-guard";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
@@ -81,7 +83,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               {/* The column and the content scroll independently, which is the point
             of a persistent sidebar: navigation stays put while a long run list
             moves under it. */}
-              <div className="bg-sidebar flex min-h-0 flex-1">
+              <ResponsiveChatShell>
                 <AppSidebar />
                 {/* `relative` is load-bearing, and not for anything it positions.
                 An absolutely positioned descendant with no positioned ancestor
@@ -113,10 +115,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     menu, because the administrator who has to end it reaches the
                     settings page through them. */}
                   <DeploymentGate>
-                    <PageTransition>{children}</PageTransition>
+                    <OrganizationMfaGate>
+                      <PageTransition>{children}</PageTransition>
+                    </OrganizationMfaGate>
                   </DeploymentGate>
                 </MainViewport>
-              </div>
+              </ResponsiveChatShell>
               {/* The one navigation on a phone too: the drawer holds every section,
               where a bottom bar repeated five of them and took a strip of the
               screen from every page. */}

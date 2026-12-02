@@ -177,6 +177,24 @@ class TestWriting:
         assert service.create.call_args.kwargs["value"].kind is SecretKind.HTTP_CREDENTIAL
         assert service.update.call_args.kwargs["value"].kind is SecretKind.HTTP_CREDENTIAL
 
+    async def test_a_microsoft_oauth_app_can_be_stored_and_rotated(self, client, service) -> None:
+        """The Outlook trigger signs in through this kind, so the vault must take it."""
+        value = {
+            "kind": "microsoft_oauth_app",
+            "tenant_id": "contoso.onmicrosoft.com",
+            "client_id": "11111111-2222-3333-4444-555555555555",
+            "client_secret": "ms-secret-abcdef-123456",
+        }
+        async with client() as opened:
+            created = await opened.post(_url(""), json={"name": "Outlook", "value": value})
+            rotated = await opened.patch(_url(f"/{_SECRET_ID}"), json={"value": value})
+
+        assert created.status_code == 201
+        assert rotated.status_code == 200
+        assert "ms-secret-abcdef-123456" not in created.text
+        assert service.create.call_args.kwargs["value"].kind is SecretKind.MICROSOFT_OAUTH_APP
+        assert service.update.call_args.kwargs["value"].kind is SecretKind.MICROSOFT_OAUTH_APP
+
     async def test_a_value_that_does_not_match_its_kind_is_refused_by_the_schema(
         self, client, service
     ) -> None:
@@ -209,6 +227,7 @@ class TestWriting:
             "name": "Weather",
             "description": None,
             "value": None,
+            "endpoints": None,
         }
 
     async def test_deleting_answers_with_no_content(self, client, service) -> None:

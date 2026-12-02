@@ -214,7 +214,10 @@ class TestPublishing:
     ) -> None:
         owner = await _person(db, "Ada Lovelace")
         organization = await _organization(db, owner)
-        headers = {"Authorization": f"Bearer {await _key(db, organization, owner)}"}
+        key = await _key(
+            db, organization, owner, Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.AGENTS_EDIT
+        )
+        headers = {"Authorization": f"Bearer {key}"}
         base = f"{settings.API_V1_STR}/agents"
 
         created = await http.post(
@@ -383,6 +386,33 @@ class TestVisibility:
 
         assert not await change_feed.visible(db, ctx, hidden)
         assert await change_feed.visible(db, ctx, seen)
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("resource", ["agent", "trigger", "eval_suite", "eval_run"])
+    async def test_chat_only_grants_receive_operational_invalidation_without_configuration(
+        self, db: AsyncSession, resource: str
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        viewer = await _join(db, organization, OrgRoleName.VIEWER)
+        agent = await _agent(db, organization, owner, Visibility.PRIVATE)
+        db.add(
+            ResourceGrant(
+                organization_id=organization.id,
+                resource_type="agent",
+                resource_id=agent.id,
+                subject_user_id=viewer.id,
+                level=GrantLevel.USE_ONLY,
+            )
+        )
+        await db.flush()
+        ctx = _ctx(organization, viewer, OrgRoleName.VIEWER)
+        from app.services.agent_registry import AgentRegistryService
+
+        assert not await AgentRegistryService(db).may_view_configuration(ctx, agent)
+        assert await change_feed.visible(
+            db, ctx, _event(organization, owner, id=agent.id, resource=resource)
+        )
 
     async def test_a_grant_on_the_row_lets_the_viewer_hear_it(self, db: AsyncSession) -> None:
         owner = await _person(db)

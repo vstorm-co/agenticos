@@ -56,6 +56,7 @@ from app.core.exceptions import (
     RunExecutionError,
 )
 from app.core.permissions import AuthContext
+from app.core.redaction import scrubbed
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
@@ -91,7 +92,7 @@ from app.services.agent_chat import (
 )
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, LiveRunSurface, PersonalServiceGap
-from app.services.approvals import may_approve, may_decide
+from app.services.approvals import may_approve, may_decide, run_redacts_question_secrets
 from app.services.attachments import load_turn_attachments
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
 from app.services.chat_timeline import TurnTimeline
@@ -226,6 +227,16 @@ class _RunAnswerRequest(QuestionAnswers):
     run_id: UUID
 
 
+def _cleared_answers(answers: list[Any]) -> list[Any]:
+    """Each answer with every credential in its typed text replaced by its placeholder."""
+    return [
+        {**answer, "answer": scrubbed(answer["answer"])}
+        if isinstance(answer, dict) and isinstance(answer.get("answer"), str)
+        else answer
+        for answer in answers
+    ]
+
+
 class AgentSession:
     """One WebSocket session with the AI agent."""
 
@@ -270,6 +281,9 @@ class AgentSession:
         self._pending_asked_by: str | None = None
         self._runtime_question_id: str | None = None
         self._runtime_request: RuntimeQuestionRequest | None = None
+        # Whether the agent answering this turn clears secrets from what the person
+        # writes, so a typed answer is cleared before the timeline records it.
+        self._turn_redacts = False
         self._question_detached = False
         # One question round on the wire at a time. The client renders a single
         # `ask_user` form and its `ask_user_response` carries no correlation, and
@@ -381,6 +395,8 @@ class AgentSession:
                 return
             raw = data.get("answers")
             answers = raw if isinstance(raw, list) else []
+            if self._turn_redacts:
+                answers = _cleared_answers(answers)
             if self._runtime_request is not None:
                 normalized = normalize_runtime_answers(self._runtime_request, answers)
                 answers = [answer.model_dump() for answer in normalized.answers]
@@ -533,7 +549,9 @@ class AgentSession:
             return True
         async with get_db_context() as db:
             try:
-                await authenticate_socket_token(db, self._auth_token, allow_expired=True)
+                await authenticate_socket_token(
+                    db, self._auth_token, allow_expired=True, organization_id=self.organization_id
+                )
             except AuthenticationError:
                 await self._cancel_turn()
                 with contextlib.suppress(RuntimeError):
@@ -701,12 +719,16 @@ class AgentSession:
         self._outcome = None
         self._turn_runs = []
         self._turn_agent_id = None
+        self._turn_redacts = False
         authorized: AuthContext | None = None
         try:
             async with AsyncExitStack() as admission:
                 self._admission_stack = admission
                 async with get_db_context() as db:
                     ctx, run, conversation_id = await self._answer_context(db, request.run_id)
+                    # A reconnect has no preceding turn policy; a reused socket may
+                    # hold another agent's. Native questions need this run's policy.
+                    self._turn_redacts = await run_redacts_question_secrets(db, run)
                 authorized = ctx
                 from app.services.conversation_turns import claim
 
@@ -882,6 +904,7 @@ class AgentSession:
                 "запитання. За потреби додайте ключ свого provider. Налаштуймо це разом."  # noqa: RUF001 - Ukrainian Cyrillic
             ),
             "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum. Yanıt verebilmem için AI modelimi yapılandır ve beni yayımla. Model gerektiriyorsa sağlayıcı anahtarı ekle. İlk adımı birlikte atalım.",
+            "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc. Trước khi tôi trả lời được, hãy hoàn tất kết nối mô hình AI của tôi và phát hành tôi. Thêm khoá của provider nếu mô hình bạn chọn cần. Cùng chuẩn bị nhé.",
         }
         text = replies.get(self.user.locale or "en", replies["en"]).format(name=name)
         await self._emit("model_setup_required", {"agent_id": str(agent_id), "text": text})
@@ -910,9 +933,29 @@ class AgentSession:
             )
         await self._emit("complete", {"conversation_id": self.current_conversation_id})
 
+    async def _redacts_question_secrets(
+        self, chat: ChatAgentRunner, agent_id: UUID, data: dict[str, Any]
+    ) -> bool:
+        """Whether this turn's agent clears secrets from what the person writes.
+
+        A frame or an agent the run will refuse clears nothing here: the run refuses
+        it once the turn is kept, and nothing reaches the model.
+        """
+        try:
+            return await chat.turn_redacts_question_secrets(
+                user=self.user,
+                organization_id=self.organization_id,
+                agent_id=agent_id,
+                environment_id=requested_environment_id(data),
+                draft=requested_testing(data).draft,
+            )
+        except AppException:
+            return False
+
     async def process_message(self, data: dict[str, Any]) -> None:
         """Process one user turn: persist input, run the agent, stream events, persist output."""
         self._outcome = None
+        self._turn_redacts = False
         user_message = data.get("message", "")
         file_ids = data.get("file_ids", [])
 
@@ -978,12 +1021,21 @@ class AgentSession:
             self.current_conversation_id = None
         try:
             async with get_db_context() as db:
-                await ChatAgentRunner(db).refuse_system_agent(
+                chat = ChatAgentRunner(db)
+                await chat.refuse_system_agent(
                     user=self.user, organization_id=self.organization_id, agent_id=agent_id
+                )
+                # The setup card answers the turn without running the agent.
+                redacts = setup_agent is None and await self._redacts_question_secrets(
+                    chat, agent_id, data
                 )
         except AppException as exc:
             await send_event(self.websocket, "error", {"message": exc.message})
             return
+        self._turn_redacts = redacts
+        if redacts and isinstance(user_message, str):
+            # Before anything stores, echoes, traces or answers it.
+            user_message = scrubbed(user_message)
         try:
             prompt = await persist_user_turn(
                 self.user,
@@ -1167,6 +1219,7 @@ class AgentSession:
                         UUID(self.current_conversation_id) if self.current_conversation_id else None
                     ),
                     prompt_message_id=prompt.message_id,
+                    said=user_message,
                     ask_user=self._ask_one,
                     ask_questions=self._ask_questions,
                     runtime_questions=self._runtime_questions,

@@ -1,5 +1,5 @@
 ---
-source_sha: "b23ee95de918"
+source_sha: "6c58413513b4"
 ---
 
 # Uprawnienia { #permissions }
@@ -235,6 +235,9 @@ przyznający trzyma, a ona nie. Dwie konsekwencje, i obie są celem:
   wędruje przez `POST /orgs/{id}/transfer-ownership`, które tym samym ruchem
   degraduje ustępującego ownera; zmiana roli, która tylko awansuje, zostawiłaby
   dwóch ownerów i wpis audytowy czytający `member.role_changed` (#672).
+  Przekazanie wymaga [niedawnego logowania](api.md#confirming-its-you), tak jak
+  usunięcie organizacji i zapraszanie ludzi, i trafia do audytu jako
+  `organization.ownership_transferred`.
 - **Nikt nie przyznaje własnego poziomu.** Admin może zrobić kogoś Builderem albo
   Viewerem, nigdy drugim Adminem — awansowanie równego sobie na własny poziom
   jest decyzją właścicielską.
@@ -303,6 +306,8 @@ odpowiedź, że taki nie istnieje. Szkic i tak nie może zostać uruchomiony i n
 sięga po niego żadna ekspozycja, więc to rozstrzyga, kto go widzi, a nie co
 robi.
 
+Poniższe uporządkowane poziomy dotyczą zasobów innych niż agenci; zobacz [Profile agentów i konfiguracja](#agent-profiles-and-configuration).
+
 | Poziom | Pozwala |
 | --- | --- |
 | `read` | zobaczyć konfigurację |
@@ -318,7 +323,7 @@ to `private`, _Wszyscy w organizacji_ to `org`.
 
 Grant dla grupy sięga do każdego, kto jest w grupie w chwili sprawdzania dostępu,
 więc dołączenie do grupy oznacza zyskanie dostępu, a odejście z niej — jego
-utratę. Osoba trzymająca kilka grantów na jednym wierszu — własny i grantów
+utratę. Dla zasobów innych niż agenci osoba trzymająca kilka grantów na jednym wierszu — własny i grantów
 swoich grup — dostaje najwyższy z nich. Baza danych trzyma grant dla dokładnie
 jednego podmiotu, osoby albo grupy, a grupa z innej organizacji nie sięga tutaj
 do nikogo, nawet gdyby jakiś wiersz ją wskazywał.
@@ -693,3 +698,15 @@ ignorujący te API nic na tym nie zyskuje.
 ::: app.core.permissions.AuthContext
 
 Administracja instalacją przez MCP wymaga bieżącej flagi administratora aplikacji oraz osobno zatwierdzonego zakresu OAuth `deployment:admin`. Nie jest to `Perm`, uprawnienie roli ani zestaw uprawnień. Administrator organizacji nie może go nadać. Otrzymuje go wyłącznie jawnie autoryzowany klient zewnętrzny; wewnętrzni agenci, rutyny i zwykłe klucze API go nie dziedziczą. Istniejące połączenie wymaga ponownej autoryzacji. Zobacz [administrację przez MCP](mcp.pl.md#administration-through-mcp).
+
+## Profile agentów i konfiguracja { #agent-profiles-and-configuration }
+
+`agents:view` pozwala odnaleźć agenta i odczytać publiczne metadane czatu. Nie udostępnia instrukcji, szkiców spec, powiązań narzędzi, eksportów ani historii wersji. `GET /agents/{id}/card` zwraca nazwę, opis, avatar, opublikowane wiadomości początkowe i flagi dostępu wywołującego. Konsola montuje Builder dopiero po potwierdzeniu dostępu do konfiguracji; pozostali widzą profil publiczny oraz, jeśli mają uprawnienie, przycisk otwarcia czatu.
+
+`agents:configuration` pozwala czytać zapisaną konfigurację. Właściciele, administratorzy i builderzy mają zakres `ALL`; pozostałe role wbudowane mają `OWN`. Grant `use_only`, dostępny tylko dla agentów, pozwala odnaleźć agenta i korzystać z czatu bez konfiguracji. Istniejący `read` pozwala czytać konfigurację, `use` dodatkowo korzystać z czatu, a `edit` także edytować. Granty bezpośrednie i grupowe łączą się: `read` razem z `use_only` zachowuje obie czynności. Dialog domyślnie udostępnia nowego agenta jako Can use (`use_only`); Can view configuration odpowiada `use`. Istniejące udostępnienia tylko do odczytu mają osobną etykietę.
+
+Serwisy ponownie sprawdzają dostęp do konfiguracji dla eksportów, wersji, zasięgu wiedzy, inspekcji powiązań i szczegółów udostępniania. Zarchiwizowani agenci nie pojawiają się w profilach publicznych, wynikach ani filtrach, chyba że wywołujący może czytać ich konfigurację. Lista wzmianek dla osoby mającej tylko czat ujawnia wyłącznie niezależnie dostępne publiczne tożsamości agentów i rozmowy. Lista agentów zachowuje publiczne identyfikatory funkcji potrzebne do podglądów przeglądarki i pulpitu, zgody na pracę lokalną i kontrolek czatu, bez parametrów powiązań.
+
+Istniejące granty zachowują znaczenie. Zmień `use` na `use_only`, jeśli odbiorca ma tylko korzystać z czatu. Klucze API nie otrzymują `agents:configuration` automatycznie; klient konfiguracji potrzebuje tego zakresu w granicach bieżących uprawnień wystawcy, a klient wyszukiwania korzysta z endpointu karty. Migracja `0393_agent_use_only_grants.py` dodaje poziom bez przepisywania wierszy. Cofnięcie migracji jest odrzucane, dopóki istnieją granty `use_only`: operator musi je jawnie zastąpić lub odwołać, bo stare poziomy nie zachowują dostępu wyłącznie do czatu.
+
+Manifesty uruchomień zachowują czasy żądań, zużycie i nazwy wywołanych narzędzi. Osoby bez dostępu do konfiguracji nie otrzymują promptów, schematów narzędzi ani surowego kontekstu modelu.

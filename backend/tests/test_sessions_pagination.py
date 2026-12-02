@@ -122,7 +122,7 @@ class TestRotate:
     stays valid across a refresh (#1501)."""
 
     async def test_rotate_session_rekeys_in_place_and_moves_provenance(self) -> None:
-        row = MagicMock()
+        row = MagicMock(created_at=datetime.now(UTC))
         with patch.object(session_repo, "rotate", AsyncMock(return_value=row)) as rotate:
             result = await SessionService(MagicMock()).rotate_session(
                 row, "a-new-refresh-token", ip_address="203.0.113.9", user_agent="Firefox on Linux"
@@ -170,7 +170,11 @@ class TestRotate:
     async def test_validate_locks_the_row_against_a_concurrent_refresh(self) -> None:
         """A refresh takes the row `FOR UPDATE`, so a concurrent one bearing the
         same token serializes behind it rather than both rotating (#1501 review)."""
-        row = MagicMock(impersonator_user_id=None, expires_at=datetime.now(UTC) + timedelta(days=1))
+        row = MagicMock(
+            impersonator_user_id=None,
+            expires_at=datetime.now(UTC) + timedelta(days=1),
+            created_at=datetime.now(UTC),
+        )
         with (
             patch.object(
                 session_repo, "get_by_refresh_token_hash", AsyncMock(return_value=row)

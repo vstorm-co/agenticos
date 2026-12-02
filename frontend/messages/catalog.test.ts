@@ -12,6 +12,7 @@ import fr from "./fr.json";
 import nl from "./nl.json";
 import pt from "./pt.json";
 import uk from "./uk.json";
+import vi from "./vi.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -166,6 +167,7 @@ describe.each([
   ["nl.json", nl],
   ["pt.json", pt],
   ["uk.json", uk],
+  ["vi.json", vi],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -543,5 +545,64 @@ describe.each([
     for (const key of ["datasets.maskedConversation", "datasets.scoring.maskedConversation"]) {
       expect(messages.get(key), key).toBeTruthy();
     }
+  });
+});
+
+it("names Ukrainian breadcrumb navigation accessibly", () => {
+  const t = createTranslator({ locale: "uk", messages: uk });
+  expect(t("dashboard.breadcrumb")).toBe("Навігаційний шлях");
+  expect(t("layout.breadcrumb")).toBe("Навігаційний шлях");
+  expect(t("workflows.scopeBreadcrumbLabel")).toBe("Область робочого процесу");
+});
+
+it("describes Ukrainian agent edits and archival without changing their meaning", () => {
+  const t = createTranslator({ locale: "uk", messages: uk.agents });
+  expect(t("editedWhen", { when: "30 листопада" })).toBe("Змінено 30 листопада");
+  expect(t("menuArchiveHint")).toBe("Приховує зі списків вибору; історія залишається");
+});
+
+it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", () => {
+  const t = createTranslator({ locale: "uk", messages: uk.start.sidebarReminder });
+  expect(t("heading")).toBe("Налаштуйте робочий простір під себе");
+  expect(t("manualTitle")).toBe("Покрокове налаштування");
+  expect(t("snoozeDays", { days: 1 })).toBe("Нагадати через 1 день");
+  expect(t("snoozeDays", { days: 21 })).toBe("Нагадати через 21 день");
+  expect(t("snoozeDays", { days: 22 })).toBe("Нагадати через 22 дні");
+  expect(t("snoozeDays", { days: 25 })).toBe("Нагадати через 25 днів");
+});
+
+describe("Vietnamese catalogue", () => {
+  it("covers the current English catalogue without fallback or removed keys", () => {
+    expect(
+      entries(vi)
+        .map(([key]) => key)
+        .sort(),
+    ).toEqual(
+      entries(en)
+        .map(([key]) => key)
+        .sort(),
+    );
+  });
+
+  it("preserves every caller argument, rich-text tag and selector", () => {
+    const translated = new Map(entries(vi));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      return value !== undefined &&
+        JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("translates readable labels while keeping product names and identifiers", () => {
+    expect(vi.agents.signingSecret).toBe("Bí mật ký");
+    expect(vi.pages.runs.systemPrompt).toBe("Prompt hệ thống");
+    expect(vi.tables.cells.true).toBe("Đúng");
+    expect(vi.tables.cells.false).toBe("Sai");
+    expect(vi.desktop.blobby.lines.byte["1"]).toBe("Mã thoát 0.");
+    expect(vi.artifacts.embedSnippet).toContain("embed");
+    expect(vi.notifications.kind.routineBudgetPaused).toContain("budget");
   });
 });

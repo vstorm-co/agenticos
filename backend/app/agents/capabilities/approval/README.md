@@ -147,6 +147,20 @@ A rename is refused at publish if it names a tool the capability does not have,
 if the new name is not something a model can emit, or if it would leave two
 tools sharing a name.
 
+## A call a capability releases
+
+A capability may declare `released_when` for a tool: a check, handed its
+binding's config, that lets one call the spec's gate would ask about run
+unasked. `web_fetch` is the one that does, for a page the person wrote
+(`named_pages_without_approval`); `released_checks` in `_policy.py` binds it to
+the binding the way a describer is bound.
+
+It lifts the spec's own gate and nothing else. A tool that always asks, an
+`AlwaysAsksWhen` that answers yes, `ASK_ALL`, a routine's floor, a pending code
+continuation and an MCP tool's mark still ask, and a check that fails or answers
+late asks too. The released call runs under `released_call`
+(`app/agents/approval.py`), so the tool can hold it to what released it.
+
 ## The three outcomes
 
 | Decision | What the gate does |

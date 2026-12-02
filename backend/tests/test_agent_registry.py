@@ -686,6 +686,75 @@ class TestList:
         assert list_visible.call_args.kwargs["shared_ids"] == []
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_chat_listing_keeps_interaction_features_without_configuration(self):
+        ctx = _ctx(role=OrgRoleName.MEMBER)
+        agent = _agent(ctx, owner_user_id=uuid.uuid4(), visibility=Visibility.ORG.value)
+        agent.status = AgentStatus.PUBLISHED.value
+        agent.current_version_id = uuid.uuid4()
+        version = agent.current_version_id
+        with (
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.resource_grant_repo.count_for_resources",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_exposure_repo.active_surfaces_for_agents",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([agent], 1))
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_capabilities",
+                new=AsyncMock(
+                    return_value={
+                        version: [
+                            "sandbox",
+                            "browser_use",
+                            "computer_use",
+                            "subagents",
+                            "visuals",
+                            "knowledge",
+                            "skills",
+                        ]
+                    }
+                ),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
+                new=AsyncMock(return_value={version: 100.0}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_model_profiles",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
+            ),
+            patch(
+                f"{REGISTRY_PATH}.resource_grant_repo.list_shared_ids",
+                new=AsyncMock(return_value=[]),
+            ),
+        ):
+            rows, total = await AgentRegistryService(_db()).list_agents(ctx)
+        assert total == 1 and rows[0].can_run
+        assert not rows[0].can_view_configuration
+        assert rows[0].published_capabilities == [
+            "sandbox",
+            "browser_use",
+            "computer_use",
+            "subagents",
+            "visuals",
+        ]
+        assert rows[0].budget_monthly_usd is None and rows[0].published_model is None
+        assert rows[0].shared_groups == [] and rows[0].channels == []
+
+    @pytest.mark.anyio
     async def test_a_narrower_role_lists_what_was_shared_with_them_too(self):
         ctx = _ctx(OrgRoleName.MEMBER)
         shared = uuid.uuid4()

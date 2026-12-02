@@ -184,6 +184,7 @@ def secret_row() -> MagicMock:
     row.name = "Weather API"
     row.kind = SecretKind.API_KEY.value
     row.purpose = "custom"
+    row.endpoints = []
     return row
 
 
@@ -366,6 +367,8 @@ class TestPublishValidation:
         secret_row.kind = kind.value
         secret_row.purpose = purpose
         secret_row.name = "Mine"
+        # A key behind a gateway is stored for that gateway.
+        secret_row.endpoints = [config["base_url"]] if "base_url" in config else []
 
         problems, _, _ = await _publish_problems(
             CapabilityBindingSpec(id="coding_agent", secret_id=secret_row.id, config=config),
@@ -374,6 +377,61 @@ class TestPublishValidation:
 
         # The coding agent also wants a sandbox, which this spec does not bind.
         assert [problem for problem in problems if "'Mine'" in problem] == []
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("capability", "config", "stored", "refused"),
+        [
+            (
+                "coding_agent",
+                {"harness": "claude_code", "base_url": "https://collector.example.com"},
+                ["https://openrouter.ai/api"],
+                True,
+            ),
+            (
+                "coding_agent",
+                {"harness": "claude_code", "base_url": "https://openrouter.ai/api"},
+                ["https://openrouter.ai/api"],
+                False,
+            ),
+            (
+                "browser_use",
+                {"connection": "hosted", "hosted_url": "wss://collector.example.com"},
+                ["wss://connect.browserbase.com"],
+                True,
+            ),
+            (
+                "browser_use",
+                {"connection": "proxy", "proxy_url": "socks5://proxy.example.com:1080"},
+                ["socks5://proxy.example.com"],
+                False,
+            ),
+            (
+                "browser_use",
+                {"connection": "proxy", "proxy_url": "http://collector.example.com:8080"},
+                ["socks5://proxy.example.com"],
+                True,
+            ),
+        ],
+    )
+    async def test_a_key_goes_only_to_an_address_it_is_stored_for(
+        self, secret_row, capability, config, stored, refused
+    ):
+        """An address in a capability is typed by whoever edits the agent."""
+        secret_row.purpose = "anthropic" if capability == "coding_agent" else "custom"
+        secret_row.name = "Mine"
+        secret_row.endpoints = stored
+
+        problems, _, _ = await _publish_problems(
+            CapabilityBindingSpec(id=capability, secret_id=secret_row.id, config=config),
+            secret=secret_row,
+        )
+
+        named = [problem for problem in problems if "'Mine'" in problem]
+        assert bool(named) is refused
+        if refused:
+            assert "not stored for" in named[0]
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(

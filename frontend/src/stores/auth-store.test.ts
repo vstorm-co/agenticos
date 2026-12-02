@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "./auth-store";
+import { MAX_LOCK_HOLD_MS } from "@/lib/auth-lock";
 import type { User } from "@/types";
 
 const createMockUser = (overrides?: Partial<User>): User => ({
@@ -101,6 +102,30 @@ describe("checkAuth", () => {
     });
   });
 
+  it("ends the loading state after aborting an unanswered session check", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMe = vi.fn(
+        (_url: string, { signal }: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            signal?.addEventListener("abort", () => reject(signal.reason));
+          }),
+      );
+      vi.stubGlobal("fetch", fetchMe);
+
+      const check = useAuthStore.getState().checkAuth();
+      await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS - 1);
+      expect(useAuthStore.getState().isLoading).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      await check;
+
+      expect(fetchMe.mock.calls[0]?.[1].signal?.reason).toMatchObject({ name: "TimeoutError" });
+      expect(useAuthStore.getState().isLoading).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("clears the session when the check could not be made at all", async () => {
     // Not left loading: a spinner that never resolves is worse than a login form.
     useAuthStore.setState({ user: createMockUser(), isAuthenticated: true });
@@ -146,6 +171,7 @@ describe("the rest of the session state", () => {
 
     expect(persisted).toHaveProperty("isAuthenticated");
     expect(persisted).not.toHaveProperty("accessToken");
+    expect(persisted).not.toHaveProperty("sessionGeneration");
     // And the owner id, which has to survive a reload or the mount-time
     // adoption reads the same account as a new one and empties the persisted
     // organization and agent selection on every refresh.
@@ -185,4 +211,169 @@ describe("mailbox proof belongs to the session and current address", () => {
     useAuthStore.getState().setUser(createMockUser({ email_verified: false }));
     expect(useAuthStore.getState().user?.email_verified).toBe(false);
   });
+});
+
+it.each([200, 401])(
+  "does not apply an old checkAuth %s after another account signs in",
+  async (status) => {
+    useAuthStore.getState().setSessionOwnerId("A");
+    useAuthStore.getState().setUser(createMockUser({ id: "A" }));
+    let release = (_response: Response) => {};
+    const response = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(response));
+    try {
+      const check = useAuthStore.getState().checkAuth();
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+      useAuthStore.getState().logout();
+      useAuthStore.getState().setSessionOwnerId("B");
+      useAuthStore.getState().setUser(createMockUser({ id: "B" }));
+      release(new Response(JSON.stringify(createMockUser({ id: "A" })), { status }));
+      await check;
+      expect(useAuthStore.getState().user?.id).toBe("B");
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);
+
+it("ignores a stale checkAuth body even when headers arrived before sign-out", async () => {
+  let release = (_body: unknown) => {};
+  const body = new Promise<unknown>((resolve) => {
+    release = resolve;
+  });
+  const response = new Response("{}");
+  const json = vi.spyOn(response, "json").mockReturnValue(body);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+  try {
+    const check = useAuthStore.getState().checkAuth();
+    await vi.waitFor(() => expect(json).toHaveBeenCalledOnce());
+    useAuthStore.getState().logout();
+    useAuthStore.getState().setUser(createMockUser({ id: "B" }));
+    release(createMockUser({ id: "A" }));
+    await check;
+    expect(useAuthStore.getState().user?.id).toBe("B");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("drops only the local view without clearing another session's native credentials", async () => {
+  const cleanup = await import("@/lib/desktop/account-cleanup");
+  const clear = vi.spyOn(cleanup, "clearNativeAccount").mockResolvedValue(undefined);
+  try {
+    useAuthStore.getState().setSessionOwnerId("A");
+    useAuthStore.getState().setUser(createMockUser({ id: "A" }));
+    useAuthStore.getState().setAccessToken("local-A-token");
+    const generation = useAuthStore.getState().sessionGeneration;
+    useAuthStore.getState().dropLocalSessionView();
+    expect(useAuthStore.getState()).toMatchObject({
+      user: null,
+      isAuthenticated: false,
+      accessToken: null,
+      sessionOwnerId: null,
+    });
+    expect(useAuthStore.getState().sessionGeneration).toBe(generation + 1);
+    expect(clear).not.toHaveBeenCalled();
+  } finally {
+    clear.mockRestore();
+  }
+});
+
+it("does not clear B when A's already-sent checkAuth later fails on the transport", async () => {
+  useAuthStore.getState().setSessionOwnerId("A");
+  useAuthStore.getState().setUser(createMockUser({ id: "A" }));
+  let reject: (error: unknown) => void = () => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockReturnValue(
+      new Promise<Response>((_resolve, refuse) => {
+        reject = refuse;
+      }),
+    ),
+  );
+  try {
+    const check = useAuthStore.getState().checkAuth();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    useAuthStore.getState().logout();
+    useAuthStore.getState().setSessionOwnerId("B");
+    useAuthStore.getState().setUser(createMockUser({ id: "B" }));
+    reject(new TypeError("Connection closed"));
+    await check;
+    expect(useAuthStore.getState().user?.id).toBe("B");
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("does not start an old checkAuth after it waited behind a cookie writer", async () => {
+  useAuthStore.getState().setSessionOwnerId("A");
+  useAuthStore.getState().setUser(createMockUser({ id: "A" }));
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const lock = vi.fn(async (_name: string, run: () => Promise<unknown>) => {
+    await gate;
+    return run();
+  });
+  const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
+  vi.stubGlobal("navigator", { locks: { request: lock } });
+  vi.stubGlobal("fetch", fetchMock);
+  const check = useAuthStore.getState().checkAuth();
+  try {
+    await vi.waitFor(() => expect(lock).toHaveBeenCalledOnce());
+    useAuthStore.getState().logout();
+    useAuthStore.getState().setSessionOwnerId("B");
+    useAuthStore.getState().setUser(createMockUser({ id: "B" }));
+    release();
+    await check;
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().user?.id).toBe("B");
+  } finally {
+    release();
+    await check;
+    vi.unstubAllGlobals();
+  }
+});
+
+it("makes an ordinary already-anonymous refusal idempotent without native cleanup", async () => {
+  useAuthStore.getState().logout();
+  const cleanup = await import("@/lib/desktop/account-cleanup");
+  const clear = vi.spyOn(cleanup, "clearNativeAccount").mockResolvedValue(undefined);
+  try {
+    const generation = useAuthStore.getState().sessionGeneration;
+    useAuthStore.getState().setUser(null);
+    useAuthStore.getState().setAccessToken(null);
+    expect(useAuthStore.getState().sessionGeneration).toBe(generation);
+    expect(clear).not.toHaveBeenCalled();
+  } finally {
+    clear.mockRestore();
+  }
+});
+
+it.each(["user", "owner", "token", "authenticated-flag"])(
+  "still invalidates a negative user check with observed %s",
+  (kind) => {
+    useAuthStore.getState().logout();
+    const state = useAuthStore.getState();
+    if (kind === "user") state.setUser(createMockUser({ id: "A" }));
+    else if (kind === "owner") state.setSessionOwnerId("A");
+    else if (kind === "token") state.setAccessToken("known-token");
+    else useAuthStore.setState({ isAuthenticated: true });
+    const generation = useAuthStore.getState().sessionGeneration;
+    state.setUser(null);
+    expect(useAuthStore.getState().sessionGeneration).toBe(generation + 1);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  },
+);
+
+it("always invalidates an explicit sign-out even when already anonymous", () => {
+  useAuthStore.getState().logout();
+  const generation = useAuthStore.getState().sessionGeneration;
+  useAuthStore.getState().logout();
+  expect(useAuthStore.getState().sessionGeneration).toBe(generation + 1);
 });

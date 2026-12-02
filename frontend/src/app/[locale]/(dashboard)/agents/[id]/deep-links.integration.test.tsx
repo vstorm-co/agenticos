@@ -63,6 +63,10 @@ const page = vi.hoisted(() => ({
   gaps: 0,
   gapsEnabled: [] as (boolean | undefined)[],
 }));
+vi.mock("@/components/agents/agent-access-page", () => ({
+  AgentAccessPage: ({ children }: { children: import("react").ReactNode }) => children,
+}));
+
 vi.mock("@/hooks/use-usage-stats", () => ({
   useAgentAttention: () => ({ agents: page.attention }),
 }));

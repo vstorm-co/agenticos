@@ -1,5 +1,5 @@
 ---
-source_sha: "7ed3d5deb240"
+source_sha: "783c5c307e82"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -87,7 +87,7 @@ sie sind keine Voraussetzung für die Wahl einer Verbindung.
 
 Beim Verbinden der Desktop-App können Sie statt der Serveradresse den ursprünglichen Einladungslink einfügen. Die App verbindet sich mit dessen Server und öffnet die Einladung; das Ziel bleibt beim Anmelden erhalten. Die Einladung wird nicht automatisch angenommen und ihr Token nicht in den nativen Einstellungen gespeichert. Die optionale Verbindungsprüfung wartet, bis die Einladung abgeschlossen ist.
 
-Der native Start unterstützt Englisch, Polnisch, Deutsch, Türkisch, Niederländisch, brasilianisches Portugiesisch und Ukrainisch. Die Konsole unterstützt
+Der native Start unterstützt Englisch, Polnisch, Deutsch, Türkisch, Niederländisch, brasilianisches Portugiesisch Ukrainisch und Vietnamesisch. Die Konsole unterstützt
 zusätzlich Französisch.
 Die Auswahl wird an die Konsole übergeben; die gespeicherte Kontosprache hat
 weiterhin Vorrang. Lokal wird ein Arbeitsbereichsname abgefragt; ein separater
@@ -715,11 +715,11 @@ Betriebssystem, Architektur, Compiler, Target und Build-Profil. Releases lesen n
 die gemeinsam genutzten heruntergeladenen Abhängigkeiten aus dem Cache. Ein
 fehlgeschlagener Plattform-Build verhindert die Veröffentlichung des Updater-Manifests.
 
-Die Veröffentlichung der mobilen App ist derzeit deaktiviert. Die Repository-Variable
-`AGENTICOS_MOBILE_RELEASES_ENABLED=true` aktiviert signierte Android-Releases;
-iOS benötigt zusätzlich den unten genannten TestFlight-Schalter. Reguläre CI-Builds
-bleiben aktiv. Bis zur Freigabe der Verteilung gilt die Anleitung zur
-[Selbstinstallation der mobilen App](mobile.md#availability-and-self-installation).
+Signierte Android-Releases benötigen die Repository-Variable
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. TestFlight verwendet den eigenen Schalter
+und die unten beschriebene Signaturkonfiguration. Um nur den iOS-Build hochzuladen,
+starte **App release** für einen veröffentlichten stabilen Tag manuell mit aktiviertem
+`ios_only`. Die regulären CI-Builds laufen unabhängig von beiden Schaltern.
 
 Vor einem Release die GitHub-Umgebung `apps-release` konfigurieren:
 
@@ -736,8 +736,9 @@ Vor einem Release die GitHub-Umgebung `apps-release` konfigurieren:
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Updates benötigen denselben Keystore.
 - TestFlight: Repository-Variable `AGENTICOS_TESTFLIGHT_ENABLED=true`; Secrets
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (JSON-Array mit Base64-Profilen für App, Widgets und Share-Erweiterung),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (ein mit gzip komprimiertes und Base64-kodiertes JSON-Array mit Base64-Profilen für
+  App, Widgets und Share-Erweiterung) oder `IOS_PROFILES_BASE64_JSON` für unkomprimiertes JSON,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID`, `APPLE_TEAM_ID`. App-IDs, gemeinsame App Group
   und App in App Store Connect zuerst anlegen. Push benötigt weiterhin die

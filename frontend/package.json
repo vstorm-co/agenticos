@@ -1,6 +1,6 @@
 {
   "name": "agenticos-frontend",
-  "version": "1.100.0",
+  "version": "1.102.3",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
@@ -119,7 +119,8 @@
     "undici": "8.12.2",
     "nanoid": "^3.3.18",
     "js-yaml": "^4.3.2",
-    "vite": "~8.2.4"
+    "vite": "~8.2.4",
+    "cross-spawn": "^7.1.0"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx,mdx}": [
@@ -129,5 +130,8 @@
     "*.{css,json,md,yml,yaml}": [
       "prettier --write"
     ]
+  },
+  "patchedDependencies": {
+    "next@16.4.6": "patches/next@16.4.6.patch"
   }
 }

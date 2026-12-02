@@ -959,6 +959,7 @@ export function AddModel({
                     purpose={provider.id}
                     suggestedName={provider.label}
                     helpUrl={provider.help_url ?? undefined}
+                    endpoint={acceptsEndpoint ? endpoint : undefined}
                     onCreated={chooseKey}
                     // Passed on rather than left to the submit button. This writes
                     // an organization-wide secret, and a caller that disabled the

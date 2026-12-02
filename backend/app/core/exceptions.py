@@ -104,6 +104,13 @@ class AuthenticationError(AppException):
     status_code = 401
 
 
+class MfaPolicyError(AuthenticationError):
+    """The authenticated session needs a second factor to access this surface."""
+
+    status_code = 403
+    code = "MFA_REQUIRED"
+
+
 class AuthorizationError(AppException):
     """Authorization failed - insufficient permissions (403)."""
 
@@ -121,6 +128,19 @@ class AccessRequestableError(AuthorizationError):
 
     message = "You don't have access to this page"
     code = "ACCESS_REQUESTABLE"
+
+
+class StepUpRequiredError(AuthorizationError):
+    """The action needs the person to prove who they are again first (403).
+
+    `details["method"]` says how: `password` - type it again, through
+    `POST /auth/step-up` - or `sign_in` - sign in again, for an account with no
+    password of its own here. `details["within_minutes"]` is how long the proof
+    lasts.
+    """
+
+    message = "Confirm it's you to continue"
+    code = "STEP_UP_REQUIRED"
 
 
 class RateLimitError(AppException):

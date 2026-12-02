@@ -1,5 +1,5 @@
 ---
-source_sha: "e84c0975e059"
+source_sha: "ce063e9af839"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -52,9 +52,9 @@ sein; `localhost` auf dem Telefon bezeichnet das Telefon, nicht den Entwicklungs
 Die [Browser-/Startbildschirm-Version](#installing-the-console-instead) funktioniert
 auch ohne eigenen nativen Build.
 
-Die öffentliche mobile Verteilung ist im Release-Workflow standardmäßig deaktiviert.
-Eine spätere Aktivierung benötigt `AGENTICOS_MOBILE_RELEASES_ENABLED=true`; iOS braucht
-zusätzlich `AGENTICOS_TESTFLIGHT_ENABLED=true` und die Signaturkonfiguration unter
+Im Release-Workflow lässt sich die Verteilung für jede Plattform einzeln aktivieren.
+Für Android gilt `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS verwendet
+`AGENTICOS_TESTFLIGHT_ENABLED=true` und die Signaturkonfiguration unter
 [App-Releases](desktop.md#installers-and-updates). Die regulären CI-Builds bleiben aktiv.
 
 ## Anmelden { #signing-in }
@@ -62,7 +62,9 @@ zusätzlich `AGENTICOS_TESTFLIGHT_ENABLED=true` und die Signaturkonfiguration un
 Beim Scannen erscheinen zuerst Name und E-Mail-Adresse des Zielkontos. Bestätige das Konto, um dich anzumelden; Abbrechen lässt die aktuelle Sitzung unverändert. Die Vorschau verbraucht den Code nicht und verlängert seine Gültigkeit von einer Minute nicht.
 
 **Einstellungen → Mobile App** in der Konsole zeigt einen QR-Code; scannt die App
-ihn, können Sie die Anmeldung bei Ihrem Konto bestätigen. Ein Code gilt einmal, eine Minute lang, und die
+ihn, können Sie die Anmeldung bei Ihrem Konto bestätigen. Ihn anzuzeigen fragt nach einer
+Bestätigung, dass Sie es sind, wenn Ihre Anmeldung länger zurückliegt. Ein Code gilt einmal, eine
+Minute lang, solange die Konsolensitzung, die ihn zeigte, angemeldet ist, und die
 Sitzung des Telefons wird erst nach Bestätigung geöffnet, unter dem eigenen Namen des
 Telefons. Die Adresse des Servers einzugeben und sich anzumelden geht auch. Die
 Sitzung übersteht Neustarts, und die App sperrt sich nach fünf Minuten Abwesenheit

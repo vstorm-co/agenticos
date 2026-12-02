@@ -18,8 +18,8 @@ module exists rather than a helper on the capability:
   found gone, and removes this run's spills, but leaves the session itself to
   `sandboxd`: correctness must not depend on this process getting to its
   `finally`.
-* `daytona` and `e2b` are cloud resources on the organization's own account, and
-  the same applies with somebody else's invoice attached.
+* `daytona`, `e2b` and `boxd` are cloud resources on the organization's own
+  account, and the same applies with somebody else's invoice attached.
 """
 
 import asyncio
@@ -52,7 +52,7 @@ import anyio
 import httpx
 from PIL import Image, ImageOps
 from pydantic import SecretStr
-from pydantic_ai.workspaces import Workspace, WorkspaceRef
+from pydantic_ai.workspaces import Workspace, WorkspaceBackend, WorkspaceRef
 from pydantic_ai_backends import FileData, FileInfo, StateBackend
 from pydantic_ai_backends.remote.archive import DEFAULT_TIMEOUT_SECONDS, WorkspaceArchiveError
 from pydantic_ai_backends.remote.wire import MAX_TREES
@@ -65,6 +65,7 @@ from pydantic_ai_backends.workspaces import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.sandbox import SandboxConfig
+from app.agents.capabilities.sandbox._boxd import BoxdWorkspace, OrgBoxdBackend
 from app.agents.capabilities.sandbox._capped import CappedStateBackend, document_size
 from app.agents.capabilities.sandbox._e2b import E2BWorkspace
 from app.agents.capabilities.sandbox._identity import (
@@ -113,7 +114,9 @@ from app.services.sandboxd_compat import explain_unavailable
 from app.services.skill_workspace import LEGACY_SKILLS_ROOT, RESERVED_SKILL_PREFIXES
 from app.services.workspace_archive import stream_zip, zip_folder, zip_members
 
-ServiceSandbox = SandboxdWorkspace | DaytonaWorkspace | E2BWorkspace | OpenSandboxWorkspace
+ServiceSandbox = (
+    SandboxdWorkspace | DaytonaWorkspace | E2BWorkspace | OpenSandboxWorkspace | BoxdWorkspace
+)
 """What supplies a connection's sandboxes, on its explicitly resolved account."""
 
 if TYPE_CHECKING:
@@ -581,10 +584,15 @@ def _keyed_runtime(config: SandboxConfig, resolved: ResolvedConnection) -> str |
     allowlist this repository generates the two are one image, and every
     workspace opened before the runtime was keyed was keyed as this. And for
     Daytona, which is given no runtime and so cannot be on a different one.
+
+    A boxd runtime names a snapshot, not an alias from that catalog, so it is
+    keyed exactly: a snapshot called `workbench` is not boxd's default image.
     """
     if resolved.kind == "daytona":
         return None
     runtime = config.runtime or resolved.row.default_runtime
+    if resolved.kind == "boxd":
+        return runtime
     return None if runtime == CATALOG[0].alias else runtime
 
 
@@ -619,6 +627,18 @@ def _provider(sandbox: ServiceSandbox) -> str:
     if isinstance(sandbox, DaytonaWorkspace):
         return "daytona"
     return sandbox.provider
+
+
+def _owned_transport(backend: WorkspaceBackend) -> Callable[[], Awaitable[None]] | None:
+    """How to release the API client a provider's backend opened for one workspace.
+
+    `None` for a backend holding no client of its own. The remote workspace
+    survives the call; only this process's connection to it is closed, which a
+    backend that keeps one open per workspace otherwise leaks every turn.
+    """
+    if isinstance(backend, OrgOpenSandboxBackend | OrgBoxdBackend):
+        return backend.aclose
+    return None
 
 
 def _is_spill(path: str) -> bool:
@@ -785,8 +805,8 @@ class SandboxWorkspaceService:
             try:
                 yield Workspace(backend)
             finally:
-                if isinstance(backend, OrgOpenSandboxBackend):
-                    await backend.aclose()
+                if (close := _owned_transport(backend)) is not None:
+                    await close()
             return
         raise NotFoundError(message="The task's original workspace is unavailable", details={})
 
@@ -1136,7 +1156,19 @@ class SandboxWorkspaceService:
         briefing: str | None = None
         parses_documents = False
         notice = _OpeningNotice(on_wait) if on_wait is not None else None
-        row = await self._row(config, identity, key, scope, connection_id=resolved.row.id)
+        expected_kind = resolved.kind
+        row = None
+        if scope != "run":
+            # Terminal run cleanup may commit after an open failure. Keep the
+            # bookkeeping insert local so a refused race leaves no empty row.
+            async with self.db.begin_nested():
+                row = await self._row(config, identity, key, scope, connection_id=resolved.row.id)
+                assert row is not None
+                await self.connections.assert_workspace_kind(
+                    organization_id=identity.organization_id,
+                    connection_id=resolved.row.id,
+                    expected_kind=expected_kind,
+                )
         filesystem = await self._filesystem_for(config, identity, key, scope, resolved, row)
         sandbox = self._service_capability(
             resolved,
@@ -1180,7 +1212,7 @@ class SandboxWorkspaceService:
         return OpenWorkspace(
             workspace=recorder,
             sandbox=sandbox,
-            close_transport=backend.aclose if isinstance(backend, OrgOpenSandboxBackend) else None,
+            close_transport=_owned_transport(backend),
             kind="service",
             scope=scope,
             scope_key=key,
@@ -1266,6 +1298,12 @@ class SandboxWorkspaceService:
             # computer use's sandbox desktop drives, like the `desktop` runtime.
             return E2BWorkspace(
                 api_key=resolved.token, template=runtime or resolved.row.default_runtime
+            )
+        if resolved.kind == "boxd":
+            # The snapshot is the runtime: a machine starts from it, or from
+            # boxd's default image when neither the agent nor the connection names one.
+            return BoxdWorkspace(
+                api_key=SecretStr(resolved.token), snapshot=runtime or resolved.row.default_runtime
             )
         if resolved.kind == "daytona":
             from daytona import DaytonaConfig
@@ -1364,6 +1402,34 @@ class SandboxWorkspaceService:
                 separators=(",", ":"),
             ).encode()
         ).hexdigest()
+
+    async def retained_project_mount_available(
+        self, identity: WorkspaceIdentity, config: SandboxConfig, resolved: ResolvedConnection
+    ) -> bool:
+        """Observe a retained mount identity without creating or retrofitting a sandbox."""
+        if config.session_scope != "conversation" or identity.conversation_id is None:
+            return True
+        key = self._retained_key(
+            identity,
+            config.session_scope,
+            "service",
+            resolved.row.id,
+            _keyed_runtime(config, resolved),
+        )
+        row = await workspace_repo.get_by_key(
+            self.db, organization_id=identity.organization_id, scope_key=key
+        )
+        return (
+            row is None
+            or row.session_id is None
+            or await filesystem_binding_repo.binding_for_session(
+                self.db,
+                organization_id=identity.organization_id,
+                connection_id=resolved.row.id,
+                session_name=key,
+            )
+            is not None
+        )
 
     async def resolve_live_execution(
         self,
@@ -1550,7 +1616,7 @@ class SandboxWorkspaceService:
             row_id=row.id,
             connection_id=resolved.row.id,
             sandbox=sandbox,
-            close_transport=backend.aclose if isinstance(backend, OrgOpenSandboxBackend) else None,
+            close_transport=_owned_transport(backend),
             filesystem_binding_id=None if filesystem is None else filesystem.binding_id,
         )
 
@@ -1841,8 +1907,10 @@ class SandboxWorkspaceService:
         the tool or the staging that hit it, and the turn after it should not hit
         it again.
 
-        OpenSandbox is the exception: a known ref is retained even after a loss,
-        so only an explicit reset can replace its files with an empty workspace.
+        OpenSandbox and boxd are the exception: a known ref is retained even after
+        a loss, so only an explicit reset can replace its files with an empty
+        workspace. A boxd machine keeps its disk until it is deleted, and one
+        found stopped is started again by the next attach.
         A session on a sandboxd service of another version is forgotten the same
         way, though it is alive (see the branch below).
 
@@ -1869,7 +1937,7 @@ class SandboxWorkspaceService:
                 await self._discard_lost_sandbox(
                     workspace.sandbox, row.session_id or workspace.scope_key
                 )
-            if isinstance(workspace.sandbox, OpenSandboxWorkspace):
+            if isinstance(workspace.sandbox, OpenSandboxWorkspace | BoxdWorkspace):
                 # A missing or unreachable remote workspace must not become a
                 # fresh empty directory on the next turn. Also retain a ref the
                 # harness recovered after an ambiguous create response.

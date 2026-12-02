@@ -9,7 +9,12 @@ Somebody asked to move this [[app_name]] account to:
 Nothing has changed yet. Your account still uses this address, and it will keep
 using it unless that link is confirmed from the new address.
 
-If you did not ask for this, change your password now and tell whoever
-administers this deployment. Somebody may have your session.
+If you did not ask for this, cancel it here. The link works without signing
+in, for [[expires_in]]:
+
+[[cancel_url]]
+
+Then change your password and tell whoever administers this deployment.
+Somebody may have your session.
 
 - The [[app_name]] Team

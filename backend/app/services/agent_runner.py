@@ -109,6 +109,8 @@ from app.agents.ask_user import (
     QUESTION_DEFERRED_KIND,
     QuestionItem,
     answers_to_response,
+    cleared_response,
+    clearing,
     park_the_question,
     question_request,
     wire_questions,
@@ -219,7 +221,13 @@ from app.agents.connect_on_use import (
 )
 from app.agents.deps import AgentDeps, AskUserCallback, CompactionSink, QuestionsCallback
 from app.agents.ephemeral_media import dump_messages
-from app.agents.factory import AgentOutput, BuiltAgent, answer_text, build_agent
+from app.agents.factory import (
+    AgentOutput,
+    BuiltAgent,
+    answer_text,
+    build_agent,
+    redacts_question_secrets,
+)
 from app.agents.failures import run_failure_summary
 from app.agents.hand_off import CallWorker, HandOffSpend
 from app.agents.isolation import (
@@ -242,6 +250,7 @@ from app.agents.mcp import (
 from app.agents.mcp_apps import McpAppRecord
 from app.agents.model_context import ModelContextCheck, checking_model_context
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
+from app.agents.named_urls import addresses_named_in
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
 from app.agents.observability import current_trace_id
 from app.agents.person_briefing import Person, with_person
@@ -301,6 +310,7 @@ from app.core.exceptions import (
     RunFailedError,
 )
 from app.core.permissions import AuthContext, Perm, Scope
+from app.core.redaction import scrubbed
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.core.tool_identity import ToolIdentity
 from app.core.update_gate import require_admission
@@ -356,6 +366,7 @@ from app.schemas.agent_run import ChatAskerRead, RunOriginRead
 from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance
 from app.schemas.organization import OrganizationTextToSpeech
 from app.schemas.project_context import ProjectExecutionTarget
+from app.schemas.run_manifest import ManifestRequest
 from app.schemas.user import WorkingHours
 from app.services import change_feed
 from app.services.agent_registry import (
@@ -373,6 +384,7 @@ from app.services.approvals import (
     described_for,
     may_approve,
     may_decide,
+    run_redacts_question_secrets,
     runs_as_its_person,
     withhold,
 )
@@ -623,6 +635,47 @@ def _output_screen(spec: AgentSpec) -> ScreenedStream | None:
         if binding.id == "guardrails" and binding.enabled:
             return output_screen(GuardrailsConfig.model_validate(binding.config))
     return None
+
+
+def _secret_addresses(spec: AgentSpec) -> dict[UUID, list[str]]:
+    """Where each capability binding's configuration sends its key.
+
+    Read from the same requirement publish checks, so a pairing that reached a
+    spec without passing publish still sends nothing.
+    """
+    addresses: dict[UUID, list[str]] = {}
+    for binding in spec.capabilities:
+        if not binding.enabled or binding.secret_id is None:
+            continue
+        urls = capability_def(binding.id).secret_addresses(binding.config)
+        if urls:
+            addresses.setdefault(binding.secret_id, []).extend(urls)
+    return addresses
+
+
+# Where a person typed what the run reads: not email, whose body quotes others, nor
+# the API, a schedule or a workflow, which a program or a stored instruction wrote.
+_TYPED_SURFACES = frozenset({RunSurface.WEB, *CHANNEL_SURFACES} - {RunSurface.EMAIL})
+_PERSON_MESSAGES_READ = 200
+
+
+async def _person_pages(
+    db: AsyncSession,
+    *,
+    conversation_id: UUID | None,
+    person: UUID | None,
+    surface: RunSurface,
+    said: str | None,
+) -> frozenset[str] | None:
+    """The page addresses the run's person wrote in this conversation, or `None`."""
+    if person is None or surface not in _TYPED_SURFACES:
+        return None
+    words = [] if said is None else [said]
+    if conversation_id is not None:
+        words += await conversation_repo.words_of(
+            db, conversation_id, author_user_id=person, limit=_PERSON_MESSAGES_READ
+        )
+    return frozenset().union(*(addresses_named_in(text) for text in words))
 
 
 def _secret_ids(spec: AgentSpec) -> list[UUID]:
@@ -2805,7 +2858,9 @@ def _with_earlier_attachments_briefing(
         "Missing attachments from an earlier turn are restored in the project's "
         f"`{UPLOAD_DIR}/` directory on first project-file use. Inspect them with "
         "explicit project file tools; they are not copied into the agent's command "
-        "workspace. Transfer a selected file explicitly if a command needs it."
+        "workspace. On a mount-enabled private Docker workspace, commands read "
+        "the original shared files under the server-provided PROJECT_DIR. Use that "
+        "path directly with bound skill scripts; no transfer or second upload is needed."
         if project_files
         else _EARLIER_ATTACHMENTS_BRIEFING
     )
@@ -4064,6 +4119,7 @@ class AgentRunnerService:
         memory_room_key: str | None = None,
         channel_directory: ChannelDirectory | None = None,
         user_name: str | None = None,
+        said: str | None = None,
         acts_for_sender: bool = False,
         extra_toolsets: list[AbstractToolset[Any]] | None = None,
         exposure: AgentExposure | None = None,
@@ -4099,6 +4155,8 @@ class AgentRunnerService:
                 Current access and the current published budget still apply; its
                 original instructions and tracing policy cannot drift to a newly
                 published version.
+            said: What the person wrote for this turn, when the transcript does
+                not hold it yet: a page address in it may be fetched unasked.
             aside: A question asked on the side of a run still working (#2087):
                 answered from the conversation alone, with the agent's tools,
                 knowledge, servers and delegates taken away - see `_answer_only`.
@@ -4250,6 +4308,7 @@ class AgentRunnerService:
             spec=spec,
             existing_run=None,
             surface=surface,
+            said=said,
             conversation_id=conversation_id,
             channel_key=channel_key,
             memory_room_key=memory_room_key,
@@ -4395,6 +4454,7 @@ class AgentRunnerService:
         existing_run: AgentRun | None,
         expected_history_provenance: HistoryProvenance | None = None,
         surface: RunSurface,
+        said: str | None = None,
         conversation_id: UUID | None,
         channel_key: str | None = None,
         channel_directory: ChannelDirectory | None = None,
@@ -4773,7 +4833,7 @@ class AgentRunnerService:
                 )
             )
             granted_actions = await channel_actions.tools(self.db, reviewed=reviewed_channels)
-            spec = with_actions(spec, granted_actions)
+            spec = with_actions(spec, granted_actions, ask_before_sending=routine is None)
             if granted_actions:
                 resources["channel_actions"] = channel_actions
         # Resolved here for the reason the browser's step model is: the vault and
@@ -4817,7 +4877,9 @@ class AgentRunnerService:
         # the capability instances that declared them. They are kept out of
         # `resources` deliberately: a resource may end up in a log line and a
         # secret may not.
-        secrets = await self.secrets.resolve_for_bindings(ctx, _secret_ids(spec))
+        secrets = await self.secrets.resolve_for_bindings(
+            ctx, _secret_ids(spec), addresses=_secret_addresses(spec)
+        )
 
         # Whose own MCP connections a personal binding speaks through, and the
         # only place the answer is assembled. Not `ctx.user_id` alone: on a
@@ -5418,7 +5480,12 @@ class AgentRunnerService:
                         "and default commands use your own configured workspace, whose runtime may "
                         "differ from the project's. Bound skill files are prepared only in your "
                         "agent workspace on first use; do not assume they exist in the project "
-                        "executor. Project uploads remain project files until explicitly transferred."
+                        "executor. Project uploads remain shared project files. On a mount-enabled "
+                        "private Docker workspace, commands can read the original files under the "
+                        "server-provided PROJECT_DIR, without transferring or uploading them again. "
+                        "Run bound skill scripts in your own workspace and pass their input and "
+                        "explicit shared result paths under PROJECT_DIR. Save only requested "
+                        "results there; keep private skill assets and scratch files with the agent."
                     }
                 )
                 if resources["skills"] and execution_config is not None:
@@ -5702,6 +5769,9 @@ class AgentRunnerService:
             surface=surface,
             public_origin=public_origin,
         )
+        person_pages = await _person_pages(
+            self.db, conversation_id=conversation_id, person=run_person, surface=surface, said=said
+        )
 
         async def open_agent_executor(db: AsyncSession, actor: AuthContext) -> OpenWorkspace | None:
             opened = await SandboxWorkspaceService(db, operation_db=self.db).open(
@@ -5817,6 +5887,7 @@ class AgentRunnerService:
                     routine_action_check=None if routine is None else routine.action_policy,
                     audience=audience,
                     run_person=run_person,
+                    person_pages=person_pages,
                     impersonated=impersonated,
                     granted_scopes=DEFAULT_GRANTED_SCOPES,
                     resources=resources,
@@ -5974,6 +6045,7 @@ class AgentRunnerService:
             user_name=user_name,
             audience=audience,
             run_person=run_person,
+            person_pages=person_pages,
             impersonated=impersonated,
             granted_scopes=DEFAULT_GRANTED_SCOPES,
             resources=resources,
@@ -6537,12 +6609,14 @@ class AgentRunnerService:
                 details={"external_agent_ids": missing},
             )
         held = delegation.isolation is not None
-        secret_ids = [row.secret_id for row in rows.values() if row.secret_id is not None]
-        secrets = {} if held else await self.secrets.resolve_for_bindings(ctx, secret_ids)
         resolved: list[ResolvedSubagent] = []
         for ref in refs:
             row = rows[ref.external_agent_id]
-            secret = secrets.get(row.secret_id) if row.secret_id is not None else None
+            secret = (
+                await self.secrets.open_for_address(ctx, row.secret_id, row.endpoint_url)
+                if row.secret_id is not None and not held
+                else None
+            )
             bearer = secret.api_key.get_secret_value() if isinstance(secret, ApiKeySecret) else None
             resolved.append(
                 ResolvedSubagent(
@@ -6667,7 +6741,9 @@ class AgentRunnerService:
                 agent_id=delegation.agent_id,
                 provider_session_scope=("inline", str(delegation.agent_id), specialist.name),
                 resources=own_resources,
-                secrets=await self.secrets.resolve_for_bindings(ctx, _secret_ids(spec)),
+                secrets=await self.secrets.resolve_for_bindings(
+                    ctx, _secret_ids(spec), addresses=_secret_addresses(spec)
+                ),
                 # A specialist has no MCP connections. They are
                 # organization-scoped configuration, and reaching one through a
                 # specialist nobody published is the wrong door - bind it on the
@@ -6891,7 +6967,9 @@ class AgentRunnerService:
             sender_present=delegation.sender_present,
         )
         runnable = _with_account_notes(runnable, resolved.accounts)
-        secrets = await self.secrets.resolve_for_bindings(ctx, _secret_ids(runnable))
+        secrets = await self.secrets.resolve_for_bindings(
+            ctx, _secret_ids(runnable), addresses=_secret_addresses(runnable)
+        )
         return ResolvedSubagent(
             name=delegate.slug,
             # What the parent's model reads before deciding to delegate. The name
@@ -8330,6 +8408,7 @@ class AgentRunnerService:
             ctx,
             agent_id,
             surface=surface,
+            said=said,
             conversation_id=conversation_id,
             channel_key=channel_key,
             memory_room_key=memory_room_key,
@@ -8360,6 +8439,11 @@ class AgentRunnerService:
             await started(prepared.run)
         prepared.built.deps.steering = steering
         input_edge = input_screen_for(prepared.spec)
+        redacts = redacts_question_secrets(prepared.spec)
+        if redacts:
+            # Before anything records, traces or shows what the person wrote.
+            prompt = scrubbed(prompt)
+            said = None if said is None else scrubbed(said)
         if steering is not None:
             steering.screen = input_edge
         if parks_questions:
@@ -8383,6 +8467,8 @@ class AgentRunnerService:
             )
             assembled = await router.build_prompt(prompt, attachments)
             attachment_context = router.context or None
+            if redacts and attachment_context is not None:
+                attachment_context = scrubbed(attachment_context)
         if content:
             assembled = [
                 *(assembled if isinstance(assembled, list) else [assembled]),
@@ -8853,7 +8939,11 @@ class AgentRunnerService:
             prepared.built.deps.ask_questions = park_the_question
             prepared.built.deps.parks_questions = True
         if live_surface is not None:
-            prepared.built.deps.ask_user = live_surface.ask_user
+            prepared.built.deps.ask_user = (
+                clearing(live_surface.ask_user)
+                if prepared.built.deps.redacts_question_secrets
+                else live_surface.ask_user
+            )
             prepared.built.deps.ask_questions = live_surface.ask_questions
             prepared.built.deps.runtime_questions = live_surface.runtime_questions
             prepared.built.deps.parks_questions = False
@@ -9222,7 +9312,9 @@ class AgentRunnerService:
                 message="Answer this run through its workflow",
                 details={"run_id": run_id},
             )
-        results = self._question_results(ctx, run, responses)
+        results = self._question_results(
+            ctx, run, responses, redacts=await run_redacts_question_secrets(self.db, run)
+        )
         return await self.resume(
             ctx, run_id, answers=results, on_segment=on_segment, live_surface=live_surface
         )
@@ -9244,7 +9336,9 @@ class AgentRunnerService:
         )
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": run_id})
-        results = self._question_results(ctx, run, responses)
+        results = self._question_results(
+            ctx, run, responses, redacts=await run_redacts_question_secrets(self.db, run)
+        )
         state = PausedRunState.model_validate(run.paused_state)
         if state.question_results:
             if state.question_results != results:
@@ -9260,9 +9354,16 @@ class AgentRunnerService:
 
     @staticmethod
     def _question_results(
-        ctx: AuthContext, run: AgentRun, responses: Mapping[str, Sequence[object]]
+        ctx: AuthContext,
+        run: AgentRun,
+        responses: Mapping[str, Sequence[object]],
+        *,
+        redacts: bool = False,
     ) -> dict[str, dict[str, list[str]] | str]:
-        """Validate the answerer's authority and normalize the current question results."""
+        """Validate the answerer's authority and normalize the current question results.
+
+        `redacts` clears secrets from a typed answer, as the run's guardrail asks.
+        """
         run_id = run.id
         if run.status != RunStatus.AWAITING_ANSWER.value or run.paused_state is None:
             raise BadRequestError(
@@ -9297,9 +9398,9 @@ class AgentRunnerService:
             if tool_call_id not in responses:
                 results[tool_call_id] = DECLINED
                 continue
+            response = answers_to_response(asked[tool_call_id], list(responses[tool_call_id]))
             result = ask_user_result(
-                asked[tool_call_id],
-                answers_to_response(asked[tool_call_id], list(responses[tool_call_id])),
+                asked[tool_call_id], cleared_response(response) if redacts else response
             )
             # Durable question state holds normalized answers. User-channel
             # notes are outside this API's answer contract.
@@ -10219,7 +10320,12 @@ class AgentRunnerService:
         return file
 
     async def get_run_manifest(self, ctx: AuthContext, run_id: UUID) -> RunManifest:
-        """What the run handed its model - authorized the way its transcript is.
+        """Recorded model input, with configuration visible only to configuration readers.
+
+        Operational readers keep typed request timings, usage and called tool names.
+        Prompts, tool schemas, settings and raw model context require the source
+        agent's current configuration authority. Unknown future payload fields are
+        not copied into the operational projection.
 
         The two refusals are ordered as they are everywhere a run is read:
         existence is resolved against the caller's organization *first*, so a run
@@ -10256,6 +10362,45 @@ class AgentRunnerService:
         if manifest is None:
             raise NotFoundError(
                 message="Nothing was recorded for this run", details={"run_id": str(run_id)}
+            )
+        agent = await agent_repo.get(self.db, run.agent_id, organization_id=ctx.organization_id)
+        configuration_allowed = (
+            await self.registry.may_view_configuration(ctx, agent)
+            if agent is not None
+            else ctx.user_id is not None and ctx.scope_for(Perm.AGENTS_CONFIGURATION) is Scope.ALL
+        )
+        if not configuration_allowed:
+            return RunManifest(
+                id=manifest.id,
+                run_id=manifest.run_id,
+                organization_id=manifest.organization_id,
+                payload={
+                    "configuration_redacted": True,
+                    "requests": [
+                        ManifestRequest.model_validate(request).model_dump(
+                            mode="json",
+                            include={
+                                "index",
+                                "started_at",
+                                "duration_ms",
+                                "model",
+                                "message_count",
+                                "input_tokens",
+                                "output_tokens",
+                                "cache_read_tokens",
+                                "cache_write_tokens",
+                                "tool_calls",
+                                "finish_reason",
+                                "failed",
+                                "cache",
+                                "cache_missed_tokens",
+                            },
+                        )
+                        for request in manifest.payload.get("requests", [])
+                    ],
+                },
+                truncated=manifest.truncated,
+                created_at=manifest.created_at,
             )
         hidden = await self._case_text(ctx, run)
         if not hidden:

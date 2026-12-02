@@ -17,7 +17,7 @@ from app.api.routes.v1 import (
     mcp_oauth,
     public_openapi,
 )
-from app.api.routes.v1 import admin_users, auth, users
+from app.api.routes.v1 import admin_users, auth, mfa, users
 from app.api.routes.v1 import admin_ratings
 from app.api.routes.v1 import oauth
 from app.api.routes.v1 import push
@@ -120,6 +120,7 @@ v1_router.include_router(health.router, tags=["health"])
 v1_router.include_router(public_openapi.router)
 
 v1_router.include_router(auth.router, prefix="/auth", tags=["auth"])
+v1_router.include_router(mfa.router, prefix="/auth/mfa", tags=["auth"])
 v1_router.include_router(directory_auth.router, prefix="/auth", tags=["auth"])
 v1_router.include_router(users.router, prefix="/users", tags=["users"])
 v1_router.include_router(permissions.router, tags=["permissions"])

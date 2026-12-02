@@ -3,14 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VersionStrip } from "./version-strip";
+import { useAgentCard } from "@/hooks/use-agent-card";
 import type { Period } from "@/lib/dashboard/period";
-import { useAgent, useVersionUsage } from "@/hooks";
+import { useVersionUsage } from "@/hooks";
 import type { VersionUsageRow } from "@/types/stats";
 
 vi.mock("@/hooks", () => ({
   useVersionUsage: vi.fn(),
-  useAgent: vi.fn(),
 }));
+
+vi.mock("@/hooks/use-agent-card", () => ({ useAgentCard: vi.fn() }));
 
 const refetch = vi.fn();
 
@@ -39,9 +41,9 @@ function mockVersions(over: Partial<ReturnType<typeof useVersionUsage>> = {}) {
 }
 
 function mockAgent(currentVersionId: string | null) {
-  vi.mocked(useAgent).mockReturnValue({
-    agent: currentVersionId === null ? undefined : { current_version_id: currentVersionId },
-  } as ReturnType<typeof useAgent>);
+  vi.mocked(useAgentCard).mockReturnValue({
+    data: currentVersionId === null ? undefined : { current_version_id: currentVersionId },
+  } as ReturnType<typeof useAgentCard>);
 }
 
 beforeEach(() => {

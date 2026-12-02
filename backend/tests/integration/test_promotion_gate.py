@@ -410,9 +410,11 @@ async def test_a_reader_who_cannot_open_a_guards_dataset_sees_its_pin_and_nothin
     agent, first = await _agent(db, ctx)
     dataset = await _dataset(db, ctx)
     _, suite = await _guarded(db, ctx, agent, first, dataset)
-    # A key issued to read runs and agents, and nothing of datasets.
+    # A key issued to read runs and agent configuration, and nothing of datasets.
     narrow = replace(
-        ctx, api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.RUNS_VIEW, Perm.AGENTS_VIEW})
+        ctx,
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset({Perm.RUNS_VIEW, Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION}),
     )
 
     read = await EvalSuiteService(db).get(narrow, agent.id, suite.id)

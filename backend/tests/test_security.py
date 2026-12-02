@@ -164,7 +164,7 @@ class TestRefreshToken:
     def test_create_refresh_token(self):
         """Test creating refresh token."""
         subject = "user123"
-        token = create_refresh_token(subject)
+        token = create_refresh_token(subject, credential_version=0)
 
         assert isinstance(token, str)
         assert len(token) > 0
@@ -173,7 +173,7 @@ class TestRefreshToken:
         """Test creating refresh token with custom expiration."""
         subject = "user123"
         expires = timedelta(days=7)
-        token = create_refresh_token(subject, expires_delta=expires)
+        token = create_refresh_token(subject, expires_delta=expires, credential_version=0)
 
         assert isinstance(token, str)
         payload = verify_token(token)
@@ -184,7 +184,7 @@ class TestRefreshToken:
     def test_verify_refresh_token(self):
         """Test verifying refresh token."""
         subject = "user123"
-        token = create_refresh_token(subject)
+        token = create_refresh_token(subject, credential_version=0)
         payload = verify_token(token)
 
         assert payload is not None
@@ -196,8 +196,8 @@ class TestRefreshToken:
         second from being byte-identical: their hashes would otherwise collide
         into two session rows under one hash, and the next refresh's lookup raises
         instead of resolving (#1501)."""
-        first = create_refresh_token("user123")
-        second = create_refresh_token("user123")
+        first = create_refresh_token("user123", credential_version=0)
+        second = create_refresh_token("user123", credential_version=0)
 
         assert first != second
         payload = verify_token(first)

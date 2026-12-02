@@ -240,6 +240,13 @@ async def update(
     return org
 
 
+async def set_required_mfa(db: AsyncSession, org: Organization, *, required: bool) -> Organization:
+    org.require_mfa = required
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
 async def make_shared(db: AsyncSession, org: Organization, *, name: str, slug: str) -> Organization:
     """Turn a personal organization into an ordinary one called `name`."""
     org.name = name

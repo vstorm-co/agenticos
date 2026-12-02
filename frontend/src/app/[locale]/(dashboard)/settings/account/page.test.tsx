@@ -9,6 +9,9 @@ vi.mock("@/components/dashboard/active-sessions", () => ({
   ActiveSessions: () => <div>Session list</div>,
 }));
 vi.mock("@/hooks", () => ({ useAuth: () => ({ user: { id: "u1" }, logout: vi.fn() }) }));
+vi.mock("@/components/settings/acting-credentials", () => ({
+  ActingCredentialsSection: () => <div>What acts as you</div>,
+}));
 vi.mock("@/lib/api-client", async () => ({
   ...(await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client")),
   apiClient: { post: vi.fn(), delete: vi.fn() },
@@ -29,6 +32,7 @@ describe("account security form", () => {
   it("keeps password guidance and session management visible", () => {
     render(<AccountSettingsPage />);
     expect(screen.getByText("Session list")).toBeVisible();
+    expect(screen.getByText("What acts as you")).toBeVisible();
     expect(screen.getByRole("button", { name: "Update password" })).toBeDisabled();
     expect(screen.getByLabelText("Current password")).toHaveAttribute(
       "autocomplete",
@@ -72,5 +76,11 @@ describe("account security form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Update password" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(screen.getByLabelText("New password")).toHaveValue("new-secret");
+  });
+
+  it("keeps integration management separate from changing the password", () => {
+    render(<AccountSettingsPage />);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByText("What acts as you")).toBeVisible();
   });
 });

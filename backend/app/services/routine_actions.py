@@ -319,7 +319,11 @@ class RoutineActionService:
         }
         from app.services.channel_actions import ChannelActionService, with_actions
 
-        spec = with_actions(spec, await ChannelActionService(ctx, trigger.agent_id).tools(self.db))
+        spec = with_actions(
+            spec,
+            await ChannelActionService(ctx, trigger.agent_id).tools(self.db),
+            ask_before_sending=False,
+        )
         options = [
             *action_options(spec, local=trigger.local_target is not None),
             *mcp,
@@ -390,7 +394,11 @@ class RoutineActionService:
             )
         from app.services.channel_actions import ChannelActionService, with_actions
 
-        spec = with_actions(spec, await ChannelActionService(ctx, current.agent_id).tools(self.db))
+        spec = with_actions(
+            spec,
+            await ChannelActionService(ctx, current.agent_id).tools(self.db),
+            ask_before_sending=False,
+        )
         available = {
             action_key(option)
             for option in [

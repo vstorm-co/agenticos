@@ -30,6 +30,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.deps import AgentDeps
+from app.agents.factory import redacts_question_secrets
 from app.agents.steering import SteeringInbox
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -39,6 +40,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.permissions import AuthContext
+from app.core.redaction import scrubbed
 from app.db.models.agent_run import RunSurface
 from app.db.models.background_job import BackgroundJob, JobStatus
 from app.db.session import get_db_context
@@ -116,9 +118,12 @@ class ApiRunService:
         # The agent before anything is queued: a run of an agent the caller may
         # not run, or that is archived or unpublished, is a refusal now rather than
         # a job that sits in the queue until a worker refuses it.
-        await AgentRegistryService(self.db).get_runnable_spec(
+        _, spec, _ = await AgentRegistryService(self.db).get_runnable_spec(
             ctx, agent_id, environment_id=request.environment_id
         )
+        # The prompt is kept in the job and names the conversation: cleared first
+        # when the agent's guardrail asks, as the run clears it before recording it.
+        prompt = scrubbed(request.prompt) if redacts_question_secrets(spec) else request.prompt
         try:
             # The conversation in the same savepoint as the job: a request that
             # loses the race for its key below rolls back the conversation it
@@ -126,7 +131,7 @@ class ApiRunService:
             # sidebar (Codex, #2248).
             async with self.db.begin_nested():
                 conversation_id, _history = await ConversationService(self.db).for_api_run(
-                    ctx, request.conversation_id, prompt=request.prompt
+                    ctx, request.conversation_id, prompt=prompt
                 )
                 attached = await load_attached_files(
                     self.db,
@@ -138,7 +143,7 @@ class ApiRunService:
                     organization_id=ctx.organization_id,
                     user_id=ctx.subject_id,
                     api_key_id=ctx.api_key_id,
-                    prompt=request.prompt,
+                    prompt=prompt,
                     conversation_id=conversation_id,
                     environment_id=request.environment_id,
                     project_execution_target=request.project_execution_target,
