@@ -12,7 +12,7 @@ import Foundation
 /// console last counted, the share extension leaves what was shared. A company
 /// that signs its own build renames it with the bundle identifier.
 public enum AppGroup {
-  public static let id = "group.co.vstorm.agenticos"
+  public static let id = "group.co.vstorm.agenticos.ios"
 
   public static var defaults: UserDefaults? { UserDefaults(suiteName: id) }
 

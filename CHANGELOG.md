@@ -23,6 +23,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Agents that read original documents with their own tools can skip extracted text files for attachments, including in Project chats.
 
+### Fixed
+
+- Upload an iOS build to TestFlight independently of Android. A manual app release
+  can upload iOS alone, and the runner installs provisioning profiles in Xcode's
+  current profile directory. The iOS app and extensions use Vstorm's registered
+  App Group. Existing development builds may need their widgets and shared items
+  set up again after switching to the new group.
+
 ## [1.102.2] - 2026-12-02
 
 ### Fixed
