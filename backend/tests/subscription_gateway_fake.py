@@ -8,20 +8,28 @@ import gzip
 import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from itertools import count
 from pathlib import Path
+from threading import Event
 from urllib.parse import parse_qs, urlsplit
 
 import yaml
+from pydantic import JsonValue
 
 config = yaml.safe_load(Path(sys.argv[2]).read_text())
 CLIENT = config["access"]["api-keys"][0]
 MANAGEMENT = config["management"]["secret-key"]
 PREFIXES: dict[str, str] = {}
+STARTUP_MODEL = Path("startup-model")
+PINNED_MODEL = STARTUP_MODEL.read_text() if STARTUP_MODEL.exists() else None
+MODEL_REQUESTS = Path("model-requests")
+MODEL_PROBES = count(1)
+PINNED_MODEL_READY = Event()
 assert config["server"]["host"] == "127.0.0.1"
 
 
 class Handler(BaseHTTPRequestHandler):
-    def log_message(self, *_args: object) -> None:
+    def log_message(self, format: str, *_args: object) -> None:
         return None
 
     def _send(self, status: int, body: object) -> None:
@@ -42,12 +50,40 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         query = {key: values[0] for key, values in parse_qs(url.query).items()}
         length = int(self.headers.get("Content-Length") or 0)
-        body = json.loads(self.rfile.read(length) or b"null") if length else None
+        parsed: JsonValue = json.loads(self.rfile.read(length) or b"null") if length else None
+        body = parsed if isinstance(parsed, dict) else {}
         if url.path.startswith("/v1/"):
             if not self._authorized(CLIENT):
                 return
+            if PINNED_MODEL is not None:
+                with MODEL_REQUESTS.open("a") as logged:
+                    logged.write(f"{method} {url.path}\n")
             if url.path == "/v1/models":
-                self._send(200, {"data": [{"id": "gemini-test", "port": config["server"]["port"]}]})
+                if PINNED_MODEL is None:
+                    self._send(
+                        200,
+                        {
+                            "data": [
+                                {"id": "gemini-test", "port": config["server"]["port"]},
+                                *(
+                                    {"id": f"{prefix}/claude-via-google"}
+                                    for prefix in PREFIXES.values()
+                                ),
+                            ]
+                        },
+                    )
+                    return
+                probe = next(MODEL_PROBES)
+                models: list[dict[str, str]] = []
+                if PINNED_MODEL and probe == 2:
+                    models = [{"id": "account-" + "0" * 24 + "/" + PINNED_MODEL.partition("/")[2]}]
+                elif PINNED_MODEL and probe >= 3:
+                    models = [{"id": PINNED_MODEL}]
+                    PINNED_MODEL_READY.set()
+                self._send(200, {"data": models})
+                return
+            if PINNED_MODEL is not None and not PINNED_MODEL_READY.is_set():
+                self._send(400, {"error": f"unknown provider for model {body['model']}"})
                 return
             if body and body.get("model") == "compressed-test":
                 data = gzip.compress('data: {"text":"Cześć"}\n\ndata: [DONE]\n\n'.encode())
@@ -101,7 +137,9 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b"ok")
         elif path == "/credentials/fields" and method == "PATCH":
-            PREFIXES[body["name"]] = body["prefix"]
+            name, prefix = body["name"], body["prefix"]
+            assert isinstance(name, str) and isinstance(prefix, str)
+            PREFIXES[name] = prefix
             self._send(200, {"status": "ok"})
         elif path == "/credentials/models":
             self._send(

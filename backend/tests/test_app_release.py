@@ -141,6 +141,25 @@ def test_release_versions_include_apple_extensions(
         module.prepare(tmp_path, "v1.8.3")
 
 
+def test_ios_targets_and_shared_storage_use_the_same_app_group() -> None:
+    mobile = ROOT / "mobile/src-tauri"
+    apple = mobile / "gen/apple"
+    project = yaml.safe_load((apple / "project.yml").read_text())
+    group_key = "com.apple.security.application-groups"
+    expected_group = "group.co.vstorm.agenticos.ios"
+    target_entitlements = [
+        target["entitlements"] for target in project["targets"].values() if "entitlements" in target
+    ]
+    assert len(target_entitlements) == 3
+    for target in target_entitlements:
+        assert target["properties"][group_key] == [expected_group]
+        plist = plistlib.loads((apple / target["path"]).read_bytes())
+        assert plist[group_key] == [expected_group]
+
+    shared = (mobile / "ios/Sources/AgenticOSNative/Shared/Shared.swift").read_text()
+    assert f'public static let id = "{expected_group}"' in shared
+
+
 def test_homebrew_cask_hashes_both_architectures_and_refuses_ambiguity(tmp_path: Path) -> None:
     spec = importlib.util.spec_from_file_location(
         "homebrew_cask", ROOT / "scripts/homebrew_cask.py"

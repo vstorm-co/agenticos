@@ -21,13 +21,41 @@ const REFRESHED_AT_KEY = "agenticos:auth-refreshed-at";
 // this tab is about to send, so this tab's own refresh would only spend them again.
 const RECENT_REFRESH_MS = 10_000;
 
+// Keep sign-in checks from holding the lock indefinitely. If the server already
+// rotated the refresh token, the next request can recover it within the backend's
+// refresh-reuse grace window.
+export const MAX_LOCK_HOLD_MS = 20_000;
+
 let localQueue: Promise<void> = Promise.resolve();
 
-export function withAuthLock<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+/**
+ * Run under the auth lock. Sign-in checks and refreshes opt into a deadline by
+ * passing the callback's signal to their request. A timed-out request must abort
+ * before the next holder starts: these responses can also write session cookies.
+ */
+export function withAuthLock<T>(
+  fn: (requestSignal?: AbortSignal) => Promise<T>,
+  signal?: AbortSignal,
+  { cancelOnTimeout = false } = {},
+): Promise<T> {
   if (signal?.aborted) return Promise.reject(signal.reason);
   const run = async () => {
     signal?.throwIfAborted();
-    return fn();
+    if (!cancelOnTimeout) return fn(signal);
+
+    const controller = new AbortController();
+    const abort = () => controller.abort(signal?.reason);
+    signal?.addEventListener("abort", abort, { once: true });
+    const timer = setTimeout(
+      () => controller.abort(new DOMException(undefined, "TimeoutError")),
+      MAX_LOCK_HOLD_MS,
+    );
+    try {
+      return await fn(controller.signal);
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+    }
   };
   if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks) {
     return signal
