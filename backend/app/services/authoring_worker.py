@@ -875,6 +875,8 @@ class AuthoringRun:
         )
         if skill is None:
             raise Stopped("skill_gone", "The skill is gone.")
+        if skill.archived_at is not None:
+            raise Stopped("no_edit_skill", "The skill is archived, so nobody may edit it.")
         if not await resolve_access(
             self.db, self.ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
         ):

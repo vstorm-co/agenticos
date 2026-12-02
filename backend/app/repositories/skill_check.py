@@ -157,6 +157,21 @@ def _open(organization_id: UUID) -> list[ColumnElement[bool]]:
     ]
 
 
+async def running_for_skill(
+    db: AsyncSession, *, organization_id: UUID, skill_id: UUID
+) -> list[SkillCheck]:
+    """A skill's running checks that no session started; a session stops its own."""
+    rows = await db.execute(
+        select(SkillCheck).where(
+            SkillCheck.organization_id == organization_id,
+            SkillCheck.skill_id == skill_id,
+            SkillCheck.status == CheckStatus.RUNNING.value,
+            SkillCheck.source != CheckSource.SESSION.value,
+        )
+    )
+    return list(rows.scalars())
+
+
 async def open_skill_ids(db: AsyncSession, *, organization_id: UUID) -> list[UUID]:
     """The skills with an open check a person started."""
     rows = await db.execute(select(SkillCheck.skill_id).where(*_open(organization_id)).distinct())

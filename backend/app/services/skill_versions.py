@@ -113,6 +113,18 @@ def _ref(version: SkillVersion | None) -> VersionRef | None:
     return VersionRef(id=version.id, number=version.number, fork_id=version.fork_id)
 
 
+def refuse_archived_skill(skill: Skill) -> None:
+    """Refuse changing an archived skill; reading, deleting and restoring it stay open.
+
+    Raises:
+        BadRequestError: The skill is archived.
+    """
+    if skill.archived_at is not None:
+        raise BadRequestError(
+            message="This skill is archived. Restore it first", details={"skill_id": skill.id}
+        )
+
+
 class SkillVersionService:
     """Write versions and forks of an organization's skills, and read them back."""
 
@@ -252,15 +264,27 @@ class SkillVersionService:
         return fork.latest_version_id or fork.base_version_id
 
     async def skill_for(
-        self, ctx: AuthContext, skill_id: UUID, perm: Perm, *, include_resources: bool = True
+        self,
+        ctx: AuthContext,
+        skill_id: UUID,
+        perm: Perm,
+        *,
+        include_resources: bool = True,
+        archived_ok: bool = False,
     ) -> Skill:
-        """The skill, or 404 - for a missing one and one the caller may not `perm` alike."""
+        """The skill, or 404 - for a missing one and one the caller may not `perm` alike.
+
+        Asked for `skills:edit`, an archived skill is refused unless `archived_ok`:
+        it is read-only until restored.
+        """
         read = skill_repo.get if include_resources else skill_repo.get_metadata
         skill = await read(self.db, skill_id, organization_id=ctx.organization_id)
         if skill is None or not await resolve_access(
             self.db, ctx, skill, perm, resource_type=SKILL
         ):
             raise NotFoundError(message="Skill not found", details={"skill_id": skill_id})
+        if perm == Perm.SKILLS_EDIT and not archived_ok:
+            refuse_archived_skill(skill)
         return skill
 
     async def _version(self, ctx: AuthContext, skill: Skill, version_id: UUID) -> SkillVersion:
@@ -723,7 +747,7 @@ class SkillVersionService:
         """
         from app.services.skill_agents import SkillAgentService
 
-        skill = await self.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
+        skill = await self.skill_for(ctx, skill_id, Perm.SKILLS_EDIT, archived_ok=True)
         fork = await self._fork(ctx, skill, fork_id, lock=True)
         using = await SkillAgentService(self.db).fork_users(skill, fork.id)
         if fork.archived_at is None and using:
