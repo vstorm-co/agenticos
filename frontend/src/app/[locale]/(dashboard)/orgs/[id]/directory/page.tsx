@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useState } from "react";
-import { Network } from "lucide-react";
+import { Network, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { SettingsSection } from "@/components/settings/settings-section";
@@ -9,7 +9,7 @@ import { SettingsHeading } from "@/components/settings/settings-heading";
 import { DirectoryMappingDialog } from "@/components/orgs/directory-mapping-dialog";
 import { DirectoryMappingList } from "@/components/orgs/directory-mapping-list";
 import { EmptyState, ErrorState } from "@/components/states";
-import { ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog } from "@/components/ui";
 import { useDirectoryMappings, usePermissions } from "@/hooks";
 import { Perm } from "@/types/permissions";
 import type { DirectoryMapping } from "@/types/directory";
@@ -40,6 +40,17 @@ export default function DirectoryPage({ params }: PageProps) {
     <SettingsHeading
       title={<span data-tour="org-directory">{t("title")}</span>}
       description={t("description")}
+      actions={
+        canEdit &&
+        !isLoading &&
+        !error &&
+        mappings.length > 0 && (
+          <Button size="sm" onClick={() => setAdding(true)} data-tour="org-directory-new">
+            <Plus aria-hidden />
+            {t("addMapping")}
+          </Button>
+        )
+      }
     />
   );
 

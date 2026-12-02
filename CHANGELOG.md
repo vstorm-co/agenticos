@@ -23,6 +23,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Use direct horizontal tabs across personal settings, organization settings, and deployment administration. Organization members have a details drawer, and personal two-step verification sits under Account & security.
 
+- Open organization permissions on the assigned role, add search to directory mappings, and distinguish inherited retention periods from explicitly indefinite requests.
+
 ## [1.102.2] - 2026-12-02
 
 ### Fixed

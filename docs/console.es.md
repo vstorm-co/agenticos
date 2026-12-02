@@ -1,5 +1,5 @@
 ---
-source_sha: "f83958b6902f"
+source_sha: "3c1fed926132"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1167,6 +1167,8 @@ abre su asistente solo para leer, con lo decidido en su último paso; consulte e
 [historial de mejoras](authoring.md#improvement-history).
 
 **Ajustes de la organización** reúne en una fila Miembros, Roles, Grupos, Directorio, Presupuesto y aprobaciones, Seguridad, Retención de datos e IA y servicios. Las pestañas visibles dependen de tus permisos. Busca miembros por nombre o correo, filtra por rol y consulta su última acción auditada. Abre los detalles de un miembro para ver su fecha de incorporación y las acciones disponibles. **Editar espacio de trabajo** abre el diálogo de nombre y avatar. Los borradores se conservan al alternar entre Miembros, Presupuesto y aprobaciones, Seguridad e IA y servicios. Los enlaces existentes con `?tab=profile`, `?tab=voice` y `?tab=proactivity` siguen abriendo sus ajustes.
+
+**Roles** muestra inicialmente tu rol asignado en la organización, si está disponible. Elige **Todos los roles** para comparar las columnas. En **Directorio**, busca por grupo del directorio, grupo de la organización o rol asignado. **Retención de datos** distingue los plazos heredados de una solicitud explícita de conservación indefinida y muestra al lado la política efectiva.
 
 El informe diario y las sugerencias son un servicio con una sola configuración. Su tarjeta también muestra gasto y ejecuciones recientes. El mantenimiento de memoria tiene modelo y presupuesto propios y comienza desactivado. Elige un modelo antes de activar el servicio. AI Architect conserva el interruptor de disponibilidad, sin otra acción del Builder, editor de saludo ni despliegue. Los demás servicios comparten el encabezado y la disposición de iconos; solo se despliegan cuando contienen ajustes editables.
 

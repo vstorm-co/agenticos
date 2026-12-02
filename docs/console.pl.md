@@ -1,5 +1,5 @@
 ---
-source_sha: "f83958b6902f"
+source_sha: "3c1fed926132"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów w onboardingu pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1135,6 +1135,8 @@ sesja otwiera kreator tylko do odczytu, z decyzją w ostatnim kroku; zobacz
 [Historię usprawnień](authoring.md#improvement-history).
 
 **Ustawienia organizacji** mają jeden pasek z zakładkami Członkowie, Role, Grupy, Katalog, Budżet i zatwierdzenia, Bezpieczeństwo, Retencja danych oraz AI i usługi. Widoczne zakładki zależą od Twoich uprawnień. Członków wyszukasz po nazwie i e-mailu, przefiltrujesz po roli i sprawdzisz ich ostatnią akcję zapisaną w audycie. Otwórz szczegóły członka, by zobaczyć datę dołączenia i dostępne akcje. **Edytuj workspace** otwiera okno nazwy i avatara. Szkice AI i usług pozostają dostępne przy przełączaniu między Członkami, Budżetem i zatwierdzeniami, Bezpieczeństwem oraz AI i usługami. Dotychczasowe linki `?tab=profile`, `?tab=voice` oraz `?tab=proactivity` nadal otwierają odpowiednie ustawienia.
+
+**Role** zaczynają od Twojej przypisanej roli w organizacji, jeśli jest dostępna. Wybierz **Wszystkie role**, aby porównać kolumny. W **Katalogu** wyszukasz mapowania po grupie katalogowej, grupie organizacji lub przypisanej roli. **Retencja danych** rozróżnia odziedziczony okres od prośby o przechowywanie bez limitu i pokazuje obok faktycznie stosowaną politykę.
 
 Codzienny briefing i sugestie to jedna usługa, konfigurowana w jednym miejscu. Jej karta pokazuje też wydatki i ostatnie wykonania. Utrzymanie pamięci ma własny model i budżet oraz zaczyna jako wyłączone. Najpierw wybierz model, potem włącz usługę. AI Architect zachowuje przełącznik dostępności, bez dodatkowego przycisku Buildera, edytora powitania i rozwijania. Pozostałe usługi używają wspólnego nagłówka i układu ikon; rozwijają się tylko wtedy, gdy zawierają ustawienia do edycji.
 
