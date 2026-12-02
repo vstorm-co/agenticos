@@ -78,7 +78,7 @@ export function QuestionTurnCard({
               </span>
             )}
           </div>
-          <div className="max-h-[min(32rem,65dvh)] overflow-y-auto px-1 pb-1">
+          <div data-question-panel className="max-h-[min(32rem,65dvh)] overflow-y-auto px-1 pb-1">
             <QuestionPrompt
               embedded
               autoFocus={false}

@@ -52,7 +52,8 @@ async function expectComposerControlsFit(composer: Locator) {
   await expect.poll(layout).toMatchObject({ outside: [], overlaps: [] });
 }
 
-// Persist real history and control only the model's socket frames.
+// Persist real messages through the authenticated backend. Only the model's socket
+// frames are controlled, so geometry and replay tests need no paid model calls.
 async function openQuestionConversation(page: Page, conversationId: string) {
   for (let index = 1; index <= 6; index++) {
     const response = await page.request.post(`/api/conversations/${conversationId}/messages`, {
@@ -93,8 +94,6 @@ async function openQuestionConversation(page: Page, conversationId: string) {
   };
 }
 
-// Persist real messages through the authenticated backend. Only the model's socket
-// frames are controlled, so geometry and replay tests need no paid model calls.
 for (const theme of ["light", "dark"] as const) {
   for (const width of [1280, 390]) {
     test(`inline questions preserve reading position and replay in ${theme} at ${width}px`, async ({
@@ -309,7 +308,7 @@ test("tall question review scrolls clear of the composer", async ({ page }) => {
     const submit = question.getByRole("button", { name: "Send answers", exact: true });
     await expect(submit).toBeEnabled();
 
-    const panel = question.locator(":scope > .overflow-y-auto");
+    const panel = question.locator("[data-question-panel]");
     const dock = page.locator("[data-chat-dock]");
     const dockBox = await dock.boundingBox();
     if (!dockBox) throw new Error("Expected a visible composer dock");
