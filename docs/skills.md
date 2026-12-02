@@ -602,6 +602,31 @@ Accepting is refused once main or the fork has a newer version than the merge
 read, and a session whose lines moved on while it waited ends as stale: start a new
 one to include the newer version.
 
+### Archiving a skill { #archiving-a-skill }
+
+A skill nobody uses can be archived instead of deleted
+(`POST /skills/{id}/archive`, with edit access to it). Nothing is deleted: its
+versions, forks, files and history are kept. While it is archived:
+
+- agents that bind it keep the binding and do not load it, whether they read
+  main, a pinned version or a fork. Their specs are not changed, and publishing
+  with the binding is allowed. The Builder and the agent page say the skill is
+  archived and offer **Restore** and **Unbind**;
+- it is read-only. Editing it, its files and its versions, starting a check or an
+  improvement session, and moving an agent to another of its versions are refused
+  with "Restore it first". Reading and deleting it stay open;
+- the library, the pickers and the platform tools leave it out;
+  `GET /skills?archived=true` lists the archived skills, and the library's
+  **Archived** filter shows them.
+
+Archiving cancels the skill's open improvement sessions and stops its running
+checks. `GET /skills/{id}/archive-impact` says how many before you confirm, and
+names the live agents that bind the skill among those you may inspect, counting
+the rest. The audit entry `skill.archived` records what was cancelled.
+`POST /skills/{id}/unarchive` restores the skill as it was: agents load it on
+their next run. An archived skill still holds its name, so installing a gallery
+skill of that name reports it as already there.
+
 ### Deleting a skill
 
 A skill that an agent uses cannot be deleted. That is a skill bound by a live

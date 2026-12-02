@@ -1,5 +1,5 @@
 ---
-source_sha: "6dc0fb368481"
+source_sha: "2b6e94322349"
 ---
 
 # Skills { #skills }
@@ -676,6 +676,36 @@ werden; die Änderungen werden dann von Hand übernommen. Annehmen wird abgelehn
 Version hat als die, die die Zusammenführung gelesen hat, und eine Sitzung, deren
 Linien weitergezogen sind, während sie wartete, endet als veraltet: Starten Sie eine
 neue, um die neuere Version einzubeziehen.
+
+### Einen Skill archivieren { #archiving-a-skill }
+
+Ein Skill, den niemand nutzt, lässt sich archivieren statt löschen
+(`POST /skills/{id}/archive`, mit Bearbeitungsrecht). Nichts wird gelöscht:
+Versionen, Forks, Dateien und Verlauf bleiben erhalten. Solange er archiviert
+ist:
+
+- behalten Agents, die ihn binden, die Bindung und laden ihn nicht, ob sie
+  main, eine angeheftete Version oder einen Fork lesen. Ihre Specs werden nicht
+  geändert, und eine Veröffentlichung mit der Bindung ist erlaubt. Der Builder
+  und die Agent-Seite sagen, dass der Skill archiviert ist, und bieten
+  **Wiederherstellen** und **Lösen** an;
+- ist er schreibgeschützt. Den Skill, seine Dateien und Versionen zu
+  bearbeiten, eine Prüfung oder Verbesserungssitzung zu starten und einen Agent
+  auf eine andere seiner Versionen zu setzen, wird mit „Restore it first“
+  abgelehnt. Lesen und Löschen bleiben möglich;
+- lassen die Bibliothek, die Auswahllisten und die Plattform-Tools ihn weg;
+  `GET /skills?archived=true` listet die archivierten Skills, und der Filter
+  **Archiviert** in der Bibliothek zeigt sie.
+
+Das Archivieren bricht die offenen Verbesserungssitzungen des Skills ab und
+stoppt seine laufenden Prüfungen. `GET /skills/{id}/archive-impact` sagt vor dem
+Bestätigen, wie viele es sind, und nennt die aktiven Agents, die den Skill
+binden, unter denen, die Sie einsehen dürfen, und zählt die übrigen. Der
+Audit-Eintrag `skill.archived` hält fest, was abgebrochen wurde.
+`POST /skills/{id}/unarchive` stellt den Skill unverändert wieder her: Agents
+laden ihn beim nächsten Run. Ein archivierter Skill hält seinen Namen weiter,
+daher meldet die Installation eines Galerie-Skills gleichen Namens ihn als
+bereits vorhanden.
 
 ### Einen Skill löschen { #deleting-a-skill }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "ea29bebb05a4"
+source_sha: "62c4dda708a5"
 ---
 
 # Słownik { #glossary }
@@ -49,6 +49,7 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Kanał | Slack, Telegram, Mattermost, Discord albo Matrix, gdzie ludzie piszą do agenta | `channel_bot` |
 | Rutyna | Agent działający sam, według harmonogramu albo zdarzenia | `trigger` |
 | Zarchiwizowana (baza wiedzy) | Baza wiedzy odłożona bez usuwania czegokolwiek: tylko do odczytu, z zatrzymanymi zaplanowanymi synchronizacjami, pomijana przez agenty, które ją wiążą; **Przywróć** przywraca ją w niezmienionym stanie | `archived_at` |
+| Zarchiwizowany (skill) | Skill odłożony bez usuwania czegokolwiek: tylko do odczytu, niewczytywany przez agenty, które go wiążą, z anulowanymi otwartymi sesjami ulepszania i sprawdzeniami; **Przywróć** przywraca go w niezmienionym stanie | `archived_at` |
 | Zarchiwizowana (rutyna) | Rutyna odłożona jako już niepotrzebna: zatrzymana, poza domyślną listą, z usuniętym webhookiem u dostawcy; **Przywróć** sprowadza ją jako wstrzymaną | `archived_at` |
 | Suita ewaluacji | Dataset, na którym sprawdzany jest agent, uruchamiany według harmonogramu, po publikacji albo promocji, albo po zmianie | `eval_suite` |
 | Run | Jedna odpowiedź agenta, z jej kosztem i krokami | `agent_run` |
