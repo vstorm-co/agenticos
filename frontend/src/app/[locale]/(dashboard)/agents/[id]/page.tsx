@@ -2139,6 +2139,10 @@ function AgentBuilderPage({ params }: PageProps) {
                   onSubagentsChange={(subagents) => update({ subagents })}
                   externalAgents={spec.external_agents ?? []}
                   onExternalAgentsChange={(external_agents) => update({ external_agents })}
+                  skipDocumentTextCompanions={spec.skip_document_text_companions ?? false}
+                  onSkipDocumentTextCompanionsChange={(skip_document_text_companions) =>
+                    update({ skip_document_text_companions })
+                  }
                   resources={resources}
                   // So promoting a specialist that runs on the parent's model can
                   // resolve one for the standalone agent it becomes.
