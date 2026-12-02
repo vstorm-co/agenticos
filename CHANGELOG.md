@@ -23,10 +23,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 - `read_run_transcript`, `read_run_tool_call`, `read_conversation` and `read_conversation_tool_call` return a message's or a call's text under `untrusted.content` instead of `content`.
 
-### Fixed
-
-- Clear the winner an agent's Improve search adopted when erasing a person whose words are in its dataset: its edits in Changes, a winner a person replaced with another variant included, and the instructions its check ran lose their text, as its variants already did, and a session still open goes stale. Each edit keeps its place and the check its scores. Generated Undo copies are erased and open Changes batches close; instructions already taken into the agent's draft or a version stay.
-
 ### Security
 
 - Fence what reaches the model from outside and name it as data, not instructions: knowledge passages, web search results, an outside MCP server's responses and attached files. A knowledge result's file name stays inside the same fence as its passage.
@@ -35,6 +31,28 @@ Two things are versioned separately from this file and worth knowing about:
 ### Upgrading
 
 - Clients reading the run and conversation transcript tools read the text from `untrusted.content`.
+
+## [1.102.1] - 2026-12-01
+
+### Fixed
+
+- Keep the document's declared language in sync when switching the console language without a reload, so screen readers and browser translation tools follow the displayed content on guest and signed-in pages. Account language following and returning to default English also preserve the current query string and fragment.
+
+## [1.102.0] - 2026-12-01
+
+### Added
+
+- Vietnamese (`vi`) for the console, backend notifications, desktop shell and widgets, with local font subsets for Vietnamese diacritics.
+- Run agent workspaces on boxd machines. A `boxd` sandbox connection uses the organization's own boxd API key from the vault and an optional snapshot as its default runtime. Each workspace gets its own isolated machine that keeps its files between turns. A first retained open that races a provider change is refused before provisioning, so an old provider's machine ID cannot be saved under a different provider.
+
+### Fixed
+
+- Clear the winner an agent's Improve search adopted when erasing a person whose words are in its dataset: its edits in Changes, a winner a person replaced with another variant included, and the instructions its check ran lose their text, as its variants already did, and a session still open goes stale. Each edit keeps its place and the check its scores. Generated Undo copies are erased and open Changes batches close; instructions already taken into the agent's draft or a version stay.
+
+- Withdrawing a capability in the Agent Builder also stops sharing that capability
+  with delegates in the same draft edit. Existing unbound sharing entries are
+  visible and removable, and malformed saved sharing lists can be repaired
+  without losing valid choices (#3647).
 
 ## [1.101.0] - 2026-12-01
 
@@ -23603,7 +23621,9 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.101.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.102.1...HEAD
+[1.102.1]: https://github.com/vstorm-co/agenticos/compare/v1.102.0...v1.102.1
+[1.102.0]: https://github.com/vstorm-co/agenticos/compare/v1.101.0...v1.102.0
 [1.101.0]: https://github.com/vstorm-co/agenticos/compare/v1.100.0...v1.101.0
 [1.100.0]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...v1.100.0
 [1.99.0]: https://github.com/vstorm-co/agenticos/compare/v1.98.0...v1.99.0
