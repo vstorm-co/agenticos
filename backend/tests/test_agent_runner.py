@@ -313,7 +313,7 @@ def _prepared(
             channel_identity_id=None,
         ),
         agent=MagicMock(),
-        spec=MagicMock(),
+        spec=MagicMock(skip_document_text_companions=False),
         built=built,
         # Real containers, not mocks: `finish` walks both to fold the delegation
         # tree into whatever parked state the surface reported, and a `MagicMock`
@@ -2712,6 +2712,9 @@ class TestAThreadsEarlierAttachmentsAreBroughtBack:
             return await assemble(*args, **kwargs)
 
         async def restore(target, found, *, can_parse: bool) -> None:
+            assert can_parse is (
+                workspace.parses_documents or bool(spec and spec.skip_document_text_companions)
+            )
             restored.append("restored")
             await target.write_text("uploads/0000-report.csv", "month,total")
 
@@ -2781,7 +2784,8 @@ class TestAThreadsEarlierAttachmentsAreBroughtBack:
                 "organization_id": ctx.organization_id,
                 "user_id": ctx.user_id,
                 "agent_id": agent.id,
-                "can_parse": workspace.parses_documents,
+                "can_parse": workspace.parses_documents
+                or bool(spec and spec.skip_document_text_companions),
             }
         return prepared, build.call_args.args[0].instructions, prepared_only, restored, find
 
@@ -2829,6 +2833,17 @@ class TestAThreadsEarlierAttachmentsAreBroughtBack:
         assert restored == ["restored"]
         assert prepared.workspace_at_start is not None
         assert any(path.endswith("0000-report.csv") for path in prepared.workspace_at_start)
+
+    @pytest.mark.anyio
+    async def test_restoration_honors_the_agents_document_setting_without_lit(self):
+        sandbox = _sandbox(StateBackend())
+        assert not sandbox.parses_documents
+        spec = AgentSpec(name="Books", skip_document_text_companions=True)
+
+        _, _, _, restored, find = await self._prepare(sandbox, earlier=MagicMock(), spec=spec)
+
+        assert restored == ["restored"]
+        assert find.await_args.kwargs["can_parse"] is True
 
     @pytest.mark.anyio
     async def test_a_stored_workspace_puts_them_back_while_the_run_is_prepared(self):

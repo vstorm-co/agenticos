@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Agents that read original documents with their own tools can skip extracted text files for attachments, including in Project chats.
+
 ### Fixed
 
 - Keep **Send answers** reachable when scrolling a long question review in web chat.

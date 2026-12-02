@@ -68,6 +68,10 @@ def test_starter_visibility_accepts_only_the_historical_presentation_hashes() ->
         ).hexdigest()
         assert snapshot.matches_restricted(policy.model_copy(update={"spec_hash": legacy}))
     assert spec_fingerprint(spec.model_copy(update={"show_starters": False})) == policy.spec_hash
+    assert (
+        spec_fingerprint(spec.model_copy(update={"skip_document_text_companions": True}))
+        == policy.spec_hash
+    )
     for changed in (
         policy.model_copy(update={"spec_hash": "f" * 64}),
         policy.model_copy(update={"scope_hash": "c" * 64}),

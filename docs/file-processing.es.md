@@ -1,5 +1,5 @@
 ---
-source_sha: "8374a7c220ea"
+source_sha: "5d3020be07e2"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -231,13 +231,22 @@ parse q3.xlsx -o q3.md` es un solo comando, con OCR para un escaneo y LibreOffic
 para los formatos heredados (`sandbox.md`), así que el archivo hermano es una
 segunda copia del contenido en disco para ahorrar una llamada de herramienta.
 
-Se sigue escribiendo en todos los demás casos, y el predicado no es el tipo de
-backend: un workspace `state` son archivos sin ningún shell, una sandbox de
+De forma predeterminada, se escribe en los demás casos. La omisión automática
+depende del runtime: un workspace `state` son archivos sin ningún shell, una sandbox de
 Daytona y el runtime propio de un deployment llevan lo que lleve su imagen, y
 ninguno tiene `lit`. La condición es si este deployment le *describió* el runtime
 al modelo — la misma información que el run añade a sus instrucciones. Si se le
 dijo que tiene `lit`, no hay hermano; en cualquier otro caso, el texto va al lado
 del archivo.
+
+En el constructor del agente, abre la caja de herramientas y activa la opción
+para omitir los archivos de texto extraído si el agente puede leer los originales
+con sus propias herramientas. En YAML, configura
+`skip_document_text_companions: true` y publica el agente. Se omiten los nuevos
+archivos de texto al preparar o restaurar PDF, documentos de Word, hojas de
+cálculo y presentaciones, también en chats de proyecto que usan `PROJECT_DIR`.
+Los archivos existentes se conservan. Los adjuntos de correo conservan el texto
+extraído.
 
 El parseo sigue ocurriendo en el servidor de todos modos, porque el *texto* es lo
 que recibe un agent sin workspace y de donde salen las 20 líneas del mensaje.

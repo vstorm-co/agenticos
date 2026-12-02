@@ -3595,6 +3595,8 @@
       "uploadAvatar2": "Avatar yükle",
       "versions": "Sürümler",
       "visualMap": "Görsel harita",
+      "skipAttachmentText": "Belgelerden çıkarılan metin dosyalarını atla",
+      "skipAttachmentTextHint": "Ajan özgün belgeleri kendi araçlarıyla okuyabiliyorsa etkinleştirin. Özgün ek ve kısa önizleme kullanılabilir kalır.",
       "whatAgentCanDo": "Bu agentın yapabilecekleri ve ürettiklerini nerede sakladığı. Always ask ayarını etkinleştirmediğiniz sürece hiçbir işlem kullanıcı onayı beklemez.",
       "youAreSupportCopilot": "Support Copilot’sun. Yanıtlarını ürün wiki’sinden ver ve kullandığın belgeye atıfta bulun. Wiki’de yanıt yoksa tahmin yürütmek yerine bunu belirt.",
       "avatarColour": "Yedek renk",

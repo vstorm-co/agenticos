@@ -7855,6 +7855,8 @@
       "uploadAvatar2": "Upload avatar",
       "versions": "Versions",
       "visualMap": "Visual map",
+      "skipAttachmentText": "Skip extracted text files for documents",
+      "skipAttachmentTextHint": "Enable when the agent can read original documents with its own tools. The original attachment and short preview stay available.",
       "whatAgentCanDo": "What this agent can do, and where it keeps what it produces. Nothing waits for a person until you set Always ask on it.",
       "youAreSupportCopilot": "You are Support Copilot. Answer from the product wiki and cite the document you used. If the wiki does not cover it, say so rather than guessing.",
       "avatarColour": "Fallback colour",

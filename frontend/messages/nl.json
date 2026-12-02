@@ -7739,6 +7739,8 @@
       "uploadAvatar2": "Avatar uploaden",
       "versions": "Versies",
       "visualMap": "Visuele kaart",
+      "skipAttachmentText": "Bestanden met geëxtraheerde documenttekst overslaan",
+      "skipAttachmentTextHint": "Schakel dit in als de agent originele documenten met eigen tools kan lezen. De originele bijlage en het korte voorbeeld blijven beschikbaar.",
       "whatAgentCanDo": "Wat deze agent kan doen, en waar hij bewaart wat hij maakt. Niets wacht op een persoon tot je er Altijd vragen op instelt.",
       "youAreSupportCopilot": "Je bent Support Copilot. Antwoord vanuit de productwiki en vermeld het document dat je gebruikte. Als de wiki het niet behandelt, zeg dat dan in plaats van te gokken.",
       "avatarColour": "Reservekleur",

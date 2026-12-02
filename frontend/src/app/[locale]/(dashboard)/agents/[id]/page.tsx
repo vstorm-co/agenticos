@@ -161,6 +161,7 @@ import {
   CardTitle,
   Input,
   Label,
+  Switch,
   Tabs,
   TabsContent,
   TabsList,
@@ -547,6 +548,7 @@ function AgentBuilderPage({ params }: PageProps) {
   });
   const evalsWhy = useId();
   const gapsWhy = useId();
+  const attachmentTextId = useId();
   const evalsReason =
     tabAttention.evals.length > 0
       ? tAttention("tabLabel", { reasons: tabAttention.evals.join(", ") })
@@ -2149,6 +2151,26 @@ function AgentBuilderPage({ params }: PageProps) {
                 />
               </CardContent>
             </Card>
+            {canEdit && (
+              <Card>
+                <CardContent className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <Label htmlFor={attachmentTextId}>{t("skipAttachmentText")}</Label>
+                    <p id={`${attachmentTextId}-hint`} className="text-muted-foreground text-sm">
+                      {t("skipAttachmentTextHint")}
+                    </p>
+                  </div>
+                  <Switch
+                    id={attachmentTextId}
+                    aria-describedby={`${attachmentTextId}-hint`}
+                    checked={spec.skip_document_text_companions ?? false}
+                    onCheckedChange={(skip_document_text_companions) =>
+                      update({ skip_document_text_companions })
+                    }
+                  />
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
 
           {/* Its own tab rather than the tail of the Toolbox. The two answer

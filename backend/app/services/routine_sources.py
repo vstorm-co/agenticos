@@ -71,6 +71,7 @@ _NON_SOURCE_FIELDS = frozenset(
         "variables",
         "starters",
         "show_starters",
+        "skip_document_text_companions",
         "time_zone",
         "model_profile_id",
         "model_settings",

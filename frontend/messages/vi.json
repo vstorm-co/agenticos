@@ -7816,6 +7816,8 @@
       "uploadAvatar2": "Tải ảnh đại diện lên",
       "versions": "Phiên bản",
       "visualMap": "Sơ đồ trực quan",
+      "skipAttachmentText": "Bỏ qua tệp văn bản trích xuất từ tài liệu",
+      "skipAttachmentTextHint": "Bật khi tác nhân có thể đọc tài liệu gốc bằng công cụ riêng. Tệp đính kèm gốc và bản xem trước ngắn vẫn khả dụng.",
       "whatAgentCanDo": "Agent này làm được gì, và nó giữ thành quả ở đâu. Không có gì chờ một người cho đến khi bạn đặt Luôn hỏi cho nó.",
       "youAreSupportCopilot": "Bạn là Support Copilot. Trả lời dựa trên wiki sản phẩm và trích dẫn tài liệu bạn đã dùng. Nếu wiki không đề cập, hãy nói rõ thay vì đoán.",
       "avatarColour": "Màu dự phòng",

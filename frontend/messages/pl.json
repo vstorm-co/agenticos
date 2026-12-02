@@ -2904,6 +2904,8 @@
       "uploadAvatar2": "Wgraj awatar",
       "versions": "Wersje",
       "visualMap": "Mapa",
+      "skipAttachmentText": "Pomijaj pliki z tekstem wyodrębnionym z dokumentów",
+      "skipAttachmentTextHint": "Włącz, jeśli agent potrafi czytać oryginalne dokumenty własnymi narzędziami. Oryginalny załącznik i krótki podgląd pozostają dostępne.",
       "whatAgentCanDo": "Co ten agent potrafi i gdzie trzyma to, co wytwarza. Nic nie czeka na człowieka, dopóki nie ustawisz przy tym Zawsze pytaj.",
       "youAreSupportCopilot": "Jesteś Support Copilot. Odpowiadaj na podstawie wiki produktu i cytuj dokument, którego użyłeś. Jeśli wiki tego nie obejmuje, powiedz to zamiast zgadywać.",
       "avatarColour": "Kolor zastępczy",

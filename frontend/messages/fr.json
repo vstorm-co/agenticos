@@ -7623,6 +7623,8 @@
       "uploadAvatar2": "Téléverser un avatar",
       "versions": "Versions",
       "visualMap": "Carte visuelle",
+      "skipAttachmentText": "Ignorer les fichiers de texte extrait des documents",
+      "skipAttachmentTextHint": "Activez cette option si l’agent peut lire les documents originaux avec ses propres outils. La pièce jointe d’origine et son aperçu restent disponibles.",
       "whatAgentCanDo": "Ce que cet agent peut faire, et où il garde ce qu’il produit. Rien n’attend une personne tant que vous n’avez pas réglé Toujours demander dessus.",
       "youAreSupportCopilot": "Vous êtes Support Copilot. Répondez à partir du wiki produit et citez le document utilisé. Si le wiki ne couvre pas le sujet, dites-le plutôt que de deviner.",
       "avatarColour": "Couleur de repli",

@@ -7125,6 +7125,8 @@
       "uploadAvatar2": "Avatar hochladen",
       "versions": "Versionen",
       "visualMap": "Visuelle Karte",
+      "skipAttachmentText": "Dateien mit extrahiertem Dokumenttext überspringen",
+      "skipAttachmentTextHint": "Aktivieren, wenn der Agent Originaldokumente mit eigenen Tools lesen kann. Der Originalanhang und die Kurzvorschau bleiben verfügbar.",
       "whatAgentCanDo": "Was dieser Agent tun kann und wo er aufbewahrt, was er hervorbringt. Nichts wartet auf eine Person, bis Sie dafür Immer fragen wählen.",
       "youAreSupportCopilot": "Du bist Support-Copilot. Antworte aus dem Produkt-Wiki und nenne das Dokument, das du verwendet hast. Deckt das Wiki es nicht ab, sage das, statt zu raten.",
       "avatarColour": "Ersatzfarbe",
