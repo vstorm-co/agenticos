@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep the Architect below the phone's status bar and keep nested action menus in place while tapping.
+- Attach photos from the iOS library in a format the console can display.
+- Open attached photos in the chat composer before sending them.
+- Choose who to share with in a searchable sheet on narrow screens.
+- Keep Continue and Settings visible during first-time phone setup.
+
 ## [1.102.3] - 2026-12-02
 
 ### Fixed
