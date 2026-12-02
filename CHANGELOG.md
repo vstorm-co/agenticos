@@ -32,6 +32,26 @@ Two things are versioned separately from this file and worth knowing about:
 - A routine created by a Builder or anyone else without `approvals:decide` keeps its migrated behaviour until its creator next saves the review; after that, its tools that change something ask. A migrated review does not detect a prompt change until it is saved again, and a migrated following review still blocks on an instructions-only change until it is saved again. A local routine waiting for device approval may need confirming on the desktop again.
 - Downgrading restores the old columns: grandfathered and trusting routines return to `action_mode = agent`, every other routine, a pending one included, to per-tool approval without consents, so it asks before its tools that change something. `tool_settings` restores **Off** and **Ask first**, so downgrading does not release those restrictions.
 
+## [1.102.3] - 2026-12-02
+
+### Fixed
+
+- Upload an iOS build to TestFlight independently of Android. A manual app release
+  can upload iOS alone, and the runner installs provisioning profiles in Xcode's
+  current profile directory. The iOS app and extensions use Vstorm's registered
+  App Group. Existing development builds may need their widgets and shared items
+  set up again after switching to the new group.
+
+## [1.102.2] - 2026-12-02
+
+### Fixed
+
+- Preserve typed text when an API client submits it alongside a selected option in an Ask user answer.
+- Keep **Send answers** reachable when scrolling a long question review in web chat.
+- The first call to a pinned subscription model after an idle gateway restart waits for that account's model to become available.
+
+- Time out unanswered sign-in checks and token refresh requests after 20 seconds so other console tabs can continue. The browser cancels the stalled request before another tab can acquire the shared sign-in lock.
+
 ## [1.102.1] - 2026-12-01
 
 ### Fixed
@@ -23621,7 +23641,9 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.102.1...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.102.3...HEAD
+[1.102.3]: https://github.com/vstorm-co/agenticos/compare/v1.102.2...v1.102.3
+[1.102.2]: https://github.com/vstorm-co/agenticos/compare/v1.102.1...v1.102.2
 [1.102.1]: https://github.com/vstorm-co/agenticos/compare/v1.102.0...v1.102.1
 [1.102.0]: https://github.com/vstorm-co/agenticos/compare/v1.101.0...v1.102.0
 [1.101.0]: https://github.com/vstorm-co/agenticos/compare/v1.100.0...v1.101.0

@@ -1,5 +1,5 @@
 ---
-source_sha: "7f5b36a32e11"
+source_sha: "ce063e9af839"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -52,10 +52,10 @@ Przy uruchomieniu wpisz adres swojego wdrożenia. Musi być osiągalny z telefon
 korzystać z [wersji przeglądarkowej dodanej do ekranu głównego](#installing-the-console-instead)
 bez budowania natywnej aplikacji.
 
-Publiczna dystrybucja mobilna jest domyślnie wyłączona w workflow wydawniczym.
-Późniejsze włączenie wymaga `AGENTICOS_MOBILE_RELEASES_ENABLED=true`; iOS dodatkowo
-wymaga `AGENTICOS_TESTFLIGHT_ENABLED=true` i konfiguracji podpisywania opisanej
-w [wydaniach aplikacji](desktop.md#installers-and-updates). Zwykłe buildy CI pozostają aktywne.
+Workflow wydawniczy włącza dystrybucję osobno dla każdej platformy. Android używa
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS używa `AGENTICOS_TESTFLIGHT_ENABLED=true`
+i konfiguracji podpisywania opisanej w [wydaniach aplikacji](desktop.md#installers-and-updates).
+Zwykłe buildy CI pozostają aktywne.
 
 ## Logowanie { #signing-in }
 
