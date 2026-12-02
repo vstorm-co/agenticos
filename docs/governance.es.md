@@ -1,5 +1,5 @@
 ---
-source_sha: "81530757785d"
+source_sha: "3e0345777843"
 ---
 
 # Governance { #governance }
@@ -2584,6 +2584,76 @@ en Background jobs. Revertir el borrado conserva los archivos intactos.
   ni a borrar a una persona en toda una organización, que es
   [#1421](https://github.com/vstorm-co/agenticos/issues/1421). Esta página trata
   de la edad; aquellas tratan de un sujeto.
+
+## Limpieza { #housekeeping }
+
+Una pasada nocturna busca lo que ya nadie usa y sugiere archivarlo, y lo que
+lleva mucho tiempo archivado y sugiere borrarlo. Solo sugiere: nada se archiva
+ni se borra hasta que lo hace una persona.
+
+La pasada se ejecuta después de que se confirme la copia diaria del último uso
+de cada recurso, sobre el uso que esa copia cubre, así que cada sugerencia vale
+a una fecha indicada. Una sugerencia que ya no aplica se cierra en la siguiente
+pasada.
+
+### Umbrales { #housekeeping-thresholds }
+
+Se configuran en **Organization settings → Budget and approvals →
+Housekeeping**, con `org:settings`. Cualquier otra persona que abra la pestaña
+los ve en solo lectura. Cada tipo tiene su propio número de días y se puede
+desactivar.
+
+| Tipo | Por defecto | Permitido |
+|---|---|---|
+| Agent sin runs | 60 días | 7–730 |
+| Workflow sin ejecuciones | 60 días | 7–730 |
+| Rutina cuyos resultados nadie lee | 30 días | 7–730 |
+| Rutina en pausa | 30 días | 7–730 |
+| Base de conocimiento que nadie consulta | 60 días | 7–730 |
+| Skill que ningún agent carga | 60 días | 7–730 |
+| Conexión MCP sin llamadas | 60 días | 7–730 |
+| Bot de canal sin mensajes | 60 días | 7–730 |
+| Clave de API sin uso | 90 días | 7–730 |
+| Clave de API nunca usada desde su creación | 30 días | 7–730 |
+| Archivado, antes de sugerir borrarlo | 180 días | 90–1095 |
+
+Hoy se generan dos sugerencias:
+
+- **Borrar** una rutina, vigilancia, workflow o agent archivado cuando lleva
+  archivado más que el último umbral. Un agent solo se sugiere si nunca se usó;
+  un agent con historial sigue archivado.
+- **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
+  antiguo que el umbral de los agents.
+
+Los demás umbrales se guardan para las sugerencias que los leen.
+
+### Quién ve una sugerencia { #housekeeping-visibility }
+
+Una sugerencia la ve quien puede actuar sobre su recurso: `agents:edit` o un
+permiso de edición para un agent, `workflows:edit` o un permiso de edición para
+un workflow, el propietario para una vigilancia, y para una rutina su creador con
+`agents:run` o cualquiera con `agents:edit` sobre su agent. Los importes
+estimados solo los ven los miembros con `runs:view` o `budgets:manage`; los demás
+ven la sugerencia sin ellos.
+Una API key solo llega a la sugerencia de una vigilancia si se emitió para
+`agents:run` y para `personal:consent`, como exigen las páginas de vigilancias.
+
+### Conservar o recordar más tarde { #housekeeping-keep }
+
+**Conservar** registra para toda la organización que un recurso se necesita: un
+motivo (estacional, usado fuera de la plataforma u otro), una nota opcional y
+cuánto dura - 3 meses, 6 meses o hasta que se revoque. Cierra las sugerencias
+abiertas del recurso y, cuando caduca, la siguiente pasada vuelve a sugerirlo
+solo si la sugerencia sigue aplicando. Puede revocarlo su autor o cualquiera que
+pueda actuar sobre el recurso. El registro de auditoría anota
+`housekeeping.keep_recorded` y `housekeeping.keep_revoked` sin la nota, que es
+un dato personal y se borra cuando se borra a su autor.
+
+**Recordar más tarde** oculta una sugerencia a la persona que hizo clic, durante
+una semana o un mes. La vista de nadie más cambia.
+
+Cambiar un umbral anota `housekeeping.settings_updated` con los nombres de los
+tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
 
 ## Lo que nada de esto cubre { #what-none-of-this-covers }
 

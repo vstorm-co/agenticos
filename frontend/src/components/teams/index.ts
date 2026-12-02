@@ -8,5 +8,6 @@ export { OrgSystemAgents } from "./org-system-agents";
 export { OrgApprovalWaiver } from "./org-approval-waiver";
 export { OrgPublicAttribution } from "./org-public-attribution";
 export { OrgPublicLiveData } from "./org-public-live-data";
+export { OrgHousekeeping } from "./org-housekeeping";
 export { OrgVoiceSettings } from "./org-voice-settings";
 export { OrgAssistant } from "./org-assistant";

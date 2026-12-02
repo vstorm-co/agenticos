@@ -9493,6 +9493,10 @@
         "title": "Proje takibini yapılandırın",
         "body": "Görev tablosu seçenekleri menüsünü açın ve Görev güncellemelerini otomatikleştir seçeneğini seçin. Düzenleyebildiğiniz yayımlanmış ajanı ve hesaplarını inceleyin, ardından proje tablosunu zamanlanmış olarak denetleyen özel takip ajanını açıkça yayımlayın."
       },
+      "org-housekeeping": {
+        "title": "Temizlik",
+        "body": "Konsolun arşivlemeyi önermesi için kaç gün kullanılmaması gerektiği ve silmeyi önermeden önce bir şeyin ne kadar arşivde kalacağı. Önerilmesini istemediğiniz türü kapatın."
+      },
       "agent-archive-stops": {
         "title": "Arşivlemenin kapattıkları",
         "body": "Geri yüklemeden sonra arşivlemenin durdurduğu routine, watch, paket, kanal ve embed’ler burada listelenir. Hâlâ gerekeni yeniden açın."
@@ -12276,6 +12280,28 @@
       "switchOrganization": "{name} kuruluşuna geç",
       "runAttribution": "Öneriler ayrı bir model kullanır; izleme, seçilen temsilcinin modelini kullanır. Her iki özellik de üye başına aylık arka plan çalışma bütçesini paylaşır.",
       "summary": "Öneriler, izleme ve teslimat zamanları."
+    },
+    "housekeeping": {
+      "title": "Temizlik",
+      "description": "Bir süredir kimsenin kullanmadığı şeyleri arşivlemeyi ve uzun süre arşivde kalanları silmeyi önerir. Her öneri türünün gün cinsinden kendi eşiği vardır ve kapatılabilir.",
+      "readOnly": "Bu eşikleri yalnızca kuruluş ayarlarını değiştirebilen kişiler değiştirebilir.",
+      "loadFailed": "Temizlik eşikleri yüklenemedi.",
+      "days": "gün",
+      "daysRange": "{min} ile {max} arasında tam bir gün sayısı girin.",
+      "saved": "Temizlik eşikleri kaydedildi",
+      "rules": {
+        "agent": "Run'ı olmayan agent",
+        "workflow": "Çalıştırılmamış iş akışı",
+        "routine_unread": "Sonuçlarını kimsenin okumadığı rutin",
+        "routine_paused": "Duraklatılmış rutin",
+        "knowledge_base": "Kimsenin aramadığı bilgi tabanı",
+        "skill": "Hiçbir agent'ın yüklemediği skill",
+        "mcp_connection": "Çağrı yapılmayan MCP bağlantısı",
+        "channel_bot": "Mesajı olmayan kanal botu",
+        "api_access_unused": "Kullanılmayan API anahtarı",
+        "api_access_never_used": "Oluşturulduğundan beri hiç kullanılmamış API anahtarı",
+        "delete_after_archived": "Silme önerilmeden önce arşivde kalma süresi"
+      }
     }
   },
   "groups": {

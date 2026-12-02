@@ -13,11 +13,13 @@ Builder's occasional agent edit - see `docs/virtual-tables.md`'s
 
 import enum
 import uuid
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
@@ -86,6 +88,8 @@ class Workflow(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(
         String(16), nullable=False, default=WorkflowStatus.DRAFT.value, index=True
     )
+    # When it was last archived, cleared on restore; housekeeping counts from it.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # What the workflow is run with rather than what it does - a timezone, a
     # default deadline, an error workflow, how long runs are kept -

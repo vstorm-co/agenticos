@@ -1,0 +1,227 @@
+"""Housekeeping thresholds, findings, keeps and snoozes as the API speaks them.
+
+Thresholds are stored as a sparse JSON object on the organization: a type nobody
+changed has no key and reads as its default here, so a type added later needs no
+migration and an organization that never opened the settings follows the
+defaults as they move.
+"""
+
+from collections.abc import Mapping
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+THRESHOLD_DAYS_MIN = 7
+THRESHOLD_DAYS_MAX = 730
+DELETE_AFTER_DAYS_MIN = 90
+DELETE_AFTER_DAYS_MAX = 1095
+
+HousekeepingResourceType = Literal["agent", "workflow", "routine", "watch"]
+"""The resources the engine can show a finding about and record a Keep on."""
+
+KeepReason = Literal["seasonal", "used_outside_platform", "other"]
+KeepDuration = Literal["3m", "6m", "never"]
+SnoozeDuration = Literal["1w", "1m"]
+
+
+class HousekeepingRule(BaseModel):
+    """One suggestion type: whether it is raised, and after how many days."""
+
+    enabled: bool
+    days: int
+
+
+class HousekeepingSettingsRead(BaseModel):
+    """Every suggestion type, each resolved against its default."""
+
+    routine_unread: HousekeepingRule
+    routine_paused: HousekeepingRule
+    agent: HousekeepingRule
+    workflow: HousekeepingRule
+    knowledge_base: HousekeepingRule
+    skill: HousekeepingRule
+    mcp_connection: HousekeepingRule
+    channel_bot: HousekeepingRule
+    api_access_unused: HousekeepingRule
+    api_access_never_used: HousekeepingRule
+    delete_after_archived: HousekeepingRule
+    """Archived this long → suggest deleting; its bounds are wider than the others'."""
+
+
+DEFAULT_DAYS: dict[str, int] = {
+    "routine_unread": 30,
+    "routine_paused": 30,
+    "agent": 60,
+    "workflow": 60,
+    "knowledge_base": 60,
+    "skill": 60,
+    "mcp_connection": 60,
+    "channel_bot": 60,
+    "api_access_unused": 90,
+    "api_access_never_used": 30,
+    "delete_after_archived": 180,
+}
+
+
+def day_bounds(key: str) -> tuple[int, int]:
+    """The smallest and largest threshold a type accepts."""
+    if key == "delete_after_archived":
+        return DELETE_AFTER_DAYS_MIN, DELETE_AFTER_DAYS_MAX
+    return THRESHOLD_DAYS_MIN, THRESHOLD_DAYS_MAX
+
+
+def resolve_settings(stored: Mapping[str, JsonValue] | None) -> HousekeepingSettingsRead:
+    """The stored overrides laid over the defaults.
+
+    A key this version does not know is ignored, and a stored value outside the
+    current bounds falls back to the default rather than refusing to load.
+    """
+    stored = stored or {}
+    resolved: dict[str, HousekeepingRule] = {}
+    for key, default_days in DEFAULT_DAYS.items():
+        rule = HousekeepingRule(enabled=True, days=default_days)
+        override = stored.get(key)
+        if isinstance(override, dict):
+            enabled = override.get("enabled")
+            if isinstance(enabled, bool):
+                rule.enabled = enabled
+            days = override.get("days")
+            low, high = day_bounds(key)
+            if isinstance(days, int) and not isinstance(days, bool) and low <= days <= high:
+                rule.days = days
+        resolved[key] = rule
+    return HousekeepingSettingsRead(**resolved)
+
+
+class _RuleUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool | None = None
+    days: int | None = Field(default=None, ge=THRESHOLD_DAYS_MIN, le=THRESHOLD_DAYS_MAX)
+
+
+class _DeleteAfterUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool | None = None
+    days: int | None = Field(default=None, ge=DELETE_AFTER_DAYS_MIN, le=DELETE_AFTER_DAYS_MAX)
+
+
+class HousekeepingSettingsUpdate(BaseModel):
+    """The types to change; a type or a field left out keeps its current value."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    routine_unread: _RuleUpdate | None = None
+    routine_paused: _RuleUpdate | None = None
+    agent: _RuleUpdate | None = None
+    workflow: _RuleUpdate | None = None
+    knowledge_base: _RuleUpdate | None = None
+    skill: _RuleUpdate | None = None
+    mcp_connection: _RuleUpdate | None = None
+    channel_bot: _RuleUpdate | None = None
+    api_access_unused: _RuleUpdate | None = None
+    api_access_never_used: _RuleUpdate | None = None
+    delete_after_archived: _DeleteAfterUpdate | None = None
+
+
+class HousekeepingFindingRead(BaseModel):
+    """One suggestion as the caller may see it.
+
+    `estimated_monthly_usd` and any amount in `params` are left out for a caller
+    who may not see spending.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    resource_type: str
+    resource_id: UUID
+    rule: str
+    reason_key: str
+    params: dict[str, JsonValue]
+    estimated_monthly_usd: Decimal | None
+    personal: bool
+    """Shown to this person alone: the resource is theirs, not the organization's."""
+    evidence_as_of: datetime
+    first_seen_at: datetime
+    snoozed_until: datetime | None = None
+
+
+class HousekeepingFindingList(BaseModel):
+    items: list[HousekeepingFindingRead]
+    total: int
+    as_of: datetime | None
+    """Up to when usage was aggregated; null before the first aggregation."""
+
+
+class HousekeepingSummaryItem(BaseModel):
+    resource_type: str
+    count: int
+    oldest_since: datetime
+    estimated_monthly_usd: Decimal | None
+
+
+class HousekeepingSummary(BaseModel):
+    """Open findings the caller sees, per resource type, snoozed ones left out."""
+
+    items: list[HousekeepingSummaryItem]
+    as_of: datetime | None
+    money_visible: bool
+
+
+class HousekeepingKeepCreate(BaseModel):
+    resource_type: HousekeepingResourceType
+    resource_id: UUID
+    reason: KeepReason
+    note: str | None = Field(default=None, max_length=500)
+    duration: KeepDuration
+
+
+class HousekeepingKeepRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    resource_type: str
+    resource_id: UUID
+    reason: str
+    note: str | None
+    expires_at: datetime | None
+    created_at: datetime
+    decided_by_user_id: UUID | None
+
+
+class HousekeepingSnoozeCreate(BaseModel):
+    duration: SnoozeDuration
+
+
+class HousekeepingSnoozeRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    finding_id: UUID
+    until: datetime
+
+
+class HousekeepingDependant(BaseModel):
+    resource_type: str
+    resource_id: UUID
+    name: str
+
+
+class ResourceUsageRead(BaseModel):
+    """What the Usage card of one resource shows."""
+
+    resource_type: str
+    resource_id: UUID
+    last_used_at: datetime | None
+    last_used_by_user_id: UUID | None
+    unused_since: datetime | None
+    """When idleness is counted from: the last use, or when tracking started."""
+    as_of: datetime | None
+    keep: HousekeepingKeepRead | None
+    cost_30d_usd: Decimal | None
+    """Spent in the last 30 days; null when the caller may not see spending."""
+    dependants: list[HousekeepingDependant]

@@ -159,6 +159,9 @@ class LockScope(IntEnum):
     #: Profile currency validation shares this deployment-wide lock; replacing
     #: exchange rates takes it exclusively before checking current profile use.
     DEPLOYMENT_CURRENCY = 43
+    #: One organization's housekeeping pass against its Keep decisions: a pass
+    #: that read the keeps before a Keep committed would reopen what it closed.
+    HOUSEKEEPING_PER_ORGANIZATION = 44
 
 
 def _key(subject: UUID) -> int:

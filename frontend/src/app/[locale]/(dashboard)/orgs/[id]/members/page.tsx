@@ -25,6 +25,7 @@ import {
   InviteMemberDialog,
   OrgApprovalWaiver,
   OrgAssistant,
+  OrgHousekeeping,
   OrgPublicAttribution,
   OrgPublicLiveData,
   OrgProactivity,
@@ -696,6 +697,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           {org && <OrgApprovalWaiver org={org} />}
           {org && <OrgPublicAttribution org={org} />}
           {org && <OrgPublicLiveData org={org} />}
+          {org && <OrgHousekeeping org={org} />}
         </TabsContent>
         <TabsContent value="security" className="space-y-4">
           {org && canSettings && <OrgMfaPolicy org={org} />}

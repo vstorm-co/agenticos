@@ -1,0 +1,242 @@
+"use client";
+
+import { useId, useState } from "react";
+import { Broom, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+
+import { ServiceCard } from "@/components/settings/service-card";
+import { ErrorState, LoadingState } from "@/components/states";
+import { Button, Input, Switch } from "@/components/ui";
+import { usePermissions } from "@/hooks";
+import { useChanged } from "@/hooks/use-changed";
+import { useHousekeepingSettings } from "@/hooks/use-housekeeping-settings";
+import { useTenantId } from "@/hooks/use-organizations";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { submitFailure } from "@/lib/api-error";
+import {
+  HOUSEKEEPING_RULES,
+  dayBounds,
+  type HousekeepingRuleKey,
+  type HousekeepingSettings,
+  type HousekeepingSettingsUpdate,
+} from "@/lib/housekeeping-api";
+import type { Organization } from "@/types";
+import { Perm } from "@/types/permissions";
+
+type Draft = Record<HousekeepingRuleKey, { enabled: boolean; days: string }>;
+
+const FIELDS = HOUSEKEEPING_RULES.map((key) => `${key}.days`);
+
+function draftOf(settings: HousekeepingSettings): Draft {
+  return Object.fromEntries(
+    HOUSEKEEPING_RULES.map((key) => [
+      key,
+      { enabled: settings[key].enabled, days: String(settings[key].days) },
+    ]),
+  ) as Draft;
+}
+
+function changesOf(settings: HousekeepingSettings, draft: Draft): HousekeepingSettingsUpdate {
+  const update: HousekeepingSettingsUpdate = {};
+  for (const key of HOUSEKEEPING_RULES) {
+    const change: { enabled?: boolean; days?: number } = {};
+    if (draft[key].enabled !== settings[key].enabled) change.enabled = draft[key].enabled;
+    if (draft[key].days.trim() !== String(settings[key].days)) {
+      change.days = Number(draft[key].days.trim());
+    }
+    if (Object.keys(change).length > 0) update[key] = change;
+  }
+  return update;
+}
+
+/**
+ * The thresholds after which housekeeping suggests archiving or deleting.
+ *
+ * Drawn only on the active organization's page, because the settings endpoint
+ * answers for the organization a request is stamped with. Anyone who reaches
+ * the tab sees the thresholds; only `org:settings`, which the PATCH checks, may
+ * change them.
+ */
+export function OrgHousekeeping({ org }: { org: Organization }) {
+  const tenant = useTenantId();
+  return tenant === org.id ? <HousekeepingCard org={org} /> : null;
+}
+
+function HousekeepingCard({ org }: { org: Organization }) {
+  const t = useTranslations("teams.housekeeping");
+  const tc = useTranslations("common");
+  const { can } = usePermissions();
+  const { settings, isLoading, error, refetch } = useHousekeepingSettings(org.id);
+  const editable = can(Perm.orgSettings);
+
+  let body;
+  if (isLoading) body = <LoadingState variant="pending" />;
+  else if (error || !settings)
+    body = (
+      <ErrorState
+        description={t("loadFailed")}
+        cta={{ label: tc("retry"), onClick: () => void refetch() }}
+      />
+    );
+  else body = <HousekeepingForm org={org} settings={settings} editable={editable} />;
+
+  return (
+    <div data-tour="org-housekeeping">
+      <ServiceCard icon={Broom} action={null} title={t("title")} description={t("description")}>
+        {!editable && <p className="text-muted-foreground mb-3 text-xs">{t("readOnly")}</p>}
+        {body}
+      </ServiceCard>
+    </div>
+  );
+}
+
+function HousekeepingForm({
+  org,
+  settings,
+  editable,
+}: {
+  org: Organization;
+  settings: HousekeepingSettings;
+  editable: boolean;
+}) {
+  const t = useTranslations("teams.housekeeping");
+  const tc = useTranslations("common");
+  const tErrors = useTranslations("errors");
+  const { save, isSaving } = useHousekeepingSettings(org.id);
+  const [draft, setDraft] = useState<Draft>(() => draftOf(settings));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  if (useChanged(JSON.stringify(settings))) {
+    setDraft(draftOf(settings));
+    setErrors({});
+  }
+
+  const update = changesOf(settings, draft);
+  const dirty = editable && Object.keys(update).length > 0;
+
+  const handleSave = async (): Promise<boolean> => {
+    const invalid: Record<string, string> = {};
+    for (const [key, change] of Object.entries(update)) {
+      const { min, max } = dayBounds(key as HousekeepingRuleKey);
+      if (
+        change.days !== undefined &&
+        !(Number.isInteger(change.days) && change.days >= min && change.days <= max)
+      ) {
+        invalid[`${key}.days`] = t("daysRange", { min, max });
+      }
+    }
+    if (Object.keys(invalid).length > 0) {
+      setErrors(invalid);
+      return false;
+    }
+    try {
+      await save(update);
+      setErrors({});
+      toast.success(t("saved"));
+      return true;
+    } catch (failure) {
+      const problem = submitFailure(failure, { fields: FIELDS }, tErrors);
+      setErrors(problem.fields);
+      if (problem.toast) toast.error(problem.toast);
+      return false;
+    }
+  };
+
+  useUnsavedChanges(`org-housekeeping:${org.id}`, {
+    dirty,
+    save: handleSave,
+    discard: () => {
+      setDraft(draftOf(settings));
+      setErrors({});
+    },
+  });
+
+  const change = (key: HousekeepingRuleKey, next: Partial<Draft[HousekeepingRuleKey]>) => {
+    setDraft((current) => ({ ...current, [key]: { ...current[key], ...next } }));
+    setErrors((current) => {
+      const rest = { ...current };
+      delete rest[`${key}.days`];
+      return rest;
+    });
+  };
+
+  return (
+    <div className="space-y-3">
+      <ul className="divide-border divide-y">
+        {HOUSEKEEPING_RULES.map((key) => (
+          <RuleRow
+            key={key}
+            rule={key}
+            value={draft[key]}
+            error={errors[`${key}.days`] ?? null}
+            disabled={!editable || isSaving}
+            onChange={(next) => change(key, next)}
+          />
+        ))}
+      </ul>
+      {dirty && (
+        <Button onClick={() => void handleSave()} disabled={isSaving}>
+          {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : tc("save")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function RuleRow({
+  rule,
+  value,
+  error,
+  disabled,
+  onChange,
+}: {
+  rule: HousekeepingRuleKey;
+  value: { enabled: boolean; days: string };
+  error: string | null;
+  disabled: boolean;
+  onChange: (next: Partial<{ enabled: boolean; days: string }>) => void;
+}) {
+  const t = useTranslations("teams.housekeeping");
+  const id = useId();
+  const { min, max } = dayBounds(rule);
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-2">
+      <Switch
+        checked={value.enabled}
+        disabled={disabled}
+        onCheckedChange={(enabled) => onChange({ enabled })}
+        aria-labelledby={`${id}-label`}
+      />
+      <span id={`${id}-label`} className="min-w-0 flex-1 text-sm">
+        {t(`rules.${rule}`)}
+      </span>
+      <div className="flex flex-col items-end gap-1">
+        <div className="flex items-center gap-2">
+          <Input
+            id={`${id}-days`}
+            type="number"
+            inputMode="numeric"
+            min={min}
+            max={max}
+            className="w-20"
+            value={value.days}
+            disabled={disabled || !value.enabled}
+            onChange={(event) => onChange({ days: event.target.value })}
+            aria-labelledby={`${id}-label ${id}-unit`}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-err` : undefined}
+          />
+          <span id={`${id}-unit`} className="text-muted-foreground text-xs">
+            {t("days")}
+          </span>
+        </div>
+        {error && (
+          <p id={`${id}-err`} role="alert" className="text-destructive text-xs">
+            {error}
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
