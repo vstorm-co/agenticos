@@ -1,5 +1,5 @@
 ---
-source_sha: "125a69f31f11"
+source_sha: "6c92d81a70fd"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -270,6 +270,8 @@ zapisany przed wprowadzeniem przeznaczeń, jest akceptowany. Zobacz
 
 **Połączenia MCP.** Tokeny bearer i ładunki OAuth, pieczętowane dla organizacji
 albo dla członka. Zobacz [MCP](mcp.md#authentication).
+[Zarchiwizowane](mcp.md#archiving-a-connection) połączenie zachowuje zapieczętowane
+poświadczenie i porzuca trwające logowanie; usunięcie go usuwa poświadczenie.
 
 <a id="connected-accounts"></a>
 

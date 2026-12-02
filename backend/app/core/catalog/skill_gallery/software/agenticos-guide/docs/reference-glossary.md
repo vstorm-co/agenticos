@@ -47,6 +47,7 @@ rename.
 | Routine | An agent running on its own, on a schedule or an event | `trigger` |
 | Archived (knowledge base) | A knowledge base put away without deleting anything: read-only, its scheduled syncs stopped, skipped by the agents that bind it; **Restore** brings it back as it was | `archived_at` |
 | Archived (skill) | A skill put away without deleting anything: read-only, not loaded by the agents that bind it, its open improvement sessions and checks cancelled; **Restore** brings it back as it was | `archived_at` |
+| Archived (MCP connection) | An MCP account put away without deleting anything: read-only, its credential and bindings kept, its tools left out of every run; **Restore** brings it back on or off as it was | `archived_at` |
 | Archived (routine) | A routine put away as no longer needed: stopped, out of the default list, its provider webhook removed; **Restore** brings it back paused | `archived_at` |
 | Eval suite | A dataset an agent is held to, run on a schedule, on publish or promotion, or after a change | `eval_suite` |
 | Run | One time an agent answered, with its cost and steps | `agent_run` |

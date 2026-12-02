@@ -1,5 +1,5 @@
 ---
-source_sha: "7f0a33ba781b"
+source_sha: "18ab258d8db1"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,6 +38,7 @@ niczego do konfigurowania.
 | `auth_token` | Zapieczętowany w [vaulcie](secrets.md), nigdy nie zwracany przez żaden endpoint |
 | `allowed_tools` | Lista dozwolonych albo null, czyli „wszystko, co serwer oferuje”. Powiązanie zawęża ją dalej — zobacz niżej |
 | `is_enabled` | Wyłączenie bez utraty poświadczenia |
+| `archived_at` | Kiedy zostało [zarchiwizowane](#archiving-a-connection), albo null |
 | `include_instructions` | Dodaje własne instrukcje serwera z `initialize` do instrukcji agenta. Domyślnie wyłączone - to tekst operatora serwera, czytany jak instrukcje agenta - włączane w oknie Edit połączenia |
 | `mcp_apps` | Pokazuje stronę, z którą przychodzi narzędzie ([MCP Apps](#pages-a-tool-comes-with)), pod odpowiedzią w czacie webowym i pozwala jej wywoływać narzędzia tego serwera. Domyślnie wyłączone - strona to kod operatora serwera - włączane w oknie Edit połączenia |
 | `last_status` | Co pokazało ostatnie odpytanie i kiedy |
@@ -918,6 +919,41 @@ listę, a wywołania sprzed tej zmiany nie są pokazywane wcale. API: `used_by` 
 
 **Dodaj do agenta** wpina konto w wersję roboczą wybranego agenta, a
 podłączenie konta kluczem lub zakończenie logowania proponuje to samo.
+
+### Archiwizowanie połączenia { #archiving-a-connection }
+
+Konto, z którego nikt nie korzysta, można zarchiwizować zamiast usuwać:
+**Archiwizuj** w menu konta na stronie serwerów MCP. Konta organizacji wymagają
+`mcp:manage`; członek archiwizuje tylko własne. Nic nie jest usuwane:
+poświadczenie, lista dozwolonych narzędzi i każde powiązanie z kontem zostają.
+Dopóki jest zarchiwizowane:
+
+- agenty, które je wpinają, zachowują powiązanie i pomijają jego narzędzia, tak
+  jak przy koncie wyłączonym. Ich speci się nie zmieniają, a publikacja z tym
+  powiązaniem jest dozwolona. Strona agenta i okno publikacji mówią, że konto
+  jest zarchiwizowane, z **Przywróć** i **Odepnij**;
+- gdy ktoś ma kilka kont jednego serwera, powiązanie z *własnym kontem każdej
+  osoby* pomija zarchiwizowane i bierze następne;
+- jest tylko do odczytu. Edycja, sprawdzenie, ponowne logowanie i podłączenie
+  konta o tej samej nazwie są odrzucane z „Restore it first”. Usunięcie zostaje
+  dostępne, a nazwa pozostaje zajęta;
+- domyślne listy, wybierak w Builderze, krok workflow **MCP call** i okresowe
+  sprawdzanie zdrowia je pomijają. Archiwizacja zamyka otwartą awarię, więc nie
+  przychodzi po niej **Serwer MCP znów odpowiada**. Watche, które je czytają,
+  zatrzymują się jako **Połączenie zarchiwizowane** i wracają po przywróceniu.
+  Rutyna, która zarejestrowała przez nie swój webhook, działa dalej, ale nic
+  nowego nie da się przez nie skonfigurować.
+
+`GET /mcp-connections/{id}/archive-impact` (i to samo pod `/me/mcp-connections`)
+wymienia żywe agenty wpinające konto spośród tych, które możesz oglądać, liczy
+pozostałe oraz liczy aktywne rutyny i watche, do których sięga; pokazuje to
+potwierdzenie. `POST …/archive` odkłada konto z wpisem audytu
+`mcp_connection.archived`. `POST …/unarchive` przywraca je włączone albo
+wyłączone, jak było, zapisuje `mcp_connection.unarchived` i raz sprawdza konto
+włączone: `needs_reconnect` w odpowiedzi i ostrzeżenie w konsoli mówią, że
+sprawdzenie się nie udało. `GET /mcp-connections?include_archived=true` pokazuje
+zarchiwizowane konta obok pozostałych; stan **Zarchiwizowane** w filtrze strony
+serwerów MCP pokazuje je do przywrócenia albo usunięcia.
 
 ## Katalog { #the-catalog }
 

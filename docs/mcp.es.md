@@ -1,5 +1,5 @@
 ---
-source_sha: "7f0a33ba781b"
+source_sha: "18ab258d8db1"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -37,6 +37,7 @@ Atlassian funciona junto a uno de HTTP en streaming sin nada que configurar.
 | `auth_token` | Sellado en el [vault](secrets.md), nunca devuelto por ningún endpoint |
 | `allowed_tools` | Una lista de permitidos, o null para «todo lo que ofrezca el servidor». Una vinculación estrecha dentro de ella — ver más abajo |
 | `is_enabled` | Apagarla sin perder la credencial |
+| `archived_at` | Cuándo se [archivó](#archiving-a-connection), o null |
 | `include_instructions` | Añade las instrucciones propias del servidor en `initialize` a las del agent. Apagado por defecto - es texto del operador del servidor, leído como instrucciones del agent - y se enciende en el diálogo Edit de la conexión |
 | `mcp_apps` | Muestra la página que trae una herramienta ([MCP Apps](#pages-a-tool-comes-with)) bajo la respuesta en el chat web, y le deja llamar a las herramientas de este servidor. Apagado por defecto - la página es código del operador del servidor - y se enciende en el diálogo Edit de la conexión |
 | `last_status` | Qué encontró el último sondeo, y cuándo |
@@ -954,6 +955,42 @@ aparece, y las llamadas anteriores a ese registro no aparecen en absoluto. API: 
 
 **Añadir a un agent** vincula una cuenta al borrador del agent elegido, y
 conectar una con una clave, o terminar su inicio de sesión, ofrece lo mismo.
+
+### Archivar una conexión { #archiving-a-connection }
+
+Una cuenta que nadie usa se puede archivar en lugar de borrarla: **Archivar** en
+el menú de la cuenta en la página de servidores MCP. Las cuentas de la
+organización necesitan `mcp:manage`; un miembro solo archiva las suyas. No se
+borra nada: la credencial, la lista de herramientas permitidas y cada vínculo con
+la cuenta se conservan. Mientras está archivada:
+
+- los agents que la vinculan conservan el vínculo y dejan fuera sus herramientas,
+  como con una cuenta apagada. Sus specs no cambian, y publicar con el vínculo
+  está permitido. La página del agent y el diálogo de publicación dicen que la
+  cuenta está archivada, con **Restaurar** y **Desvincular**;
+- cuando una persona tiene varias cuentas de un servidor, un vínculo a *la cuenta
+  propia de cada persona* se salta la archivada y usa la siguiente;
+- es de solo lectura. Editarla, comprobarla, volver a iniciar sesión y conectar
+  una cuenta con el mismo nombre se rechazan con «Restore it first». Borrarla
+  sigue abierto, y su nombre sigue ocupado;
+- las listas por defecto, el selector del Builder, el paso de workflow **MCP
+  call** y la comprobación de salud programada la dejan fuera. Archivar cierra una
+  caída abierta, así que no llega **MCP server answering again**. Los
+  watches que la leen se detienen como **Conexión archivada** y se reanudan al
+  restaurarla. Una rutina que registró su webhook a través de ella sigue
+  funcionando, pero no se puede configurar nada nuevo a través de ella.
+
+`GET /mcp-connections/{id}/archive-impact` (y lo mismo bajo
+`/me/mcp-connections`) nombra los agents activos que vinculan la cuenta entre los
+que puedes inspeccionar, cuenta el resto y cuenta las rutinas y los watches
+activos a los que llega; la confirmación lo muestra. `POST …/archive` la aparta,
+con la entrada de auditoría `mcp_connection.archived`. `POST …/unarchive` la
+restaura encendida o apagada, como estaba, escribe `mcp_connection.unarchived` y
+comprueba una vez una cuenta encendida: `needs_reconnect` en la respuesta y un
+aviso en la consola dicen que la comprobación falló.
+`GET /mcp-connections?include_archived=true` lista las cuentas archivadas junto
+al resto; el estado **Archivadas** del filtro de la página de servidores MCP las
+lista para restaurarlas o borrarlas.
 
 ## El catálogo { #the-catalog }
 

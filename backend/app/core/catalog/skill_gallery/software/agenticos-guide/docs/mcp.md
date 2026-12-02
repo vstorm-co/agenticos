@@ -31,6 +31,7 @@ Atlassian works alongside a streamable-HTTP one with nothing to configure.
 | `auth_token` | Sealed in the [vault](https://vstorm-co.github.io/agenticos/secrets/), never returned by any endpoint |
 | `allowed_tools` | An allowlist, or null for "everything the server offers". A binding narrows within it — see below |
 | `is_enabled` | Off without losing the credential |
+| `archived_at` | When it was [archived](#archiving-a-connection), or null |
 | `include_instructions` | Add the server's own `initialize` instructions to the agent's. Off by default - they are the server operator's text, read as the agent's own - and switched on in the connection's Edit dialog |
 | `mcp_apps` | Show the page a tool comes with ([MCP Apps](#pages-a-tool-comes-with)) under the answer in web chat, and let it call this server's tools. Off by default - the page is the server operator's code - and switched on in the connection's Edit dialog |
 | `last_status` | What the last probe found, and when |
@@ -875,6 +876,40 @@ that was recorded are not listed at all. API: `used_by` on `GET /api/v1/mcp-conn
 
 **Add to an agent** binds an account into a chosen agent's draft, and connecting
 one with a key, or finishing its sign-in, offers the same.
+
+### Archiving a connection { #archiving-a-connection }
+
+An account nobody uses can be archived instead of deleted: **Archive** in the
+account's menu on the MCP servers page. The organization's accounts need
+`mcp:manage`; a member archives only their own. Nothing is deleted: the
+credential, the tool allowlist and every binding to it are kept. While it is
+archived:
+
+- agents that bind it keep the binding and leave its tools out, as they do for an
+  account that is switched off. Their specs are not changed, and publishing with
+  the binding is allowed. The agent page and the publish dialog say the account is
+  archived, with **Restore** and **Unbind**;
+- where a person has several accounts of one server, a binding to *each person's
+  own* skips the archived one and uses the next;
+- it is read-only. Editing it, checking it, signing in to it again and connecting
+  an account of the same name are refused with "Restore it first". Deleting it
+  stays open, and its name stays taken;
+- the default listings, the Builder's picker, the workflow **MCP call** step and
+  the scheduled health check leave it out. Archiving closes an open outage, so no
+  **MCP server answering again** follows. Watches reading it stop as **Connection
+  archived** and resume on restore. A routine that registered its webhook through
+  it keeps running, but nothing new can be set up through it.
+
+`GET /mcp-connections/{id}/archive-impact` (and the same under
+`/me/mcp-connections`) names the live agents that bind the account among those you
+may inspect, counts the rest, and counts the active routines and watches it
+reaches; the confirmation shows it. `POST …/archive` puts it away, with the audit
+entry `mcp_connection.archived`. `POST …/unarchive` restores it to whichever of on
+or off it was in, writes `mcp_connection.unarchived`, and checks an account that
+is on once: `needs_reconnect` in the answer, and a warning in the console, say the
+check failed. `GET /mcp-connections?include_archived=true` lists archived accounts
+beside the rest; the MCP servers page's **Archived** state filter lists them to
+restore or delete.
 
 ## The catalog
 

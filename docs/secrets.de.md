@@ -1,5 +1,5 @@
 ---
-source_sha: "125a69f31f11"
+source_sha: "6c92d81a70fd"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -284,7 +284,10 @@ angenommen. Siehe
 [den Capability-Katalog](reference/capabilities.md#what-a-binding-may-change).
 
 **MCP-Verbindungen.** Bearer-Token und OAuth-Nutzlasten, versiegelt an die
-Organisation oder an das Mitglied. Siehe [MCP](mcp.md#authentication).
+Organisation oder an das Mitglied. Siehe [MCP](mcp.md#authentication). Eine
+[archivierte](mcp.md#archiving-a-connection) Verbindung behält ihre versiegelten
+Zugangsdaten und verwirft eine laufende Anmeldung; wer sie löscht, entfernt die
+Zugangsdaten.
 
 <a id="connected-accounts"></a>
 
