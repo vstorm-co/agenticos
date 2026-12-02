@@ -21,6 +21,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui";
 import { useNarrowScreen } from "@/hooks/use-narrow-screen";
+import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
 import type { Group } from "@/types/groups";
 import type { OrganizationMember } from "@/types";
@@ -114,8 +115,10 @@ export function SubjectPicker({
 
       <Command.List
         className={cn(
-          narrow ? "flex-1" : SUBJECT_LIST_HEIGHT,
-          "min-h-0 scrollbar-thin overflow-y-auto overscroll-contain p-1",
+          "overscroll-contain",
+          narrow
+            ? DIALOG_BODY
+            : cn(SUBJECT_LIST_HEIGHT, "min-h-0 scrollbar-thin overflow-y-auto p-1"),
         )}
       >
         <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
@@ -172,7 +175,7 @@ export function SubjectPicker({
         <DialogContent
           mobilePresentation="sheet"
           aria-describedby={undefined}
-          className="flex h-[min(29rem,var(--dialog-available-height))] min-h-0 flex-col overflow-hidden"
+          className={cn(DIALOG_CONFIRM, DIALOG_COLUMN)}
         >
           <DialogHeader>
             <DialogTitle tabIndex={-1} data-initial-focus className="outline-none">
