@@ -19,6 +19,7 @@ from base64 import b64encode
 from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -4406,7 +4407,12 @@ class AgentRegistryService:
                 details={"agent_id": agent.id},
             )
         updated = await agent_repo.update(
-            self.db, agent=agent, update_data={"status": AgentStatus.ARCHIVED.value}
+            self.db,
+            agent=agent,
+            update_data={
+                "status": AgentStatus.ARCHIVED.value,
+                "archived_at": agent.archived_at or datetime.now(UTC),
+            },
         )
         from app.services.agent_archive import AgentArchiveService
 
@@ -4484,7 +4490,9 @@ class AgentRegistryService:
             if agent.current_version_id is not None
             else AgentStatus.DRAFT.value
         )
-        updated = await agent_repo.update(self.db, agent=agent, update_data={"status": restored})
+        updated = await agent_repo.update(
+            self.db, agent=agent, update_data={"status": restored, "archived_at": None}
+        )
         from app.services.agent_archive import AgentArchiveService
 
         await AgentArchiveService(self.db).restore(ctx, updated)

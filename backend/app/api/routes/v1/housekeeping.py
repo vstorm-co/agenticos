@@ -1,0 +1,117 @@
+"""Housekeeping: thresholds, the suggestions they raise, and the answers to them.
+
+Not under `/me/suggestions`, which is the personal onboarding feature: these are
+the organization's resources, each finding shown to whoever may act on its
+resource. Per-finding and per-resource routes carry no role gate, because the
+service decides from the resource's own access rule.
+"""
+
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, status
+
+from app.api.deps import Auth, HousekeepingSvc, require
+from app.core.permissions import Perm
+from app.schemas.housekeeping import (
+    HousekeepingFindingList,
+    HousekeepingKeepCreate,
+    HousekeepingKeepRead,
+    HousekeepingResourceType,
+    HousekeepingSettingsRead,
+    HousekeepingSettingsUpdate,
+    HousekeepingSnoozeCreate,
+    HousekeepingSnoozeRead,
+    HousekeepingSummary,
+    ResourceUsageRead,
+)
+
+router = APIRouter()
+
+
+@router.get("/settings", response_model=HousekeepingSettingsRead)
+async def get_housekeeping_settings(service: HousekeepingSvc, ctx: Auth) -> Any:
+    """The organization's thresholds, each type resolved against its default."""
+    return await service.settings(ctx)
+
+
+@router.patch(
+    "/settings",
+    response_model=HousekeepingSettingsRead,
+    dependencies=[Depends(require(Perm.ORG_SETTINGS))],
+)
+async def update_housekeeping_settings(
+    data: HousekeepingSettingsUpdate, service: HousekeepingSvc, ctx: Auth
+) -> Any:
+    """Change some types' thresholds; the others keep theirs."""
+    return await service.update_settings(ctx, data)
+
+
+@router.get("/findings", response_model=HousekeepingFindingList)
+async def list_housekeeping_findings(
+    service: HousekeepingSvc,
+    ctx: Auth,
+    resource_type: HousekeepingResourceType | None = Query(None),
+    resource_id: UUID | None = Query(None),
+    rule: str | None = Query(None, max_length=48),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+) -> Any:
+    """Open suggestions the caller may act on, oldest first."""
+    return await service.findings(
+        ctx,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        rule=rule,
+        skip=skip,
+        limit=limit,
+    )
+
+
+@router.get("/summary", response_model=HousekeepingSummary)
+async def get_housekeeping_summary(service: HousekeepingSvc, ctx: Auth) -> Any:
+    """How many suggestions the caller has to review per resource type, and since when."""
+    return await service.summary(ctx)
+
+
+@router.post("/keeps", response_model=HousekeepingKeepRead, status_code=status.HTTP_201_CREATED)
+async def record_housekeeping_keep(
+    data: HousekeepingKeepCreate, service: HousekeepingSvc, ctx: Auth
+) -> Any:
+    """Keep a resource for the whole organization; its suggestions close."""
+    return await service.record_keep(ctx, data)
+
+
+@router.delete("/keeps/{keep_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+async def revoke_housekeeping_keep(keep_id: UUID, service: HousekeepingSvc, ctx: Auth) -> None:
+    """Withdraw a keep; the next nightly pass may suggest the resource again."""
+    await service.revoke_keep(ctx, keep_id)
+
+
+@router.post("/findings/{finding_id}/snooze", response_model=HousekeepingSnoozeRead)
+async def snooze_housekeeping_finding(
+    finding_id: UUID, data: HousekeepingSnoozeCreate, service: HousekeepingSvc, ctx: Auth
+) -> Any:
+    """Hide one suggestion from the caller alone for a week or a month."""
+    return await service.snooze(ctx, finding_id, data.duration)
+
+
+@router.delete(
+    "/findings/{finding_id}/snooze", status_code=status.HTTP_204_NO_CONTENT, response_model=None
+)
+async def unsnooze_housekeeping_finding(
+    finding_id: UUID, service: HousekeepingSvc, ctx: Auth
+) -> None:
+    """Show a snoozed suggestion again."""
+    await service.unsnooze(ctx, finding_id)
+
+
+@router.get("/resources/{resource_type}/{resource_id}/usage", response_model=ResourceUsageRead)
+async def get_resource_usage(
+    resource_type: HousekeepingResourceType,
+    resource_id: UUID,
+    service: HousekeepingSvc,
+    ctx: Auth,
+) -> Any:
+    """Last use, keep, cost over 30 days and dependants of one resource."""
+    return await service.usage(ctx, resource_type, resource_id)

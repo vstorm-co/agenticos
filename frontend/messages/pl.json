@@ -6706,6 +6706,28 @@
         }
       },
       "starterAgentMissing": "Ta rola teraz nic nie robi: agent startowy AgenticOS, pod którym jest zapisywana, nie istnieje, nie jest opublikowany albo zmieniono jego nazwę. Opublikuj go ponownie pod uchwytem agenticos."
+    },
+    "housekeeping": {
+      "title": "Porządki",
+      "description": "Podpowiada archiwizację tego, czego nikt od dawna nie używa, i usunięcie tego, co długo leży w archiwum. Każdy rodzaj podpowiedzi ma własny próg w dniach i można go wyłączyć.",
+      "readOnly": "Progi może zmienić tylko osoba z uprawnieniem do zmiany ustawień organizacji.",
+      "loadFailed": "Nie udało się wczytać progów porządków.",
+      "days": "dni",
+      "daysRange": "Wpisz pełną liczbę dni od {min} do {max}.",
+      "saved": "Zapisano progi porządków",
+      "rules": {
+        "agent": "Agent bez runów",
+        "workflow": "Workflow bez uruchomień",
+        "routine_unread": "Rutyna, której wyników nikt nie czyta",
+        "routine_paused": "Wstrzymana rutyna",
+        "knowledge_base": "Baza wiedzy, której nikt nie przeszukuje",
+        "skill": "Skill, którego nie wczytuje żaden agent",
+        "mcp_connection": "Połączenie MCP bez wywołań",
+        "channel_bot": "Bot kanału bez wiadomości",
+        "api_access_unused": "Nieużywany klucz API",
+        "api_access_never_used": "Klucz API nieużyty od utworzenia",
+        "delete_after_archived": "W archiwum, zanim pojawi się podpowiedź usunięcia"
+      }
     }
   },
   "theme": {
@@ -8461,6 +8483,10 @@
       "chat-environments": {
         "title": "Otwórz środowisko",
         "body": "W menu workspace wybierz Przeglądarkę lub Pulpit, a następnie otwórz środowisko. Możesz go używać przed wysłaniem wiadomości do agenta. Zamknięcie panelu zachowuje sesję; zakończenie środowiska ją zwalnia."
+      },
+      "org-housekeeping": {
+        "title": "Porządki",
+        "body": "Po ilu dniach bez użycia konsola podpowiada archiwizację i jak długo coś leży w archiwum, zanim podpowie usunięcie. Wyłącz rodzaj, którego nie chcesz podpowiadać."
       },
       "agent-archive-stops": {
         "title": "Co wyłączyła archiwizacja",

@@ -1,0 +1,224 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+
+import { OrgHousekeeping } from "./org-housekeeping";
+import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
+import type { HousekeepingSettings } from "@/lib/housekeeping-api";
+import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
+import type { Organization } from "@/types";
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return { ...actual, apiClient: { get: vi.fn(), patch: vi.fn() } };
+});
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const state = vi.hoisted(() => ({ mayChange: true, tenant: "org-1" }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: (perm: string) => perm === "org:settings" && state.mayChange }),
+}));
+vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => state.tenant }));
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+const ORG = { id: "org-1", name: "Acme" } as Organization;
+
+function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSettings {
+  const rule = (days: number) => ({ enabled: true, days });
+  return {
+    agent: rule(60),
+    workflow: rule(60),
+    routine_unread: rule(30),
+    routine_paused: rule(30),
+    knowledge_base: rule(60),
+    skill: rule(60),
+    mcp_connection: rule(60),
+    channel_bot: rule(60),
+    api_access_unused: rule(90),
+    api_access_never_used: rule(30),
+    delete_after_archived: rule(180),
+    ...overrides,
+  };
+}
+
+function row(name: string): HTMLElement {
+  return screen.getByText(name).closest("li") as HTMLElement;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.mayChange = true;
+  state.tenant = "org-1";
+  useUnsavedChangesStore.setState({ sources: {}, prompt: null, saving: false });
+  vi.mocked(apiClient.get).mockResolvedValue(settings());
+  vi.mocked(apiClient.patch).mockImplementation(async () =>
+    settings({ agent: { enabled: false, days: 45 } }),
+  );
+});
+
+describe("the housekeeping thresholds card", () => {
+  it("shows every suggestion type with its threshold", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+
+    expect(await screen.findByRole("spinbutton", { name: "Agent with no runs days" })).toHaveValue(
+      60,
+    );
+    expect(screen.getAllByRole("switch")).toHaveLength(11);
+    expect(
+      within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
+    ).toHaveValue(180);
+    expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/settings");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
+  it("sends only what changed and confirms it", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+    const agent = row("Agent with no runs");
+
+    const days = within(agent).getByRole("spinbutton");
+    await userEvent.clear(days);
+    await userEvent.type(days, "45");
+    await userEvent.click(within(agent).getByRole("switch"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
+        agent: { enabled: false, days: 45 },
+      }),
+    );
+    expect(toast.success).toHaveBeenCalledWith("Housekeeping thresholds saved");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
+  });
+
+  it("refuses a threshold outside the type's bounds before asking the server", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+
+    const days = within(row("Archived, before suggesting to delete it")).getByRole("spinbutton");
+    await userEvent.clear(days);
+    await userEvent.type(days, "30");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Enter a whole number of days from 90 to 1095.",
+    );
+    expect(days).toHaveAttribute("aria-invalid", "true");
+    expect(apiClient.patch).not.toHaveBeenCalled();
+
+    await userEvent.type(days, "0");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("puts the server's refusal under the field it names", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValue(
+      new ApiError(422, "Invalid request", {
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid request",
+          details: { fields: [{ field: "skill.days", message: "Too many days" }] },
+        },
+      }),
+    );
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+
+    const days = within(row("Skill no agent loads")).getByRole("spinbutton");
+    await userEvent.clear(days);
+    await userEvent.type(days, "100");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await within(row("Skill no agent loads")).findByRole("alert")).toHaveTextContent(
+      "Too many days",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("says so in a toast when the refusal names no field", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValue(new Error("Needs org:settings"));
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+
+    await userEvent.click(within(row("Routine paused")).getByRole("switch"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Needs org:settings"));
+    expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
+      routine_paused: { enabled: false },
+    });
+  });
+
+  it("puts the stored thresholds back when leaving discards the edit", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+    const days = within(row("Workflow with no runs")).getByRole("spinbutton");
+    await userEvent.clear(days);
+    await userEvent.type(days, "3");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toBeVisible();
+
+    const proceed = vi.fn();
+    act(() => useUnsavedChangesStore.getState().leave(proceed));
+    await act(() => useUnsavedChangesStore.getState().answer("discard"));
+
+    expect(days).toHaveValue(60);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(proceed).toHaveBeenCalledOnce();
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
+  it("is read-only for somebody who may not change organization settings", async () => {
+    state.mayChange = false;
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+
+    for (const control of await screen.findAllByRole("switch")) expect(control).toBeDisabled();
+    for (const input of screen.getAllByRole("spinbutton")) expect(input).toBeDisabled();
+    expect(
+      screen.getByText(
+        "Only somebody who may change the organization's settings can change these thresholds.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("disables the days of a switched-off type", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      settings({ channel_bot: { enabled: false, days: 60 } }),
+    );
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+
+    await screen.findAllByRole("switch");
+    const bot = row("Channel bot with no messages");
+    expect(within(bot).getByRole("switch")).not.toBeChecked();
+    expect(within(bot).getByRole("spinbutton")).toBeDisabled();
+  });
+
+  it("offers a retry when the thresholds cannot be loaded", async () => {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("down"));
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+
+    expect(
+      await screen.findByText("The housekeeping thresholds could not be loaded."),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findAllByRole("switch")).toHaveLength(11);
+  });
+
+  it("is not drawn on another organization's page", () => {
+    state.tenant = "org-2";
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+
+    expect(screen.queryByText("Housekeeping")).toBeNull();
+    expect(apiClient.get).not.toHaveBeenCalled();
+  });
+});

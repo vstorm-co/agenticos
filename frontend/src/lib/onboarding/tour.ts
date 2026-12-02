@@ -1497,6 +1497,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "org-tab-governance",
     permission: Perm.orgSettings,
   },
+  // Drawn only on the active organization's page, like the Architect's card.
+  {
+    id: "org-housekeeping",
+    page: ORG_MEMBERS,
+    target: "org-housekeeping",
+    activate: "org-tab-governance",
+    permission: Perm.orgSettings,
+    optional: true,
+  },
   // Activate each settings tab before locating its card. Gated like
   // the card, which is hidden from anybody who may not change settings.
   {

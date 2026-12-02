@@ -209,6 +209,13 @@ class Tick(Payload):
     scheduled_for: datetime
 
 
+class ComputeHousekeeping(Payload):
+    """One organization's nightly housekeeping pass, over usage aggregated through `as_of`."""
+
+    organization_id: UUID
+    as_of: datetime
+
+
 class IngestDocument(Payload):
     rag_document_id: UUID
     collection_name: str
@@ -946,6 +953,15 @@ SWEEP_RAG_SCRATCH = _sweep("sweep-rag-scratch")
 APPLY_RETENTION = _sweep("apply-retention", timeout=timedelta(hours=2))
 SWEEP_NOTIFICATIONS = _sweep("sweep-notifications")
 AGGREGATE_RESOURCE_LAST_USES = _sweep("aggregate-resource-last-uses")
+PLAN_HOUSEKEEPING = _sweep("plan-housekeeping")
+COMPUTE_HOUSEKEEPING = Task(
+    kind="compute-housekeeping",
+    payload_type=ComputeHousekeeping,
+    pool=Pool.SYSTEM,
+    max_attempts=1,
+    timeout=timedelta(minutes=15),
+    priority=Priority.SCHEDULED,
+)
 SWEEP_BACKGROUND_JOBS = _sweep("sweep-background-jobs")
 CONSOLIDATE_MEMORY = _sweep("consolidate-memory", timeout=timedelta(minutes=10))
 REAP_VOICE_CALLS = _sweep("reap-voice-calls")
@@ -1194,6 +1210,8 @@ TASKS: dict[str, TaskKind] = {
         APPLY_RETENTION,
         SWEEP_NOTIFICATIONS,
         AGGREGATE_RESOURCE_LAST_USES,
+        PLAN_HOUSEKEEPING,
+        COMPUTE_HOUSEKEEPING,
         SWEEP_BACKGROUND_JOBS,
         CONSOLIDATE_MEMORY,
         REAP_VOICE_CALLS,

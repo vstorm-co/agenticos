@@ -6714,6 +6714,10 @@
         "title": "Abrir ambiente",
         "body": "Escolha Navegador ou Desktop no menu workspace e abra o ambiente. Você pode usá-lo antes de solicitar algo ao agente. Fechar o painel mantém a sessão; encerrar o ambiente a libera."
       },
+      "org-housekeeping": {
+        "title": "Arrumação",
+        "body": "Depois de quantos dias sem uso o console sugere arquivar algo, e por quanto tempo fica arquivado antes de sugerir a exclusão. Desative um tipo que você não quer ver sugerido."
+      },
       "agent-archive-stops": {
         "title": "O que o arquivamento desligou",
         "body": "Depois de uma restauração, aqui ficam as rotinas, monitoramentos, suítes, canais e embeds que o arquivamento parou. Ligue de novo o que ainda é necessário."
@@ -10553,6 +10557,28 @@
         }
       },
       "starterAgentMissing": "Esta função não faz nada no momento: o agente inicial do AgenticOS em que ela está registrada está ausente, não publicado ou foi renomeado. Publique-o novamente com o identificador agenticos."
+    },
+    "housekeeping": {
+      "title": "Arrumação",
+      "description": "Sugere arquivar o que ninguém usa há algum tempo e excluir o que fica arquivado por muito tempo. Cada tipo de sugestão tem o próprio limite em dias e pode ser desativado.",
+      "readOnly": "Somente quem pode alterar as configurações da organização pode mudar esses limites.",
+      "loadFailed": "Não foi possível carregar os limites de arrumação.",
+      "days": "dias",
+      "daysRange": "Informe um número inteiro de dias entre {min} e {max}.",
+      "saved": "Limites de arrumação salvos",
+      "rules": {
+        "agent": "Agent sem runs",
+        "workflow": "Workflow sem execuções",
+        "routine_unread": "Rotina cujos resultados ninguém lê",
+        "routine_paused": "Rotina pausada",
+        "knowledge_base": "Base de conhecimento que ninguém pesquisa",
+        "skill": "Skill que nenhum agent carrega",
+        "mcp_connection": "Conexão MCP sem chamadas",
+        "channel_bot": "Bot de canal sem mensagens",
+        "api_access_unused": "Chave de API sem uso",
+        "api_access_never_used": "Chave de API nunca usada desde a criação",
+        "delete_after_archived": "Arquivado, antes de sugerir a exclusão"
+      }
     }
   },
   "theme": {

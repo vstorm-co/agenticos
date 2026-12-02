@@ -70,6 +70,7 @@ from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.dashboard_layout import DashboardLayout
 from app.db.models.dataset import DatasetCase
 from app.db.models.eval_run import EvalRun, EvalRunArm, EvalRunCase
+from app.db.models.housekeeping import HousekeepingKeep
 from app.db.models.improvement import (
     ImprovementIteration,
     ImprovementRun,
@@ -456,6 +457,25 @@ async def clear_gap_reasons_of(db: AsyncSession, user_id: UUID) -> int:
     await db.flush()
     # `execute` is typed to return `Result`, which has no `rowcount`; a DML
     # statement actually returns a `CursorResult`, which does (see `resource_grant`).
+    return result.rowcount or 0  # ty: ignore[missing-attribute]
+
+
+async def clear_keep_notes_of(db: AsyncSession, user_id: UUID) -> int:
+    """Clear the notes this person wrote when keeping a resource housekeeping flagged.
+
+    Unscoped by organization, as an erasure is. The keep itself is the
+    organization's decision and stays, its author set to nobody by the foreign
+    key; the free text is theirs and goes.
+
+    Returns:
+        How many notes were cleared.
+    """
+    result = await db.execute(
+        update(HousekeepingKeep)
+        .where(HousekeepingKeep.decided_by_user_id == user_id, HousekeepingKeep.note.is_not(None))
+        .values(note=None)
+    )
+    await db.flush()
     return result.rowcount or 0  # ty: ignore[missing-attribute]
 
 

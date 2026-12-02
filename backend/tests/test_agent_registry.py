@@ -15,6 +15,7 @@ the run history keeps saying what was actually live at the time.
 """
 
 import uuid
+from datetime import UTC, datetime
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -3633,11 +3634,37 @@ class TestArchiveAndDelete:
 
         cascade.assert_awaited_once()
         assert audit.call_args.kwargs["details"] == {"stopped": {"routine": 2}}
-        assert update.call_args.kwargs["update_data"] == {"status": AgentStatus.ARCHIVED.value}
+        written = update.call_args.kwargs["update_data"]
+        assert written["status"] == AgentStatus.ARCHIVED.value
+        assert written["archived_at"].tzinfo is not None
+        assert set(written) == {"status", "archived_at"}
         assert delete.await_count == 0
         assert drop_grants.await_count == 0
         assert audit.call_args.kwargs["action"] == "agent.archived"
         assert archived is agent
+
+    @pytest.mark.anyio
+    async def test_archiving_again_keeps_when_it_was_first_archived(self):
+        """A retry must not restart the clock housekeeping counts a deletion from."""
+        ctx = _ctx()
+        first = datetime(2026, 1, 5, tzinfo=UTC)
+        agent = _agent(ctx, status=AgentStatus.ARCHIVED.value)
+        agent.archived_at = first
+
+        with (
+            patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock(return_value=agent)
+            ) as update,
+            patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
+            patch(
+                "app.services.agent_archive.AgentArchiveService.cascade",
+                new=AsyncMock(return_value={}),
+            ),
+        ):
+            await AgentRegistryService(_db()).archive(ctx, agent.id)
+
+        assert update.call_args.kwargs["update_data"]["archived_at"] == first
 
     @pytest.mark.anyio
     async def test_deleting_an_agent_takes_the_grants_that_pointed_at_it(self):
@@ -4320,7 +4347,10 @@ class TestUnarchive:
             await AgentRegistryService(_db()).unarchive(ctx, agent.id)
 
         restore.assert_awaited_once()
-        assert update.call_args.kwargs["update_data"] == {"status": AgentStatus.PUBLISHED.value}
+        assert update.call_args.kwargs["update_data"] == {
+            "status": AgentStatus.PUBLISHED.value,
+            "archived_at": None,
+        }
         assert audit.call_args.kwargs["action"] == "agent.unarchived"
 
     @pytest.mark.anyio
@@ -4340,7 +4370,10 @@ class TestUnarchive:
         ):
             await AgentRegistryService(_db()).unarchive(ctx, agent.id)
 
-        assert update.call_args.kwargs["update_data"] == {"status": AgentStatus.DRAFT.value}
+        assert update.call_args.kwargs["update_data"] == {
+            "status": AgentStatus.DRAFT.value,
+            "archived_at": None,
+        }
 
     @pytest.mark.anyio
     async def test_restoring_something_that_was_never_archived_is_refused(self):

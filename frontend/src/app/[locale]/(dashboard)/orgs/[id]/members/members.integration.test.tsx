@@ -11,6 +11,7 @@ import { apiClient } from "@/lib/api-client";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
 import { assignableRoles } from "@/lib/assignable-roles";
+import { HOUSEKEEPING_RULES, type HousekeepingSettings } from "@/lib/housekeeping-api";
 import type { MyPermissions } from "@/types/permissions";
 import { Perm } from "@/types/permissions";
 import type { Organization, OrgRole } from "@/types/organization";
@@ -51,6 +52,10 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
   permanentRedirect: vi.fn(),
 }));
+
+const HOUSEKEEPING_SETTINGS = Object.fromEntries(
+  HOUSEKEEPING_RULES.map((key) => [key, { enabled: true, days: 60 }]),
+) as HousekeepingSettings;
 
 const CONSOLE_EXPERIENCE: ConsoleExperience = {
   availability: DEFAULT_CHAT_HOME,
@@ -139,6 +144,7 @@ function serve(
           },
         ],
       });
+    if (url === "/housekeeping/settings") return Promise.resolve(HOUSEKEEPING_SETTINGS);
     if (url === "/orgs")
       return Promise.resolve({
         items: [{ id: "org-1", name: "Acme", avatar_color: null, ...configuration }],
@@ -288,6 +294,7 @@ describe("the members table's role control", () => {
             },
           ],
         });
+      if (url === "/housekeeping/settings") return Promise.resolve(HOUSEKEEPING_SETTINGS);
       if (url === "/orgs")
         return Promise.resolve({
           items: [
@@ -348,6 +355,7 @@ describe("the members table's role control", () => {
             },
           ],
         });
+      if (url === "/housekeeping/settings") return Promise.resolve(HOUSEKEEPING_SETTINGS);
       if (url === "/orgs")
         return Promise.resolve({
           items: [{ id: "org-1", name: "Acme", avatar_color: null }],
