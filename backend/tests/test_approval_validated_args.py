@@ -8,29 +8,42 @@ what the native deferral reports, then follow it to each surface and back.
 """
 
 import datetime
+import logging
 import uuid
+from collections.abc import Callable
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Annotated, Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from pydantic import BaseModel, ConfigDict, WithJsonSchema
-from pydantic_ai import Agent
+from pydantic import BaseModel, ConfigDict, ValidationError, WithJsonSchema
+from pydantic_ai import Agent, ModelRetry
+from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.tool_manager import ToolManager
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults, ToolApproved
 from pydantic_ai.toolsets import FunctionToolset
 
 from app.agents.approval import ApprovalGranted
 from app.agents.capabilities import load_builtins
 from app.agents.capabilities.approval import ApprovalGate
+from app.agents.capabilities.budget import BudgetExceeded, BudgetScope
 from app.agents.deps import AgentDeps
+from app.agents.durable_code import active_code
 from app.agents.mcp import ACCOUNT, NEEDS_APPROVAL
 from app.agents.steering import STEER_PREFIX, Steering, SteeringInbox
 from app.agents.tool_errors import ToolErrors
 from app.agents.tool_repair import CountedRepair, RepairTally
+from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.agent_run import ApprovalStatus
+from app.repositories.agent_run import ApprovalRow
+from app.schemas.agent_run import ApprovalRead
 from app.services.agent_runner import ApprovalChannel, ParkedApproval
+from app.services.approvals import ApprovalService
 from app.services.voice.approvals import VoiceApprovalBridge
+from tests.test_agent_session import _chat, _finished_turn, _message, _sent_events, _session
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -247,11 +260,6 @@ class TestAnMcpToolsProvenance:
 
 
 def _row_view(parked: ParkedApproval) -> Any:
-    from app.core.permissions import AuthContext, OrgRoleName
-    from app.db.models.agent_run import ApprovalStatus
-    from app.repositories.agent_run import ApprovalRow
-    from app.schemas.agent_run import ApprovalRead
-    from app.services.approvals import ApprovalService
 
     person = uuid.uuid4()
     row = ApprovalRow(
@@ -293,8 +301,6 @@ class TestEverySurfaceShowsTheSameArguments:
         async def send(frame: Any) -> None:
             frames.append(frame)
 
-        from contextlib import asynccontextmanager
-
         @asynccontextmanager
         async def sessions() -> Any:
             yield MagicMock()
@@ -314,14 +320,6 @@ class TestEverySurfaceShowsTheSameArguments:
             await bridge(MagicMock(), requests)
         voice = next(f for f in frames if f.type == "approval_required")
         assert voice.args == requests.validated_args["c1"] == parked.tool_args
-
-        from tests.test_agent_session import (
-            _chat,
-            _finished_turn,
-            _message,
-            _sent_events,
-            _session,
-        )
 
         session = _session()
         with _chat(AsyncMock(return_value=_finished_turn(parked=(parked,)))):
@@ -354,21 +352,249 @@ class TestSteeringIsNotAnApproval:
         assert len(channel.requested) == 1 and len(channel.parked) == 1
 
     async def test_a_steer_while_the_run_waits_is_handed_back_and_decides_nothing(self) -> None:
-        from tests.test_agent_session import (
-            _chat,
-            _finished_turn,
-            _message,
-            _sent_events,
-            _session,
-        )
-
-        channel, _first, parked = await _park("book", _BOOK)
+        _channel, _first, parked = await _park("book", _BOOK)
         session = _session()
-        with _chat(AsyncMock(return_value=_finished_turn(parked=(parked,)))) as chat:
+        run = AsyncMock(return_value=_finished_turn(parked=(parked,)))
+        with _chat(run) as chat:
             await session.process_message(_message())
             await session.handle_frame({"type": "steer", "text": _MODEL_ASKED_FOR})
 
         assert ("steer_unapplied", {"texts": [_MODEL_ASKED_FOR]}) in _sent_events(session)
-        assert chat.answer.await_count == 1
-        assert list(channel.parked) == [str(parked.approval_id)]
+        assert run.await_count == 1
+        asked = {call[0] for call in chat.runner.method_calls}
+        assert asked <= {"refuse_system_agent", "turn_redacts_question_secrets", "run"}
         assert runs == []
+
+
+def _ctx(decision: Any | None, manager: Any = None) -> MagicMock:
+    ctx = MagicMock()
+    ctx.deps = AgentDeps(
+        run_id=uuid.uuid4(),
+        request_approval=None if decision is None else AsyncMock(return_value=decision),
+    )
+    ctx.tool_manager = manager
+    return ctx
+
+
+def _tool_def() -> Any:
+    from pydantic_ai.tools import ToolDefinition
+
+    return ToolDefinition(
+        name="send_email",
+        parameters_json_schema={"type": "object", "properties": {}},
+        capability_id="email",
+    )
+
+
+class _Handler:
+    def __init__(self) -> None:
+        self.calls: list[Any] = []
+
+    async def __call__(self, args: Any) -> str:
+        self.calls.append(args)
+        return "sent"
+
+
+class TestArgumentsThatCannotBeShown:
+    async def test_an_unknown_type_is_refused_before_anyone_is_asked(self) -> None:
+        handler = _Handler()
+        ctx = _ctx(ApprovalGranted({}))
+
+        result = await ApprovalGate(
+            required_tool_names=frozenset({"send_email"})
+        ).wrap_tool_execute(
+            ctx,
+            call=ToolCallPart("send_email", {}, tool_call_id="call-1"),
+            tool_def=_tool_def(),
+            args={"holder": Holder(thing=Opaque())},
+            handler=handler,
+        )
+
+        assert "cannot be shown to a person for approval" in result
+        assert handler.calls == [] and ctx.deps.request_approval.await_count == 0
+
+    async def test_the_call_is_refused_and_the_run_goes_on(self) -> None:
+        channel = _channel()
+
+        result = await _agent("pack", {"blob": {"data": "/w=="}}).run(
+            "go", deps=AgentDeps(request_approval=channel)
+        )
+
+        assert result.output == "done"
+        assert runs == [] and channel.requested == [] and channel.parked == {}
+        returned = [
+            part.content
+            for message in result.all_messages()
+            for part in message.parts
+            if part.part_kind == "tool-return"
+        ]
+        assert "cannot be shown to a person for approval" in str(returned)
+
+    async def test_inside_a_code_run_it_raises(self) -> None:
+        handler = _Handler()
+        ctx = _ctx(ApprovalGranted({}))
+        call = ToolCallPart("send_email", {}, tool_call_id="call-1")
+        token = active_code.set("call-1")
+        try:
+            with pytest.raises(RuntimeError, match="cannot be shown to a person"):
+                await ApprovalGate(required_tool_names=frozenset({"send_email"})).wrap_tool_execute(
+                    ctx, call=call, tool_def=_tool_def(), args={"x": Opaque()}, handler=handler
+                )
+        finally:
+            active_code.reset(token)
+
+        assert handler.calls == [] and ctx.deps.request_approval.await_count == 0
+
+    async def test_the_log_names_the_tool_and_the_error_type_never_the_value(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        handler = _Handler()
+        with caplog.at_level(logging.WARNING, logger=_GATE):
+            await ApprovalGate(required_tool_names=frozenset({"send_email"})).wrap_tool_execute(
+                _ctx(ApprovalGranted({})),
+                call=ToolCallPart("send_email", {}, tool_call_id="call-1"),
+                tool_def=_tool_def(),
+                args={"data": b"SECRETMARKER\xff"},
+                handler=handler,
+            )
+
+        assert "send_email" in caplog.text and "UnicodeDecodeError" in caplog.text
+        assert "SECRETMARKER" not in caplog.text
+        assert handler.calls == []
+
+
+class _Manager:
+    """A tool manager whose re-validation does what the test says."""
+
+    def __init__(
+        self,
+        *,
+        validated: Any = None,
+        raises: Exception | None = None,
+        deferral: Any = None,
+    ) -> None:
+        self.validated = validated
+        self.raises = raises
+        self.deferral = deferral
+        self.calls: list[Any] = []
+
+    async def validate_tool_call(self, call: ToolCallPart, **kwargs: Any) -> Any:
+        self.calls.append((call.args, kwargs))
+        if self.raises is not None:
+            raise self.raises
+        return SimpleNamespace(validated_args=self.validated, deferral=self.deferral)
+
+
+def _validation_error() -> ValidationError:
+    return ValidationError.from_exception_data("t", [])
+
+
+async def _gate(
+    manager: Any, *, granted: dict[str, Any], asked: dict[str, Any], handler: _Handler
+) -> Any:
+    return await ApprovalGate(required_tool_names=frozenset({"send_email"})).wrap_tool_execute(
+        _ctx(ApprovalGranted(granted), manager),
+        call=ToolCallPart("send_email", asked, tool_call_id="call-1"),
+        tool_def=_tool_def(),
+        args=asked,
+        handler=handler,
+    )
+
+
+class TestApprovedArgumentsThatDiffer:
+    async def test_a_mismatched_uuid_reaches_the_tool_typed(self) -> None:
+        _, first, parked = await _park("book", _BOOK)
+        other = uuid.uuid4()
+        granted = {**parked.tool_args, "who": str(other)}
+
+        resumed = await _resume("book", first, granted)
+
+        assert resumed.output == "done"
+        (ran,) = runs
+        assert ran["who"] == other and isinstance(ran["who"], uuid.UUID)
+
+    async def test_a_mismatched_nested_model_reaches_the_tool_typed(self) -> None:
+        _, first, parked = await _park("book", _BOOK)
+        granted = {**parked.tool_args, "rec": {"address": "approved@x.io", "cc": []}}
+
+        await _resume("book", first, granted)
+
+        (ran,) = runs
+        assert ran["rec"] == Recipient(address="approved@x.io")
+
+    @pytest.mark.parametrize(
+        "manager",
+        [
+            _Manager(raises=_validation_error()),
+            _Manager(raises=ModelRetry("no")),
+            _Manager(raises=ToolFailed(MagicMock())),
+            _Manager(validated={"to": "x"}, deferral=object()),
+            _Manager(validated=None),
+            None,
+        ],
+        ids=["invalid", "retry", "failed", "deferral", "no arguments", "no manager"],
+    )
+    async def test_anything_but_a_clean_validation_refuses_without_running(
+        self, manager: Any
+    ) -> None:
+        handler = _Handler()
+
+        result = await _gate(manager, granted={"to": "b"}, asked={"to": "a"}, handler=handler)
+
+        assert "the approved arguments are no longer valid" in result
+        assert handler.calls == []
+
+    async def test_inside_a_code_run_a_refusal_raises(self) -> None:
+        handler = _Handler()
+        token = active_code.set("call-1")
+        try:
+            with pytest.raises(RuntimeError, match="no longer valid"):
+                await _gate(
+                    _Manager(raises=_validation_error()),
+                    granted={"to": "b"},
+                    asked={"to": "a"},
+                    handler=handler,
+                )
+        finally:
+            active_code.reset(token)
+
+        assert handler.calls == []
+
+    async def test_a_run_stop_during_revalidation_propagates(self) -> None:
+        stop = BudgetExceeded(limit_usd=1, spent_usd=2, scope=BudgetScope.RUN)  # type: ignore[arg-type]
+        handler = _Handler()
+
+        with pytest.raises(BudgetExceeded):
+            await _gate(
+                _Manager(raises=stop), granted={"to": "b"}, asked={"to": "a"}, handler=handler
+            )
+
+        assert handler.calls == []
+
+    async def test_what_runs_is_the_validated_form_and_the_manager_is_asked_properly(self) -> None:
+        handler = _Handler()
+        manager = _Manager(validated={"to": "typed"})
+
+        result = await _gate(manager, granted={"to": "b"}, asked={"to": "a"}, handler=handler)
+
+        assert result == "sent" and handler.calls == [{"to": "typed"}]
+        ((args, kwargs),) = manager.calls
+        assert args == {"to": "b"} and kwargs["wrap_validation_errors"] is False
+
+    async def test_equal_arguments_are_not_validated_again(self) -> None:
+        handler = _Handler()
+        manager = _Manager()
+
+        await _gate(manager, granted={"to": "a"}, asked={"to": "a"}, handler=handler)
+
+        assert manager.calls == [] and handler.calls == [{"to": "a"}]
+
+
+def test_the_toolmanager_keywords_the_gate_relies_on_exist() -> None:
+    import inspect
+
+    parameters = inspect.signature(ToolManager.validate_tool_call).parameters
+    assert {"approved", "metadata", "wrap_validation_errors"} <= set(parameters)
+
+
+_unused: Callable[..., Any] | None = None
