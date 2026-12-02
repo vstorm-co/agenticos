@@ -96,6 +96,14 @@ class TestFormatAnswers:
 
         assert rendered == "Q: Region?\nA: (no answer)"
 
+    def test_picks_with_typed_text_render_like_the_model_reads_them(self):
+        """The timeline must show what the agent acted on, not the labels alone."""
+        rendered = format_answers(
+            [{"question": "Region?"}], [{"selected": ["eu"], "answer": "EX_001"}]
+        )
+
+        assert rendered == "Q: Region?\nA: eu: EX_001"
+
     def test_a_non_string_answer_is_rendered_rather_than_dropped(self):
         rendered = format_answers([{"question": "How many?"}], [{"answer": 3}])
 
@@ -194,6 +202,16 @@ class TestTheAskUserCard:
         assert isinstance(payload, dict)
         assert payload["Region"] == ["eu: EX_001"]
         assert payload["Size"] == ["medium"]
+
+    def test_a_mixed_multi_select_answer_keeps_every_pick(self) -> None:
+        request = _request(multi=True)
+
+        response = answers_to_response(
+            request, [{"selected": ["us", "eu"], "answer": "both"}, {"answer": "medium"}]
+        )
+
+        check_response(request, response)
+        assert response.answers[0] == AskUserAnswer(header="Region", custom_answer="us, eu: both")
 
     def test_a_label_not_offered_and_a_second_single_pick_are_dropped(self) -> None:
         request = _request()

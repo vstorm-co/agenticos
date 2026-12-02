@@ -88,6 +88,8 @@ def answers_to_response(request: AskUserRequest, answers: list[Any]) -> AskUserR
     question did not offer is dropped, a second pick on a single-select question
     is ignored, and a question left without a usable answer reads "(skipped)".
     Every question skipped is the person declining, which the model is told.
+    Picks sent with typed text become one typed answer, the labels first, because
+    the harness takes either picks or text for a question, never both.
     """
     picked: list[AskUserAnswer] = []
     answered = False
@@ -105,7 +107,6 @@ def answers_to_response(request: AskUserRequest, answers: list[Any]) -> AskUserR
             labels = labels[:1]
         typed = "" if entry.get("skipped") else _custom(entry.get("answer", ""))
         if typed:
-            # The harness requires selections and custom answers to be mutually exclusive.
             if labels:
                 typed = f"{', '.join(labels)}: {typed}"
             picked.append(AskUserAnswer(header=question.header, custom_answer=typed))
@@ -174,9 +175,11 @@ def render_answer(answer: dict[str, Any] | None) -> str:
     if answer.get("skipped"):
         return "(skipped)"
     selected = answer.get("selected")
+    typed = str(answer.get("answer", "")).strip()
     if isinstance(selected, list) and selected:
-        return ", ".join(str(label) for label in selected)
-    return str(answer.get("answer", "")).strip() or "(no answer)"
+        labels = ", ".join(str(label) for label in selected)
+        return f"{labels}: {typed}" if typed else labels
+    return typed or "(no answer)"
 
 
 def format_answers(questions: list[dict[str, Any]], answers: list[dict[str, Any]]) -> str:
