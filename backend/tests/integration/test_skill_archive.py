@@ -166,6 +166,8 @@ class TestRunsAndListings:
         ctx = await _owner(db)
         kept = await _skill(db, ctx, "kept")
         archived = await _skill(db, ctx, "old")
+        await SkillService(db).update(ctx, kept.id, SkillUpdate(category="live-shelf"))
+        await SkillService(db).update(ctx, archived.id, SkillUpdate(category="old-shelf"))
         spec = AgentSpec.model_validate(
             {"name": "Clerk", "skill_ids": [str(kept.id), str(archived.id)]}
         )
@@ -185,6 +187,8 @@ class TestRunsAndListings:
         other = await _owner(db)
         kept = await _skill(db, ctx, "kept")
         archived = await _skill(db, ctx, "old")
+        await SkillService(db).update(ctx, kept.id, SkillUpdate(category="live-shelf"))
+        await SkillService(db).update(ctx, archived.id, SkillUpdate(category="old-shelf"))
         theirs = await _skill(db, other, "theirs")
         await SkillService(db).archive(ctx, archived.id)
         await SkillService(db).archive(other, theirs.id)
@@ -196,3 +200,6 @@ class TestRunsAndListings:
         assert archived.id not in {item.id for item in default.items}
         assert [item.id for item in only_archived.items] == [archived.id]
         assert only_archived.items[0].archived_at is not None
+        assert "old-shelf" in only_archived.categories
+        assert "live-shelf" not in only_archived.categories
+        assert "old-shelf" not in default.categories

@@ -222,7 +222,7 @@ class TestTheRouteThatTheDocumentsTabUses:
         from app.api.routes.v1 import knowledge_bases
 
         org = uuid.uuid4()
-        kb = MagicMock(collection_name="docs", organization_id=org)
+        kb = MagicMock(collection_name="docs", organization_id=org, archived_at=None)
         doc = MagicMock(id=uuid.uuid4(), collection_name="docs", organization_id=org)
         service = MagicMock(get_for_write=AsyncMock(return_value=kb))
         documents = MagicMock(delete_document=AsyncMock())
@@ -249,7 +249,7 @@ class TestTheRouteThatTheDocumentsTabUses:
         from app.api.routes.v1 import knowledge_bases
         from app.core.exceptions import NotFoundError
 
-        kb = MagicMock(collection_name="docs")
+        kb = MagicMock(collection_name="docs", archived_at=None)
         documents = MagicMock(delete_document=AsyncMock())
         access = MagicMock(
             kb_document=AsyncMock(side_effect=NotFoundError(message="Document not found"))

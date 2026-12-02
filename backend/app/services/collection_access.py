@@ -191,10 +191,19 @@ class CollectionAccessService:
         return None
 
     async def _first_writable(self, ctx: AuthContext, name: str) -> KnowledgeBase | None:
+        """A live base under that name before an archived one.
+
+        An archived base is still returned when it is the only one, so deleting
+        it works and adding to it is refused with "Restore it first".
+        """
+        archived: KnowledgeBase | None = None
         for kb in await knowledge_base_repo.list_by_collection_name(self.db, name):
-            if await writable_kb(self.db, ctx, kb):
+            if not await writable_kb(self.db, ctx, kb):
+                continue
+            if kb.archived_at is None:
                 return kb
-        return None
+            archived = archived or kb
+        return archived
 
     async def readable(self, ctx: AuthContext, name: str) -> KnowledgeBase:
         """The collection this caller may read under that name, or 404."""
@@ -438,10 +447,15 @@ class CollectionAccessService:
         raise _no_document(doc_id)
 
     async def writable_document(self, ctx: AuthContext, doc_id: str) -> RAGDocument:
-        """A tracked document this caller may delete or re-ingest."""
+        """A tracked document this caller may delete or re-ingest.
+
+        Raises:
+            BadRequestError: Its base is archived, so nothing in it changes.
+        """
         doc = await self._document(doc_id)
         for kb in await knowledge_base_repo.list_by_collection_name(self.db, doc.collection_name):
             if await self._holds(kb, doc) and await writable_kb(self.db, ctx, kb):
+                refuse_archived(kb)
                 return doc
         raise _no_document(doc_id)
 

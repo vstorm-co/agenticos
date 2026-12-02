@@ -7,6 +7,7 @@ off, and turning things on goes through each item's own checks.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -14,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_archive_stop import AgentArchiveStop
 from app.db.models.agent_embed import AgentEmbed
@@ -442,6 +443,18 @@ class TestTurningBackOn:
         assert [(item.id, item.name) for item in own.items if item.kind == "watch"] == [
             (watch_id, "Reviews")
         ]
+
+    async def test_a_key_without_personal_consent_counts_its_issuers_watch(self, db: AsyncSession):
+        org, owner, member, agent = await _world(db)
+        await _dependants(db, org, owner, member, agent)
+        key = replace(
+            _ctx(org, member), api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.AGENTS_EDIT})
+        )
+
+        impact = await AgentArchiveService(db).impact(key, agent.id)
+
+        assert impact.counts["watch"] == 1 and impact.others_watches == 1
+        assert "Reviews" not in impact.model_dump_json()
 
     async def test_nothing_is_turned_on_while_the_agent_is_still_archived(self, db: AsyncSession):
         org, owner, member, agent = await _world(db)
