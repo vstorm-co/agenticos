@@ -125,6 +125,8 @@ class RuntimeTools:
         async def approve(request: ApprovalRequest) -> ApprovalDecision:
             nonlocal denied, granted
             if granted is not None:
+                # The current tool catalog cannot produce values this fails on, and the
+                # approval gate refuses such values before they are asked about.
                 if (
                     _ARGUMENTS.validate_python(to_jsonable_python(request.tool_args))
                     == granted.tool_args
@@ -179,6 +181,7 @@ class RuntimeTools:
             validated = await manager.validate_tool_call(call, wrap_validation_errors=False)
             definition = self._tools[parsed.name].tool_def
             if definition.kind == "unapproved" or isinstance(validated.deferral, ApprovalRequired):
+                # As above: the catalog cannot produce a value this fails on.
                 arguments = _ARGUMENTS.validate_python(to_jsonable_python(validated.validated_args))
                 decision = await approve(
                     ApprovalRequest(

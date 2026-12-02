@@ -1,5 +1,5 @@
 ---
-source_sha: "8374a7c220ea"
+source_sha: "e86bfdef5992"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -225,12 +225,23 @@ systemu plików. Na runtimie niosącym `lit` to założenie jest nieaktualne:
 starszych formatów (`sandbox.md`), więc plik obok jest drugą kopią zawartości na
 dysku, żeby oszczędzić jedno wywołanie narzędzia.
 
-Wszędzie indziej nadal jest zapisywany, a warunkiem nie jest rodzaj backendu:
+Domyślnie tekst jest zapisywany w pozostałych przypadkach. Automatyczne pomijanie zależy od środowiska uruchomieniowego:
 workspace typu `state` to pliki bez żadnego shella, sandbox Daytony i własny
 runtime wdrożenia niosą to, co niesie ich obraz, i żadne z nich nie ma `lit`.
 Warunkiem jest to, czy to wdrożenie *opisało* runtime modelowi — tym samym
 briefingiem, który run dokleja do swoich instrukcji. Jeśli powiedziano mu, że ma
 `lit`, pliku obok nie ma; w każdym innym przypadku tekst ląduje obok pliku.
+
+W kreatorze agenta otwórz **Narzędzia → Sandbox → Ustawienia**. W trybie
+**Kontener** lub **Komputer**, pod **Polecenia shella**, włącz **Pomijaj pliki z
+tekstem wyodrębnionym z dokumentów**, jeśli agent potrafi czytać oryginały
+własnymi narzędziami. W YAML ustaw `skip_document_text_companions: true`.
+Następnie opublikuj agenta.
+
+Opcja pomija nowe pliki tekstowe przy zapisywaniu i
+przywracaniu PDF-ów, dokumentów Worda, arkuszy i prezentacji, również w czatach
+projektowych korzystających z `PROJECT_DIR`. Istniejące pliki pozostają na
+miejscu. Załączniki pocztowe nadal otrzymują wyodrębniony tekst.
 
 Parsowanie i tak dzieje się po stronie serwera, bo *tekst* jest tym, co dostaje
 agent bez workspace'u, i tym, z czego pochodzi 20-linijkowy początek w

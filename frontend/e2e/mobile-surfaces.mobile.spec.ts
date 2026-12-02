@@ -163,11 +163,12 @@ for (const platform of ["ios", "android"] as const) {
       await expect(page.getByRole("radiogroup")).toBeVisible();
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Add to message", exact: true }).tap();
-      await expect(
-        page
-          .locator("[data-chat-popover]")
-          .getByRole("button", { name: "Attach file", exact: true }),
-      ).toBeVisible();
+      const attachmentMenu = page.locator("[data-chat-popover]");
+      const attachmentActions =
+        platform === "ios" ? ["Camera", "Photos", "Files"] : ["Attach file"];
+      for (const name of attachmentActions) {
+        await expect(attachmentMenu.getByRole("button", { name, exact: true })).toBeVisible();
+      }
       await page.keyboard.press("Escape");
       await expectContained(page);
     });

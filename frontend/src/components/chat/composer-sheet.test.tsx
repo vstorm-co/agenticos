@@ -5,11 +5,34 @@ import { describe, expect, it, vi } from "vitest";
 import { Gauge } from "lucide-react";
 
 import { ComposerSheet, SheetRow } from "./composer-sheet";
+import { MainChatContext } from "./main-chat-context";
 
 // Two triggers are drawn and CSS shows one: the menu's at a desk, the sheet's on a
 // phone. jsdom applies no CSS, so the tests pick them by order.
 const deskPlus = () => screen.getAllByRole("button", { name: "Add to message" })[0]!;
 const phonePlus = () => screen.getAllByRole("button", { name: "Add to message" })[1]!;
+
+it("offers the iOS photo library directly in the main chat composer", async () => {
+  window.__AGENTICOS_SHELL__ = {
+    platform: "ios",
+    version: "0.2.0",
+    window: "main",
+    vibrancy: false,
+  };
+  const onAttach = vi.fn();
+  try {
+    render(
+      <MainChatContext.Provider value>
+        <ComposerSheet onAttach={onAttach} />
+      </MainChatContext.Provider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add to message" }));
+    await userEvent.click(screen.getByRole("button", { name: "Photos" }));
+    expect(onAttach).toHaveBeenCalledWith("photos");
+  } finally {
+    delete window.__AGENTICOS_SHELL__;
+  }
+});
 
 describe("the composer's `+` at a desk", () => {
   it("names each action and says what it does", async () => {

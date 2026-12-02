@@ -19,10 +19,31 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Agents that read original documents with their own tools can skip extracted text files for attachments, including in Project chats.
+- The chat approval card names the delegate that asks for a call, as the Approvals tab does.
+
 ### Changed
 
 - Balance backend CI shards using measured test-file runtimes, with a size-based
   estimate for new files.
+
+### Fixed
+
+- Keep the Architect below the phone's status bar and keep nested action menus in place while tapping.
+- Attach photos from the iOS library in a format the console can display.
+- Open attached photos in the chat composer before sending them.
+- Choose who to share with in a searchable sheet on narrow screens.
+- Keep Continue and Settings visible during first-time phone setup.
+- A knowledge sync source saved through the API with a schedule of `0` minutes is manual, as documented, instead of syncing every minute. A negative schedule is refused with a field error.
+- Approving a delegate's tool no longer asks again for the delegation itself. When an agent's delegation (`task`) required approval and its delegate then parked on a tool of its own, approving that tool asked for the delegation again and started the delegate over, in a loop that never answered. Each approval is now asked once and the run continues where the delegate stopped. A run already parked in that loop asks for the delegation and the delegate's tool once more, then answers.
+- A gated tool call whose arguments cannot be shown to a person is now refused instead of ending the run. Approved arguments that differ from the replayed ones are validated by the tool before they run.
+- A sandbox or browser environment at its capacity limit is now reported to the agent as `capacity_reached`, so the agent stops and tells the person instead of being told to look for other tools.
+
+### Upgrading
+
+- Migration `0400_sync_manual_schedule` sets every sync source stored with a schedule of `0` or less to manual. Those sources stop syncing every minute and sync only when someone starts a sync.
 
 ## [1.102.3] - 2026-12-02
 

@@ -1014,18 +1014,21 @@ class TestALaterTurnPutsBackWhatAFailedTurnLost:
         )
         return read
 
-    async def test_a_file_the_workspace_lacks_is_written_with_its_text(self, storage, monkeypatch):
+    @pytest.mark.parametrize("can_parse", [False, True])
+    async def test_a_missing_original_is_restored_with_text_only_when_needed(
+        self, storage, monkeypatch, can_parse: bool
+    ):
         chat_file = _file(filename="report.pdf", file_type="pdf", parsed_content="page one")
         document = _document()
         earlier = self._earlier(chat_file)
         read = self._rows(monkeypatch, chat_file)
 
         await attachments_module.restore_earlier_attachments(
-            document_workspace(document), earlier, can_parse=False
+            document_workspace(document), earlier, can_parse=can_parse
         )
 
         assert document.exists(workspace_path(chat_file))
-        assert document.exists(f"{workspace_path(chat_file)}.txt")
+        assert document.exists(f"{workspace_path(chat_file)}.txt") is (not can_parse)
         # Read under the thread's scope, not by id alone.
         assert read.await_args.kwargs == {
             "conversation_id": earlier.conversation_id,

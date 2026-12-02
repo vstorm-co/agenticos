@@ -213,12 +213,21 @@ command, with OCR for a scan and LibreOffice for the legacy formats
 (`sandbox.md`), so the sibling is a second copy of the file's contents on disk to
 save a tool call.
 
-It is still written everywhere else, and the predicate is not the backend kind: a
+By default it is written everywhere else. Automatic suppression depends on the runtime: a
 `state` workspace is files with no shell at all, a Daytona sandbox and a
 deployment's own runtime carry whatever their image carries, and none of them have
 `lit`. The condition is whether this deployment *described* the runtime to the
 model — the same briefing the run appends to its instructions. Told it has `lit`,
 no sibling; anything else, the text goes beside the file.
+
+In the agent builder, open **Toolbox → Sandbox → Settings**. With **Container** or
+**Computer** selected, enable **Skip extracted text files for documents** below
+**Shell commands** if the agent can read originals with its own tools. In YAML,
+set `skip_document_text_companions: true`. Then publish the agent.
+
+This skips new text companions when staging or restoring PDF, Word, spreadsheet and
+presentation attachments, including Project chats that process originals under
+`PROJECT_DIR`. Existing files are left in place. Email keeps its extracted text.
 
 Parsing still happens server-side either way, because the *text* is what an agent
 with no workspace gets and what the 20-line head in the message comes from.

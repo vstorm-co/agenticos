@@ -180,7 +180,8 @@ while the app is locked.
 - **A chat like a messenger.** The composer's `+` opens Camera, Photos and Files,
   then voice input and commands, the call, the model and approvals. Opening the
   chat offers a photo taken a moment ago; only the photos you tap reach the
-  message.
+  message. Tap an attached photo in the composer to open its preview before
+  sending.
 - **Gestures.** Swipe a waiting approval right to approve it or left to reject it,
   and pull a page down to read it again, with a haptic tap when letting go would
   act.
