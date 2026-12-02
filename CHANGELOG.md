@@ -19,9 +19,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- The chat approval card names the delegate that asks for a call, as the Approvals tab does.
+
 ### Fixed
 
 - Approving a delegate's tool no longer asks again for the delegation itself. When an agent's delegation (`task`) required approval and its delegate then parked on a tool of its own, approving that tool asked for the delegation again and started the delegate over, in a loop that never answered. Each approval is now asked once and the run continues where the delegate stopped. A run already parked in that loop asks for the delegation and the delegate's tool once more, then answers.
+- A gated tool call whose arguments cannot be shown to a person is now refused instead of ending the run. Approved arguments that differ from the replayed ones are validated by the tool before they run.
+- A sandbox or browser environment at its capacity limit is now reported to the agent as `capacity_reached`, so the agent stops and tells the person instead of being told to look for other tools.
 
 ## [1.102.1] - 2026-12-01
 

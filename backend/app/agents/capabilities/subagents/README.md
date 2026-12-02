@@ -181,6 +181,9 @@ Without it the run parked on the delegation again, lost the delegate's place, an
 started the delegate over to ask for its tool again, for as long as somebody kept
 approving. `tests/test_gated_delegation_resume.py` drives it through every park.
 
+A run the earlier loop left parked on a re-asked delegation recovers the same way: it
+asks for that `task` once more, then for the delegate's tool, then answers.
+
 Everything in the stash is plain data, and that is a constraint rather than a
 preference: it outlives the tool call it was made in and is written to a JSONB
 column, while `request_approval` closes over a service holding the request's
