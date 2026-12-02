@@ -10485,8 +10485,8 @@
         "skill": "Skill die geen agent laadt",
         "mcp_connection": "MCP-verbinding zonder aanroepen",
         "channel_bot": "Kanaalbot zonder berichten",
-        "api_key_unused": "Ongebruikte API-sleutel",
-        "api_key_never_used": "API-sleutel nooit gebruikt sinds het aanmaken",
+        "api_access_unused": "Ongebruikte API-sleutel",
+        "api_access_never_used": "API-sleutel nooit gebruikt sinds het aanmaken",
         "delete_after_archived": "Gearchiveerd, voordat verwijderen wordt voorgesteld"
       }
     }

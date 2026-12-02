@@ -45,8 +45,8 @@ class HousekeepingSettingsRead(BaseModel):
     skill: HousekeepingRule
     mcp_connection: HousekeepingRule
     channel_bot: HousekeepingRule
-    api_key_unused: HousekeepingRule
-    api_key_never_used: HousekeepingRule
+    api_access_unused: HousekeepingRule
+    api_access_never_used: HousekeepingRule
     delete_after_archived: HousekeepingRule
     """Archived this long → suggest deleting; its bounds are wider than the others'."""
 
@@ -60,8 +60,8 @@ DEFAULT_DAYS: dict[str, int] = {
     "skill": 60,
     "mcp_connection": 60,
     "channel_bot": 60,
-    "api_key_unused": 90,
-    "api_key_never_used": 30,
+    "api_access_unused": 90,
+    "api_access_never_used": 30,
     "delete_after_archived": 180,
 }
 
@@ -123,8 +123,8 @@ class HousekeepingSettingsUpdate(BaseModel):
     skill: _RuleUpdate | None = None
     mcp_connection: _RuleUpdate | None = None
     channel_bot: _RuleUpdate | None = None
-    api_key_unused: _RuleUpdate | None = None
-    api_key_never_used: _RuleUpdate | None = None
+    api_access_unused: _RuleUpdate | None = None
+    api_access_never_used: _RuleUpdate | None = None
     delete_after_archived: _DeleteAfterUpdate | None = None
 
 

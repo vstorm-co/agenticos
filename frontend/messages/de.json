@@ -10481,8 +10481,8 @@
         "skill": "Skill, den kein Agent lädt",
         "mcp_connection": "MCP-Verbindung ohne Aufrufe",
         "channel_bot": "Kanal-Bot ohne Nachrichten",
-        "api_key_unused": "Ungenutzter API-Schlüssel",
-        "api_key_never_used": "API-Schlüssel, seit der Erstellung nie genutzt",
+        "api_access_unused": "Ungenutzter API-Schlüssel",
+        "api_access_never_used": "API-Schlüssel, seit der Erstellung nie genutzt",
         "delete_after_archived": "Archiviert, bevor das Löschen vorgeschlagen wird"
       }
     }

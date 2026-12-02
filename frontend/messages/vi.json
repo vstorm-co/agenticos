@@ -10562,8 +10562,8 @@
         "skill": "Skill không agent nào tải",
         "mcp_connection": "Kết nối MCP không có lệnh gọi",
         "channel_bot": "Bot kênh không có tin nhắn",
-        "api_key_unused": "Khóa API không được dùng",
-        "api_key_never_used": "Khóa API chưa từng dùng kể từ khi tạo",
+        "api_access_unused": "Khóa API không được dùng",
+        "api_access_never_used": "Khóa API chưa từng dùng kể từ khi tạo",
         "delete_after_archived": "Đã lưu trữ, trước khi gợi ý xóa"
       }
     }

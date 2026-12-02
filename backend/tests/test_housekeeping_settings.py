@@ -21,7 +21,7 @@ def test_an_organization_that_never_changed_anything_follows_every_default() -> 
     }
     assert all(rule.enabled for rule in (resolved.agent, resolved.delete_after_archived))
     assert resolved.agent.days == 60
-    assert resolved.api_key_never_used.days == 30
+    assert resolved.api_access_never_used.days == 30
     assert resolved.delete_after_archived.days == 180
 
 

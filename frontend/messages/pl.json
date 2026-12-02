@@ -6701,8 +6701,8 @@
         "skill": "Skill, którego nie wczytuje żaden agent",
         "mcp_connection": "Połączenie MCP bez wywołań",
         "channel_bot": "Bot kanału bez wiadomości",
-        "api_key_unused": "Nieużywany klucz API",
-        "api_key_never_used": "Klucz API nieużyty od utworzenia",
+        "api_access_unused": "Nieużywany klucz API",
+        "api_access_never_used": "Klucz API nieużyty od utworzenia",
         "delete_after_archived": "W archiwum, zanim pojawi się podpowiedź usunięcia"
       }
     }

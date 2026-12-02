@@ -12234,8 +12234,8 @@
         "skill": "Hiçbir agent'ın yüklemediği skill",
         "mcp_connection": "Çağrı yapılmayan MCP bağlantısı",
         "channel_bot": "Mesajı olmayan kanal botu",
-        "api_key_unused": "Kullanılmayan API anahtarı",
-        "api_key_never_used": "Oluşturulduğundan beri hiç kullanılmamış API anahtarı",
+        "api_access_unused": "Kullanılmayan API anahtarı",
+        "api_access_never_used": "Oluşturulduğundan beri hiç kullanılmamış API anahtarı",
         "delete_after_archived": "Silme önerilmeden önce arşivde kalma süresi"
       }
     }
