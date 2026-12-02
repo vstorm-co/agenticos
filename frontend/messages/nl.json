@@ -6747,6 +6747,10 @@
         "title": "Liveomgeving openen",
         "body": "Kies Browser of Desktop in het workspace-menu en open de omgeving. Je kunt haar gebruiken voordat je de agent iets vraagt. Het paneel sluiten bewaart de sessie; de omgeving beëindigen geeft haar vrij."
       },
+      "org-housekeeping": {
+        "title": "Opruimen",
+        "body": "Na hoeveel dagen zonder gebruik de console voorstelt iets te archiveren, en hoelang het gearchiveerd blijft voordat ze verwijderen voorstelt. Schakel een soort uit die je niet voorgesteld wilt zien."
+      },
       "agent-archive-stops": {
         "title": "Wat het archiveren uitschakelde",
         "body": "Na een herstel staan hier de routines, bewakingen, suites, kanalen en embeds die het archiveren stopte. Schakel weer in wat nog nodig is."
@@ -10586,6 +10590,28 @@
         }
       },
       "starterAgentMissing": "Deze rol doet nu niets: de AgenticOS-starteragent waaronder hij is vastgelegd, ontbreekt, is niet gepubliceerd of is hernoemd. Publiceer hem opnieuw onder de handle agenticos."
+    },
+    "housekeeping": {
+      "title": "Opruimen",
+      "description": "Stelt voor te archiveren wat al een tijd niemand gebruikt, en te verwijderen wat lang gearchiveerd blijft. Elk soort voorstel heeft een eigen drempel in dagen en kan worden uitgeschakeld.",
+      "readOnly": "Alleen wie de instellingen van de organisatie mag wijzigen, kan deze drempels aanpassen.",
+      "loadFailed": "De opruimdrempels konden niet worden geladen.",
+      "days": "dagen",
+      "daysRange": "Voer een geheel aantal dagen in van {min} tot {max}.",
+      "saved": "Opruimdrempels opgeslagen",
+      "rules": {
+        "agent": "Agent zonder runs",
+        "workflow": "Workflow zonder uitvoeringen",
+        "routine_unread": "Routine waarvan niemand de resultaten leest",
+        "routine_paused": "Gepauzeerde routine",
+        "knowledge_base": "Kennisbank die niemand doorzoekt",
+        "skill": "Skill die geen agent laadt",
+        "mcp_connection": "MCP-verbinding zonder aanroepen",
+        "channel_bot": "Kanaalbot zonder berichten",
+        "api_access_unused": "Ongebruikte API-sleutel",
+        "api_access_never_used": "API-sleutel nooit gebruikt sinds het aanmaken",
+        "delete_after_archived": "Gearchiveerd, voordat verwijderen wordt voorgesteld"
+      }
     }
   },
   "theme": {

@@ -13,11 +13,13 @@ three times.
 
 import enum
 import uuid
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -135,6 +137,8 @@ class Agent(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(
         String(16), nullable=False, default=AgentStatus.DRAFT.value, index=True
     )
+    # When it was last archived, cleared on restore; housekeeping counts from it.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # The spec being edited. Always present; equals the published version's spec
     # right after a publish, and diverges as soon as someone edits.

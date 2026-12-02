@@ -546,7 +546,7 @@ async def retry_ingestion(
     absent one means the collection's settings alone. No body keeps the file's
     own.
     """
-    tracked = await access.writable_document(ctx, doc_id)
+    tracked = await access.writable_document(ctx, doc_id, reingest=True)
     override = None if body is None else (body.ingestion_override or IngestionOverride())
     doc = await rag_doc_svc.retry_ingestion(str(tracked.id), override=override)
     return RAGRetryResponse(id=str(doc.id), status="processing", message="Retry queued")

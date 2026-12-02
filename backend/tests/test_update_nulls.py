@@ -102,6 +102,11 @@ from app.schemas.deployment_settings import DeploymentSettingsUpdate
 from app.schemas.eval_suite import EvalSuiteUpdate
 from app.schemas.event_source import EventSourceUpdate
 from app.schemas.group import GroupLeadUpdate, GroupUpdate
+from app.schemas.housekeeping import (
+    HousekeepingSettingsUpdate,
+    _DeleteAfterUpdate,
+    _RuleUpdate,
+)
 from app.schemas.knowledge_base import KnowledgeBaseUpdate
 from app.schemas.mcp_connection import (
     McpConnectionUpdate,
@@ -184,6 +189,10 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     EvalSuiteUpdate: EvalSuite,
     EventSourceUpdate: EventSource,
     JudgeScorerUpdate: None,
+    # Merged per rule type into the organization's `housekeeping_settings` JSONB.
+    HousekeepingSettingsUpdate: None,
+    _RuleUpdate: None,
+    _DeleteAfterUpdate: None,
     ConversationUpdate: Conversation,
     # Sets `permission` on one share (`conversation_share.change_permission`).
     ConversationShareUpdate: ConversationShare,
@@ -353,6 +362,9 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "ProjectEntrypointUpdate",
             "OrganizationDashboardUpdate",
             "RoleConsoleUpdate",
+            "HousekeepingSettingsUpdate",
+            "_RuleUpdate",
+            "_DeleteAfterUpdate",
         }
 
 

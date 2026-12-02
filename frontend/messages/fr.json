@@ -6631,6 +6631,10 @@
         "title": "Ouvrir un environnement",
         "body": "Choisissez Navigateur ou Bureau dans le menu workspace, puis ouvrez l’environnement. Vous pouvez l’utiliser avant de solliciter l’agent. Fermer le panneau conserve la session ; terminer l’environnement la libère."
       },
+      "org-housekeeping": {
+        "title": "Rangement",
+        "body": "Après combien de jours sans utilisation la console suggère d'archiver, et combien de temps un élément reste archivé avant qu'elle suggère de le supprimer. Désactivez un type que vous ne voulez pas voir suggéré."
+      },
       "agent-archive-stops": {
         "title": "Ce que l’archivage a désactivé",
         "body": "Après une restauration, les routines, veilles, suites, canaux et embeds arrêtés par l’archivage sont listés ici. Réactivez ce qui sert encore."
@@ -10466,6 +10470,28 @@
         }
       },
       "starterAgentMissing": "Ce rôle ne fait rien pour l’instant : l’agent de démarrage AgenticOS sous lequel il est enregistré est manquant, non publié ou renommé. Publiez-le à nouveau sous le handle agenticos."
+    },
+    "housekeeping": {
+      "title": "Rangement",
+      "description": "Suggère d'archiver ce que personne n'utilise depuis un moment et de supprimer ce qui reste archivé longtemps. Chaque type de suggestion a son propre seuil en jours et peut être désactivé.",
+      "readOnly": "Seule une personne autorisée à modifier les paramètres de l'organisation peut changer ces seuils.",
+      "loadFailed": "Impossible de charger les seuils de rangement.",
+      "days": "jours",
+      "daysRange": "Saisissez un nombre entier de jours entre {min} et {max}.",
+      "saved": "Seuils de rangement enregistrés",
+      "rules": {
+        "agent": "Agent sans runs",
+        "workflow": "Workflow sans exécutions",
+        "routine_unread": "Routine dont personne ne lit les résultats",
+        "routine_paused": "Routine en pause",
+        "knowledge_base": "Base de connaissances que personne ne consulte",
+        "skill": "Skill qu'aucun agent ne charge",
+        "mcp_connection": "Connexion MCP sans appels",
+        "channel_bot": "Bot de canal sans messages",
+        "api_access_unused": "Clé API inutilisée",
+        "api_access_never_used": "Clé API jamais utilisée depuis sa création",
+        "delete_after_archived": "Archivé, avant de suggérer la suppression"
+      }
     }
   },
   "theme": {

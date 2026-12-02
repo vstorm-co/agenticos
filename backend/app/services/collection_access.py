@@ -446,16 +446,22 @@ class CollectionAccessService:
                 return doc
         raise _no_document(doc_id)
 
-    async def writable_document(self, ctx: AuthContext, doc_id: str) -> RAGDocument:
-        """A tracked document this caller may delete or re-ingest.
+    async def writable_document(
+        self, ctx: AuthContext, doc_id: str, *, reingest: bool = False
+    ) -> RAGDocument:
+        """A tracked document this caller may delete or, with `reingest`, ingest again.
+
+        Deleting stays open on an archived base, which is for cleaning up;
+        ingesting again changes its content and is refused.
 
         Raises:
-            BadRequestError: Its base is archived, so nothing in it changes.
+            BadRequestError: `reingest`, and its base is archived.
         """
         doc = await self._document(doc_id)
         for kb in await knowledge_base_repo.list_by_collection_name(self.db, doc.collection_name):
             if await self._holds(kb, doc) and await writable_kb(self.db, ctx, kb):
-                refuse_archived(kb)
+                if reingest:
+                    refuse_archived(kb)
                 return doc
         raise _no_document(doc_id)
 

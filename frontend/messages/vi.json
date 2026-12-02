@@ -6835,6 +6835,10 @@
       "skills-archived": {
         "title": "Cất đi, không xoá",
         "body": "Một skill không ai dùng có thể được lưu trữ: nó giữ mọi thứ, các agent ngừng tải nó và các phiên cùng lượt kiểm tra đang mở của nó bị huỷ. Mục Đã lưu trữ hiện lại chúng, và Khôi phục đưa một skill trở lại."
+      },
+      "org-housekeeping": {
+        "title": "Dọn dẹp",
+        "body": "Sau bao nhiêu ngày không dùng thì bảng điều khiển gợi ý lưu trữ, và một mục nằm trong lưu trữ bao lâu trước khi được gợi ý xóa. Tắt loại mà bạn không muốn được gợi ý."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -10663,6 +10667,28 @@
         }
       },
       "starterAgentMissing": "Vai trò này hiện không làm gì: agent khởi đầu AgenticOS mà nó được ghi nhận bên dưới đã bị thiếu, chưa xuất bản hoặc bị đổi tên. Hãy xuất bản lại dưới handle agenticos."
+    },
+    "housekeeping": {
+      "title": "Dọn dẹp",
+      "description": "Gợi ý lưu trữ những gì đã lâu không ai dùng, và xóa những gì đã nằm trong lưu trữ lâu. Mỗi loại gợi ý có ngưỡng riêng tính bằng ngày và có thể tắt.",
+      "readOnly": "Chỉ người có quyền thay đổi cài đặt của tổ chức mới có thể thay đổi các ngưỡng này.",
+      "loadFailed": "Không thể tải các ngưỡng dọn dẹp.",
+      "days": "ngày",
+      "daysRange": "Nhập số ngày nguyên từ {min} đến {max}.",
+      "saved": "Đã lưu các ngưỡng dọn dẹp",
+      "rules": {
+        "agent": "Agent không có run nào",
+        "workflow": "Quy trình không được chạy",
+        "routine_unread": "Tác vụ định kỳ không ai đọc kết quả",
+        "routine_paused": "Tác vụ định kỳ đang tạm dừng",
+        "knowledge_base": "Kho tri thức không ai tìm kiếm",
+        "skill": "Skill không agent nào tải",
+        "mcp_connection": "Kết nối MCP không có lệnh gọi",
+        "channel_bot": "Bot kênh không có tin nhắn",
+        "api_access_unused": "Khóa API không được dùng",
+        "api_access_never_used": "Khóa API chưa từng dùng kể từ khi tạo",
+        "delete_after_archived": "Đã lưu trữ, trước khi gợi ý xóa"
+      }
     }
   },
   "theme": {

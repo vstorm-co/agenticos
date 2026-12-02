@@ -734,6 +734,15 @@ include = [
     "app/repositories/agent_archive_stop.py",
     "app/services/agent_archive.py",
     "app/schemas/agent_archive.py",
+    "app/db/models/housekeeping.py",
+    "app/repositories/housekeeping.py",
+    "app/schemas/housekeeping.py",
+    "app/services/housekeeping/__init__.py",
+    "app/services/housekeeping/rules.py",
+    "app/services/housekeeping/service.py",
+    "app/services/housekeeping/visibility.py",
+    "app/worker/tasks/housekeeping_tasks.py",
+    "app/api/routes/v1/housekeeping.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how
@@ -1766,6 +1775,15 @@ include = [
     "app/repositories/agent_archive_stop.py",
     "app/services/agent_archive.py",
     "app/schemas/agent_archive.py",
+    "app/db/models/housekeeping.py",
+    "app/repositories/housekeeping.py",
+    "app/schemas/housekeeping.py",
+    "app/services/housekeeping/__init__.py",
+    "app/services/housekeeping/rules.py",
+    "app/services/housekeeping/service.py",
+    "app/services/housekeeping/visibility.py",
+    "app/worker/tasks/housekeeping_tasks.py",
+    "app/api/routes/v1/housekeeping.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how

@@ -6863,6 +6863,10 @@
         "title": "Open a live environment",
         "body": "Open Browser or Desktop from the workspace menu, then choose Open environment. You can use it before asking the agent. Closing the panel keeps the session; End environment releases it."
       },
+      "org-housekeeping": {
+        "title": "Housekeeping",
+        "body": "How many days without use before the console suggests archiving something, and how long it stays archived before it suggests deleting it. Switch off a type you don't want suggested."
+      },
       "agent-archive-stops": {
         "title": "What the archive turned off",
         "body": "After a restore, the routines, watches, suites, channels and embeds the archive stopped are listed here. Turn back on what is still needed."
@@ -10702,6 +10706,28 @@
         }
       },
       "starterAgentMissing": "This role does nothing right now: the AgenticOS starter agent it is recorded under is missing, unpublished or renamed. Publish it again under the agenticos handle."
+    },
+    "housekeeping": {
+      "title": "Housekeeping",
+      "description": "Suggests archiving what nobody has used for a while, and deleting what has stayed archived. Each suggestion type has its own threshold in days and can be switched off.",
+      "readOnly": "Only somebody who may change the organization's settings can change these thresholds.",
+      "loadFailed": "The housekeeping thresholds could not be loaded.",
+      "days": "days",
+      "daysRange": "Enter a whole number of days from {min} to {max}.",
+      "saved": "Housekeeping thresholds saved",
+      "rules": {
+        "agent": "Agent with no runs",
+        "workflow": "Workflow with no runs",
+        "routine_unread": "Routine whose results nobody reads",
+        "routine_paused": "Routine paused",
+        "knowledge_base": "Knowledge base nobody searches",
+        "skill": "Skill no agent loads",
+        "mcp_connection": "MCP connection with no calls",
+        "channel_bot": "Channel bot with no messages",
+        "api_access_unused": "API key not used",
+        "api_access_never_used": "API key never used since it was created",
+        "delete_after_archived": "Archived, before suggesting to delete it"
+      }
     }
   },
   "theme": {
