@@ -7,6 +7,8 @@ it was parked on, with the spend it had already booked.
 """
 
 import asyncio
+import contextlib
+import json
 import logging
 import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator
@@ -22,7 +24,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import SecretStr
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelHTTPError, UserError
+from pydantic_ai.exceptions import ModelHTTPError, UsageLimitExceeded, UserError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
@@ -8741,6 +8743,23 @@ class TestParkedQuestions:
     """An `ask_user` question left unanswered parks the run until it is (#2064)."""
 
     @pytest.fixture(autouse=True)
+    def _stored_question(self):
+        """The question's open step, as the park wrote it."""
+        self.step = MagicMock(tool_call_id="ask-1")
+        with (
+            patch(
+                "app.services.agent_runner.conversation_repo.get_open_tool_call_in_run",
+                new=AsyncMock(side_effect=lambda _db, *, run_id, tool_call_id: self.step),
+            ),
+            patch(
+                "app.services.agent_runner.conversation_repo.complete_tool_call",
+                new=AsyncMock(),
+            ) as completed,
+        ):
+            self.completed = completed
+            yield
+
+    @pytest.fixture(autouse=True)
     def _no_assistant(self):
         with patch(
             "app.services.agent_registry.organization_assistant_repo.for_agent",
@@ -8971,9 +8990,11 @@ class TestParkedQuestions:
         built.agent.run = AsyncMock(return_value=MagicMock(output="sent"))
         return built
 
-    async def _resume(self, run, *, answers=None):
+    async def _resume(self, run, *, answers=None, fails: bool = False):
         service = AgentRunnerService(_db())
         built = self._built()
+        if fails:
+            built.agent.run = AsyncMock(side_effect=UsageLimitExceeded("step limit"))
         version = MagicMock()
         version.spec = {"name": "Clerk"}
         state = PausedRunState.model_validate(run.paused_state)
@@ -9007,8 +9028,41 @@ class TestParkedQuestions:
             ),
             patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
         ):
-            await service.resume(_ctx(), run.id, answers=answers)
+            if fails:
+                with contextlib.suppress(Exception):
+                    await service.resume(_ctx(), run.id, answers=answers)
+            else:
+                await service.resume(_ctx(), run.id, answers=answers)
         return built.agent.run.call_args.kwargs["deferred_tool_results"]
+
+    @pytest.mark.anyio
+    async def test_an_answer_is_recorded_on_its_step_before_the_continuation_runs(self):
+        """#3694: a continuation that fails must not take the person's answer with it."""
+        run = _parked_run(status=RunStatus.AWAITING_ANSWER.value, paused_state=_asked_state())
+
+        await self._resume(run, answers={"ask-1": {"Tone": ["Casual"]}}, fails=True)
+
+        self.completed.assert_awaited_once()
+        kwargs = self.completed.await_args.kwargs
+        assert kwargs["db_tool_call"] is self.step
+        assert json.loads(kwargs["result"]) == {"Tone": ["Casual"]}
+
+    @pytest.mark.anyio
+    async def test_a_question_declined_beside_an_approval_is_recorded_as_declined(self):
+        run = _parked_run(paused_state=_asked_state())
+
+        await self._resume(run)
+
+        assert self.completed.await_args.kwargs["result"] == DECLINED
+
+    @pytest.mark.anyio
+    async def test_an_already_settled_step_is_left_alone(self):
+        self.step = None
+        run = _parked_run(status=RunStatus.AWAITING_ANSWER.value, paused_state=_asked_state())
+
+        await self._resume(run, answers={"ask-1": {"Tone": ["Casual"]}})
+
+        self.completed.assert_not_awaited()
 
     @pytest.mark.anyio
     async def test_the_answer_reaches_the_model_as_the_question_s_result(self):
@@ -9061,6 +9115,19 @@ class TestParkedQuestions:
         claim.assert_awaited_once()
         resume.assert_not_awaited()
         return accepted, kept
+
+    @pytest.mark.anyio
+    async def test_a_workflow_answer_is_recorded_on_its_step_when_accepted(self) -> None:
+        """#3694: the queued continuation may never run, the answer still stands."""
+        run = _parked_run(
+            status=RunStatus.AWAITING_ANSWER.value,
+            paused_state=_asked_state(),
+            user_id=_THE_ASKER,
+        )
+
+        await self._accept(run, {"ask-1": [{"selected": ["Casual"]}]})
+
+        assert json.loads(self.completed.await_args.kwargs["result"]) == {"Tone": ["Casual"]}
 
     @pytest.mark.anyio
     async def test_a_workflow_answer_is_saved_without_executing_the_agent(self) -> None:

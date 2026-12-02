@@ -489,6 +489,7 @@ from app.services.transcript import (
     settled_apps_in,
     settled_calls_in,
     tool_calls_in,
+    tool_result_text,
 )
 from app.services.watch_sources import constrain_sources, source_identity
 
@@ -8964,6 +8965,11 @@ class AgentRunnerService:
                 await on_run_open(child)
 
         await agent_run_repo.mark_running(self.db, run=run)
+        # Committed with the status by `_run`, before the model is called: the
+        # continuation may still fail, and the answers must not fail with it.
+        await self._record_answers(
+            run, {question: plan.results.calls[question] for question in state.questions}
+        )
 
         try:
             async with self._resume_stream(prepared, live_surface=live_surface) as frames:
@@ -9332,9 +9338,34 @@ class AgentRunnerService:
                 )
             return run
         state.question_results = results
-        return await agent_run_repo.keep_paused_state(
+        kept = await agent_run_repo.keep_paused_state(
             self.db, run=run, paused_state=state.model_dump(mode="json")
         )
+        await self._record_answers(run, results)
+        return kept
+
+    async def _record_answers(self, run: AgentRun, results: Mapping[str, object]) -> None:
+        """Close each answered question's stored step with the answer it was given (#3694).
+
+        The step was written open when the run parked, and used to be closed only
+        by the continuation's transcript - so a continuation that failed, hit its
+        step limit or was never picked up left answers the person had given
+        recorded nowhere, and the next turn asked for them again. Written with
+        the acceptance instead, it is the person's answer whatever the run does
+        next; the transcript's own settle then finds nothing open and skips it.
+        """
+        completed_at = datetime.now(UTC)
+        for tool_call_id, result in results.items():
+            row = await conversation_repo.get_open_tool_call_in_run(
+                self.db, run_id=run.id, tool_call_id=tool_call_id
+            )
+            if row is not None:
+                await conversation_repo.complete_tool_call(
+                    self.db,
+                    db_tool_call=row,
+                    result=tool_result_text(result),
+                    completed_at=completed_at,
+                )
 
     @staticmethod
     def _question_results(
