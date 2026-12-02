@@ -8,7 +8,7 @@ anything about the run itself is touched.
 
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
@@ -85,6 +85,7 @@ from app.services.workflow_execution import (
     limits,
     script_calls,
 )
+from app.services.workflow_execution import staged_files as staged_files_module
 from app.services.workflow_execution.exceptions import (
     WorkflowArchivedError,
     WorkflowBudgetHeldError,
@@ -101,6 +102,7 @@ from app.services.workflow_execution.exceptions import (
     WorkflowTriggerMismatchError,
 )
 from app.services.workflow_execution.run_status import refresh_run_status
+from app.services.workflow_execution.staged_files import StagedFile
 from app.workflows.contracts.payload import json_byte_size
 from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import WorkflowGraph, jsonb_value_fits
@@ -309,6 +311,9 @@ class WorkflowExecutionService:
         source_artifact_id: UUID | None = None,
         source_version_number: int | None = None,
         impersonated: bool = False,
+        project_id: UUID | None = None,
+        app_task_id: UUID | None = None,
+        staged_files: Sequence[StagedFile] = (),
     ) -> WorkflowRunRead:
         """Admit a new run of `workflow_id`'s current published version (or,
         in `test` mode, a snapshot of its current draft).
@@ -338,7 +343,11 @@ class WorkflowExecutionService:
         of reply delivery. It is never taken from `run_input`.
 
         `source_artifact_id` and `source_version_number` record the page and the
-        version of it a run started from (`triggered_by = app`).
+        version of it a run started from (`triggered_by = app`). `project_id` and
+        `app_task_id` the Project and the App task it was submitted for, and
+        `staged_files` the task's inputs its `file` fields name: each is copied into
+        the run's own files as it is admitted, and a file field naming any other file
+        is refused.
 
         Raises:
             NotFoundError: The workflow does not exist, or this caller may
@@ -358,7 +367,9 @@ class WorkflowExecutionService:
             WorkflowRunInputTooLargeError: `run_input` is over
                 `WORKFLOW_RUN_MAX_INPUT_BYTES`.
             WorkflowRunInputInvalidError: The selected trigger's fields or JSON
-                Schema refuse `run_input`, or schema validation exceeds its limit.
+                Schema refuse `run_input`, schema validation exceeds its limit, or a
+                file field names a file that is not one of `staged_files`.
+            WorkflowFileQuotaError: The staged files would pass a stored-bytes ceiling.
             RateLimitError: Every isolated schema-validation slot is busy.
             WorkflowInputValidationUnavailableError: The isolated validator fails
                 before it can return a trustworthy answer.
@@ -429,6 +440,7 @@ class WorkflowExecutionService:
                 "input": {**configured, **payload},
             }
         await _check_declared_input(graph, payload)
+        staged_files_module.check_supplied(graph, payload, staged_files)
         run, _entry = await self._admit(
             ctx,
             workflow,
@@ -447,7 +459,10 @@ class WorkflowExecutionService:
             source_version_number=source_version_number,
             impersonated=impersonated,
             tested_step_node_id=None if step is None else step.node_id,
+            project_id=project_id,
+            app_task_id=app_task_id,
         )
+        await staged_files_module.materialize(self.db, run, staged_files)
         return _read(run)
 
     async def admit_pinned(
@@ -585,6 +600,11 @@ class WorkflowExecutionService:
             causation=causation,
             parent_node_run_id=parent_node_run_id,
             retry_of_run_id=retry_of_run_id,
+            # Work done for a Project stays the Project's; the task is the caller's alone.
+            project_id=parent.project_id,
+        )
+        await staged_files_module.import_input_files(
+            self.db, organization_id=run.organization_id, source_run_id=parent.id, target=run
         )
         if parent.deadline_at is not None and (
             run.deadline_at is None or parent.deadline_at < run.deadline_at
@@ -619,6 +639,8 @@ class WorkflowExecutionService:
         source_artifact_id: UUID | None = None,
         source_version_number: int | None = None,
         tested_step_node_id: UUID | None = None,
+        project_id: UUID | None = None,
+        app_task_id: UUID | None = None,
     ) -> tuple[WorkflowRun, UUID]:
         """One admitted run: its row, its references, its entry node and first outbox row.
 
@@ -692,6 +714,8 @@ class WorkflowExecutionService:
             triggered_by=triggered_by.value,
             source_artifact_id=source_artifact_id,
             source_version_number=source_version_number,
+            project_id=project_id,
+            app_task_id=app_task_id,
             public_origin=(
                 public_origin
                 or ctx.api_key_id is not None
@@ -1173,6 +1197,12 @@ class WorkflowExecutionService:
             source_artifact_id=original.source_artifact_id,
             source_version_number=original.source_version_number,
             tested_step_node_id=original.tested_step_node_id,
+            project_id=original.project_id,
+            app_task_id=original.app_task_id,
+        )
+        # The input names files the original was started with, which are its own.
+        await staged_files_module.import_input_files(
+            self.db, organization_id=run.organization_id, source_run_id=original.id, target=run
         )
         return _read(run)
 

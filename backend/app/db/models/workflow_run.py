@@ -397,6 +397,20 @@ class WorkflowRun(Base, TimestampMixin):
         index=True,
     )
     source_version_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # The Project a run was submitted for, named when it was started (an App task in
+    # it) - never inferred from its workflow or its member - and the task it is part of.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("projects.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    app_task_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("app_tasks.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     visited_trigger_ids: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     depth: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     started_at: Mapped[datetime | None] = mapped_column(SADateTime(timezone=True), nullable=True)

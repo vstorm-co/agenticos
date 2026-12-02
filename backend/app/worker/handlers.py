@@ -49,6 +49,7 @@ def production() -> Handlers:
     from app.services.sandbox_workspace import retry_pending_destroys
     from app.services.subscription_accounts import wipe_scopes
     from app.worker.tasks import (
+        app_task_tasks,
         approval_tasks,
         authoring_tasks,
         case_generation_tasks,
@@ -177,6 +178,8 @@ def production() -> Handlers:
             Handler(jobs.APPLY_RETENTION, _each_tick(rag_tasks.apply_retention)),
             Handler(jobs.SWEEP_NOTIFICATIONS, _each_tick(notification_tasks.sweep_notifications)),
             Handler(jobs.SWEEP_PORTABLE_TRANSFERS, _each_tick(portability_tasks.sweep_transfers)),
+            Handler(jobs.COLLECT_APP_TASK_RUN, app_task_tasks.collect_run),
+            Handler(jobs.EXPIRE_APP_TASK_SCRATCH, _each_tick(app_task_tasks.expire_scratch)),
             Handler(jobs.SWEEP_BACKGROUND_JOBS, _each_tick(sweep_background_jobs)),
             Handler(jobs.CONSOLIDATE_MEMORY, _each_tick(memory_tasks.consolidate_memory)),
             Handler(jobs.EXTRACT_MEMORY, memory_tasks.extract_memory),

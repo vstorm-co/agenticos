@@ -1425,7 +1425,12 @@ async def test_a_project_file_is_presented_where_it_is_kept_without_a_copy(
     answer = json.loads(await setup.selector.present("Quotes/proposal.xlsx", project=True))
 
     assert answer["presented_file"] == {
-        "origin": {"kind": "project", "project_id": str(project_id), "workspace_id": None},
+        "origin": {
+            "kind": "project",
+            "project_id": str(project_id),
+            "workspace_id": None,
+            "task_id": None,
+        },
         "path": "Quotes/proposal.xlsx",
         "name": "proposal.xlsx",
         "size": 10,
@@ -1447,6 +1452,7 @@ async def test_an_agent_workspace_file_is_presented_by_its_workspace(
         "kind": "agent",
         "workspace_id": str(workspace_id),
         "project_id": None,
+        "task_id": None,
     }
     assert answer["presented_file"]["name"] == "report.pdf"
     assert answer["presented_file"]["size"] == 8
