@@ -207,25 +207,6 @@ export default function SkillsPage() {
         placeholder={t("searchSkills")}
         className="min-w-0 flex-1 sm:w-56 sm:flex-none"
       />
-      <Select
-        value={showArchived ? "archived" : "all"}
-        onValueChange={(next) => {
-          setViewParam(next === "archived" ? next : null);
-          setPage(0);
-        }}
-      >
-        <SelectTrigger
-          className={FILTER_CONTROL}
-          aria-label={t("viewFilterLabel")}
-          data-tour="skills-archived"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
-          <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
-        </SelectContent>
-      </Select>
       <ArrangeMenu
         value={arrange}
         onChange={(next) => {
@@ -235,7 +216,12 @@ export default function SkillsPage() {
       />
       <ListFilters
         compact
-        active={selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")}
+        active={
+          selectedCategories.length +
+          Number(groupId !== null) +
+          Number(sort !== "name") +
+          Number(showArchived)
+        }
       >
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           {/* A menu of checkboxes rather than a chip row: shelves are
@@ -299,6 +285,25 @@ export default function SkillsPage() {
                 setPage(0);
               }}
             />
+            <Select
+              value={showArchived ? "archived" : "all"}
+              onValueChange={(next) => {
+                setViewParam(next === "archived" ? next : null);
+                setPage(0);
+              }}
+            >
+              <SelectTrigger
+                className={FILTER_CONTROL}
+                aria-label={t("viewFilterLabel")}
+                data-tour="skills-archived"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
+                <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-muted-foreground text-xs">{t("sort")}</span>
