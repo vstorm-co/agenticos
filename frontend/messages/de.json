@@ -6657,6 +6657,10 @@
       "chat-environments": {
         "title": "Live-Umgebung öffnen",
         "body": "Browser oder Desktop im Workspace-Menü auswählen und die Umgebung öffnen. Du kannst sie vor einer Anfrage an den Agent nutzen. Das Schließen des Panels behält die Sitzung; Umgebung beenden gibt sie frei."
+      },
+      "org-housekeeping": {
+        "title": "Aufräumen",
+        "body": "Nach wie vielen Tagen ohne Nutzung die Konsole das Archivieren vorschlägt und wie lange etwas archiviert bleibt, bevor sie das Löschen vorschlägt. Schalte eine Art ab, die nicht vorgeschlagen werden soll."
       }
     },
     "chooseLanguage": "Sprache",
@@ -10450,6 +10454,28 @@
         }
       },
       "starterAgentMissing": "Diese Rolle tut gerade nichts: Der AgenticOS-Starter-Agent, unter dem sie aufgezeichnet wird, fehlt, ist nicht veröffentlicht oder umbenannt. Veröffentlichen Sie ihn erneut unter dem Handle agenticos."
+    },
+    "housekeeping": {
+      "title": "Aufräumen",
+      "description": "Schlägt vor, zu archivieren, was länger niemand genutzt hat, und zu löschen, was lange archiviert bleibt. Jede Vorschlagsart hat eine eigene Schwelle in Tagen und lässt sich abschalten.",
+      "readOnly": "Nur wer die Einstellungen der Organisation ändern darf, kann diese Schwellen ändern.",
+      "loadFailed": "Die Schwellen für das Aufräumen konnten nicht geladen werden.",
+      "days": "Tage",
+      "daysRange": "Gib eine ganze Zahl von Tagen zwischen {min} und {max} ein.",
+      "saved": "Schwellen für das Aufräumen gespeichert",
+      "rules": {
+        "agent": "Agent ohne Runs",
+        "workflow": "Workflow ohne Ausführungen",
+        "routine_unread": "Routine, deren Ergebnisse niemand liest",
+        "routine_paused": "Pausierte Routine",
+        "knowledge_base": "Wissensdatenbank, die niemand durchsucht",
+        "skill": "Skill, den kein Agent lädt",
+        "mcp_connection": "MCP-Verbindung ohne Aufrufe",
+        "channel_bot": "Kanal-Bot ohne Nachrichten",
+        "api_key_unused": "Ungenutzter API-Schlüssel",
+        "api_key_never_used": "API-Schlüssel, seit der Erstellung nie genutzt",
+        "delete_after_archived": "Archiviert, bevor das Löschen vorgeschlagen wird"
+      }
     }
   },
   "theme": {

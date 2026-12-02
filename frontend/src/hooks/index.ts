@@ -47,6 +47,7 @@ export { useMyMemory } from "./use-my-memory";
 export { useMyClaims } from "./use-my-claims";
 export { usePermissions, useRoleCatalog, useAssignableRoles } from "./use-permissions";
 export { useRetention } from "./use-retention";
+export { useHousekeepingSettings } from "./use-housekeeping-settings";
 export {
   useAddDepartments,
   useGroups,
