@@ -237,13 +237,14 @@ class AgentArchiveService:
         publish = await resolve_access(
             self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT
         )
+        at_limit = await self._at_watch_limit(ctx, live)
         items = []
         others_watches = 0
         for _, item in live:
             if not _mine(ctx, item):
                 others_watches += 1
                 continue
-            blocked = self._blocked(ctx, item, publish=publish)
+            blocked = self._blocked(ctx, item, publish=publish, at_limit=at_limit)
             items.append(
                 ArchiveStopRead(
                     kind=item.kind,
@@ -278,6 +279,7 @@ class AgentArchiveService:
         publish = await resolve_access(
             self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT
         )
+        at_limit = await self._at_watch_limit(ctx, live)
         outcomes: list[ArchiveStopOutcome] = []
         enabled: list[UUID] = []
         for stop_id, item in live:
@@ -285,7 +287,7 @@ class AgentArchiveService:
             item_id = item.row.id
             if not _mine(ctx, item) or (wanted is not None and item_id not in wanted):
                 continue
-            blocked = self._blocked(ctx, item, publish=publish)
+            blocked = self._blocked(ctx, item, publish=publish, at_limit=at_limit)
             if blocked is not None:
                 if wanted is not None:
                     outcomes.append(
@@ -329,7 +331,10 @@ class AgentArchiveService:
                 ctx, agent.id, row.id, TriggerUpdate(is_active=True)
             )
         elif isinstance(row, Watch):
-            await WatchService(self.db).update(ctx, row.id, WatchUpdate(is_active=True))
+            watches = WatchService(self.db)
+            if row.archived_at is not None:
+                await watches.unarchive(ctx, row.id)
+            await watches.update(ctx, row.id, WatchUpdate(is_active=True))
         elif isinstance(row, EvalSuite):
             await EvalSuiteService(self.db).update(
                 ctx, agent.id, row.id, EvalSuiteUpdate(is_active=True)
@@ -342,16 +347,33 @@ class AgentArchiveService:
             await AgentEmbedService(self.db).update(ctx, row.id, EmbedUpdate(is_active=True))
 
     @staticmethod
-    def _blocked(ctx: AuthContext, item: _Item, *, publish: bool) -> ArchiveStopBlock | None:
+    def _blocked(
+        ctx: AuthContext, item: _Item, *, publish: bool, at_limit: bool
+    ) -> ArchiveStopBlock | None:
         row = item.row
         if isinstance(row, AgentTrigger):
             acts_for_someone_else = row.runs_as_creator and row.created_by_user_id != ctx.user_id
             return "creator_only" if acts_for_someone_else else None
         if isinstance(row, Watch):
-            return "owner_at_limit" if row.archived_at is not None else None
+            return "owner_at_limit" if row.archived_at is not None and at_limit else None
         if isinstance(row, AgentExposure | AgentEmbed):
             return None if publish else "not_permitted"
         return None
+
+    async def _at_watch_limit(self, ctx: AuthContext, live: list[tuple[UUID, _Item]]) -> bool:
+        """Whether the viewer has as many watches in use as allowed, asked only when one waits."""
+        from app.services.watches import MAX_WATCHES
+
+        waiting = any(
+            isinstance(item.row, Watch) and item.row.archived_at is not None and _mine(ctx, item)
+            for _, item in live
+        )
+        if not waiting or ctx.user_id is None:
+            return False
+        in_use = await watch_repo.list_own(
+            self.db, organization_id=ctx.organization_id, user_id=ctx.user_id
+        )
+        return len(in_use) >= MAX_WATCHES
 
     async def _agent(self, ctx: AuthContext, agent_id: UUID) -> Agent:
         from app.services.agent_registry import AgentRegistryService

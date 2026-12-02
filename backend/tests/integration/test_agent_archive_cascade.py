@@ -272,21 +272,20 @@ class TestRestoring:
         registry = AgentRegistryService(db)
         await registry.archive(ctx, agent.id)
         watch = rows["watch"]
-        db.add_all(
-            [
-                Watch(
-                    organization_id=org.id,
-                    user_id=member.id,
-                    connection_id=watch.connection_id,  # type: ignore[attr-defined]
-                    title=f"w{index}",
-                    instructions="x",
-                    exclusions=[],
-                    interval_minutes=60,
-                    next_run_at=datetime.now(UTC),
-                )
-                for index in range(MAX_WATCHES)
-            ]
-        )
+        others = [
+            Watch(
+                organization_id=org.id,
+                user_id=member.id,
+                connection_id=watch.connection_id,  # type: ignore[attr-defined]
+                title=f"w{index}",
+                instructions="x",
+                exclusions=[],
+                interval_minutes=60,
+                next_run_at=datetime.now(UTC),
+            )
+            for index in range(MAX_WATCHES)
+        ]
+        db.add_all(others)
         await db.flush()
 
         await registry.unarchive(ctx, agent.id)
@@ -297,6 +296,49 @@ class TestRestoring:
         listed = {item.id: item for item in stops.items}
         assert listed[watch.id].blocked == "owner_at_limit"  # type: ignore[attr-defined]
         assert listed[watch.id].can_enable is False  # type: ignore[attr-defined]
+
+    async def test_a_watch_left_at_the_limit_turns_on_once_its_person_has_room(
+        self, db: AsyncSession
+    ):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        watch_id = rows["watch"].id  # type: ignore[attr-defined]
+        registry = AgentRegistryService(db)
+        await registry.archive(_ctx(org, owner), agent.id)
+        others = [
+            Watch(
+                organization_id=org.id,
+                user_id=member.id,
+                connection_id=rows["watch"].connection_id,  # type: ignore[attr-defined]
+                title=f"w{index}",
+                instructions="x",
+                exclusions=[],
+                interval_minutes=60,
+                next_run_at=datetime.now(UTC),
+            )
+            for index in range(MAX_WATCHES)
+        ]
+        db.add_all(others)
+        await db.flush()
+        await registry.unarchive(_ctx(org, owner), agent.id)
+        others[0].is_active = False
+        others[0].archived_at = datetime.now(UTC)
+        await db.flush()
+        service = AgentArchiveService(db)
+
+        listed = {
+            item.id: item for item in (await service.stops(_ctx(org, member), agent.id)).items
+        }
+        result = await service.enable(
+            _ctx(org, member), agent.id, ArchiveStopEnable(ids=[watch_id])
+        )
+
+        assert listed[watch_id].can_enable is True
+        assert [(item.id, item.enabled) for item in result.items] == [(watch_id, True)]
+        watch = await db.get(Watch, watch_id)
+        assert watch is not None
+        await db.refresh(watch)
+        assert watch.archived_at is None and watch.is_active is True
 
 
 class TestTurningBackOn:
@@ -527,3 +569,45 @@ async def test_an_agents_records_go_with_it(db: AsyncSession):
 
     rows = await db.scalars(select(AgentArchiveStop).where(AgentArchiveStop.agent_id == agent_id))
     assert list(rows) == []
+
+
+class TestNothingNewRunsForAnArchivedAgent:
+    @pytest.mark.parametrize("kind", ["routine", "exposure", "embed", "eval_suite"])
+    async def test_creating_one_is_refused(self, db: AsyncSession, kind: str):
+        from app.schemas.agent_embed import EmbedCreate
+        from app.schemas.agent_exposure import ExposureCreate
+        from app.schemas.agent_trigger import TriggerCreate
+        from app.schemas.eval_suite import EvalSuiteCreate
+        from app.services.agent_embed import AgentEmbedService
+        from app.services.agent_exposure import AgentExposureService
+        from app.services.agent_trigger import AgentTriggerService
+        from app.services.eval_suite import EvalSuiteService
+
+        org, owner, _, agent = await _world(db)
+        ctx = _ctx(org, owner)
+        bot = ChannelBot(organization_id=org.id, platform="slack", name="Bot", token_encrypted="x")
+        dataset = Dataset(organization_id=org.id, name=f"d-{uuid.uuid4().hex[:6]}")
+        db.add_all([bot, dataset])
+        await db.flush()
+        await AgentRegistryService(db).archive(ctx, agent.id)
+
+        with pytest.raises(BadRequestError) as refused:
+            if kind == "routine":
+                await AgentTriggerService(db).create(
+                    ctx, agent.id, TriggerCreate(prompt="report", interval_seconds=3600)
+                )
+            elif kind == "exposure":
+                await AgentExposureService(db).create(
+                    ctx, agent.id, ExposureCreate(channel_bot_id=bot.id)
+                )
+            elif kind == "embed":
+                await AgentEmbedService(db).create(
+                    ctx,
+                    EmbedCreate(agent_id=agent.id, name="Site", config={"kind": "widget"}),
+                )
+            else:
+                await EvalSuiteService(db).create(
+                    ctx, agent.id, EvalSuiteCreate(name="nightly", dataset_id=dataset.id)
+                )
+
+        assert refused.value.message == "This agent is archived. Restore it first"
