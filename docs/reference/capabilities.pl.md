@@ -1,5 +1,5 @@
 ---
-source_sha: "2fa2ad425c82"
+source_sha: "e60007e6963e"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -125,7 +125,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `knowledge` | Wyszukiwanie wiedzy | wiedza | `search_documents` | `knowledge:read` | — | bez zmian |
 | `skills` | Skille | wiedza | `read_skill_resource` | `knowledge:read` | — | dostosowana |
 | `context` | Kontekst | wiedza | `list_context`, `read_context` | — | — | bez zmian |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file` | `projects:read`, `projects:write` | — | as-is |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Pamięć | wiedza | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | bez zmian |
 | `conversation_search` | Poprzednie rozmowy | wiedza | `search_conversations`, `read_conversation` | `conversations:read` | — | bez zmian |
 | `workflows` | Workflowy | automatyzacja | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | bez zmian |
@@ -1278,10 +1278,17 @@ jedynymi limitami wartymi ustawienia.
 
 ## Projekty { #projects }
 
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`
-i `write_project_file` działają na projektach dostępnych bieżącemu członkowi.
+`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
+`write_project_file` i `present_project_file` działają na projektach dostępnych
+bieżącemu członkowi.
 Capability deklaruje `projects:read` i `projects:write`; run ponownie sprawdza zakres zapisu. Tylko
 `write_project_file` zmienia treść; capability nie daje powłoki.
+
+`present_project_file` pokazuje istniejący plik wybranego projektu pod odpowiedzią jako
+kartę z **Open** i **Download**: skoroszyt albo PDF zapisany przez skrypt, bez kopiowania
+i przepisywania. Karta wskazuje zapisany plik projektu, więc każdy czytelnik otwiera go
+ze swoim dostępem do projektu, a karta mówi, gdy plik usunięto albo nie da się go już
+otworzyć.
 
 Wybór nie uruchamia środowiska, trwa jeden run i pokazuje osobny cel poleceń.
 Działa dla połączonych nadawców prywatnych kanałów, ale nie niezweryfikowanej
@@ -1299,6 +1306,8 @@ włączone narzędzia powłoki Sandbox. Nadal obowiązują zatwierdzenia, aktual
 
 `ls`, `read_file`, `glob`, `grep` — _odczyt._
 `write_file`, `edit_file`, `execute` — _zapis i uruchamianie._
+`present_file` — _pokazanie pliku zapisanego przez skrypt pod odpowiedzią jako karty z
+**Open** i **Download**, tam, gdzie już leży: nic nie jest kopiowane ani przepisywane._
 
 Workspace, który przeżywa między turami. `code_execution` liczy i zapomina; ten
 pamięta, a na backendzie opartym na kontenerze ma prawdziwą powłokę. Agent, któremu
@@ -3302,6 +3311,11 @@ strony lub otwarcie rozmowy na innym urządzeniu przywraca kartę bez odpowiedzi
 Konsola wysyła odpowiedź przez aktywne połączenie czatu, dzięki czemu delegat może
 zadawać dalsze pytania podczas kontynuacji. Karta bez połączenia czeka na jego
 przywrócenie.
+
+Odpowiedzi są zapisywane w chwili przyjęcia, a kolejne tury rozmowy je niosą - także w
+rozmowie projektu, współdzielonej i kanałowej - więc agent czyta to, na co już
+odpowiedziano, zamiast pytać ponownie, nawet gdy kontynuacja się nie powiodła albo
+osiągnęła limit kroków.
 
 Odpowiedzieć może tylko osoba, której zadano pytanie. Klienci API mogą używać
 `POST /runs/{run_id}/answers`; `GET /runs/{run_id}/questions` odczytuje kartę. Po dobie

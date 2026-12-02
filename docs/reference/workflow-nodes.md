@@ -43,7 +43,7 @@ starts, is refused at publish.
 ::: app.workflows.contracts.io.WorkflowInputPayload
 
 Its **Input fields** make the input a contract. A field has a name, a type - text, list of text,
-number, whole number, yes or no, date or choice - and whether it is required. With
+number, whole number, yes or no, date, choice, file or files - and whether it is required. With
 neither fields nor a schema, a run takes any JSON object. With fields, **Start a run** asks for each by name,
 a run whose input misses one, sends one of the wrong type or sends one not declared
 is refused before it starts with `WORKFLOW_RUN_INPUT_INVALID`, and a binding to
@@ -60,6 +60,15 @@ The form trims each line and drops blank lines, preserving order and duplicates.
 A blank required list needs an item; a blank optional list is omitted. API values
 are preserved exactly, including whitespace and empty strings. The same field type
 is available on Manual, Form and Called by a workflow triggers.
+
+**File** (`file`) and **Files** (`files`, up to 20) take files an
+[App task](../artifacts.md#app-tasks) supplies. Downstream steps read each as a
+file reference - `{kind, file_id, content_type, byte_size}` - that file steps and
+agent steps open. Only a file the task staged for the run is accepted: a reference
+written into the input by hand is refused with `file_not_supplied` before the run
+exists, so **Start a run** shows such a field without a box, and a required one
+can be started only from its App. A retry and a workflow the run calls get the
+same files. A Form trigger cannot declare them.
 
 ::: app.workflows.contracts.fields.InputField
 

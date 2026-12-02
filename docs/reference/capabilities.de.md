@@ -1,5 +1,5 @@
 ---
-source_sha: "2fa2ad425c82"
+source_sha: "e60007e6963e"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -128,7 +128,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `knowledge` | Wissenssuche | knowledge | `search_documents` | `knowledge:read` | — | unverändert |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | angepasst |
 | `context` | Kontext | knowledge | `list_context`, `read_context` | — | — | unverändert |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file` | `projects:read`, `projects:write` | — | as-is |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Gedächtnis | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | unverändert |
 | `conversation_search` | Frühere Gespräche | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | unverändert |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | unverändert |
@@ -1361,10 +1361,17 @@ und Speicher die einzigen Grenzen, die zu setzen sich lohnt.
 
 ## Projekte { #projects }
 
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`
-und `write_project_file` nutzen Projekte, auf die das aktuelle Mitglied zugreifen darf.
+`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
+`write_project_file` und `present_project_file` nutzen Projekte, auf die das aktuelle
+Mitglied zugreifen darf.
 Die Capability deklariert `projects:read` und `projects:write`; der Lauf prüft den Schreib-Scope erneut.
 Nur `write_project_file` verändert Inhalte; Shellausführung wird nicht gewährt.
+
+`present_project_file` zeigt eine vorhandene Datei des gewählten Projekts unter der
+Antwort als Karte mit **Open** und **Download**: eine Arbeitsmappe oder ein PDF, das ein
+Skript gespeichert hat, ohne Kopie und ohne Neuschreiben. Die Karte verweist auf die
+gespeicherte Projektdatei, sodass jeder Leser sie mit seinem eigenen Projektzugriff
+öffnet, und sie sagt, wenn die Datei gelöscht wurde oder nicht mehr geöffnet werden kann.
 
 Die Auswahl startet keine Laufzeit, gilt für einen Lauf und meldet den separaten
 Befehls-Executor. Verknüpfte private Kanalsender können sie nutzen, ungeprüfte
@@ -1383,6 +1390,9 @@ behalten die Auswahl; die nächste gewöhnliche Gesprächsrunde nicht.
 
 `ls`, `read_file`, `glob`, `grep` — _Lesen._
 `write_file`, `edit_file`, `execute` — _Schreiben und Ausführen._
+`present_file` — _eine Datei, die ein Skript gespeichert hat, unter der Antwort als Karte
+mit **Open** und **Download** zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
+neu geschrieben._
 
 Ein Workspace, der zwischen den Zügen überdauert. `code_execution` rechnet und
 vergisst; dieser merkt sich, und auf einem containergestützten Backend hat er eine
@@ -3550,6 +3560,11 @@ Neuladen oder das Öffnen der Unterhaltung auf einem anderen Gerät stellt die
 unbeantwortete Karte wieder her. Die Konsole sendet Antworten über ihre aktive
 Chatverbindung, damit ein delegierter Agent während der Fortsetzung weitere
 Fragen stellen kann. Ohne Verbindung wartet die Karte auf die Wiederverbindung.
+
+Antworten werden gespeichert, sobald sie angenommen sind, und spätere Runden der
+Unterhaltung tragen sie mit - auch in einer Projekt-, einer geteilten oder einer
+Kanalunterhaltung -, sodass der Agent liest, was schon beantwortet ist, statt erneut zu
+fragen, auch wenn die Fortsetzung fehlschlug oder ihr Schrittlimit erreichte.
 
 Antworten kann nur die gefragte Person. API-Clients können
 `POST /runs/{run_id}/answers` verwenden; `GET /runs/{run_id}/questions` liest die

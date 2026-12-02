@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "3afa8d0039c3"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -53,7 +53,7 @@ hat, und nennt die Oberfläche in `triggered_by`.
 ::: app.workflows.contracts.io.WorkflowInputPayload
 
 Seine **Eingabefelder** machen die Eingabe zu einem Vertrag. Ein Feld hat einen
-Namen, einen Typ - Text, Liste von Texten, Zahl, ganze Zahl, ja oder nein, Datum oder Auswahl - und ob
+Namen, einen Typ - Text, Liste von Texten, Zahl, ganze Zahl, ja oder nein, Datum, Auswahl, Datei oder Dateien - und ob
 es Pflicht ist. Ohne Felder und ohne Schema nimmt ein Run jedes JSON-Objekt. Mit Feldern fragt
 **Start a run** jedes beim Namen ab, ein Run, dessen Eingabe eines fehlt, eines vom
 falschen Typ oder ein nicht deklariertes sendet, wird vor dem Start mit
@@ -71,6 +71,16 @@ Das Formular entfernt Leerraum an beiden Enden jeder Zeile und überspringt leer
 Eine leere Pflichtliste benötigt einen Eintrag; eine leere optionale Liste wird weggelassen. API-Werte
 bleiben exakt erhalten, einschließlich Leerraum und leerer Zeichenfolgen. Derselbe Feldtyp
 ist bei den Triggern Manual, Form und Called by a workflow verfügbar.
+
+**Datei** (`file`) und **Dateien** (`files`, bis zu 20) nehmen Dateien an, die eine
+[App-Aufgabe](../artifacts.md#app-tasks) liefert. Spätere Schritte lesen jede als
+Dateiverweis - `{kind, file_id, content_type, byte_size}` -, den Datei- und Agent-Schritte
+öffnen. Angenommen wird nur eine Datei, die die Aufgabe für den Run bereitgestellt hat:
+ein von Hand in die Eingabe geschriebener Verweis wird mit `file_not_supplied` abgewiesen,
+bevor der Run existiert. Deshalb zeigt **Start a run** ein solches Feld ohne Eingabefeld,
+und ein Pflichtfeld lässt sich nur aus seiner App starten. Eine Wiederholung und ein
+Workflow, den der Run aufruft, bekommen dieselben Dateien. Ein Form-Trigger kann sie nicht
+deklarieren.
 
 ::: app.workflows.contracts.fields.InputField
 

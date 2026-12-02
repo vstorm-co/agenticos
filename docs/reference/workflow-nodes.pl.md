@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "3afa8d0039c3"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -50,7 +50,7 @@ powierzchnię w `triggered_by`.
 ::: app.workflows.contracts.io.WorkflowInputPayload
 
 Jego **pola wejścia** robią z wejścia kontrakt. Pole ma nazwę, typ - tekst, lista tekstów, liczba,
-liczba całkowita, tak lub nie, data albo wybór - i to, czy jest wymagane. Bez pól
+liczba całkowita, tak lub nie, data, wybór, plik albo pliki - i to, czy jest wymagane. Bez pól
 i schematu run przyjmuje dowolny obiekt JSON. Z polami **Start a run** prosi o każde po nazwie, run,
 którego wejściu brakuje pola, który wysyła pole złego typu albo niezadeklarowane,
 jest odrzucany przed startem błędem `WORKFLOW_RUN_INPUT_INVALID`, a binding do
@@ -67,6 +67,15 @@ Formularz usuwa białe znaki na końcach każdego wiersza i pomija puste wiersze
 Pusta wymagana lista wymaga elementu; pusta opcjonalna lista jest pomijana. Wartości z API
 są zachowywane dokładnie, w tym białe znaki i puste ciągi znaków. Ten sam typ pola
 jest dostępny w wyzwalaczach Manual, Form i Called by a workflow.
+
+**Plik** (`file`) i **Pliki** (`files`, do 20) przyjmują pliki, które dostarcza
+[zadanie aplikacji](../artifacts.md#app-tasks). Kolejne kroki czytają każdy jako
+referencję pliku - `{kind, file_id, content_type, byte_size}` - którą otwierają kroki
+plikowe i kroki agenta. Przyjmowany jest tylko plik, który zadanie przygotowało dla
+runa: referencja wpisana ręcznie do wejścia jest odrzucana z `file_not_supplied`, zanim
+run powstanie, więc **Start a run** pokazuje takie pole bez pola tekstowego, a wymagane
+można uruchomić tylko z jego aplikacji. Ponowienie i workflow wywołany przez run dostają
+te same pliki. Wyzwalacz Form nie może ich deklarować.
 
 ::: app.workflows.contracts.fields.InputField
 

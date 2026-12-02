@@ -118,7 +118,7 @@ across the sandbox boundary.
 | `knowledge` | Knowledge search | knowledge | `search_documents` | `knowledge:read` | — | as-is |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adapted |
 | `context` | Context | knowledge | `list_context`, `read_context` | — | — | as-is |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file` | `projects:read`, `projects:write` | — | as-is |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Memory | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | as-is |
 | `conversation_search` | Past conversations | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | as-is |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | as-is |
@@ -1230,9 +1230,16 @@ memory are the only limits worth setting.
 ## Projects
 
 `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
-`write_project_file` work with projects the current member may use. The capability
-declares `projects:read` and `projects:write`; the run rechecks the write scope. Only
-`write_project_file` changes content. It does not grant shell execution.
+`write_project_file` and `present_project_file` work with projects the current member
+may use. The capability declares `projects:read` and `projects:write`; the run rechecks
+the write scope. Only `write_project_file` changes content. It does not grant shell
+execution.
+
+`present_project_file` shows an existing file of the selected project under the answer
+as a card with **Open** and **Download**: a workbook or PDF a script saved, without
+copying or rewriting it. The card refers to the stored project file, so each reader
+opens it with their own project access, and it says when the file was deleted or can no
+longer be opened.
 
 Selection opens no runtime, lasts one run and reports the separate command target.
 Linked private channel senders can use it; an unverified room audience cannot.
@@ -1251,6 +1258,8 @@ retain the selection; a later ordinary chat turn starts without it.
 
 `ls`, `read_file`, `glob`, `grep` — *reading.*
 `write_file`, `edit_file`, `execute` — *writing and running.*
+`present_file` — *showing a file a script saved under the answer as a card with
+**Open** and **Download**, where it already is: nothing is copied or rewritten.*
 
 A workspace that survives between turns. `code_execution` computes and forgets;
 this remembers, and on a container-backed backend it has a real shell. An agent
@@ -3181,6 +3190,11 @@ In console chat, the run saves its questions and pauses before showing the card
 the conversation on another device restores the unanswered card. The console
 answers through its live chat connection, so a delegate can ask follow-up
 questions during the continuation. A disconnected card waits for reconnection.
+
+Answers are saved the moment they are accepted, and later turns of the
+conversation carry them - in a project, a shared or a channel conversation too -
+so the agent reads what was already answered instead of asking again, even when
+the continuation failed or reached its step limit.
 
 Only the person asked can answer. API clients can use
 `POST /runs/{run_id}/answers`; `GET /runs/{run_id}/questions` reads the card back.

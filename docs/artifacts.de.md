@@ -1,5 +1,5 @@
 ---
-source_sha: "efadd9573dca"
+source_sha: "51189f108c2d"
 ---
 
 # Apps { #artifacts }
@@ -784,6 +784,7 @@ die Seite ihren eigenen Text formuliert:
 | `not_found`, `unavailable` | Die Aktion ist weg, nicht mehr von Hand startbar oder archiviert, oder die Seite kann hier gar keine Aktionen ausführen (ein öffentlicher Link, ein Embed, eine Vorschau, der Verlauf, ein Betrachter ohne ausführbare Aktion) |
 | `failed` | Der Run konnte nicht gestartet oder verfolgt werden |
 | `page_changed` | Die Seite wurde ersetzt, während die Frage offen war |
+| `no_task` | Die Eingabe nennt eine Datei, und keine [Aufgabe](#app-tasks), die die Person fortsetzen darf, ist offen |
 
 ### Was der Run ist { #what-the-run-is }
 
@@ -799,13 +800,76 @@ Die Seite bekommt nie den ganzen Run. Sie liest eine Projektion: den Status, den
 Antworttext, die strukturierte Antwort ohne Dateiverweise, die erste Zeile eines Fehlers
 (höchstens 200 Zeichen) und, solange der Run auf jemanden wartet, den Pfad dorthin in der
 Konsole. Nur die Person, die den Run gestartet hat, kann ihn lesen, und nur über die
-Seite, die ihn gestartet hat.
+Seite, die ihn gestartet hat. Ein Run in einer [Aufgabe](#app-tasks) trägt außerdem seine
+`task_id`, die gelieferten Dateien mit Name und ID, nie ihre Bytes oder ihren Ablageort,
+und `delivering`, solange sie noch gespeichert werden.
 
 Die Konsole liest den Run mit wachsender Verzögerung und sendet jede Änderung an die
 Seite. Ein Run, der auf jemanden wartet, wird zehn Minuten lang gelesen, in denen der Tab
 sichtbar ist. Danach wird das Promise der Seite mit dem letzten Zustand, `paused: true`
 und ohne `finished` erfüllt, und die Seite hört nichts mehr; die Zeile im Betrachter ist
 der Weg zum Run. Einer Seite, die neu geladen oder geschlossen wird, wird nichts gesagt.
+
+### In einer Aufgabe arbeiten { #app-tasks }
+
+Ein Run, der von einer Seite gestartet wurde, endet, und der nächste erinnert sich an
+nichts. Wenn die Arbeit Dateien oder mehr als eine Sitzung braucht - ein Vertrag zur
+Prüfung, ein Stapel Rechnungen -, arbeitet die Person in einer **App-Aufgabe**: einer
+Arbeit über eine App, mit ihren Antworten, den Dateien, die sie bekam, ihren Runs und
+dem, was diese geliefert haben.
+
+Die Leiste über einer Seite mit Aktionen nennt die offene Aufgabe. **New task** fragt nach
+ihrem Namen und danach, wo ihre Dateien liegen, und nimmt nichts an:
+
+- **In einem Projekt.** Die Dateien kommen in einen Ordner eines Projekts, das die Person
+  nutzen darf, standardmäßig `<App>/<task>`: die Originale nach `inputs/`, was die Runs
+  liefern, nach `results/`, nie über eine bestehende Datei. Wer das Projekt ansehen darf,
+  liest die Aufgabe; wer es nutzen darf, setzt sie fort, jeweils als er selbst. Das
+  Projekt führt sie im Tab [Workflow runs](projects.md#workflow-runs).
+- **Persönlich.** Die Aufgabe hält ihre Dateien selbst, und nur ihr Ersteller sieht sie.
+
+Die Aufgabe steht in der Adresse (`?task=`), sodass ein Neuladen oder ein Link aus dem
+Projekt dieselbe öffnet. Die App oder ihren Workflow zu teilen gewährt nichts über eine
+Aufgabe.
+
+Die Seite arbeitet mit der Aufgabe über die Konsole, unter derselben Nonce wie ein Run,
+und hält nie einen Pfad, einen Speicherschlüssel oder Zugangsdaten:
+
+| Aufruf (`AO.` im Kit) | Was er tut |
+|---|---|
+| `agenticos.onTask(fn)` | Ruft `fn` mit der offenen Aufgabe auf, oder mit `null`, wenn keine offen ist, jetzt und bei jeder Änderung: Titel, Status, Ablageort, gespeicherte Antworten, `can_continue`, die aktuellen Eingaben je Feld und die Dateien, die ihre Runs geliefert haben, jeweils mit Name und ID |
+| `agenticos.saveTask(state, {confirmed})` | Speichert die Antworten der Seite (ein Objekt, höchstens 64 KB) gegen die zuletzt gelesene Version; eine neuere Speicherung von jemand anderem ist `conflict` und wird nie überschrieben |
+| `agenticos.chooseFiles(field, {multiple})` | Bittet die Person um Dateien für ein Feld `file` oder `files`, das die Aktionen der Seite deklarieren, von ihrem Computer oder aus dem Projekt der Aufgabe, und liefert die hinzugefügten Dateien |
+| `agenticos.removeFile(id)` | Nimmt eine aktuelle Eingabe aus der Aufgabe |
+| `agenticos.openFile(id, {download})` | Öffnet eine Eingabe oder ein Ergebnis im Viewer der Konsole oder lädt sie herunter |
+
+Jeder Aufruf wird mit einem Code abgewiesen: `no_task`, `read_only` (die Person darf diese
+Aufgabe nur lesen), `cancelled`, `busy`, `unknown_file`, `conflict`, `too_large`, `invalid`
+oder `failed`.
+
+Ein Workflow nimmt Dateien über die Eingabefelder **file** und **files** seines Manual- oder
+API-Triggers an. In `agenticos.run` ist der Wert eines solchen Felds die ID einer aktuellen
+Eingabe der Aufgabe oder ein Array aus 1 bis 20 verschiedenen IDs; alles andere, oder eine
+Datei ohne offene Aufgabe, wird abgewiesen, bevor der Run existiert. Die Konsole zeigt den
+Namen jeder Datei im Bestätigungsdialog, zusammen damit, wo die Aufgabe ihre Dateien hält,
+und startet den Run in der Aufgabe unter einem Schlüssel, sodass ein Doppelklick einen Run
+startet.
+
+Der Run bekommt seine eigene Kopie jeder Datei, sodass die Run-Aufbewahrung nie
+die der Aufgabe nimmt; eine Wiederholung und ein Workflow, den der Run aufruft, bekommen
+dieselben Dateien.
+
+Gelingt der Run, liefert ein Hintergrundjob seine Ausgabedateien als eigener Principal des
+Runs: in den Projektordner oder in die persönliche Aufgabe. Ein Principal, der dort nicht
+mehr schreiben darf, liefert nichts, und der Verlauf der Aufgabe sagt es. Das Promise der
+Seite wird erfüllt, sobald die Lieferung fertig ist, mit den Dateien im Ergebnis.
+
+Antworten, Verlauf und gelieferte Dateien bleiben, bis die Aufgabe gelöscht wird. Ihre
+eigenen Kopien der Eingaben werden aus einer Aufgabe entfernt, die
+`APP_TASK_SCRATCH_DAYS` (standardmäßig 30) lang niemand angefasst hat; eine Datei erneut
+hinzuzufügen setzt sie fort. Eine Aufgabe zu löschen entfernt ihren Verlauf und ihre
+eigenen Kopien, nie die Dateien des Projekts. Das Projekt oder die App zu löschen löscht
+ihre Aufgaben.
 
 ### Grenzen und Audit { #limits-and-audit }
 
@@ -905,7 +969,7 @@ später auf einen anderen Origin verlegt:
 | `lib/d3-7.9.0.min.js` | d3 7.9.0, als `window.d3` |
 | `lib/lucide-1.46.0.min.js` | Lucide-1.46.0-Icons, als `window.lucide` - derselbe Satz, den die Konsole verwendet |
 | `lib/agenticos-3.css` | Das Seiten-Kit: das Aussehen der Konsole für Seiten, hell und dunkel, und die `ao-`-Komponenten, aus denen eine Seite gebaut wird |
-| `lib/agenticos-3.js` | `window.AO`: Chart.js im Stil der Konsole, Zahlenformate in der Sprache der Seite, Icons, Tabs, `AO.onData`, `AO.records` sowie `AO.run` und `AO.onRun` für [Aktionen](#actions) |
+| `lib/agenticos-3.js` | `window.AO`: Chart.js im Stil der Konsole, Zahlenformate in der Sprache der Seite, Icons, Tabs, `AO.onData`, `AO.records`, `AO.run` und `AO.onRun` für [Aktionen](#actions) sowie `AO.onTask`, `AO.saveTask`, `AO.chooseFiles`, `AO.removeFile` und `AO.openFile` für [Aufgaben](#app-tasks) |
 | `lib/agenticos-2.css`, `lib/agenticos-2.js` | Die vorige Version des Kits, behalten für die Seiten, die gegen sie veröffentlicht wurden |
 | `lib/agenticos-1.css` | Die erste Version des Aussehens, behalten für die Seiten, die gegen sie veröffentlicht wurden |
 | `lib/three-0.186.0/three.module.js` | three.js 0.186.0 als ES-Modul, mit `addons/controls/OrbitControls.js` daneben - `three` und `three/addons/` per Import Map darauf abbilden |
@@ -973,7 +1037,7 @@ veröffentlicht. Die Prüfungen:
   der Seite geladene Version des Kits noch ihr eigenes `<style>` definiert;
 - eine Tabelle ohne `<thead>` oder ohne die Klasse `ao-table`;
 - `data-lucide`-Icons ohne `lib/lucide-1.46.0.min.js`;
-- `AO.onData`, `AO.records`, `AO.run` oder `AO.onRun` auf einer Seite, die `lib/agenticos-3.js` nicht
+- `AO.onData`, `AO.records`, `AO.run`, `AO.onRun` oder einer der [Aufgaben](#app-tasks)-Aufrufe auf einer Seite, die `lib/agenticos-3.js` nicht
   lädt;
 - eine gebundene Seite, deren Skript nie `agenticos.onData` aufruft oder
   `agenticos.data` liest und die deshalb keine Datensätze zeigt.

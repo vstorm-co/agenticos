@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "3afa8d0039c3"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -51,7 +51,7 @@ superficie en `triggered_by`.
 ::: app.workflows.contracts.io.WorkflowInputPayload
 
 Sus **campos de entrada** convierten la entrada en un contrato. Un campo tiene un
-nombre, un tipo - texto, lista de textos, número, número entero, sí o no, fecha u opción - y si es
+nombre, un tipo - texto, lista de textos, número, número entero, sí o no, fecha, opción, archivo o archivos - y si es
 obligatorio. Sin campos ni esquema, un run acepta cualquier objeto JSON. Con campos, **Start a
 run** pide cada uno por su nombre, un run cuya entrada omite uno, envía uno del tipo
 equivocado o uno no declarado se rechaza antes de empezar con
@@ -69,6 +69,15 @@ El formulario elimina los espacios en blanco de los extremos de cada línea y de
 Una lista obligatoria vacía necesita un elemento; una lista opcional vacía se omite. Los valores de la API
 se conservan exactamente, incluidos los espacios en blanco y las cadenas vacías. El mismo tipo de campo
 está disponible en los triggers Manual, Form y Called by a workflow.
+
+**Archivo** (`file`) y **Archivos** (`files`, hasta 20) reciben archivos que aporta una
+[tarea de App](../artifacts.md#app-tasks). Los pasos siguientes leen cada uno como una
+referencia de archivo - `{kind, file_id, content_type, byte_size}` - que abren los pasos de
+archivos y los pasos de agent. Solo se acepta un archivo que la tarea preparó para el run:
+una referencia escrita a mano en la entrada se rechaza con `file_not_supplied` antes de que
+exista el run, así que **Start a run** muestra ese campo sin casilla, y uno obligatorio solo
+se puede iniciar desde su App. Un reintento y un workflow al que llama el run reciben los
+mismos archivos. Un trigger Form no puede declararlos.
 
 ::: app.workflows.contracts.fields.InputField
 
