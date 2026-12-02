@@ -44,13 +44,16 @@ async def plan_housekeeping(tick: Tick) -> int:
 
 
 async def compute_housekeeping(payload: ComputeHousekeeping) -> int:
-    """Bring one organization's findings in line with its rules.
+    """Bring one organization's findings in line with its rules, as of the aggregation it follows.
+
+    Thresholds are measured at `as_of` rather than when the job runs, so a queue
+    delay cannot raise a finding the stated usage snapshot does not support.
 
     Returns:
         How many findings were opened.
     """
     async with get_worker_db_context() as db:
-        result = await HousekeepingService(db).compute(payload.organization_id)
+        result = await HousekeepingService(db).compute(payload.organization_id, now=payload.as_of)
     logger.info(
         "housekeeping_computed",
         extra={

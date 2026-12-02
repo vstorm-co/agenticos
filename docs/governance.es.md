@@ -1,5 +1,5 @@
 ---
-source_sha: "c815ade5d369"
+source_sha: "d6af40d6cdba"
 ---
 
 # Governance { #governance }
@@ -2635,6 +2635,8 @@ un workflow, el propietario para una vigilancia, y para una rutina su creador co
 `agents:run` o cualquiera con `agents:edit` sobre su agent. Los importes
 estimados solo los ven los miembros con `runs:view` o `budgets:manage`; los demás
 ven la sugerencia sin ellos.
+Una API key solo llega a la sugerencia de una vigilancia si se emitió para
+`agents:run` y para `personal:consent`, como exigen las páginas de vigilancias.
 
 ### Conservar o recordar más tarde { #housekeeping-keep }
 

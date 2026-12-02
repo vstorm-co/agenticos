@@ -4409,7 +4409,10 @@ class AgentRegistryService:
         updated = await agent_repo.update(
             self.db,
             agent=agent,
-            update_data={"status": AgentStatus.ARCHIVED.value, "archived_at": datetime.now(UTC)},
+            update_data={
+                "status": AgentStatus.ARCHIVED.value,
+                "archived_at": agent.archived_at or datetime.now(UTC),
+            },
         )
         await record_audit(
             self.db,

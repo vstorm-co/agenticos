@@ -1,5 +1,5 @@
 ---
-source_sha: "c815ade5d369"
+source_sha: "d6af40d6cdba"
 ---
 
 # Governance { #governance }
@@ -2781,6 +2781,9 @@ Bearbeitungsfreigabe für einen Workflow, der Eigentümer für eine Beobachtung,
 und für eine Routine ihr Ersteller mit `agents:run` oder jeder mit
 `agents:edit` für ihren Agent. Geschätzte Beträge sehen nur Mitglieder mit
 `runs:view` oder `budgets:manage`; die anderen sehen den Vorschlag ohne sie.
+Ein API-Key erreicht den Vorschlag zu einer Beobachtung nur, wenn er sowohl für
+`agents:run` als auch für `personal:consent` ausgestellt wurde, wie es die
+Seiten der Beobachtungen verlangen.
 
 ### Behalten oder später erinnern { #housekeeping-keep }
 

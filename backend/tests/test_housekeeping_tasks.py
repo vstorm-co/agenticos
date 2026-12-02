@@ -64,4 +64,4 @@ async def test_one_pass_computes_its_organization_in_its_own_session(
 
     assert opened == 2
     built.assert_called_once_with(session)
-    service.compute.assert_awaited_once_with(organization_id)
+    service.compute.assert_awaited_once_with(organization_id, now=THROUGH)

@@ -1,5 +1,5 @@
 ---
-source_sha: "c815ade5d369"
+source_sha: "d6af40d6cdba"
 ---
 
 # Governance { #governance }
@@ -2616,6 +2616,8 @@ uprawnienie do edycji dla agenta, `workflows:edit` albo uprawnienie do edycji
 dla workflow, właściciel dla obserwacji, a dla rutyny jej twórca z `agents:run`
 albo każdy z `agents:edit` dla jej agenta. Szacowane kwoty widzą tylko członkowie
 z `runs:view` albo `budgets:manage`; pozostali widzą podpowiedź bez nich.
+Klucz API sięga podpowiedzi o obserwacji tylko wtedy, gdy wydano go zarówno na
+`agents:run`, jak i na `personal:consent`, tak jak wymagają strony obserwacji.
 
 ### Zostaw albo przypomnij później { #housekeeping-keep }
 

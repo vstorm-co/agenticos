@@ -2478,6 +2478,8 @@ edit grant for an agent, `workflows:edit` or an edit grant for a workflow, the
 owner for a watch, and for a routine its creator with `agents:run` or anybody
 with `agents:edit` on its agent. Estimated amounts are shown only to members
 with `runs:view` or `budgets:manage`; others see the suggestion without them.
+An API key reaches a watch's suggestion only when it was issued for both
+`agents:run` and `personal:consent`, as the watch pages require.
 
 ### Keep it, or remind me later { #housekeeping-keep }
 

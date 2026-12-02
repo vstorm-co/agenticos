@@ -13,8 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext
+from app.db.locks import LockScope, hold_subject
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep, HousekeepingSnooze
+from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo, organization_repo
+from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.housekeeping import (
     HousekeepingDependant,
     HousekeepingFindingList,
@@ -130,6 +133,7 @@ class HousekeepingService:
         organization = await organization_repo.get_by_id(self.db, organization_id)
         if organization is None:
             return ComputeResult(opened=0, refreshed=0, closed=0)
+        await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
         evidence_as_of = await UsageService(self.db).as_of() or at
         rule_input = RuleInput(
             db=self.db,
@@ -261,6 +265,7 @@ class HousekeepingService:
             self.db, ctx, data.resource_type, [data.resource_id]
         ):
             raise _not_found(data.resource_type, data.resource_id)
+        await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, ctx.organization_id)
         now = datetime.now(UTC)
         current = await housekeeping_repo.unrevoked_keep(
             self.db,
@@ -379,7 +384,7 @@ class HousekeepingService:
             last_used_at = await housekeeping_repo.last_workflow_run(
                 self.db, organization_id=ctx.organization_id, workflow_id=resource_id
             )
-            unused_since = last_used_at
+            unused_since = last_used_at or await self._workflow_baseline(ctx, resource_id)
         else:
             last_use = (await usage.last_uses(ctx.organization_id, resource_type, [resource_id]))[
                 resource_id
@@ -397,17 +402,22 @@ class HousekeepingService:
             ),
             None,
         )
-        cost = (
-            await housekeeping_repo.spend_since(
+        cost: Decimal | None = None
+        if may_see_money(ctx) and resource_type == "workflow":
+            cost = await workflow_run_repo.spent_since(
+                self.db,
+                organization_id=ctx.organization_id,
+                workflow_id=resource_id,
+                since=now - COST_WINDOW,
+            )
+        elif may_see_money(ctx):
+            cost = await housekeeping_repo.spend_since(
                 self.db,
                 organization_id=ctx.organization_id,
                 resource_type=resource_type,
                 resource_id=resource_id,
                 since=now - COST_WINDOW,
             )
-            if may_see_money(ctx)
-            else None
-        )
         return ResourceUsageRead(
             resource_type=resource_type,
             resource_id=resource_id,
@@ -419,6 +429,26 @@ class HousekeepingService:
             cost_30d_usd=cost,
             dependants=await self._dependants(ctx, resource_type, resource_id),
         )
+
+    async def _workflow_baseline(self, ctx: AuthContext, workflow_id: UUID) -> datetime | None:
+        """When a workflow with no run on record has been idle since: its creation.
+
+        Unknown when its settings let retention delete runs, since the latest may be gone.
+        """
+        rows = await housekeeping_repo.resources(
+            self.db,
+            organization_id=ctx.organization_id,
+            resource_type="workflow",
+            ids=[workflow_id],
+        )
+        workflow = next(row for row in rows if isinstance(row, Workflow))
+        settings = workflow.settings or {}
+        if (
+            settings.get("run_retention_days") is not None
+            or settings.get("keep_succeeded_runs") is False
+        ):
+            return None
+        return workflow.created_at
 
     async def _dependants(
         self, ctx: AuthContext, resource_type: str, resource_id: UUID
