@@ -351,6 +351,31 @@ class TestTurningBackOn:
         assert outcomes[theirs_id].reason == "creator_only"
         assert outcomes[embed_id].enabled is True
 
+    async def test_turning_everything_on_passes_over_what_the_caller_may_not(
+        self, db: AsyncSession
+    ):
+        org, owner, member, agent = await _world(db)
+        rows = await _dependants(db, org, owner, member, agent)
+        rows["theirs"].runs_as_creator = True  # type: ignore[attr-defined]
+        await db.flush()
+        theirs_id, embed_id = rows["theirs"].id, rows["embed"].id  # type: ignore[attr-defined]
+        ctx = _ctx(org, owner)
+        registry = AgentRegistryService(db)
+        await registry.archive(ctx, agent.id)
+        await registry.unarchive(ctx, agent.id)
+        records = await db.scalars(
+            select(AgentArchiveStop).where(AgentArchiveStop.item_id == theirs_id)
+        )
+        assert "kind=routine" in repr(records.one())
+
+        result = await AgentArchiveService(db).enable(ctx, agent.id, ArchiveStopEnable())
+
+        outcomes = {item.id: item for item in result.items}
+        assert theirs_id not in outcomes
+        assert outcomes[embed_id].enabled is True
+        remaining = await AgentArchiveService(db).stops(ctx, agent.id)
+        assert theirs_id in {item.id for item in remaining.items}
+
     async def test_another_members_watch_is_counted_and_never_named(self, db: AsyncSession):
         org, owner, member, agent = await _world(db)
         rows = await _dependants(db, org, owner, member, agent)
