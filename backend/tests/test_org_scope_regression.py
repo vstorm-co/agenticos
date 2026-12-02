@@ -327,6 +327,13 @@ TENANT_REQUIRED = [
     (housekeeping_repo, "get_keep"),
     (housekeeping_repo, "create_keep"),
     (housekeeping_repo, "set_snooze"),
+    (housekeeping_repo, "fires_since"),
+    (housekeeping_repo, "record_read_days"),
+    (housekeeping_repo, "prune_read_days"),
+    (housekeeping_repo, "read_day_counts"),
+    (housekeeping_repo, "live_routines"),
+    (housekeeping_repo, "routine_fires_since"),
+    (housekeeping_repo, "latest_answers"),
 ]
 
 # Deliberately unscoped, each documented at its definition.

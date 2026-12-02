@@ -3,6 +3,7 @@
 Routes and workers import from here only.
 """
 
+from app.services.housekeeping.fingerprint import answer_fingerprint
 from app.services.housekeeping.service import ComputeResult, HousekeepingService
 
-__all__ = ["ComputeResult", "HousekeepingService"]
+__all__ = ["ComputeResult", "HousekeepingService", "answer_fingerprint"]

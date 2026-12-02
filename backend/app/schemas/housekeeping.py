@@ -34,6 +34,12 @@ class HousekeepingRule(BaseModel):
     days: int
 
 
+class HousekeepingSwitch(BaseModel):
+    """A suggestion type with no threshold of its own: only whether it is raised."""
+
+    enabled: bool
+
+
 class HousekeepingSettingsRead(BaseModel):
     """Every suggestion type, each resolved against its default."""
 
@@ -49,6 +55,10 @@ class HousekeepingSettingsRead(BaseModel):
     api_key_never_used: HousekeepingRule
     delete_after_archived: HousekeepingRule
     """Archived this long → suggest deleting; its bounds are wider than the others'."""
+    routine_cadence: HousekeepingSwitch
+    """A routine that fires much more often than its output is read."""
+    routine_unchanged: HousekeepingSwitch
+    """A routine whose last runs all answered the same."""
 
 
 DEFAULT_DAYS: dict[str, int] = {
@@ -64,6 +74,10 @@ DEFAULT_DAYS: dict[str, int] = {
     "api_key_never_used": 30,
     "delete_after_archived": 180,
 }
+
+
+SWITCH_KEYS: tuple[str, ...] = ("routine_cadence", "routine_unchanged")
+"""Suggestion types fixed by their own pattern, which an organization only switches on or off."""
 
 
 def day_bounds(key: str) -> tuple[int, int]:
@@ -93,7 +107,12 @@ def resolve_settings(stored: Mapping[str, JsonValue] | None) -> HousekeepingSett
             if isinstance(days, int) and not isinstance(days, bool) and low <= days <= high:
                 rule.days = days
         resolved[key] = rule
-    return HousekeepingSettingsRead(**resolved)
+    switches: dict[str, HousekeepingSwitch] = {}
+    for key in SWITCH_KEYS:
+        override = stored.get(key)
+        enabled = override.get("enabled") if isinstance(override, dict) else None
+        switches[key] = HousekeepingSwitch(enabled=enabled if isinstance(enabled, bool) else True)
+    return HousekeepingSettingsRead.model_validate({**resolved, **switches})
 
 
 class _RuleUpdate(BaseModel):
@@ -108,6 +127,12 @@ class _DeleteAfterUpdate(BaseModel):
 
     enabled: bool | None = None
     days: int | None = Field(default=None, ge=DELETE_AFTER_DAYS_MIN, le=DELETE_AFTER_DAYS_MAX)
+
+
+class _SwitchUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool | None = None
 
 
 class HousekeepingSettingsUpdate(BaseModel):
@@ -126,6 +151,8 @@ class HousekeepingSettingsUpdate(BaseModel):
     api_key_unused: _RuleUpdate | None = None
     api_key_never_used: _RuleUpdate | None = None
     delete_after_archived: _DeleteAfterUpdate | None = None
+    routine_cadence: _SwitchUpdate | None = None
+    routine_unchanged: _SwitchUpdate | None = None
 
 
 class HousekeepingFindingRead(BaseModel):
@@ -224,4 +251,8 @@ class ResourceUsageRead(BaseModel):
     keep: HousekeepingKeepRead | None
     cost_30d_usd: Decimal | None
     """Spent in the last 30 days; null when the caller may not see spending."""
+    fires_30d: int | None = None
+    """Runs a routine or watch started in the last 30 days; null for other resources."""
+    read_days_60d: int | None = None
+    """Days its output was read in the last 60; null for other resources."""
     dependants: list[HousekeepingDependant]

@@ -13,7 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext
-from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep, HousekeepingSnooze
+from app.db.models.housekeeping import (
+    READ_DAY_TYPES,
+    HousekeepingFinding,
+    HousekeepingKeep,
+    HousekeepingSnooze,
+)
 from app.repositories import housekeeping_repo, organization_repo
 from app.schemas.housekeeping import (
     HousekeepingDependant,
@@ -30,11 +35,15 @@ from app.schemas.housekeeping import (
     SnoozeDuration,
     resolve_settings,
 )
-from app.services.housekeeping.rules import RULES, RULES_BY_KEY, Candidate, RuleInput
+from app.services.housekeeping.registry import RULES, RULES_BY_KEY
+from app.services.housekeeping.rules import Candidate, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
 from app.services.usage import UsageService
 
 logger = logging.getLogger(__name__)
+
+READ_DAYS_KEPT = 90
+"""Read days older than this are dropped; the read cadence looks back 60 days."""
 
 KEEP_DURATIONS: dict[KeepDuration, timedelta | None] = {
     "3m": timedelta(days=90),
@@ -46,6 +55,7 @@ SNOOZE_DURATIONS: dict[SnoozeDuration, timedelta] = {
     "1m": timedelta(days=30),
 }
 COST_WINDOW = timedelta(days=30)
+READ_WINDOW = timedelta(days=60)
 
 
 @dataclass(frozen=True)
@@ -131,6 +141,12 @@ class HousekeepingService:
         if organization is None:
             return ComputeResult(opened=0, refreshed=0, closed=0)
         evidence_as_of = await UsageService(self.db).as_of() or at
+        await housekeeping_repo.record_read_days(self.db, organization_id=organization_id)
+        await housekeeping_repo.prune_read_days(
+            self.db,
+            organization_id=organization_id,
+            before=(at - timedelta(days=READ_DAYS_KEPT)).date(),
+        )
         rule_input = RuleInput(
             db=self.db,
             organization_id=organization_id,
@@ -148,6 +164,12 @@ class HousekeepingService:
             for candidate in await rule.candidates(rule_input):
                 if (candidate.resource_type, candidate.resource_id) not in kept:
                     wanted[(candidate.resource_type, candidate.resource_id, rule.key)] = candidate
+        flagged = {(resource_type, resource_id) for resource_type, resource_id, _ in wanted}
+        wanted = {
+            key: candidate
+            for key, candidate in wanted.items()
+            if candidate.belongs_to is None or candidate.belongs_to not in flagged
+        }
         opened = refreshed = closed = 0
         for finding in await housekeeping_repo.open_findings(
             self.db, organization_id=organization_id
@@ -408,6 +430,24 @@ class HousekeepingService:
             if may_see_money(ctx)
             else None
         )
+        fires: int | None = None
+        read_days: int | None = None
+        if resource_type in READ_DAY_TYPES:
+            fires = await housekeeping_repo.fires_since(
+                self.db,
+                organization_id=ctx.organization_id,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                since=now - COST_WINDOW,
+            )
+            read_days = (
+                await housekeeping_repo.read_day_counts(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    resource_type=resource_type,
+                    since=(now - READ_WINDOW).date(),
+                )
+            ).get(resource_id, 0)
         return ResourceUsageRead(
             resource_type=resource_type,
             resource_id=resource_id,
@@ -417,6 +457,8 @@ class HousekeepingService:
             as_of=await usage.as_of(),
             keep=None if keep is None else HousekeepingKeepRead.model_validate(keep),
             cost_30d_usd=cost,
+            fires_30d=fires,
+            read_days_60d=read_days,
             dependants=await self._dependants(ctx, resource_type, resource_id),
         )
 

@@ -1,7 +1,8 @@
 """Housekeeping findings, keeps and snoozes, and the reads the rules are built on."""
 
 from collections.abc import Sequence
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -11,9 +12,15 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentKind, AgentStatus
-from app.db.models.agent_run import AgentRun
-from app.db.models.agent_trigger import AgentTrigger
-from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep, HousekeepingSnooze
+from app.db.models.agent_run import AgentRun, RunStatus
+from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerType
+from app.db.models.housekeeping import (
+    READ_DAY_TYPES,
+    HousekeepingFinding,
+    HousekeepingKeep,
+    HousekeepingReadDay,
+    HousekeepingSnooze,
+)
 from app.db.models.resource_last_use import ResourceLastUse
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowStatus
@@ -126,19 +133,40 @@ async def spend_since(
             WorkflowRun.started_at >= since,
         )
     else:
-        owner: ColumnElement[bool]
-        if resource_type == "agent":
-            owner = AgentRun.agent_id == resource_id
-        elif resource_type == "routine":
-            owner = AgentRun.trigger_id == resource_id
-        else:
-            owner = and_(
-                AgentRun.routine_kind == "watch", AgentRun.routine_origin_id == resource_id
-            )
         statement = select(func.coalesce(func.sum(AgentRun.cost_usd), 0)).where(
-            AgentRun.organization_id == organization_id, owner, AgentRun.started_at >= since
+            AgentRun.organization_id == organization_id,
+            _runs_of(resource_type, resource_id),
+            AgentRun.started_at >= since,
         )
     return Decimal((await db.execute(statement)).scalar_one())
+
+
+def _runs_of(resource_type: str, resource_id: UUID) -> ColumnElement[bool]:
+    if resource_type == "agent":
+        return AgentRun.agent_id == resource_id
+    if resource_type == "routine":
+        return AgentRun.trigger_id == resource_id
+    return and_(AgentRun.routine_kind == "watch", AgentRun.routine_origin_id == resource_id)
+
+
+async def fires_since(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    resource_type: str,
+    resource_id: UUID,
+    since: datetime,
+) -> int:
+    """How many times a routine or watch started a run of its own since `since`."""
+    count = await db.scalar(
+        select(func.count()).where(
+            AgentRun.organization_id == organization_id,
+            _runs_of(resource_type, resource_id),
+            AgentRun.parent_run_id.is_(None),
+            AgentRun.started_at >= since,
+        )
+    )
+    return count or 0
 
 
 async def last_workflow_run(
@@ -378,3 +406,216 @@ async def delete_snooze(db: AsyncSession, *, user_id: UUID, finding_id: UUID) ->
     )
     await db.flush()
     return bool(getattr(result, "rowcount", 0))
+
+
+async def record_read_days(db: AsyncSession, *, organization_id: UUID) -> None:
+    """Add the day of each routine's and watch's latest read, once per day."""
+    day = func.date(func.timezone("UTC", ResourceLastUse.last_used_at))
+    await db.execute(
+        insert(HousekeepingReadDay)
+        .from_select(
+            ["resource_type", "resource_id", "day", "organization_id"],
+            select(
+                ResourceLastUse.resource_type,
+                ResourceLastUse.resource_id,
+                day,
+                ResourceLastUse.organization_id,
+            ).where(
+                ResourceLastUse.organization_id == organization_id,
+                ResourceLastUse.resource_type.in_(READ_DAY_TYPES),
+                ResourceLastUse.last_used_at.is_not(None),
+            ),
+        )
+        .on_conflict_do_nothing()
+    )
+
+
+async def prune_read_days(db: AsyncSession, *, organization_id: UUID, before: date) -> None:
+    """Drop read days older than `before`, and those of a routine or watch that is gone."""
+    await db.execute(
+        delete(HousekeepingReadDay).where(
+            HousekeepingReadDay.organization_id == organization_id,
+            or_(
+                HousekeepingReadDay.day < before,
+                and_(
+                    HousekeepingReadDay.resource_type == "routine",
+                    ~exists().where(AgentTrigger.id == HousekeepingReadDay.resource_id),
+                ),
+                and_(
+                    HousekeepingReadDay.resource_type == "watch",
+                    ~exists().where(Watch.id == HousekeepingReadDay.resource_id),
+                ),
+            ),
+        )
+    )
+
+
+async def read_day_counts(
+    db: AsyncSession, *, organization_id: UUID, resource_type: str, since: date
+) -> dict[UUID, int]:
+    """How many days since `since` somebody read each routine's or watch's output."""
+    rows = await db.execute(
+        select(HousekeepingReadDay.resource_id, func.count())
+        .where(
+            HousekeepingReadDay.organization_id == organization_id,
+            HousekeepingReadDay.resource_type == resource_type,
+            HousekeepingReadDay.day >= since,
+        )
+        .group_by(HousekeepingReadDay.resource_id)
+    )
+    return dict(rows.all())
+
+
+@dataclass(frozen=True)
+class LiveRoutine:
+    """A routine or watch that is not archived, as the routine rules read it."""
+
+    resource_type: str
+    resource_id: UUID
+    agent_id: UUID | None
+    owner_user_id: UUID | None
+    is_active: bool
+    paused_at: datetime | None
+    scheduled: bool
+    """Fires on a clock rather than on an event; only these have a cadence to lower."""
+    interval_seconds: int | None
+
+
+async def live_routines(db: AsyncSession, *, organization_id: UUID) -> list[LiveRoutine]:
+    """Every repeating routine and watch of the organization that is not archived."""
+    triggers = await db.execute(
+        select(
+            AgentTrigger.id,
+            AgentTrigger.agent_id,
+            AgentTrigger.is_active,
+            AgentTrigger.paused_at,
+            AgentTrigger.trigger_type,
+            AgentTrigger.schedule_kind,
+            AgentTrigger.interval_seconds,
+        ).where(
+            AgentTrigger.organization_id == organization_id,
+            AgentTrigger.archived_at.is_(None),
+            AgentTrigger.one_shot.is_not(True),
+        )
+    )
+    watches = await db.execute(
+        select(Watch.id, Watch.agent_id, Watch.user_id, Watch.is_active, Watch.paused_at).where(
+            Watch.organization_id == organization_id, Watch.archived_at.is_(None)
+        )
+    )
+    return [
+        LiveRoutine(
+            resource_type="routine",
+            resource_id=trigger_id,
+            agent_id=agent_id,
+            owner_user_id=None,
+            is_active=is_active,
+            paused_at=paused_at,
+            scheduled=trigger_type == TriggerType.SCHEDULE.value,
+            interval_seconds=interval_seconds
+            if schedule_kind == ScheduleKind.INTERVAL.value
+            else None,
+        )
+        for (
+            trigger_id,
+            agent_id,
+            is_active,
+            paused_at,
+            trigger_type,
+            schedule_kind,
+            interval_seconds,
+        ) in triggers
+    ] + [
+        LiveRoutine(
+            resource_type="watch",
+            resource_id=watch_id,
+            agent_id=agent_id,
+            owner_user_id=user_id,
+            is_active=is_active,
+            paused_at=paused_at,
+            scheduled=False,
+            interval_seconds=None,
+        )
+        for watch_id, agent_id, user_id, is_active, paused_at in watches
+    ]
+
+
+@dataclass(frozen=True)
+class RoutineFires:
+    """What one routine's top-level runs did over a window."""
+
+    fires: int
+    unread: int
+    """Runs that ended after the routine's output was last read, or all of them when never read."""
+    cost_usd: Decimal
+
+
+async def routine_fires_since(
+    db: AsyncSession, *, organization_id: UUID, since: datetime
+) -> dict[UUID, RoutineFires]:
+    """Fires, unread fires and cost of each routine since `since`."""
+    last_read = (
+        select(ResourceLastUse.last_used_at)
+        .where(
+            ResourceLastUse.organization_id == organization_id,
+            ResourceLastUse.resource_type == "routine",
+            ResourceLastUse.resource_id == AgentRun.trigger_id,
+        )
+        .scalar_subquery()
+    )
+    unread = or_(last_read.is_(None), AgentRun.ended_at > last_read)
+    rows = await db.execute(
+        select(
+            AgentRun.trigger_id,
+            func.count(),
+            func.count().filter(unread),
+            func.coalesce(func.sum(AgentRun.cost_usd), 0),
+        )
+        .where(
+            AgentRun.organization_id == organization_id,
+            AgentRun.trigger_id.is_not(None),
+            AgentRun.parent_run_id.is_(None),
+            AgentRun.started_at >= since,
+        )
+        .group_by(AgentRun.trigger_id)
+    )
+    return {
+        trigger_id: RoutineFires(fires=fires, unread=unread_count, cost_usd=Decimal(cost))
+        for trigger_id, fires, unread_count, cost in rows
+        if trigger_id is not None
+    }
+
+
+async def latest_answers(
+    db: AsyncSession, *, organization_id: UUID, count: int
+) -> dict[UUID, list[tuple[datetime, str | None]]]:
+    """The last `count` completed top-level runs of each routine, newest first.
+
+    Each is its start time and answer fingerprint, which is null for a run made
+    before fingerprints were recorded.
+    """
+    rank = (
+        func.row_number()
+        .over(partition_by=AgentRun.trigger_id, order_by=AgentRun.started_at.desc())
+        .label("rank")
+    )
+    ranked = (
+        select(AgentRun.trigger_id, AgentRun.started_at, AgentRun.answer_fingerprint, rank)
+        .where(
+            AgentRun.organization_id == organization_id,
+            AgentRun.trigger_id.is_not(None),
+            AgentRun.parent_run_id.is_(None),
+            AgentRun.status == RunStatus.COMPLETED.value,
+            AgentRun.started_at.is_not(None),
+        )
+        .subquery()
+    )
+    rows = await db.execute(
+        select(ranked.c.trigger_id, ranked.c.started_at, ranked.c.answer_fingerprint)
+        .where(ranked.c.rank <= count)
+        .order_by(ranked.c.trigger_id, ranked.c.started_at.desc())
+    )
+    answers: dict[UUID, list[tuple[datetime, str | None]]] = {}
+    for trigger_id, started_at, fingerprint in rows:
+        answers.setdefault(trigger_id, []).append((started_at, fingerprint))
+    return answers

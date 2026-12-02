@@ -5,7 +5,6 @@ thresholds and says which deserve a suggestion and why. It does not decide who
 sees the suggestion, nor whether somebody kept the resource: the service does.
 """
 
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -30,6 +29,8 @@ class Candidate:
     owner_user_id: UUID | None = None
     """Set for a personal resource: the finding is then shown to this person only."""
     estimated_monthly_usd: Decimal | None = None
+    belongs_to: tuple[str, UUID] | None = None
+    """The resource this one serves; when that one is flagged too, only it is shown."""
 
 
 @dataclass(frozen=True)
@@ -113,7 +114,3 @@ class UnpublishedAgentDraft:
             )
             for agent_id, created_at in rows
         ]
-
-
-RULES: Sequence[Rule] = (ArchivedLong(), UnpublishedAgentDraft())
-RULES_BY_KEY: dict[str, Rule] = {rule.key: rule for rule in RULES}

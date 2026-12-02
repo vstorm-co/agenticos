@@ -8,6 +8,7 @@ from pydantic import JsonValue, ValidationError
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep, HousekeepingSnooze
 from app.schemas.housekeeping import (
     DEFAULT_DAYS,
+    SWITCH_KEYS,
     HousekeepingSettingsUpdate,
     resolve_settings,
 )
@@ -16,8 +17,10 @@ from app.schemas.housekeeping import (
 def test_an_organization_that_never_changed_anything_follows_every_default() -> None:
     resolved = resolve_settings(None)
 
-    assert {key: rule["days"] for key, rule in resolved.model_dump().items()} == {
-        key: DEFAULT_DAYS[key] for key in DEFAULT_DAYS
+    rules = resolved.model_dump()
+    assert {key: rules[key]["days"] for key in DEFAULT_DAYS} == DEFAULT_DAYS
+    assert {key: rules[key] for key in SWITCH_KEYS} == {
+        key: {"enabled": True} for key in SWITCH_KEYS
     }
     assert all(rule.enabled for rule in (resolved.agent, resolved.delete_after_archived))
     assert resolved.agent.days == 60
@@ -53,6 +56,25 @@ def test_a_stored_value_this_version_cannot_honour_falls_back_to_the_default(
     assert resolved.delete_after_archived == resolve_settings(None).delete_after_archived
 
 
+@pytest.mark.parametrize(
+    ("stored", "enabled"),
+    [
+        ({"routine_cadence": {"enabled": False}}, False),
+        ({"routine_cadence": {"enabled": "no"}}, True),
+        ({"routine_cadence": False}, True),
+        ({"routine_cadence": {"enabled": False, "days": 30}}, False),
+    ],
+)
+def test_a_pattern_is_only_switched_on_or_off(
+    stored: dict[str, JsonValue], *, enabled: bool
+) -> None:
+    resolved = resolve_settings(stored)
+
+    assert resolved.routine_cadence.enabled is enabled
+    assert resolved.routine_unchanged.enabled is True
+    assert "days" not in resolved.model_dump()["routine_cadence"]
+
+
 def test_a_type_this_version_does_not_know_is_ignored() -> None:
     assert resolve_settings({"eval_suite": {"days": 45}}) == resolve_settings(None)
 
@@ -70,6 +92,9 @@ def test_a_type_this_version_does_not_know_is_ignored() -> None:
         ({"delete_after_archived": {"days": 1096}}, False),
         ({"eval_suite": {"days": 30}}, False),
         ({"agent": {"days": 30, "note": "x"}}, False),
+        ({"routine_cadence": {"enabled": False}}, True),
+        ({"routine_unchanged": {"enabled": True}}, True),
+        ({"routine_cadence": {"days": 30}}, False),
     ],
 )
 def test_an_update_is_held_to_each_types_bounds(body: dict[str, object], valid: bool) -> None:

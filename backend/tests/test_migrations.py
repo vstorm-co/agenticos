@@ -3374,6 +3374,36 @@ def test_housekeeping_migration_dates_archived_agents_and_workflows_from_the_aud
         engine.dispose()
 
 
+def test_routine_read_days_cascade_with_their_organization_and_refuse_other_types() -> None:
+    assert _alembic("upgrade", "head").returncode == 0
+    assert _alembic("downgrade", "0409_housekeeping").returncode == 0
+    result = _alembic("upgrade", "0412_housekeeping_routines")
+    assert result.returncode == 0, result.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    read_day = text(
+        "INSERT INTO housekeeping_read_days (resource_type, resource_id, day, organization_id) "
+        "VALUES (:type, :id, CURRENT_DATE, :org)"
+    )
+    try:
+        with engine.begin() as db:
+            user_id, org_id = uuid4(), uuid4()
+            db.execute(_HISTORICAL_USER_INSERT, {"id": user_id, "email": f"{user_id}@example.com"})
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {"id": org_id, "name": "Reads", "slug": f"reads-{org_id}", "owner": user_id},
+            )
+            db.execute(read_day, {"type": "routine", "id": uuid4(), "org": org_id})
+        with pytest.raises(IntegrityError), engine.begin() as db:
+            db.execute(read_day, {"type": "agent", "id": uuid4(), "org": org_id})
+        with engine.begin() as db:
+            db.execute(text("DELETE FROM organizations WHERE id = :id"), {"id": org_id})
+            assert db.scalar(text("SELECT count(*) FROM housekeeping_read_days")) == 0
+        assert _alembic("downgrade", "0409_housekeeping").returncode == 0
+        assert _alembic("upgrade", "head").returncode == 0
+    finally:
+        engine.dispose()
+
+
 def test_currency_settings_upgrade_keeps_existing_prices_and_limits_in_usd() -> None:
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr

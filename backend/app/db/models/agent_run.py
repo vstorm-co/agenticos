@@ -271,6 +271,8 @@ class AgentRun(Base, TimestampMixin):
         nullable=True,
         index=True,
     )
+    # A hash only, never the answer: housekeeping compares it across a routine's runs.
+    answer_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     routine_origin_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), nullable=True
     )

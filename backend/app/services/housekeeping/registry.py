@@ -1,0 +1,21 @@
+"""Every rule the nightly pass evaluates."""
+
+from collections.abc import Sequence
+
+from app.services.housekeeping.routine_rules import (
+    RoutineCadence,
+    RoutinePaused,
+    RoutineUnchanged,
+    RoutineUnread,
+)
+from app.services.housekeeping.rules import ArchivedLong, Rule, UnpublishedAgentDraft
+
+RULES: Sequence[Rule] = (
+    ArchivedLong(),
+    UnpublishedAgentDraft(),
+    RoutineUnread(),
+    RoutinePaused(),
+    RoutineCadence(),
+    RoutineUnchanged(),
+)
+RULES_BY_KEY: dict[str, Rule] = {rule.key: rule for rule in RULES}
