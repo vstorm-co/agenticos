@@ -607,6 +607,7 @@ describe("stepsForPage", () => {
     expect(stepsForPage(ROUTES.MCP_SERVERS, () => true).map((step) => step.id)).toEqual([
       "mcp-catalog",
       "mcp-filter",
+      "mcp-archived",
       "mcp-add",
       "mcp-connect",
     ]);

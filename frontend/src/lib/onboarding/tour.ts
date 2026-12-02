@@ -1588,6 +1588,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.agentsView,
     optional: true,
   },
+  // Inside the filters panel, so it shows only once the panel is open.
+  {
+    id: "mcp-archived",
+    page: ROUTES.MCP_SERVERS,
+    target: "mcp-archived",
+    permission: Perm.agentsView,
+    optional: true,
+  },
   {
     id: "mcp-add",
     page: ROUTES.MCP_SERVERS,

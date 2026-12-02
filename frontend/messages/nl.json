@@ -1240,7 +1240,9 @@
       "unbind": "Ontkoppelen",
       "publishNote": "{count, plural, =1 {De gearchiveerde kennisbank {names} blijft gekoppeld, en de agent doorzoekt haar niet.} other {De gearchiveerde kennisbanken {names} blijven gekoppeld, en de agent doorzoekt ze niet.}}",
       "skillNotice": "Skill »{name}« is gearchiveerd — de agent gebruikt hem niet",
-      "publishSkillNote": "{count, plural, =1 {De gearchiveerde skill {names} blijft gekoppeld, en de agent laadt hem niet.} other {De gearchiveerde skills {names} blijven gekoppeld, en de agent laadt ze niet.}}"
+      "publishSkillNote": "{count, plural, =1 {De gearchiveerde skill {names} blijft gekoppeld, en de agent laadt hem niet.} other {De gearchiveerde skills {names} blijven gekoppeld, en de agent laadt ze niet.}}",
+      "connectionNotice": "MCP-verbinding »{name}« is gearchiveerd — de agent gebruikt haar tools niet",
+      "publishConnectionNote": "{count, plural, =1 {De gearchiveerde MCP-verbinding {names} blijft gekoppeld, en de agent gebruikt haar tools niet.} other {De gearchiveerde MCP-verbindingen {names} blijven gekoppeld, en de agent gebruikt hun tools niet.}}"
     }
   },
   "auth": {
@@ -5131,7 +5133,33 @@
     "showServerPages": "De eigen pagina's van de server in de chat tonen",
     "showServerPagesHint": "Sommige tools hebben een interactieve pagina (MCP Apps), zoals een grafiek of een dashboard. Aan verschijnt die onder het antwoord in de webchat en kan die de tools van deze server gebruiken, binnen de tools en goedkeuringen van de agent. Standaard uit: de pagina is code van de serverbeheerder.",
     "serverPageDomains": "Toegestane pagina-origins",
-    "serverPageDomainsHint": "Eén exacte HTTPS-origin per regel, bijvoorbeeld https://viewer.diagrams.net. Alleen origins die de server ook aanvraagt zijn toegestaan. Laat leeg om externe bronnen te blokkeren. Goedgekeurde origins kunnen paginagegevens ontvangen."
+    "serverPageDomainsHint": "Eén exacte HTTPS-origin per regel, bijvoorbeeld https://viewer.diagrams.net. Alleen origins die de server ook aanvraagt zijn toegestaan. Laat leeg om externe bronnen te blokkeren. Goedgekeurde origins kunnen paginagegevens ontvangen.",
+    "archive": {
+      "action": "Archiveren",
+      "filter": "Gearchiveerd",
+      "title": "{name} archiveren?",
+      "description": "Er wordt niets verwijderd. Inloggegevens, tools en koppelingen blijven bewaard, niets gebruikt de verbinding en de naam blijft bezet tot ze wordt hersteld of verwijderd.",
+      "confirm": "Archiveren",
+      "usedBy": "{count, plural, =1 {1 actieve agent koppelt haar. Die houdt de koppeling en laat de tools weg:} other {# actieve agents koppelen haar. Ze houden de koppeling en laten de tools weg:}}",
+      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet kunt zien} other {en # agents die je niet kunt zien}}",
+      "routines": "{count, plural, =1 {1 routine heeft haar webhook via deze verbinding geregistreerd. Tot het herstel kan er niets nieuws via worden ingesteld.} other {# routines hebben hun webhooks via deze verbinding geregistreerd. Tot het herstel kan er niets nieuws via worden ingesteld.}}",
+      "watches": "{count, plural, =1 {1 bewaking leest haar en pauzeert tot het herstel.} other {# bewakingen lezen haar en pauzeren tot het herstel.}}",
+      "archived": "Verbinding gearchiveerd",
+      "restored": "Verbinding hersteld",
+      "restoredNeedsReconnect": "Verbinding hersteld, maar niet bereikbaar. Verbind haar opnieuw voordat een agent haar gebruikt.",
+      "deleted": "Verbinding verwijderd",
+      "none": "Geen gearchiveerde verbindingen",
+      "noneHint": "Een account dat via het menu is gearchiveerd, staat hier om te herstellen of te verwijderen.",
+      "ownerOrganization": "Van de organisatie",
+      "ownerPersonal": "Van jou",
+      "archivedOn": "Gearchiveerd op {date}",
+      "restore": "Herstellen",
+      "restoreNamed": "{name} herstellen",
+      "delete": "Verwijderen",
+      "deleteNamed": "{name} verwijderen",
+      "deleteTitle": "{name} verwijderen?",
+      "deleteDescription": "De verbinding en haar inloggegevens worden definitief verwijderd. Agents die haar koppelen, verliezen deze server."
+    }
   },
   "members": {
     "emailPlaceholder": "collega@example.com",
@@ -5716,6 +5744,10 @@
       "mcp-filter": {
         "title": "Een server vinden",
         "body": "Doorzoek de catalogus, of verfijn op categorie en op of je hem al hebt gekoppeld."
+      },
+      "mcp-archived": {
+        "title": "Een verbinding wegleggen",
+        "body": "Een account dat niemand gebruikt, kun je via het menu archiveren: het houdt zijn inloggegevens en koppelingen, agents laten de tools weg en de bewakingen pauzeren. Gearchiveerd toont ze weer, met Herstellen en Verwijderen."
       },
       "notification-bell": {
         "title": "Blijf op de hoogte",
@@ -15738,6 +15770,7 @@
     "urgentBadge": "Dringend meteen",
     "stopped": {
       "watches_off": "Uit voor de organisatie",
+      "connection_archived": "Verbinding gearchiveerd",
       "connection_disabled": "Koppeling uit",
       "needs_agent": "Kies een agent"
     },

@@ -1240,7 +1240,9 @@
       "unbind": "Unbind",
       "publishNote": "{count, plural, =1 {The archived knowledge base {names} stays bound, and the agent will not search it.} other {The archived knowledge bases {names} stay bound, and the agent will not search them.}}",
       "skillNotice": "Skill »{name}« is archived — the agent doesn't use it",
-      "publishSkillNote": "{count, plural, =1 {The archived skill {names} stays bound, and the agent will not load it.} other {The archived skills {names} stay bound, and the agent will not load them.}}"
+      "publishSkillNote": "{count, plural, =1 {The archived skill {names} stays bound, and the agent will not load it.} other {The archived skills {names} stay bound, and the agent will not load them.}}",
+      "connectionNotice": "MCP connection »{name}« is archived — the agent doesn't use its tools",
+      "publishConnectionNote": "{count, plural, =1 {The archived MCP connection {names} stays bound, and the agent will not use its tools.} other {The archived MCP connections {names} stay bound, and the agent will not use their tools.}}"
     }
   },
   "auth": {
@@ -5247,7 +5249,33 @@
     "showServerPages": "Show the server's own pages in the chat",
     "showServerPagesHint": "Some tools come with an interactive page (MCP Apps), such as a chart or a dashboard. On, it shows under the answer in web chat and can use this server's tools, within the agent's tools and approvals. Off by default: the page is the server operator's code.",
     "serverPageDomains": "Allowed page origins",
-    "serverPageDomainsHint": "One exact HTTPS origin per line, such as https://viewer.diagrams.net. Only origins also requested by the server are allowed. Leave empty to block external resources. Approved origins may receive page data."
+    "serverPageDomainsHint": "One exact HTTPS origin per line, such as https://viewer.diagrams.net. Only origins also requested by the server are allowed. Leave empty to block external resources. Approved origins may receive page data.",
+    "archive": {
+      "action": "Archive",
+      "filter": "Archived",
+      "title": "Archive {name}?",
+      "description": "Nothing is deleted. Its credential, tools and bindings are kept, nothing uses it, and its name stays taken until it is restored or deleted.",
+      "confirm": "Archive",
+      "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and leaves its tools out:} other {# live agents bind it. They keep the binding and leave its tools out:}}",
+      "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
+      "routines": "{count, plural, =1 {1 routine registered its webhook through it. Nothing new can be set up through it until it is restored.} other {# routines registered their webhooks through it. Nothing new can be set up through it until it is restored.}}",
+      "watches": "{count, plural, =1 {1 watch reads it and pauses until it is restored.} other {# watches read it and pause until it is restored.}}",
+      "archived": "Connection archived",
+      "restored": "Connection restored",
+      "restoredNeedsReconnect": "Connection restored, but it could not be reached. Connect it again before an agent uses it.",
+      "deleted": "Connection deleted",
+      "none": "No archived connections",
+      "noneHint": "An account archived from its menu is listed here, to restore or delete.",
+      "ownerOrganization": "The organization's",
+      "ownerPersonal": "Yours",
+      "archivedOn": "Archived {date}",
+      "restore": "Restore",
+      "restoreNamed": "Restore {name}",
+      "delete": "Delete",
+      "deleteNamed": "Delete {name}",
+      "deleteTitle": "Delete {name}?",
+      "deleteDescription": "The connection and its credential are removed for good. Agents that bind it lose that server."
+    }
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -5832,6 +5860,10 @@
       "mcp-filter": {
         "title": "Find a server",
         "body": "Search the catalog, or narrow it by category and by whether you've already connected it."
+      },
+      "mcp-archived": {
+        "title": "Put a connection away",
+        "body": "An account nobody uses can be archived from its menu: it keeps its credential and bindings, agents leave its tools out, and its watches pause. Archived lists them again, with Restore and Delete."
       },
       "notification-bell": {
         "title": "Stay in the loop",
@@ -15854,6 +15886,7 @@
     "urgentBadge": "Urgent at once",
     "stopped": {
       "watches_off": "Off for the organization",
+      "connection_archived": "Connection archived",
       "connection_disabled": "Connection off",
       "needs_agent": "Choose an agent"
     },

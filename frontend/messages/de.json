@@ -1240,7 +1240,9 @@
       "unbind": "Lösen",
       "publishNote": "{count, plural, =1 {Die archivierte Wissensdatenbank {names} bleibt gebunden, und der Agent durchsucht sie nicht.} other {Die archivierten Wissensdatenbanken {names} bleiben gebunden, und der Agent durchsucht sie nicht.}}",
       "skillNotice": "Skill »{name}« ist archiviert — der Agent nutzt ihn nicht",
-      "publishSkillNote": "{count, plural, =1 {Der archivierte Skill {names} bleibt gebunden, und der Agent lädt ihn nicht.} other {Die archivierten Skills {names} bleiben gebunden, und der Agent lädt sie nicht.}}"
+      "publishSkillNote": "{count, plural, =1 {Der archivierte Skill {names} bleibt gebunden, und der Agent lädt ihn nicht.} other {Die archivierten Skills {names} bleiben gebunden, und der Agent lädt sie nicht.}}",
+      "connectionNotice": "Die MCP-Verbindung »{name}« ist archiviert — der Agent nutzt ihre Tools nicht",
+      "publishConnectionNote": "{count, plural, =1 {Die archivierte MCP-Verbindung {names} bleibt gebunden, und der Agent nutzt ihre Tools nicht.} other {Die archivierten MCP-Verbindungen {names} bleiben gebunden, und der Agent nutzt ihre Tools nicht.}}"
     }
   },
   "auth": {
@@ -5129,7 +5131,33 @@
     "showServerPages": "Die eigenen Seiten des Servers im Chat zeigen",
     "showServerPagesHint": "Manche Tools bringen eine interaktive Seite mit (MCP Apps), etwa ein Diagramm oder ein Dashboard. Eingeschaltet erscheint sie im Web-Chat unter der Antwort und kann die Tools dieses Servers nutzen, im Rahmen der Tools und Freigaben des Agenten. Standardmäßig aus: Die Seite ist Code des Serverbetreibers.",
     "serverPageDomains": "Erlaubte Seiten-Ursprünge",
-    "serverPageDomainsHint": "Ein genauer HTTPS-Ursprung pro Zeile, etwa https://viewer.diagrams.net. Nur auch vom Server angeforderte Ursprünge werden erlaubt. Leer lassen, um externe Ressourcen zu blockieren. Freigegebene Ursprünge können Seitendaten erhalten."
+    "serverPageDomainsHint": "Ein genauer HTTPS-Ursprung pro Zeile, etwa https://viewer.diagrams.net. Nur auch vom Server angeforderte Ursprünge werden erlaubt. Leer lassen, um externe Ressourcen zu blockieren. Freigegebene Ursprünge können Seitendaten erhalten.",
+    "archive": {
+      "action": "Archivieren",
+      "filter": "Archiviert",
+      "title": "{name} archivieren?",
+      "description": "Nichts wird gelöscht. Zugangsdaten, Tools und Bindungen bleiben erhalten, nichts nutzt sie, und ihr Name bleibt vergeben, bis sie wiederhergestellt oder gelöscht wird.",
+      "confirm": "Archivieren",
+      "usedBy": "{count, plural, =1 {1 aktiver Agent bindet sie. Er behält die Bindung und lässt ihre Tools weg:} other {# aktive Agents binden sie. Sie behalten die Bindung und lassen ihre Tools weg:}}",
+      "hiddenAgents": "{count, plural, =1 {und 1 Agent, den du nicht sehen kannst} other {und # Agents, die du nicht sehen kannst}}",
+      "routines": "{count, plural, =1 {1 Routine hat ihren Webhook darüber registriert. Bis zur Wiederherstellung lässt sich darüber nichts Neues einrichten.} other {# Routinen haben ihre Webhooks darüber registriert. Bis zur Wiederherstellung lässt sich darüber nichts Neues einrichten.}}",
+      "watches": "{count, plural, =1 {1 Beobachtung liest sie und pausiert bis zur Wiederherstellung.} other {# Beobachtungen lesen sie und pausieren bis zur Wiederherstellung.}}",
+      "archived": "Verbindung archiviert",
+      "restored": "Verbindung wiederhergestellt",
+      "restoredNeedsReconnect": "Verbindung wiederhergestellt, aber nicht erreichbar. Verbinde sie erneut, bevor ein Agent sie nutzt.",
+      "deleted": "Verbindung gelöscht",
+      "none": "Keine archivierten Verbindungen",
+      "noneHint": "Ein über sein Menü archiviertes Konto erscheint hier, zum Wiederherstellen oder Löschen.",
+      "ownerOrganization": "Der Organisation",
+      "ownerPersonal": "Deine",
+      "archivedOn": "Archiviert am {date}",
+      "restore": "Wiederherstellen",
+      "restoreNamed": "{name} wiederherstellen",
+      "delete": "Löschen",
+      "deleteNamed": "{name} löschen",
+      "deleteTitle": "{name} löschen?",
+      "deleteDescription": "Die Verbindung und ihre Zugangsdaten werden endgültig entfernt. Agents, die sie binden, verlieren diesen Server."
+    }
   },
   "members": {
     "emailPlaceholder": "kollege@example.com",
@@ -5711,6 +5739,10 @@
       "mcp-filter": {
         "title": "Einen Server finden",
         "body": "Durchsuchen Sie den Katalog oder grenzen Sie ihn nach Kategorie ein und danach, ob Sie ihn schon verbunden haben."
+      },
+      "mcp-archived": {
+        "title": "Eine Verbindung weglegen",
+        "body": "Ein Konto, das niemand nutzt, lässt sich über sein Menü archivieren: Es behält Zugangsdaten und Bindungen, Agents lassen seine Tools weg, und seine Beobachtungen pausieren. Archiviert zeigt sie wieder, mit Wiederherstellen und Löschen."
       },
       "notification-bell": {
         "title": "Bleiben Sie im Bilde",
@@ -15540,6 +15572,7 @@
     "urgentBadge": "Dringendes sofort",
     "stopped": {
       "watches_off": "In der Organisation aus",
+      "connection_archived": "Verbindung archiviert",
       "connection_disabled": "Verbindung aus",
       "needs_agent": "Agenten auswählen"
     },

@@ -123,6 +123,9 @@ function registryEntry(overrides: Partial<McpCatalogEntry> = {}): McpCatalogEntr
 
 /** Route each GET to the list it is asking for, so the two owners stay distinct. */
 let permissions: Permission[] = [Perm.mcpManage, Perm.connectionsManage];
+/** A member's archived accounts, which only the Archived view reads. */
+let archivedOwn: McpConnectionRecord[] = [];
+
 function serve(org: OrgMcpConnectionRecord[], own: McpConnectionRecord[]) {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
     if (path === "/me/permissions")
@@ -220,6 +223,11 @@ function serve(org: OrgMcpConnectionRecord[], own: McpConnectionRecord[]) {
       return { items: org, total: org.length };
     }
     if (path === "/me/mcp-connections") return { items: own, total: own.length };
+    if (path === "/mcp-connections?include_archived=true") return { items: org, total: org.length };
+    if (path === "/me/mcp-connections?include_archived=true") {
+      const items = [...own, ...archivedOwn];
+      return { items, total: items.length };
+    }
     throw new Error(`unexpected GET ${path}`);
   });
 }
@@ -254,6 +262,7 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/mcp-servers");
   catalogEntries = CATALOG.items;
   registryResults = [];
+  archivedOwn = [];
 });
 
 describe("McpServerList", () => {
@@ -1032,6 +1041,21 @@ describe("McpServerList", () => {
 
     expect(screen.getByRole("group", { name: "GitHub" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Linear" })).toBeNull();
+  });
+
+  it("lists the archived accounts in place of the catalog", async () => {
+    archivedOwn = [
+      connection({ id: "gone", name: "old-github", archived_at: "2026-12-01T10:00:00Z" }),
+    ];
+    await mount({ own: [connection({ id: "live", name: "my-github" })] });
+
+    await userEvent.click(screen.getByLabelText("Connection state"));
+    await userEvent.click(screen.getByRole("option", { name: "Archived" }));
+
+    expect(await screen.findByText("old-github")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Restore old-github" })).toBeInTheDocument();
+    expect(screen.queryByText("my-github")).toBeNull();
+    expect(screen.queryByRole("group", { name: "GitHub" })).toBeNull();
   });
 
   it("disconnects through a dialog, and a second confirm during the DELETE is a no-op", async () => {

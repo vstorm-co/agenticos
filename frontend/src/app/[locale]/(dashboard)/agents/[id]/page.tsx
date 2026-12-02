@@ -210,6 +210,7 @@ import {
   VISUALS_ID,
 } from "@/lib/agent-spec";
 import { useContextFiles } from "@/hooks/use-context";
+import { useArchivedMcpConnections } from "@/hooks/use-mcp-connection-archive";
 import type { SpecRefusal } from "@/hooks/use-agents";
 import { ApiError, getErrorMessage, type FieldProblem } from "@/lib/api-error";
 import { applySpecFix, type SpecFix } from "@/lib/spec-fixes";
@@ -366,6 +367,10 @@ function AgentBuilderPage({ params }: PageProps) {
     isLoading: connectionsLoading,
     error: connectionsError,
   } = useOrgMcpConnections({ enabled: can(Perm.mcpManage) });
+  // Archived connections are left out of that list; read here so a bound one is
+  // told apart from a deleted one, and offered back.
+  const { connections: archivedMcpConnections, isLoading: archivedConnectionsLoading } =
+    useArchivedMcpConnections("organization", can(Perm.mcpManage));
   const [connectingServer, setConnectingServer] = useState<McpCatalogEntry | null>(null);
   const [connectingOwnServer, setConnectingOwnServer] = useState<McpCatalogEntry | null>(null);
   const connectServer = useConnectEntry("organization", {
@@ -589,6 +594,7 @@ function AgentBuilderPage({ params }: PageProps) {
     can(Perm.mcpManage) &&
     !connectionsLoading &&
     !connectionsError &&
+    !archivedConnectionsLoading &&
     !catalogLoading &&
     !catalogError;
 
@@ -894,7 +900,9 @@ function AgentBuilderPage({ params }: PageProps) {
               mcp: { icon: entry?.icon ?? null, name, url: entry?.url ?? null },
             };
           }
-          const connection = mcpConnections.find((row) => row.id === ref.connection_id);
+          const connection = [...mcpConnections, ...archivedMcpConnections].find(
+            (row) => row.id === ref.connection_id,
+          );
           // The mark belongs to the *catalog* entry a connection matches, not to
           // the connection - which is how the picker resolves it, and the same
           // three-source fallback `McpServerIcon` applies underneath.
@@ -984,6 +992,7 @@ function AgentBuilderPage({ params }: PageProps) {
     profiles,
     capabilities,
     mcpConnections,
+    archivedMcpConnections,
     mcpCatalog,
     skills,
     t,
@@ -1725,7 +1734,12 @@ function AgentBuilderPage({ params }: PageProps) {
             }
           }}
         >
-          <ArchivedBindingsNote spec={spec} collections={collections} skills={archivedSkills} />
+          <ArchivedBindingsNote
+            spec={spec}
+            collections={collections}
+            skills={archivedSkills}
+            connections={archivedMcpConnections}
+          />
           {canViewRuns && (
             <DraftEvalNote
               agentId={id}
@@ -1828,7 +1842,7 @@ function AgentBuilderPage({ params }: PageProps) {
           contextTotal={contextCount}
           skills={[...skills, ...archivedSkills]}
           skillTotal={skillCount + archivedSkillCount}
-          connections={mcpConnections}
+          connections={[...mcpConnections, ...archivedMcpConnections]}
           catalog={mcpCatalog}
           loaded={referenceListsLoaded}
           onRemove={update}
@@ -1838,6 +1852,7 @@ function AgentBuilderPage({ params }: PageProps) {
           spec={spec}
           collections={collections}
           skills={archivedSkills}
+          connections={archivedMcpConnections}
           onUnbind={update}
           canUnbind={canEdit}
         />
