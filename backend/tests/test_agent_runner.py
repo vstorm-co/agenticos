@@ -828,6 +828,7 @@ class TestPrepare:
                     resuming={},
                     already_spent={},
                     already_started={},
+                    already_continuing={},
                 )
             else:
                 await service.prepare(
@@ -9852,6 +9853,7 @@ class TestPerRunLocalServices:
                 resuming={},
                 already_spent={},
                 already_started={},
+                already_continuing={},
                 restored_audience=RunAudience(user_id=owner),
                 local=local,
             )
