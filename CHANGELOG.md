@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A knowledge sync source saved through the API with a schedule of `0` minutes is manual, as documented, instead of syncing every minute. A negative schedule is refused with a field error.
+
+### Upgrading
+
+- Migration `0400_sync_manual_schedule` sets every sync source stored with a schedule of `0` or less to manual. Those sources stop syncing every minute and sync only when someone starts a sync.
+
 ## [1.102.3] - 2026-12-02
 
 ### Fixed

@@ -205,6 +205,8 @@ automatically:
 | `120` | Every 2 hours |
 | `1440` | Once per day |
 
+The API stores `0` as `null` and refuses a negative value.
+
 !!! warning "A schedule needs the worker"
 
     The `dispatch-due-syncs` schedule wakes every 60 seconds and queues a sync
