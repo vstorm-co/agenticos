@@ -1,5 +1,5 @@
 ---
-source_sha: "1200554f204b"
+source_sha: "26e26ab7c787"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -193,7 +193,8 @@ Solange die App gesperrt ist, wird nichts angehängt.
 - **Ein Chat wie ein Messenger.** Das `+` im Eingabefeld öffnet Kamera, Fotos und
   Dateien, dann Spracheingabe und Befehle, den Anruf, das Modell und die Freigaben.
   Beim Öffnen des Chats wird ein gerade aufgenommenes Foto angeboten; nur die Fotos,
-  die Sie antippen, kommen in die Nachricht.
+  die Sie antippen, kommen in die Nachricht. Tippen Sie vor dem Senden auf ein
+  angehängtes Foto im Eingabefeld, um die Vorschau zu öffnen.
 - **Gesten.** Wischen Sie eine wartende Freigabe nach rechts, um sie zu erteilen,
   oder nach links, um sie abzulehnen, und ziehen Sie eine Seite nach unten, um sie
   neu zu laden, mit einem haptischen Tippen, wenn das Loslassen etwas auslöst.

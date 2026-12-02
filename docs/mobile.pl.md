@@ -1,5 +1,5 @@
 ---
-source_sha: "1200554f204b"
+source_sha: "26e26ab7c787"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -186,7 +186,8 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 - **Czat jak komunikator.** `+` w polu wiadomości otwiera Aparat, Zdjęcia i Pliki,
   potem wprowadzanie głosowe i polecenia, rozmowę, model i akceptacje. Otwarcie
   czatu proponuje zdjęcie zrobione przed chwilą; do wiadomości trafiają tylko
-  zdjęcia, które stukniesz.
+  zdjęcia, które stukniesz. Stuknij załączone zdjęcie w polu wiadomości, żeby
+  zobaczyć jego podgląd przed wysłaniem.
 - **Gesty.** Przesuń czekającą akceptację w prawo, żeby ją zatwierdzić, albo w
   lewo, żeby odrzucić, i pociągnij stronę w dół, żeby odczytać ją ponownie, z
   wibracją, gdy puszczenie zadziała.
