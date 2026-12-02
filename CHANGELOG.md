@@ -23,11 +23,21 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Agents can show an existing file as a card with **Open** and **Download** under their answer: `present_file` (Sandbox) and `present_project_file` (Projects). A workbook, PDF or document a script saved is shown where it is kept, without copying or rewriting it; the card opens it with the reader's own access, keeps pointing at the same project or workspace after a reload, and says when the file was deleted or can no longer be opened (#3686).
 - Work done through an App is kept as an **App task**: its answers, the files given to it, its runs and what they delivered, so a person can close the page and come back. A task is started from the bar above the page and kept either in a Project folder, where its members see and continue it, or as a personal task only its creator sees. Pages work with it through `agenticos.onTask`, `saveTask`, `chooseFiles`, `removeFile` and `openFile` (`AO.*` in page kit 3), and a workflow takes files through new **file** and **files** input fields on its Manual or API trigger. Delivered files are saved to `<folder>/results` in the Project instead of disappearing with run retention, and the Project's new **Workflow runs** tab lists its tasks with their runs, errors, inputs and results, filtered by status, workflow and date (#3712).
+- Agents that read original documents with their own tools can skip extracted text files for attachments, including in Project chats.
+- The chat approval card names the delegate that asks for a call, as the Approvals tab does.
 
 ### Fixed
 
 - An agent no longer asks again for what someone already answered on a question card. Answers to `ask_user_question` are replayed in later turns of project, shared and channel conversations, and they are saved the moment they are accepted, so a continuation that fails or reaches its step limit keeps them (#3694).
+- Keep the Architect below the phone's status bar and keep nested action menus in place while tapping.
+- Attach photos from the iOS library in a format the console can display.
+- Open attached photos in the chat composer before sending them.
+- Choose who to share with in a searchable sheet on narrow screens.
+- Keep Continue and Settings visible during first-time phone setup.
 - A knowledge sync source saved through the API with a schedule of `0` minutes is manual, as documented, instead of syncing every minute. A negative schedule is refused with a field error.
+- Approving a delegate's tool no longer asks again for the delegation itself. When an agent's delegation (`task`) required approval and its delegate then parked on a tool of its own, approving that tool asked for the delegation again and started the delegate over, in a loop that never answered. Each approval is now asked once and the run continues where the delegate stopped. A run already parked in that loop asks for the delegation and the delegate's tool once more, then answers.
+- A gated tool call whose arguments cannot be shown to a person is now refused instead of ending the run. Approved arguments that differ from the replayed ones are validated by the tool before they run.
+- A sandbox or browser environment at its capacity limit is now reported to the agent as `capacity_reached`, so the agent stops and tells the person instead of being told to look for other tools.
 
 ### Upgrading
 

@@ -9,7 +9,19 @@ import { useTranslations } from "next-intl";
 
 import { GroupIcon } from "@/components/groups/group-icon";
 import { MemberIdentity, displayName } from "@/components/orgs/member-identity";
-import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui";
+import { useNarrowScreen } from "@/hooks/use-narrow-screen";
+import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
 import type { Group } from "@/types/groups";
 import type { OrganizationMember } from "@/types";
@@ -56,6 +68,7 @@ export function SubjectPicker({
   const t = useTranslations("sharing");
   const tOrgs = useTranslations("orgs");
   const [open, setOpen] = useState(false);
+  const narrow = useNarrowScreen();
 
   const chosenMember = members.find(
     (member) => encodeSubject({ kind: "user", id: member.user_id }) === value,
@@ -70,89 +83,120 @@ export function SubjectPicker({
     setOpen(false);
   }
 
-  return (
-    // A portaled picker inside a modal needs its own scroll-lock scope, or the outer lock cancels its wheel/touch events.
-    <Popover modal open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          id={id}
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          disabled={disabled}
-          className="h-10 w-full justify-between font-normal pointer-coarse:h-11"
-        >
-          <span className={cn("truncate", chosen === undefined && "text-muted-foreground")}>
-            {chosen ?? placeholder}
-          </span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" />
-        </Button>
-      </PopoverTrigger>
+  const trigger = (
+    <Button
+      id={id}
+      variant="outline"
+      role={narrow ? undefined : "combobox"}
+      aria-expanded={open}
+      disabled={disabled}
+      className="h-10 w-full justify-between font-normal pointer-coarse:h-11"
+    >
+      <span className={cn("truncate", chosen === undefined && "text-muted-foreground")}>
+        {chosen ?? placeholder}
+      </span>
+      <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" />
+    </Button>
+  );
+  const picker = (
+    <Command
+      label={t("searchSubjects")}
+      shouldFilter
+      className={cn(HEADINGS, "flex min-h-0 flex-1 flex-col")}
+    >
+      <div className="border-border shrink-0 border-b px-3 py-2">
+        <Command.Input
+          placeholder={t("searchSubjects")}
+          inputMode="search"
+          autoCapitalize="none"
+          className="placeholder:text-muted-foreground w-full bg-transparent text-base outline-none sm:text-sm"
+        />
+      </div>
 
+      <Command.List
+        className={cn(
+          "overscroll-contain",
+          narrow
+            ? DIALOG_BODY
+            : cn(SUBJECT_LIST_HEIGHT, "min-h-0 scrollbar-thin overflow-y-auto p-1"),
+        )}
+      >
+        <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
+          {tOrgs("nobodyHereMatches")}
+        </Command.Empty>
+
+        {groups.length > 0 && (
+          <Command.Group heading={t("groupsHeading")}>
+            {groups.map((group) => (
+              <Command.Item
+                key={group.id}
+                value={group.name}
+                aria-label={group.name}
+                onSelect={() => pick(encodeSubject({ kind: "group", id: group.id }))}
+                className={ROW}
+              >
+                <GroupIcon
+                  icon={group.icon}
+                  className="size-5 shrink-0 rounded-full [&_svg]:size-3"
+                />
+                <span className="truncate">{group.name}</span>
+              </Command.Item>
+            ))}
+          </Command.Group>
+        )}
+        {members.length > 0 && (
+          <Command.Group heading={t("membersHeading")}>
+            {members.map((member) => (
+              <Command.Item
+                key={member.user_id}
+                // cmdk filters on this string, never on what the row draws, so
+                // it holds the name and the address both - and the address
+                // keeps two namesakes apart.
+                value={`${displayName(member)} ${member.email}`}
+                aria-label={
+                  member.full_name ? `${member.full_name} (${member.email})` : member.email
+                }
+                onSelect={() => pick(encodeSubject({ kind: "user", id: member.user_id }))}
+                className={ROW}
+              >
+                <MemberIdentity member={member} className="min-w-0 flex-1" />
+              </Command.Item>
+            ))}
+          </Command.Group>
+        )}
+      </Command.List>
+    </Command>
+  );
+
+  if (narrow) {
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>{trigger}</DialogTrigger>
+        <DialogContent
+          mobilePresentation="sheet"
+          aria-describedby={undefined}
+          className={cn(DIALOG_CONFIRM, DIALOG_COLUMN)}
+        >
+          <DialogHeader>
+            <DialogTitle tabIndex={-1} data-initial-focus className="outline-none">
+              {t("addSubject")}
+            </DialogTitle>
+          </DialogHeader>
+          {picker}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  return (
+    // Inside another modal, the picker needs a scroll-lock scope of its own.
+    <Popover modal open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         className="flex min-h-0 w-[min(22rem,90vw)] flex-col overflow-hidden rounded-lg p-0"
         align="start"
       >
-        <Command shouldFilter className={cn(HEADINGS, "flex min-h-0 flex-col")}>
-          <div className="border-border shrink-0 border-b px-3 py-2">
-            <Command.Input
-              placeholder={t("searchSubjects")}
-              aria-label={t("searchSubjects")}
-              className="placeholder:text-muted-foreground w-full bg-transparent text-sm outline-none"
-            />
-          </div>
-
-          <Command.List
-            className={cn(
-              SUBJECT_LIST_HEIGHT,
-              "min-h-0 scrollbar-thin overflow-y-auto overscroll-contain p-1",
-            )}
-          >
-            <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
-              {tOrgs("nobodyHereMatches")}
-            </Command.Empty>
-
-            {groups.length > 0 && (
-              <Command.Group heading={t("groupsHeading")}>
-                {groups.map((group) => (
-                  <Command.Item
-                    key={group.id}
-                    value={group.name}
-                    aria-label={group.name}
-                    onSelect={() => pick(encodeSubject({ kind: "group", id: group.id }))}
-                    className={ROW}
-                  >
-                    <GroupIcon
-                      icon={group.icon}
-                      className="size-5 shrink-0 rounded-full [&_svg]:size-3"
-                    />
-                    <span className="truncate">{group.name}</span>
-                  </Command.Item>
-                ))}
-              </Command.Group>
-            )}
-            {members.length > 0 && (
-              <Command.Group heading={t("membersHeading")}>
-                {members.map((member) => (
-                  <Command.Item
-                    key={member.user_id}
-                    // cmdk filters on this string, never on what the row draws, so
-                    // it holds the name and the address both - and the address
-                    // keeps two namesakes apart.
-                    value={`${displayName(member)} ${member.email}`}
-                    aria-label={
-                      member.full_name ? `${member.full_name} (${member.email})` : member.email
-                    }
-                    onSelect={() => pick(encodeSubject({ kind: "user", id: member.user_id }))}
-                    className={ROW}
-                  >
-                    <MemberIdentity member={member} className="min-w-0 flex-1" />
-                  </Command.Item>
-                ))}
-              </Command.Group>
-            )}
-          </Command.List>
-        </Command>
+        {picker}
       </PopoverContent>
     </Popover>
   );

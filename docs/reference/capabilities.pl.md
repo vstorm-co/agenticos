@@ -1,5 +1,5 @@
 ---
-source_sha: "e60007e6963e"
+source_sha: "19ba1247cb90"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -78,6 +78,7 @@ działanie się nie powiodło. Sprawdź stan wykonania przed ponowną próbą.
 | --- | --- |
 | `invalid_arguments` | `correct_arguments`: popraw wskazane pole przed ponowną próbą. |
 | `tool_unavailable` | `rediscover_tools`: znajdź narzędzia i sposoby wywołania dostępne w tym kontekście. |
+| `capacity_reached` | `stop`: platforma osiągnęła limit pojemności i nic się nie uruchomiło; powiedz osobie, co zaleca błąd. |
 | `permission_denied` | `stop`: wyjaśnij odmowę. |
 | `transient_failure` | `retry`, gdy wynik jest znany, a kolejna próba bezpieczna; w innym przypadku `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: najpierw ustal wynik istniejącego działania. |

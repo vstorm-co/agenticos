@@ -1634,6 +1634,15 @@ class AgentSpec(BaseModel):
             "or one of `variables`."
         ),
     )
+    skip_document_text_companions: bool = Field(
+        default=False,
+        description=(
+            "Skip writing extracted text beside PDF, Word, spreadsheet and presentation "
+            "attachments when staging or restoring workspace files. Enable this when the "
+            "agent can read the original formats using its own tools. The original, "
+            "short preview and email handling are preserved."
+        ),
+    )
     variables: list[PromptVariableSpec] = Field(
         default_factory=list,
         description="Custom variables the instructions may use as `{{name}}`",
