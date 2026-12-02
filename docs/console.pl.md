@@ -1,5 +1,5 @@
 ---
-source_sha: "f9ddcd5b6af6"
+source_sha: "768e0c8fc116"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów w onboardingu pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -681,7 +681,7 @@ Rozwinięte kroki narzędzi pokazują surowe argumenty i wyniki. Wykresy, wygene
 
 Pytania pojawiają się wewnątrz rozmowy, poza dolnym obszarem pola wiadomości. Podczas wysyłania odpowiedzi opcje pozostają widoczne i zablokowane do potwierdzenia przez serwer. Potwierdzone pytanie zamienia się w krótkie podsumowanie; jedno rozwinięcie pokazuje wszystkie pytania i odpowiedzi. Przycisk nad polem wiadomości prowadzi do oczekującego pytania. Czytanie wcześniejszych wiadomości zachowuje pozycję, a nowe pytania nie przejmują fokusu.
 
-Zatwierdzenia w czacie pozostają jedną prostą kartą przy polu wiadomości: operacja, jej ikona i tytuł zadania lub obiektu, a dodatkowe argumenty pod Details. Przyciski Approve i Reject są obok żądania, a na wąskim ekranie pod nim. Zakończona aktywność ma spokojny znacznik ukończenia, oczekujące kroki osobny status, a działające kroki zachowują ikonę operacji zamiast osobnej animowanej kuli przy każdym wywołaniu.
+Zatwierdzenia w czacie pozostają jedną prostą kartą przy polu wiadomości: operacja, jej ikona i tytuł zadania lub obiektu, a dodatkowe argumenty pod Details. Przyciski Approve i Reject są obok żądania, a na wąskim ekranie pod nim. Zakończona aktywność ma spokojny znacznik ukończenia, oczekujące kroki osobny status, a działające kroki zachowują ikonę operacji zamiast osobnej animowanej kuli przy każdym wywołaniu. Gdy delegat prosi o tool z bramką, karta podaje jego nazwę („Asked by …”), tak jak karta Approvals.
 
 Ponowne otwarcie czatu odtwarza też zatwierdzenia i pytania narzędzi subagenta, których nie ma na osi głównego agenta. W trakcie zatwierdzonego wznowienia przez HTTP wstrzymany subagent jest pokazywany jako pracujący. Zakończony opublikowany subagent zachowuje własny wynik, gdy agent nadrzędny zatrzyma się na kolejnej decyzji.
 

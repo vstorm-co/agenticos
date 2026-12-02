@@ -1,5 +1,5 @@
 ---
-source_sha: "2fa2ad425c82"
+source_sha: "3dd5cfd1b0ea"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -79,6 +79,7 @@ dass die Aktion fehlgeschlagen ist. Prüfe vor einem erneuten Versuch ihren Stat
 | --- | --- |
 | `invalid_arguments` | `correct_arguments`: Korrigiere das genannte Feld vor einem neuen Versuch. |
 | `tool_unavailable` | `rediscover_tools`: Suche die in diesem Kontext verfügbaren Tools und Aufrufwege. |
+| `capacity_reached` | `stop`: Die Plattform hat ein Kapazitätslimit erreicht und nichts wurde ausgeführt; sage der Person, was der Fehler empfiehlt. |
 | `permission_denied` | `stop`: Erkläre die Ablehnung. |
 | `transient_failure` | `retry`, wenn das Ergebnis bekannt und ein weiterer Versuch sicher ist; sonst `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: Stelle zuerst das Ergebnis der bestehenden Aktion fest. |
