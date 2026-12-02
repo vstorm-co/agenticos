@@ -168,8 +168,11 @@ There is no `(marketing)` route group.
   `@/lib/locale-navigation` writes `NEXT_LOCALE` as well as prefixing the path, and
   `src/middleware.ts` restores that prefix from the cookie on the way in - and records
   the cookie for a path that names a locale, which next-intl does only when
-  `accept-language` disagrees. Never switch locale through `next/navigation`, and keep
-  prefix parsing in `src/lib/locale-routing.ts`: next-intl matches a prefix
+  `accept-language` disagrees. Call sites never switch locale directly through
+  `next/navigation`. The owned adapter uses it only for a validated same-origin
+  default-locale destination after synchronizing the existing preference cookie,
+  avoiding a canonical-prefix redirect that drops fragments. Keep prefix parsing
+  in `src/lib/locale-routing.ts`: next-intl matches a prefix
   case-insensitively, and a second parser that does not turns `/PL/agents` into a 404.
 - Keep components under ~100 lines; extract when they grow.
 - **A response with no `Cache-Control` is not a response nobody caches.**

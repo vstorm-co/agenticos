@@ -625,6 +625,36 @@ class TestReadingIt:
 
         assert uses[agent.id].unused_since == agent.created_at + timedelta(days=30)
 
+    async def test_a_personal_connection_is_read_under_the_organization_it_was_used_in(
+        self, db: AsyncSession
+    ):
+        org, user, _ = await _tenant(db)
+        connection = McpConnection(
+            scope="user",
+            user_id=user.id,
+            organization_id=None,
+            name=f"conn-{uuid.uuid4().hex[:8]}",
+            url="https://mcp.example.com/sse",
+            secret_key_version=1,
+        )
+        db.add(connection)
+        await db.flush()
+        row = ResourceLastUse(
+            organization_id=org.id,
+            resource_type="mcp_connection",
+            resource_id=connection.id,
+            last_used_at=NOW - timedelta(days=2),
+            last_used_by_user_id=user.id,
+        )
+        db.add(row)
+        await db.flush()
+
+        uses = await UsageService(db).last_uses(org.id, "mcp_connection", [connection.id])
+
+        assert uses[connection.id].last_used_at == NOW - timedelta(days=2)
+        assert "mcp_connection" in repr(row)
+        assert "through=" in repr(UsageAggregation(name=TRACKING_STARTED, aggregated_through=NOW))
+
     async def test_a_resource_with_no_row_counts_from_when_tracking_began(self, db: AsyncSession):
         org, _, agent = await _tenant(db)
         started = agent.created_at + timedelta(days=30)
