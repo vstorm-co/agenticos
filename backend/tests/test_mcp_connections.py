@@ -2915,6 +2915,17 @@ class TestRefreshUnderLock:
         refresh.assert_not_awaited()
 
     @pytest.mark.anyio
+    async def test_a_connection_archived_while_the_turn_waited_is_not_refreshed(self, monkeypatch):
+        """An archived connection is used by nothing: a turn holding the copy from
+        before the archive must not write a new token into it."""
+        archived = self._expired()
+        archived.archived_at = datetime.now(UTC)
+        refresh = self._locked(monkeypatch, archived)
+
+        assert await mcp_connection_service._refresh_under_lock(self._expired()) is None
+        refresh.assert_not_awaited()
+
+    @pytest.mark.anyio
     async def test_a_payload_cleared_under_the_lock_is_not_refreshed_from_the_stale_copy(
         self, monkeypatch
     ):

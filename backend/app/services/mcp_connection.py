@@ -549,7 +549,7 @@ def _same_refresh_target(expected: McpConnection, live: McpConnection) -> bool:
         connection_scope(expected) == connection_scope(live)
         and expected.url == live.url
         and expected.auth_type == live.auth_type
-        and expected.is_enabled == live.is_enabled
+        and expected.usable == live.usable
         and expected.purpose == live.purpose
         and expected.authorization_generation == live.authorization_generation
         and set(expected.granted_scopes or []) == set(live.granted_scopes or [])
