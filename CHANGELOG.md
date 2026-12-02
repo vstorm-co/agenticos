@@ -22,6 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - Preserve typed text when an API client submits it alongside a selected option in an Ask user answer.
+- Keep **Send answers** reachable when scrolling a long question review in web chat.
 
 ## [1.102.1] - 2026-12-01
 
