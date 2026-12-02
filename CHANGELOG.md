@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Balance backend CI shards using measured test-file runtimes, with a size-based
+  estimate for new files.
+
 ## [1.102.3] - 2026-12-02
 
 ### Fixed
