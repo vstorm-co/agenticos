@@ -55,6 +55,8 @@ class _World:
             label=None,
             catalog_key="github",
             is_enabled=True,
+            archived_at=None,
+            usable=True,
             url="https://api.githubcopilot.com/mcp/?token=secret",
         )
         self.collection = SimpleNamespace(
@@ -269,6 +271,7 @@ class TestWhatTheRunWouldNotHave:
     async def test_a_server_disabled_since_publish_is_not_offered(self, world: Any) -> None:
         """The run leaves its tools out; a chip would send the model after them."""
         world.connection.is_enabled = False
+        world.connection.usable = False
         offered = await MentionService(MagicMock()).available(_ctx(), CHAT_AGENT)
         assert "GitHub" not in [item.name for item in offered if item.kind == "mcp"]
 

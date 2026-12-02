@@ -529,7 +529,7 @@ class RoutineAuthority:
             organization is None
             or not organization.proactive_watches_enabled
             or connection is None
-            or not connection.is_enabled
+            or not connection.usable
             or connection.user_id != self.user_id
             or connection.scope != "user"
             or connection.purpose != "mcp"
@@ -744,7 +744,7 @@ class RoutineAuthority:
         connection = await mcp_connection_repo.get_by_id(db, origin.connection_id)
         if (
             connection is None
-            or not connection.is_enabled
+            or not connection.usable
             or connection.purpose != "mcp"
             or (
                 connection.allowed_tools is not None

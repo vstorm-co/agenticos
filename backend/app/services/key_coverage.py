@@ -388,7 +388,7 @@ class KeyCoverageService:
             ],
             organization_id=ctx.organization_id,
         )
-        return {server_id for server_id, server in servers.items() if not server.is_enabled}
+        return {server_id for server_id, server in servers.items() if not server.usable}
 
     async def _editable_agent(self, ctx: AuthContext, agent_id: UUID) -> Agent:
         return await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)

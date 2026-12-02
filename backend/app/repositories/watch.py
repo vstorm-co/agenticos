@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import case, or_, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
@@ -73,6 +73,16 @@ async def list_own(
         query = query.where(Watch.archived_at.is_(None))
     result = await db.execute(query.order_by(Watch.created_at, Watch.id))
     return list(result.scalars().all())
+
+
+async def count_active_for_connection(db: AsyncSession, *, connection_id: UUID) -> int:
+    """How many watches are on and read this connection."""
+    result = await db.execute(
+        select(func.count())
+        .select_from(Watch)
+        .where(Watch.connection_id == connection_id, Watch.is_active.is_(True))
+    )
+    return result.scalar_one()
 
 
 async def list_for_agent(db: AsyncSession, *, organization_id: UUID, agent_id: UUID) -> list[Watch]:

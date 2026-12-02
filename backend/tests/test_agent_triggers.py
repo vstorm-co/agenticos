@@ -3970,9 +3970,10 @@ class TestPortalCatalogConnectionState:
             "is_enabled": True,
             "last_status": "ok",
             "granted_scopes": ["repo", "admin:repo_hook"],
+            "archived_at": None,
         }
         fields.update(overrides)
-        return MagicMock(**fields)
+        return MagicMock(**fields, usable=fields["is_enabled"])
 
     async def _github(self, connection, *, oauth_apps: int = 1):
         service = _service()
@@ -5236,7 +5237,7 @@ class TestPortalReviewRegressions:
 @pytest.mark.anyio
 async def test_github_app_target_listing_uses_the_installation_grant() -> None:
     service = _service()
-    grant = MagicMock(portal_key="github_app", is_enabled=True)
+    grant = MagicMock(portal_key="github_app", is_enabled=True, archived_at=None, usable=True)
     service.connections.get_org_portal_connection = AsyncMock(return_value=grant)
     service.connections.github_app_access_token = AsyncMock(return_value="installation-token")
     adapter = MagicMock(
@@ -5248,6 +5249,7 @@ async def test_github_app_target_listing_uses_the_installation_grant() -> None:
         )
         assert targets[0].id == "acme/api"
         grant.is_enabled = False
+        grant.usable = False
         assert (
             await service.list_portal_targets(
                 _ctx(), "github_app", uuid.uuid4(), agent_id=uuid.uuid4()

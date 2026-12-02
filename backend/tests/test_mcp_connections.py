@@ -6902,7 +6902,9 @@ class TestPolledPortalOAuth:
         """One grant per portal per organization: a second row would be two mailboxes
         with nothing to choose between them."""
         repo.get_portal_grant = AsyncMock(
-            return_value=MagicMock(auth_type="oauth", id=uuid4(), secret_key_version=1)
+            return_value=MagicMock(
+                auth_type="oauth", id=uuid4(), secret_key_version=1, archived_at=None
+            )
         )
 
         await service.oauth_start_for_polled_portal(ctx, portal_key="google")

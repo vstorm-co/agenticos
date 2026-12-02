@@ -49,6 +49,8 @@ def stopped_by(organization: Organization, connection: McpConnection) -> WatchSt
     """Why the organization's rules or the connection keep a watch from being read, if they do."""
     if not organization.proactive_watches_enabled:
         return "watches_off"
+    if connection.archived_at is not None:
+        return "connection_archived"
     if not connection.is_enabled:
         return "connection_disabled"
     return None

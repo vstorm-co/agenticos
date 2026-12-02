@@ -14,7 +14,7 @@ MAX_WATCH_MINUTES = 10080
 """A week: a watch read less often than that is a routine's job."""
 
 MAX_EXCLUSIONS = 20
-WatchStopped = Literal["watches_off", "connection_disabled", "needs_agent"]
+WatchStopped = Literal["watches_off", "connection_archived", "connection_disabled", "needs_agent"]
 
 
 class WatchCreate(BaseSchema):

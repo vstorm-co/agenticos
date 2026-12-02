@@ -207,7 +207,7 @@ class MentionService:
                 connection = connections.get(ref.connection_id)
                 # Disabled since publish: the run leaves its tools out, so a chip
                 # pointing at it would send the model after tools it lacks.
-                if connection is None or not connection.is_enabled:
+                if connection is None or not connection.usable:
                     continue
                 entry = get_entry(connection.catalog_key) if connection.catalog_key else None
                 items.append(

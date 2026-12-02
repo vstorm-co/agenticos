@@ -214,7 +214,7 @@ async def get_org_scoped_by_catalog_key(
 async def list_user_scoped_by_catalog_key(
     db: AsyncSession, *, user_id: UUID, catalog_key: str, fresh: bool = False
 ) -> list[McpConnection]:
-    """This person's own enabled connections to one catalog entry.
+    """This person's own enabled connections to one catalog entry, archived ones left out.
 
     A list rather than one row: somebody may hold two Notion accounts, and an
     agent bound to their own account reaches every one of them (#2125). Oldest
@@ -228,6 +228,7 @@ async def list_user_scoped_by_catalog_key(
             McpConnection.scope == "user",
             McpConnection.catalog_key == catalog_key,
             McpConnection.is_enabled.is_(True),
+            McpConnection.archived_at.is_(None),
         )
         .order_by(McpConnection.created_at.asc())
         .execution_options(populate_existing=fresh)
@@ -372,6 +373,7 @@ async def list_oauth_connections(db: AsyncSession) -> list[McpConnection]:
         select(McpConnection).where(
             McpConnection.auth_type == "oauth",
             McpConnection.oauth_payload.is_not(None),
+            McpConnection.archived_at.is_(None),
         )
     )
     return list(result.scalars().all())
@@ -391,6 +393,7 @@ async def list_org_servers_to_check(db: AsyncSession, *, limit: int = 64) -> lis
             McpConnection.purpose == "mcp",
             McpConnection.scope == "org",
             McpConnection.is_enabled.is_(True),
+            McpConnection.archived_at.is_(None),
         )
         .order_by(McpConnection.health_checked_at.asc(), McpConnection.id.asc())
         .limit(limit)
@@ -464,7 +467,7 @@ async def list_for_user(
         .order_by(McpConnection.created_at.asc())
     )
     if enabled_only:
-        stmt = stmt.where(McpConnection.is_enabled.is_(True))
+        stmt = stmt.where(McpConnection.is_enabled.is_(True), McpConnection.archived_at.is_(None))
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = (await db.execute(count_stmt)).scalar_one()
     items = list((await db.execute(stmt)).scalars())
