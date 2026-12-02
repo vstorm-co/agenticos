@@ -1,6 +1,6 @@
 {
   "name": "agenticos-frontend",
-  "version": "1.101.0",
+  "version": "1.102.1",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
@@ -130,5 +130,8 @@
     "*.{css,json,md,yml,yaml}": [
       "prettier --write"
     ]
+  },
+  "patchedDependencies": {
+    "next@16.4.6": "patches/next@16.4.6.patch"
   }
 }

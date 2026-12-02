@@ -9504,7 +9504,11 @@
       "openSandboxTest": "Server und Image testen",
       "openSandboxTesting": "Server und Image werden getestet…",
       "openSandboxTestSuccess": "Server, Schlüssel und Image haben den Arbeitsbereichstest bestanden.",
-      "secretNameE2b": "E2B-API-Schlüssel"
+      "secretNameE2b": "E2B-API-Schlüssel",
+      "kindBoxd": "boxd - isolierte Maschinen auf Ihrem Konto",
+      "boxdKeyHint": "Ein API-Schlüssel Ihrer boxd-Organisation. Maschinen laufen in dieser Organisation und werden darüber abgerechnet.",
+      "boxdSnapshotWhat": "Ein boxd-Snapshotname; leer startet vom Standard-Image von boxd.",
+      "secretNameBoxd": "boxd-API-Schlüssel"
     },
     "daytonaSnapshotImageWhat": "Ein Daytona-Snapshot oder -Image. Was es erlaubt, ist dort eine Kontoeinstellung, es gibt also keine Liste zur Auswahl.",
     "default": "Standard",
@@ -9638,7 +9642,8 @@
       "serviceSOwn": "der Standard des Dienstes",
       "whatAllows": "Was sie erlaubt",
       "whatNamedAllows": "Was {name} erlaubt",
-      "e2bCloud": "E2B-Cloud"
+      "e2bCloud": "E2B-Cloud",
+      "boxdCloud": "boxd-Cloud"
     },
     "turningOffRefusesNew": "Sie auszuschalten verweigert hier neue Sandboxes, ohne die Aufzeichnung dessen zu löschen, was Agents darauf getan haben.",
     "whatAgentAuthorsWill": "Was Agent-Autoren sehen, wenn sie einen Host wählen.",
@@ -14610,7 +14615,7 @@
       },
       "runtime": {
         "title": "Laufzeitumgebung",
-        "description": "Optionale anbieterspezifische Laufzeit, bis zu 64 Zeichen: sandboxd-Alias, E2B-Vorlage, Daytona-Snapshot oder OpenSandbox-Image. Leer verwendet den Verbindungsstandard; längere OpenSandbox-Image-Referenzen werden an der Verbindung konfiguriert."
+        "description": "Optionale anbieterspezifische Laufzeit, bis zu 64 Zeichen: sandboxd-Alias, E2B-Vorlage, Daytona-Snapshot, OpenSandbox-Image oder boxd-Snapshot. Leer verwendet den Verbindungsstandard; längere OpenSandbox-Image-Referenzen werden an der Verbindung konfiguriert."
       },
       "include_execute": {
         "title": "Shell-Befehle erlauben",
