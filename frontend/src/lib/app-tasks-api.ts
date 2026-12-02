@@ -17,8 +17,14 @@ import type {
 
 const ROOT = "/app-tasks";
 
-export function listAppTasks(artifactId: string): Promise<AppTaskList> {
-  return apiClient.get<AppTaskList>(`/apps/${artifactId}/tasks`);
+/** An App's tasks, most recently active first: titles containing `q`, at most `limit`. */
+export function listAppTasks(
+  artifactId: string,
+  { q, limit }: { q: string; limit: number },
+): Promise<AppTaskList> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (q) query.set("q", q);
+  return apiClient.get<AppTaskList>(`/apps/${artifactId}/tasks?${query}`);
 }
 
 export function createAppTask(

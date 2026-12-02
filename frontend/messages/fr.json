@@ -13094,7 +13094,11 @@
       "personalShort": "Personnelle",
       "readOnly": "Lecture seule",
       "results": "{count, plural, =0 {Résultats} one {# résultat} other {# résultats}}",
-      "resultsTitle": "Ce que les exécutions de cette tâche ont livré"
+      "resultsTitle": "Ce que les exécutions de cette tâche ont livré",
+      "findTask": "Rechercher une tâche",
+      "findingTasks": "Recherche des tâches…",
+      "noTasksFound": "Aucune tâche ne porte ce nom",
+      "moreTasks": "{count, plural, one {# autre tâche. Recherchez-la.} other {# autres tâches. Recherchez-les.}}"
     }
   },
   "tables": {

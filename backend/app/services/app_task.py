@@ -46,6 +46,7 @@ from app.core.exceptions import (
 )
 from app.core.permissions import AuthContext, Perm
 from app.db.models.app_task import (
+    TASK_STATUS_OF_RUN,
     AppTask,
     AppTaskEvent,
     AppTaskEventKind,
@@ -126,19 +127,6 @@ _TYPE_OF = {
     "tsv": "text/tab-separated-values",
 }
 
-_STATUS_OF_RUN = {
-    WorkflowRunStatus.QUEUED.value: AppTaskStatus.QUEUED,
-    WorkflowRunStatus.RUNNING.value: AppTaskStatus.RUNNING,
-    WorkflowRunStatus.WAITING_RETRY.value: AppTaskStatus.RUNNING,
-    WorkflowRunStatus.WAITING_APPROVAL.value: AppTaskStatus.WAITING_FOR_ANSWERS,
-    WorkflowRunStatus.WAITING_FOR_USER.value: AppTaskStatus.WAITING_FOR_ANSWERS,
-    WorkflowRunStatus.NEEDS_ATTENTION.value: AppTaskStatus.WAITING_FOR_ANSWERS,
-    WorkflowRunStatus.SUCCEEDED.value: AppTaskStatus.COMPLETED,
-    WorkflowRunStatus.FAILED.value: AppTaskStatus.FAILED,
-    WorkflowRunStatus.BUDGET_EXCEEDED.value: AppTaskStatus.FAILED,
-    WorkflowRunStatus.CANCELLED.value: AppTaskStatus.CANCELLED,
-}
-
 NOT_FOUND = "Task not found"
 NO_LONGER_KEPT = (
     "This input's copy was removed after the task stayed idle; add the file again to continue."
@@ -147,7 +135,7 @@ NO_LONGER_KEPT = (
 
 def task_status_of(run_status: str) -> AppTaskStatus:
     """A task's status, as its latest run's status says."""
-    return _STATUS_OF_RUN.get(run_status, AppTaskStatus.RUNNING)
+    return TASK_STATUS_OF_RUN.get(run_status, AppTaskStatus.RUNNING)
 
 
 def _storage_path(task: AppTask, file_id: UUID) -> str:
@@ -323,11 +311,24 @@ class AppTaskService:
         await self._event(ctx, task, AppTaskEventKind.CREATED, folder=folder)
         return await self.read(ctx, task.id)
 
-    async def list_for_app(self, ctx: AuthContext, artifact: Artifact) -> AppTaskList:
-        """The App's tasks the caller may read: their personal ones and their Projects'."""
+    async def list_for_app(
+        self,
+        ctx: AuthContext,
+        artifact: Artifact,
+        *,
+        q: str | None = None,
+        skip: int = 0,
+        limit: int = 50,
+    ) -> AppTaskList:
+        """The App's tasks the caller may read: their personal ones and their Projects'.
+
+        Most recently active first, a page at a time, narrowed to titles containing `q`.
+        """
         candidates = await task_repo.project_ids_of_app(self.db, artifact.id)
         allowed = await self._viewable_projects(ctx, candidates)
-        return await self._list(ctx, project_ids=allowed, artifact_id=artifact.id)
+        return await self._list(
+            ctx, project_ids=allowed, artifact_id=artifact.id, q=q, skip=skip, limit=limit
+        )
 
     async def list_for_project(
         self,
@@ -539,7 +540,10 @@ class AppTaskService:
             workflow_run_id=row.workflow_run_id,
             created_at=row.created_at,
             created_by_user_id=row.created_by_user_id,
-            available=row.storage_path is not None,
+            # A Project's result is the Project's file, kept by the Project rather than by
+            # the task; the card that opens it says when it has since gone.
+            available=row.storage_path is not None
+            or (row.role == AppTaskFileRole.DELIVERABLE.value and row.project_path is not None),
             presented=presented,
         )
 
@@ -975,6 +979,32 @@ class AppTaskService:
         )
         await task_repo.touch(self.db, task, now=datetime.now(UTC))
         return delivered
+
+    async def settle_lost_delivery(self, organization_id: UUID, run_id: UUID) -> bool:
+        """Record that delivering `run_id`'s files stopped for good, if nothing else has.
+
+        For a collect job the queue has given up on - its attempts failed, timed out or
+        were killed - so the task's history and the page waiting on the run stop expecting
+        files. A run whose delivery already ended, or that no task holds, is left alone.
+        Answers whether it recorded anything.
+        """
+        run = await workflow_run_repo.get_run(self.db, run_id, organization_id=organization_id)
+        if run is None or run.app_task_id is None:
+            return False
+        task = await task_repo.get(
+            self.db, run.app_task_id, organization_id=organization_id, for_update=True
+        )
+        if task is None or await task_repo.delivery_of(self.db, run.id) is not None:
+            return False
+        await self._event(
+            None,
+            task,
+            AppTaskEventKind.DELIVERY_FAILED,
+            run_id=run.id,
+            actor_user_id=run.execution_principal_user_id,
+            reason="The results could not be delivered; start the run again to retry",
+        )
+        return True
 
     async def _deliver(
         self,

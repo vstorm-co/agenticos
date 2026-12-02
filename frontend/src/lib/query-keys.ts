@@ -978,7 +978,8 @@ export const qk = {
   },
   appTasks: {
     all: () => ["app-tasks"] as const,
-    ofApp: (artifactId: string) => ["app-tasks", "app", artifactId] as const,
+    ofApp: (artifactId: string, search: { q: string; limit: number }) =>
+      ["app-tasks", "app", artifactId, search] as const,
     ofProject: (projectId: string, filters: object) =>
       ["app-tasks", "project", projectId, filters] as const,
     projectAll: (projectId: string) => ["app-tasks", "project", projectId] as const,

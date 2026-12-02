@@ -37,7 +37,10 @@ from app.services.file_storage import LocalFileStorage
 from app.services.project import ProjectService
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.delivery import deliver_result
-from app.services.workflow_execution.exceptions import WorkflowRunInputInvalidError
+from app.services.workflow_execution.exceptions import (
+    WorkflowRunInputInvalidError,
+    WorkflowRunNotFoundError,
+)
 from tests.integration.test_artifact_action_runs import _live, _page, _served_id, _viewer
 from tests.integration.test_artifact_actions import _World, _world
 
@@ -259,6 +262,8 @@ class TestTheAcceptancePath:
             "quotes/acme/results/quote.xlsx",
             "quotes/acme/results/quote (2).xlsx",
         ]
+        # The Project keeps them, not the task, and the page may still open them.
+        assert all(d.available for d in task.deliverables)
         assert task.runs[0].started_by_user_id == member.user_id
         assert task.runs[0].revision == 1
         kinds = [event.kind for event in task.events]
@@ -498,6 +503,36 @@ class TestDelivery:
         state = await artifact_actions.run_state(db, world.olga, artifact, run_id)
         assert state.delivering is False and state.delivery_error is not None
 
+    async def test_a_delivery_the_queue_gave_up_on_stops_the_page_waiting(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, project = await _setup(db)
+        service = AppTaskService(db)
+        task_id = await _task(db, world.olga, page_id, project)
+        source = await service.add_upload(
+            world.olga, task_id, field="source", filename="a.pdf", data=PDF
+        )
+        run_id = await _submit(
+            db, world.olga, page_id, workflow, task_id, {"source": str(source.id)}
+        )
+        await _finish(db, storage, run_id, "out.txt")
+        artifact = await ArtifactService(db).get(world.olga, page_id)
+        assert (await artifact_actions.run_state(db, world.olga, artifact, run_id)).delivering
+
+        # Every attempt of the collect job failed, timed out or was killed.
+        assert await service.settle_lost_delivery(world.org.id, run_id) is True
+        state = await artifact_actions.run_state(db, world.olga, artifact, run_id)
+        assert state.delivering is False
+        assert state.delivery_error is not None and "start the run again" in state.delivery_error
+        assert (await service.read(world.olga, task_id)).events[-1].kind == "delivery_failed"
+        # Settled once; a late attempt delivers nothing over it.
+        assert await service.settle_lost_delivery(world.org.id, run_id) is False
+        assert await service.collect(world.org.id, run_id) == 0
+        # A run no task holds, or none at all, is left alone.
+        await service.delete(world.olga, task_id)
+        assert await service.settle_lost_delivery(world.org.id, run_id) is False
+        assert await service.settle_lost_delivery(world.org.id, uuid.uuid4()) is False
+
     async def test_a_write_the_principal_may_not_make_is_recorded(
         self, db: AsyncSession, storage: LocalFileStorage
     ) -> None:
@@ -651,6 +686,36 @@ class TestTheEdges:
             await service.save_state(key, shared, state={}, version=0, confirmed=False)
         assert (await service.list_for_app(replace(key, user_id=None), artifact)).total == 0
 
+    async def test_an_apps_tasks_are_found_by_title_a_page_at_a_time(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, _workflow, page_id, project = await _setup(db)
+        service = AppTaskService(db)
+        artifact = await ArtifactService(db).get(world.olga, page_id)
+        for title in ("Q3 contract", "Q4 contract", "100% done", "Invoices"):
+            await service.create(
+                world.olga,
+                artifact,
+                AppTaskCreate(
+                    title=title,
+                    destination=AppTaskDestination(
+                        kind="project", project_id=project.id, folder="contracts"
+                    ),
+                ),
+            )
+
+        async def titles(q: str) -> tuple[list[str], int]:
+            listed = await service.list_for_app(world.olga, artifact, q=q)
+            return sorted(item.title for item in listed.items), listed.total
+
+        assert await titles("CONTRACT") == (["Q3 contract", "Q4 contract"], 2)
+        # A wildcard is a character like any other.
+        assert await titles("%") == (["100% done"], 1)
+        first = await service.list_for_app(world.olga, artifact, limit=2)
+        rest = await service.list_for_app(world.olga, artifact, skip=2, limit=2)
+        assert (len(first.items), first.total) == (2, 4)
+        assert len({item.id for item in first.items + rest.items}) == 4
+
     async def test_a_projects_task_list_narrows_to_what_was_asked(
         self, db: AsyncSession, storage: LocalFileStorage
     ) -> None:
@@ -660,7 +725,10 @@ class TestTheEdges:
         source = await service.add_upload(
             world.olga, task_id, field="source", filename="a.pdf", data=PDF
         )
-        await _submit(db, world.olga, page_id, workflow, task_id, {"source": str(source.id)})
+        run_id = await _submit(
+            db, world.olga, page_id, workflow, task_id, {"source": str(source.id)}
+        )
+        idle = await _task(db, world.olga, page_id, project)
         now = datetime.now(UTC)
 
         async def ids(
@@ -680,12 +748,30 @@ class TestTheEdges:
             return [item.id for item in listed.items]
 
         assert await ids(statuses=["queued", "running"], workflow_id=workflow.id) == [task_id]
-        assert await ids(since=now - timedelta(hours=1), until=now + timedelta(hours=1)) == [
-            task_id
-        ]
+        assert set(await ids(since=now - timedelta(hours=1), until=now + timedelta(hours=1))) == {
+            task_id,
+            idle,
+        }
+        assert await ids(statuses=["draft"]) == [idle]
         assert await ids(statuses=["completed"]) == []
         assert await ids(workflow_id=uuid.uuid4()) == []
         assert await ids(since=now + timedelta(hours=1)) == []
+
+        # The run moves on while the task's stored status still says it is not: the filter
+        # reads the task as it is now, as its row in the list does.
+        run = await db.get(WorkflowRun, run_id)
+        assert run is not None
+        run.status = WorkflowRunStatus.WAITING_FOR_USER.value
+        await db.flush()
+        stored = await db.get(AppTask, task_id)
+        assert stored is not None
+        was = stored.status
+        assert was in {"queued", "running"}
+        assert await ids(statuses=["waiting_for_answers"]) == [task_id]
+        assert await ids(statuses=[was]) == []
+        run.status = WorkflowRunStatus.WAITING_RETRY.value
+        await db.flush()
+        assert await ids(statuses=["running"]) == [task_id]
 
     async def test_answers_are_bounded_and_saved_quietly_when_unconfirmed(
         self, db: AsyncSession, storage: LocalFileStorage
@@ -817,3 +903,76 @@ class TestTheEdges:
         # A Project with no tasks deletes as before.
         empty = await _project(world)
         await ProjectService(db).delete(world.boss, empty.id)
+
+
+class TestATasksRunsAreReadAsTheTask:
+    """A task's run carries its inputs, so seeing the workflow is not enough to read it."""
+
+    async def test_a_private_projects_run_is_not_its_workflows_audiences(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, project = await _setup(db)
+        project.visibility = "private"
+        await db.flush()
+        task_id = await _task(db, world.boss, page_id, project)
+        upload = await AppTaskService(db).add_upload(
+            world.boss, task_id, field="source", filename="contract.pdf", data=PDF
+        )
+        run_id = await _submit(
+            db, world.boss, page_id, workflow, task_id, {"source": str(upload.id)}
+        )
+        runs = WorkflowExecutionService(db)
+        staged = (await runs.run_files(world.boss, run_id)).items
+        assert [row.filename for row in staged] == ["contract.pdf"]
+
+        # Olga may view the workflow, not the Project the task is in.
+        with pytest.raises(WorkflowRunNotFoundError):
+            await runs.get(world.olga, run_id)
+        with pytest.raises(WorkflowRunNotFoundError):
+            await runs.run_files(world.olga, run_id)
+        with pytest.raises(WorkflowRunNotFoundError):
+            await runs.run_file(world.olga, run_id, staged[0].id)
+        with pytest.raises(WorkflowRunNotFoundError):
+            await runs.retry(world.olga, run_id)
+        for listing in (
+            await runs.list(world.olga),
+            await runs.list(world.olga, workflow_id=workflow.id),
+        ):
+            assert run_id not in {item.id for item in listing.items}
+        assert run_id in {item.id for item in (await runs.list(world.boss)).items}
+
+        project.visibility = "org"
+        await db.flush()
+        assert (await runs.get(world.olga, run_id)).id == run_id
+        assert run_id in {item.id for item in (await runs.list(world.olga)).items}
+
+    async def test_a_personal_tasks_runs_stay_its_principals_after_the_task_goes(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, _project = await _setup(db)
+        service = AppTaskService(db)
+        task_id = await _task(db, world.olga, page_id, None)
+        upload = await service.add_upload(
+            world.olga, task_id, field="source", filename="notes.txt", data=b"plain notes"
+        )
+        run_id = await _submit(
+            db, world.olga, page_id, workflow, task_id, {"source": str(upload.id)}
+        )
+        run = await db.get(WorkflowRun, run_id)
+        assert run is not None
+        run.status = WorkflowRunStatus.FAILED.value
+        run.ended_at = datetime.now(UTC)
+        await db.flush()
+        runs = WorkflowExecutionService(db)
+        retried = await runs.retry(world.olga, run_id)
+
+        await service.delete(world.olga, task_id)
+        await db.refresh(run)
+        assert run.app_task_id is None and run.for_app_task
+        # Not even an owner who sees every Project and workflow reads them.
+        for each in (run_id, retried.id):
+            assert (await runs.get(world.olga, each)).id == each
+            with pytest.raises(WorkflowRunNotFoundError):
+                await runs.get(world.boss, each)
+        listed = {item.id for item in (await runs.list(world.boss)).items}
+        assert not listed & {run_id, retried.id}

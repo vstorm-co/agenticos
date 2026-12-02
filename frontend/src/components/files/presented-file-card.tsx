@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download, FileX2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -27,17 +27,25 @@ import { FileViewer } from "./file-viewer";
  * it at all. A listing that refuses is the reader's access gone or the location
  * removed; a listing without the file is the file deleted or moved. While the
  * turn that presented it is still running, a workspace that flushes at the end
- * of the turn may not list it yet, so the controls stay.
+ * of the turn may not list it yet, so the controls stay - and the listing is read
+ * again once the turn ends, or the pre-flush one would call the file missing.
  */
 export function PresentedFileCard({ file, live = false }: { file: PresentedFile; live?: boolean }) {
   const t = useTranslations("files");
   const [opened, setOpened] = useState(false);
   const listing = useQuery({ ...presentedFileListing(file), retry: false });
+  const { refetch } = listing;
+  const wasLive = useRef(live);
+  useEffect(() => {
+    if (wasLive.current && !live) void refetch();
+    wasLive.current = live;
+  }, [live, refetch]);
   const entry = listing.data ? listedEntry(listing.data.items, file.path) : null;
   const unavailable = listing.isError;
   const missing =
     !live &&
     listing.isSuccess &&
+    !listing.isFetching &&
     entry === null &&
     !listing.data.truncated &&
     listing.data.unreadable_reason === null;

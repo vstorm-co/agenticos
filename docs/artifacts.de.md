@@ -1,5 +1,5 @@
 ---
-source_sha: "51189f108c2d"
+source_sha: "75f24e298115"
 ---
 
 # Apps { #artifacts }
@@ -818,7 +818,8 @@ Prüfung, ein Stapel Rechnungen -, arbeitet die Person in einer **App-Aufgabe**:
 Arbeit über eine App, mit ihren Antworten, den Dateien, die sie bekam, ihren Runs und
 dem, was diese geliefert haben.
 
-Die Leiste über einer Seite mit Aktionen nennt die offene Aufgabe. **New task** fragt nach
+Die Leiste über einer Seite mit Aktionen nennt die offene Aufgabe. Ihre Auswahl zeigt die
+zuletzt aktiven Aufgaben und findet jede andere über ihren Namen. **New task** fragt nach
 ihrem Namen und danach, wo ihre Dateien liegen, und nimmt nichts an:
 
 - **In einem Projekt.** Die Dateien kommen in einen Ordner eines Projekts, das die Person
@@ -831,6 +832,12 @@ ihrem Namen und danach, wo ihre Dateien liegen, und nimmt nichts an:
 Die Aufgabe steht in der Adresse (`?task=`), sodass ein Neuladen oder ein Link aus dem
 Projekt dieselbe öffnet. Die App oder ihren Workflow zu teilen gewährt nichts über eine
 Aufgabe.
+
+Das gilt auch für die Runs der Aufgabe, denn sie tragen ihre Eingaben und Antworten. Ein
+Run für eine Aufgabe, seine Wiederholung und ein Workflow, den er aufruft, werden wie die
+Aufgabe gelesen: von allen, die das Projekt ansehen dürfen, bei einer persönlichen Aufgabe
+nur von der Person, die ihn gestartet hat. Den Workflow ansehen zu dürfen reicht nicht, und
+das bleibt so, auch nachdem die Aufgabe gelöscht wurde.
 
 Die Seite arbeitet mit der Aufgabe über die Konsole, unter derselben Nonce wie ein Run,
 und hält nie einen Pfad, einen Speicherschlüssel oder Zugangsdaten:
@@ -861,8 +868,10 @@ dieselben Dateien.
 
 Gelingt der Run, liefert ein Hintergrundjob seine Ausgabedateien als eigener Principal des
 Runs: in den Projektordner oder in die persönliche Aufgabe. Ein Principal, der dort nicht
-mehr schreiben darf, liefert nichts, und der Verlauf der Aufgabe sagt es. Das Promise der
-Seite wird erfüllt, sobald die Lieferung fertig ist, mit den Dateien im Ergebnis.
+mehr schreiben darf, liefert nichts, und der Verlauf der Aufgabe sagt es. Ebenso eine
+Lieferung, die der Hintergrundjob nach seinem letzten Versuch aufgibt, gleich was sie
+beendet hat. Das Promise der Seite wird erfüllt, sobald die Lieferung fertig ist, mit den
+Dateien im Ergebnis oder dem Grund, warum keine kamen.
 
 Antworten, Verlauf und gelieferte Dateien bleiben, bis die Aufgabe gelöscht wird. Ihre
 eigenen Kopien der Eingaben werden aus einer Aufgabe entfernt, die

@@ -39,6 +39,7 @@ from app.db.models.workflow_run import (
     WorkflowRunStatus,
     WorkflowRunTrigger,
 )
+from app.repositories import project as project_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_approval as workflow_approval_repo
 from app.repositories import workflow_file as workflow_file_repo
@@ -72,7 +73,7 @@ from app.schemas.workflow_run import (
     WorkflowStepTest,
     WorkflowTestedStep,
 )
-from app.services.access import WORKFLOW, resolve_access, visible_resource_ids
+from app.services.access import PROJECT, WORKFLOW, resolve_access, visible_resource_ids
 from app.services.workflow_execution import (
     admission,
     budget,
@@ -600,8 +601,10 @@ class WorkflowExecutionService:
             causation=causation,
             parent_node_run_id=parent_node_run_id,
             retry_of_run_id=retry_of_run_id,
-            # Work done for a Project stays the Project's; the task is the caller's alone.
+            # Work done for a Project stays the Project's, and work done for a task is read
+            # as the task is; the task's own runs are the caller's alone.
             project_id=parent.project_id,
+            for_app_task=parent.for_app_task,
         )
         await staged_files_module.import_input_files(
             self.db, organization_id=run.organization_id, source_run_id=parent.id, target=run
@@ -641,6 +644,7 @@ class WorkflowExecutionService:
         tested_step_node_id: UUID | None = None,
         project_id: UUID | None = None,
         app_task_id: UUID | None = None,
+        for_app_task: bool = False,
     ) -> tuple[WorkflowRun, UUID]:
         """One admitted run: its row, its references, its entry node and first outbox row.
 
@@ -716,6 +720,7 @@ class WorkflowExecutionService:
             source_version_number=source_version_number,
             project_id=project_id,
             app_task_id=app_task_id,
+            for_app_task=for_app_task or app_task_id is not None,
             public_origin=(
                 public_origin
                 or ctx.api_key_id is not None
@@ -1120,10 +1125,27 @@ class WorkflowExecutionService:
             shared_workflow_ids=shared,
             filters=filters,
             public_only=ctx.api_key_id is not None,
+            task_reader_user_id=ctx.user_id,
+            task_project_ids=await self._viewable_project_ids(ctx),
             skip=skip,
             limit=limit,
         )
         return WorkflowRunList(items=[_read(item) for item in items], total=total)
+
+    async def _viewable_project_ids(self, ctx: AuthContext) -> Sequence[UUID]:
+        """The Projects whose App tasks' runs `ctx` reads: those it may view."""
+        if ctx.user_id is None or ctx.api_key_id is not None:
+            return []
+        shared = await visible_resource_ids(
+            self.db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW
+        )
+        return await project_repo.visible_ids(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            see_all=shared is None,
+            shared_ids=[] if shared is None else shared,
+        )
 
     async def retry(self, ctx: AuthContext, run_id: UUID) -> WorkflowRunRead:
         """Run again what `run_id` ran - the same version or draft snapshot, the same
@@ -1199,6 +1221,7 @@ class WorkflowExecutionService:
             tested_step_node_id=original.tested_step_node_id,
             project_id=original.project_id,
             app_task_id=original.app_task_id,
+            for_app_task=original.for_app_task,
         )
         # The input names files the original was started with, which are its own.
         await staged_files_module.import_input_files(
@@ -1493,9 +1516,27 @@ class WorkflowExecutionService:
             if run is not None and (ctx.api_key_id is None or run.public_origin)
             else None
         )
-        if run is None or workflow is None:
+        if run is None or workflow is None or not await self._reads_task_work(ctx, run):
             raise WorkflowRunNotFoundError(run_id=run_id)
         return run, workflow
+
+    async def _reads_task_work(self, ctx: AuthContext, run: WorkflowRun) -> bool:
+        """Whether `ctx` may read `run` as it would the App task it was done for.
+
+        A task's run carries its inputs and answers, so reaching the workflow is not
+        enough: a Project's run is read by whoever may view the Project, a personal
+        one by its principal alone. Any other run answers true.
+        """
+        if not run.for_app_task:
+            return True
+        if run.project_id is None:
+            return ctx.user_id is not None and run.execution_principal_user_id == ctx.user_id
+        project = await project_repo.get(
+            self.db, run.project_id, organization_id=ctx.organization_id
+        )
+        return project is not None and await resolve_access(
+            self.db, ctx, project, Perm.PROJECTS_VIEW, resource_type=PROJECT
+        )
 
     async def _may_cancel(self, ctx: AuthContext, run: WorkflowRun, workflow: Workflow) -> bool:
         if await resolve_access(

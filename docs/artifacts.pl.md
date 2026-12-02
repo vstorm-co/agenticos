@@ -1,5 +1,5 @@
 ---
-source_sha: "51189f108c2d"
+source_sha: "75f24e298115"
 ---
 
 # Aplikacje { #artifacts }
@@ -736,8 +736,9 @@ plików albo więcej niż jednego podejścia - umowa do przejrzenia, paczka fakt
 pracuje w **zadaniu aplikacji**: jednej pracy przez jedną aplikację, z jej odpowiedziami,
 plikami, które dostała, jej runami i tym, co dostarczyły.
 
-Pasek nad stroną z akcjami nazywa otwarte zadanie. **New task** pyta o nazwę i o to, gdzie
-są trzymane pliki, i niczego nie zakłada:
+Pasek nad stroną z akcjami nazywa otwarte zadanie. Jego lista pokazuje ostatnio aktywne
+zadania, a każde inne znajduje po nazwie. **New task** pyta o nazwę i o to, gdzie są
+trzymane pliki, i niczego nie zakłada:
 
 - **W projekcie.** Pliki trafiają do folderu projektu, którego osoba może używać,
   domyślnie `<App>/<task>`: oryginały do `inputs/`, to, co dostarczą runy, do `results/`,
@@ -748,6 +749,12 @@ są trzymane pliki, i niczego nie zakłada:
 
 Zadanie jest w adresie (`?task=`), więc przeładowanie albo link z projektu otwiera to samo.
 Udostępnienie aplikacji albo jej workflowu nie daje żadnych uprawnień do zadania.
+
+Dotyczy to także runów zadania, bo niosą jego pliki wejściowe i odpowiedzi. Run wykonany
+dla zadania, jego ponowienie i workflow, który wywołuje, czyta się tak jak zadanie: każdy,
+kto może oglądać projekt, a przy zadaniu osobistym tylko osoba, która je uruchomiła. Samo
+prawo do oglądania workflowu nie wystarcza, a runy zostają tak chronione także po
+usunięciu zadania.
 
 Strona pracuje z zadaniem przez konsolę, pod tym samym nonce co run, i nigdy nie trzyma
 ścieżki, klucza magazynu ani poświadczeń:
@@ -776,8 +783,10 @@ który run wywołuje, dostają te same pliki.
 
 Gdy run się powiedzie, zadanie w tle dostarcza jego pliki wyjściowe jako własny podmiot
 runa: do folderu projektu albo do zadania osobistego. Podmiot, który nie może już tam
-zapisywać, niczego nie dostarcza, a historia zadania to odnotowuje. Promise strony kończy
-się, gdy dostarczanie się zakończy, z plikami w wyniku.
+zapisywać, niczego nie dostarcza, a historia zadania to odnotowuje. Tak samo jest, gdy
+zadanie w tle porzuci dostarczanie po ostatniej próbie, niezależnie od tego, co je
+przerwało. Promise strony kończy się, gdy dostarczanie się zakończy, z plikami w wyniku
+albo z powodem, dla którego ich nie ma.
 
 Odpowiedzi, historia i dostarczone pliki zostają, dopóki zadanie nie zostanie usunięte.
 Własne kopie plików wejściowych są usuwane z zadania, którego nikt nie ruszał przez

@@ -13447,7 +13447,11 @@
       "personalShort": "Personal",
       "readOnly": "Read only",
       "results": "{count, plural, =0 {Results} one {# result} other {# results}}",
-      "resultsTitle": "What this task's runs delivered"
+      "resultsTitle": "What this task's runs delivered",
+      "findTask": "Find a task",
+      "findingTasks": "Finding tasks…",
+      "noTasksFound": "No task has that name",
+      "moreTasks": "{count, plural, one {# more task. Search to find it.} other {# more tasks. Search to find them.}}"
     }
   },
   "tables": {

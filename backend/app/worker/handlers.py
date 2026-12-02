@@ -232,6 +232,7 @@ def _settler[P: Payload](task: Task[P], settle: Callable[[P, str], Awaitable[Non
 @cache
 def _settlers() -> dict[str, Settler]:
     from app.worker.tasks import (
+        app_task_tasks,
         authoring_tasks,
         case_generation_tasks,
         case_key_tasks,
@@ -283,6 +284,9 @@ def _settlers() -> dict[str, Settler]:
         jobs.ROUTINE_CHAT_ANSWER.kind: _settler(
             jobs.ROUTINE_CHAT_ANSWER, channel_tasks.settle_lost_routine_answer
         ),
+        jobs.COLLECT_APP_TASK_RUN.kind: _settler(
+            jobs.COLLECT_APP_TASK_RUN, app_task_tasks.settle_lost_collect
+        ),
     }
 
 
@@ -294,7 +298,8 @@ async def settle_ended(kind: str, payload: dict[str, JsonValue], why: str) -> No
     nothing else would ever finish them (Codex, #2248); a case generation is
     left `running` the same way. An eval run or an authoring request left live
     would hold its suite, its gate and its eval slots until a sweep gave up on
-    it. Every other kind leaves nothing behind.
+    it. An App task's run whose delivery never ended keeps its page waiting.
+    Every other kind leaves nothing behind.
     """
     settle = _settlers().get(kind)
     if settle is not None:

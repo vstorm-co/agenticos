@@ -2650,7 +2650,11 @@
       "personalShort": "Kişisel",
       "readOnly": "Salt okunur",
       "results": "{count, plural, =0 {Sonuçlar} other {# sonuç}}",
-      "resultsTitle": "Bu görevin çalıştırmalarının sonuçları"
+      "resultsTitle": "Bu görevin çalıştırmalarının sonuçları",
+      "findTask": "Görev ara",
+      "findingTasks": "Görevler aranıyor…",
+      "noTasksFound": "Bu adda görev yok",
+      "moreTasks": "{count, plural, other {# görev daha. Bulmak için arayın.}}"
     }
   },
   "mcpOauth": {

@@ -411,6 +411,14 @@ class WorkflowRun(Base, TimestampMixin):
         nullable=True,
         index=True,
     )
+    # Work done for an App task - the task's own runs, their retries and the workflows
+    # they call - is read as the task is: by whoever may view `project_id`, or for a
+    # personal task by its principal alone. Kept apart from the two links above, which
+    # deleting the task or the Project clears, so a run never falls back to its
+    # workflow's audience with the task's files staged on it.
+    for_app_task: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     visited_trigger_ids: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     depth: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     started_at: Mapped[datetime | None] = mapped_column(SADateTime(timezone=True), nullable=True)

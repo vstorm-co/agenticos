@@ -21,7 +21,8 @@ from app.schemas.presented_file import PresentedFileOrigin
 from app.services.file_storage import LocalFileStorage
 from app.services.workflow_execution import staged_files
 from app.services.workflow_execution.exceptions import WorkflowFileQuotaError
-from app.worker.jobs import CollectAppTaskRun
+from app.worker.handlers import settle_ended
+from app.worker.jobs import COLLECT_APP_TASK_RUN, CollectAppTaskRun
 from app.worker.tasks import app_task_tasks
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
 
@@ -155,3 +156,19 @@ async def test_the_worker_jobs_collect_a_run_and_clear_idle_copies_after_commit(
     service.collect.assert_awaited_once_with(payload.organization_id, payload.run_id)
     delete.assert_called_once_with(["app-tasks/a", "app-tasks/b"])
     assert spawn.call_args.kwargs == {"name": "app-task-scratch"}
+
+
+async def test_a_delivery_the_queue_gave_up_on_is_settled_on_its_task():
+    service = MagicMock(settle_lost_delivery=AsyncMock(return_value=True))
+    payload = CollectAppTaskRun(organization_id=uuid.uuid4(), run_id=uuid.uuid4())
+    with (
+        patch.object(app_task_tasks, "get_worker_db_context", _worker_db),
+        patch.object(app_task_tasks, "AppTaskService", return_value=service),
+    ):
+        # Through the queue's own settlement of a dead job, whatever ended it.
+        await settle_ended(
+            COLLECT_APP_TASK_RUN.kind,
+            COLLECT_APP_TASK_RUN.dump(payload),
+            "TimeoutError: /srv/media/app-tasks/secret",
+        )
+    service.settle_lost_delivery.assert_awaited_once_with(payload.organization_id, payload.run_id)

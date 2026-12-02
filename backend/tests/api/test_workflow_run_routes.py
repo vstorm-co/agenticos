@@ -469,6 +469,7 @@ class TestListRoute:
         run = _run_row()
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([run], 1))
             ),
@@ -484,6 +485,7 @@ class TestListRoute:
         listed = AsyncMock(return_value=([], 0))
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(f"{FACADE_PATH}.workflow_run_repo.list_runs", new=listed),
         ):
             async with owner_client() as http:
@@ -1372,6 +1374,7 @@ class TestRecentLogsRoute:
         counted = AsyncMock(return_value={"out": 4, "error": 1})
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(f"{FACADE_PATH}.workflow_log_repo.list_recent", new=listed),
             patch(f"{FACADE_PATH}.workflow_log_repo.count_recent_by_outcome", new=counted),
         ):

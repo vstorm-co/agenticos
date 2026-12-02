@@ -13331,7 +13331,11 @@
       "personalShort": "Persoonlijk",
       "readOnly": "Alleen lezen",
       "results": "{count, plural, =0 {Resultaten} one {# resultaat} other {# resultaten}}",
-      "resultsTitle": "Wat de runs van deze taak opleverden"
+      "resultsTitle": "Wat de runs van deze taak opleverden",
+      "findTask": "Taak zoeken",
+      "findingTasks": "Taken zoeken…",
+      "noTasksFound": "Geen taak heeft die naam",
+      "moreTasks": "{count, plural, one {Nog # taak. Zoek om hem te vinden.} other {Nog # taken. Zoek om ze te vinden.}}"
     }
   },
   "tables": {

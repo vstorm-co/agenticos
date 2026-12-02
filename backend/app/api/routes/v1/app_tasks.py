@@ -42,10 +42,22 @@ async def create_app_task(
 
 @router.get("/apps/{artifact_id}/tasks", response_model=AppTaskList)
 async def list_app_tasks(
-    artifact_id: UUID, apps: ArtifactSvc, service: AppTaskSvc, ctx: Auth
+    artifact_id: UUID,
+    apps: ArtifactSvc,
+    service: AppTaskSvc,
+    ctx: Auth,
+    q: str | None = Query(None, max_length=200, description="Only titles containing this"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
 ) -> Any:
-    """The App's tasks the caller may read: their own personal ones, and their Projects'."""
-    return await service.list_for_app(ctx, await apps.get(ctx, artifact_id))
+    """The App's tasks the caller may read: their own personal ones, and their Projects'.
+
+    Most recently active first. `total` counts every match, so a picker can say how many
+    more there are than it shows.
+    """
+    return await service.list_for_app(
+        ctx, await apps.get(ctx, artifact_id), q=q, skip=skip, limit=limit
+    )
 
 
 @router.get("/app-tasks/{task_id}", response_model=AppTaskRead)

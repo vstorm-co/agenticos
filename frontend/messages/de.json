@@ -13133,7 +13133,11 @@
       "personalShort": "Persönlich",
       "readOnly": "Nur lesen",
       "results": "{count, plural, =0 {Ergebnisse} one {# Ergebnis} other {# Ergebnisse}}",
-      "resultsTitle": "Was die Läufe dieser Aufgabe geliefert haben"
+      "resultsTitle": "Was die Läufe dieser Aufgabe geliefert haben",
+      "findTask": "Aufgabe suchen",
+      "findingTasks": "Aufgaben werden gesucht…",
+      "noTasksFound": "Keine Aufgabe hat diesen Namen",
+      "moreTasks": "{count, plural, one {# weitere Aufgabe. Suchen Sie danach.} other {# weitere Aufgaben. Suchen Sie danach.}}"
     }
   },
   "tables": {

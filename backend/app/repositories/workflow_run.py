@@ -24,6 +24,7 @@ from sqlalchemy import (
     case,
     cast,
     exists,
+    false,
     func,
     literal,
     or_,
@@ -93,6 +94,7 @@ async def create_run(
     source_version_number: int | None = None,
     project_id: UUID | None = None,
     app_task_id: UUID | None = None,
+    for_app_task: bool = False,
     execution_api_key_id: UUID | None = None,
     key_scopes: list[str] | None = None,
     inline_result_bytes: int = 0,
@@ -122,6 +124,7 @@ async def create_run(
         source_version_number=source_version_number,
         project_id=project_id,
         app_task_id=app_task_id,
+        for_app_task=for_app_task,
         execution_principal_user_id=execution_principal_user_id,
         execution_api_key_id=execution_api_key_id,
         key_scopes=key_scopes,
@@ -261,6 +264,8 @@ async def list_runs(
     shared_workflow_ids: list[UUID] | None = None,
     filters: WorkflowRunFilters | None = None,
     public_only: bool = False,
+    task_reader_user_id: UUID | None = None,
+    task_project_ids: Sequence[UUID] = (),
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[WorkflowRun], int]:
@@ -271,8 +276,24 @@ async def list_runs(
     and `shared_workflow_ids` - by the same condition the workflow listing
     uses (`workflow_repo.visible_to`). `None` means the caller's role already
     reaches every workflow.
+
+    A run done for an App task is listed only as its task is read: one of
+    `task_project_ids`, or a personal task's run whose principal is
+    `task_reader_user_id`. Without a reader, none is.
     """
     where = [WorkflowRun.organization_id == organization_id]
+    where.append(
+        or_(
+            WorkflowRun.for_app_task.is_(False),
+            and_(
+                WorkflowRun.project_id.is_(None),
+                WorkflowRun.execution_principal_user_id == task_reader_user_id,
+            )
+            if task_reader_user_id is not None
+            else false(),
+            WorkflowRun.project_id.in_(list(task_project_ids)) if task_project_ids else false(),
+        )
+    )
     if public_only:
         where.append(WorkflowRun.public_origin.is_(True))
     if filters is not None:

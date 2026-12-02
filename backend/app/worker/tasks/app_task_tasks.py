@@ -15,6 +15,16 @@ async def collect_run(payload: CollectAppTaskRun) -> int:
         return await AppTaskService(db).collect(payload.organization_id, payload.run_id)
 
 
+async def settle_lost_collect(payload: CollectAppTaskRun, _reason: str) -> None:
+    """A delivery the queue gave up on: the task says so, and its page stops waiting.
+
+    The job's own error stays in the queue's record; the task's history is read by the
+    people the task belongs to.
+    """
+    async with get_worker_db_context() as db:
+        await AppTaskService(db).settle_lost_delivery(payload.organization_id, payload.run_id)
+
+
 async def expire_scratch() -> int:
     """Remove the input copies of tasks idle past `APP_TASK_SCRATCH_DAYS`, after commit."""
     async with get_worker_db_context() as db:

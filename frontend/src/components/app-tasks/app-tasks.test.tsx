@@ -103,6 +103,45 @@ describe("the task bar", () => {
     expect(screen.getByText("Read only")).toBeInTheDocument();
   });
 
+  it("finds any of the App's tasks by name, and says how many it does not show", async () => {
+    const older = appTaskFixture({ id: "t2", title: "Q2" });
+    const get = vi
+      .spyOn(apiClient, "get")
+      .mockImplementation(async (path: string) =>
+        path.includes("q=Q1") ? { items: [], total: 0 } : { items: [task, older], total: 45 },
+      );
+    const onSelect = vi.fn();
+    wrapped(
+      <AppTaskBar
+        artifactId="a1"
+        appTitle="Contract review"
+        taskId="t1"
+        open={{ task, projectName: "Legal" }}
+        missing={false}
+        onSelect={onSelect}
+      />,
+    );
+    // Nothing is listed until the person looks.
+    expect(get).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Task" }));
+    expect(await screen.findByRole("button", { name: "Q2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Q3" })).toHaveAttribute("aria-current", "true");
+    expect(screen.getByText("43 more tasks. Search to find them.")).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith("/apps/a1/tasks?limit=20");
+
+    await userEvent.type(screen.getByLabelText("Find a task"), "Q1");
+    expect(await screen.findByText("No task has that name")).toBeInTheDocument();
+    expect(get).toHaveBeenLastCalledWith("/apps/a1/tasks?limit=20&q=Q1");
+    expect(screen.queryByRole("button", { name: "No task" })).toBeNull();
+
+    await userEvent.clear(screen.getByLabelText("Find a task"));
+    await userEvent.click(await screen.findByRole("button", { name: "Q2" }));
+    expect(onSelect).toHaveBeenLastCalledWith("t2");
+    await userEvent.click(screen.getByRole("button", { name: "Task" }));
+    await userEvent.click(await screen.findByRole("button", { name: "No task" }));
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+  });
+
   it("says a task in the address cannot be opened", () => {
     serve({ "/apps/a1/tasks": { items: [], total: 0 } });
     wrapped(

@@ -31,6 +31,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
+from app.db.models.workflow_run import WorkflowRunStatus
 
 
 class AppTaskStatus(StrEnum):
@@ -43,6 +44,21 @@ class AppTaskStatus(StrEnum):
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
+
+
+# A task's status as its latest run's says; a status not named here is one still running.
+TASK_STATUS_OF_RUN: dict[str, AppTaskStatus] = {
+    WorkflowRunStatus.QUEUED.value: AppTaskStatus.QUEUED,
+    WorkflowRunStatus.RUNNING.value: AppTaskStatus.RUNNING,
+    WorkflowRunStatus.WAITING_RETRY.value: AppTaskStatus.RUNNING,
+    WorkflowRunStatus.WAITING_APPROVAL.value: AppTaskStatus.WAITING_FOR_ANSWERS,
+    WorkflowRunStatus.WAITING_FOR_USER.value: AppTaskStatus.WAITING_FOR_ANSWERS,
+    WorkflowRunStatus.NEEDS_ATTENTION.value: AppTaskStatus.WAITING_FOR_ANSWERS,
+    WorkflowRunStatus.SUCCEEDED.value: AppTaskStatus.COMPLETED,
+    WorkflowRunStatus.FAILED.value: AppTaskStatus.FAILED,
+    WorkflowRunStatus.BUDGET_EXCEEDED.value: AppTaskStatus.FAILED,
+    WorkflowRunStatus.CANCELLED.value: AppTaskStatus.CANCELLED,
+}
 
 
 class AppTaskFileRole(StrEnum):

@@ -1,5 +1,5 @@
 ---
-source_sha: "51189f108c2d"
+source_sha: "75f24e298115"
 ---
 
 # Aplicaciones { #artifacts }
@@ -730,8 +730,9 @@ trabajo necesita archivos o más de una sesión - un contrato que revisar, un lo
 facturas -, la persona trabaja en una **tarea de App**: un trabajo a través de una App,
 con sus respuestas, los archivos que recibió, sus runs y lo que entregaron.
 
-La barra sobre una página con acciones nombra la tarea abierta. **New task** pide su nombre
-y dónde se guardan sus archivos, y no supone nada:
+La barra sobre una página con acciones nombra la tarea abierta. Su selector muestra las
+tareas con actividad más reciente y encuentra cualquier otra por su nombre. **New task**
+pide su nombre y dónde se guardan sus archivos, y no supone nada:
 
 - **En un proyecto.** Sus archivos van a una carpeta de un proyecto que la persona puede
   usar, por defecto `<App>/<task>`: los originales a `inputs/`, lo que entregan los runs a
@@ -742,6 +743,11 @@ y dónde se guardan sus archivos, y no supone nada:
 
 La tarea está en la dirección (`?task=`), así que una recarga o un enlace desde el proyecto
 abre la misma. Compartir la App o su workflow no concede nada sobre una tarea.
+
+Eso vale también para los runs de la tarea, porque llevan sus entradas y respuestas. Un
+run hecho para una tarea, su reintento y un workflow que llama se leen como la tarea:
+quien puede ver el proyecto, o en una tarea personal solo la persona que lo inició. Poder
+ver el workflow no basta, y siguen así después de borrar la tarea.
 
 La página trabaja con la tarea a través de la consola, con el mismo nonce que un run, y
 nunca tiene una ruta, una clave de almacenamiento ni credenciales:
@@ -772,8 +778,9 @@ archivos.
 Cuando el run termina bien, un trabajo en segundo plano entrega sus archivos de salida como
 el propio principal del run: en la carpeta del proyecto o en la tarea personal. Un
 principal que ya no puede escribir allí no entrega nada, y el historial de la tarea lo dice.
-La promesa de la página se resuelve cuando termina la entrega, con los archivos en el
-resultado.
+Lo mismo ocurre con una entrega que el trabajo en segundo plano abandona tras su último
+intento, sea lo que sea lo que la detuvo. La promesa de la página se resuelve cuando termina
+la entrega, con los archivos en el resultado o el motivo por el que no llegaron.
 
 Las respuestas, el historial y los archivos entregados se conservan hasta que se borra la
 tarea. Sus propias copias de las entradas se eliminan de una tarea que nadie tocó durante

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
@@ -31,12 +31,17 @@ function listing(paths: string[]) {
 }
 
 function show(file: PresentedFile = projectFile, live = false) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  // The console's own freshness: a listing read once is not read again on its own.
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 5 * 60 * 1000 } },
+  });
+  const card = (isLive: boolean) => (
     <QueryClientProvider client={client}>
-      <PresentedFileCard file={file} live={live} />
-    </QueryClientProvider>,
+      <PresentedFileCard file={file} live={isLive} />
+    </QueryClientProvider>
   );
+  const view = render(card(live));
+  return { settle: () => view.rerender(card(false)) };
 }
 
 beforeEach(() => {
@@ -71,6 +76,22 @@ it("keeps the controls while the turn runs and the listing has not caught up", a
   show({ ...projectFile, origin: { kind: "agent", workspace_id: "w-1" } }, true);
   expect(await screen.findByRole("button", { name: "Open" })).toBeInTheDocument();
   expect(apiClient.get).toHaveBeenCalledWith("/sandbox-workspaces/w-1/files");
+});
+
+it("reads the listing again when the turn ends, so a flushed file is not called missing", async () => {
+  const workspaceFile: PresentedFile = {
+    ...projectFile,
+    origin: { kind: "agent", workspace_id: "w-1" },
+  };
+  vi.mocked(apiClient.get)
+    .mockResolvedValueOnce(listing([]))
+    .mockResolvedValue(listing(["Quotes/proposal.xlsx"]));
+  const { settle } = show(workspaceFile, true);
+  expect(await screen.findByRole("button", { name: "Open" })).toBeInTheDocument();
+  settle();
+  await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+  expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
+  expect(screen.queryByText(/deleted or moved/)).not.toBeInTheDocument();
 });
 
 it("parses only the server's reference, never a refusal sentence", () => {

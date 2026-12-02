@@ -5,10 +5,11 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.app_task import (
+    TASK_STATUS_OF_RUN,
     AppTask,
     AppTaskEvent,
     AppTaskEventKind,
@@ -71,13 +72,15 @@ async def list_visible(
     workflow_id: UUID | None = None,
     since: datetime | None = None,
     until: datetime | None = None,
+    q: str | None = None,
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[AppTask], int]:
     """Tasks a reader sees: their own personal ones, and those of `project_ids`.
 
     Narrowed to one App, one Project, some statuses, the tasks with a run of one
-    workflow, or a window of last activity. Most recently active first.
+    workflow, a window of last activity, or titles containing `q`. Most recently
+    active first.
     """
     query = select(AppTask).where(
         AppTask.organization_id == organization_id,
@@ -91,7 +94,8 @@ async def list_visible(
     if project_id is not None:
         query = query.where(AppTask.project_id == project_id)
     if statuses:
-        query = query.where(AppTask.status.in_(list(statuses)))
+        # As the task reads now, not as last stored: a run moves on without its task.
+        query = query.where(_current_status().in_(list(statuses)))
     if workflow_id is not None:
         query = query.where(
             select(AppTaskEvent.id)
@@ -105,6 +109,8 @@ async def list_visible(
         query = query.where(AppTask.last_activity_at >= since)
     if until is not None:
         query = query.where(AppTask.last_activity_at < until)
+    if q:
+        query = query.where(AppTask.title.icontains(q, autoescape=True))
     total = int((await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one())
     rows = await db.execute(
         query.order_by(AppTask.last_activity_at.desc(), AppTask.id).offset(skip).limit(limit)
@@ -228,13 +234,10 @@ async def submitted_revisions(db: AsyncSession, task_id: UUID) -> set[int]:
     return set(result.scalars().all())
 
 
-async def runs(db: AsyncSession, task_id: UUID, *, organization_id: UUID) -> list[WorkflowRun]:
-    """The task's own runs whose history is still kept, oldest first; not the runs they called.
-
-    Ordered by when the task submitted each one, which the clock stamps; a run's own
-    `created_at` is its transaction's start and ties within one. A retry started
-    outside the App has no submission and falls back to it.
-    """
+def _submitted_at() -> ColumnElement[datetime]:
+    """When the task submitted a run, which the clock stamps; a run's own `created_at`
+    is its transaction's start and ties within one. A retry started outside the App has
+    no submission and falls back to it."""
     submitted = (
         select(func.min(AppTaskEvent.created_at))
         .where(
@@ -243,13 +246,38 @@ async def runs(db: AsyncSession, task_id: UUID, *, organization_id: UUID) -> lis
         )
         .scalar_subquery()
     )
+    return func.coalesce(submitted, WorkflowRun.created_at)
+
+
+def _current_status() -> ColumnElement[str]:
+    """A task's status as its latest kept run says, as `AppTaskService` reads it; the
+    stored one while it has none."""
+    latest = (
+        select(WorkflowRun.status)
+        .where(WorkflowRun.app_task_id == AppTask.id)
+        .order_by(_submitted_at().desc(), WorkflowRun.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return case(
+        *((latest == run, task.value) for run, task in TASK_STATUS_OF_RUN.items()),
+        (latest.is_(None), AppTask.status),
+        else_=AppTaskStatus.RUNNING.value,
+    )
+
+
+async def runs(db: AsyncSession, task_id: UUID, *, organization_id: UUID) -> list[WorkflowRun]:
+    """The task's own runs whose history is still kept, oldest first; not the runs they called.
+
+    Ordered by when the task submitted each one (`_submitted_at`).
+    """
     result = await db.execute(
         select(WorkflowRun)
         .where(
             WorkflowRun.app_task_id == task_id,
             WorkflowRun.organization_id == organization_id,
         )
-        .order_by(func.coalesce(submitted, WorkflowRun.created_at), WorkflowRun.id)
+        .order_by(_submitted_at(), WorkflowRun.id)
     )
     return list(result.scalars().all())
 

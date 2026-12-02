@@ -714,8 +714,9 @@ files or more than one sitting - a contract to review, a batch of invoices - the
 works in an **App task**: one piece of work through one App, with its answers, the files
 it was given, its runs and what they delivered.
 
-The bar above a page with actions names the open task. **New task** asks for its name
-and where its files are kept, and nothing is assumed:
+The bar above a page with actions names the open task. Its picker lists the most
+recently active tasks and finds any other by name. **New task** asks for its name and
+where its files are kept, and nothing is assumed:
 
 - **In a Project.** Its files go to a folder of a Project the person may use, by
   default `<App>/<task>`: the originals to `inputs/`, what the runs deliver to
@@ -726,6 +727,12 @@ and where its files are kept, and nothing is assumed:
 
 The task is in the address (`?task=`), so a reload or a link from the Project opens the
 same one. Sharing the App or its workflow grants nothing over a task.
+
+That holds for the task's runs too, because they carry its inputs and answers. A run
+done for a task, a retry of it and a workflow it calls are read as the task is: by
+whoever may view the Project, or for a personal task by the person who started it. Being
+able to view the workflow is not enough, and the runs stay that way after the task is
+deleted.
 
 The page works with the task through the console, under the same nonce as a run, and
 never holds a path, a storage key or a credential:
@@ -754,8 +761,10 @@ same files.
 
 When the run succeeds, a background job delivers its output files as the run's own
 principal: into the Project folder, or into the personal task. A principal who may no
-longer write there delivers nothing, and the task's history says so. The page's
-promise settles once delivery has finished, with the files in the result.
+longer write there delivers nothing, and the task's history says so. So does a
+delivery the background job gives up on after its last attempt, whatever ended it. The
+page's promise settles once delivery has finished, with the files in the result or the
+reason none came.
 
 Answers, history and delivered files stay until the task is deleted. Its own copies of
 the inputs are removed from a task nobody touched for `APP_TASK_SCRATCH_DAYS` (30 by

@@ -107,9 +107,17 @@ async def test_a_task_is_created_and_listed_under_the_app_it_opened(
         json={"title": "ACME", "destination": {"kind": "personal"}},
     )
     listed = await _call("GET", f"/apps/{artifact_id}/tasks")
+    searched = await _call(
+        "GET", f"/apps/{artifact_id}/tasks", params={"q": "acme", "skip": "20", "limit": "10"}
+    )
+    too_many = await _call("GET", f"/apps/{artifact_id}/tasks", params={"limit": "101"})
 
     assert created.status_code == 201 and created.json()["title"] == "ACME"
     assert listed.json() == {"items": [], "total": 0}
+    assert tasks.list_for_app.await_args_list[0].kwargs == {"q": None, "skip": 0, "limit": 50}
+    assert searched.status_code == 200
+    assert tasks.list_for_app.await_args.kwargs == {"q": "acme", "skip": 20, "limit": 10}
+    assert too_many.status_code == 422
     apps.get.assert_awaited_with(_CTX, artifact_id)
     assert tasks.create.await_args.args[2].destination.kind == "personal"
 

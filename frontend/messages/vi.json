@@ -13408,7 +13408,11 @@
       "personalShort": "Cá nhân",
       "readOnly": "Chỉ đọc",
       "results": "{count, plural, =0 {Kết quả} other {# kết quả}}",
-      "resultsTitle": "Kết quả các lần chạy của nhiệm vụ này"
+      "resultsTitle": "Kết quả các lần chạy của nhiệm vụ này",
+      "findTask": "Tìm tác vụ",
+      "findingTasks": "Đang tìm tác vụ…",
+      "noTasksFound": "Không có tác vụ nào có tên đó",
+      "moreTasks": "{count, plural, other {Còn # tác vụ nữa. Hãy tìm để thấy.}}"
     }
   },
   "tables": {

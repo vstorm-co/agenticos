@@ -7,8 +7,9 @@ the files it delivered. `app_task_events` records who did what to it, with a
 partial unique index that makes a submission idempotent.
 
 `workflow_runs.project_id` and `workflow_runs.app_task_id` name the Project and the
-task a run was submitted for. Existing runs have neither: no backfill, since no
-earlier run was submitted for a Project.
+task a run was submitted for, and `workflow_runs.for_app_task` marks a run done for a
+task, read as the task is. Existing runs have none of them: no backfill, since no
+earlier run was submitted for a Project or a task.
 
 Downgrade drops both columns and the three tables, with the files they name; the
 stored bytes under `app-tasks/` are left for the operator to remove.
@@ -208,6 +209,10 @@ def upgrade() -> None:
     op.add_column(
         "workflow_runs", sa.Column("app_task_id", postgresql.UUID(as_uuid=True), nullable=True)
     )
+    op.add_column(
+        "workflow_runs",
+        sa.Column("for_app_task", sa.Boolean(), server_default=sa.false(), nullable=False),
+    )
     op.create_foreign_key(
         op.f("workflow_runs_project_id_fkey"),
         "workflow_runs",
@@ -233,6 +238,7 @@ def downgrade() -> None:
     op.drop_index(op.f("workflow_runs_project_id_idx"), table_name="workflow_runs")
     op.drop_constraint(op.f("workflow_runs_app_task_id_fkey"), "workflow_runs", type_="foreignkey")
     op.drop_constraint(op.f("workflow_runs_project_id_fkey"), "workflow_runs", type_="foreignkey")
+    op.drop_column("workflow_runs", "for_app_task")
     op.drop_column("workflow_runs", "app_task_id")
     op.drop_column("workflow_runs", "project_id")
     op.drop_table("app_task_events")

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useDeferredValue, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { OpenTask } from "@/hooks/use-artifact-actions";
@@ -28,12 +28,21 @@ function moving(task: AppTask | undefined): boolean {
   return task?.status === "queued" || task?.status === "running";
 }
 
-/** The App's tasks the caller may read: their own personal ones, and their Projects'. */
-export function useAppTasks(artifactId: string, enabled = true) {
+/** Tasks a picker shows at once: the most recently active, the rest found by name. */
+export const APP_TASKS_SHOWN = 20;
+
+/**
+ * The App's tasks the caller may read - their own personal ones, and their Projects' -
+ * whose titles contain `search`, most recently active first. `total` counts every
+ * match, so a picker can say there are more than it shows.
+ */
+export function useAppTasks(artifactId: string, search: string, enabled = true) {
+  const q = useDeferredValue(search.trim());
   const { data, isLoading, error } = useQuery({
-    queryKey: qk.appTasks.ofApp(artifactId),
-    queryFn: () => listAppTasks(artifactId),
+    queryKey: qk.appTasks.ofApp(artifactId, { q, limit: APP_TASKS_SHOWN }),
+    queryFn: () => listAppTasks(artifactId, { q, limit: APP_TASKS_SHOWN }),
     enabled,
+    placeholderData: (previous) => previous,
   });
   return { tasks: data?.items ?? [], total: data?.total ?? 0, isLoading, error };
 }
