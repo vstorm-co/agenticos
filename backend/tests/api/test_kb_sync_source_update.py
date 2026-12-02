@@ -124,7 +124,7 @@ class TestUpdateKbSyncSource:
         # Only what was sent is set, so the service leaves the credential alone.
         assert data.model_fields_set == {"name", "schedule_minutes"}
 
-    async def test_a_schedule_of_zero_minutes_is_saved_as_manual(
+    async def test_a_schedule_of_zero_minutes_reaches_the_service_as_none(
         self, client, fakes: _Fakes
     ) -> None:
         async with client() as opened:
