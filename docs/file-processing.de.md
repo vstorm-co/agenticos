@@ -1,5 +1,5 @@
 ---
-source_sha: "8374a7c220ea"
+source_sha: "e86bfdef5992"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -240,13 +240,24 @@ OCR für einen Scan und LibreOffice für die Altformate (`sandbox.md`), das
 Geschwister ist also eine zweite Kopie des Dateiinhalts auf der Platte, um einen
 Tool-Aufruf zu sparen.
 
-Überall sonst wird sie weiterhin geschrieben, und das Kriterium ist nicht die
-Art des Backends: ein `state`-Workspace ist nur Dateien ganz ohne Shell, eine
+Standardmäßig wird sie überall sonst geschrieben. Das automatische Überspringen
+hängt von der Laufzeitumgebung ab: ein `state`-Workspace ist nur Dateien ganz ohne Shell, eine
 Daytona-Sandbox und die eigene Laufzeitumgebung eines Deployments tragen, was
 ihr Image trägt, und keine davon hat `lit`. Die Bedingung ist, ob dieses
 Deployment die Laufzeitumgebung dem Modell *beschrieben* hat — dieselbe
 Einweisung, die der Run an seine Instruktionen anhängt. Ist gesagt, dass es `lit`
 gibt, kein Geschwister; sonst geht der Text neben die Datei.
+
+Öffne im Agenten-Builder **Toolbox → Sandbox → Einstellungen**. Aktiviere im
+Modus **Container** oder **Computer** unter **Shell-Befehle** die Option
+**Dateien mit extrahiertem Dokumenttext überspringen**, wenn der Agent die
+Originale mit eigenen Tools lesen kann. Setze in YAML
+`skip_document_text_companions: true`. Veröffentliche anschließend den Agenten.
+
+Beim Ablegen oder Wiederherstellen von PDF-, Word-, Tabellen- und
+Präsentationsanhängen werden keine neuen Textdateien erstellt, auch in
+Projekt-Chats mit Zugriff über `PROJECT_DIR`. Vorhandene Dateien bleiben
+erhalten. E-Mail-Anhänge behalten ihren extrahierten Text.
 
 Das Parsen geschieht so oder so serverseitig, denn der *Text* ist das, was ein
 Agent ohne Workspace bekommt und woraus die 20 Zeilen in der Nachricht stammen.
