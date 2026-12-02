@@ -1,5 +1,5 @@
 ---
-source_sha: "7ed3d5deb240"
+source_sha: "a5d3defef3b6"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -87,7 +87,7 @@ no son un requisito para elegir la conexión.
 
 Al conectar la aplicación de escritorio, puedes pegar el enlace original de invitación en lugar de solo la dirección del servidor. La aplicación se conecta al servidor del enlace y abre la invitación, conservando el destino durante el inicio de sesión. No acepta la invitación automáticamente ni guarda su token en los ajustes nativos. La revisión opcional de conexión espera a que termine la invitación.
 
-El inicio nativo admite inglés, polaco, alemán, turco, neerlandés, portugués de Brasil y ucraniano. La consola admite además
+El inicio nativo admite inglés, polaco, alemán, turco, neerlandés, portugués de Brasil ucraniano y vietnamita. La consola admite además
 francés. La elección
 se pasa a la consola; el idioma guardado en una cuenta existente sigue teniendo
 prioridad. La instalación local pide un nombre de espacio; un nombre de organización

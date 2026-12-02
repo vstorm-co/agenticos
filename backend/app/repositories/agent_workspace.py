@@ -283,6 +283,16 @@ async def for_session(
     return list(result.scalars().all())
 
 
+async def count_on_connection(db: AsyncSession, *, connection_id: UUID) -> int:
+    """How many workspaces were opened on a connection."""
+    result = await db.execute(
+        select(func.count())
+        .select_from(AgentWorkspace)
+        .where(AgentWorkspace.connection_id == connection_id)
+    )
+    return result.scalar_one()
+
+
 async def list_for_organization(db: AsyncSession, *, organization_id: UUID) -> list[AgentWorkspace]:
     result = await db.execute(
         select(AgentWorkspace)

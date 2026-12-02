@@ -1,7 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useRouter } from "./locale-navigation";
 import { NAVIGATION_START } from "./navigation-progress";
+
+const next = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => next }));
 
 const locale = vi.hoisted(() => ({
   path: vi.fn(),
@@ -14,6 +17,7 @@ vi.mock("next-intl/navigation", () => ({
     useRouter: () => locale.router,
   }),
 }));
+beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.restoreAllMocks());
 
 it("announces a language change using its resolved URL without altering locale router arguments", () => {
@@ -59,3 +63,21 @@ it("does not start progress for replacing the same localized page", () => {
   expect(locale.path).toHaveBeenLastCalledWith({ href: "/projects", locale: "en" });
   expect(events.mock.calls[0]?.[0].type).toBe(NAVIGATION_START);
 });
+
+it.each([
+  "javascript:alert(1)",
+  "//evil.example/path",
+  "/\\evil.example/path",
+  "/\t/evil.example/path",
+])(
+  "delegates unsafe canonical targets to next-intl without a new raw-router bypass: %s",
+  (href) => {
+    locale.path.mockReturnValue(href);
+    const { result } = renderHook(useRouter);
+
+    act(() => result.current.push(href, { locale: "en", scroll: false }));
+
+    expect(next.push).not.toHaveBeenCalled();
+    expect(locale.router.push).toHaveBeenCalledWith(href, { locale: "en", scroll: false });
+  },
+);
