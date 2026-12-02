@@ -1,5 +1,5 @@
 ---
-source_sha: "3716a4882577"
+source_sha: "1200554f204b"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -52,9 +52,9 @@ teléfono; `localhost` en un teléfono se refiere al propio teléfono, no al ord
 de desarrollo. La [versión del navegador/pantalla de inicio](#installing-the-console-instead)
 permite usar la consola sin compilar la app nativa.
 
-La distribución móvil pública está desactivada por defecto en el workflow de versiones.
-Activarla más adelante requiere `AGENTICOS_MOBILE_RELEASES_ENABLED=true`; iOS también
-requiere `AGENTICOS_TESTFLIGHT_ENABLED=true` y la configuración de firma descrita en
+El workflow de versiones activa la distribución por separado para cada plataforma.
+Android usa `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS usa
+`AGENTICOS_TESTFLIGHT_ENABLED=true` y la configuración de firma descrita en
 [versiones de aplicaciones](desktop.md#installers-and-updates). Los builds normales de CI siguen activos.
 
 ## Iniciar sesión { #signing-in }
