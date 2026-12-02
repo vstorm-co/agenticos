@@ -1,5 +1,5 @@
 ---
-source_sha: "c796ed217d73"
+source_sha: "b7866a1f84b4"
 ---
 
 # Conceptos { #concepts }
@@ -581,6 +581,10 @@ de decidir si abrirlo, que es por lo que la descripción de un skill debería de
 La diferencia práctica: la recuperación cuesta una llamada de embedding por
 búsqueda y devuelve fragmentos. Un skill no cuesta nada hasta que se abre, y
 entonces devuelve el documento entero.
+
+Una base de conocimiento archivada sigue vinculada a los agents que la nombran,
+y sus runs la omiten igual que omiten una que ya no existe. Restaurarla tiene
+efecto en el siguiente run, sin publicar nada entre medias.
 
 Mira [Skills](skills.md) para el formato y la comparación completa.
 

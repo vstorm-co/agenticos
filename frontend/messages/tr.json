@@ -701,7 +701,16 @@
     "updated": "Bilgi tabanı güncellendi",
     "uploadFailed": "Yükleme başarısız oldu",
     "uploaded": "{name} yüklendi",
-    "documentIndexingQueued": "Belge dizine ekleme işlemi kuyruğa alındı"
+    "documentIndexingQueued": "Belge dizine ekleme işlemi kuyruğa alındı",
+    "archived": "Bilgi tabanı arşivlendi",
+    "restored": "Bilgi tabanı geri yüklendi",
+    "archive": {
+      "title": "{name} arşivlensin mi?",
+      "description": "Hiçbir şey silinmez. Belgeleri, dosyaları ve eşitleme kaynakları korunur, salt okunur olur, zamanlanmış eşitlemeleri durur ve agent’lar geri yüklenene kadar onu atlar.",
+      "confirm": "Arşivle",
+      "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlantıyı korur ve bu tabanı atlar:} other {# etkin agent onu bağlıyor. Bağlantıyı korurlar ve bu tabanı atlarlar:}}",
+      "hiddenAgents": "{count, plural, =1 {ve göremediğiniz 1 agent} other {ve göremediğiniz # agent}}"
+    }
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -3046,7 +3055,17 @@
       "settings": "Ayarlar",
       "uploadOptions": "Yükleme seçenekleri",
       "uploadWithDifferentSettings": "Farklı ayarlarla yükle…",
-      "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir."
+      "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir.",
+      "restore": "Geri yükle",
+      "archiveKnowledgeBase": "Bilgi tabanını arşivle",
+      "archivedTitle": "Bu bilgi tabanı arşivlendi",
+      "archivedDescription": "Salt okunurdur, zamanlanmış eşitlemeleri çalışmaz ve agent’lar onda arama yapmaz. Yeniden kullanmak için geri yükleyin.",
+      "noArchivedBases": "Arşivlenmiş bilgi tabanı yok",
+      "everyBaseArchived": "Tüm bilgi tabanları arşivlendi",
+      "archivedBadge": "Arşivlendi",
+      "viewFilterLabel": "Göster",
+      "viewFilterAll": "Tümü",
+      "viewFilterArchived": "Arşivlenenler"
     },
     "orgs": {
       "searchOrganizations": "Organizasyonlarda ara…",
@@ -7475,6 +7494,12 @@
       "eval_suite": "{count, plural, =1 {1 eval paketi} other {# eval paketi}}",
       "exposure": "{count, plural, =1 {1 kanal bağlantısı} other {# kanal bağlantısı}}",
       "embed": "{count, plural, =1 {1 embed} other {# embed}}"
+    },
+    "archivedBinding": {
+      "notice": "»{name}« bilgi tabanı arşivlendi — agent onu kullanmıyor",
+      "restore": "Geri yükle",
+      "unbind": "Bağlantıyı kaldır",
+      "publishNote": "{count, plural, =1 {Arşivlenmiş {names} bilgi tabanı bağlı kalır ve agent onda arama yapmaz.} other {Arşivlenmiş {names} bilgi tabanları bağlı kalır ve agent onlarda arama yapmaz.}}"
     }
   },
   "dashboard": {
@@ -9471,6 +9496,10 @@
       "agent-archive-stops": {
         "title": "Arşivlemenin kapattıkları",
         "body": "Geri yüklemeden sonra arşivlemenin durdurduğu routine, watch, paket, kanal ve embed’ler burada listelenir. Hâlâ gerekeni yeniden açın."
+      },
+      "knowledge-archived": {
+        "title": "Kaldırıldı, silinmedi",
+        "body": "Kimsenin kullanmadığı bir bilgi tabanı arşivlenebilir: her şeyini korur, eşitlenmeyi bırakır ve agent’lar onu atlar. Arşivlenenler onları yeniden gösterir, Geri yükle birini geri getirir."
       }
     }
   },

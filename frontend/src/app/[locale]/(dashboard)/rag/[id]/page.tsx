@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, RefreshCw } from "lucide-react";
+import { Archive, ListChecks, RefreshCw } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
 import { use, useEffect, useRef, useState } from "react";
@@ -33,6 +33,7 @@ import { EmbeddingDialog } from "@/components/kb/embedding-dialog";
 import { IngestionDialog } from "@/components/kb/ingestion-dialog";
 import { IngestionPanel } from "@/components/kb/ingestion-panel";
 import { UploadOverrideDialog } from "@/components/kb/upload-override-dialog";
+import { ArchiveKBDialog } from "@/components/kb/archive-kb-dialog";
 import { KnowledgeGapsPanel } from "@/components/knowledge-gaps/knowledge-gaps-panel";
 import { gapStatus } from "@/lib/knowledge-gap-status";
 import { useKBDetail, usePermissions, usePollWhileIngesting, useUrlState } from "@/hooks";
@@ -41,6 +42,7 @@ import { overrideSize } from "@/lib/ingestion-config";
 import type { SyncSourceRead } from "@/lib/rag-api";
 import type { IngestionOverride, KBDocument } from "@/types";
 import { useTranslations } from "next-intl";
+import { useKBArchive } from "@/hooks/use-kb-archive";
 
 interface KBDetailPageProps {
   params: Promise<{ id: string }>;
@@ -112,8 +114,13 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     deleteSyncSource,
   } = useKBDetail(id);
 
-  // The same per-resource decision as the write routes, including grants.
-  const mayEdit = kb?.can_edit === true;
+  // The same per-resource decision as the write routes, including grants. An
+  // archived base keeps it for Restore and Delete; everything else is read-only.
+  const mayManage = kb?.can_edit === true;
+  const archived = kb?.archived_at != null;
+  const mayEdit = mayManage && !archived;
+  const [archiving, setArchiving] = useState(false);
+  const { restore } = useKBArchive();
   // A topic is made of people's questions, which the server shows only to a
   // member who reads every run.
   const { can } = usePermissions();
@@ -233,7 +240,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
       <div data-tour="kb-header">
         <KBDetailHeader
           kb={kb}
-          mayEdit={mayEdit}
+          mayEdit={mayManage}
           isLoading={isLoading}
           isUploading={isUploading}
           onRefresh={() => refresh()}
@@ -241,8 +248,19 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           onUploadWithSettings={() => setOverrideOpen(true)}
           onChooseFiles={() => fileInputRef.current?.click()}
           onDelete={() => setDeletingCollection(true)}
+          onArchive={() => setArchiving(true)}
+          onRestore={() => restore.mutate(kb.id)}
         />
       </div>
+
+      {archived && (
+        <Alert className="mb-6">
+          <Archive className="h-4 w-4" aria-hidden />
+          <AlertTitle>{t("archivedTitle")}</AlertTitle>
+          <AlertDescription>{t("archivedDescription")}</AlertDescription>
+        </Alert>
+      )}
+      <ArchiveKBDialog kb={kb} open={archiving} onOpenChange={setArchiving} />
 
       <KBStatsStrip
         scope={kb.scope}

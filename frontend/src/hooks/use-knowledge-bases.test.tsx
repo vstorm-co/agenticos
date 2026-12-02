@@ -182,7 +182,7 @@ describe("the list of knowledge bases", () => {
     const { result } = renderHook(() => useKnowledgeBases(), { wrapper });
 
     await waitFor(() => expect(result.current.kbs).toHaveLength(1));
-    expect(apiClient.get).toHaveBeenCalledWith("/kb");
+    expect(apiClient.get).toHaveBeenCalledWith("/kb", { params: { include_archived: "true" } });
   });
 
   it("keeps a collection created in one organization out of another's list", async () => {

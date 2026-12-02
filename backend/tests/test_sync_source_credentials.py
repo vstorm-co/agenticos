@@ -190,7 +190,11 @@ class TestTheCredentialIsReferencedNotCarried:
                 SyncSourceClone(collection_name="mine"),
                 ctx=_ctx(_ORG),
                 knowledge_base=MagicMock(
-                    id=uuid.uuid4(), collection_name="mine", scope="org", organization_id=_ORG
+                    id=uuid.uuid4(),
+                    collection_name="mine",
+                    scope="org",
+                    organization_id=_ORG,
+                    archived_at=None,
                 ),
             )
 
@@ -271,6 +275,7 @@ class TestACredentialInTheConfigIsRefused:
         applies to a credential."""
         service = _service(monkeypatch)
         existing = SimpleNamespace(
+            knowledge_base_id=None,
             connector_type="gdrive",
             collection_name="handbook",
             ctx=_ctx(_ORG),
@@ -293,6 +298,7 @@ class TestACredentialInTheConfigIsRefused:
         stored config, anything else would keep the value the editor cleared."""
         service = _service(monkeypatch)
         existing = SimpleNamespace(
+            knowledge_base_id=None,
             connector_type="s3",
             ctx=_ctx(_ORG),
             config={"bucket": "docs", "prefix": "marketing/"},

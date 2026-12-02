@@ -128,6 +128,8 @@ export interface KnowledgeBase {
   scope: KBScope;
   collection_name: string;
   is_default: boolean;
+  /** Set while archived: kept whole, read-only, and skipped by runs and syncs. */
+  archived_at?: string | null;
   ingestion_config: IngestionConfig;
   /**
    * What this collection's vectors were built with, recorded once at creation.
@@ -189,6 +191,12 @@ export interface KnowledgeBase {
 export interface KnowledgeBaseList {
   items: KnowledgeBase[];
   total: number;
+}
+
+/** Who archiving a knowledge base reaches: live agents binding it, named or counted. */
+export interface KnowledgeBaseArchiveImpact {
+  agents: AgentUsage[];
+  hidden_agents: number;
 }
 
 export interface CreateKnowledgeBaseInput {

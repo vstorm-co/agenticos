@@ -1233,6 +1233,12 @@
       "eval_suite": "{count, plural, =1 {1 suíte de avaliação} other {# suítes de avaliação}}",
       "exposure": "{count, plural, =1 {1 vínculo de canal} other {# vínculos de canal}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+    },
+    "archivedBinding": {
+      "notice": "A base de conhecimento »{name}« está arquivada — o agent não a usa",
+      "restore": "Restaurar",
+      "unbind": "Desvincular",
+      "publishNote": "{count, plural, =1 {A base de conhecimento arquivada {names} continua vinculada, e o agent não a pesquisará.} other {As bases de conhecimento arquivadas {names} continuam vinculadas, e o agent não as pesquisará.}}"
     }
   },
   "auth": {
@@ -4730,7 +4736,16 @@
     "updated": "Base de conhecimento atualizada",
     "uploadFailed": "Falha no envio",
     "uploaded": "{name} enviado",
-    "documentIndexingQueued": "Indexação do documento na fila"
+    "documentIndexingQueued": "Indexação do documento na fila",
+    "archived": "Base de conhecimento arquivada",
+    "restored": "Base de conhecimento restaurada",
+    "archive": {
+      "title": "Arquivar {name}?",
+      "description": "Nada é excluído. Documentos, arquivos e fontes de sincronização são mantidos, a base fica somente leitura, as sincronizações agendadas param e os agents a ignoram até que seja restaurada.",
+      "confirm": "Arquivar",
+      "usedBy": "{count, plural, =1 {1 agent ativo a vincula. Ele mantém o vínculo e ignora esta base:} other {# agents ativos a vinculam. Eles mantêm o vínculo e ignoram esta base:}}",
+      "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}"
+    }
   },
   "layout": {
     "breadcrumb": "Trilha de navegação",
@@ -6700,6 +6715,10 @@
       "agent-archive-stops": {
         "title": "O que o arquivamento desligou",
         "body": "Depois de uma restauração, aqui ficam as rotinas, monitoramentos, suítes, canais e embeds que o arquivamento parou. Ligue de novo o que ainda é necessário."
+      },
+      "knowledge-archived": {
+        "title": "Guardada, não excluída",
+        "body": "Uma base de conhecimento que ninguém usa pode ser arquivada: mantém tudo, para de sincronizar e os agents a ignoram. Arquivadas as mostra de novo, e Restaurar traz uma de volta."
       }
     },
     "chooseLanguage": "Idioma",
@@ -8140,7 +8159,17 @@
       "settings": "Configurações",
       "uploadOptions": "Opções de envio",
       "uploadWithDifferentSettings": "Enviar com outras configurações…",
-      "retryDocumentHint": "Tenta novamente com as configurações atuais da base de conhecimento e alterações pendentes de upload. Podem existir custos do provedor."
+      "retryDocumentHint": "Tenta novamente com as configurações atuais da base de conhecimento e alterações pendentes de upload. Podem existir custos do provedor.",
+      "restore": "Restaurar",
+      "archiveKnowledgeBase": "Arquivar base de conhecimento",
+      "archivedTitle": "Esta base de conhecimento está arquivada",
+      "archivedDescription": "Ela é somente leitura, suas sincronizações agendadas não rodam e os agents não a pesquisam. Restaure-a para usá-la de novo.",
+      "noArchivedBases": "Nenhuma base de conhecimento arquivada",
+      "everyBaseArchived": "Todas as bases de conhecimento estão arquivadas",
+      "archivedBadge": "Arquivada",
+      "viewFilterLabel": "Mostrar",
+      "viewFilterAll": "Todas",
+      "viewFilterArchived": "Arquivadas"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "O catálogo está compilado no backend, e ninguém adicionou um servidor próprio. Uma lista vazia aqui significa que esta implantação não inclui nenhum.",

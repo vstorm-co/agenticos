@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Archive,
+  ArchiveRestore,
   ChevronDown,
   Loader2,
   MoreHorizontal,
@@ -31,7 +33,8 @@ import type { KnowledgeBase } from "@/types";
  * Every write control follows the server's effective access to this base.
  * That is presentation and never enforcement - the routes behind these buttons
  * resolve access per row on the server - but offering a Viewer an action that
- * can only refuse is worse than not offering it.
+ * can only refuse is worse than not offering it. An archived base is read-only:
+ * it offers Restore and Delete, and nothing that adds to it or changes it.
  */
 export function KBDetailHeader({
   kb,
@@ -43,6 +46,8 @@ export function KBDetailHeader({
   onUploadWithSettings,
   onChooseFiles,
   onDelete,
+  onArchive,
+  onRestore,
 }: {
   kb: KnowledgeBase;
   mayEdit: boolean;
@@ -56,8 +61,13 @@ export function KBDetailHeader({
   onChooseFiles: () => void;
   /** Asks for the deletion; the page owns the confirmation and the call. */
   onDelete: () => void;
+  /** Asks for the archive; the page owns the confirmation. */
+  onArchive: () => void;
+  onRestore: () => void;
 }) {
   const t = useTranslations("pages.kb");
+  const archived = kb.archived_at != null;
+  const writable = mayEdit && !archived;
   return (
     <PageHeader
       className="mb-4"
@@ -68,7 +78,13 @@ export function KBDetailHeader({
       }
       secondaryActions={
         <>
-          <AddToAgent resource={{ kind: "collection", id: kb.id }} name={kb.name} size="default" />
+          {!archived && (
+            <AddToAgent
+              resource={{ kind: "collection", id: kb.id }}
+              name={kb.name}
+              size="default"
+            />
+          )}
           <ShareResourceButton
             resourceType="collection"
             resourceId={kb.id}
@@ -81,10 +97,17 @@ export function KBDetailHeader({
           </Button>
           {mayEdit && (
             <>
-              <Button variant="outline" onClick={onEditSettings}>
-                <SlidersHorizontal className="h-4 w-4" />
-                {t("settings")}
-              </Button>
+              {archived ? (
+                <Button variant="outline" onClick={onRestore}>
+                  <ArchiveRestore className="h-4 w-4" />
+                  {t("restore")}
+                </Button>
+              ) : (
+                <Button variant="outline" onClick={onEditSettings}>
+                  <SlidersHorizontal className="h-4 w-4" />
+                  {t("settings")}
+                </Button>
+              )}
 
               {/* Behind a menu, not beside Refresh: destroying the collection
                   and everything in it is not a same-weight sibling of
@@ -103,6 +126,12 @@ export function KBDetailHeader({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
+                    {!archived && (
+                      <DropdownMenuItem onSelect={onArchive}>
+                        <Archive className="h-4 w-4" />
+                        {t("archiveKnowledgeBase")}
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem
                       className="text-destructive focus:text-destructive"
                       onSelect={onDelete}
@@ -118,7 +147,7 @@ export function KBDetailHeader({
         </>
       }
       actions={
-        mayEdit && (
+        writable && (
           // The per-upload departures sit on the action they modify, behind the
           // arrow: the collection's own settings are the header's Settings, and a
           // one-off is the exception, not the way settings are changed.

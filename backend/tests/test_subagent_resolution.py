@@ -238,7 +238,7 @@ def _sign_in(label: str = "ada's codex") -> MagicMock:
 
 
 def _collection(organization_id: uuid.UUID, name: str) -> MagicMock:
-    return MagicMock(organization_id=organization_id, collection_name=name)
+    return MagicMock(organization_id=organization_id, collection_name=name, archived_at=None)
 
 
 class _Prepared:

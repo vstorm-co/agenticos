@@ -1,5 +1,5 @@
 ---
-source_sha: "a8c087723781"
+source_sha: "ea29bebb05a4"
 ---
 
 # Glosario { #glossary }
@@ -50,6 +50,7 @@ tal como se ven en pantalla.
 | Chat | La conversación web con un agent | `conversation` |
 | Channel | Slack, Telegram, Mattermost, Discord o Matrix, donde las personas hablan con un agent | `channel_bot` |
 | Routine | Un agent que se ejecuta solo, con un horario o un evento | `trigger` |
+| Archivada (base de conocimiento) | Una base de conocimiento apartada sin borrar nada: de solo lectura, con sus sincronizaciones programadas detenidas y omitida por los agents que la vinculan; **Restaurar** la devuelve tal como estaba | `archived_at` |
 | Archivada (rutina) | Una rutina apartada porque ya no se necesita: detenida, fuera de la lista por defecto, con su webhook eliminado en el proveedor; **Restaurar** la devuelve en pausa | `archived_at` |
 | Suite de evals | Un dataset con el que se mide un agent, ejecutado con un horario, al publicar o promocionar, o tras un cambio | `eval_suite` |
 | Run | Una vez que un agent respondió, con su coste y sus pasos | `agent_run` |

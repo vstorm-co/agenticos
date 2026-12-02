@@ -1287,6 +1287,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.collectionsView,
     optional: true,
   },
+  // Drawn only once the organization holds a knowledge base.
+  {
+    id: "knowledge-archived",
+    page: ROUTES.RAG,
+    target: "knowledge-archived",
+    permission: Perm.collectionsView,
+    optional: true,
+  },
   // The reusable connections — an S3 bucket, a drive, a repo configured once and
   // cloned into any collection. Both stops are gated on connections:manage, the
   // permission that renders the section and its "Add integration" button; without

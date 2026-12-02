@@ -1,5 +1,5 @@
 ---
-source_sha: "c796ed217d73"
+source_sha: "b7866a1f84b4"
 ---
 
 # Koncepcje { #concepts }
@@ -576,6 +576,10 @@ zastosowanie**, a nie co jest w środku.
 Praktyczna różnica: wyszukiwanie kosztuje jedno wywołanie embedujące na każde
 szukanie i zwraca fragmenty. Skill nie kosztuje nic, dopóki nie zostanie
 otwarty, a wtedy zwraca cały dokument.
+
+Zarchiwizowana baza wiedzy pozostaje podpięta do agentów, które ją wskazują, a
+ich runy ją pomijają, tak jak pomijają bazę usuniętą. Przywrócenie działa od
+następnego runu, bez publikacji.
 
 Zobacz [Skille](skills.md), żeby poznać format i pełne porównanie.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "e301324b1762"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -668,8 +668,10 @@ publikacja go przyjmuje, bo zawsze biegnie dokładnie jedna. Reguła, która zaw
 Przeszukuje kolekcje wiedzy według zbindowanego `query` i zwraca fragmenty jako
 typowane źródła, od najlepszego. Pusty wynik to udane wyszukiwanie. Kolekcja,
 której już nie ma albo której principal runa nie może już czytać, kończy krok
-błędem `COLLECTION_NOT_ACCESSIBLE`. Krok nigdy nie przeszukuje mniej kolekcji,
-niż wskazuje graf.
+błędem `COLLECTION_NOT_ACCESSIBLE`. Zarchiwizowana kolekcja jest pomijana, tak
+jak pomija ją agent, a krok, którego wszystkie kolekcje są zarchiwizowane, nic
+nie znajduje; poza tym krok nigdy nie przeszukuje mniej kolekcji, niż wskazuje
+graf.
 
 Kolekcje o tej samej nazwie kolekcji są przeszukiwane razem, każda w obrębie
 własnej bazy. Kolekcji, która dzieli nazwę z inną o innym zakresie - kolekcją
@@ -689,7 +691,7 @@ parsowania i dzielenia na fragmenty, sprawdzeniem budżetu organizacji i ingesti
 kolejkowaną, a nie oczekiwaną. Tekst jest zapisywany jako `<title>.md`, a
 dokument o tej samej nazwie jest zastępowany, a nie dublowany, więc ponowienie go
 aktualizuje. Kolekcja, do której principal nie może dodawać, kończy krok błędem
-`KNOWLEDGE_ADD_REFUSED`.
+`KNOWLEDGE_ADD_REFUSED`, a zarchiwizowana kończy go odmową dodania do niej.
 
 ::: app.workflows.nodes.knowledge_add._handler.KnowledgeAddConfig
 

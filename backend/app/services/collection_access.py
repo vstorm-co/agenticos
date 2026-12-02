@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # happens to reach the models first: on an empty metadata the collision check
 # answers "nothing collides" with no error to say so.
 import app.db.models  # noqa: F401
-from app.core.exceptions import AlreadyExistsError, NotFoundError
+from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.base import Base
@@ -95,6 +95,19 @@ async def writable_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase) -> 
     if kb.scope == KBScope.PERSONAL.value:
         return _owns(ctx, kb) and ctx.key_allows(Perm.COLLECTIONS_EDIT)
     return await resolve_access(db, ctx, kb, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
+
+
+def refuse_archived(kb: KnowledgeBase) -> None:
+    """Refuse adding to or changing an archived base; reading and deleting it stay open.
+
+    Raises:
+        BadRequestError: The base is archived.
+    """
+    if kb.archived_at is not None:
+        raise BadRequestError(
+            message="This knowledge base is archived. Restore it first",
+            details={"knowledge_base_id": kb.id},
+        )
 
 
 def _owns(ctx: AuthContext, kb: KnowledgeBase) -> bool:

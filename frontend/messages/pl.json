@@ -2128,7 +2128,16 @@
     "uploadFailed": "Przesyłanie nie powiodło się",
     "uploaded": "Przesłano {name}",
     "failedCreateSyncSource": "Nie udało się utworzyć źródła synchronizacji",
-    "documentIndexingQueued": "Dodano indeksowanie dokumentu do kolejki"
+    "documentIndexingQueued": "Dodano indeksowanie dokumentu do kolejki",
+    "archived": "Baza wiedzy zarchiwizowana",
+    "restored": "Baza wiedzy przywrócona",
+    "archive": {
+      "title": "Zarchiwizować {name}?",
+      "description": "Nic nie zostanie usunięte. Dokumenty, pliki i źródła synchronizacji zostają, baza staje się tylko do odczytu, zaplanowane synchronizacje się zatrzymują, a agenty ją pomijają, dopóki nie zostanie przywrócona.",
+      "confirm": "Archiwizuj",
+      "usedBy": "{count, plural, =1 {Wiąże ją 1 aktywny agent. Zachowuje powiązanie i pomija tę bazę:} few {Wiążą ją # aktywne agenty. Zachowują powiązanie i pomijają tę bazę:} many {Wiąże ją # aktywnych agentów. Zachowują powiązanie i pomijają tę bazę:} other {Wiąże ją # aktywnego agenta. Zachowują powiązanie i pomijają tę bazę:}}",
+      "hiddenAgents": "{count, plural, =1 {oraz 1 agent, którego nie widzisz} few {oraz # agenty, których nie widzisz} many {oraz # agentów, których nie widzisz} other {oraz # agenta, których nie widzisz}}"
+    }
   },
   "billing": {
     "title": "Rozliczenia",
@@ -3257,7 +3266,17 @@
       "settings": "Ustawienia",
       "uploadOptions": "Opcje przesyłania",
       "uploadWithDifferentSettings": "Prześlij z innymi ustawieniami…",
-      "retryDocumentHint": "Ponawia z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera."
+      "retryDocumentHint": "Ponawia z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera.",
+      "restore": "Przywróć",
+      "archiveKnowledgeBase": "Archiwizuj bazę wiedzy",
+      "archivedTitle": "Ta baza wiedzy jest zarchiwizowana",
+      "archivedDescription": "Jest tylko do odczytu, jej zaplanowane synchronizacje nie działają, a agenty jej nie przeszukują. Przywróć ją, aby znów jej używać.",
+      "noArchivedBases": "Brak zarchiwizowanych baz wiedzy",
+      "everyBaseArchived": "Wszystkie bazy wiedzy są zarchiwizowane",
+      "archivedBadge": "Zarchiwizowana",
+      "viewFilterLabel": "Pokaż",
+      "viewFilterAll": "Wszystkie",
+      "viewFilterArchived": "Zarchiwizowane"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "Katalog jest wkompilowany w backend, a nikt nie dodał własnego serwera. Pusta lista oznacza tutaj, że ten deployment nie dostarcza żadnego.",
@@ -8442,6 +8461,10 @@
       "agent-archive-stops": {
         "title": "Co wyłączyła archiwizacja",
         "body": "Po przywróceniu tutaj są rutyny, obserwacje, zestawy, kanały i embedy, które zatrzymała archiwizacja. Włącz to, co jest nadal potrzebne."
+      },
+      "knowledge-archived": {
+        "title": "Odłożone, nie usunięte",
+        "body": "Nieużywaną bazę wiedzy można zarchiwizować: zachowuje wszystko, przestaje się synchronizować, a agenty ją pomijają. Zarchiwizowane pokazuje je znowu, a Przywróć przywraca bazę."
       }
     },
     "chooseLanguage": "Język",
@@ -11188,6 +11211,12 @@
       "eval_suite": "{count, plural, =1 {1 zestaw ewaluacji} few {# zestawy ewaluacji} many {# zestawów ewaluacji} other {# zestawu ewaluacji}}",
       "exposure": "{count, plural, =1 {1 powiązanie z kanałem} few {# powiązania z kanałami} many {# powiązań z kanałami} other {# powiązania z kanałami}}",
       "embed": "{count, plural, =1 {1 embed} few {# embedy} many {# embedów} other {# embedu}}"
+    },
+    "archivedBinding": {
+      "notice": "Baza wiedzy »{name}« jest zarchiwizowana — agent z niej nie korzysta",
+      "restore": "Przywróć",
+      "unbind": "Odepnij",
+      "publishNote": "{count, plural, =1 {Zarchiwizowana baza wiedzy {names} pozostaje podpięta, a agent jej nie przeszuka.} other {Zarchiwizowane bazy wiedzy {names} pozostają podpięte, a agent ich nie przeszuka.}}"
     }
   },
   "steps": {

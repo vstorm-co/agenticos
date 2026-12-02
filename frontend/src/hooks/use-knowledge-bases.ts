@@ -20,6 +20,7 @@ import type {
   SyncSourceUpdate,
 } from "@/lib/rag-api";
 import { retryKBDocument } from "@/lib/rag-api";
+import { listKnowledgeBases } from "@/lib/knowledge-bases";
 import { overrideSize } from "@/lib/ingestion-config";
 import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { usePermissions } from "./use-permissions";
@@ -33,13 +34,9 @@ import type {
   KBIngestion,
   KnowledgeBase,
   KnowledgeBaseDetail,
-  KnowledgeBaseList,
 } from "@/types";
 import { Perm } from "@/types/permissions";
 import { useCreatedToast } from "./use-created-toast";
-
-const listKnowledgeBases = async (): Promise<KnowledgeBase[]> =>
-  (await apiClient.get<KnowledgeBaseList>("/kb")).items;
 
 /**
  * The knowledge base holding a collection, for a surface that knows only the name.

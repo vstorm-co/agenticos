@@ -3293,6 +3293,31 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
         _alembic("upgrade", "head")
 
 
+def test_knowledge_base_archive_migration_adds_and_drops_the_column() -> None:
+    def columns() -> set[str]:
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.connect() as db:
+                return set(
+                    db.execute(
+                        text(
+                            "SELECT column_name FROM information_schema.columns "
+                            "WHERE table_name = 'knowledge_bases'"
+                        )
+                    ).scalars()
+                )
+        finally:
+            engine.dispose()
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert "archived_at" in columns()
+    assert _alembic("downgrade", "0406_agent_archive_stops").returncode == 0
+    assert "archived_at" not in columns()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    assert "archived_at" in columns()
+
+
 def test_currency_settings_upgrade_keeps_existing_prices_and_limits_in_usd() -> None:
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr

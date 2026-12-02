@@ -1239,6 +1239,12 @@
       "eval_suite": "{count, plural, =1 {1 suite d’évaluation} other {# suites d’évaluation}}",
       "exposure": "{count, plural, =1 {1 liaison de canal} other {# liaisons de canal}}",
       "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+    },
+    "archivedBinding": {
+      "notice": "La base de connaissances »{name}« est archivée — l’agent ne l’utilise pas",
+      "restore": "Restaurer",
+      "unbind": "Délier",
+      "publishNote": "{count, plural, =1 {La base de connaissances archivée {names} reste liée, et l’agent ne la consultera pas.} other {Les bases de connaissances archivées {names} restent liées, et l’agent ne les consultera pas.}}"
     }
   },
   "auth": {
@@ -4637,7 +4643,16 @@
     "updated": "Base de connaissances mise à jour",
     "uploadFailed": "Échec du téléversement",
     "uploaded": "{name} téléversé",
-    "documentIndexingQueued": "Indexation du document mise en attente"
+    "documentIndexingQueued": "Indexation du document mise en attente",
+    "archived": "Base de connaissances archivée",
+    "restored": "Base de connaissances restaurée",
+    "archive": {
+      "title": "Archiver {name} ?",
+      "description": "Rien n’est supprimé. Ses documents, fichiers et sources de synchronisation sont conservés, elle passe en lecture seule, ses synchronisations planifiées s’arrêtent et les agents l’ignorent jusqu’à sa restauration.",
+      "confirm": "Archiver",
+      "usedBy": "{count, plural, =1 {1 agent actif la lie. Il garde la liaison et ignore cette base :} other {# agents actifs la lient. Ils gardent la liaison et ignorent cette base :}}",
+      "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}"
+    }
   },
   "layout": {
     "breadcrumb": "Fil d’Ariane",
@@ -6584,6 +6599,10 @@
       "agent-archive-stops": {
         "title": "Ce que l’archivage a désactivé",
         "body": "Après une restauration, les routines, veilles, suites, canaux et embeds arrêtés par l’archivage sont listés ici. Réactivez ce qui sert encore."
+      },
+      "knowledge-archived": {
+        "title": "Rangée, pas supprimée",
+        "body": "Une base de connaissances que personne n’utilise peut être archivée : elle garde tout, cesse de se synchroniser et les agents l’ignorent. Archivées les affiche à nouveau, et Restaurer en ramène une."
       }
     },
     "chooseLanguage": "Langue",
@@ -8026,7 +8045,17 @@
       "settings": "Paramètres",
       "uploadOptions": "Options d’envoi",
       "uploadWithDifferentSettings": "Envoyer avec d’autres paramètres…",
-      "retryDocumentHint": "Réessaie avec les paramètres actuels de la base de connaissances et les modifications d'import en attente. Des frais fournisseur peuvent s'appliquer."
+      "retryDocumentHint": "Réessaie avec les paramètres actuels de la base de connaissances et les modifications d'import en attente. Des frais fournisseur peuvent s'appliquer.",
+      "restore": "Restaurer",
+      "archiveKnowledgeBase": "Archiver la base de connaissances",
+      "archivedTitle": "Cette base de connaissances est archivée",
+      "archivedDescription": "Elle est en lecture seule, ses synchronisations planifiées ne s’exécutent pas et les agents ne la consultent pas. Restaurez-la pour l’utiliser à nouveau.",
+      "noArchivedBases": "Aucune base de connaissances archivée",
+      "everyBaseArchived": "Toutes les bases de connaissances sont archivées",
+      "archivedBadge": "Archivée",
+      "viewFilterLabel": "Afficher",
+      "viewFilterAll": "Toutes",
+      "viewFilterArchived": "Archivées"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "Le catalogue est compilé dans le backend, et personne n’a ajouté de serveur propre. Une liste vide ici signifie que ce déploiement n’en fournit aucun.",

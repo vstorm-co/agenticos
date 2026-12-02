@@ -158,7 +158,7 @@ class BundleDestinations:
                 [BundleDestinationOption(id=row.id, name=row.name) for row in secrets], query
             )
         if kind == BundleResourceKind.KNOWLEDGE_BASE:
-            bases = await KnowledgeBaseService(self.db).list_accessible(ctx)
+            bases = await KnowledgeBaseService(self.db).list_accessible(ctx, include_archived=False)
             return _page(
                 [BundleDestinationOption(id=row.id, name=row.name) for row in bases], query
             )

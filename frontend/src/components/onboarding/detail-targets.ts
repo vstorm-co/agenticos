@@ -34,9 +34,9 @@ import { useOrgStore } from "@/stores";
 import type { AgentList } from "@/types/agents";
 import type { DatasetList } from "@/types/datasets";
 import type { GroupList } from "@/types/groups";
-import type { KnowledgeBaseList } from "@/types/knowledge-base";
 import type { OrganizationList } from "@/types/organization";
 import type { SkillList } from "@/types/providers";
+import { listKnowledgeBases, notArchived } from "@/lib/knowledge-bases";
 
 /**
  * The organization a path names, for the `/orgs/<id>/…` detail routes, or `null`
@@ -111,10 +111,11 @@ export function useDetailTargets(enabled: boolean): Record<string, ResolvedDetai
 
   const kbs = useQuery({
     queryKey: qk.kb.list(),
-    queryFn: async () => (await apiClient.get<KnowledgeBaseList>("/kb")).items,
+    queryFn: listKnowledgeBases,
     enabled,
   });
-  const kbId = kbs.data?.find((kb) => kb.is_default)?.id ?? kbs.data?.[0]?.id ?? null;
+  const bases = kbs.data?.filter(notArchived);
+  const kbId = bases?.find((kb) => kb.is_default)?.id ?? bases?.[0]?.id ?? null;
 
   // The first page the Datasets list itself reads, so the two share one cache entry.
   const datasets = useQuery({

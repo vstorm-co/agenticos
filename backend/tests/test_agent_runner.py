@@ -567,9 +567,13 @@ class TestPrepare:
         service = AgentRunnerService(_db())
         live_id, deleted_id, foreign_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
         collections = {
-            live_id: MagicMock(organization_id=ctx.organization_id, collection_name="kb_live"),
+            live_id: MagicMock(
+                archived_at=None, organization_id=ctx.organization_id, collection_name="kb_live"
+            ),
             deleted_id: None,
-            foreign_id: MagicMock(organization_id=uuid.uuid4(), collection_name="kb_other_tenant"),
+            foreign_id: MagicMock(
+                archived_at=None, organization_id=uuid.uuid4(), collection_name="kb_other_tenant"
+            ),
         }
         agent = MagicMock(
             id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
@@ -621,6 +625,7 @@ class TestPrepare:
         ids = [uuid.uuid4(), uuid.uuid4()]
         collections = {
             cid: SimpleNamespace(
+                archived_at=None,
                 id=cid,
                 organization_id=ctx.organization_id,
                 collection_name="shared",
@@ -653,6 +658,7 @@ class TestPrepare:
         ]
         collections = {
             cid: SimpleNamespace(
+                archived_at=None,
                 id=cid,
                 organization_id=ctx.organization_id,
                 collection_name="shared",
@@ -709,7 +715,9 @@ class TestPrepare:
         service = AgentRunnerService(_db())
         ids = [uuid.uuid4() for _ in range(5)]
         collections = {
-            cid: MagicMock(organization_id=ctx.organization_id, collection_name=f"kb{n}")
+            cid: MagicMock(
+                archived_at=None, organization_id=ctx.organization_id, collection_name=f"kb{n}"
+            )
             for n, cid in enumerate(ids)
         }
         agent = MagicMock(
