@@ -8,6 +8,10 @@ on:
         description: Existing stable platform release tag on main
         required: true
         type: string
+      ios_only:
+        description: Upload only the iOS build to TestFlight
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -22,6 +26,11 @@ jobs:
       commit: ${{ steps.release.outputs.commit }}
       id: ${{ steps.release.outputs.id }}
     steps:
+      - name: Require TestFlight for an iOS-only release
+        if: inputs.ios_only && vars.AGENTICOS_TESTFLIGHT_ENABLED != 'true'
+        run: |
+          echo "::error::Set the AGENTICOS_TESTFLIGHT_ENABLED repository variable before running an iOS-only release."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {fetch-depth: 0, persist-credentials: false}
       - id: release
@@ -40,6 +49,7 @@ jobs:
           echo "id=$(jq -r .id "$RUNNER_TEMP/release.json")" >> "$GITHUB_OUTPUT"
   desktop:
     needs: resolve
+    if: '!inputs.ios_only'
     environment: apps-release
     strategy:
       fail-fast: false
@@ -232,6 +242,7 @@ jobs:
 
   arch:
     needs: resolve
+    if: '!inputs.ios_only'
     permissions: {contents: write}
     uses: ./.github/workflows/arch-package.yml
     with:
@@ -260,7 +271,7 @@ jobs:
 
   android:
     needs: resolve
-    if: vars.AGENTICOS_MOBILE_RELEASES_ENABLED == 'true'
+    if: "!inputs.ios_only && vars.AGENTICOS_MOBILE_RELEASES_ENABLED == 'true'"
     environment: apps-release
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -321,7 +332,7 @@ jobs:
 
   ios:
     needs: resolve
-    if: vars.AGENTICOS_MOBILE_RELEASES_ENABLED == 'true' && vars.AGENTICOS_TESTFLIGHT_ENABLED == 'true'
+    if: vars.AGENTICOS_TESTFLIGHT_ENABLED == 'true'
     environment: apps-release
     runs-on: macos-latest
     timeout-minutes: 45
@@ -350,11 +361,18 @@ jobs:
           CERTIFICATE: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
           CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
           PROFILES: ${{ secrets.IOS_PROFILES_BASE64_JSON }}
+          PROFILES_GZIP: ${{ secrets.IOS_PROFILES_GZIP_BASE64 }}
           API_KEY: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
         run: |
           set -euo pipefail
-          test -n "$CERTIFICATE" && test -n "$PROFILES" && test -n "$API_KEY"
+          umask 077
+          test -n "$CERTIFICATE"
+          test -n "$API_KEY"
+          if [ -z "$PROFILES_GZIP" ] && [ -z "$PROFILES" ]; then
+            echo "::error::Configure IOS_PROFILES_GZIP_BASE64 or IOS_PROFILES_BASE64_JSON in apps-release."
+            exit 1
+          fi
           python3 scripts/prepare_app_release.py "$TAG"
           rustup target add aarch64-apple-ios
           printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/ios.p12"
@@ -367,10 +385,14 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/apps.keychain-db"
           security list-keychains -d user -s "$RUNNER_TEMP/apps.keychain-db"
           python3 - <<'PY'
-          import base64, json, os, pathlib, plistlib, subprocess
-          target = pathlib.Path.home() / 'Library/MobileDevice/Provisioning Profiles'
+          import base64, gzip, json, os, pathlib, plistlib, subprocess
+
+          target = pathlib.Path.home() / 'Library/Developer/Xcode/UserData/Provisioning Profiles'
           target.mkdir(parents=True, exist_ok=True)
-          for encoded in json.loads(os.environ['PROFILES']):
+          profiles_json = os.environ['PROFILES']
+          if os.environ['PROFILES_GZIP']:
+              profiles_json = gzip.decompress(base64.b64decode(os.environ['PROFILES_GZIP'], validate=True))
+          for encoded in json.loads(profiles_json):
               raw = base64.b64decode(encoded, validate=True)
               profile = plistlib.loads(subprocess.run(['security', 'cms', '-D'], input=raw, capture_output=True, check=True).stdout)
               identifier = profile['UUID']
@@ -418,7 +440,7 @@ jobs:
         run: |
           security delete-keychain "$RUNNER_TEMP/apps.keychain-db" || true
           rm -f "$RUNNER_TEMP/ios.p12" "$RUNNER_TEMP/appstore-key.p8"
-          rm -rf "$HOME/.appstoreconnect/private_keys" "$HOME/Library/MobileDevice/Provisioning Profiles"
+          rm -rf "$HOME/.appstoreconnect/private_keys" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 
   homebrew:
     timeout-minutes: 10

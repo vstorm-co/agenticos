@@ -1,5 +1,5 @@
 ---
-source_sha: "7f5b36a32e11"
+source_sha: "ce063e9af839"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -52,9 +52,9 @@ sein; `localhost` auf dem Telefon bezeichnet das Telefon, nicht den Entwicklungs
 Die [Browser-/Startbildschirm-Version](#installing-the-console-instead) funktioniert
 auch ohne eigenen nativen Build.
 
-Die öffentliche mobile Verteilung ist im Release-Workflow standardmäßig deaktiviert.
-Eine spätere Aktivierung benötigt `AGENTICOS_MOBILE_RELEASES_ENABLED=true`; iOS braucht
-zusätzlich `AGENTICOS_TESTFLIGHT_ENABLED=true` und die Signaturkonfiguration unter
+Im Release-Workflow lässt sich die Verteilung für jede Plattform einzeln aktivieren.
+Für Android gilt `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS verwendet
+`AGENTICOS_TESTFLIGHT_ENABLED=true` und die Signaturkonfiguration unter
 [App-Releases](desktop.md#installers-and-updates). Die regulären CI-Builds bleiben aktiv.
 
 ## Anmelden { #signing-in }

@@ -28,6 +28,11 @@ Two things are versioned separately from this file and worth knowing about:
 - The first call to a pinned subscription model after an idle gateway restart waits for that account's model to become available.
 
 - Time out unanswered sign-in checks and token refresh requests after 20 seconds so other console tabs can continue. The browser cancels the stalled request before another tab can acquire the shared sign-in lock.
+- Upload an iOS build to TestFlight independently of Android. A manual app release
+  can upload iOS alone, and the runner installs provisioning profiles in Xcode's
+  current profile directory. The iOS app and extensions use Vstorm's registered
+  App Group. Existing development builds may need their widgets and shared items
+  set up again after switching to the new group.
 
 ## [1.102.1] - 2026-12-01
 
