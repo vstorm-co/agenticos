@@ -5167,6 +5167,7 @@ class AgentRunnerService:
                         if routine.source_policy is None
                         else routine.source_policy.model_dump(mode="json"),
                         "local_target_hash": routine.local_target_hash,
+                        **({"manual": True} if routine.manual else {}),
                         "mcp_sources": MCP_SOURCES.dump_python(
                             routine.mcp_sources or {}, mode="json"
                         ),

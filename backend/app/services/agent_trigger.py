@@ -136,6 +136,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.background_jobs import enqueue
 from app.services.channels.teams_post import post_to_teams
 from app.services.conversation import ConversationService
+from app.services.housekeeping import answer_fingerprint
 from app.services.mcp_connection import McpConnectionService
 from app.services.monetary import MonetaryService
 from app.services.notifications import NotificationService
@@ -464,6 +465,11 @@ def _update_action(changes: dict[str, Any]) -> str:
     if changes.get("is_active") is False:
         return "agent.trigger_paused"
     return "agent.trigger_updated"
+
+
+def _run_by_hand(trigger: AgentTrigger, run: AgentRun) -> bool:
+    """Whether a run was started with Run now on its paused routine, which is not archived since."""
+    return trigger.archived_at is None and (run.routine_policy or {}).get("manual") is True
 
 
 def _refuse_archived(trigger: AgentTrigger) -> None:
@@ -2195,8 +2201,10 @@ class AgentTriggerService:
         The caller needs `agents:run` on the agent - the floor for scheduling it
         at all, checked by `_owned`. The fire runs as the trigger's creator, the
         same subject a heartbeat or a delivered event uses, so a trigger always
-        runs as one identity however it was set off. A paused trigger is respected
-        - `fire` no-ops on an inactive one - so this is offered only on a live one.
+        runs as one identity however it was set off. On a paused trigger it runs
+        once and leaves it paused: `is_active`, `paused_at` and `next_fire_at` are
+        untouched, so the heartbeat keeps skipping it. That is how a routine is run
+        by hand only. An archived one is refused.
 
         The run itself is attributed to the creator, but *who pressed the button*
         is a separate fact and a spend, so it is audited under the caller: without
@@ -2240,6 +2248,7 @@ class AgentTriggerService:
             organization_id=trigger.organization_id,
             source_policy_id=admitted_policy,
             activation_id=activation_id,
+            manual=not trigger.is_active,
         )
         if (
             job_id is None
@@ -2859,6 +2868,7 @@ class AgentTriggerService:
         claimed_at: datetime | None = None,
         activation_id: UUID | None = None,
         source_policy_id: UUID | None = None,
+        manual: bool = False,
     ) -> UUID | None:
         """Queue one fired run of `trigger_id`, in this unit of work's transaction.
 
@@ -2867,7 +2877,8 @@ class AgentTriggerService:
         `fire-trigger` job on the agent pool, capped and isolated from whatever
         asked, and none as an agent run competing with request handling on the
         API's loop. `claimed_at` is the scheduled claim's ticket (see `fire`);
-        only `claim_and_advance` has one.
+        only `claim_and_advance` has one. `manual` marks a Run now on a paused
+        routine, which runs once although the routine is not active.
         """
         activation_id = activation_id or uuid4()
         trigger = await agent_trigger_repo.get_by_id(
@@ -2960,6 +2971,7 @@ class AgentTriggerService:
                 event_context=event_context,
                 event_source_id=event_source_id,
                 claimed_at=claimed_at,
+                manual=manual,
             ),
             organization_id=organization_id,
             dedupe_key=dedupe_key,
@@ -3177,6 +3189,7 @@ class AgentTriggerService:
             claimed_at=payload.claimed_at,
             activation_id=activation_id,
             source_policy_id=payload.source_policy_id,
+            manual=payload.manual,
         )
 
         attempt = await agent_trigger_repo.attempt_for_activation(
@@ -3199,6 +3212,7 @@ class AgentTriggerService:
         claimed_at: datetime | None = None,
         activation_id: UUID | None = None,
         source_policy_id: UUID | None = None,
+        manual: bool = False,
     ) -> None:
         """Run the agent this trigger fires, as the member who created it.
 
@@ -3280,6 +3294,7 @@ class AgentTriggerService:
                 event_source_id=event_source_id,
                 activation_id=activation_id or uuid4(),
                 source_policy_id=expected_source_policy,
+                manual=manual,
             )
             return
         # The ticket the marker currently holds, renewed in place while the run
@@ -3297,6 +3312,7 @@ class AgentTriggerService:
                 event_source_id=event_source_id,
                 activation_id=activation_id or uuid4(),
                 source_policy_id=expected_source_policy,
+                manual=manual,
             )
             completed = True
         finally:
@@ -3379,10 +3395,11 @@ class AgentTriggerService:
         event_context: str | None = None,
         event_source_id: UUID | None = None,
         source_policy_id: UUID | None = None,
+        manual: bool = False,
     ) -> None:
         """The fire itself, once the row is loaded - split out so `fire` can clear the
         scheduled path's in-flight marker in a `finally` around every path through it."""
-        if not trigger.is_active:
+        if (not trigger.is_active and not manual) or trigger.archived_at is not None:
             logger.info("trigger_fire_skipped", extra={"trigger_id": str(trigger.id)})
             return
         if trigger.ends_at is not None and trigger.ends_at <= datetime.now(UTC):
@@ -3495,6 +3512,7 @@ class AgentTriggerService:
                         organization_id=trigger.organization_id,
                         event_context=event_context,
                         event_source_id=event_source_id,
+                        manual=manual,
                     )
                     return
                 await local_device_ready(self.db, ctx, local)
@@ -3511,7 +3529,7 @@ class AgentTriggerService:
             current = await agent_trigger_repo.get_by_id(self.db, trigger.id, fresh=True)
             if (
                 current is None
-                or not current.is_active
+                or not (current.is_active or (manual and current.archived_at is None))
                 or activation_intent(current) != intent
                 or (current.ends_at is not None and current.ends_at <= datetime.now(UTC))
             ):
@@ -3556,7 +3574,7 @@ class AgentTriggerService:
                         reason="routine_changed",
                     )
                 return
-        ctx = replace(ctx, routine_dispatch_id=activation_id)
+        ctx = replace(ctx, routine_dispatch_id=activation_id, routine_manual=manual)
         conversation_id = (
             await self._run_chat(trigger, agent_name=agent.name)
             if trigger.chat_mode == "per_run"
@@ -3760,8 +3778,10 @@ class AgentTriggerService:
             return
         trigger = current
         await self._expire_if_ended(trigger)
-        delivery_allowed = trigger.is_active and (
-            trigger.ends_at is None or trigger.ends_at > datetime.now(UTC)
+        delivery_allowed = (
+            (trigger.is_active or manual)
+            and trigger.archived_at is None
+            and (trigger.ends_at is None or trigger.ends_at > datetime.now(UTC))
         )
 
         if (
@@ -3780,7 +3800,9 @@ class AgentTriggerService:
         delivery = AnswerDelivery(TriggerDeliveryStatus.NOT_COMPLETED)
         if run.status == RunStatus.COMPLETED.value:
             delivery = (
-                await self._deliver(trigger, agent=agent, run=run, answer=answer)
+                await self._deliver(
+                    trigger, agent=agent, run=run, answer=answer, while_paused=manual
+                )
                 if answer and delivery_allowed
                 else AnswerDelivery(
                     TriggerDeliveryStatus.NO_ANSWER
@@ -3816,6 +3838,8 @@ class AgentTriggerService:
             )
         trigger.last_delivery_status = delivery.recorded.value
         trigger.last_run_id = run.id
+        if run.status == RunStatus.COMPLETED.value and answer:
+            run.answer_fingerprint = answer_fingerprint(answer)
         # And the run says which trigger made it: with `user_id`, "trigger X,
         # acting as member Y" rather than a run that reads as the member's own.
         run.trigger_id = trigger.id
@@ -3920,7 +3944,7 @@ class AgentTriggerService:
             or run.user_id is None
             or run.user_id != trigger.created_by_user_id
             or run.user_id != receipt.owner_user_id
-            or not trigger.is_active
+            or not (trigger.is_active or _run_by_hand(trigger, run))
             or (trigger.ends_at is not None and trigger.ends_at <= datetime.now(UTC))
         ):
             await routine_delivery_repo.settle(
@@ -3929,9 +3953,16 @@ class AgentTriggerService:
             if trigger is not None and trigger.last_run_id == run_id:
                 trigger.last_delivery_status = TriggerDeliveryStatus.UNAVAILABLE.value
             return
+        if receipt.answer:
+            run.answer_fingerprint = answer_fingerprint(receipt.answer)
         delivered = (
             await self._deliver(
-                trigger, agent=agent, run=run, answer=receipt.answer, retry_database_errors=True
+                trigger,
+                agent=agent,
+                run=run,
+                answer=receipt.answer,
+                retry_database_errors=True,
+                while_paused=_run_by_hand(trigger, run),
             )
             if receipt.answer
             else AnswerDelivery(TriggerDeliveryStatus.NO_ANSWER)
@@ -4255,12 +4286,14 @@ class AgentTriggerService:
         run: AgentRun,
         answer: str,
         retry_database_errors: bool = False,
+        while_paused: bool = False,
     ) -> AnswerDelivery:
         """Deliver using the creator's current access, without repeating a completed run.
 
         An unavailable console destination leaves the result in the run log. Expected
         access loss and database delivery failures are isolated in a savepoint so
-        recording the completed fire remains possible.
+        recording the completed fire remains possible. `while_paused` delivers the
+        answer of a run started by hand on a paused routine, unless it was archived.
         """
         mode = (run.routine_policy or {}).get("chat_mode")
         if mode == "shared":
@@ -4283,7 +4316,8 @@ class AgentTriggerService:
                 current = await agent_trigger_repo.get_by_id(self.db, trigger.id, fresh=True)
                 if (
                     current is None
-                    or not current.is_active
+                    or not (current.is_active or while_paused)
+                    or current.archived_at is not None
                     or (current.ends_at is not None and current.ends_at <= datetime.now(UTC))
                 ):
                     return AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)

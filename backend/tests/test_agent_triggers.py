@@ -42,6 +42,7 @@ from app.services.agent_trigger import (
     _next_fire_from,
     _update_action,
 )
+from app.services.housekeeping import answer_fingerprint
 from app.services.portal_catalog import DeliveryMode
 from app.services.portals import PortalTarget, RegisteredWebhook, WebhookRegistrationForbidden
 from app.worker.jobs import FIRE_TRIGGER, FireTrigger
@@ -1164,6 +1165,54 @@ class TestRunningNow:
             (trigger.id, None)
         ]
 
+    async def test_running_now_on_a_paused_routine_queues_a_manual_fire(
+        self, queued_fires: list[FireTrigger]
+    ):
+        """Run now on a paused routine runs it once and leaves it paused."""
+        agent = _agent()
+        service = _service(agent)
+        trigger = _trigger(agent_id=agent.id, is_active=False)
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
+        ):
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            repo.get = AsyncMock(return_value=trigger)
+            await service.run_now(_ctx(), agent.id, trigger.id)
+        assert [fire.manual for fire in queued_fires] == [True]
+        assert trigger.is_active is False
+
+    async def test_a_live_routines_fire_payload_does_not_name_manual(
+        self, queued_fires: list[FireTrigger]
+    ):
+        """Older workers reject a key they do not know, so a plain fire leaves it out."""
+        agent = _agent()
+        service = _service(agent)
+        trigger = _trigger(agent_id=agent.id)
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
+        ):
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            repo.get = AsyncMock(return_value=trigger)
+            await service.run_now(_ctx(), agent.id, trigger.id)
+        (fire,) = queued_fires
+        assert fire.manual is False
+        assert "manual" not in fire.model_dump(mode="json")
+
+    async def test_running_now_on_an_archived_routine_is_refused(
+        self, queued_fires: list[FireTrigger]
+    ):
+        agent = _agent()
+        service = _service(agent)
+        trigger = _trigger(agent_id=agent.id, is_active=False, archived_at=datetime.now(UTC))
+        with patch("app.services.agent_trigger.agent_trigger_repo") as repo:
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            repo.get = AsyncMock(return_value=trigger)
+            with pytest.raises(BadRequestError):
+                await service.run_now(_ctx(), agent.id, trigger.id)
+        assert queued_fires == []
+
 
 class TestClaiming:
     async def test_claiming_advances_each_trigger_so_no_later_tick_re_fires_it(self):
@@ -1418,6 +1467,25 @@ class TestFiring:
             await service.fire(uuid.uuid4())
         members.get_active.assert_not_called()
 
+    async def test_a_manual_fire_runs_a_paused_trigger(self):
+        service = _service()
+        repo_p, member_p, *_ = self._patches()
+        with repo_p as repo, member_p as members:
+            repo.get_by_id = AsyncMock(return_value=_trigger(is_active=False))
+            members.get_active = AsyncMock(return_value=None)
+            await service.fire(uuid.uuid4(), manual=True)
+        members.get_active.assert_awaited()
+
+    async def test_a_manual_fire_of_an_archived_trigger_does_nothing(self):
+        service = _service()
+        repo_p, member_p, *_ = self._patches()
+        trigger = _trigger(is_active=False, archived_at=datetime.now(UTC))
+        with repo_p as repo, member_p as members:
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            members.get_active = AsyncMock()
+            await service.fire(uuid.uuid4(), manual=True)
+        members.get_active.assert_not_called()
+
     async def test_a_trigger_whose_creator_left_the_org_is_disabled_not_run(self):
         service = _service()
         trigger = _trigger()
@@ -1509,6 +1577,37 @@ class TestFiring:
         service.db.rollback.assert_awaited()
         detail = notices.return_value.routine_blocked.await_args.kwargs["detail"]
         assert detail == "agent_misconfigured"
+
+    @pytest.mark.parametrize(
+        ("status", "answer", "fingerprinted"),
+        [
+            (RunStatus.COMPLETED, "All  quiet\n", True),
+            (RunStatus.COMPLETED, "", False),
+            (RunStatus.FAILED, "partial", False),
+        ],
+    )
+    async def test_a_completed_routine_answer_leaves_only_its_fingerprint(
+        self, status: RunStatus, answer: str, fingerprinted: bool
+    ):
+        agent = _agent()
+        service = _service(agent)
+        trigger = _trigger(agent_id=agent.id, conversation_id=None)
+        run = MagicMock(id=uuid.uuid4(), status=status.value, answer_fingerprint=None)
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.member_repo") as members,
+            patch("app.services.agent_trigger.conversation_repo") as conversations,
+            patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
+            patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
+        ):
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            members.get_active = AsyncMock(return_value=MagicMock(role=OrgRoleName.OWNER))
+            conversations.create_conversation = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
+            runner_cls.return_value.execute = AsyncMock(return_value=(answer, run))
+            await service.fire(trigger.id)
+
+        expected = answer_fingerprint("All quiet") if fingerprinted else None
+        assert run.answer_fingerprint == expected
 
     async def test_a_fired_run_runs_as_the_creator_and_is_stamped_schedule(self):
         activation_id = uuid.uuid4()
