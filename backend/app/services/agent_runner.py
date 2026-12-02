@@ -8575,6 +8575,7 @@ class AgentRunnerService:
                     tool_call_id=by_approval.get(str(approval.id)),
                     tool_name=approval.tool_id,
                     subagent_name=approval.subagent_name,
+                    subagent_agent_id=approval.subagent_agent_id,
                     can_remember=ApprovalService.can_remember_in_run(ctx, run)
                     and approval.subagent_name is None
                     and not approval.always_asks,
