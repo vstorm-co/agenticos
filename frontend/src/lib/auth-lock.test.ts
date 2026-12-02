@@ -128,33 +128,31 @@ describe("a holder whose request never answers", () => {
   ])("releases the lock %s after the hold limit", async (_where, stub) => {
     vi.useFakeTimers();
     stub();
-    const hung = withAuthLock(() => new Promise<string>(() => {}));
-    const next = vi.fn(async () => "next");
-    const waiting = withAuthLock(next);
+    const order: string[] = [];
+    const hung = withAuthLock(
+      (signal) =>
+        new Promise<string>((_resolve, reject) => {
+          signal?.addEventListener("abort", () => {
+            order.push("aborted");
+            reject(signal.reason);
+          });
+        }),
+      undefined,
+      { cancelOnTimeout: true },
+    );
+    const rejected = expect(hung).rejects.toMatchObject({ name: "TimeoutError" });
+    const waiting = withAuthLock(async () => {
+      order.push("next");
+      return "next";
+    });
 
     await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS - 1);
-    expect(next).not.toHaveBeenCalled();
+    expect(order).toEqual([]);
 
     await vi.advanceTimersByTimeAsync(1);
+    await rejected;
     await expect(waiting).resolves.toBe("next");
-    void hung;
-  });
-
-  it("still answers its own caller when the answer lands after the release", async () => {
-    vi.useFakeTimers();
-    stubLocks();
-    let answer = (_value: string) => {};
-    const slow = withAuthLock(
-      () =>
-        new Promise<string>((resolve) => {
-          answer = resolve;
-        }),
-    );
-
-    await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS);
-    answer("late");
-
-    await expect(slow).resolves.toBe("late");
+    expect(order).toEqual(["aborted", "next"]);
   });
 
   it.each([
@@ -169,8 +167,6 @@ describe("a holder whose request never answers", () => {
         new Promise<string>((resolve) => {
           answer = resolve;
         }),
-      undefined,
-      { untilSettled: true },
     );
     const next = vi.fn(async () => "next");
     const waiting = withAuthLock(next);
@@ -186,7 +182,9 @@ describe("a holder whose request never answers", () => {
   it("keeps the lock no longer than the work when the work is quick", async () => {
     vi.useFakeTimers();
     stubLocks();
-    await expect(withAuthLock(async () => "first")).resolves.toBe("first");
+    await expect(
+      withAuthLock(async () => "first", undefined, { cancelOnTimeout: true }),
+    ).resolves.toBe("first");
     await expect(withAuthLock(async () => "second")).resolves.toBe("second");
     expect(vi.getTimerCount()).toBe(0);
   });

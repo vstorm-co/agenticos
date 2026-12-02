@@ -288,44 +288,50 @@ function refreshAccessToken(context: SessionContext): Promise<RefreshOutcome> {
       stopObserving();
     }
   });
-  const promise = withAuthLock<RefreshOutcome>(async () => {
-    if (refreshedRecently()) return "refreshed";
-    const res = await fetch(`/api${REFRESH_ENDPOINT}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-    });
-    if (!sameSession(context)) return "cancelled";
-    if (!res.ok) {
-      const impersonationEnded = await refusedAsEndedImpersonation(res);
+  const promise = withAuthLock<RefreshOutcome>(
+    async (requestSignal) => {
+      if (refreshedRecently()) return "refreshed";
+      const res = await fetch(`/api${REFRESH_ENDPOINT}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: requestSignal,
+      });
       if (!sameSession(context)) return "cancelled";
-      if (impersonationEnded) {
-        stopObserving();
-        useAuthStore.getState().setImpersonationRevoked(true);
-      } else if (res.status === 401) {
-        stopObserving();
-        endRefusedSession();
+      if (!res.ok) {
+        const impersonationEnded = await refusedAsEndedImpersonation(res);
+        requestSignal?.throwIfAborted();
+        if (!sameSession(context)) return "cancelled";
+        if (impersonationEnded) {
+          stopObserving();
+          useAuthStore.getState().setImpersonationRevoked(true);
+        } else if (res.status === 401) {
+          stopObserving();
+          endRefusedSession();
+        }
+        return "refused";
       }
-      return "refused";
-    }
-    let data: unknown;
-    try {
-      data = await res.json();
-    } catch {
-      // Cookies may have rotated even when the response body was not JSON.
-      data = null;
-    }
-    if (!sameSession(context)) return "cancelled";
-    const token = responseToken(data);
-    if (!matchesRefresh(context, token)) {
-      stopObserving();
-      dropMismatchedView(context);
-      return "cancelled";
-    }
-    markRefreshed();
-    if (token) useAuthStore.getState().setAccessToken(token);
-    return "refreshed";
-  }, controller.signal)
+      let data: unknown;
+      try {
+        data = await res.json();
+      } catch {
+        // Cookies may have rotated even when the response body was not JSON.
+        data = null;
+      }
+      if (!sameSession(context)) return "cancelled";
+      requestSignal?.throwIfAborted();
+      const token = responseToken(data);
+      if (!matchesRefresh(context, token)) {
+        stopObserving();
+        dropMismatchedView(context);
+        return "cancelled";
+      }
+      markRefreshed();
+      if (token) useAuthStore.getState().setAccessToken(token);
+      return "refreshed";
+    },
+    controller.signal,
+    { cancelOnTimeout: true },
+  )
     .catch((): RefreshOutcome => (sameSession(context) ? "refused" : "cancelled"))
     .finally(() => {
       stopObserving();
@@ -397,7 +403,7 @@ class ApiClient {
 
       // A fresh request each time, so the retry after a refresh reports its own
       // progress from zero.
-      const doFetch = () =>
+      const doFetch = (requestSignal = fetchOptions.signal) =>
         onProgress
           ? sendWithProgress(
               url,
@@ -405,29 +411,29 @@ class ApiClient {
                 method: fetchOptions.method,
                 headers,
                 body: payload ?? null,
-                signal: fetchOptions.signal,
+                signal: requestSignal,
               },
               onProgress,
             )
-          : fetch(url, { ...fetchOptions, headers, body: payload });
+          : fetch(url, { ...fetchOptions, headers, body: payload, signal: requestSignal });
 
       const path = endpoint.replace(/\?[\s\S]*/, "");
       const serverRefreshing = SERVER_REFRESHING.has(path);
       const sessionWriter = replacesSession(fetchOptions.method, path);
-      const lockOptions = { untilSettled: sessionWriter };
-      const fetchCurrent = () => {
+      const lockOptions = { cancelOnTimeout: serverRefreshing };
+      const fetchCurrent = (requestSignal?: AbortSignal) => {
         requireSession(context);
-        return doFetch();
+        return doFetch(requestSignal);
       };
       let response = await (serverRefreshing || sessionWriter
         ? withAuthLock(
-            () => {
+            (requestSignal) => {
               requireSession(context);
               if (sessionWriter) {
                 context.generation = useAuthStore.getState().invalidateSessionWork();
                 stepUpGeneration = useStepUpStore.getState().cancellationGeneration;
               }
-              return doFetch();
+              return doFetch(requestSignal);
             },
             fetchOptions.signal ?? undefined,
             lockOptions,
@@ -470,9 +476,9 @@ class ApiClient {
         sameStepUpContext()
       ) {
         response = await withAuthLock(
-          () => {
+          (requestSignal) => {
             if (!sameStepUpContext()) throw new SessionChangedError();
-            return fetchCurrent();
+            return fetchCurrent(requestSignal);
           },
           fetchOptions.signal ?? undefined,
           lockOptions,
