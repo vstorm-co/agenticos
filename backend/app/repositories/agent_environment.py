@@ -180,6 +180,25 @@ async def list_connections(
     return list(result.scalars().all())
 
 
+async def agents_testing_with(
+    db: AsyncSession, *, connection_id: UUID, organization_id: UUID
+) -> list[UUID]:
+    """The agents with an environment that answers with `connection_id` as a test system."""
+    result = await db.execute(
+        select(AgentEnvironment.agent_id)
+        .join(
+            AgentEnvironmentConnection,
+            AgentEnvironmentConnection.environment_id == AgentEnvironment.id,
+        )
+        .where(
+            AgentEnvironmentConnection.test_connection_id == connection_id,
+            AgentEnvironmentConnection.organization_id == organization_id,
+        )
+        .distinct()
+    )
+    return list(result.scalars().all())
+
+
 async def replace_connections(
     db: AsyncSession,
     *,

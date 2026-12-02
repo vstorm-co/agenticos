@@ -2027,7 +2027,10 @@ class WorkflowExposureService:
         try:
             if adapter is not None and portal is not None and exposure.connection_id is not None:
                 token = await McpConnectionService(self.db).webhook_access_token(
-                    ctx, exposure.connection_id, required_scopes=portal.webhook_admin_scopes
+                    ctx,
+                    exposure.connection_id,
+                    required_scopes=portal.webhook_admin_scopes,
+                    deregistering=True,
                 )
                 if token is not None:
                     await adapter.delete_webhook(

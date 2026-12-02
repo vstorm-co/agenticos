@@ -16,7 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
-from app.db.models.agent import Agent, AgentStatus
+from app.db.models.agent import Agent, AgentStatus, AgentVersion
+from app.db.models.agent_environment import AgentEnvironment, AgentEnvironmentConnection
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.mcp_connection import McpConnection
@@ -24,7 +25,13 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.db.models.watch import Watch
 from app.repositories import mcp_connection_repo
-from app.schemas.mcp_connection import McpConnectionUpdate, OrgMcpConnectionUpdate
+from app.schemas.mcp_connection import (
+    McpConnectionCreate,
+    McpConnectionUpdate,
+    OrgMcpConnectionCreate,
+    OrgMcpConnectionUpdate,
+)
+from app.services import mcp_connection as mcp_connection_module
 from app.services.mcp_connection import McpConnectionService
 from app.services.watches import stopped_by
 
@@ -268,6 +275,38 @@ class TestWhatItReaches:
         assert [usage.name for usage in impact.agents] == ["Clerk"]
         assert (impact.hidden_agents, impact.routines, impact.watches) == (0, 1, 0)
 
+    async def test_the_impact_names_an_agent_testing_against_it(self, db):
+        org, _, ctx = await _org(db)
+        sandbox = await _server(db, org, "sandbox")
+        production = await _server(db, org, "crm")
+        agent = await _agent(db, org, "Tester", production)
+        version = AgentVersion(
+            agent_id=agent.id, organization_id=org.id, version=1, spec=agent.draft_spec
+        )
+        db.add(version)
+        await db.flush()
+        staging = AgentEnvironment(
+            organization_id=org.id, agent_id=agent.id, name="staging", version_id=version.id
+        )
+        db.add(staging)
+        await db.flush()
+        db.add(
+            AgentEnvironmentConnection(
+                organization_id=org.id,
+                environment_id=staging.id,
+                kind="mcp",
+                production_id=production.id,
+                test_connection_id=sandbox.id,
+            )
+        )
+        await db.flush()
+
+        impact = await McpConnectionService(db).archive_impact_for_org(
+            ctx, connection_id=sandbox.id
+        )
+
+        assert [usage.name for usage in impact.agents] == ["Tester"]
+
     async def test_a_watch_on_an_archived_connection_is_stopped_until_restore(self, db):
         org, user, _ = await _org(db)
         org.proactive_watches_enabled = True
@@ -317,6 +356,28 @@ class TestListingsAndSweeps:
         with pytest.raises(AlreadyExistsError):
             await service.update_for_org(
                 ctx, connection_id=other.id, data=OrgMcpConnectionUpdate(name="wiki")
+            )
+
+    async def test_connecting_an_archived_name_again_asks_for_a_restore(self, db, monkeypatch):
+        async def checked(url: str) -> str:
+            return url
+
+        monkeypatch.setattr(mcp_connection_module, "_checked_url", checked)
+        org, user, ctx = await _org(db)
+        server = await _server(db, org)
+        own = await _own(db, user)
+        service = McpConnectionService(db)
+        await service.archive_for_org(ctx, connection_id=server.id)
+        await service.archive(user_id=user.id, connection_id=own.id)
+
+        with pytest.raises(BadRequestError, match="Restore it first"):
+            await service.create_for_org(
+                ctx, OrgMcpConnectionCreate(name="wiki", url="https://mcp.example.com/mcp")
+            )
+        with pytest.raises(BadRequestError, match="Restore it first"):
+            await service.create(
+                user_id=user.id,
+                data=McpConnectionCreate(name="notion", url="https://mcp.notion.com/mcp"),
             )
 
     async def test_of_several_own_accounts_only_the_archived_one_drops_out(self, db):

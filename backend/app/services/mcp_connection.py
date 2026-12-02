@@ -549,7 +549,8 @@ def _same_refresh_target(expected: McpConnection, live: McpConnection) -> bool:
         connection_scope(expected) == connection_scope(live)
         and expected.url == live.url
         and expected.auth_type == live.auth_type
-        and expected.usable == live.usable
+        and expected.is_enabled == live.is_enabled
+        and expected.archived_at == live.archived_at
         and expected.purpose == live.purpose
         and expected.authorization_generation == live.authorization_generation
         and set(expected.granted_scopes or []) == set(live.granted_scopes or [])
@@ -966,6 +967,7 @@ class McpConnectionService:
         url = await _checked_url(data.url)
         existing = await mcp_connection_repo.get_by_name(self.db, user_id=user_id, name=data.name)
         if existing is not None:
+            refuse_archived_connection(existing)
             raise AlreadyExistsError(
                 message="MCP connection with this name already exists",
                 details={"name": data.name},
@@ -2594,6 +2596,7 @@ class McpConnectionService:
             self.db, organization_id=ctx.organization_id, name=data.name
         )
         if existing is not None:
+            refuse_archived_connection(existing)
             raise AlreadyExistsError(
                 message="This organization already has an MCP server with that name",
                 details={"name": data.name},
@@ -2902,7 +2905,12 @@ class McpConnectionService:
         return connection, error is not None
 
     async def webhook_access_token(
-        self, ctx: AuthContext, connection_id: UUID, *, required_scopes: Sequence[str]
+        self,
+        ctx: AuthContext,
+        connection_id: UUID,
+        *,
+        required_scopes: Sequence[str],
+        deregistering: bool = False,
     ) -> str | None:
         """A live token for an org connection that consented to `required_scopes`.
 
@@ -2912,13 +2920,17 @@ class McpConnectionService:
         the scope, or its token cannot be refreshed - is the signal to fall back
         to manual setup, never an error. A connection in another tenant is still
         a `NotFoundError`, because a bad id is a client mistake, not a fallback.
+
+        `deregistering` also hands back the token of an archived connection, so a
+        hook registered through it can still be removed at the provider before
+        the connection is deleted.
         """
         connection = await self._get_org(ctx, connection_id)
         # Disabled means disabled everywhere: the agent tool path already skips a
         # disabled row, and a caller who kept a trigger's connection_id must not
         # be able to keep enumerating repositories or registering hooks with a
         # credential an administrator switched off.
-        if not connection.usable:
+        if not (connection.usable or (deregistering and connection.is_enabled)):
             return None
         if not set(required_scopes).issubset(connection.granted_scopes or ()):
             return None

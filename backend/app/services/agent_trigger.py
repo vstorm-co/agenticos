@@ -1396,7 +1396,10 @@ class AgentTriggerService:
             return False
         try:
             token = await self.connections.webhook_access_token(
-                ctx, cast(UUID, trigger.connection_id), required_scopes=portal.webhook_admin_scopes
+                ctx,
+                cast(UUID, trigger.connection_id),
+                required_scopes=portal.webhook_admin_scopes,
+                deregistering=True,
             )
             if token is None:
                 return False

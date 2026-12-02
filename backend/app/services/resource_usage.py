@@ -218,6 +218,7 @@ async def agents_binding_mcp(
 
     Only the top-level binding is read: an inline specialist binds no connection
     of its own. A version stored before `mcp_servers` names it in `mcp_server_ids`.
+    An agent whose environment uses the connection as a test system counts too.
     """
     wanted = str(connection_id)
 
@@ -227,8 +228,15 @@ async def agents_binding_mcp(
             isinstance(ref, dict) and ref.get("connection_id") == wanted for ref in refs
         )
 
+    testing = await agent_environment_repo.agents_testing_with(
+        db, connection_id=connection_id, organization_id=ctx.organization_id
+    )
     using = await _live_agents(
-        db, organization_id=ctx.organization_id, resource_id=connection_id, binds=binds
+        db,
+        organization_id=ctx.organization_id,
+        resource_id=connection_id,
+        binds=binds,
+        also=testing,
     )
     visible = await accessible_ids(db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT)
     named = [_usage(agent) for agent in using if agent.id in visible]
@@ -241,8 +249,9 @@ async def _live_agents(
     organization_id: UUID,
     resource_id: UUID,
     binds: Callable[[dict[str, Any]], bool],
+    also: Collection[UUID] = (),
 ) -> list[Agent]:
-    using: set[UUID] = set()
+    using: set[UUID] = set(also)
     for environment, version in await agent_environment_repo.served_mentioning(
         db, [str(resource_id)], organization_id=organization_id
     ):

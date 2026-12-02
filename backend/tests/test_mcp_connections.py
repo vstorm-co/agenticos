@@ -2926,6 +2926,21 @@ class TestRefreshUnderLock:
         refresh.assert_not_awaited()
 
     @pytest.mark.anyio
+    async def test_a_disabled_connection_archived_while_the_turn_waited_is_not_refreshed(
+        self, monkeypatch
+    ):
+        """Switched off before and after, the archive is still a change of target."""
+        archived = self._expired()
+        archived.is_enabled = False
+        archived.archived_at = datetime.now(UTC)
+        refresh = self._locked(monkeypatch, archived)
+        stale = self._expired()
+        stale.is_enabled = False
+
+        assert await mcp_connection_service._refresh_under_lock(stale) is None
+        refresh.assert_not_awaited()
+
+    @pytest.mark.anyio
     async def test_a_payload_cleared_under_the_lock_is_not_refreshed_from_the_stale_copy(
         self, monkeypatch
     ):
@@ -6482,6 +6497,44 @@ class TestWebhookAccessToken:
         monkeypatch.setattr(McpConnectionService, "_get_org", AsyncMock(return_value=conn))
         token = await service.webhook_access_token(
             self._ctx(), uuid4(), required_scopes=["admin:repo_hook"]
+        )
+        assert token is None
+
+    @pytest.mark.anyio
+    async def test_an_archived_connection_yields_its_token_only_to_take_a_hook_down(
+        self, monkeypatch
+    ):
+        """Deleting an archived connection removes the hooks registered through it
+        first, and that needs its token; nothing else may use it."""
+        service = McpConnectionService(AsyncMock())
+        conn = _connection(scope="org", granted_scopes=["repo", "admin:repo_hook"])
+        conn.archived_at = datetime.now(UTC)
+        monkeypatch.setattr(McpConnectionService, "_get_org", AsyncMock(return_value=conn))
+        monkeypatch.setattr(
+            mcp_connection_service, "_oauth_access_token", AsyncMock(return_value="live-token")
+        )
+
+        registering = await service.webhook_access_token(
+            self._ctx(), uuid4(), required_scopes=["admin:repo_hook"]
+        )
+        removing = await service.webhook_access_token(
+            self._ctx(), uuid4(), required_scopes=["admin:repo_hook"], deregistering=True
+        )
+
+        assert registering is None
+        assert removing == "live-token"
+
+    @pytest.mark.anyio
+    async def test_a_disabled_connection_yields_no_token_even_to_take_a_hook_down(
+        self, monkeypatch
+    ):
+        service = McpConnectionService(AsyncMock())
+        conn = _connection(
+            scope="org", granted_scopes=["repo", "admin:repo_hook"], is_enabled=False
+        )
+        monkeypatch.setattr(McpConnectionService, "_get_org", AsyncMock(return_value=conn))
+        token = await service.webhook_access_token(
+            self._ctx(), uuid4(), required_scopes=["admin:repo_hook"], deregistering=True
         )
         assert token is None
 

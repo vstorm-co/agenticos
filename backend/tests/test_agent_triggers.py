@@ -3619,6 +3619,7 @@ class TestDeletingDeregistersItsWebhook:
             await service.delete(_ctx(), agent.id, trigger.id)
         adapter.delete_webhook.assert_awaited_once()
         repo.delete.assert_awaited_once()
+        assert service.connections.webhook_access_token.await_args.kwargs["deregistering"]
 
     async def test_a_trigger_with_no_hook_deregisters_nothing(self):
         agent = _agent()
