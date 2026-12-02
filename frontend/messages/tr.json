@@ -288,6 +288,15 @@
     "releaseCheckUnavailable": "Yeni sürüm kontrol edilemedi. Daha sonra tekrar deneyin."
   },
   "nav": {
+    "members": "Üyeler",
+    "roles": "Roller",
+    "directory": "Dizin",
+    "budgetAndApprovals": "Budget ve onaylar",
+    "security": "Güvenlik",
+    "dataRetention": "Veri saklama",
+    "aiAndServices": "Yapay zekâ ve hizmetler",
+    "accountSecurity": "Hesap ve güvenlik",
+    "browserSignIns": "Tarayıcı oturumları",
     "searchUnavailable": "Bazı arama sonuçları yüklenemedi.",
     "monitoring": "İzleme",
     "memory": "Hafıza",
@@ -357,7 +366,6 @@
     "connections": "Bağlantılar",
     "organization": "Organizasyon",
     "documents": "Belgeler",
-    "signIns": "Girişler",
     "projects": "Projeler",
     "allProjects": "Tüm projeler",
     "backgroundJobs": "Arka plan işleri",
@@ -2805,6 +2813,9 @@
       "title": "Tarayıcı oturumları"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "İşleyiciler ve zamanlamalar",
+      "pausedKinds": "Duraklatılan türler",
+      "noPausedKinds": "Duraklatılmış iş türü yok.",
       "noSchedules": "Zamanlama yok.",
       "status": {
         "queued": "Sırada",
@@ -3048,6 +3059,7 @@
       "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir."
     },
     "orgs": {
+      "memberDetails": "{name} kişisinin ayrıntıları",
       "searchOrganizations": "Organizasyonlarda ara…",
       "searchPermissions": "İzinlerde ara…",
       "noPermissionsMatch": "Aramanızla eşleşen izin yok",
@@ -3072,8 +3084,6 @@
       "member": "Üye",
       "memberCount": "{count, plural, =1 {1 üye} other {# üye}}",
       "members": "Üyeler",
-      "members2": "Üyeler",
-      "members3": "Üyeler",
       "membersCard": "Üyeler",
       "membersDescription": "Bu kuruluşa {count, plural, =1 {1 kişinin} other {# kişinin}} erişimi var. Sahipler ve yöneticiler ekip arkadaşlarını davet edip rolleri düzenleyebilir.",
       "nameAvatarShownAcross": "Bu kuruluştaki herkese uygulama genelinde gösterilen ad ve avatar.",
@@ -3208,9 +3218,9 @@
       "totalCount": "Toplam {count, number}",
       "tryAgain": "Yeniden dene",
       "user": "Kullanıcı",
-      "usersConversationsOrgsSystem": "Kullanıcılar, konuşmalar, kuruluşlar ve sistem durumu.",
+      "usersConversationsOrgsSystem": "Bu dağıtımın hesaplarını, işlemlerini ve ayarlarını yönetin.",
       "view": "Görüntüle",
-      "workspaceAdministration": "Yönetim",
+      "workspaceAdministration": "Dağıtım yönetimi",
       "usersCard": "Kullanıcılar",
       "organizationsCouldNotBeRead": "Kuruluşlar okunamadı.",
       "settingsSaved": "Dağıtım ayarları kaydedildi.",
@@ -3822,7 +3832,7 @@
       "howShouldWeCall": "Size nasıl hitap edelim?",
       "inAppChannel": "Uygulama içi",
       "irreversible": "Bu işlem geri alınamaz",
-      "manageYourAccountIntegrations": "Hesabınızı, entegrasyonları, bildirimleri ve slash commandları yönetin.",
+      "manageYourAccountIntegrations": "Profiliniz, tercihleriniz ve bağlı hesaplarınız.",
       "memberSince": "Üyelik başlangıcı: {date}",
       "newPassword": "Yeni parola",
       "newPasswordMustBe": "Yeni parola en az 8 karakter olmalı",
@@ -3883,7 +3893,7 @@
       "sentWelcome": "Hoş geldiniz",
       "sentWelcomeReason": "Tercihin kaydedilebileceği bir yer oluşmadan, hesap oluşturulurken gönderilir; giriş bağlantısı hesabınıza erişmenizi sağlar.",
       "sentWelcomeTrigger": "Hesap oluşturulurken bir kez ve istediğiniz her giriş bağlantısı için yeniden.",
-      "settings": "Ayarlar",
+      "settings": "Kişisel ayarlar",
       "signOutEverywhere": "Her yerde oturumu kapat",
       "signOutEverywhere2": "Her yerde oturumu kapat",
       "signOutFromAll": "Tüm cihazlarda oturum kapatılsın mı?",
@@ -13527,7 +13537,7 @@
     }
   },
   "directory": {
-    "navLabel": "Dizin",
+    "howSyncWorks": "Dizin eşitlemesi nasıl çalışır?",
     "title": "Dizin eşlemeleri",
     "description": "Bu kuruluşta dizin gruplarının üyelerin rollerini nasıl belirlediği.",
     "organizations": "Kuruluşlar",

@@ -26,6 +26,7 @@ import {
 import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
 import { ActingCredentialsSection } from "@/components/settings/acting-credentials";
+import { TotpSettings } from "@/components/settings/totp-settings";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -92,66 +93,72 @@ export default function AccountSettingsPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <SectionCard
-        icon={KeyRound}
-        title={t("changePassword")}
-        description={t("useStrongUniquePassword")}
-      >
-        <form
-          className="space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleChangePassword();
-          }}
-        >
-          <FormField label={t("currentPassword")} htmlFor="current-pw">
-            <Input
-              id="current-pw"
-              disabled={saving}
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              autoComplete="current-password"
-            />
-          </FormField>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label={t("newPassword")} htmlFor="new-pw">
-              <Input
-                id="new-pw"
-                disabled={saving}
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                autoComplete="new-password"
-              />
-            </FormField>
-            <FormField label={t("confirmNewPassword")} htmlFor="confirm-pw">
-              <Input
-                id="confirm-pw"
-                disabled={saving}
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-              />
-            </FormField>
-          </div>
-          <div className="pt-1">
-            <Button
-              type="submit"
-              loading={saving}
-              disabled={saving || !currentPassword || !newPassword || !confirmPassword}
+    <div className="space-y-4">
+      <div className="@container/account">
+        <div className="grid gap-4 @min-[46rem]/account:grid-cols-2">
+          <SectionCard
+            framed
+            icon={KeyRound}
+            title={t("changePassword")}
+            description={t("useStrongUniquePassword")}
+          >
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleChangePassword();
+              }}
             >
-              {t("updatePassword")}
-            </Button>
-          </div>
-        </form>
-      </SectionCard>
-
-      <ActiveSessions />
+              <FormField label={t("currentPassword")} htmlFor="current-pw">
+                <Input
+                  id="current-pw"
+                  disabled={saving}
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+              </FormField>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label={t("newPassword")} htmlFor="new-pw">
+                  <Input
+                    id="new-pw"
+                    disabled={saving}
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </FormField>
+                <FormField label={t("confirmNewPassword")} htmlFor="confirm-pw">
+                  <Input
+                    id="confirm-pw"
+                    disabled={saving}
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </FormField>
+              </div>
+              <div className="pt-1">
+                <Button
+                  type="submit"
+                  loading={saving}
+                  disabled={saving || !currentPassword || !newPassword || !confirmPassword}
+                >
+                  {t("updatePassword")}
+                </Button>
+              </div>
+            </form>
+          </SectionCard>
+          {user && !user.impersonation && <TotpSettings key={user.id} userId={user.id} />}
+        </div>
+      </div>
+      <ActiveSessions framed />
       <ActingCredentialsSection />
       <SectionCard
+        framed
         icon={Smartphone}
         title={nav("mobileApp")}
         description={t("mobileAccountHint")}
@@ -166,6 +173,7 @@ export default function AccountSettingsPage() {
       />
 
       <SectionCard
+        framed
         icon={LogOut}
         title={t("signOutEverywhere")}
         description={t("revokeEveryActiveSession")}

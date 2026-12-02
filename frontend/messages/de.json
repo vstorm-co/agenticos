@@ -5103,6 +5103,15 @@
     "you": "(Sie)"
   },
   "nav": {
+    "members": "Mitglieder",
+    "roles": "Rollen",
+    "directory": "Verzeichnis",
+    "budgetAndApprovals": "Budget und Freigaben",
+    "security": "Sicherheit",
+    "dataRetention": "Datenaufbewahrung",
+    "aiAndServices": "KI und Dienste",
+    "accountSecurity": "Konto und Sicherheit",
+    "browserSignIns": "Browser-Anmeldungen",
     "searchUnavailable": "Einige Suchergebnisse konnten nicht geladen werden.",
     "memory": "Gedächtnis",
     "account": "Konto",
@@ -5172,7 +5181,6 @@
     "connections": "Verbindungen",
     "organization": "Organisation",
     "documents": "Dokumente",
-    "signIns": "Anmeldungen",
     "projects": "Projekte",
     "allProjects": "Alle Projekte",
     "backgroundJobs": "Hintergrund-Jobs",
@@ -6892,9 +6900,9 @@
       "totalCount": "{count, number} insgesamt",
       "tryAgain": "Erneut versuchen",
       "user": "Benutzer",
-      "usersConversationsOrgsSystem": "Benutzer, Unterhaltungen, Organisationen und Systemzustand.",
+      "usersConversationsOrgsSystem": "Verwalte Konten, Betrieb und Einstellungen dieser Installation.",
       "view": "Ansehen",
-      "workspaceAdministration": "Administration",
+      "workspaceAdministration": "Verwaltung der Installation",
       "usersCard": "Benutzer",
       "organizationsCouldNotBeRead": "Die Organisationen konnten nicht gelesen werden.",
       "settingsSaved": "Deployment-Einstellungen gespeichert.",
@@ -7517,6 +7525,7 @@
       "termsOfService": "Nutzungsbedingungen"
     },
     "orgs": {
+      "memberDetails": "Details zu {name}",
       "searchOrganizations": "Organisationen suchen…",
       "searchPermissions": "Berechtigungen suchen…",
       "noPermissionsMatch": "Keine Berechtigungen passen zur Suche",
@@ -7541,8 +7550,6 @@
       "member": "Mitglied",
       "memberCount": "{count, plural, =1 {1 Mitglied} other {# Mitglieder}}",
       "members": "Mitglieder",
-      "members2": "Mitglieder",
-      "members3": "Mitglieder",
       "membersCard": "Mitglieder",
       "membersDescription": "{count, plural, =1 {1 Person hat} other {# Personen haben}} Zugriff auf diese Organisation. Owner und Admins können Kolleginnen und Kollegen einladen und Rollen anpassen.",
       "nameAvatarShownAcross": "Name und Avatar, in der ganzen App für alle in dieser Organisation sichtbar.",
@@ -8054,7 +8061,7 @@
       "howShouldWeCall": "Wie sollen wir Sie nennen?",
       "inAppChannel": "In der App",
       "irreversible": "Das ist unumkehrbar",
-      "manageYourAccountIntegrations": "Verwalten Sie Ihr Konto, Ihre Integrationen, Benachrichtigungen und Slash-Befehle.",
+      "manageYourAccountIntegrations": "Dein Profil, deine Einstellungen und verknüpfte Konten.",
       "memberSince": "Mitglied seit {date}",
       "newPassword": "Neues Passwort",
       "newPasswordMustBe": "Das neue Passwort muss mindestens 8 Zeichen haben",
@@ -8115,7 +8122,7 @@
       "sentWelcome": "Willkommen",
       "sentWelcomeReason": "Sie wird gesendet, während das Konto angelegt wird, bevor es irgendwo eine Einstellung zu hinterlegen gäbe, und der Anmeldelink ist Ihr Weg hinein.",
       "sentWelcomeTrigger": "Einmal, wenn Ihr Konto angelegt wird – und erneut für jeden Anmeldelink, den Sie anfordern.",
-      "settings": "Einstellungen",
+      "settings": "Persönliche Einstellungen",
       "signOutEverywhere": "Überall abmelden",
       "signOutEverywhere2": "Überall abmelden",
       "signOutFromAll": "Von allen Geräten abmelden?",
@@ -8371,6 +8378,9 @@
       "title": "Browser-Anmeldungen"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Worker und Zeitpläne",
+      "pausedKinds": "Pausierte Auftragstypen",
+      "noPausedKinds": "Es sind keine Auftragstypen pausiert.",
       "noSchedules": "Keine Zeitpläne.",
       "status": {
         "queued": "Wartend",
@@ -13680,7 +13690,7 @@
     "budgetOptions": "Budgetgrenze"
   },
   "directory": {
-    "navLabel": "Verzeichnis",
+    "howSyncWorks": "So funktioniert die Verzeichnissynchronisierung",
     "title": "Verzeichniszuordnungen",
     "description": "Welche Verzeichnisgruppen jemanden in dieser Organisation zu was machen.",
     "organizations": "Organisationen",

@@ -3,7 +3,7 @@
 import { useTabIndicator } from "@/components/ui/use-tab-indicator";
 import { TAB_TRIGGER } from "@/components/ui/control-styles";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ChevronDown, type LucideIcon } from "lucide-react";
@@ -38,6 +38,11 @@ export interface PageTab {
   icon?: LucideIcon;
   /** Match only the exact path (use for index/overview tabs). */
   exact?: boolean;
+  tour?: string;
+  indicator?: ReactNode;
+  descriptionId?: string;
+  /** Select a tab in place; the link still opens its URL in a new tab. */
+  onActivate?: () => void;
   /** A tab for the desktop app's own settings, left out of the row in a browser and on a phone. */
   shellOnly?: boolean;
 }
@@ -55,16 +60,22 @@ export function PageTabs({
   className,
   overflow = "menu",
   layout = "horizontal",
+  activeHref: selectedHref,
+  ariaLabel,
 }: {
   tabs: readonly PageTab[];
   className?: string;
   /** Keep the section index visible as a scrollable strip at every screen size. */
   overflow?: "menu" | "scroll";
   layout?: "horizontal" | "vertical";
+  /** Query-backed tabs can name the active entry without changing path matching elsewhere. */
+  activeHref?: string;
+  ariaLabel?: string;
 }) {
   const shell = useShell();
   const routeActive = useActiveRoute();
   const isActive = (href: string, exact?: boolean) => {
+    if (selectedHref !== undefined) return href === selectedHref;
     const tab = allTabs.find((item) => item.href === href);
     return (
       routeActive(href, exact) ||
@@ -146,6 +157,7 @@ export function PageTabs({
       )}
       <nav
         ref={strip}
+        aria-label={ariaLabel}
         data-tab-indicator={vertical ? "pill" : "line"}
         className={cn(
           "relative -mb-px flex min-w-0 [scrollbar-width:none] gap-0.5 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
@@ -162,6 +174,26 @@ export function PageTabs({
               key={tab.href}
               href={tab.href}
               aria-current={active ? "page" : undefined}
+              aria-describedby={tab.descriptionId}
+              data-tour={tab.tour}
+              data-preserve-drafts={tab.onActivate ? "" : undefined}
+              onClick={
+                tab.onActivate
+                  ? (event) => {
+                      if (
+                        event.defaultPrevented ||
+                        event.button !== 0 ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey
+                      )
+                        return;
+                      event.preventDefault();
+                      tab.onActivate?.();
+                    }
+                  : undefined
+              }
               className={cn(
                 TAB_TRIGGER,
                 "focus-visible:-outline-offset-2",
@@ -174,6 +206,7 @@ export function PageTabs({
             >
               {tab.icon && <tab.icon className="h-4 w-4" aria-hidden />}
               {t(tab.labelKey)}
+              {tab.indicator}
             </Link>
           );
         })}

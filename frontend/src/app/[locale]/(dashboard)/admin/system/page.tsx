@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import { SettingsHeading } from "@/components/settings/settings-heading";
 import { getErrorMessage } from "@/lib/api-error";
 import { ErrorState } from "@/components/states";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,6 +63,7 @@ const STATUS_TEXT: Record<CheckStatus, string> = {
 export default function SystemHealthPage() {
   const tErrors = useTranslations("errors");
   const ts = useTranslations("states");
+  const nav = useTranslations("nav");
   const t = useTranslations("pages.admin");
   const tc = useTranslations("common");
   const [auto, setAuto] = useState(true);
@@ -106,7 +108,8 @@ export default function SystemHealthPage() {
   }, [checks]);
 
   return (
-    <div className="flex flex-1 flex-col space-y-6" aria-busy={loading && !health}>
+    <div className="flex flex-1 flex-col gap-4" aria-busy={loading && !health}>
+      <SettingsHeading title={nav("system")} />
       {loading && !health && (
         <span role="status" className="sr-only">
           {ts("loading")}

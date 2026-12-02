@@ -5006,6 +5006,15 @@
     "you": "(vous)"
   },
   "nav": {
+    "members": "Membres",
+    "roles": "Rôles",
+    "directory": "Annuaire",
+    "budgetAndApprovals": "Budget et approbations",
+    "security": "Sécurité",
+    "dataRetention": "Conservation des données",
+    "aiAndServices": "IA et services",
+    "accountSecurity": "Compte et sécurité",
+    "browserSignIns": "Connexions dans le navigateur",
     "searchUnavailable": "Certains résultats de recherche n’ont pas pu être chargés.",
     "memory": "Mémoire",
     "account": "Compte",
@@ -5075,7 +5084,6 @@
     "connections": "Connexions",
     "organization": "Organisation",
     "documents": "Documents",
-    "signIns": "Connexions",
     "projects": "Projets",
     "allProjects": "Tous les projets",
     "backgroundJobs": "Tâches d’arrière-plan",
@@ -7390,9 +7398,9 @@
       "totalCount": "{count, number} au total",
       "tryAgain": "Réessayer",
       "user": "Utilisateur",
-      "usersConversationsOrgsSystem": "Utilisateurs, conversations, organisations et santé du système.",
+      "usersConversationsOrgsSystem": "Gérez les comptes, les opérations et les paramètres de ce déploiement.",
       "view": "Voir",
-      "workspaceAdministration": "Administration",
+      "workspaceAdministration": "Administration du déploiement",
       "usersCard": "Utilisateurs",
       "organizationsCouldNotBeRead": "Les organisations n’ont pas pu être lues.",
       "settingsSaved": "Paramètres du déploiement enregistrés.",
@@ -8017,6 +8025,7 @@
       "termsOfService": "Conditions d’utilisation"
     },
     "orgs": {
+      "memberDetails": "Détails sur {name}",
       "searchOrganizations": "Rechercher des organisations…",
       "searchPermissions": "Rechercher des permissions…",
       "noPermissionsMatch": "Aucune permission ne correspond à votre recherche",
@@ -8041,8 +8050,6 @@
       "member": "Membre",
       "memberCount": "{count, plural, =1 {1 membre} other {# membres}}",
       "members": "Membres",
-      "members2": "Membres",
-      "members3": "Membres",
       "membersCard": "Membres",
       "membersDescription": "{count, plural, =1 {1 personne a} other {# personnes ont}} accès à cette organisation. Les propriétaires et administrateurs peuvent inviter des collègues et ajuster les rôles.",
       "nameAvatarShownAcross": "Nom et avatar affichés dans toute l’application à tous les membres de cette organisation.",
@@ -8550,7 +8557,7 @@
       "howShouldWeCall": "Comment devons-nous vous appeler ?",
       "inAppChannel": "Dans l’application",
       "irreversible": "Cette action est irréversible",
-      "manageYourAccountIntegrations": "Gérez votre compte, vos intégrations, notifications et commandes slash.",
+      "manageYourAccountIntegrations": "Votre profil, vos préférences et vos comptes associés.",
       "memberSince": "Membre depuis le {date}",
       "newPassword": "Nouveau mot de passe",
       "newPasswordMustBe": "Le nouveau mot de passe doit contenir au moins 8 caractères",
@@ -8611,7 +8618,7 @@
       "sentWelcome": "Bienvenue",
       "sentWelcomeReason": "Il est envoyé pendant la création du compte, avant qu’il existe un endroit où enregistrer une préférence, et le lien de connexion est ce qui vous permet d’entrer.",
       "sentWelcomeTrigger": "Une fois, à la création de votre compte - puis pour chaque lien de connexion que vous demandez.",
-      "settings": "Paramètres",
+      "settings": "Paramètres personnels",
       "signOutEverywhere": "Se déconnecter partout",
       "signOutEverywhere2": "Se déconnecter partout",
       "signOutFromAll": "Se déconnecter de tous les appareils ?",
@@ -8865,6 +8872,9 @@
       "title": "Connexions du navigateur"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Processus et planifications",
+      "pausedKinds": "Types suspendus",
+      "noPausedKinds": "Aucun type de tâche n’est suspendu.",
       "noSchedules": "Aucune planification.",
       "status": {
         "queued": "En file",
@@ -13641,7 +13651,7 @@
     "budgetOptions": "Limite de budget"
   },
   "directory": {
-    "navLabel": "Annuaire",
+    "howSyncWorks": "Fonctionnement de la synchronisation de l’annuaire",
     "title": "Mappages d’annuaire",
     "description": "Quels groupes de l’annuaire font de quelqu’un quoi dans cette organisation.",
     "organizations": "Organisations",

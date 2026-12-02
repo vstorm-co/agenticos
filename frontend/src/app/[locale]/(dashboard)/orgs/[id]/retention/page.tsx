@@ -3,13 +3,12 @@
 import { use, useEffect, useState } from "react";
 import { Archive } from "lucide-react";
 
-import { PageHeader } from "@/components/dashboard/page-header";
+import { SettingsHeading } from "@/components/settings/settings-heading";
 import { RetentionFormLoading } from "@/components/orgs/retention-table";
 import { RetentionForm } from "@/components/orgs/retention-form";
 import { EmptyState, ErrorState } from "@/components/states";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { usePermissions, useRetention } from "@/hooks";
-import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
 
@@ -42,17 +41,7 @@ export default function RetentionPage({ params }: PageProps) {
     return () => clearTimeout(timer);
   }, [saved]);
 
-  const header = (
-    <PageHeader
-      title={t("title")}
-      description={t("description")}
-      breadcrumbs={[
-        { label: t("organizations"), href: ROUTES.ORGS },
-        { label: t("members"), href: ROUTES.ORG_MEMBERS(orgId) },
-        { label: t("title") },
-      ]}
-    />
-  );
+  const header = <SettingsHeading title={t("title")} description={t("description")} />;
 
   // `can()` answers false while the permission set is loading and after it
   // fails, so deciding on it alone flashes "not an administrator" at every Owner

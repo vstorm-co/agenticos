@@ -5182,6 +5182,15 @@
     "you": "(bạn)"
   },
   "nav": {
+    "members": "Thành viên",
+    "roles": "Vai trò",
+    "directory": "Danh bạ",
+    "budgetAndApprovals": "Budget và phê duyệt",
+    "security": "Bảo mật",
+    "dataRetention": "Lưu giữ dữ liệu",
+    "aiAndServices": "AI & dịch vụ",
+    "accountSecurity": "Tài khoản và bảo mật",
+    "browserSignIns": "Đăng nhập trên trình duyệt",
     "searchUnavailable": "Không tải được một số kết quả tìm kiếm.",
     "memory": "Bộ nhớ",
     "account": "Tài khoản",
@@ -5251,7 +5260,6 @@
     "connections": "Kết nối",
     "organization": "Tổ chức",
     "documents": "Tài liệu",
-    "signIns": "Đăng nhập",
     "projects": "Dự án",
     "allProjects": "Tất cả dự án",
     "backgroundJobs": "Tác vụ nền",
@@ -7583,9 +7591,9 @@
       "totalCount": "Tổng {count, number}",
       "tryAgain": "Thử lại",
       "user": "Người dùng",
-      "usersConversationsOrgsSystem": "Người dùng, hội thoại, tổ chức và tình trạng hệ thống.",
+      "usersConversationsOrgsSystem": "Quản lý tài khoản, hoạt động và cài đặt của bản triển khai này.",
       "view": "Xem",
-      "workspaceAdministration": "Quản trị",
+      "workspaceAdministration": "Quản trị triển khai",
       "usersCard": "Người dùng",
       "organizationsCouldNotBeRead": "Không thể đọc danh sách tổ chức.",
       "settingsSaved": "Đã lưu cài đặt hệ thống.",
@@ -8208,6 +8216,7 @@
       "termsOfService": "Điều khoản Dịch vụ"
     },
     "orgs": {
+      "memberDetails": "Chi tiết về {name}",
       "searchOrganizations": "Tìm tổ chức…",
       "searchPermissions": "Tìm quyền…",
       "noPermissionsMatch": "Không có quyền nào khớp với tìm kiếm của bạn",
@@ -8232,8 +8241,6 @@
       "member": "Thành viên",
       "memberCount": "{count, plural, =1 {1 thành viên} other {# thành viên}}",
       "members": "Thành viên",
-      "members2": "Thành viên",
-      "members3": "Thành viên",
       "membersCard": "Thành viên",
       "membersDescription": "{count, plural, =1 {1 người có} other {# người có}} quyền truy cập tổ chức này. Chủ sở hữu và quản trị viên có thể mời đồng đội và điều chỉnh vai trò.",
       "nameAvatarShownAcross": "Tên và ảnh đại diện hiển thị trong toàn bộ ứng dụng cho mọi người trong tổ chức này.",
@@ -8745,7 +8752,7 @@
       "howShouldWeCall": "Chúng tôi nên gọi bạn là gì?",
       "inAppChannel": "Trong ứng dụng",
       "irreversible": "Không thể hoàn tác",
-      "manageYourAccountIntegrations": "Quản lý tài khoản, tích hợp, thông báo và slash command của bạn.",
+      "manageYourAccountIntegrations": "Hồ sơ, tùy chọn và các tài khoản đã kết nối của bạn.",
       "memberSince": "Thành viên từ {date}",
       "newPassword": "Mật khẩu mới",
       "newPasswordMustBe": "Mật khẩu mới phải có ít nhất 8 ký tự",
@@ -8806,7 +8813,7 @@
       "sentWelcome": "Chào mừng",
       "sentWelcomeReason": "Email này được gửi trong lúc tài khoản đang được tạo, trước khi có nơi nào để ghi tuỳ chọn, và liên kết đăng nhập là cách bạn vào được.",
       "sentWelcomeTrigger": "Một lần, khi tài khoản của bạn được tạo - và lại gửi cho mỗi liên kết đăng nhập bạn yêu cầu.",
-      "settings": "Cài đặt",
+      "settings": "Cài đặt cá nhân",
       "signOutEverywhere": "Đăng xuất khỏi mọi nơi",
       "signOutEverywhere2": "Đăng xuất khỏi mọi nơi",
       "signOutFromAll": "Đăng xuất khỏi tất cả thiết bị?",
@@ -9062,6 +9069,9 @@
       "title": "Đăng nhập trình duyệt"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Tiến trình xử lý và lịch",
+      "pausedKinds": "Loại tác vụ đã tạm dừng",
+      "noPausedKinds": "Không có loại tác vụ nào đang tạm dừng.",
       "noSchedules": "Không có lịch nào.",
       "status": {
         "queued": "Đang chờ",
@@ -13955,7 +13965,7 @@
     "budgetOptions": "Giới hạn budget"
   },
   "directory": {
-    "navLabel": "Danh bạ",
+    "howSyncWorks": "Cách đồng bộ danh bạ hoạt động",
     "title": "Ánh xạ danh bạ",
     "description": "Nhóm nào trong danh bạ sẽ khiến một người có vai trò gì trong tổ chức này.",
     "organizations": "Tổ chức",

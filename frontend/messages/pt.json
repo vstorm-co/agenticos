@@ -5105,6 +5105,15 @@
     "you": "(você)"
   },
   "nav": {
+    "members": "Membros",
+    "roles": "Funções",
+    "directory": "Diretório",
+    "budgetAndApprovals": "Orçamento e aprovações",
+    "security": "Segurança",
+    "dataRetention": "Retenção de dados",
+    "aiAndServices": "IA e serviços",
+    "accountSecurity": "Conta e segurança",
+    "browserSignIns": "Sessões iniciadas no navegador",
     "searchUnavailable": "Não foi possível carregar alguns resultados da pesquisa.",
     "memory": "Memória",
     "account": "Conta",
@@ -5174,7 +5183,6 @@
     "connections": "Conexões",
     "organization": "Organização",
     "documents": "Documentos",
-    "signIns": "Logins",
     "projects": "Projetos",
     "allProjects": "Todos os projetos",
     "backgroundJobs": "Tarefas em segundo plano",
@@ -7506,9 +7514,9 @@
       "totalCount": "{count, number} no total",
       "tryAgain": "Tentar novamente",
       "user": "Usuário",
-      "usersConversationsOrgsSystem": "Usuários, conversas, organizações e saúde do sistema.",
+      "usersConversationsOrgsSystem": "Gerencie contas, operações e configurações desta implantação.",
       "view": "Ver",
-      "workspaceAdministration": "Administração",
+      "workspaceAdministration": "Administração da implantação",
       "usersCard": "Usuários",
       "organizationsCouldNotBeRead": "Não foi possível ler as organizações.",
       "settingsSaved": "Configurações da implantação salvas.",
@@ -8131,6 +8139,7 @@
       "termsOfService": "Termos de Serviço"
     },
     "orgs": {
+      "memberDetails": "Detalhes de {name}",
       "searchOrganizations": "Buscar organizações…",
       "searchPermissions": "Buscar permissões…",
       "noPermissionsMatch": "Nenhuma permissão corresponde à sua busca",
@@ -8155,8 +8164,6 @@
       "member": "Membro",
       "memberCount": "{count, plural, =1 {1 membro} other {# membros}}",
       "members": "Membros",
-      "members2": "Membros",
-      "members3": "Membros",
       "membersCard": "Membros",
       "membersDescription": "{count, plural, =1 {1 pessoa tem} other {# pessoas têm}} acesso a esta organização. Proprietários e administradores podem convidar colegas e ajustar funções.",
       "nameAvatarShownAcross": "Nome e avatar exibidos em todo o aplicativo para todos nesta organização.",
@@ -8668,7 +8675,7 @@
       "howShouldWeCall": "Como devemos te chamar?",
       "inAppChannel": "No aplicativo",
       "irreversible": "Esta ação é irreversível",
-      "manageYourAccountIntegrations": "Gerencie sua conta, integrações, notificações e comandos de barra.",
+      "manageYourAccountIntegrations": "Seu perfil, preferências e contas conectadas.",
       "memberSince": "Membro desde {date}",
       "newPassword": "Nova senha",
       "newPasswordMustBe": "A nova senha deve ter pelo menos 8 caracteres",
@@ -8729,7 +8736,7 @@
       "sentWelcome": "Boas-vindas",
       "sentWelcomeReason": "Ele é enviado durante a criação da conta, antes de haver onde registrar uma preferência, e o link de acesso é a forma de você entrar.",
       "sentWelcomeTrigger": "Uma vez, quando sua conta é criada - e novamente para cada link de acesso que você solicitar.",
-      "settings": "Configurações",
+      "settings": "Configurações pessoais",
       "signOutEverywhere": "Sair em todos os lugares",
       "signOutEverywhere2": "Sair em todos os lugares",
       "signOutFromAll": "Sair de todos os dispositivos?",
@@ -8985,6 +8992,9 @@
       "title": "Logins no navegador"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Workers e agendamentos",
+      "pausedKinds": "Tipos pausados",
+      "noPausedKinds": "Nenhum tipo de tarefa está pausado.",
       "noSchedules": "Nenhum agendamento.",
       "status": {
         "queued": "Na fila",
@@ -13878,7 +13888,7 @@
     "budgetOptions": "Limite de orçamento"
   },
   "directory": {
-    "navLabel": "Diretório",
+    "howSyncWorks": "Como funciona a sincronização do diretório",
     "title": "Mapeamentos de diretório",
     "description": "Quais grupos do diretório tornam alguém o quê nesta organização.",
     "organizations": "Organizações",

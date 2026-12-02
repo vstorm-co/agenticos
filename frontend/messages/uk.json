@@ -4963,6 +4963,15 @@
     "you": "(ти)"
   },
   "nav": {
+    "members": "Учасники",
+    "roles": "Ролі",
+    "directory": "Каталог",
+    "budgetAndApprovals": "Бюджет і схвалення",
+    "security": "Безпека",
+    "dataRetention": "Збереження даних",
+    "aiAndServices": "ШІ та сервіси",
+    "accountSecurity": "Обліковий запис і безпека",
+    "browserSignIns": "Входи в браузері",
     "searchUnavailable": "Не вдалося завантажити частину результатів пошуку.",
     "memory": "Пам’ять",
     "account": "Обліковий запис",
@@ -5032,7 +5041,6 @@
     "connections": "Підключення",
     "organization": "Організація",
     "documents": "Документи",
-    "signIns": "Входи до системи",
     "projects": "Проєкти",
     "allProjects": "Усі проєкти",
     "backgroundJobs": "Фонові завдання",
@@ -7365,9 +7373,9 @@
       "totalCount": "{count, number} загалом",
       "tryAgain": "Спробувати ще раз",
       "user": "Користувач",
-      "usersConversationsOrgsSystem": "Користувачі, розмови, організації та здоров’я системи.",
+      "usersConversationsOrgsSystem": "Керуйте обліковими записами, операціями й налаштуваннями цього розгортання.",
       "view": "Перегляд",
-      "workspaceAdministration": "Адміністрування",
+      "workspaceAdministration": "Адміністрування розгортання",
       "usersCard": "Користувачі",
       "organizationsCouldNotBeRead": "Організації неможливо прочитати.",
       "settingsSaved": "Параметри впровадження збережено.",
@@ -7990,6 +7998,7 @@
       "termsOfService": "Умови використання"
     },
     "orgs": {
+      "memberDetails": "Відомості про {name}",
       "searchOrganizations": "Пошук у організаціях...",
       "searchPermissions": "Пошук прав доступу...",
       "noPermissionsMatch": "Немає прав доступу, що відповідають вашому пошуку",
@@ -8014,8 +8023,6 @@
       "member": "Член",
       "memberCount": "{count, plural, =1 {1 складова} other {# членів} one {# складова} few {# члени} many {# членів}}",
       "members": "Учасники",
-      "members2": "Учасники",
-      "members3": "Учасники",
       "membersCard": "Учасники",
       "membersDescription": "{count, plural, =1 {У 1 людини є} other {# людини} one {# людина має} few {# людини мають} many {# людей мають}} Власники і керівники можуть запросити членів команди і пристосовуватися до обставин.",
       "nameAvatarShownAcross": "Ім’я і аватара відображаються по всій програмі для всіх в цій організації.",
@@ -8527,7 +8534,7 @@
       "howShouldWeCall": "Як ми повинні зателефонувати?",
       "inAppChannel": "In- app",
       "irreversible": "Це неможливо.",
-      "manageYourAccountIntegrations": "Керуйте вашим рахунком, інтеграцією, сповіщеннями і командами похилої риски.",
+      "manageYourAccountIntegrations": "Ваш профіль, параметри й підключені облікові записи.",
       "memberSince": "Член з тих пір {date}",
       "newPassword": "Новий пароль",
       "newPasswordMustBe": "Новий пароль має бути принаймні 8 символів",
@@ -8588,7 +8595,7 @@
       "sentWelcome": "Ласкаво просимо",
       "sentWelcomeReason": "Цей запис буде надіслано під час створення рахунка, до того, як запис буде виконано, а посилання на знак - це те, як ви входите до системи.",
       "sentWelcomeTrigger": "Одного разу, коли ваш обліковий запис буде створено, і ще раз для кожного посилання на підписи, яке ви бажаєте.",
-      "settings": "Налаштування",
+      "settings": "Особисті налаштування",
       "signOutEverywhere": "Оголосити всюди",
       "signOutEverywhere2": "Оголосити всюди",
       "signOutFromAll": "Записатися з усіх пристроїв?",
@@ -8844,6 +8851,9 @@
       "title": "Підписування навігатора"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Воркери й розклади",
+      "pausedKinds": "Призупинені типи",
+      "noPausedKinds": "Жоден тип завдань не призупинено.",
       "noSchedules": "Без розкладів.",
       "status": {
         "queued": "У черзі",
@@ -13737,7 +13747,7 @@
     "budgetOptions": "Обмеження бюджету"
   },
   "directory": {
-    "navLabel": "Каталог",
+    "howSyncWorks": "Як працює синхронізація каталогу",
     "title": "Приписки каталогів",
     "description": "Які групи каталогів роблять когось тим, що в цій організації.",
     "organizations": "Організації",

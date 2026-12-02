@@ -73,6 +73,15 @@
     "logout": "Wyloguj"
   },
   "nav": {
+    "members": "Członkowie",
+    "roles": "Role",
+    "directory": "Katalog",
+    "budgetAndApprovals": "Budżet i zgody",
+    "security": "Zabezpieczenia",
+    "dataRetention": "Retencja danych",
+    "aiAndServices": "AI i usługi",
+    "accountSecurity": "Konto i bezpieczeństwo",
+    "browserSignIns": "Logowania w przeglądarce",
     "searchUnavailable": "Nie udało się wczytać części wyników wyszukiwania.",
     "memory": "Pamięć",
     "account": "Konto",
@@ -142,7 +151,6 @@
     "connections": "Połączenia",
     "organization": "Organizacja",
     "documents": "Dokumenty",
-    "signIns": "Logowania",
     "projects": "Projekty",
     "allProjects": "Wszystkie projekty",
     "backgroundJobs": "Zadania w tle",
@@ -2661,9 +2669,9 @@
       "totalCount": "Łącznie {count, number}",
       "tryAgain": "Spróbuj ponownie",
       "user": "Użytkownik",
-      "usersConversationsOrgsSystem": "Użytkownicy, rozmowy, organizacje i stan systemu.",
+      "usersConversationsOrgsSystem": "Zarządzaj kontami, działaniem i ustawieniami tego wdrożenia.",
       "view": "Pokaż",
-      "workspaceAdministration": "Administracja",
+      "workspaceAdministration": "Administracja wdrożeniem",
       "usersCard": "Użytkownicy",
       "organizationsCouldNotBeRead": "Nie udało się odczytać organizacji.",
       "settingsSaved": "Ustawienia wdrożenia zapisane.",
@@ -3286,6 +3294,7 @@
       "termsOfService": "Regulamin"
     },
     "orgs": {
+      "memberDetails": "Szczegóły: {name}",
       "searchOrganizations": "Szukaj organizacji…",
       "searchPermissions": "Szukaj uprawnień…",
       "noPermissionsMatch": "Brak uprawnień pasujących do wyszukiwania",
@@ -3310,8 +3319,6 @@
       "member": "Członek",
       "memberCount": "{count, plural, one {1 członek} few {# członków} many {# członków} other {# członka}}",
       "members": "Członkowie",
-      "members2": "Członkowie",
-      "members3": "Członkowie",
       "membersCard": "Członkowie",
       "membersDescription": "{count, plural, one {1 osoba ma} few {# osoby mają} many {# osób ma} other {# osoby ma}} dostęp do tej organizacji. Właściciele i admini mogą zapraszać i zmieniać role.",
       "nameAvatarShownAcross": "Nazwa i awatar widoczne w całej aplikacji dla każdego w tej organizacji.",
@@ -3830,7 +3837,7 @@
       "howShouldWeCall": "Jak mamy się do Ciebie zwracać?",
       "inAppChannel": "W aplikacji",
       "irreversible": "Tego nie da się cofnąć",
-      "manageYourAccountIntegrations": "Zarządzaj kontem, integracjami, powiadomieniami i komendami slash.",
+      "manageYourAccountIntegrations": "Twój profil, preferencje i połączone konta.",
       "memberSince": "Członek od {date}",
       "newPassword": "Nowe hasło",
       "newPasswordMustBe": "Nowe hasło musi mieć co najmniej 8 znaków",
@@ -3885,7 +3892,7 @@
       "sentWelcome": "Powitanie",
       "sentWelcomeReason": "Jest wysyłane w trakcie tworzenia konta, zanim jest gdzie zapisać preferencję, a link logowania to sposób, by wejść.",
       "sentWelcomeTrigger": "Raz, przy tworzeniu konta - i ponownie dla każdego linku logowania, o który poprosisz.",
-      "settings": "Ustawienia",
+      "settings": "Ustawienia osobiste",
       "signOutEverywhere": "Wyloguj wszędzie",
       "signOutEverywhere2": "Wyloguj wszędzie",
       "signOutFromAll": "Wylogować ze wszystkich urządzeń?",
@@ -4997,6 +5004,9 @@
       "title": "Logowania w przeglądarce"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Workery i harmonogramy",
+      "pausedKinds": "Wstrzymane typy",
+      "noPausedKinds": "Żaden typ zadania nie jest wstrzymany.",
       "noSchedules": "Brak harmonogramów.",
       "status": {
         "queued": "W kolejce",
@@ -14178,7 +14188,7 @@
     "budgetOptions": "Limit budżetu"
   },
   "directory": {
-    "navLabel": "Katalog",
+    "howSyncWorks": "Jak działa synchronizacja katalogu",
     "title": "Mapowania katalogu",
     "description": "Które grupy katalogu czynią kogoś kim w tej organizacji.",
     "organizations": "Organizacje",

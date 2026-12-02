@@ -5221,6 +5221,15 @@
     "you": "(you)"
   },
   "nav": {
+    "members": "Members",
+    "roles": "Roles",
+    "directory": "Directory",
+    "budgetAndApprovals": "Budget and approvals",
+    "security": "Security",
+    "dataRetention": "Data retention",
+    "aiAndServices": "AI & services",
+    "accountSecurity": "Account & security",
+    "browserSignIns": "Browser sign-ins",
     "searchUnavailable": "Some search results could not be loaded.",
     "memory": "Memory",
     "account": "Account",
@@ -5290,7 +5299,6 @@
     "connections": "Connections",
     "organization": "Organization",
     "documents": "Documents",
-    "signIns": "Sign-ins",
     "projects": "Projects",
     "allProjects": "All projects",
     "backgroundJobs": "Background jobs",
@@ -7622,9 +7630,9 @@
       "totalCount": "{count, number} total",
       "tryAgain": "Try again",
       "user": "User",
-      "usersConversationsOrgsSystem": "Users, conversations, organizations, and system health.",
+      "usersConversationsOrgsSystem": "Manage accounts, operations, and settings for this deployment.",
       "view": "View",
-      "workspaceAdministration": "Administration",
+      "workspaceAdministration": "Deployment administration",
       "usersCard": "Users",
       "organizationsCouldNotBeRead": "The organizations could not be read.",
       "settingsSaved": "Deployment settings saved.",
@@ -8247,6 +8255,7 @@
       "termsOfService": "Terms of Service"
     },
     "orgs": {
+      "memberDetails": "Details for {name}",
       "searchOrganizations": "Search organizations…",
       "searchPermissions": "Search permissions…",
       "noPermissionsMatch": "No permissions match your search",
@@ -8271,8 +8280,6 @@
       "member": "Member",
       "memberCount": "{count, plural, =1 {1 member} other {# members}}",
       "members": "Members",
-      "members2": "Members",
-      "members3": "Members",
       "membersCard": "Members",
       "membersDescription": "{count, plural, =1 {1 person has} other {# people have}} access to this organization. Owners and admins can invite teammates and adjust roles.",
       "nameAvatarShownAcross": "Name and avatar shown across the app to everyone in this organization.",
@@ -8784,7 +8791,7 @@
       "howShouldWeCall": "How should we call you?",
       "inAppChannel": "In-app",
       "irreversible": "This is irreversible",
-      "manageYourAccountIntegrations": "Manage your account, integrations, notifications, and slash commands.",
+      "manageYourAccountIntegrations": "Your profile, preferences, and connected accounts.",
       "memberSince": "Member since {date}",
       "newPassword": "New password",
       "newPasswordMustBe": "New password must be at least 8 characters",
@@ -8845,7 +8852,7 @@
       "sentWelcome": "Welcome",
       "sentWelcomeReason": "It is sent while the account is being created, before there is anywhere to record a preference, and the sign-in link is how you get in.",
       "sentWelcomeTrigger": "Once, when your account is created - and again for each sign-in link you request.",
-      "settings": "Settings",
+      "settings": "Personal settings",
       "signOutEverywhere": "Sign out everywhere",
       "signOutEverywhere2": "Sign out everywhere",
       "signOutFromAll": "Sign out from all devices?",
@@ -9101,6 +9108,9 @@
       "title": "Browser sign-ins"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Workers & schedules",
+      "pausedKinds": "Paused kinds",
+      "noPausedKinds": "No job kinds are paused.",
       "noSchedules": "No schedules.",
       "status": {
         "queued": "Queued",
@@ -13994,7 +14004,7 @@
     "budgetOptions": "Budget limit"
   },
   "directory": {
-    "navLabel": "Directory",
+    "howSyncWorks": "How directory sync works",
     "title": "Directory mappings",
     "description": "Which directory groups make somebody what in this organization.",
     "organizations": "Organizations",

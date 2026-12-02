@@ -4,13 +4,13 @@ import { use, useState } from "react";
 import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { PageHeader } from "@/components/dashboard/page-header";
+import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsHeading } from "@/components/settings/settings-heading";
 import { DirectoryMappingDialog } from "@/components/orgs/directory-mapping-dialog";
 import { DirectoryMappingList } from "@/components/orgs/directory-mapping-list";
 import { EmptyState, ErrorState } from "@/components/states";
 import { ConfirmDialog } from "@/components/ui";
 import { useDirectoryMappings, usePermissions } from "@/hooks";
-import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
 import type { DirectoryMapping } from "@/types/directory";
 
@@ -37,21 +37,9 @@ export default function DirectoryPage({ params }: PageProps) {
   const [deleting, setDeleting] = useState<DirectoryMapping | null>(null);
 
   const header = (
-    <PageHeader
+    <SettingsHeading
       title={<span data-tour="org-directory">{t("title")}</span>}
-      description={
-        <div className="space-y-2">
-          <p>{t("description")}</p>
-          <p>{t("howItWorks")}</p>
-          <p>{t("precedence")}</p>
-          <p>{t("removal")}</p>
-        </div>
-      }
-      breadcrumbs={[
-        { label: t("organizations"), href: ROUTES.ORGS },
-        { label: t("members"), href: ROUTES.ORG_MEMBERS(orgId) },
-        { label: t("title") },
-      ]}
+      description={t("description")}
     />
   );
 
@@ -94,6 +82,14 @@ export default function DirectoryPage({ params }: PageProps) {
         onAdd={() => setAdding(true)}
         onDelete={setDeleting}
       />
+
+      <SettingsSection title={t("howSyncWorks")} collapsible>
+        <div className="text-muted-foreground space-y-2 text-sm leading-relaxed">
+          <p>{t("howItWorks")}</p>
+          <p>{t("precedence")}</p>
+          <p>{t("removal")}</p>
+        </div>
+      </SettingsSection>
 
       {adding && <DirectoryMappingDialog orgId={orgId} onClose={() => setAdding(false)} />}
       {deleting !== null && (

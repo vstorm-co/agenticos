@@ -12,7 +12,6 @@ vi.mock("@/hooks", () => ({ useAuth: () => ({ user: useAuthStore((state) => stat
 vi.mock("@/lib/api-client", () => ({ apiClient: { patch: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/components/dashboard/active-sessions", () => ({ ActiveSessions: () => null }));
-vi.mock("@/components/settings/totp-settings", () => ({ TotpSettings: () => null }));
 vi.mock("@/components/settings/appearance-settings", () => ({
   AppearanceSettings: () => <h2>Appearance</h2>,
 }));

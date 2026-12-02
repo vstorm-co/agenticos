@@ -23,7 +23,7 @@ it("makes the wide permission matrix reachable by keyboard and names its headers
   await act(async () => {
     render(
       <Suspense>
-        <RolesPage params={Promise.resolve({ id: "org-1" })} />
+        <RolesPage />
       </Suspense>,
     );
   });
@@ -39,7 +39,7 @@ it("filters the permission matrix and restores it after clearing an unmatched se
   await act(async () => {
     render(
       <Suspense>
-        <RolesPage params={Promise.resolve({ id: "org-1" })} />
+        <RolesPage />
       </Suspense>,
     );
   });

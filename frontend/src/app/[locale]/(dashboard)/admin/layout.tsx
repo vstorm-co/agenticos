@@ -15,8 +15,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <PageHeader
         title={t("workspaceAdministration")}
         description={t("usersConversationsOrgsSystem")}
+        descriptionMode="summary"
       />
-      <PageTabs tabs={ADMIN_TABS} />
+      <PageTabs tabs={ADMIN_TABS} overflow="scroll" ariaLabel={t("workspaceAdministration")} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
     </div>
   );

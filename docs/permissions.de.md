@@ -1,5 +1,5 @@
 ---
-source_sha: "6c58413513b4"
+source_sha: "5b7d29f8a603"
 ---
 
 # Berechtigungen { #permissions }
@@ -291,7 +291,7 @@ eine frische Einladung.
 
 **Die Konsole rechnet dieselbe Beziehung aus, statt sie gesagt zu bekommen.**
 
-Jede Rollenauswahl — die beiden Einladungsdialoge und die Mitgliedertabelle —
+Jede Rollenauswahl — die beiden Einladungsdialoge und die Mitgliederdetails —
 bietet das an, was `assignableRoles` in
 `frontend/src/lib/assignable-roles.ts` antwortet, über den Rollenkatalog, den
 `GET /roles/catalog` ohnehin samt den Berechtigungen jeder Rolle zurückgibt.
@@ -301,9 +301,7 @@ Auswahl, die eine _Liste_ hielt, bot jede Rolle außer `owner` an, wer auch imme
 fragte, sodass einem Admin Admin angeboten und er nach dem Tippen der
 E-Mail-Adresse abgelehnt wurde (#1028).
 
-Eine Rolle, die der Aufrufer nicht vergeben kann, ist auch eine Rolle, für die
-die Mitgliedertabelle keine Auswahl zeichnet, denn der Auslöser zeigt den Text
-des gewählten Eintrags, und ein Wert, der in der Liste fehlt, rendert leer.
+Die Mitgliederdetails bieten eine Rollenänderung an, wenn der Server die Änderung für dieses Mitglied erlaubt und eine zuweisbare Rolle im Katalog steht. Wer eine durch Verzeichnis oder Discord vergebene Rolle ändert, bestätigt den Wechsel zur manuellen Verwaltung.
 
 Benutzerdefinierte Rollen sind Phase 2 und dürfen immer nur die obigen
 Berechtigungen neu kombinieren; Kunden können keine neuen erfinden.

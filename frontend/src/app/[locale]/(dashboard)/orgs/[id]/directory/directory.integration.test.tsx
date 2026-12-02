@@ -151,8 +151,8 @@ describe("the directory mappings page", () => {
     ).toBeInTheDocument();
     // A group the server could not name is shown by its id.
     expect(screen.getByText("g-gone")).toBeInTheDocument();
-    expect(screen.queryByText(/admin, builder, operator, member, viewer/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "More information" }));
+    expect(screen.getByText(/admin, builder, operator, member, viewer/)).not.toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "How directory sync works" }));
     expect(screen.getByText(/admin, builder, operator, member, viewer/)).toBeVisible();
   });
 

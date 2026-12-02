@@ -1,9 +1,9 @@
 "use client";
 
-import { use, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Search } from "lucide-react";
 
-import { PageHeader } from "@/components/dashboard/page-header";
+import { SettingsHeading } from "@/components/settings/settings-heading";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
   Badge,
@@ -17,13 +17,8 @@ import {
   ListCardEmpty,
 } from "@/components/ui";
 import { usePermissions, useRoleCatalog } from "@/hooks";
-import { ROUTES } from "@/lib/constants";
 import type { PermissionScope } from "@/types/permissions";
 import { useTranslations } from "next-intl";
-
-interface PageProps {
-  params: Promise<{ id: string }>;
-}
 
 /**
  * How a scope reads in the matrix. A resource permission is never a plain yes:
@@ -45,25 +40,16 @@ const SCOPE_VARIANT: Record<PermissionScope, "default" | "secondary" | "outline"
   all: "default",
 };
 
-export default function RolesPage({ params }: PageProps) {
+export default function RolesPage() {
   const t = useTranslations("pages.orgs");
   const matrixId = useId();
   const [query, setQuery] = useState("");
-  const { id: orgId } = use(params);
   const { catalog, isLoading } = useRoleCatalog();
   const { role: myRole, isAppAdmin } = usePermissions();
 
   // Nothing here waits on the catalog, so it renders while the matrix loads.
   const breadcrumbHeader = (
-    <PageHeader
-      title={t("usersRoles")}
-      description={t("whatEachRoleMay")}
-      breadcrumbs={[
-        { label: t("organizations2"), href: ROUTES.ORGS },
-        { label: t("members3"), href: ROUTES.ORG_MEMBERS(orgId) },
-        { label: t("roles") },
-      ]}
-    />
+    <SettingsHeading title={t("usersRoles")} description={t("whatEachRoleMay")} />
   );
 
   const toolbar = (
