@@ -237,7 +237,13 @@ def test_ios_configures_manual_signing_from_plain_and_compressed_profiles(
     security.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    monkeypatch.chdir(ROOT)
+    monkeypatch.chdir(tmp_path)
+    config = Path("mobile/src-tauri/tauri.conf.json")
+    config.parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / config, config)
+    project = config.parent / "gen/apple/agenticos-mobile.xcodeproj/project.pbxproj"
+    project.parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / project, project)
     monkeypatch.setenv("API_KEY_ID", "EXAMPLE")
     monkeypatch.setenv("API_KEY", "example key")
     team = "ABCD123456"
@@ -267,14 +273,23 @@ def test_ios_configures_manual_signing_from_plain_and_compressed_profiles(
     destination = tmp_path / "Library/Developer/Xcode/UserData/Provisioning Profiles"
     for profile_id, raw in signed_profiles.items():
         assert (destination / f"{profile_id}.mobileprovision").read_bytes() == raw
-    settings = (tmp_path / "ios-signing.xcconfig").read_text().splitlines()
-    assert "CODE_SIGN_STYLE = Manual" in settings
-    assert "CODE_SIGN_IDENTITY = Apple Distribution" in settings
-    assert f"DEVELOPMENT_TEAM = {team}" in settings
-    assert "PROFILE_BUNDLE = $(PRODUCT_BUNDLE_IDENTIFIER:identifier)" in settings
-    assert "PROVISIONING_PROFILE_SPECIFIER = $(PROFILE_$(PROFILE_BUNDLE))" in settings
+    settings = project.read_text().split("buildSettings = {\n")[1:]
+    release_settings = [
+        block.partition("\n\t\t\t};\n")[0]
+        for block in settings
+        if block.partition("\n\t\t\t};\n")[2].startswith("\t\t\tname = release;")
+    ]
     for bundle_id, profile_id in profile_ids.items():
-        assert f"PROFILE_{bundle_id.replace('.', '_')} = {profile_id}" in settings
+        (block,) = [
+            block
+            for block in release_settings
+            if f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id};" in block
+        ]
+        assert block.count("CODE_SIGN_IDENTITY =") == 1
+        assert "CODE_SIGN_STYLE = Manual;" in block
+        assert 'CODE_SIGN_IDENTITY = "Apple Distribution";' in block
+        assert f"DEVELOPMENT_TEAM = {team};" in block
+        assert f'PROVISIONING_PROFILE_SPECIFIER = "{profile_id}";' in block
     export = plistlib.loads((tmp_path / "ios-export-options.plist").read_bytes())
     assert export == {
         "method": "app-store-connect",
@@ -292,7 +307,7 @@ def test_ios_archive_and_export_use_local_signing_before_the_authenticated_uploa
     build = steps["Archive and export IPA with local signing"]
     assert not any(key.startswith("APPLE_API_") for key in build["env"])
     assert '--archive-only --build-number "$BUILD_NUMBER"' in build["run"]
-    assert 'XCODE_XCCONFIG_FILE="$RUNNER_TEMP/ios-signing.xcconfig"' in build["run"]
+    assert "bunx tauri ios build --target aarch64" in build["run"]
     assert "xcrun xcodebuild -exportArchive" in build["run"]
     assert '-exportOptionsPlist "$RUNNER_TEMP/ios-export-options.plist"' in build["run"]
     assert "-allowProvisioningUpdates" not in build["run"]

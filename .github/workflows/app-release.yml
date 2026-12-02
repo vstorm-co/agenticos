@@ -413,19 +413,38 @@ jobs:
           if profiles.keys() != bundle_ids:
               raise ValueError(f'Missing provisioning profiles for {sorted(bundle_ids - profiles.keys())}')
 
+          # Tauri does not propagate XCODE_XCCONFIG_FILE to its xcodebuild process.
+          project = pathlib.Path('mobile/src-tauri/gen/apple/agenticos-mobile.xcodeproj/project.pbxproj')
+          configured = set()
+
+          def sign_target(match):
+              settings = match['settings']
+              bundle = re.search(r'(?m)^\t{4}PRODUCT_BUNDLE_IDENTIFIER = "?([\w.-]+)"?;$', settings)
+              if bundle is None or bundle[1] not in profiles:
+                  return match[0]
+              bundle_id = bundle[1]
+              if bundle_id in configured:
+                  raise ValueError(f'Duplicate release configuration for {bundle_id}')
+              configured.add(bundle_id)
+              settings = re.sub(r'(?m)^\t{4}"?(?:CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|DEVELOPMENT_TEAM|PROVISIONING_PROFILE(?:_SPECIFIER)?)(?:\[[^\n]*?\])?"? = [^\n]+;\n', '', settings)
+              return (
+                  match['start'] + settings
+                  + '\t\t\t\tCODE_SIGN_STYLE = Manual;\n'
+                  + '\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n'
+                  + f'\t\t\t\tDEVELOPMENT_TEAM = {team};\n'
+                  + f'\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{profiles[bundle_id]}";\n'
+                  + match['end']
+              )
+
+          source = re.sub(
+              r'(?ms)(?P<start>^\t{3}buildSettings = \{\n)(?P<settings>(?:(?!^\t{3}\};).)*)(?P<end>^\t{3}\};\n\t{3}name = release;)',
+              sign_target,
+              project.read_text(),
+          )
+          if configured != bundle_ids:
+              raise ValueError(f'Missing release configurations for {sorted(bundle_ids - configured)}')
+          project.write_text(source)
           temp = pathlib.Path(os.environ['RUNNER_TEMP'])
-          # Xcode resolves the profile per target using its sanitized bundle ID.
-          settings = [
-              'CODE_SIGN_STYLE = Manual',
-              'CODE_SIGN_IDENTITY = Apple Distribution',
-              f'DEVELOPMENT_TEAM = {team}',
-              'PROFILE_BUNDLE = $(PRODUCT_BUNDLE_IDENTIFIER:identifier)',
-              'PROVISIONING_PROFILE_SPECIFIER = $(PROFILE_$(PROFILE_BUNDLE))',
-          ]
-          for bundle_id, identifier in sorted(profiles.items()):
-              setting = re.sub(r'[^A-Za-z0-9_]', '_', bundle_id)
-              settings.append(f'PROFILE_{setting} = {identifier}')
-          (temp / 'ios-signing.xcconfig').write_text('\n'.join(settings) + '\n')
           (temp / 'ios-export-options.plist').write_bytes(plistlib.dumps({
               'method': 'app-store-connect',
               'destination': 'export',
@@ -452,8 +471,7 @@ jobs:
         run: |
           set -euo pipefail
           bun install --frozen-lockfile
-          XCODE_XCCONFIG_FILE="$RUNNER_TEMP/ios-signing.xcconfig" \
-            bunx tauri ios build --target aarch64 --archive-only --build-number "$BUILD_NUMBER" --ci -- --locked
+          bunx tauri ios build --target aarch64 --archive-only --build-number "$BUILD_NUMBER" --ci -- --locked
           xcrun xcodebuild -exportArchive \
             -archivePath src-tauri/gen/apple/build/agenticos-mobile_iOS.xcarchive \
             -exportPath src-tauri/gen/apple/build/testflight \
@@ -476,7 +494,7 @@ jobs:
         if: always()
         run: |
           security delete-keychain "$RUNNER_TEMP/apps.keychain-db" || true
-          rm -f "$RUNNER_TEMP/ios.p12" "$RUNNER_TEMP/ios-signing.xcconfig" "$RUNNER_TEMP/ios-export-options.plist"
+          rm -f "$RUNNER_TEMP/ios.p12" "$RUNNER_TEMP/ios-export-options.plist"
           rm -rf "$HOME/.appstoreconnect/private_keys" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 
   homebrew:
