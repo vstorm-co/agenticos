@@ -12,3 +12,15 @@ export function unframed(text: string): string {
   const match = FRAMED.exec(text.trim());
   return match ? (match[2] ?? "") : text;
 }
+
+// A knowledge search fences each passage under a line telling the model how to read
+// them (`_format_results` in `backend/app/agents/capabilities/knowledge/_search.py`).
+const PASSAGES_HEADER = /^Search results, each passage fenced:[^\n]*\n\n/;
+const PASSAGE = /^(`{3,})\n([\s\S]*?)\n\1$/gm;
+
+/** A tool's result as the person reads it: every fence the model reads it in taken off. */
+export function shownResult(text: string): string {
+  const inner = unframed(text);
+  if (!PASSAGES_HEADER.test(inner)) return inner;
+  return inner.replace(PASSAGES_HEADER, "").replace(PASSAGE, "$2");
+}

@@ -2,7 +2,7 @@
 import type { ToolCall } from "@/types";
 import { CopyButton } from "../copy-button";
 import { useTranslations } from "next-intl";
-import { unframed } from "@/lib/untrusted-text";
+import { shownResult } from "@/lib/untrusted-text";
 
 /** Pretty-print tool args. Handles three shapes:
  *  - object → JSON.stringify with indent
@@ -34,7 +34,7 @@ function isEmptyArgs(args: unknown): boolean {
  *  outside result is read by the model in is the model's, so it is not shown. */
 export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resultText: string }) {
   const t = useTranslations("chat.tools");
-  const shown = unframed(resultText);
+  const shown = shownResult(resultText);
   return (
     <div className="space-y-3">
       {isEmptyArgs(toolCall.args) ? (
@@ -87,7 +87,7 @@ export function GenericToolResult({
   resultText: string;
 }) {
   const t = useTranslations("chat.tools");
-  const shown = unframed(resultText);
+  const shown = shownResult(resultText);
   let prettyJson: string | null = null;
   try {
     const parsed = JSON.parse(shown);
