@@ -1,5 +1,5 @@
 ---
-source_sha: "b7866a1f84b4"
+source_sha: "5907ed9f4a93"
 ---
 
 # Begriffe { #concepts }
@@ -609,9 +609,10 @@ Der praktische Unterschied: Retrieval kostet einen Embedding-Aufruf je Suche und
 liefert Fragmente. Ein Skill kostet nichts, bis er geöffnet wird, und liefert
 dann das ganze Dokument.
 
-Eine archivierte Wissensdatenbank bleibt an die Agents gebunden, die sie nennen,
-und ihre Runs überspringen sie, wie sie eine gelöschte überspringen. Das
-Wiederherstellen wirkt ab dem nächsten Run, ohne Veröffentlichung dazwischen.
+Eine archivierte Wissensdatenbank oder ein archivierter Skill bleibt an die
+Agents gebunden, die sie nennen, und ihre Runs überspringen sie, wie sie
+Gelöschtes überspringen. Das Wiederherstellen wirkt ab dem nächsten Run, ohne
+Veröffentlichung dazwischen.
 
 Siehe [Skills](skills.md) für das Format und den vollständigen Vergleich.
 

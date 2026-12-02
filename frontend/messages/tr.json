@@ -916,7 +916,12 @@
         "instructions": "Talimatlar",
         "files": "Dosyalar",
         "noFiles": "Dosya yok."
-      }
+      },
+      "archivedBadge": "Arşivlendi",
+      "archive": "Arşivle",
+      "restore": "Geri yükle",
+      "archivedTitle": "Bu skill arşivlendi",
+      "archivedDescription": "Salt okunurdur ve onu bağlayan agent’lar onu yüklemez. Yeniden kullanmak için geri yükleyin."
     },
     "reviewUpdates": {
       "title": "Skill güncellemeleri",
@@ -961,6 +966,18 @@
       "text": "Metin",
       "download": "Dosyayı indir",
       "binaryHelp": "İkili dosyalar aynen korunur. Dosyayı indirin veya yükleyerek değiştirin."
+    },
+    "archivedBadge": "Arşivlendi",
+    "archive": {
+      "archived": "Skill arşivlendi",
+      "restored": "Skill geri yüklendi",
+      "title": "{name} arşivlensin mi?",
+      "description": "Hiçbir şey silinmez. Sürümleri, fork’ları, dosyaları ve geçmişi korunur, salt okunur olur ve agent’lar geri yüklenene kadar onu atlar.",
+      "confirm": "Arşivle",
+      "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlantıyı korur ve bu skill’i atlar:} other {# etkin agent onu bağlıyor. Bağlantıyı korurlar ve bu skill’i atlarlar:}}",
+      "hiddenAgents": "{count, plural, =1 {ve göremediğiniz 1 agent} other {ve göremediğiniz # agent}}",
+      "cancels": "Arşivlemek, sürmekte olan {sessions, plural, =0 {hiçbir iyileştirme oturumunu} =1 {1 iyileştirme oturumunu} other {# iyileştirme oturumunu}} ve {checks, plural, =0 {hiçbir denetimi} =1 {1 denetimi} other {# denetimi}} iptal eder.",
+      "impactFailed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin."
     }
   },
   "workflows": {
@@ -4066,7 +4083,11 @@
       "skills2": "Skills",
       "sort": "Sırala",
       "writeDownSomethingYour": "Tekrarlanan bir süreci skill olarak kaydedin: inceleme listesi, rapor biçimi veya destek prosedürü. İhtiyacı olan agent’lara ekleyin.",
-      "youCannotSeeOrganization": "Bu kuruluşun skills bölümünü göremezsiniz"
+      "youCannotSeeOrganization": "Bu kuruluşun skills bölümünü göremezsiniz",
+      "viewFilterLabel": "Göster",
+      "viewFilterAll": "Tümü",
+      "viewFilterArchived": "Arşivlenenler",
+      "noArchivedSkills": "Arşivlenmiş skill yok"
     },
     "vault": {
       "accessTo": "{name} erişimi",
@@ -7499,7 +7520,9 @@
       "notice": "»{name}« bilgi tabanı arşivlendi — agent onu kullanmıyor",
       "restore": "Geri yükle",
       "unbind": "Bağlantıyı kaldır",
-      "publishNote": "{count, plural, =1 {Arşivlenmiş {names} bilgi tabanı bağlı kalır ve agent onda arama yapmaz.} other {Arşivlenmiş {names} bilgi tabanları bağlı kalır ve agent onlarda arama yapmaz.}}"
+      "publishNote": "{count, plural, =1 {Arşivlenmiş {names} bilgi tabanı bağlı kalır ve agent onda arama yapmaz.} other {Arşivlenmiş {names} bilgi tabanları bağlı kalır ve agent onlarda arama yapmaz.}}",
+      "skillNotice": "»{name}« skill’i arşivlendi — agent onu kullanmıyor",
+      "publishSkillNote": "{count, plural, =1 {Arşivlenmiş {names} skill’i bağlı kalır ve agent onu yüklemez.} other {Arşivlenmiş {names} skill’leri bağlı kalır ve agent onları yüklemez.}}"
     }
   },
   "dashboard": {
@@ -9504,6 +9527,10 @@
       "knowledge-archived": {
         "title": "Kaldırıldı, silinmedi",
         "body": "Kimsenin kullanmadığı bir bilgi tabanı arşivlenebilir: her şeyini korur, eşitlenmeyi bırakır ve agent’lar onu atlar. Arşivlenenler onları yeniden gösterir, Geri yükle birini geri getirir."
+      },
+      "skills-archived": {
+        "title": "Kaldırıldı, silinmedi",
+        "body": "Kimsenin kullanmadığı bir skill arşivlenebilir: her şeyini korur, agent’lar onu yüklemeyi bırakır ve açık oturumları ile denetimleri iptal edilir. Arşivlenenler onları yeniden gösterir, Geri yükle birini geri getirir."
       }
     }
   },

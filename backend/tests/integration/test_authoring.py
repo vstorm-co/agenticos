@@ -1779,6 +1779,35 @@ class TestWorkerTargets:
             assert request is not None and request.error is not None and reason in request.error
             assert request.error_code == code
 
+    async def test_a_skill_archived_mid_request_fails_it(self, db):
+        ctx, agent, run = await _setup(db)
+        skill = Skill(
+            organization_id=ctx.organization_id,
+            owner_user_id=ctx.user_id,
+            visibility="org",
+            name="refunds",
+            description="Refunds",
+            content="x",
+        )
+        db.add(skill)
+        await db.flush()
+        await skill_usage_repo.record_uses(
+            db,
+            [SkillUseRecord(agent_id=run.agent_id, skill_id=skill.id, loaded=True)],
+            organization_id=ctx.organization_id,
+            run_id=run.id,
+            started_at=datetime.now(UTC),
+        )
+        started = await AuthoringService(db).start_skill(ctx, skill.id, AuthoringStart())
+        skill.archived_at = datetime.now(UTC)
+        await db.flush()
+
+        await AuthoringWorker(started.id, ctx.organization_id, sessions=_sessions(db)).run()
+
+        request = await db.get(AuthoringRequest, started.id)
+        assert request is not None and request.error_code == "no_edit_skill"
+        assert request.error == "The skill is archived, so nobody may edit it."
+
     async def test_a_skill_gone_mid_request_fails_it(self, db):
         ctx, agent, run = await _setup(db)
         skill = Skill(

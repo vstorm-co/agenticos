@@ -1,5 +1,5 @@
 ---
-source_sha: "6dc0fb368481"
+source_sha: "2b6e94322349"
 ---
 
 # Skills { #skills }
@@ -639,6 +639,32 @@ entonces a mano.
 Aceptar se rechaza en cuanto main o el fork tienen una versión más nueva que la que
 leyó la combinación, y una sesión cuyas líneas avanzaron mientras esperaba termina
 como obsoleta: empieza otra para incluir la versión más nueva.
+
+### Archivar un skill { #archiving-a-skill }
+
+Un skill que nadie usa puede archivarse en lugar de borrarse
+(`POST /skills/{id}/archive`, con acceso de edición). No se borra nada: sus
+versiones, forks, archivos e historial se conservan. Mientras está archivado:
+
+- los agents que lo vinculan conservan el vínculo y no lo cargan, lean main,
+  una versión fijada o un fork. Sus specs no cambian, y publicar con el vínculo
+  está permitido. El Builder y la página del agent dicen que el skill está
+  archivado y ofrecen **Restaurar** y **Desvincular**;
+- es de solo lectura. Editar el skill, sus archivos y sus versiones, iniciar una
+  comprobación o una sesión de mejora y mover un agent a otra de sus versiones se
+  rechazan con «Restore it first». Leerlo y borrarlo siguen siendo posibles;
+- la biblioteca, los selectores y las herramientas de la plataforma lo dejan
+  fuera; `GET /skills?archived=true` lista los skills archivados, y el filtro
+  **Archivados** de la biblioteca los muestra.
+
+Archivar cancela las sesiones de mejora abiertas del skill y detiene sus
+comprobaciones en curso. `GET /skills/{id}/archive-impact` dice cuántas son antes
+de confirmar, y nombra los agents activos que vinculan el skill entre los que
+puedes inspeccionar, contando el resto. La entrada de auditoría `skill.archived`
+registra lo que se canceló. `POST /skills/{id}/unarchive` restaura el skill tal
+como estaba: los agents lo cargan en su siguiente run. Un skill archivado sigue
+ocupando su nombre, así que instalar un skill de la galería con ese nombre lo
+indica como ya presente.
 
 ### Borrar un skill { #deleting-a-skill }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "6dc0fb368481"
+source_sha: "2b6e94322349"
 ---
 
 # Skille { #skills }
@@ -622,6 +622,33 @@ scalić go linia po linii w rozsądnym czasie; zmiany przenosi się wtedy ręczn
 odrzucana, gdy main albo fork ma nowszą wersję niż ta, którą odczytało scalenie,
 a sesja, której linie poszły dalej, gdy czekała, kończy się jako nieaktualna: zacznij
 nową, żeby objąć nowszą wersję.
+
+### Archiwizowanie skilla { #archiving-a-skill }
+
+Nieużywany skill można zarchiwizować zamiast go usuwać
+(`POST /skills/{id}/archive`, z prawem edycji). Nic nie jest usuwane: wersje,
+forki, pliki i historia zostają. Dopóki skill jest zarchiwizowany:
+
+- agenty, które go wiążą, zachowują powiązanie i go nie wczytują, niezależnie
+  od tego, czy czytają main, przypiętą wersję czy fork. Ich spec się nie
+  zmienia, a publikacja z tym powiązaniem jest dozwolona. Builder i strona
+  agenta mówią, że skill jest zarchiwizowany, i oferują **Przywróć** oraz
+  **Odepnij**;
+- jest tylko do odczytu. Edycja skilla, jego plików i wersji, start
+  sprawdzenia lub sesji ulepszania i przeniesienie agenta na inną jego wersję
+  są odrzucane z komunikatem „Restore it first”. Czytanie i usuwanie zostają
+  dostępne;
+- biblioteka, selektory i narzędzia platformy go pomijają;
+  `GET /skills?archived=true` listuje zarchiwizowane skille, a filtr
+  **Zarchiwizowane** w bibliotece je pokazuje.
+
+Archiwizacja anuluje otwarte sesje ulepszania skilla i zatrzymuje jego trwające
+sprawdzenia. `GET /skills/{id}/archive-impact` mówi, ile ich jest, zanim
+potwierdzisz, i wymienia żywe agenty wiążące skill spośród tych, które możesz
+podejrzeć, a resztę liczy. Wpis audytu `skill.archived` zapisuje, co anulowano.
+`POST /skills/{id}/unarchive` przywraca skill w niezmienionym stanie: agenty
+wczytują go przy następnym runie. Zarchiwizowany skill nadal trzyma swoją nazwę,
+więc instalacja skilla z galerii o tej nazwie zgłasza go jako już obecny.
 
 ### Usuwanie skilla { #deleting-a-skill }
 

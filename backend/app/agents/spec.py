@@ -1721,7 +1721,8 @@ class AgentSpec(BaseModel):
             "Skills this agent may read. Checked at publish against the "
             "publisher's own access: binding a skill hands its body and its files "
             "to every run of the agent, so it can only lend what the publisher "
-            "could read themselves."
+            "could read themselves. One that is archived stays bound and is not "
+            "loaded until it is restored."
         ),
         json_schema_extra={"x-resource": "skill"},
     )

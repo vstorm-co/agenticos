@@ -333,6 +333,17 @@ function AgentBuilderPage({ params }: PageProps) {
     isLoading: skillsLoading,
     error: skillsError,
   } = useSkills({ limit: 100 });
+  // Archived skills are listed apart; read here so a bound one is told apart from a
+  // deleted one, and offered back.
+  const {
+    skills: archivedSkills,
+    total: archivedSkillCount,
+    isLoading: archivedSkillsLoading,
+    error: archivedSkillsError,
+  } = useSkills({
+    limit: 100,
+    archived: true,
+  });
   const {
     files: contextFiles,
     total: contextCount,
@@ -580,6 +591,8 @@ function AgentBuilderPage({ params }: PageProps) {
     !contextError &&
     !skillsLoading &&
     !skillsError &&
+    !archivedSkillsLoading &&
+    !archivedSkillsError &&
     can(Perm.mcpManage) &&
     !connectionsLoading &&
     !connectionsError &&
@@ -1719,7 +1732,7 @@ function AgentBuilderPage({ params }: PageProps) {
             }
           }}
         >
-          <ArchivedBindingsNote spec={spec} collections={collections} />
+          <ArchivedBindingsNote spec={spec} collections={collections} skills={archivedSkills} />
           {canViewRuns && (
             <DraftEvalNote
               agentId={id}
@@ -1820,8 +1833,8 @@ function AgentBuilderPage({ params }: PageProps) {
           collections={collections}
           contextFiles={contextFiles}
           contextTotal={contextCount}
-          skills={skills}
-          skillTotal={skillCount}
+          skills={[...skills, ...archivedSkills]}
+          skillTotal={skillCount + archivedSkillCount}
           connections={mcpConnections}
           catalog={mcpCatalog}
           loaded={referenceListsLoaded}
@@ -1831,6 +1844,7 @@ function AgentBuilderPage({ params }: PageProps) {
         <ArchivedReferences
           spec={spec}
           collections={collections}
+          skills={archivedSkills}
           onUnbind={update}
           canUnbind={canEdit}
         />

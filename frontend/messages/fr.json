@@ -1244,7 +1244,9 @@
       "notice": "La base de connaissances »{name}« est archivée — l’agent ne l’utilise pas",
       "restore": "Restaurer",
       "unbind": "Délier",
-      "publishNote": "{count, plural, =1 {La base de connaissances archivée {names} reste liée, et l’agent ne la consultera pas.} other {Les bases de connaissances archivées {names} restent liées, et l’agent ne les consultera pas.}}"
+      "publishNote": "{count, plural, =1 {La base de connaissances archivée {names} reste liée, et l’agent ne la consultera pas.} other {Les bases de connaissances archivées {names} restent liées, et l’agent ne les consultera pas.}}",
+      "skillNotice": "Le skill »{name}« est archivé — l’agent ne l’utilise pas",
+      "publishSkillNote": "{count, plural, =1 {Le skill archivé {names} reste lié, et l’agent ne le chargera pas.} other {Les skills archivés {names} restent liés, et l’agent ne les chargera pas.}}"
     }
   },
   "auth": {
@@ -6607,6 +6609,10 @@
       "knowledge-archived": {
         "title": "Rangée, pas supprimée",
         "body": "Une base de connaissances que personne n’utilise peut être archivée : elle garde tout, cesse de se synchroniser et les agents l’ignorent. Archivées les affiche à nouveau, et Restaurer en ramène une."
+      },
+      "skills-archived": {
+        "title": "Rangé, pas supprimé",
+        "body": "Un skill que personne n’utilise peut être archivé : il garde tout, les agents ne le chargent plus et ses sessions et vérifications ouvertes sont annulées. Archivés les affiche à nouveau, et Restaurer en ramène un."
       }
     },
     "chooseLanguage": "Langue",
@@ -8844,7 +8850,11 @@
       "skills2": "Skills",
       "sort": "Trier",
       "writeDownSomethingYour": "Transformez un processus répétable en skill : une checklist de revue, un format de rapport ou une procédure de support. Associez-le aux agents qui en ont besoin.",
-      "youCannotSeeOrganization": "Vous ne pouvez pas voir les skills de cette organisation"
+      "youCannotSeeOrganization": "Vous ne pouvez pas voir les skills de cette organisation",
+      "viewFilterLabel": "Afficher",
+      "viewFilterAll": "Tous",
+      "viewFilterArchived": "Archivés",
+      "noArchivedSkills": "Aucun skill archivé"
     },
     "vault": {
       "accessTo": "Accès à {name}",
@@ -10103,7 +10113,12 @@
         }
       },
       "skillDetails": "Détails de la skill",
-      "openFullView": "Ouvrir la vue complète"
+      "openFullView": "Ouvrir la vue complète",
+      "archivedBadge": "Archivé",
+      "archive": "Archiver",
+      "restore": "Restaurer",
+      "archivedTitle": "Ce skill est archivé",
+      "archivedDescription": "Il est en lecture seule et les agents qui le lient ne le chargent pas. Restaurez-le pour l’utiliser à nouveau."
     },
     "check": {
       "title": "Vérifier ce changement sur chaque agent qui l’utilise",
@@ -10202,6 +10217,18 @@
       "text": "Texte",
       "download": "Télécharger le fichier",
       "binaryHelp": "Les fichiers binaires restent intacts. Téléchargez ce fichier ou remplacez-le par un téléversement."
+    },
+    "archivedBadge": "Archivé",
+    "archive": {
+      "archived": "Skill archivé",
+      "restored": "Skill restauré",
+      "title": "Archiver {name} ?",
+      "description": "Rien n’est supprimé. Ses versions, forks, fichiers et son historique sont conservés, il passe en lecture seule et les agents l’ignorent jusqu’à sa restauration.",
+      "confirm": "Archiver",
+      "usedBy": "{count, plural, =1 {1 agent actif le lie. Il garde la liaison et ignore ce skill :} other {# agents actifs le lient. Ils gardent la liaison et ignorent ce skill :}}",
+      "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
+      "cancels": "L’archivage annule {sessions, plural, =0 {aucune session d’amélioration} =1 {1 session d’amélioration} other {# sessions d’amélioration}} et {checks, plural, =0 {aucune vérification} =1 {1 vérification} other {# vérifications}} en cours.",
+      "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez."
     }
   },
   "states": {

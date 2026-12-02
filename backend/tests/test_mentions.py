@@ -66,7 +66,10 @@ class _World:
         self.archived_collection = SimpleNamespace(
             id=uuid.uuid4(), name="Old contracts", organization_id=ORG, archived_at=object()
         )
-        self.skill = SimpleNamespace(id=uuid.uuid4(), name="refund-policy")
+        self.skill = SimpleNamespace(id=uuid.uuid4(), name="refund-policy", archived_at=None)
+        self.archived_skill = SimpleNamespace(
+            id=uuid.uuid4(), name="old-policy", archived_at=object()
+        )
         self.context = SimpleNamespace(id=uuid.uuid4(), name="glossary")
         self.reviewer = _agent("Reviewer")
         self.writer = _agent("Writer")
@@ -99,7 +102,7 @@ class _World:
                     self.archived_collection.id,
                     uuid.uuid4(),
                 ],
-                skill_ids=[self.skill.id, uuid.uuid4()],
+                skill_ids=[self.skill.id, self.archived_skill.id, uuid.uuid4()],
                 context_ids=[self.context.id],
                 mcp_servers=[
                     {"account": "organization", "connection_id": self.connection.id},
@@ -164,7 +167,14 @@ class _World:
                 ),
             ),
             patch.object(
-                module.skill_repo, "get_many", AsyncMock(return_value={self.skill.id: self.skill})
+                module.skill_repo,
+                "get_many",
+                AsyncMock(
+                    return_value={
+                        self.skill.id: self.skill,
+                        self.archived_skill.id: self.archived_skill,
+                    }
+                ),
             ),
             patch.object(
                 module.context_repo,

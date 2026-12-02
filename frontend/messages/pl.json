@@ -4922,7 +4922,11 @@
       "skills2": "Skille",
       "sort": "Sortuj",
       "writeDownSomethingYour": "Zapisz powtarzalny proces jako skill: checklistę przeglądu, format raportu lub procedurę wsparcia. Dodaj go do agentów, które go potrzebują.",
-      "youCannotSeeOrganization": "Nie możesz zobaczyć skilli tej organizacji"
+      "youCannotSeeOrganization": "Nie możesz zobaczyć skilli tej organizacji",
+      "viewFilterLabel": "Pokaż",
+      "viewFilterAll": "Wszystkie",
+      "viewFilterArchived": "Zarchiwizowane",
+      "noArchivedSkills": "Brak zarchiwizowanych skilli"
     },
     "vault": {
       "accessTo": "Dostęp do {name}",
@@ -8491,6 +8495,10 @@
       "knowledge-archived": {
         "title": "Odłożone, nie usunięte",
         "body": "Nieużywaną bazę wiedzy można zarchiwizować: zachowuje wszystko, przestaje się synchronizować, a agenty ją pomijają. Zarchiwizowane pokazuje je znowu, a Przywróć przywraca bazę."
+      },
+      "skills-archived": {
+        "title": "Odłożone, nie usunięte",
+        "body": "Nieużywany skill można zarchiwizować: zachowuje wszystko, agenty przestają go wczytywać, a jego otwarte sesje i sprawdzenia zostają anulowane. Zarchiwizowane pokazuje je znowu, a Przywróć przywraca skill."
       }
     },
     "chooseLanguage": "Język",
@@ -9169,7 +9177,12 @@
         }
       },
       "skillDetails": "Szczegóły skilla",
-      "openFullView": "Otwórz pełny widok"
+      "openFullView": "Otwórz pełny widok",
+      "archivedBadge": "Zarchiwizowany",
+      "archive": "Archiwizuj",
+      "restore": "Przywróć",
+      "archivedTitle": "Ten skill jest zarchiwizowany",
+      "archivedDescription": "Jest tylko do odczytu, a agenty, które go wiążą, go nie wczytują. Przywróć go, aby znów go używać."
     },
     "check": {
       "title": "Sprawdź tę zmianę na każdym agencie, który używa skilla",
@@ -9268,6 +9281,18 @@
       "text": "Tekst",
       "download": "Pobierz plik",
       "binaryHelp": "Pliki binarne zachowujemy bez zmian. Pobierz plik lub zastąp go przesłanym plikiem."
+    },
+    "archivedBadge": "Zarchiwizowany",
+    "archive": {
+      "archived": "Skill zarchiwizowany",
+      "restored": "Skill przywrócony",
+      "title": "Zarchiwizować {name}?",
+      "description": "Nic nie zostanie usunięte. Wersje, forki, pliki i historia zostają, skill staje się tylko do odczytu, a agenty go pomijają, dopóki nie zostanie przywrócony.",
+      "confirm": "Archiwizuj",
+      "usedBy": "{count, plural, =1 {Wiąże go 1 aktywny agent. Zachowuje powiązanie i pomija ten skill:} few {Wiążą go # aktywne agenty. Zachowują powiązanie i pomijają ten skill:} many {Wiąże go # aktywnych agentów. Zachowują powiązanie i pomijają ten skill:} other {Wiąże go # aktywnego agenta. Zachowują powiązanie i pomijają ten skill:}}",
+      "hiddenAgents": "{count, plural, =1 {oraz 1 agent, którego nie widzisz} few {oraz # agenty, których nie widzisz} many {oraz # agentów, których nie widzisz} other {oraz # agenta, których nie widzisz}}",
+      "cancels": "Archiwizacja anuluje {sessions, plural, =0 {zero sesji ulepszania} =1 {1 sesję ulepszania} few {# sesje ulepszania} many {# sesji ulepszania} other {# sesji ulepszania}} i {checks, plural, =0 {zero sprawdzeń} =1 {1 sprawdzenie} few {# sprawdzenia} many {# sprawdzeń} other {# sprawdzenia}}, które trwają.",
+      "impactFailed": "Nie udało się odczytać, co zatrzyma archiwizacja. Zamknij to okno i spróbuj ponownie."
     }
   },
   "settings": {
@@ -11242,7 +11267,9 @@
       "notice": "Baza wiedzy »{name}« jest zarchiwizowana — agent z niej nie korzysta",
       "restore": "Przywróć",
       "unbind": "Odepnij",
-      "publishNote": "{count, plural, =1 {Zarchiwizowana baza wiedzy {names} pozostaje podpięta, a agent jej nie przeszuka.} other {Zarchiwizowane bazy wiedzy {names} pozostają podpięte, a agent ich nie przeszuka.}}"
+      "publishNote": "{count, plural, =1 {Zarchiwizowana baza wiedzy {names} pozostaje podpięta, a agent jej nie przeszuka.} other {Zarchiwizowane bazy wiedzy {names} pozostają podpięte, a agent ich nie przeszuka.}}",
+      "skillNotice": "Skill »{name}« jest zarchiwizowany — agent z niego nie korzysta",
+      "publishSkillNote": "{count, plural, =1 {Zarchiwizowany skill {names} pozostaje podpięty, a agent go nie wczyta.} other {Zarchiwizowane skille {names} pozostają podpięte, a agent ich nie wczyta.}}"
     }
   },
   "steps": {

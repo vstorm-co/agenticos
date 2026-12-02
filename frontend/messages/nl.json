@@ -1238,7 +1238,9 @@
       "notice": "Kennisbank »{name}« is gearchiveerd — de agent gebruikt haar niet",
       "restore": "Herstellen",
       "unbind": "Ontkoppelen",
-      "publishNote": "{count, plural, =1 {De gearchiveerde kennisbank {names} blijft gekoppeld, en de agent doorzoekt haar niet.} other {De gearchiveerde kennisbanken {names} blijven gekoppeld, en de agent doorzoekt ze niet.}}"
+      "publishNote": "{count, plural, =1 {De gearchiveerde kennisbank {names} blijft gekoppeld, en de agent doorzoekt haar niet.} other {De gearchiveerde kennisbanken {names} blijven gekoppeld, en de agent doorzoekt ze niet.}}",
+      "skillNotice": "Skill »{name}« is gearchiveerd — de agent gebruikt hem niet",
+      "publishSkillNote": "{count, plural, =1 {De gearchiveerde skill {names} blijft gekoppeld, en de agent laadt hem niet.} other {De gearchiveerde skills {names} blijven gekoppeld, en de agent laadt ze niet.}}"
     }
   },
   "auth": {
@@ -6723,6 +6725,10 @@
       "knowledge-archived": {
         "title": "Opgeborgen, niet verwijderd",
         "body": "Een kennisbank die niemand gebruikt, kun je archiveren: ze houdt alles, synchroniseert niet meer en agents slaan haar over. Gearchiveerd toont ze weer, en Herstellen haalt er een terug."
+      },
+      "skills-archived": {
+        "title": "Opgeborgen, niet verwijderd",
+        "body": "Een skill die niemand gebruikt, kun je archiveren: hij houdt alles, agents laden hem niet meer en zijn open sessies en controles worden geannuleerd. Gearchiveerd toont ze weer, en Herstellen haalt er een terug."
       }
     },
     "chooseLanguage": "Taal",
@@ -8962,7 +8968,11 @@
       "skills2": "Skills",
       "sort": "Sorteren",
       "writeDownSomethingYour": "Maak van een herhaalbaar proces een skill: een reviewchecklist, een rapportformaat of een supportprocedure. Koppel hem aan de agents die hem nodig hebben.",
-      "youCannotSeeOrganization": "Je kunt de skills van deze organisatie niet zien"
+      "youCannotSeeOrganization": "Je kunt de skills van deze organisatie niet zien",
+      "viewFilterLabel": "Tonen",
+      "viewFilterAll": "Alle",
+      "viewFilterArchived": "Gearchiveerd",
+      "noArchivedSkills": "Geen gearchiveerde skills"
     },
     "vault": {
       "accessTo": "Toegang tot {name}",
@@ -10223,7 +10233,12 @@
         }
       },
       "skillDetails": "Details van de skill",
-      "openFullView": "Volledige weergave openen"
+      "openFullView": "Volledige weergave openen",
+      "archivedBadge": "Gearchiveerd",
+      "archive": "Archiveren",
+      "restore": "Herstellen",
+      "archivedTitle": "Deze skill is gearchiveerd",
+      "archivedDescription": "Hij is alleen-lezen en de agents die hem koppelen laden hem niet. Herstel hem om hem weer te gebruiken."
     },
     "check": {
       "title": "Deze wijziging controleren op elke agent die hem gebruikt",
@@ -10322,6 +10337,18 @@
       "text": "Tekst",
       "download": "Bestand downloaden",
       "binaryHelp": "Binaire bestanden blijven ongewijzigd. Download dit bestand of vervang het door een upload."
+    },
+    "archivedBadge": "Gearchiveerd",
+    "archive": {
+      "archived": "Skill gearchiveerd",
+      "restored": "Skill hersteld",
+      "title": "{name} archiveren?",
+      "description": "Er wordt niets verwijderd. Versies, forks, bestanden en geschiedenis blijven bewaard, de skill wordt alleen-lezen en agents slaan hem over tot hij is hersteld.",
+      "confirm": "Archiveren",
+      "usedBy": "{count, plural, =1 {1 actieve agent koppelt hem. Die houdt de koppeling en slaat deze skill over:} other {# actieve agents koppelen hem. Ze houden de koppeling en slaan deze skill over:}}",
+      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
+      "cancels": "Archiveren annuleert {sessions, plural, =0 {geen verbetersessie} =1 {1 verbetersessie} other {# verbetersessies}} en {checks, plural, =0 {geen controle} =1 {1 controle} other {# controles}} die nu lopen.",
+      "impactFailed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw."
     }
   },
   "states": {

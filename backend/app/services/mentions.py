@@ -306,7 +306,7 @@ class MentionService:
             items += [
                 Mentionable(kind="skill", id=str(skill.id), name=skill.name)
                 for skill_id in spec.skill_ids
-                if (skill := skills.get(skill_id)) is not None
+                if (skill := skills.get(skill_id)) is not None and skill.archived_at is None
             ]
         if _bound(spec, "context"):
             files = await context_repo.get_many(

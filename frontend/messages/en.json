@@ -1238,7 +1238,9 @@
       "notice": "Knowledge base »{name}« is archived — the agent doesn't use it",
       "restore": "Restore",
       "unbind": "Unbind",
-      "publishNote": "{count, plural, =1 {The archived knowledge base {names} stays bound, and the agent will not search it.} other {The archived knowledge bases {names} stay bound, and the agent will not search them.}}"
+      "publishNote": "{count, plural, =1 {The archived knowledge base {names} stays bound, and the agent will not search it.} other {The archived knowledge bases {names} stay bound, and the agent will not search them.}}",
+      "skillNotice": "Skill »{name}« is archived — the agent doesn't use it",
+      "publishSkillNote": "{count, plural, =1 {The archived skill {names} stays bound, and the agent will not load it.} other {The archived skills {names} stay bound, and the agent will not load them.}}"
     }
   },
   "auth": {
@@ -6839,6 +6841,10 @@
       "knowledge-archived": {
         "title": "Put away, not deleted",
         "body": "A knowledge base nobody uses can be archived: it keeps everything, stops syncing and agents skip it. Archived shows them again, and Restore brings one back."
+      },
+      "skills-archived": {
+        "title": "Put away, not deleted",
+        "body": "A skill nobody uses can be archived: it keeps everything, agents stop loading it, and its open sessions and checks are cancelled. Archived shows them again, and Restore brings one back."
       }
     },
     "chooseLanguage": "Language",
@@ -9078,7 +9084,11 @@
       "skills2": "Skills",
       "sort": "Sort",
       "writeDownSomethingYour": "Turn a repeatable process into a skill: a review checklist, a report format or a support procedure. Attach it to the agents that need it.",
-      "youCannotSeeOrganization": "You cannot see this organization's skills"
+      "youCannotSeeOrganization": "You cannot see this organization's skills",
+      "viewFilterLabel": "Show",
+      "viewFilterAll": "All",
+      "viewFilterArchived": "Archived",
+      "noArchivedSkills": "No archived skills"
     },
     "vault": {
       "accessTo": "Access to {name}",
@@ -10339,7 +10349,12 @@
         }
       },
       "skillDetails": "Skill details",
-      "openFullView": "Open full view"
+      "openFullView": "Open full view",
+      "archivedBadge": "Archived",
+      "archive": "Archive",
+      "restore": "Restore",
+      "archivedTitle": "This skill is archived",
+      "archivedDescription": "It is read-only and the agents that bind it do not load it. Restore it to use it again."
     },
     "check": {
       "title": "Check this change on every agent that uses it",
@@ -10438,6 +10453,18 @@
       "text": "Text",
       "download": "Download file",
       "binaryHelp": "Binary files are preserved exactly. Download this file or replace it with an upload."
+    },
+    "archivedBadge": "Archived",
+    "archive": {
+      "archived": "Skill archived",
+      "restored": "Skill restored",
+      "title": "Archive {name}?",
+      "description": "Nothing is deleted. Its versions, forks, files and history are kept, it becomes read-only, and agents skip it until it is restored.",
+      "confirm": "Archive",
+      "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and skips this skill:} other {# live agents bind it. They keep the binding and skip this skill:}}",
+      "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
+      "cancels": "Archiving cancels {sessions, plural, =0 {no improvement session} =1 {1 improvement session} other {# improvement sessions}} and {checks, plural, =0 {no check} =1 {1 check} other {# checks}} that are running.",
+      "impactFailed": "Could not read what archiving would stop. Close this and try again."
     }
   },
   "states": {

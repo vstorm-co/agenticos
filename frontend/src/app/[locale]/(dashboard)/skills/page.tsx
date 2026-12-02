@@ -33,6 +33,11 @@ import {
   Pager,
   SearchInput,
   useDebounced,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
 import { usePermissions, useSkillSections, useSkills, useUrlState } from "@/hooks";
@@ -94,8 +99,11 @@ export default function SkillsPage() {
   // In the address, so a group's skills are a link somebody can send.
   const [groupId, setGroupId] = useUrlState("group");
   const [arrangeParam, setArrangeParam] = useUrlState("arrange");
+  // Archived skills are a flat list of their own: the sections arrange the ones in use.
+  const [viewParam, setViewParam] = useUrlState("view");
+  const showArchived = viewParam === "archived";
   const arrange = parseArrangement(arrangeParam);
-  const arranged = arrange !== "none";
+  const arranged = arrange !== "none" && !showArchived;
   const flat = useSkills({
     search,
     categories: selectedCategories,
@@ -103,6 +111,7 @@ export default function SkillsPage() {
     skip: page * PAGE_SIZE,
     limit: PAGE_SIZE,
     groupId,
+    archived: showArchived,
     enabled: !arranged,
   });
   const sectioned = useSkillSections({
@@ -207,7 +216,12 @@ export default function SkillsPage() {
       />
       <ListFilters
         compact
-        active={selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")}
+        active={
+          selectedCategories.length +
+          Number(groupId !== null) +
+          Number(sort !== "name") +
+          Number(showArchived)
+        }
       >
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           {/* A menu of checkboxes rather than a chip row: shelves are
@@ -271,6 +285,25 @@ export default function SkillsPage() {
                 setPage(0);
               }}
             />
+            <Select
+              value={showArchived ? "archived" : "all"}
+              onValueChange={(next) => {
+                setViewParam(next === "archived" ? next : null);
+                setPage(0);
+              }}
+            >
+              <SelectTrigger
+                className={FILTER_CONTROL}
+                aria-label={t("viewFilterLabel")}
+                data-tour="skills-archived"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
+                <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-muted-foreground text-xs">{t("sort")}</span>
@@ -345,16 +378,24 @@ export default function SkillsPage() {
                   : undefined
               }
               icon={BookOpen}
-              title={isFiltering ? t("noSkillMatches") : t("noSkillsYet")}
+              title={
+                showArchived
+                  ? t("noArchivedSkills")
+                  : isFiltering
+                    ? t("noSkillMatches")
+                    : t("noSkillsYet")
+              }
               description={
-                isFiltering
-                  ? t("namesDescriptionsPickedCategories")
-                  : canCreate
-                    ? t("writeDownSomethingYour")
-                    : t("nobodyHasWrittenSkill")
+                showArchived
+                  ? undefined
+                  : isFiltering
+                    ? t("namesDescriptionsPickedCategories")
+                    : canCreate
+                      ? t("writeDownSomethingYour")
+                      : t("nobodyHasWrittenSkill")
               }
               cta={
-                canCreate && !isFiltering
+                canCreate && !isFiltering && !showArchived
                   ? {
                       label: (
                         <>

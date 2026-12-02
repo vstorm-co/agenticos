@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -29,7 +30,9 @@ const source = (fields: Record<string, unknown>) => ({
 
 function renderWidget() {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <NextIntlClientProvider locale="en" messages={messages}>
         <KnowledgeFreshnessWidget
           title="Knowledge sync"
@@ -41,7 +44,7 @@ function renderWidget() {
   );
 }
 
-it.each(["error", "done"])("presents the worker's %s sync status", (status) => {
+it.each(["error", "done"])("presents the worker's %s sync status", async (status) => {
   useSyncSourcesMock.mockReturnValue({
     sources: [
       source({
@@ -55,7 +58,9 @@ it.each(["error", "done"])("presents the worker's %s sync status", (status) => {
   });
   renderWidget();
   const labels = messages.dashboard.widgets["knowledge-freshness"];
-  expect(screen.getByText(status === "error" ? labels.failing : labels.fresh)).toBeInTheDocument();
+  expect(
+    await screen.findByText(status === "error" ? labels.failing : labels.fresh),
+  ).toBeInTheDocument();
   if (status === "error") {
     expect(screen.getByText("The source could not be reached")).toBeInTheDocument();
     expect(screen.queryByText(labels.fresh)).not.toBeInTheDocument();
@@ -80,6 +85,26 @@ it("leaves out the sources of an archived knowledge base", async () => {
   renderWidget();
 
   expect(await screen.findByText("Wiki")).toBeInTheDocument();
-  await vi.waitFor(() => expect(screen.queryByText("Handbook")).not.toBeInTheDocument());
+  expect(screen.queryByText("Handbook")).not.toBeInTheDocument();
   expect(screen.getByText("Template")).toBeInTheDocument();
+});
+
+it("shows no source until the bases are read, and retries both reads when they fail", async () => {
+  const refetch = vi.fn();
+  listKnowledgeBasesMock.mockRejectedValueOnce(new Error("down"));
+  useSyncSourcesMock.mockReturnValue({
+    sources: [source({})],
+    isLoading: false,
+    error: null,
+    refetch,
+  });
+  renderWidget();
+
+  expect(screen.queryByText("Handbook")).not.toBeInTheDocument();
+  await userEvent.click(
+    await screen.findByRole("button", { name: messages.dashboard.errors.retry }),
+  );
+
+  expect(refetch).toHaveBeenCalled();
+  expect(await screen.findByText("Handbook")).toBeInTheDocument();
 });

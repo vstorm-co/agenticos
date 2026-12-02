@@ -580,6 +580,7 @@ export const qk = {
       limit: number;
       groupId: string;
       section?: string;
+      archived?: boolean;
     }) => ["skills", "list", query] as const,
     sections: (query: {
       arrange: string;
@@ -589,6 +590,7 @@ export const qk = {
       groupId: string;
     }) => ["skills", "sections", query] as const,
     detail: (id: string) => ["skills", id] as const,
+    archiveImpact: (id: string) => ["skills", id, "archive-impact"] as const,
     gallery: () => ["skills", "gallery"] as const,
     galleryPreview: (key: string) => ["skills", "gallery", "preview", key] as const,
     resource: (skillId: string, resourceId: string) =>
