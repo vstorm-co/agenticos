@@ -1,5 +1,5 @@
 ---
-source_sha: "ce063e9af839"
+source_sha: "70ac7806b5df"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -190,7 +190,8 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 - **Un chat como una app de mensajería.** El `+` del campo de mensaje abre Cámara,
   Fotos y Archivos, luego la entrada de voz y los comandos, la llamada, el modelo y
   las aprobaciones. Al abrir el chat se ofrece una foto hecha hace un momento; solo
-  llegan al mensaje las fotos que tocas.
+  llegan al mensaje las fotos que tocas. Toca una foto adjunta en el campo del
+  mensaje para ver su vista previa antes de enviarla.
 - **Gestos.** Desliza una aprobación pendiente a la derecha para aprobarla o a la
   izquierda para rechazarla, y tira de una página hacia abajo para volver a leerla,
   con una vibración cuando soltar va a actuar.

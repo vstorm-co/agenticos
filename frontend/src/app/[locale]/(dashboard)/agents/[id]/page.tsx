@@ -115,6 +115,7 @@ import { ThinkingSetting } from "@/components/agents/thinking-setting";
 import { EnvironmentsPanel } from "@/components/agents/environments-panel";
 import { useGuardedPromotion } from "@/components/agents/promotion-dialog";
 import { useAgentEvalSuites } from "@/hooks/use-eval-suites";
+import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { DraftEvalNote } from "@/components/evals/draft-eval-note";
 import { EvalsPanel } from "@/components/evals/evals-panel";
 import { EvalSuitesCard } from "@/components/evals/suites/eval-suites-card";
@@ -273,6 +274,7 @@ export default function AgentPage({ params }: PageProps) {
 }
 
 function AgentBuilderPage({ params }: PageProps) {
+  const narrow = useNarrowScreen();
   const monetary = useMonetaryInputs();
   const money = useMoney();
   const t = useTranslations("pages.agents");
@@ -1349,7 +1351,18 @@ function AgentBuilderPage({ params }: PageProps) {
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuContent
+                  align="end"
+                  className="w-64"
+                  style={
+                    narrow
+                      ? {
+                          maxHeight:
+                            "min(18rem, var(--radix-dropdown-menu-content-available-height))",
+                        }
+                      : undefined
+                  }
+                >
                   <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>
                     <Pencil className="size-4" />
                     {tc("details")}
