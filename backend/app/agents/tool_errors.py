@@ -4,6 +4,9 @@ Validation is rejected before execution. An exception after dispatch does not
 prove that an external action failed, so its disposition remains unknown.
 Only errors built here carry the provenance used by transcript rendering;
 matching JSON from an external server is still untrusted diagnostic text.
+Harness `ReportToolErrors` was evaluated and is not used: it reports exceptions
+below the capability hooks, so `on_tool_execute_error`, which holds this module's
+classification, never runs for them. A pin test keeps that fact checked.
 """
 
 import json
@@ -291,6 +294,42 @@ def _expected_type(schema: dict[str, JsonValue], code: str) -> str:
     }.get(code, "schema-compatible value")
 
 
+def controlled_failure(tool: str, error: Exception) -> ControlledToolError:
+    """Classify an exception raised after dispatch as the model-visible error."""
+    code: ErrorCode = "execution_unknown"
+    recovery: Recovery = "inspect_execution_status"
+    execution: ExecutionDisposition = "unknown"
+    if isinstance(error, EnvironmentCapacityError):
+        code, recovery, execution = "tool_unavailable", "stop", "not_started"
+    elif isinstance(error, PermissionError) or (
+        isinstance(error, AppException) and error.status_code in (401, 403)
+    ):
+        code, recovery = "permission_denied", "stop"
+    elif isinstance(error, TimeoutError | ConnectionError) or (
+        isinstance(error, AppException) and error.status_code in (429, 503)
+    ):
+        code = "transient_failure"
+    message = (
+        error.message
+        if isinstance(error, AppException)
+        else f"Tool execution failed: {type(error).__name__}."
+    )
+    disposition = (
+        " The requested action did not start. Stop until environment capacity is available."
+        if execution == "not_started"
+        else " The execution outcome is unknown; check its status before retrying."
+    )
+    return tool_error(
+        tool=tool,
+        code=code,
+        execution=execution,
+        message=message + disposition,
+        recovery=recovery,
+        exception_type=type(error).__name__,
+        error=error,
+    )
+
+
 @dataclass
 class ToolErrors(AbstractCapability[AgentDeps]):
     """Report invalid arguments before approval and uncertain outcomes after dispatch."""
@@ -520,40 +559,7 @@ class ToolErrors(AbstractCapability[AgentDeps]):
     ) -> object:
         if isinstance(error, RUN_STOP_ERRORS):
             raise error
-        code: ErrorCode = "execution_unknown"
-        recovery: Recovery = "inspect_execution_status"
-        execution: ExecutionDisposition = "unknown"
-        if isinstance(error, EnvironmentCapacityError):
-            code, recovery, execution = "tool_unavailable", "stop", "not_started"
-        elif isinstance(error, PermissionError) or (
-            isinstance(error, AppException) and error.status_code in (401, 403)
-        ):
-            code, recovery = "permission_denied", "stop"
-        elif isinstance(error, TimeoutError | ConnectionError) or (
-            isinstance(error, AppException) and error.status_code in (429, 503)
-        ):
-            code = "transient_failure"
-        message = (
-            error.message
-            if isinstance(error, AppException)
-            else f"Tool execution failed: {type(error).__name__}."
-        )
-        disposition = (
-            " The requested action did not start. Stop until environment capacity is available."
-            if execution == "not_started"
-            else " The execution outcome is unknown; check its status before retrying."
-        )
-        raise ToolFailed(
-            tool_error(
-                tool=call.tool_name,
-                code=code,
-                execution=execution,
-                message=message + disposition,
-                recovery=recovery,
-                exception_type=type(error).__name__,
-                error=error,
-            )
-        ) from error
+        raise ToolFailed(controlled_failure(call.tool_name, error)) from error
 
     async def wrap_run(
         self, ctx: RunContext[AgentDeps], *, handler: WrapRunHandler
