@@ -1,5 +1,5 @@
 ---
-source_sha: "0e3f3c6c82f8"
+source_sha: "bacda2820f3d"
 ---
 
 # Sync-Quellen einrichten { #configure-sync-sources }
@@ -220,6 +220,8 @@ synchronisiert:
 | `30` | Alle 30 Minuten |
 | `120` | Alle 2 Stunden |
 | `1440` | Einmal am Tag |
+
+Die API speichert `0` als `null` und weist einen negativen Wert zurück.
 
 !!! warning "Ein Zeitplan braucht den Worker"
 
