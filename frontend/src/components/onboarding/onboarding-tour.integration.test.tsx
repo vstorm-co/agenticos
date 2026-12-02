@@ -574,6 +574,27 @@ describe("OnboardingTour's light", () => {
     }
   });
 
+  it.each([false, true])(
+    "treats a tour-highlighted section link as current=%s",
+    async (current) => {
+      const trigger = document.createElement("a");
+      trigger.href = "?tab=build";
+      trigger.dataset.tour = "agent-tab-build";
+      trigger.setAttribute("aria-controls", "driver-popover-content");
+      trigger.setAttribute("aria-expanded", "true");
+      if (current) trigger.setAttribute("aria-current", "page");
+      const target = document.createElement("div");
+      target.dataset.tour = "agent-instructions-header";
+      serveElements(trigger, target);
+      openBuilderHelp();
+      render(<OnboardingTour />, { wrapper });
+
+      await waitFor(() => expect(light.focus).toHaveBeenLastCalledWith(target));
+      if (current) expect(activateTab).not.toHaveBeenCalled();
+      else expect(activateTab).toHaveBeenCalledWith(trigger);
+    },
+  );
+
   it("leaves a disclosure closed when its target is visible outside it", async () => {
     const trigger = document.createElement("button");
     trigger.dataset.tour = "agent-tab-build";

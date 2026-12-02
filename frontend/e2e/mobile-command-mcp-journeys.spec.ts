@@ -44,7 +44,7 @@ test("phone command editing guards drafts, serializes writes and confirms remova
     expect(createBounds).not.toBeNull();
     expect(createBounds!.x + createBounds!.width).toBeLessThanOrEqual(320);
     await expect(
-      page.getByRole("heading", { name: "Settings", level: 1, exact: true }),
+      page.getByRole("heading", { name: "Personal settings", level: 1, exact: true }),
     ).toBeVisible();
     const rowBounds = await row.boundingBox();
     expect(rowBounds).not.toBeNull();

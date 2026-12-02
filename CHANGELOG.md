@@ -24,6 +24,16 @@ Two things are versioned separately from this file and worth knowing about:
 - Agents that read original documents with their own tools can skip extracted text files for attachments, including in Project chats.
 - The chat approval card names the delegate that asks for a call, as the Approvals tab does.
 
+### Changed
+
+- Use direct horizontal tabs across personal settings, organization settings, and deployment administration. Organization members have a details drawer, and personal two-step verification sits under Account & security.
+
+- Open organization permissions on the assigned role, add search to directory mappings, and distinguish inherited retention periods from explicitly indefinite requests.
+
+- Use a section chooser on phones, show API usage above the key list, and separate user details from account actions.
+
+- Illustrate the sidebar prompts for guided setup and the desktop app. Use labeled controls and swipe gestures when both prompts are available.
+
 ### Fixed
 
 - Keep the Architect below the phone's status bar and keep nested action menus in place while tapping.

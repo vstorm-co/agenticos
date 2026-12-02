@@ -6,6 +6,9 @@
     "ctaShort": "GitHub"
   },
   "admin": {
+    "accountActions": "Actions sur le compte",
+    "impersonateHint": "Ouvrez une session en tant que cet utilisateur pour diagnostiquer son problème.",
+    "reactivateHint": "Autorisez cet utilisateur à se connecter de nouveau.",
     "activeSessions": "Sessions actives",
     "passwordReset": "Réinitialiser le mot de passe",
     "passwordResetHint": "Envoyez un e-mail de réinitialisation à {email} ou copiez un lien valable une heure à transmettre directement. Le lien ne peut servir qu’une fois.",
@@ -32,7 +35,7 @@
     "delete": "Supprimer",
     "deleteUser": "Supprimer l’utilisateur",
     "deleteUserNamed": "Supprimer {email} ?",
-    "demote": "Rétrograder",
+    "demote": "Retirer les droits d’administration",
     "dislikes": "Je n’aime pas",
     "displayName": "Nom affiché",
     "email": "E-mail",
@@ -40,7 +43,7 @@
     "failedImpersonateUser": "Échec de l’usurpation d’identité de l’utilisateur",
     "failedLoadUsers": "Échec du chargement des utilisateurs",
     "failedUpdateUser": "Échec de la mise à jour de l’utilisateur",
-    "impersonate": "Usurper l’identité",
+    "impersonate": "Ouvrir en tant qu’utilisateur",
     "nowActingAs": "Vous agissez maintenant en tant que {email}",
     "joined": "Inscrit le",
     "likes": "J’aime",
@@ -52,7 +55,7 @@
     "noConversationsFound": "Aucune conversation.",
     "owner": "Propriétaire",
     "permanentlyRemovesUserTheir": "Supprime définitivement l’utilisateur, ses conversations et son solde de crédits. Cette action est irréversible.",
-    "promoteAdmin": "Promouvoir administrateur",
+    "promoteAdmin": "Accorder les droits d’administration",
     "reactivate": "Réactiver",
     "recentConversations": "Conversations récentes",
     "search": "Rechercher...",
@@ -4660,9 +4663,7 @@
       "title": "Pour commencer",
       "carousel": "carrousel",
       "slide": "diapositive",
-      "position": "{current} sur {total}",
-      "previous": "Carte précédente",
-      "next": "Carte suivante"
+      "position": "{current} sur {total}"
     }
   },
   "legal": {
@@ -5010,6 +5011,15 @@
     "you": "(vous)"
   },
   "nav": {
+    "members": "Membres",
+    "roles": "Rôles",
+    "directory": "Annuaire",
+    "budgetAndApprovals": "Budget et approbations",
+    "security": "Sécurité",
+    "dataRetention": "Conservation des données",
+    "aiAndServices": "IA et services",
+    "accountSecurity": "Compte et sécurité",
+    "browserSignIns": "Connexions dans le navigateur",
     "searchUnavailable": "Certains résultats de recherche n’ont pas pu être chargés.",
     "memory": "Mémoire",
     "account": "Compte",
@@ -5079,7 +5089,6 @@
     "connections": "Connexions",
     "organization": "Organisation",
     "documents": "Documents",
-    "signIns": "Connexions",
     "projects": "Projets",
     "allProjects": "Tous les projets",
     "backgroundJobs": "Tâches d’arrière-plan",
@@ -7199,8 +7208,6 @@
       "runPythonCall": "Appel {index} : {name}"
     },
     "retention": {
-      "title": "Conservation des données",
-      "description": "Combien de temps cette organisation conserve chaque classe de données, et ce que le déploiement autorise.",
       "organizations": "Organisations",
       "members": "Membres",
       "notYours": "La conservation est un paramètre d’administrateur",
@@ -7209,6 +7216,8 @@
       "dataClass": "Données",
       "keepForDays": "Conserver (jours)",
       "whatSweeps": "Ce qui se passe réellement",
+      "deploymentPeriod": "Valeur par défaut",
+      "emptyPeriodHint": "Un champ resté vide utilise la valeur par défaut du déploiement. Effacer une durée définie demande une conservation sans limite. La durée effective indique la règle appliquée par le déploiement.",
       "forEver": "indéfiniment",
       "keptForEver": "Conservé jusqu’à ce que quelqu’un le supprime",
       "afterDays": "Supprimé après {days} jours",
@@ -7232,8 +7241,6 @@
     "memory": {
       "showing": "Affichage de {from}–{to} sur {total}",
       "older": "Plus anciens",
-      "title": "Votre mémoire",
-      "description": "Voyez ce dont vos agents se souviennent, d’où cela vient et qui peut l’utiliser.",
       "writtenBy": "Écrit par {agent} · {when}",
       "anAgent": "un agent",
       "suppressed": "Désactivé",
@@ -7352,7 +7359,7 @@
       "everyStatusHereComes": "Vérifications en direct de ce déploiement. Les résultats s’actualisent toutes les 30 secondes tant que l’actualisation automatique est activée.",
       "failedFetchHealth": "Échec de la récupération de l’état de santé",
       "failingServices": "En échec : {names}",
-      "inspect": "Inspecter",
+      "inspect": "Voir les détails de {name}",
       "joined": "Inscrit",
       "json": "JSON",
       "latencyMs": "{ms} ms",
@@ -7394,9 +7401,8 @@
       "totalCount": "{count, number} au total",
       "tryAgain": "Réessayer",
       "user": "Utilisateur",
-      "usersConversationsOrgsSystem": "Utilisateurs, conversations, organisations et santé du système.",
       "view": "Voir",
-      "workspaceAdministration": "Administration",
+      "workspaceAdministration": "Administration du déploiement",
       "usersCard": "Utilisateurs",
       "organizationsCouldNotBeRead": "Les organisations n’ont pas pu être lues.",
       "settingsSaved": "Paramètres du déploiement enregistrés.",
@@ -7438,8 +7444,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Ajouter",
       "domainsRemove": "Retirer {domain}",
-      "noticesTitle": "Annonces et maintenance",
-      "noticesHint": "Ce que l’on dit à toutes les personnes qui utilisent ce déploiement, et s’il est ouvert.",
       "noticeAnnouncement": "Annonce",
       "noticeAnnouncementHint": "Affichée au-dessus de chaque page pour les utilisateurs connectés, jusqu’à ce qu’ils la ferment. Laissez vide pour la retirer.",
       "noticeLevel": "Style de l’annonce",
@@ -8021,6 +8025,7 @@
       "termsOfService": "Conditions d’utilisation"
     },
     "orgs": {
+      "memberDetails": "Détails sur {name}",
       "searchOrganizations": "Rechercher des organisations…",
       "searchPermissions": "Rechercher des permissions…",
       "noPermissionsMatch": "Aucune permission ne correspond à votre recherche",
@@ -8045,10 +8050,7 @@
       "member": "Membre",
       "memberCount": "{count, plural, =1 {1 membre} other {# membres}}",
       "members": "Membres",
-      "members2": "Membres",
-      "members3": "Membres",
       "membersCard": "Membres",
-      "membersDescription": "{count, plural, =1 {1 personne a} other {# personnes ont}} accès à cette organisation. Les propriétaires et administrateurs peuvent inviter des collègues et ajuster les rôles.",
       "nameAvatarShownAcross": "Nom et avatar affichés dans toute l’application à tous les membres de cette organisation.",
       "newOrganization": "Nouvelle organisation",
       "noMembersYet": "Aucun membre pour l’instant",
@@ -8069,6 +8071,8 @@
       "roleFor": "Rôle pour {email}",
       "roles": "Rôles",
       "rolesUnavailable": "La liste des rôles n’a pas pu être chargée, les rôles ne peuvent donc pas être modifiés ici. Rechargez la page et réessayez.",
+      "roleAccessHelp": "Comprendre les règles d’accès",
+      "team": "équipe",
       "scopeDescription": "Les permissions de ressource portent une portée - <strong>propres</strong> désigne ce que vous avez créé, <strong>partagées</strong> ajoute ce qui a été partagé avec vous, <strong>toutes</strong> désigne toute l’organisation. Partager une seule ressource peut élargir l’accès au-delà du rôle, jamais le réduire.",
       "scoped": "(restreint)",
       "serverDidNotReturn": "Le serveur n’a pas renvoyé le catalogue des rôles. Essayez de recharger la page.",
@@ -8079,17 +8083,13 @@
       "switchBetweenWorkspacesManage": "Passez d’une organisation à l’autre, gérez les membres et créez-en de nouvelles pour collaborer avec votre équipe.",
       "uploadFailed": "Échec du téléversement",
       "usedOfMax": "{used} sur {max} utilisés",
-      "usersRoles": "Utilisateurs et rôles",
       "waitingOnResponse": "{count, plural, =1 {1 en attente d’une réponse} other {# en attente d’une réponse}}",
-      "whatEachRoleMay": "Ce que chaque rôle peut faire. Les permissions sont définies dans le code et regroupées en rôles - un rôle ne peut jamais détenir une permission que la plateforme ne définit pas.",
       "workspaceAvatarUpdated": "Avatar de l’organisation mis à jour",
       "workspaceName": "Nom de l’organisation",
       "workspaceProfile": "Profil de l’organisation",
       "workspaces": "Organisations",
       "you": "(vous)",
       "yourRoleHere": "Votre rôle ici est <badge>{role}</badge>",
-      "tabSecurity": "Sécurité",
-      "tabGovernance": "Budget et approbations",
       "tabAssistant": "IA et services",
       "editWorkspace": "Modifier le workspace",
       "workspaceAppearanceHint": "Nom, avatar et couleur de ce workspace.",
@@ -8101,9 +8101,7 @@
       "lastActionHint": "Actions auditées dans ce workspace. Les visites et les actions effectuées par usurpation d’identité ne sont pas incluses.",
       "noRecordedAction": "Aucune action consignée",
       "assistantServices": "Assistant et conversations",
-      "assistantServicesHint": "Choisissez comment les personnes obtiennent de l’aide, reçoivent des mises à jour et utilisent la voix.",
       "backgroundServices": "Services en arrière-plan",
-      "backgroundServicesHint": "Modèles et budgets pour le travail interne de la plateforme.",
       "deploymentAdminHint": "Dispose de toutes les autorisations dans cette organisation, quel que soit le rôle attribué."
     },
     "rag": {
@@ -8514,7 +8512,6 @@
       "strandedConfirm": "Je les ai supprimées, supprimer la connexion"
     },
     "settings": {
-      "absencesWorthStatingBecause": "Des absences qui méritent d’être dites, car une page de paramètres laisse entendre le contraire.",
       "accountDeleted": "Compte supprimé",
       "admin": "Administrateur du déploiement · ",
       "agentActivity": "Activité des agents",
@@ -8554,7 +8551,6 @@
       "howShouldWeCall": "Comment devons-nous vous appeler ?",
       "inAppChannel": "Dans l’application",
       "irreversible": "Cette action est irréversible",
-      "manageYourAccountIntegrations": "Gérez votre compte, vos intégrations, notifications et commandes slash.",
       "memberSince": "Membre depuis le {date}",
       "newPassword": "Nouveau mot de passe",
       "newPasswordMustBe": "Le nouveau mot de passe doit contenir au moins 8 caractères",
@@ -8615,14 +8611,13 @@
       "sentWelcome": "Bienvenue",
       "sentWelcomeReason": "Il est envoyé pendant la création du compte, avant qu’il existe un endroit où enregistrer une préférence, et le lien de connexion est ce qui vous permet d’entrer.",
       "sentWelcomeTrigger": "Une fois, à la création de votre compte - puis pour chaque lien de connexion que vous demandez.",
-      "settings": "Paramètres",
+      "settings": "Paramètres personnels",
       "signOutEverywhere": "Se déconnecter partout",
       "signOutEverywhere2": "Se déconnecter partout",
       "signOutFromAll": "Se déconnecter de tous les appareils ?",
       "signedOutFromAll": "Déconnecté de tous les appareils",
       "slashCommands": "Commandes slash",
       "squareImagesLookBest": "Votre photo est recadrée en cercle.",
-      "transactionalEmailsWhatTriggers": "Les e-mails transactionnels, ce qui déclenche chacun d’eux, et pourquoi aucun n’est facultatif.",
       "updatePassword": "Mettre à jour le mot de passe",
       "uploadAvatar3": "Téléverser un avatar",
       "uploadAvatar4": "Téléverser un avatar",
@@ -8869,6 +8864,9 @@
       "title": "Connexions du navigateur"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Processus et planifications",
+      "pausedKinds": "Types de tâches en pause",
+      "noPausedKinds": "Aucun type de tâche n’est suspendu.",
       "noSchedules": "Aucune planification.",
       "status": {
         "queued": "En file",
@@ -9216,15 +9214,10 @@
       "unsaved": "Vous avez des modifications non enregistrées.",
       "discard": "Abandonner les modifications",
       "identity": "Identité",
-      "identityHint": "Nom, apparence et liens légaux affichés dans toute la console.",
       "access": "Accès et comptes",
-      "accessHint": "Contrôlez qui peut rejoindre, son organisation de départ et les limites d’utilisation.",
       "notices": "Annonces et maintenance",
-      "noticesHint": "Partagez un avis ou configurez l’écran de maintenance.",
       "services": "Voix et mobile",
-      "servicesHint": "Préférences d’enregistrement audio et notifications push de l’application mobile.",
-      "operations": "Mises à jour et diagnostics",
-      "operationsHint": "Mises à jour de l’application et diagnostics du déploiement."
+      "operations": "Mises à jour et diagnostics"
     }
   },
   "profile": {
@@ -11202,8 +11195,6 @@
       "aboutTheApp": "À propos de l’app de bureau",
       "unreadable": "L’app de bureau n’a pas indiqué quels sont ses paramètres. Redémarrez-la, ou mettez-la à jour si elle est plus ancienne que cette console.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "La créature sur votre bureau qui garde un œil sur vos agents.",
         "title": "Sur votre bureau",
         "description": "Faites-le glisser où vous voulez. Cliquez pour qu’il salue, double-cliquez pour ouvrir la console, clic droit pour son menu.",
         "shown": "Afficher blobby",
@@ -11235,8 +11226,6 @@
         "sizeHint": "Ou pincez-le sur le bureau, ou faites défiler dessus en maintenant ⌘."
       },
       "window": {
-        "heading": "App de bureau",
-        "headingHint": "Comment AgenticOS se comporte comme application sur cet ordinateur.",
         "title": "Fenêtre",
         "description": "Le style et le thème de la console se trouvent sous Profil, Apparence.",
         "launch_at_login": {
@@ -11253,7 +11242,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Raccourcis",
         "headingHint": "Globaux : ils fonctionnent quelle que soit l’application au premier plan.",
         "title": "Raccourcis globaux",
         "description": "Cliquez dans un champ, puis maintenez les modificateurs et appuyez sur une touche. Échap annule ; une combinaison exige au moins un modificateur.",
@@ -11518,8 +11506,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Application mobile",
-      "headingHint": "AgenticOS sur votre téléphone : les approbations et les questions de vos agents, où que vous soyez."
+      "heading": "Application mobile"
     },
     "addPhone": {
       "title": "Ajouter un téléphone",
@@ -13484,7 +13471,6 @@
   },
   "groups": {
     "title": "Groupes",
-    "description": "Ensembles nommés de membres de cette organisation, avec lesquels on partage en une fois.",
     "organizations": "Organisations",
     "members": "Membres",
     "intro": "Un groupe est un ensemble de membres avec lequel vous pouvez partager des agents, des skills, des collections et des secrets du vault en une seule étape. Chaque membre obtient l’accès que donne le partage, et rien ne change dans son rôle. Les mappages d’annuaire peuvent aussi placer des personnes dans un groupe à leur connexion.",
@@ -13645,9 +13631,9 @@
     "budgetOptions": "Limite de budget"
   },
   "directory": {
-    "navLabel": "Annuaire",
-    "title": "Mappages d’annuaire",
-    "description": "Quels groupes de l’annuaire font de quelqu’un quoi dans cette organisation.",
+    "searchMappings": "Rechercher des correspondances…",
+    "noMatchingMappings": "Aucune correspondance ne répond à votre recherche",
+    "howSyncWorks": "Fonctionnement de la synchronisation de l’annuaire",
     "organizations": "Organisations",
     "members": "Membres",
     "badge": "Annuaire",
@@ -18409,7 +18395,6 @@
       "manualHint": "Revenez à la configuration quand vous le souhaitez, même avec les rappels désactivés.",
       "manualAction": "Ouvrir la configuration",
       "snoozeDays": "{days, plural, one {Me le rappeler demain} other {Me le rappeler dans # jours}}",
-      "deploymentHint": "Configurez cette installation une seule fois.",
       "organizationHint": "Définissez les paramètres communs de votre équipe."
     },
     "administration": {

@@ -203,6 +203,7 @@ test("organization name, budget and voice settings survive guarded navigation", 
   await page.getByRole("button", { name: /^Switch organization/ }).click();
   await page.getByRole("menuitem", { name: new RegExp(name) }).click();
   const path = `/orgs/${org.id}/members`;
+  const sections = page.getByRole("navigation", { name: "Organizations", exact: true });
   await page.goto(`${path}?tab=profile`);
   const field = page.getByRole("textbox", { name: "Organization name", exact: true });
   const edited = `${name} edited`;
@@ -239,7 +240,7 @@ test("organization name, budget and voice settings survive guarded navigation", 
   await page.goto(`${path}?tab=governance`);
   const budget = page.getByRole("textbox", { name: "Limit (USD)", exact: true });
   await budget.fill("75.5");
-  await page.getByRole("tab", { name: "AI & services", exact: true }).click();
+  await sections.getByRole("link", { name: "AI & services", exact: true }).click();
   await page.getByRole("button", { name: "Speech to text", exact: true }).click();
   const length = page.getByRole("textbox", { name: "Max recording length", exact: true });
   await length.fill("8");
@@ -252,10 +253,10 @@ test("organization name, budget and voice settings survive guarded navigation", 
     .getByRole("dialog", { name: "Edit workspace", exact: true })
     .getByRole("button", { name: "Close", exact: true })
     .click();
-  await page.getByRole("tab", { name: "AI & services", exact: true }).click();
+  await sections.getByRole("link", { name: "AI & services", exact: true }).click();
   await page.getByRole("button", { name: "Speech to text", exact: true }).click();
   await expect(length).toHaveValue("8");
-  await page.getByRole("tab", { name: "Budget and approvals", exact: true }).click();
+  await sections.getByRole("link", { name: "Budget and approvals", exact: true }).click();
   await expect(budget).toHaveValue("75.5");
   await page.getByRole("button", { name: /^Switch organization/ }).click();
   await page.getByRole("menuitem", { name: /Personal/, exact: false }).click();

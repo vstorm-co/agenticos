@@ -1,5 +1,5 @@
 ---
-source_sha: "70ac7806b5df"
+source_sha: "26e26ab7c787"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -70,7 +70,7 @@ Telefons. Die Adresse des Servers einzugeben und sich anzumelden geht auch. Die
 Sitzung übersteht Neustarts, und die App sperrt sich nach fünf Minuten Abwesenheit
 hinter Face ID, Touch ID oder dem Fingerabdruck.
 
-**Aktive Sitzungen** unter Einstellungen → Profil listet jedes angemeldete Gerät:
+**Aktive Sitzungen** unter Einstellungen → Konto und Sicherheit listet jedes angemeldete Gerät:
 „AgenticOS for iOS 0.2.0“ für die App, sonst den Browser, und welche davon Push
 erhalten. Wer dort eine widerruft, meldet diese App sofort ab.
 
