@@ -10491,7 +10491,8 @@
       "confirm": "Archive",
       "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and skips this skill:} other {# live agents bind it. They keep the binding and skip this skill:}}",
       "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
-      "cancels": "Archiving cancels {sessions, plural, =0 {no improvement session} =1 {1 improvement session} other {# improvement sessions}} and {checks, plural, =0 {no check} =1 {1 check} other {# checks}} that are running."
+      "cancels": "Archiving cancels {sessions, plural, =0 {no improvement session} =1 {1 improvement session} other {# improvement sessions}} and {checks, plural, =0 {no check} =1 {1 check} other {# checks}} that are running.",
+      "impactFailed": "Could not read what archiving would stop. Close this and try again."
     }
   },
   "states": {

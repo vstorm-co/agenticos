@@ -14,13 +14,18 @@ import type { Skill, SkillArchiveImpact } from "@/types/providers";
  * open. Never cached: a session started a minute ago belongs in the count.
  */
 export function useSkillArchiveImpact(skillId: string, enabled: boolean) {
-  const { data } = useQuery({
+  const { data, isFetching, error } = useQuery({
     queryKey: qk.skills.archiveImpact(skillId),
     queryFn: () => apiClient.get<SkillArchiveImpact>(`/skills/${skillId}/archive-impact`),
     enabled,
     staleTime: 0,
   });
-  return data ?? null;
+  return {
+    impact: data ?? null,
+    /** A current answer is in hand: not a cached one being re-read, not a failure. */
+    current: data !== undefined && !isFetching && error === null,
+    failed: error !== null,
+  };
 }
 
 /** Archive and restore a skill; every list and page that shows it is refreshed. */

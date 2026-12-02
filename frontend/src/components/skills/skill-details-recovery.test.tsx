@@ -20,7 +20,7 @@ vi.mock("@/hooks/use-organizations", () => ({ useOrganizationList: () => ({ data
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => false }) }));
 vi.mock("@/hooks/use-skill-archive", () => ({
   useSkillArchive: () => ({ restore: { mutate: vi.fn() } }),
-  useSkillArchiveImpact: () => null,
+  useSkillArchiveImpact: () => ({ impact: null, current: false, failed: false }),
 }));
 vi.mock("@/hooks/use-url-state", () => ({ useUrlState: () => [null, vi.fn()] }));
 vi.mock("@/hooks/use-skill-versions", () => ({

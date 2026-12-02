@@ -26,13 +26,21 @@ it("reads what archiving a skill reaches only while its confirmation is open", a
     wrapper,
     initialProps: { open: false },
   });
-  expect(result.current).toBeNull();
+  expect(result.current).toEqual({ impact: null, current: false, failed: false });
   expect(apiClient.get).not.toHaveBeenCalled();
 
   rerender({ open: true });
 
-  await waitFor(() => expect(result.current).toEqual(impact));
+  await waitFor(() => expect(result.current).toEqual({ impact, current: true, failed: false }));
   expect(apiClient.get).toHaveBeenCalledWith("/skills/s1/archive-impact");
+});
+
+it("says when what archiving reaches could not be read", async () => {
+  vi.mocked(apiClient.get).mockRejectedValue(new Error("down"));
+  const { result } = renderHook(() => useSkillArchiveImpact("s1", true), { wrapper });
+
+  await waitFor(() => expect(result.current.failed).toBe(true));
+  expect(result.current.current).toBe(false);
 });
 
 it("archives and restores a skill, and says when either is refused", async () => {

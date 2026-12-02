@@ -25,7 +25,7 @@ export function ArchiveSkillDialog({
 }) {
   const t = useTranslations("skills.archive");
   const { archive } = useSkillArchive();
-  const impact = useSkillArchiveImpact(skill.id, open);
+  const { impact, current, failed } = useSkillArchiveImpact(skill.id, open);
   const named = impact?.agents ?? [];
   const hidden = impact?.hidden_agents ?? 0;
   const sessions = impact?.sessions_cancelled ?? 0;
@@ -38,6 +38,7 @@ export function ArchiveSkillDialog({
       description={t("description")}
       confirmLabel={t("confirm")}
       loading={archive.isPending}
+      confirmDisabled={!current}
       onConfirm={async () => {
         try {
           await archive.mutateAsync(skill.id);
@@ -49,6 +50,7 @@ export function ArchiveSkillDialog({
       }}
     >
       <div className="space-y-2 text-sm">
+        {failed && <p className="text-destructive">{t("impactFailed")}</p>}
         {named.length + hidden > 0 && (
           <div className="space-y-1">
             <p className="font-medium">{t("usedBy", { count: named.length + hidden })}</p>

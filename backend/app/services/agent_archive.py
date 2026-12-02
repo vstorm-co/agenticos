@@ -82,8 +82,14 @@ def _is_on(row: Dependant) -> bool:
 
 
 def _mine(ctx: AuthContext, item: _Item) -> bool:
-    """Whether the viewer may see this item by name: a watch is its owner's alone."""
-    return not isinstance(item.row, Watch) or item.row.user_id == ctx.user_id
+    """Whether the viewer may see this item by name: a watch is its owner's alone.
+
+    A key without `personal:consent` acts for its issuer without being them in
+    person, so their watches are counted, never named, through it.
+    """
+    if not isinstance(item.row, Watch):
+        return True
+    return item.row.user_id == ctx.user_id and ctx.acts_in_person
 
 
 class AgentArchiveService:

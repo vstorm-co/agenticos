@@ -7,6 +7,7 @@ it - by name and by content both.
 """
 
 import uuid
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
@@ -1045,6 +1046,34 @@ class TestSkillLibrary:
             await SkillService(_db()).install_from_library(ctx, "code-review")
 
         assert add_resource.await_count == 0
+
+
+@pytest.mark.anyio
+async def test_the_library_sync_leaves_an_archived_copy_and_refreshes_the_rest():
+    """An archived copy is read-only: the sync passes over it instead of stopping."""
+    ctx = _ctx(OrgRoleName.OWNER)
+    archived, live = _row("refunds"), _row("incidents")
+    archived.archived_at = datetime.now(UTC)
+    refresh = AsyncMock()
+
+    with (
+        patch(
+            f"{SKILLS_PATH}.audit_log_repo.installed_skill_keys",
+            new=AsyncMock(return_value=set()),
+        ),
+        patch(
+            f"{SKILLS_PATH}.skill_library.library",
+            return_value=[_bundled("refunds"), _bundled("incidents")],
+        ),
+        patch(
+            f"{SKILLS_PATH}.skill_repo.get_by_name",
+            new=AsyncMock(side_effect=[archived, live]),
+        ),
+        patch.object(SkillService, "_refresh_bundled", refresh),
+    ):
+        await SkillService(_db()).synchronize_library(ctx)
+
+    assert [call.args[2] for call in refresh.await_args_list] == [live]
 
 
 class TestResourceNames:

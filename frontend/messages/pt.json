@@ -10375,7 +10375,8 @@
       "confirm": "Arquivar",
       "usedBy": "{count, plural, =1 {1 agent ativo o vincula. Ele mantém o vínculo e ignora este skill:} other {# agents ativos o vinculam. Eles mantêm o vínculo e ignoram este skill:}}",
       "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}",
-      "cancels": "Arquivar cancela {sessions, plural, =0 {nenhuma sessão de melhoria} =1 {1 sessão de melhoria} other {# sessões de melhoria}} e {checks, plural, =0 {nenhuma verificação} =1 {1 verificação} other {# verificações}} em andamento."
+      "cancels": "Arquivar cancela {sessions, plural, =0 {nenhuma sessão de melhoria} =1 {1 sessão de melhoria} other {# sessões de melhoria}} e {checks, plural, =0 {nenhuma verificação} =1 {1 verificação} other {# verificações}} em andamento.",
+      "impactFailed": "Não foi possível ler o que o arquivamento interromperia. Feche isto e tente novamente."
     }
   },
   "states": {

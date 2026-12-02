@@ -9295,7 +9295,8 @@
       "confirm": "Archiwizuj",
       "usedBy": "{count, plural, =1 {Wiąże go 1 aktywny agent. Zachowuje powiązanie i pomija ten skill:} few {Wiążą go # aktywne agenty. Zachowują powiązanie i pomijają ten skill:} many {Wiąże go # aktywnych agentów. Zachowują powiązanie i pomijają ten skill:} other {Wiąże go # aktywnego agenta. Zachowują powiązanie i pomijają ten skill:}}",
       "hiddenAgents": "{count, plural, =1 {oraz 1 agent, którego nie widzisz} few {oraz # agenty, których nie widzisz} many {oraz # agentów, których nie widzisz} other {oraz # agenta, których nie widzisz}}",
-      "cancels": "Archiwizacja anuluje {sessions, plural, =0 {zero sesji ulepszania} =1 {1 sesję ulepszania} few {# sesje ulepszania} many {# sesji ulepszania} other {# sesji ulepszania}} i {checks, plural, =0 {zero sprawdzeń} =1 {1 sprawdzenie} few {# sprawdzenia} many {# sprawdzeń} other {# sprawdzenia}}, które trwają."
+      "cancels": "Archiwizacja anuluje {sessions, plural, =0 {zero sesji ulepszania} =1 {1 sesję ulepszania} few {# sesje ulepszania} many {# sesji ulepszania} other {# sesji ulepszania}} i {checks, plural, =0 {zero sprawdzeń} =1 {1 sprawdzenie} few {# sprawdzenia} many {# sprawdzeń} other {# sprawdzenia}}, które trwają.",
+      "impactFailed": "Nie udało się odczytać, co zatrzyma archiwizacja. Zamknij to okno i spróbuj ponownie."
     }
   },
   "settings": {

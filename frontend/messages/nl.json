@@ -10375,7 +10375,8 @@
       "confirm": "Archiveren",
       "usedBy": "{count, plural, =1 {1 actieve agent koppelt hem. Die houdt de koppeling en slaat deze skill over:} other {# actieve agents koppelen hem. Ze houden de koppeling en slaan deze skill over:}}",
       "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
-      "cancels": "Archiveren annuleert {sessions, plural, =0 {geen verbetersessie} =1 {1 verbetersessie} other {# verbetersessies}} en {checks, plural, =0 {geen controle} =1 {1 controle} other {# controles}} die nu lopen."
+      "cancels": "Archiveren annuleert {sessions, plural, =0 {geen verbetersessie} =1 {1 verbetersessie} other {# verbetersessies}} en {checks, plural, =0 {geen controle} =1 {1 controle} other {# controles}} die nu lopen.",
+      "impactFailed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw."
     }
   },
   "states": {

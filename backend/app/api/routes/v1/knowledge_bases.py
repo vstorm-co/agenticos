@@ -55,6 +55,7 @@ from app.schemas.sync_source import (
     SyncSourceRead,
     SyncSourceUpdate,
 )
+from app.services.collection_access import refuse_archived
 from app.services.ingestion_config import parse_override
 
 router = APIRouter(dependencies=[PUBLIC])
@@ -416,6 +417,7 @@ async def delete_kb_document(
     route repeating it.
     """
     kb = await service.get_for_write(kb_id, ctx=ctx)
+    refuse_archived(kb)
     await access.kb_document(kb, str(doc_id))
     await rag_doc_service.delete_document(str(doc_id), ingestion_service)
 

@@ -612,7 +612,7 @@ class SkillService:
                 else await self._card_bindings(ctx, arranged, [item.id for item in items]),
             ),
             total=total,
-            categories=await self.list_categories(ctx),
+            categories=await self.list_categories(ctx, archived=archived),
             suggested_categories=list(SUGGESTED_CATEGORIES),
         )
 
@@ -782,15 +782,18 @@ class SkillService:
             for skill in skills
         ]
 
-    async def list_categories(self, ctx: AuthContext) -> list[str]:
+    async def list_categories(self, ctx: AuthContext, *, archived: bool = False) -> list[str]:
         """Every distinct category among the skills this caller may see, for the listing's filter.
 
         Scoped like the listing itself, so a chip never names a shelf whose
         skills the caller cannot open - and never leads to an empty page. One
         choice per shelf: spellings differing only in letter case are one shelf,
-        which the filter matches in any case.
+        which the filter matches in any case. `archived` draws them from the
+        archived skills instead, as the Archived view lists them.
         """
-        scope = await self._listing_scope(ctx, shared_with_me=False, group_id=None)
+        scope = await self._listing_scope(
+            ctx, shared_with_me=False, group_id=None, archived=archived
+        )
         return skill_sections.fold_categories(
             await skill_repo.list_categories(self.db, **scope),
             SUGGESTED_CATEGORIES,
@@ -1163,6 +1166,8 @@ class SkillService:
         Called by the trusted shipped-agent installer as the organization's owner.
         Installation receipts distinguish a never-delivered skill from one somebody
         deleted. Edited and untracked copies retain the normal refresh protection.
+        An archived copy is read-only and is left as it is; the first sync after its
+        restore brings it up to date.
         """
         installed = await audit_log_repo.installed_skill_keys(
             self.db, organization_id=ctx.organization_id
@@ -1172,6 +1177,8 @@ class SkillService:
                 self.db, bundled.name, organization_id=ctx.organization_id
             )
             if existing is None and bundled.key in installed:
+                continue
+            if existing is not None and existing.archived_at is not None:
                 continue
             await self._refresh_bundled(
                 ctx, bundled, existing, replace_edited=False, wait_for_check=True

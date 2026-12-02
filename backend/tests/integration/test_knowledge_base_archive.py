@@ -25,6 +25,7 @@ from app.db.models.agent import Agent, AgentStatus
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.user import User
@@ -266,6 +267,53 @@ class TestReadOnlyWhileArchived:
         assert refused.value.message == ARCHIVED
         logs = select(func.count()).select_from(SyncLog).where(SyncLog.sync_source_id == source.id)
         assert await db.scalar(logs) == 0
+
+    async def test_its_documents_are_neither_deleted_nor_reingested(self, db: AsyncSession):
+        org, owner, kb, _ = await self._archived(db)
+        ctx = _ctx(org, owner)
+        doc = RAGDocument(
+            id=uuid.uuid4(),
+            collection_name=kb.collection_name,
+            filename="handbook.pdf",
+            filesize=4,
+            filetype="pdf",
+            storage_path="",
+            source_path="/handbook.pdf",
+            status=DocumentStatus.DONE,
+            chunk_count=0,
+            ingestion_config={},
+            organization_id=org.id,
+            knowledge_base_id=kb.id,
+        )
+        db.add(doc)
+        await db.flush()
+
+        with pytest.raises(BadRequestError) as by_base:
+            await kb_routes.delete_kb_document(
+                kb_id=kb.id,
+                doc_id=doc.id,
+                service=KnowledgeBaseService(db),
+                rag_doc_service=RAGDocumentService(db),
+                ingestion_service=AsyncMock(),
+                access=CollectionAccessService(db),
+                ctx=ctx,
+            )
+        with pytest.raises(BadRequestError) as by_id:
+            await CollectionAccessService(db).writable_document(ctx, str(doc.id))
+
+        assert by_base.value.message == by_id.value.message == ARCHIVED
+        assert await db.get(RAGDocument, doc.id) is not None
+
+    async def test_a_live_base_of_the_same_name_is_written_before_the_archived_one(
+        self, db: AsyncSession
+    ):
+        org, owner, kb, _ = await self._archived(db)
+        live = await _base(db, org, owner, name="Live", collection_name=kb.collection_name)
+        access = CollectionAccessService(db)
+
+        assert (await access.writable(_ctx(org, owner), kb.collection_name)).id == live.id
+        await KnowledgeBaseService(db).delete(live.id, ctx=_ctx(org, owner))
+        assert (await access.writable(_ctx(org, owner), kb.collection_name)).id == kb.id
 
     async def test_deleting_its_source_and_the_base_stays_open(self, db: AsyncSession):
         org, owner, kb, source = await self._archived(db)
