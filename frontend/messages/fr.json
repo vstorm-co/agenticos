@@ -10223,7 +10223,8 @@
       "confirm": "Archiver",
       "usedBy": "{count, plural, =1 {1 agent actif le lie. Il garde la liaison et ignore ce skill :} other {# agents actifs le lient. Ils gardent la liaison et ignorent ce skill :}}",
       "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
-      "cancels": "L’archivage annule {sessions, plural, =0 {aucune session d’amélioration} =1 {1 session d’amélioration} other {# sessions d’amélioration}} et {checks, plural, =0 {aucune vérification} =1 {1 vérification} other {# vérifications}} en cours."
+      "cancels": "L’archivage annule {sessions, plural, =0 {aucune session d’amélioration} =1 {1 session d’amélioration} other {# sessions d’amélioration}} et {checks, plural, =0 {aucune vérification} =1 {1 vérification} other {# vérifications}} en cours.",
+      "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez."
     }
   },
   "states": {

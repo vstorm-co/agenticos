@@ -335,7 +335,12 @@ function AgentBuilderPage({ params }: PageProps) {
   } = useSkills({ limit: 100 });
   // Archived skills are listed apart; read here so a bound one is told apart from a
   // deleted one, and offered back.
-  const { skills: archivedSkills, total: archivedSkillCount } = useSkills({
+  const {
+    skills: archivedSkills,
+    total: archivedSkillCount,
+    isLoading: archivedSkillsLoading,
+    error: archivedSkillsError,
+  } = useSkills({
     limit: 100,
     archived: true,
   });
@@ -586,6 +591,8 @@ function AgentBuilderPage({ params }: PageProps) {
     !contextError &&
     !skillsLoading &&
     !skillsError &&
+    !archivedSkillsLoading &&
+    !archivedSkillsError &&
     can(Perm.mcpManage) &&
     !connectionsLoading &&
     !connectionsError &&

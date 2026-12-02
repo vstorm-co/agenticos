@@ -10420,7 +10420,8 @@
       "confirm": "Lưu trữ",
       "usedBy": "{count, plural, =1 {1 agent đang hoạt động liên kết với nó. Agent giữ liên kết và bỏ qua skill này:} other {# agent đang hoạt động liên kết với nó. Chúng giữ liên kết và bỏ qua skill này:}}",
       "hiddenAgents": "{count, plural, =1 {và 1 agent bạn không xem được} other {và # agent bạn không xem được}}",
-      "cancels": "Việc lưu trữ huỷ {sessions, plural, =0 {không phiên cải thiện nào} =1 {1 phiên cải thiện} other {# phiên cải thiện}} và {checks, plural, =0 {không lượt kiểm tra nào} =1 {1 lượt kiểm tra} other {# lượt kiểm tra}} đang chạy."
+      "cancels": "Việc lưu trữ huỷ {sessions, plural, =0 {không phiên cải thiện nào} =1 {1 phiên cải thiện} other {# phiên cải thiện}} và {checks, plural, =0 {không lượt kiểm tra nào} =1 {1 lượt kiểm tra} other {# lượt kiểm tra}} đang chạy.",
+      "impactFailed": "Không đọc được những gì việc lưu trữ sẽ dừng. Hãy đóng cửa sổ này và thử lại."
     }
   },
   "states": {

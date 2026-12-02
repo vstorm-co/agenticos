@@ -20,11 +20,20 @@ export function KnowledgeFreshnessWidget({ title, hint, seeAll, options }: Dashb
   const t = useTranslations("dashboard.widgets.knowledge-freshness");
   const tTime = useTranslations("time");
   const locale = useLocale();
-  const { sources: all, isLoading, error, refetch } = useSyncSources();
-  const { data: bases = [] } = useQuery({
+  const {
+    sources: all,
+    isLoading: sourcesLoading,
+    error: sourcesError,
+    refetch,
+  } = useSyncSources();
+  const knowledgeBases = useQuery({
     queryKey: qk.kb.list(),
     queryFn: listKnowledgeBases,
   });
+  const bases = knowledgeBases.data ?? [];
+  // Until the bases are read, an archived base's paused sources cannot be told apart.
+  const isLoading = sourcesLoading || knowledgeBases.isLoading;
+  const error = sourcesError ?? knowledgeBases.error;
   const archived = new Set(bases.filter((kb) => kb.archived_at).map((kb) => kb.id));
   const sources = all.filter(
     (source) => source.knowledge_base_id === null || !archived.has(source.knowledge_base_id),
@@ -35,7 +44,12 @@ export function KnowledgeFreshnessWidget({ title, hint, seeAll, options }: Dashb
       {isLoading ? (
         <WidgetSkeleton />
       ) : error ? (
-        <WidgetErrorBody onRetry={() => refetch()} />
+        <WidgetErrorBody
+          onRetry={() => {
+            void refetch();
+            void knowledgeBases.refetch();
+          }}
+        />
       ) : sources.length === 0 ? (
         <WidgetEmptyBody
           icon={RefreshCw}

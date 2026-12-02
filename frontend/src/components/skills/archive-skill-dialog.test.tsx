@@ -11,15 +11,21 @@ const state = vi.hoisted(() => ({
     sessions_cancelled: number;
     checks_cancelled: number;
   } | null,
+  failed: false,
   archive: vi.fn(),
 }));
 vi.mock("@/hooks/use-skill-archive", () => ({
-  useSkillArchiveImpact: () => state.impact,
+  useSkillArchiveImpact: () => ({
+    impact: state.impact,
+    current: state.impact !== null && !state.failed,
+    failed: state.failed,
+  }),
   useSkillArchive: () => ({ archive: { mutateAsync: state.archive, isPending: false } }),
 }));
 
 beforeEach(() => {
   state.impact = null;
+  state.failed = false;
   state.archive.mockReset();
 });
 
@@ -47,10 +53,20 @@ it("names the agents, says what it cancels, and archives", async () => {
   expect(onOpenChange).toHaveBeenCalledWith(false);
 });
 
-it("lists nothing until it knows what archiving reaches", () => {
+it("lists nothing and holds the archive until it knows what archiving reaches", () => {
   render(<ArchiveSkillDialog skill={{ id: "s1", name: "tone" }} open onOpenChange={vi.fn()} />);
   expect(screen.queryByRole("link")).toBeNull();
   expect(screen.queryByText(/Archiving cancels/)).toBeNull();
+  expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
+});
+
+it("says when what archiving reaches could not be read, and holds the archive", () => {
+  state.failed = true;
+  render(<ArchiveSkillDialog skill={{ id: "s1", name: "tone" }} open onOpenChange={vi.fn()} />);
+  expect(
+    screen.getByText("Could not read what archiving would stop. Close this and try again."),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
 });
 
 it("stays open on a refusal and says nothing for a skill nothing uses", async () => {
