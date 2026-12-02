@@ -342,6 +342,26 @@ async def test_a_routine_not_reviewed_yet_shows_what_a_review_would_give(
     assert not review.can_allow and review.allow_blocked_reason == "permission"
 
 
+async def test_saving_a_proposed_ask_unchanged_stores_nothing(
+    db: AsyncSession, world: World
+) -> None:
+    """The console sends back what the review proposed; that is not the creator's Ask first."""
+    world.trigger.approved_sources = {"pending_review": True, "unavailable_sources": []}
+    await db.flush()
+    await become(db, world, OrgRoleName.BUILDER)
+    proposed = shown(await access(db, world))
+    assert proposed["execute"] == "ask"
+    saved = await save(
+        db, world, *(sandbox(name, value) for name, value in proposed.items() if value)
+    )
+    stored = read_policy(world.trigger.approved_sources)
+    assert not any(tool.setting == "ask" for tool in stored.tools)
+    assert shown(saved)["execute"] is None and effective(saved)["execute"] == "ask"
+    # Once reviewed nothing is proposed, so an Ask first saved now is a choice.
+    await save(db, world, sandbox("execute", "ask"))
+    assert shown(await access(db, world))["execute"] == "ask"
+
+
 async def test_a_routine_waiting_for_review_shows_the_restrictions_it_kept(
     db: AsyncSession, world: World
 ) -> None:

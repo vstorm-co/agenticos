@@ -596,11 +596,34 @@ class RoutineAccessService:
                 message="A routine cannot let a tool run without asking where its agent asks first",
                 details={"tools": released},
             )
-        # Only what differs from the mode's default is a decision worth keeping.
-        decided = {
-            key: value for key, value in chosen.items() if kept(offered[key], value, data.mode)
-        }
         allow_reason = await allow_blocked(self.db, ctx)
+        proposing = current.setup_required
+        if current.setup_required:
+            previous = restrictions_of(current.approved_sources)
+        else:
+            try:
+                stored = read_policy(current.approved_sources)
+            except RoutineSourcesRequired:
+                previous, proposing = {}, True
+            else:
+                previous, proposing = settings_of(stored), stored.grandfathered
+
+        def proposed(key: RoutineToolKey) -> RoutineToolSettingValue | None:
+            """What `review()` showed a tool with no setting of its own, if it proposed one."""
+            if not proposing or key in previous:
+                return None
+            return default_setting(offered[key], can_allow=allow_reason is None)
+
+        # Only what differs from the mode's default is a decision worth keeping. An
+        # `ask` the review proposed and the save sent back unchanged is not the
+        # creator's choice either: storing it would make the first save of every
+        # routine write one for each tool that changes something.
+        decided = {
+            key: value
+            for key, value in chosen.items()
+            if kept(offered[key], value, data.mode)
+            and not (value == "ask" and proposed(key) == "ask")
+        }
         # In `trust_agent` an `allow` is the default and is not stored, and the
         # delegates' setting is not read, so neither waives anything here.
         if allow_reason is not None and (
@@ -622,13 +645,6 @@ class RoutineAccessService:
                 raise AuthorizationError(
                     message="This routine may not trust its agent", details={"reason": trust_reason}
                 )
-        if current.setup_required:
-            previous = restrictions_of(current.approved_sources)
-        else:
-            try:
-                previous = settings_of(read_policy(current.approved_sources))
-            except RoutineSourcesRequired:
-                previous = {}
         # A saved setting for a tool not offered now (an account whose tool list
         # is unknown, an optional source that is down) is kept as it was: the
         # creator was not shown it, so the save cannot have changed it, and
