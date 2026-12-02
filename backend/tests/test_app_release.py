@@ -221,7 +221,7 @@ def test_ios_only_dispatch_skips_other_release_jobs() -> None:
 
 
 @pytest.mark.parametrize("compressed", [False, True])
-def test_ios_installs_plain_and_compressed_provisioning_profiles(
+def test_ios_configures_manual_signing_from_plain_and_compressed_profiles(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compressed: bool
 ) -> None:
     workflow = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
@@ -237,12 +237,27 @@ def test_ios_installs_plain_and_compressed_provisioning_profiles(
     security.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.chdir(ROOT)
     monkeypatch.setenv("API_KEY_ID", "EXAMPLE")
     monkeypatch.setenv("API_KEY", "example key")
+    team = "ABCD123456"
+    monkeypatch.setenv("TEAM_ID", team)
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
 
-    profile_id = "00000000-0000-0000-0000-000000000001"
-    profile = plistlib.dumps({"UUID": profile_id})
-    profiles = json.dumps([base64.b64encode(profile).decode()])
+    profile_ids = {
+        f"co.vstorm.agenticos{suffix}": f"00000000-0000-0000-0000-{index:012d}"
+        for index, suffix in enumerate(("", ".widgets", ".share"), start=1)
+    }
+    signed_profiles = {
+        profile_id: plistlib.dumps(
+            {
+                "UUID": profile_id,
+                "Entitlements": {"application-identifier": f"{team}.{bundle_id}"},
+            }
+        )
+        for bundle_id, profile_id in profile_ids.items()
+    }
+    profiles = json.dumps([base64.b64encode(raw).decode() for raw in signed_profiles.values()])
     packed = base64.b64encode(gzip.compress(profiles.encode())).decode()
     monkeypatch.setenv("PROFILES", "" if compressed else profiles)
     monkeypatch.setenv("PROFILES_GZIP", packed if compressed else "")
@@ -250,7 +265,38 @@ def test_ios_installs_plain_and_compressed_provisioning_profiles(
     runpy.run_path(str(installer))
 
     destination = tmp_path / "Library/Developer/Xcode/UserData/Provisioning Profiles"
-    assert (destination / f"{profile_id}.mobileprovision").read_bytes() == profile
+    for profile_id, raw in signed_profiles.items():
+        assert (destination / f"{profile_id}.mobileprovision").read_bytes() == raw
+    settings = (tmp_path / "ios-signing.xcconfig").read_text().splitlines()
+    assert "CODE_SIGN_STYLE = Manual" in settings
+    assert "CODE_SIGN_IDENTITY = Apple Distribution" in settings
+    assert f"DEVELOPMENT_TEAM = {team}" in settings
+    assert "PROFILE_BUNDLE = $(PRODUCT_BUNDLE_IDENTIFIER:identifier)" in settings
+    assert "PROVISIONING_PROFILE_SPECIFIER = $(PROFILE_$(PROFILE_BUNDLE))" in settings
+    for bundle_id, profile_id in profile_ids.items():
+        assert f"PROFILE_{bundle_id.replace('.', '_')} = {profile_id}" in settings
+    export = plistlib.loads((tmp_path / "ios-export-options.plist").read_bytes())
+    assert export == {
+        "method": "app-store-connect",
+        "destination": "export",
+        "signingStyle": "manual",
+        "signingCertificate": "Apple Distribution",
+        "teamID": team,
+        "provisioningProfiles": profile_ids,
+    }
+
+
+def test_ios_archive_and_export_use_local_signing_before_the_authenticated_upload() -> None:
+    release = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    steps = {step.get("name"): step for step in release["jobs"]["ios"]["steps"]}
+    build = steps["Archive and export IPA with local signing"]
+    assert not any(key.startswith("APPLE_API_") for key in build["env"])
+    assert '--archive-only --build-number "$BUILD_NUMBER"' in build["run"]
+    assert 'XCODE_XCCONFIG_FILE="$RUNNER_TEMP/ios-signing.xcconfig"' in build["run"]
+    assert "xcrun xcodebuild -exportArchive" in build["run"]
+    assert '-exportOptionsPlist "$RUNNER_TEMP/ios-export-options.plist"' in build["run"]
+    assert "-allowProvisioningUpdates" not in build["run"]
+    assert "iTMSTransporter -m upload" in steps["Submit to TestFlight processing"]["run"]
 
 
 def test_desktop_updater_manifest_has_only_one_writer() -> None:
