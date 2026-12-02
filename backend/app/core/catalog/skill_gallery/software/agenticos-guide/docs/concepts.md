@@ -201,6 +201,9 @@ touched, and each item is recorded. Somebody else whose routine or watch went
 with it is told in the app. A watch belongs to its owner, so the confirmation and
 the card below count other members' watches without naming them.
 
+While it is archived, no routine, channel binding, embed or eval suite can be
+created for it or turned on; restore it first.
+
 Restoring the agent restores the agent. Its routines and watches come back
 paused - a watch whose owner already has as many as allowed stays archived - and
 everything else stays off. The agent's page then shows a **Turned off when

@@ -1,5 +1,5 @@
 ---
-source_sha: "d355e93d1ccf"
+source_sha: "c796ed217d73"
 ---
 
 # Conceptos { #concepts }
@@ -215,6 +215,9 @@ toca lo que estaba encendido, y cada elemento queda registrado. Otra persona cuy
 rutina o vigilancia se fue con él recibe un aviso en la aplicación. Una
 vigilancia pertenece a su dueño, así que la confirmación y la tarjeta de abajo
 cuentan las vigilancias de otros miembros sin nombrarlas.
+
+Mientras está archivado, no se puede crear ni activar para él ninguna rutina,
+vínculo con un canal, embed ni suite de eval; primero hay que restaurarlo.
 
 Restaurar el agent restaura el agent. Sus rutinas y vigilancias vuelven en pausa
 -una vigilancia cuyo dueño ya tiene el máximo permitido sigue archivada- y todo lo
