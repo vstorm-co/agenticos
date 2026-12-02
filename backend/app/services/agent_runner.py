@@ -5507,6 +5507,9 @@ class AgentRunnerService:
         started_with: set[str] | None = None
         earlier: EarlierAttachments | None = None
         checked_earlier = False
+        can_parse_documents = spec.skip_document_text_companions or (
+            workspace is not None and workspace.parses_documents
+        )
         if workspace is not None:
             resources[WORKSPACE_RESOURCE] = workspace.workspace
             resources[WORKSPACE_SHARED_RESOURCE] = await self._workspace_shared(
@@ -5580,7 +5583,7 @@ class AgentRunnerService:
                     organization_id=ctx.organization_id,
                     user_id=ctx.user_id,
                     agent_id=agent.id,
-                    can_parse=workspace.parses_documents,
+                    can_parse=can_parse_documents,
                     # A file the input edge would refuse is never put back
                     # (#2481): its turn may have stopped before the edge ran.
                     screen=input_screen_for(spec),
@@ -5602,7 +5605,7 @@ class AgentRunnerService:
                         spec = _with_skills_briefing(spec)
                 if earlier is not None:
                     await restore_earlier_attachments(
-                        workspace.workspace, earlier, can_parse=workspace.parses_documents
+                        workspace.workspace, earlier, can_parse=can_parse_documents
                     )
                 # After the skills are written, so materialising them does not read as
                 # the turn's own output.
@@ -6223,7 +6226,7 @@ class AgentRunnerService:
                 resources["skills"],
                 resources[SKILL_BODIES_RESOURCE],
                 earlier=earlier,
-                can_parse=workspace.parses_documents,
+                can_parse=can_parse_documents,
                 checked_earlier=checked_earlier,
                 include_skills=not independent_agent_workspace,
             )
@@ -8498,10 +8501,8 @@ class AgentRunnerService:
         if attachments:
             router = AttachmentRouter(
                 prepared.workspace.workspace if prepared.workspace is not None else None,
-                # Whether the workspace can read a PDF itself. Known, not inferred
-                # from the briefing: a briefing is a best effort and this decides
-                # whether the extracted text is written at all.
-                can_parse=prepared.workspace is not None and prepared.workspace.parses_documents,
+                can_parse=prepared.spec.skip_document_text_companions
+                or (prepared.workspace is not None and prepared.workspace.parses_documents),
                 # Screened before a file is written, not only once the run starts
                 # (#2559): a refused file must not outlive its turn.
                 screen=input_edge,

@@ -102,9 +102,15 @@ class TestSpecContract:
             name="Support Copilot",
             description="Answers from the product wiki.",
             instructions="Cite your sources.",
+            skip_document_text_companions=True,
             capabilities=[{"id": "knowledge", "config": {"default_top_k": 8}}],
         )
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def test_existing_specs_keep_document_text_companions_by_default(self):
+        spec = AgentSpec.from_yaml("name: Support Copilot\n")
+
+        assert spec.skip_document_text_companions is False
 
     def test_several_accounts_of_one_server_round_trip(self):
         """Two of the organization's Outlook connections and each person's own
