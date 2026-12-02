@@ -6,6 +6,9 @@
     "ctaShort": "GitHub"
   },
   "admin": {
+    "accountActions": "Kontoaktionen",
+    "impersonateHint": "Starten Sie zur Fehleranalyse eine Sitzung als dieser Nutzer.",
+    "reactivateHint": "Erlauben Sie diesem Nutzer, sich erneut anzumelden.",
     "activeSessions": "Aktive Sitzungen",
     "passwordReset": "Passwort zurücksetzen",
     "passwordResetHint": "Sende eine E-Mail an {email} oder kopiere den Link zum direkten Weitergeben. Er ist eine Stunde gültig und einmal verwendbar.",
@@ -32,7 +35,7 @@
     "delete": "Löschen",
     "deleteUser": "Benutzer löschen",
     "deleteUserNamed": "{email} löschen?",
-    "demote": "Herabstufen",
+    "demote": "Instanz-Adminrechte entziehen",
     "dislikes": "Negative Bewertungen",
     "displayName": "Anzeigename",
     "email": "E-Mail",
@@ -40,7 +43,7 @@
     "failedImpersonateUser": "Identität des Benutzers konnte nicht übernommen werden",
     "failedLoadUsers": "Benutzer konnten nicht geladen werden",
     "failedUpdateUser": "Benutzer konnte nicht aktualisiert werden",
-    "impersonate": "Identität übernehmen",
+    "impersonate": "Als Nutzer öffnen",
     "nowActingAs": "Sie handeln jetzt als {email}",
     "joined": "Beigetreten",
     "likes": "Positive Bewertungen",
@@ -52,7 +55,7 @@
     "noConversationsFound": "Keine Unterhaltungen.",
     "owner": "Owner",
     "permanentlyRemovesUserTheir": "Entfernt den Benutzer, seine Unterhaltungen und sein Guthaben endgültig. Das lässt sich nicht rückgängig machen.",
-    "promoteAdmin": "Zum Admin machen",
+    "promoteAdmin": "Instanz-Adminrechte vergeben",
     "reactivate": "Reaktivieren",
     "recentConversations": "Letzte Unterhaltungen",
     "search": "Suchen …",
@@ -4753,9 +4756,7 @@
       "title": "Erste Schritte",
       "carousel": "Karussell",
       "slide": "Folie",
-      "position": "{current} von {total}",
-      "previous": "Vorherige Karte",
-      "next": "Nächste Karte"
+      "position": "{current} von {total}"
     }
   },
   "legal": {
@@ -5107,6 +5108,15 @@
     "you": "(Sie)"
   },
   "nav": {
+    "members": "Mitglieder",
+    "roles": "Rollen",
+    "directory": "Verzeichnis",
+    "budgetAndApprovals": "Budget und Freigaben",
+    "security": "Sicherheit",
+    "dataRetention": "Datenaufbewahrung",
+    "aiAndServices": "KI und Dienste",
+    "accountSecurity": "Konto und Sicherheit",
+    "browserSignIns": "Browser-Anmeldungen",
     "searchUnavailable": "Einige Suchergebnisse konnten nicht geladen werden.",
     "memory": "Gedächtnis",
     "account": "Konto",
@@ -5176,7 +5186,6 @@
     "connections": "Verbindungen",
     "organization": "Organisation",
     "documents": "Dokumente",
-    "signIns": "Anmeldungen",
     "projects": "Projekte",
     "allProjects": "Alle Projekte",
     "backgroundJobs": "Hintergrund-Jobs",
@@ -6701,8 +6710,6 @@
   },
   "pages": {
     "retention": {
-      "title": "Datenaufbewahrung",
-      "description": "Wie lange diese Organisation jede Datenklasse aufbewahrt und was das Deployment erlaubt.",
       "organizations": "Organisationen",
       "members": "Mitglieder",
       "notYours": "Die Aufbewahrung ist eine Einstellung der Administration",
@@ -6711,6 +6718,8 @@
       "dataClass": "Daten",
       "keepForDays": "Aufbewahren für (Tage)",
       "whatSweeps": "Was tatsächlich passiert",
+      "deploymentPeriod": "Standard der Instanz",
+      "emptyPeriodHint": "Ein unverändertes leeres Feld verwendet den Standard der Instanz. Löschst du eine eingetragene Frist, beantragst du eine unbegrenzte Aufbewahrung. Die wirksame Frist zeigt, was die Instanz anwendet.",
       "forEver": "für immer",
       "keptForEver": "Bleibt, bis jemand es löscht",
       "afterDays": "Nach {days} Tagen gelöscht",
@@ -6734,8 +6743,6 @@
     "memory": {
       "showing": "{from}–{to} von {total} werden angezeigt",
       "older": "Ältere",
-      "title": "Ihr Gedächtnis",
-      "description": "Sehen Sie, was Ihre Agents gespeichert haben, woher es stammt und wer es nutzen kann.",
       "writtenBy": "Geschrieben von {agent} · {when}",
       "anAgent": "ein Agent",
       "suppressed": "Unterdrückt",
@@ -6854,7 +6861,7 @@
       "everyStatusHereComes": "Aktuelle Prüfungen dieser Installation. Bei aktivierter automatischer Aktualisierung werden die Ergebnisse alle 30 Sekunden erneuert.",
       "failedFetchHealth": "Zustand konnte nicht abgerufen werden",
       "failingServices": "Fehlerhaft: {names}",
-      "inspect": "Untersuchen",
+      "inspect": "Details für {name} öffnen",
       "joined": "Beigetreten",
       "json": "JSON",
       "latencyMs": "{ms} ms",
@@ -6896,9 +6903,8 @@
       "totalCount": "{count, number} insgesamt",
       "tryAgain": "Erneut versuchen",
       "user": "Benutzer",
-      "usersConversationsOrgsSystem": "Benutzer, Unterhaltungen, Organisationen und Systemzustand.",
       "view": "Ansehen",
-      "workspaceAdministration": "Administration",
+      "workspaceAdministration": "Verwaltung der Installation",
       "usersCard": "Benutzer",
       "organizationsCouldNotBeRead": "Die Organisationen konnten nicht gelesen werden.",
       "settingsSaved": "Deployment-Einstellungen gespeichert.",
@@ -6940,8 +6946,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Hinzufügen",
       "domainsRemove": "{domain} entfernen",
-      "noticesTitle": "Hinweise und Wartung",
-      "noticesHint": "Was allen, die dieses Deployment nutzen, mitgeteilt wird, und ob es offen ist.",
       "noticeAnnouncement": "Ankündigung",
       "noticeAnnouncementHint": "Wird angemeldeten Benutzern über jeder Seite angezeigt, bis sie sie ausblenden. Leer lassen, um sie zu entfernen.",
       "noticeLevel": "Stil der Ankündigung",
@@ -7521,6 +7525,7 @@
       "termsOfService": "Nutzungsbedingungen"
     },
     "orgs": {
+      "memberDetails": "Details zu {name}",
       "searchOrganizations": "Organisationen suchen…",
       "searchPermissions": "Berechtigungen suchen…",
       "noPermissionsMatch": "Keine Berechtigungen passen zur Suche",
@@ -7545,10 +7550,7 @@
       "member": "Mitglied",
       "memberCount": "{count, plural, =1 {1 Mitglied} other {# Mitglieder}}",
       "members": "Mitglieder",
-      "members2": "Mitglieder",
-      "members3": "Mitglieder",
       "membersCard": "Mitglieder",
-      "membersDescription": "{count, plural, =1 {1 Person hat} other {# Personen haben}} Zugriff auf diese Organisation. Owner und Admins können Kolleginnen und Kollegen einladen und Rollen anpassen.",
       "nameAvatarShownAcross": "Name und Avatar, in der ganzen App für alle in dieser Organisation sichtbar.",
       "newOrganization": "Neue Organisation",
       "noMembersYet": "Noch keine Mitglieder",
@@ -7569,6 +7571,8 @@
       "roleFor": "Rolle für {email}",
       "roles": "Rollen",
       "rolesUnavailable": "Die Rollenliste konnte nicht geladen werden, Rollen lassen sich hier also nicht ändern. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "roleAccessHelp": "So funktioniert der Zugriff",
+      "team": "Team",
       "scopeDescription": "Ressourcen-Berechtigungen tragen einen Geltungsbereich – <strong>eigene</strong> ist, was Sie erstellt haben, <strong>geteilte</strong> nimmt hinzu, was mit Ihnen geteilt wurde, <strong>alle</strong> ist die ganze Organisation. Eine einzelne Ressource zu teilen kann den Zugriff über die Rolle hinaus erweitern, nie einengen.",
       "scoped": "(eingegrenzt)",
       "serverDidNotReturn": "Der Server hat den Rollenkatalog nicht zurückgegeben. Versuchen Sie, die Seite neu zu laden.",
@@ -7579,17 +7583,13 @@
       "switchBetweenWorkspacesManage": "Wechseln Sie zwischen Organisationen, verwalten Sie Mitglieder und legen Sie neue an, um mit Ihrem Team zusammenzuarbeiten.",
       "uploadFailed": "Upload fehlgeschlagen",
       "usedOfMax": "{used} von {max} belegt",
-      "usersRoles": "Benutzer & Rollen",
       "waitingOnResponse": "{count, plural, =1 {1 wartet auf eine Antwort} other {# warten auf eine Antwort}}",
-      "whatEachRoleMay": "Was jede Rolle darf. Berechtigungen sind im Code definiert und zu Rollen gebündelt – eine Rolle kann nie eine Berechtigung halten, die die Plattform nicht definiert.",
       "workspaceAvatarUpdated": "Organisations-Avatar aktualisiert",
       "workspaceName": "Name der Organisation",
       "workspaceProfile": "Organisationsprofil",
       "workspaces": "Organisationen",
       "you": "(Sie)",
       "yourRoleHere": "Ihre Rolle hier ist <badge>{role}</badge>",
-      "tabSecurity": "Sicherheit",
-      "tabGovernance": "Budget und Freigaben",
       "tabAssistant": "KI und Dienste",
       "editWorkspace": "Arbeitsbereich bearbeiten",
       "workspaceAppearanceHint": "Name, Avatar und Farbe dieses Arbeitsbereichs.",
@@ -7601,9 +7601,7 @@
       "lastActionHint": "Protokollierte Aktionen in diesem Arbeitsbereich. Besuche und Aktionen durch Identitätsübernahme sind nicht enthalten.",
       "noRecordedAction": "Keine erfasste Aktion",
       "assistantServices": "Assistent und Gespräche",
-      "assistantServicesHint": "Hilfe, Aktualisierungen und Sprachgespräche für Mitglieder einrichten.",
       "backgroundServices": "Hintergrunddienste",
-      "backgroundServicesHint": "Modelle und Budgets für die internen Aufgaben der Plattform.",
       "deploymentAdminHint": "Hat in dieser Organisation unabhängig von der zugewiesenen Rolle alle Berechtigungen."
     },
     "rag": {
@@ -8018,7 +8016,6 @@
       "strandedConfirm": "Ich habe sie gelöscht, Verbindung löschen"
     },
     "settings": {
-      "absencesWorthStatingBecause": "Auslassungen, die es wert sind genannt zu werden, weil eine Einstellungsseite das Gegenteil nahelegt.",
       "accountDeleted": "Konto gelöscht",
       "admin": "Deployment-Admin · ",
       "agentActivity": "Agent-Aktivität",
@@ -8058,7 +8055,6 @@
       "howShouldWeCall": "Wie sollen wir Sie nennen?",
       "inAppChannel": "In der App",
       "irreversible": "Das ist unumkehrbar",
-      "manageYourAccountIntegrations": "Verwalten Sie Ihr Konto, Ihre Integrationen, Benachrichtigungen und Slash-Befehle.",
       "memberSince": "Mitglied seit {date}",
       "newPassword": "Neues Passwort",
       "newPasswordMustBe": "Das neue Passwort muss mindestens 8 Zeichen haben",
@@ -8119,14 +8115,13 @@
       "sentWelcome": "Willkommen",
       "sentWelcomeReason": "Sie wird gesendet, während das Konto angelegt wird, bevor es irgendwo eine Einstellung zu hinterlegen gäbe, und der Anmeldelink ist Ihr Weg hinein.",
       "sentWelcomeTrigger": "Einmal, wenn Ihr Konto angelegt wird – und erneut für jeden Anmeldelink, den Sie anfordern.",
-      "settings": "Einstellungen",
+      "settings": "Persönliche Einstellungen",
       "signOutEverywhere": "Überall abmelden",
       "signOutEverywhere2": "Überall abmelden",
       "signOutFromAll": "Von allen Geräten abmelden?",
       "signedOutFromAll": "Von allen Geräten abgemeldet",
       "slashCommands": "Slash-Befehle",
       "squareImagesLookBest": "Dein Foto wird kreisförmig zugeschnitten.",
-      "transactionalEmailsWhatTriggers": "Die transaktionalen E-Mails, was jede auslöst und warum keine davon optional ist.",
       "updatePassword": "Passwort aktualisieren",
       "uploadAvatar3": "Avatar hochladen",
       "uploadAvatar4": "Avatar hochladen",
@@ -8375,6 +8370,9 @@
       "title": "Browser-Anmeldungen"
     },
     "backgroundJobs": {
+      "workersAndSchedules": "Worker und Zeitpläne",
+      "pausedKinds": "Pausierte Jobtypen",
+      "noPausedKinds": "Es sind keine Auftragstypen pausiert.",
       "noSchedules": "Keine Zeitpläne.",
       "status": {
         "queued": "Wartend",
@@ -9331,15 +9329,10 @@
       "unsaved": "Sie haben ungespeicherte Änderungen.",
       "discard": "Änderungen verwerfen",
       "identity": "Identität",
-      "identityHint": "Name, Erscheinungsbild und rechtliche Links in der Konsole.",
       "access": "Zugang und Konten",
-      "accessHint": "Zugangsregeln, Startorganisation und Nutzungslimits festlegen.",
       "notices": "Mitteilungen & Wartungsmodus",
-      "noticesHint": "Eine Ankündigung anzeigen oder den Wartungsbildschirm einrichten.",
       "services": "Dienste und Kosten",
-      "servicesHint": "Audioaufzeichnung und Push-Benachrichtigungen für die mobile App.",
-      "operations": "Updates & Diagnose",
-      "operationsHint": "Anwendungsupdates und Bereitstellungsdiagnose."
+      "operations": "Updates & Diagnose"
     }
   },
   "profile": {
@@ -13523,7 +13516,6 @@
   },
   "groups": {
     "title": "Gruppen",
-    "description": "Benannte Mengen von Mitgliedern dieser Organisation, für die wie für eine Person freigegeben wird.",
     "organizations": "Organisationen",
     "members": "Mitglieder",
     "intro": "Eine Gruppe ist eine Menge von Mitgliedern, für die Sie Agents, Skills, Collections und Secrets im Vault in einem Schritt freigeben. Alle in der Gruppe erhalten den Zugriff, den die Freigabe gewährt, und an ihrer Rolle ändert sich nichts. Verzeichniszuordnungen können Personen auch bei der Anmeldung in eine Gruppe aufnehmen.",
@@ -13684,9 +13676,9 @@
     "budgetOptions": "Budgetgrenze"
   },
   "directory": {
-    "navLabel": "Verzeichnis",
-    "title": "Verzeichniszuordnungen",
-    "description": "Welche Verzeichnisgruppen jemanden in dieser Organisation zu was machen.",
+    "searchMappings": "Zuordnungen suchen…",
+    "noMatchingMappings": "Keine Zuordnungen entsprechen deiner Suche",
+    "howSyncWorks": "So funktioniert die Verzeichnissynchronisierung",
     "organizations": "Organisationen",
     "members": "Mitglieder",
     "badge": "Verzeichnis",
@@ -18616,7 +18608,6 @@
       "manualHint": "Kehren Sie jederzeit zur Einrichtung zurück, auch bei ausgeschalteten Erinnerungen.",
       "manualAction": "Einrichtung öffnen",
       "snoozeDays": "{days, plural, one {Morgen erinnern} other {In # Tagen erinnern}}",
-      "deploymentHint": "Richte diese Installation einmalig ein.",
       "organizationHint": "Lege gemeinsame Vorgaben für dein Team fest."
     },
     "administration": {

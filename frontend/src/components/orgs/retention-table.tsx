@@ -44,6 +44,9 @@ export function RetentionFormLoading() {
       aria-busy="true"
       className="flex flex-1 flex-col"
     >
+      <p className="text-muted-foreground px-4 py-3 text-xs leading-5 sm:px-5">
+        {t("emptyPeriodHint")}
+      </p>
       <RetentionTable>
         {RETENTION_CLASSES.map((name) => (
           <tr key={name} className={RETENTION_ROW}>
@@ -54,7 +57,7 @@ export function RetentionFormLoading() {
               <span className="text-muted-foreground text-xs @3xl/retention:hidden">
                 {t("keepForDays")}
               </span>
-              <Skeleton className="h-9 w-28 rounded-md" />
+              <Skeleton className="h-9 w-44 max-w-full rounded-md" />
             </td>
             <td className={RETENTION_EFFECTIVE}>
               <Skeleton className="h-4 w-44 max-w-full" />
@@ -62,9 +65,14 @@ export function RetentionFormLoading() {
           </tr>
         ))}
       </RetentionTable>
-      <div className="space-y-3 border-t p-4 sm:p-5" aria-hidden="true">
+      <div
+        className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t p-4 sm:px-5"
+        aria-hidden="true"
+      >
         <Skeleton className="h-10 w-20 rounded-md" />
-        <p className="text-muted-foreground text-xs">{t("hardDeleteNotice")}</p>
+        <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-xs leading-5">
+          {t("hardDeleteNotice")}
+        </p>
       </div>
     </div>
   );

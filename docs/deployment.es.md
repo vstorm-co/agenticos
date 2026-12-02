@@ -1,5 +1,5 @@
 ---
-source_sha: "50e271ed8da9"
+source_sha: "5b7909f5abc7"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -168,7 +168,7 @@ no concede ninguna cuenta, rol ni sesión.
 
 ## Verificación en dos pasos para cuentas locales { #local-two-step-verification }
 
-Ve a **Ajustes → Perfil → Verificación en dos pasos** e introduce tu contraseña actual. Escanea el código QR con la aplicación de autenticación o introduce la clave manualmente. Introduce el primer código de seis dígitos y guarda los diez códigos de recuperación en un lugar seguro. Cada código funciona una sola vez.
+Ve a **Ajustes personales → Cuenta y seguridad → Verificación en dos pasos** e introduce tu contraseña actual. Escanea el código QR con la aplicación de autenticación o introduce la clave manualmente. Introduce el primer código de seis dígitos y guarda los diez códigos de recuperación en un lugar seguro. Cada código funciona una sola vez.
 
 Usa **Descargar .txt** para guardarlos en un archivo de texto o **Copiar todos los códigos** para copiarlos al portapapeles. Ambas acciones se realizan localmente en el navegador, sin otra petición a la API. Guarda el archivo o los códigos en un lugar seguro antes de elegir **Listo**; no se podrán volver a mostrar.
 

@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Balance backend CI shards using measured test-file runtimes, with a size-based
+  estimate for new files.
+
+## [1.103.0] - 2026-12-02
+
 ### Added
 
 - Agents that read original documents with their own tools can skip extracted text files for attachments, including in Project chats.
@@ -26,8 +33,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
-- Balance backend CI shards using measured test-file runtimes, with a size-based
-  estimate for new files.
+- Use direct horizontal tabs across personal settings, organization settings, and deployment administration. Organization members have a details drawer, and personal two-step verification sits under Account & security.
+
+- Open organization permissions on the assigned role, add search to directory mappings, and distinguish inherited retention periods from explicitly indefinite requests.
+
+- Use a section chooser on phones, show API usage above the key list, and separate user details from account actions.
+
+- Illustrate the sidebar prompts for guided setup and the desktop app. Use labeled controls and swipe gestures when both prompts are available.
 
 ### Fixed
 
@@ -23654,7 +23666,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.102.3...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.103.0...HEAD
+[1.103.0]: https://github.com/vstorm-co/agenticos/compare/v1.102.3...v1.103.0
 [1.102.3]: https://github.com/vstorm-co/agenticos/compare/v1.102.2...v1.102.3
 [1.102.2]: https://github.com/vstorm-co/agenticos/compare/v1.102.1...v1.102.2
 [1.102.1]: https://github.com/vstorm-co/agenticos/compare/v1.102.0...v1.102.1

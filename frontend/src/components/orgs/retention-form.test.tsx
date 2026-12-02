@@ -91,11 +91,30 @@ describe("the retention form", () => {
     expect(screen.getByText("afterDays:90")).toBeInTheDocument();
   });
 
-  it("calls an empty box for ever rather than missing", () => {
-    // `null` and unset differ on the wire, and this form means `null`.
-    renderForm({ effective: { conversations: null, audit: 2190 } });
+  it("distinguishes a deployment default from an explicit indefinite period", async () => {
+    renderForm({
+      requested: { runs: null, workspaces: 30 },
+      effective: { runs: null, workspaces: 30, audit: 2190 },
+    });
 
-    expect(screen.getAllByText("keptForEver").length).toBeGreaterThan(0);
+    const inherited = screen.getByLabelText("classes.conversations");
+    expect(inherited).toHaveAttribute("placeholder", "deploymentPeriod");
+    expect(inherited).toHaveAccessibleDescription(/emptyPeriodHint/);
+    expect(screen.getByLabelText("classes.runs")).toHaveAttribute("placeholder", "forEver");
+    const workspaces = screen.getByLabelText("classes.workspaces");
+    await userEvent.clear(workspaces);
+    expect(workspaces).toHaveAttribute("placeholder", "forEver");
+  });
+
+  it("describes a matching period plainly and an indefinite period bounded by the ceiling", () => {
+    renderForm({
+      requested: { runs: 30, workspaces: null },
+      effective: { runs: 30, workspaces: 90, audit: 2190 },
+      ceilings: { runs: 30, workspaces: 90 },
+    });
+
+    expect(screen.getByText("afterDays:30")).toBeInTheDocument();
+    expect(screen.getByText("cappedByDeployment:90")).toBeInTheDocument();
   });
 
   it("sends nothing at all when nothing was typed", async () => {
@@ -164,7 +183,7 @@ describe("the retention form", () => {
     // unlike its own settings page.
     renderForm({ conflicts: ["audit"] });
 
-    expect(screen.getByText("conflictingBounds:audit")).toBeInTheDocument();
+    expect(screen.getByText("conflictingBounds:classes.audit")).toBeInTheDocument();
   });
 
   it("says nothing about a save nobody made", () => {

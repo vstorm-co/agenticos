@@ -23,11 +23,14 @@ it("makes the wide permission matrix reachable by keyboard and names its headers
   await act(async () => {
     render(
       <Suspense>
-        <RolesPage params={Promise.resolve({ id: "org-1" })} />
+        <RolesPage />
       </Suspense>,
     );
   });
   const matrix = await screen.findByRole("region", { name: "Permission matrix" });
+  await userEvent.tab();
+  expect(screen.getByText("How access works")).toHaveFocus();
+  await userEvent.tab();
   await userEvent.tab();
   await userEvent.tab();
   expect(matrix).toHaveFocus();
@@ -35,11 +38,29 @@ it("makes the wide permission matrix reachable by keyboard and names its headers
   expect(screen.getByRole("rowheader", { name: /agents:view/ })).toHaveAttribute("scope", "row");
 });
 
+it("starts with the assigned role and compares all roles with the same search", async () => {
+  render(<RolesPage />);
+  const roleFilter = screen.getByRole("combobox", { name: "Filter by role" });
+  expect(roleFilter).toHaveValue("owner");
+  expect(screen.getAllByRole("columnheader")).toHaveLength(2);
+  expect(screen.getByRole("columnheader", { name: "owner" })).toBeVisible();
+
+  const search = screen.getByRole("textbox", { name: "Search permissions…" });
+  await userEvent.type(search, "agents");
+  await userEvent.selectOptions(roleFilter, "all");
+  expect(screen.getAllByRole("columnheader")).toHaveLength(ROLE_CATALOG.roles.length + 1);
+  expect(search).toHaveValue("agents");
+
+  await userEvent.selectOptions(roleFilter, "viewer");
+  expect(screen.getByRole("columnheader", { name: "viewer" })).toBeVisible();
+  expect(screen.queryByRole("columnheader", { name: "owner" })).not.toBeInTheDocument();
+});
+
 it("filters the permission matrix and restores it after clearing an unmatched search", async () => {
   await act(async () => {
     render(
       <Suspense>
-        <RolesPage params={Promise.resolve({ id: "org-1" })} />
+        <RolesPage />
       </Suspense>,
     );
   });
