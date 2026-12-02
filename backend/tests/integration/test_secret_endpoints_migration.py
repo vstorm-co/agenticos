@@ -587,6 +587,8 @@ def _account_package_round_trip(keys: dict[str, uuid.UUID]) -> None:
                         ).scalar_one()
                         == 0
                     )
+        # Later revisions may follow 0399; `alembic check` compares the head.
+        _alembic("upgrade", "head")
         _alembic("check")
     finally:
         engine.dispose()

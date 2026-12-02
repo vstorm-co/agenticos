@@ -1,5 +1,5 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "0a53e08acf80"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -3197,7 +3197,7 @@ W runie czatu - w czacie webowym albo w rozmowie powiązanego kanału - `send_ch
 
 Przed utworzeniem cyklicznego raportu ustal strefę czasową, harmonogram i miejsce dostarczenia, w tym użycie tego samego wątku lub nowego wpisu. Wpisz zweryfikowane identyfikatory bota, kanału i wątku oraz pełne zadanie do promptu rutyny, z końcowym dostarczeniem przez `send_chat_message`; kopia w konsoli trafia do dziennika rutyny.
 
-Nowe rutyny automatycznie zatwierdzają początkową dostępną konfigurację agenta w granicach uprawnień twórcy. Późniejsze rozszerzenia źródeł lub zmiany zachowania, w tym instrukcji i faktycznie używanych skilli, wymagają przeglądu dostępu przez właściciela. Brak opcjonalnego konta MCP nie blokuje innej pracy. Wysyłanie nadal podlega zgodom agenta i obowiązkowym zabezpieczeniom; nie obiecuj działania bez nadzoru, jeśli potrzebna jest zgoda. Rzeczywista blokada konfiguracji zapisuje rutynę jako wstrzymaną. Napraw istniejącą rutynę zamiast tworzyć duplikaty lub bez uzgodnienia zmieniać współdzielone powiązania agenta.
+Nowe rutyny przeglądają dostępną konfigurację agenta przy tworzeniu, w granicach uprawnień twórcy. Późniejszy przyrost źródeł, zmienione powiązania lub skille albo zmieniony prompt wymagają przeglądu dostępu przez właściciela; zmienione instrukcje agenta nie. Brak opcjonalnego konta MCP nie blokuje innej pracy. Wysyłanie nadal podlega zgodom agenta i obowiązkowym zabezpieczeniom; nie obiecuj działania bez nadzoru, jeśli potrzebna jest zgoda. Rzeczywista blokada konfiguracji zapisuje rutynę jako wstrzymaną. Napraw istniejącą rutynę zamiast tworzyć duplikaty lub bez uzgodnienia zmieniać współdzielone powiązania agenta.
 
 Długie zadania strumieniują tekst i rzeczywiste etapy narzędzi. W komunikatorach tekstowych bieżący etap pozostaje widoczny także po zdaniu postępu; ograniczone aktualizacje pokazują upływ czasu i zakończone kroki, bez wymyślonego procentu. Końcowa odpowiedź zastępuje stan tymczasowy. Platformy z natywnym strumieniem zachowują własną oś czasu.
 

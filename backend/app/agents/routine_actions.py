@@ -2,6 +2,7 @@
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import Protocol
 from uuid import UUID
 
 from pydantic_ai.capabilities import AbstractCapability
@@ -17,7 +18,17 @@ class RoutineToolDecision:
     consented_by: UUID | None = None
 
 
-RoutineToolCheck = Callable[[UUID, AgentSpec, ToolDefinition], Awaitable[RoutineToolDecision]]
+class RoutineToolCheck(Protocol):
+    async def __call__(
+        self,
+        agent_id: UUID,
+        spec: AgentSpec,
+        tool: ToolDefinition,
+        *,
+        namespace: str = "root",
+    ) -> RoutineToolDecision: ...
+
+
 RoutineToolPolicy = Callable[[ToolDefinition], Awaitable[RoutineToolDecision]]
 
 

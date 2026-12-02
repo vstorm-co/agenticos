@@ -375,7 +375,12 @@ def build_agent(
     if routine_action_check is not None:
         if agent_id is None:
             raise BadRequestError(message="A routine action policy requires an agent identity")
-        routine_policy = partial(routine_action_check, agent_id, spec)
+        namespace = (resources or {}).get("routine_behavior_namespace", "root")
+        if not isinstance(namespace, str):
+            raise BadRequestError(
+                message="A routine action policy requires an invocation namespace"
+            )
+        routine_policy = partial(routine_action_check, agent_id, spec, namespace=namespace)
     refuse_ungateable_approvals(spec)
     from app.agents.capabilities.workflows import WORKFLOW_IDS_RESOURCE, workflow_ids_of
     from app.agents.table_bindings import TABLE_GRANTS_RESOURCE

@@ -24,6 +24,7 @@ import {
   InviteLinkDialog,
   InviteMemberDialog,
   OrgApprovalWaiver,
+  OrgRoutineTrust,
   OrgAssistant,
   OrgPublicAttribution,
   OrgPublicLiveData,
@@ -694,6 +695,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           {org && <OrgCurrency org={org} />}
           {org && <OrgSpendingLimit org={org} />}
           {org && <OrgApprovalWaiver org={org} />}
+          {org && <OrgRoutineTrust org={org} />}
           {org && <OrgPublicAttribution org={org} />}
           {org && <OrgPublicLiveData org={org} />}
         </TabsContent>

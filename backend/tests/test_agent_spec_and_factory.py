@@ -1833,6 +1833,15 @@ async def test_routine_tool_policy_is_bound_to_the_exact_agent_and_published_spe
     with pytest.raises(BadRequestError, match="agent identity"):
         build_agent(spec, _model_spec(), organization_id=uuid.uuid4(), routine_action_check=policy)
     agent_id = uuid.uuid4()
+    with pytest.raises(BadRequestError, match="invocation namespace"):
+        build_agent(
+            spec,
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            agent_id=agent_id,
+            resources={"routine_behavior_namespace": None},
+            routine_action_check=policy,
+        )
     built = build_agent(
         spec,
         _model_spec(),
@@ -1846,4 +1855,4 @@ async def test_routine_tool_policy_is_bound_to_the_exact_agent_and_published_spe
     assert gate.routine_policy is not None
     tool = ToolDefinition(name="send", parameters_json_schema={})
     assert (await gate.routine_policy(tool)).required
-    policy.assert_awaited_once_with(agent_id, spec, tool)
+    policy.assert_awaited_once_with(agent_id, spec, tool, namespace="root")
