@@ -2431,6 +2431,71 @@ retryable in Background jobs. A rolled-back deletion leaves its files intact.
   [#1421](https://github.com/vstorm-co/agenticos/issues/1421). This page is
   about age; those are about a subject.
 
+## Housekeeping { #housekeeping }
+
+A nightly pass looks for what nobody uses any more and suggests archiving it,
+and for what has stayed archived a long time and suggests deleting it. It only
+suggests: nothing is archived or deleted until a person does it.
+
+The pass runs after the daily copy of each resource's last use has committed,
+over the usage that copy covers, so every suggestion is as of a stated date. A
+suggestion that no longer applies closes on the next pass.
+
+### Thresholds { #housekeeping-thresholds }
+
+Set them in **Organization settings → Budget and approvals → Housekeeping**,
+gated on `org:settings`. Anybody else who opens the tab sees
+them read-only. Each type has its own number of days and can be switched off.
+
+| Type | Default | Allowed |
+|---|---|---|
+| Agent with no runs | 60 days | 7–730 |
+| Workflow with no runs | 60 days | 7–730 |
+| Routine whose results nobody reads | 30 days | 7–730 |
+| Routine paused | 30 days | 7–730 |
+| Knowledge base nobody searches | 60 days | 7–730 |
+| Skill no agent loads | 60 days | 7–730 |
+| MCP connection with no calls | 60 days | 7–730 |
+| Channel bot with no messages | 60 days | 7–730 |
+| API key not used | 90 days | 7–730 |
+| API key never used since it was created | 30 days | 7–730 |
+| Archived, before suggesting to delete it | 180 days | 90–1095 |
+
+Two suggestions are raised today:
+
+- **Delete** an archived routine, watch, workflow or agent once it has been
+  archived longer than the last threshold. An agent is suggested only when it
+  was never used; an agent with a history stays archived.
+- **Archive** an agent draft that was never published and is older than the
+  agent threshold.
+
+The other thresholds are kept for the suggestions that read them.
+
+### Who sees a suggestion { #housekeeping-visibility }
+
+A suggestion is shown to whoever may act on its resource: `agents:edit` or an
+edit grant for an agent, `workflows:edit` or an edit grant for a workflow, the
+owner for a watch, and for a routine its creator with `agents:run` or anybody
+with `agents:edit` on its agent. Estimated amounts are shown only to members
+with `runs:view` or `budgets:manage`; others see the suggestion without them.
+
+### Keep it, or remind me later { #housekeeping-keep }
+
+**Keep** records that a resource is needed, for the whole organization: a
+reason (seasonal, used outside the platform, or other), an optional note, and
+how long it holds - 3 months, 6 months or until revoked. It closes the
+resource's open suggestions, and after it expires the next pass suggests the
+resource again only if the suggestion still applies. Its author, or anybody who
+may act on the resource, can revoke it. The audit log records
+`housekeeping.keep_recorded` and `housekeeping.keep_revoked` without the note,
+which is personal data and is cleared when its author is erased.
+
+**Remind me later** hides one suggestion from the person who clicked it, for a
+week or a month. Nobody else's view changes.
+
+Changing a threshold records `housekeeping.settings_updated` with the names of
+the types that changed. The routes are under `/api/v1/housekeeping`.
+
 ## What none of this covers
 
 Worth stating, because a governance page implies otherwise:

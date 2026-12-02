@@ -1,5 +1,5 @@
 ---
-source_sha: "81530757785d"
+source_sha: "c815ade5d369"
 ---
 
 # Governance { #governance }
@@ -2567,6 +2567,72 @@ Background jobs. Wycofanie usunięcia pozostawia pliki nienaruszone.
   ani usunięcia jednej osoby w całej organizacji, czyli
   [#1421](https://github.com/vstorm-co/agenticos/issues/1421). Ta strona jest o
   wieku; tamte są o podmiocie.
+
+## Porządki { #housekeeping }
+
+Nocny przebieg szuka tego, czego nikt już nie używa, i podpowiada archiwizację,
+oraz tego, co długo leży w archiwum, i podpowiada usunięcie. Tylko podpowiada:
+nic nie zostaje zarchiwizowane ani usunięte, dopóki nie zrobi tego człowiek.
+
+Przebieg rusza po zatwierdzeniu dziennej kopii ostatniego użycia każdego zasobu
+i liczy na danych, które ta kopia obejmuje, więc każda podpowiedź jest aktualna
+na podaną datę. Podpowiedź, która przestała mieć zastosowanie, zamyka się przy
+następnym przebiegu.
+
+### Progi { #housekeeping-thresholds }
+
+Ustawia się je w **Ustawienia organizacji → Budżet i zgody → Porządki**, z
+uprawnieniem `org:settings`. Każdy inny, kto otworzy tę zakładkę, widzi je
+tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
+
+| Rodzaj | Domyślnie | Dozwolone |
+|---|---|---|
+| Agent bez runów | 60 dni | 7–730 |
+| Workflow bez uruchomień | 60 dni | 7–730 |
+| Rutyna, której wyników nikt nie czyta | 30 dni | 7–730 |
+| Wstrzymana rutyna | 30 dni | 7–730 |
+| Baza wiedzy, której nikt nie przeszukuje | 60 dni | 7–730 |
+| Skill, którego nie wczytuje żaden agent | 60 dni | 7–730 |
+| Połączenie MCP bez wywołań | 60 dni | 7–730 |
+| Bot kanału bez wiadomości | 60 dni | 7–730 |
+| Nieużywany klucz API | 90 dni | 7–730 |
+| Klucz API nieużyty od utworzenia | 30 dni | 7–730 |
+| W archiwum, zanim pojawi się podpowiedź usunięcia | 180 dni | 90–1095 |
+
+Dziś pojawiają się dwie podpowiedzi:
+
+- **Usuń** zarchiwizowaną rutynę, obserwację, workflow albo agenta, gdy leży w
+  archiwum dłużej niż ostatni próg. Agent jest podpowiadany tylko wtedy, gdy
+  nigdy nie był użyty; agent z historią zostaje w archiwum.
+- **Zarchiwizuj** szkic agenta, który nigdy nie został opublikowany i jest
+  starszy niż próg dla agentów.
+
+Pozostałe progi czekają na podpowiedzi, które z nich korzystają.
+
+### Kto widzi podpowiedź { #housekeeping-visibility }
+
+Podpowiedź widzi ten, kto może coś zrobić z jej zasobem: `agents:edit` albo
+uprawnienie do edycji dla agenta, `workflows:edit` albo uprawnienie do edycji
+dla workflow, właściciel dla obserwacji, a dla rutyny jej twórca z `agents:run`
+albo każdy z `agents:edit` dla jej agenta. Szacowane kwoty widzą tylko członkowie
+z `runs:view` albo `budgets:manage`; pozostali widzą podpowiedź bez nich.
+
+### Zostaw albo przypomnij później { #housekeeping-keep }
+
+**Zostaw** zapisuje dla całej organizacji, że zasób jest potrzebny: powód
+(sezonowy, używany poza platformą albo inny), opcjonalną notatkę i czas
+obowiązywania - 3 miesiące, 6 miesięcy albo do odwołania. Zamyka otwarte
+podpowiedzi zasobu, a po wygaśnięciu następny przebieg podpowie zasób ponownie
+tylko wtedy, gdy podpowiedź nadal ma zastosowanie. Odwołać ją może jej autor
+albo każdy, kto może coś zrobić z zasobem. Dziennik audytu zapisuje
+`housekeeping.keep_recorded` i `housekeeping.keep_revoked` bez notatki, która
+jest danymi osobowymi i jest czyszczona, gdy autor zostanie wymazany.
+
+**Przypomnij później** ukrywa jedną podpowiedź przed osobą, która to kliknęła,
+na tydzień albo miesiąc. Nikomu innemu widok się nie zmienia.
+
+Zmiana progu zapisuje `housekeeping.settings_updated` z nazwami zmienionych
+rodzajów. Trasy są pod `/api/v1/housekeeping`.
 
 ## Czego nic z tego nie obejmuje { #what-none-of-this-covers }
 

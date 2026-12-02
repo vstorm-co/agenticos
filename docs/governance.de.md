@@ -1,5 +1,5 @@
 ---
-source_sha: "81530757785d"
+source_sha: "c815ade5d369"
 ---
 
 # Governance { #governance }
@@ -2729,6 +2729,76 @@ Background jobs sichtbar. Ein Rollback der Löschung lässt die Dateien intakt.
   und das Löschen einer Person quer durch eine Organisation, das ist
   [#1421](https://github.com/vstorm-co/agenticos/issues/1421). Diese Seite handelt
   vom Alter; jene handeln von einer Person.
+
+## Aufräumen { #housekeeping }
+
+Ein nächtlicher Durchlauf sucht, was niemand mehr nutzt, und schlägt vor, es zu
+archivieren, und was lange archiviert ist, und schlägt vor, es zu löschen. Er
+schlägt nur vor: Nichts wird archiviert oder gelöscht, bevor ein Mensch es tut.
+
+Der Durchlauf startet, nachdem die tägliche Kopie der letzten Nutzung jeder
+Ressource festgeschrieben ist, und rechnet mit den Daten, die diese Kopie
+abdeckt. Jeder Vorschlag gilt daher zu einem genannten Datum. Ein Vorschlag,
+der nicht mehr zutrifft, schließt sich beim nächsten Durchlauf.
+
+### Schwellen { #housekeeping-thresholds }
+
+Sie werden unter **Organisationseinstellungen → Budget und Freigaben →
+Aufräumen** gesetzt, mit `org:settings`. Wer den Tab sonst öffnet, sieht sie
+schreibgeschützt. Jede Art hat ihre eigene Zahl von Tagen und lässt sich
+abschalten.
+
+| Art | Standard | Erlaubt |
+|---|---|---|
+| Agent ohne Runs | 60 Tage | 7–730 |
+| Workflow ohne Ausführungen | 60 Tage | 7–730 |
+| Routine, deren Ergebnisse niemand liest | 30 Tage | 7–730 |
+| Pausierte Routine | 30 Tage | 7–730 |
+| Wissensdatenbank, die niemand durchsucht | 60 Tage | 7–730 |
+| Skill, den kein Agent lädt | 60 Tage | 7–730 |
+| MCP-Verbindung ohne Aufrufe | 60 Tage | 7–730 |
+| Kanal-Bot ohne Nachrichten | 60 Tage | 7–730 |
+| Ungenutzter API-Schlüssel | 90 Tage | 7–730 |
+| API-Schlüssel, seit der Erstellung nie genutzt | 30 Tage | 7–730 |
+| Archiviert, bevor das Löschen vorgeschlagen wird | 180 Tage | 90–1095 |
+
+Heute entstehen zwei Vorschläge:
+
+- **Löschen** einer archivierten Routine, Beobachtung, eines Workflows oder
+  Agents, sobald sie länger als die letzte Schwelle archiviert sind. Ein Agent
+  wird nur vorgeschlagen, wenn er nie genutzt wurde; ein Agent mit Verlauf
+  bleibt archiviert.
+- **Archivieren** eines Agent-Entwurfs, der nie veröffentlicht wurde und älter
+  als die Schwelle für Agents ist.
+
+Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen.
+
+### Wer einen Vorschlag sieht { #housekeeping-visibility }
+
+Einen Vorschlag sieht, wer mit seiner Ressource etwas tun darf: `agents:edit`
+oder eine Bearbeitungsfreigabe für einen Agent, `workflows:edit` oder eine
+Bearbeitungsfreigabe für einen Workflow, der Eigentümer für eine Beobachtung,
+und für eine Routine ihr Ersteller mit `agents:run` oder jeder mit
+`agents:edit` für ihren Agent. Geschätzte Beträge sehen nur Mitglieder mit
+`runs:view` oder `budgets:manage`; die anderen sehen den Vorschlag ohne sie.
+
+### Behalten oder später erinnern { #housekeeping-keep }
+
+**Behalten** hält für die ganze Organisation fest, dass eine Ressource gebraucht
+wird: einen Grund (saisonal, außerhalb der Plattform genutzt oder anderer), eine
+optionale Notiz und wie lange es gilt - 3 Monate, 6 Monate oder bis zum
+Widerruf. Es schließt die offenen Vorschläge der Ressource, und nach Ablauf
+schlägt der nächste Durchlauf sie nur dann erneut vor, wenn der Vorschlag noch
+zutrifft. Widerrufen kann es sein Autor oder jeder, der mit der Ressource etwas
+tun darf. Das Audit-Log zeichnet `housekeeping.keep_recorded` und
+`housekeeping.keep_revoked` ohne die Notiz auf, die personenbezogen ist und
+geleert wird, wenn ihr Autor gelöscht wird.
+
+**Später erinnern** blendet einen Vorschlag für die Person aus, die geklickt
+hat, für eine Woche oder einen Monat. Für alle anderen ändert sich nichts.
+
+Eine geänderte Schwelle zeichnet `housekeeping.settings_updated` mit den Namen
+der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
 
 ## Was all das nicht abdeckt { #what-none-of-this-covers }
 
