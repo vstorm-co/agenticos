@@ -80,11 +80,13 @@ class TestArchiving:
         skill = await _skill(db, ctx)
         service = SkillService(db)
 
+        untouched = await service.unarchive(ctx, skill.id)
         archived = await service.archive(ctx, skill.id)
         stamped = archived.archived_at
         again = (await service.archive(ctx, skill.id)).archived_at
         restored = await service.unarchive(ctx, skill.id)
 
+        assert untouched.archived_at is None
         assert stamped is not None and again == stamped
         assert restored.archived_at is None and restored.content == "v3 text"
         entries = await _audit(db, skill.id)
