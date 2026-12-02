@@ -24,6 +24,7 @@ function kindLabel(kind: string, t: (key: string) => string): string {
   if (kind === "daytona") return t("daytonaCloud");
   if (kind === "e2b") return t("e2bCloud");
   if (kind === "opensandbox") return "OpenSandbox";
+  if (kind === "boxd") return t("boxdCloud");
   return t("containerService");
 }
 
@@ -34,7 +35,8 @@ function kindLabel(kind: string, t: (key: string) => string): string {
  * misconfiguration rather than as the answer.
  */
 function addressLabel(connection: SandboxConnectionRecord): string {
-  if (connection.kind === "daytona" || connection.kind === "e2b") return "their API";
+  if (connection.kind === "daytona" || connection.kind === "e2b" || connection.kind === "boxd")
+    return "their API";
   return connection.base_url ?? "—";
 }
 
