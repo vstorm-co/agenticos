@@ -361,11 +361,18 @@ jobs:
           CERTIFICATE: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
           CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
           PROFILES: ${{ secrets.IOS_PROFILES_BASE64_JSON }}
+          PROFILES_GZIP: ${{ secrets.IOS_PROFILES_GZIP_BASE64 }}
           API_KEY: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
         run: |
           set -euo pipefail
-          test -n "$CERTIFICATE" && test -n "$PROFILES" && test -n "$API_KEY"
+          umask 077
+          test -n "$CERTIFICATE"
+          test -n "$API_KEY"
+          if [ -z "$PROFILES_GZIP" ] && [ -z "$PROFILES" ]; then
+            echo "::error::Configure IOS_PROFILES_GZIP_BASE64 or IOS_PROFILES_BASE64_JSON in apps-release."
+            exit 1
+          fi
           python3 scripts/prepare_app_release.py "$TAG"
           rustup target add aarch64-apple-ios
           printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/ios.p12"
@@ -378,10 +385,14 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/apps.keychain-db"
           security list-keychains -d user -s "$RUNNER_TEMP/apps.keychain-db"
           python3 - <<'PY'
-          import base64, json, os, pathlib, plistlib, subprocess
+          import base64, gzip, json, os, pathlib, plistlib, subprocess
+
           target = pathlib.Path.home() / 'Library/Developer/Xcode/UserData/Provisioning Profiles'
           target.mkdir(parents=True, exist_ok=True)
-          for encoded in json.loads(os.environ['PROFILES']):
+          profiles_json = os.environ['PROFILES']
+          if os.environ['PROFILES_GZIP']:
+              profiles_json = gzip.decompress(base64.b64decode(os.environ['PROFILES_GZIP'], validate=True))
+          for encoded in json.loads(profiles_json):
               raw = base64.b64decode(encoded, validate=True)
               profile = plistlib.loads(subprocess.run(['security', 'cms', '-D'], input=raw, capture_output=True, check=True).stdout)
               identifier = profile['UUID']

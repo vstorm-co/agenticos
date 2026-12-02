@@ -1,9 +1,12 @@
 """Release preparation aligns embedded app versions without changing source tags."""
 
+import base64
+import gzip
 import importlib.util
 import json
 import os
 import plistlib
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -215,6 +218,39 @@ def test_ios_only_dispatch_skips_other_release_jobs() -> None:
     assert jobs["resolve"]["steps"][0]["if"] == (
         "inputs.ios_only && vars.AGENTICOS_TESTFLIGHT_ENABLED != 'true'"
     )
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+def test_ios_installs_plain_and_compressed_provisioning_profiles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compressed: bool
+) -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    step = next(
+        step
+        for step in workflow["jobs"]["ios"]["steps"]
+        if step.get("name") == "Prepare distribution identity and provisioning"
+    )
+    installer = tmp_path / "install_profiles.py"
+    installer.write_text(step["run"].split("python3 - <<'PY'\n", 1)[1].split("\nPY\n", 1)[0])
+    security = tmp_path / "security"
+    security.write_text("#!/bin/sh\ncat\n")
+    security.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("API_KEY_ID", "EXAMPLE")
+    monkeypatch.setenv("API_KEY", "example key")
+
+    profile_id = "00000000-0000-0000-0000-000000000001"
+    profile = plistlib.dumps({"UUID": profile_id})
+    profiles = json.dumps([base64.b64encode(profile).decode()])
+    packed = base64.b64encode(gzip.compress(profiles.encode())).decode()
+    monkeypatch.setenv("PROFILES", "" if compressed else profiles)
+    monkeypatch.setenv("PROFILES_GZIP", packed if compressed else "")
+
+    runpy.run_path(str(installer))
+
+    destination = tmp_path / "Library/Developer/Xcode/UserData/Provisioning Profiles"
+    assert (destination / f"{profile_id}.mobileprovision").read_bytes() == profile
 
 
 def test_desktop_updater_manifest_has_only_one_writer() -> None:

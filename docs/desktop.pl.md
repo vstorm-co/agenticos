@@ -1,5 +1,5 @@
 ---
-source_sha: "eacb923f0d21"
+source_sha: "783c5c307e82"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -699,8 +699,10 @@ Przed wydaniem skonfiguruj środowisko GitHub `apps-release`:
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Aktualizacje wymagają tego samego keystore.
 - TestFlight: zmienna repozytorium `AGENTICOS_TESTFLIGHT_ENABLED=true`; sekrety
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (tablica JSON profili base64 aplikacji, widgetów i rozszerzenia udostępniania),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (tablica JSON z profilami base64 aplikacji, widżetów i rozszerzenia udostępniania,
+  spakowana za pomocą gzip i zakodowana w base64) albo `IOS_PROFILES_BASE64_JSON`
+  dla nieskompresowanego JSON-u,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID`, `APPLE_TEAM_ID`. Najpierw utwórz identyfikatory,
   wspólną App Group i aplikację App Store Connect. Push nadal wymaga istniejących

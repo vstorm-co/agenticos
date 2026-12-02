@@ -687,8 +687,9 @@ Configure the `apps-release` GitHub environment before running a release:
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Keep the same keystore for updates.
 - TestFlight: repository variable `AGENTICOS_TESTFLIGHT_ENABLED=true`; secrets
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (JSON array of base64 profiles for the app, widgets and share extension),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (a base64-encoded gzip of a JSON array with base64 profiles for the app, widgets
+  and share extension) or `IOS_PROFILES_BASE64_JSON` for the uncompressed JSON,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID` and `APPLE_TEAM_ID`. Create the app identifiers,
   shared App Group and App Store Connect app first. Existing APNs deployment

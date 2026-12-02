@@ -1,5 +1,5 @@
 ---
-source_sha: "eacb923f0d21"
+source_sha: "783c5c307e82"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -736,8 +736,9 @@ Vor einem Release die GitHub-Umgebung `apps-release` konfigurieren:
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Updates benötigen denselben Keystore.
 - TestFlight: Repository-Variable `AGENTICOS_TESTFLIGHT_ENABLED=true`; Secrets
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (JSON-Array mit Base64-Profilen für App, Widgets und Share-Erweiterung),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (ein mit gzip komprimiertes und Base64-kodiertes JSON-Array mit Base64-Profilen für
+  App, Widgets und Share-Erweiterung) oder `IOS_PROFILES_BASE64_JSON` für unkomprimiertes JSON,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID`, `APPLE_TEAM_ID`. App-IDs, gemeinsame App Group
   und App in App Store Connect zuerst anlegen. Push benötigt weiterhin die

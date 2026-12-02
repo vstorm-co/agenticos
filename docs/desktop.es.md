@@ -1,5 +1,5 @@
 ---
-source_sha: "eacb923f0d21"
+source_sha: "783c5c307e82"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -728,8 +728,10 @@ Configura el entorno GitHub `apps-release` antes de publicar:
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Conserva el keystore para actualizar.
 - TestFlight: variable del repositorio `AGENTICOS_TESTFLIGHT_ENABLED=true`; secretos
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (array JSON de perfiles base64 para aplicación, widgets y extensión de compartir),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (un array JSON con perfiles en base64 para la aplicación, los widgets y la extensión
+  para compartir, comprimido con gzip y codificado en base64) o `IOS_PROFILES_BASE64_JSON`
+  para el JSON sin comprimir,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID`, `APPLE_TEAM_ID`. Crea primero los identificadores,
   el App Group compartido y la aplicación en App Store Connect. Push sigue
