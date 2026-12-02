@@ -30,9 +30,11 @@ function isEmptyArgs(args: unknown): boolean {
   return false;
 }
 
-/** Raw view: arguments + the exact tool output, monospace, unparsed. */
+/** Raw view: arguments + the exact tool output, monospace, unparsed. The fence an
+ *  outside result is read by the model in is the model's, so it is not shown. */
 export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resultText: string }) {
   const t = useTranslations("chat.tools");
+  const shown = unframed(resultText);
   return (
     <div className="space-y-3">
       {isEmptyArgs(toolCall.args) ? (
@@ -60,12 +62,12 @@ export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resu
               {t("result")}
             </p>
             <CopyButton
-              text={resultText}
+              text={shown}
               className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
             />
           </div>
           <pre className="border-foreground/10 bg-background/60 max-h-72 scrollbar-thin overflow-x-auto overflow-y-auto rounded-lg border p-2.5 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
-            {resultText}
+            {shown}
           </pre>
         </div>
       )}
