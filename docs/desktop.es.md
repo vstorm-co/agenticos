@@ -1,5 +1,5 @@
 ---
-source_sha: "a5d3defef3b6"
+source_sha: "eacb923f0d21"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -707,11 +707,11 @@ arquitectura, compilador, target y perfil de build. Las versiones solo restauran
 las dependencias descargadas del caché compartido. Un build fallido impide publicar
 el manifiesto de actualización.
 
-La publicación móvil está desactivada actualmente. La variable del repositorio
-`AGENTICOS_MOBILE_RELEASES_ENABLED=true` habilita las versiones firmadas de Android;
-iOS requiere además la opción de TestFlight indicada abajo. Las compilaciones
-habituales de CI siguen activas. Hasta habilitar la distribución, consulta la
-[instalación móvil por tu cuenta](mobile.md#availability-and-self-installation).
+Las versiones firmadas de Android requieren la variable de repositorio
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. TestFlight usa su propia variable y la
+configuración de firma que se indica abajo. Para subir solo la compilación de iOS,
+ejecuta **App release** de forma manual para una etiqueta estable publicada con
+`ios_only` activado. Las compilaciones habituales de CI se ejecutan con independencia de ambas opciones.
 
 Configura el entorno GitHub `apps-release` antes de publicar:
 

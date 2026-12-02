@@ -22,6 +22,9 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - Keep **Send answers** reachable when scrolling a long question review in web chat.
+- Upload an iOS build to TestFlight independently of Android. A manual app release
+  can upload iOS alone, and the runner installs provisioning profiles in Xcode's
+  current profile directory.
 
 ## [1.102.1] - 2026-12-01
 

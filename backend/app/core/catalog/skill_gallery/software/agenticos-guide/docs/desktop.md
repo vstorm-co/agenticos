@@ -664,11 +664,10 @@ Native CI caches build outputs by operating system, architecture, compiler,
 target and build profile. Releases only restore shared dependency downloads.
 A failed platform build prevents updater publication.
 
-Mobile publishing is currently disabled. Set the repository variable
-`AGENTICOS_MOBILE_RELEASES_ENABLED=true` to opt in to signed Android releases;
-iOS also requires the TestFlight flag below. This does not disable regular CI
-builds. Until distribution is enabled, follow
-[mobile self-installation](mobile.md#availability-and-self-installation).
+Signed Android releases require the repository variable
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. TestFlight uses its own flag and signing
+configuration below. To upload only iOS, run **App release** manually for a published
+stable tag with `ios_only` enabled. Regular CI builds run regardless of either flag.
 
 Configure the `apps-release` GitHub environment before running a release:
 

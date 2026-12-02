@@ -165,12 +165,12 @@ def test_homebrew_cask_hashes_both_architectures_and_refuses_ambiguity(tmp_path:
 def test_mobile_publication_is_opt_in_without_disabling_ci_builds() -> None:
     release = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
     builds = yaml.safe_load((ROOT / ".github/workflows/apps.yml").read_text())
-    mobile_gate = "vars.AGENTICOS_MOBILE_RELEASES_ENABLED == 'true'"
-    assert release["jobs"]["android"]["if"] == mobile_gate
-    assert release["jobs"]["ios"]["if"] == (
-        mobile_gate + " && vars.AGENTICOS_TESTFLIGHT_ENABLED == 'true'"
+    jobs = release["jobs"]
+    assert jobs["ios"]["if"] == "vars.AGENTICOS_TESTFLIGHT_ENABLED == 'true'"
+    assert jobs["android"]["if"] == (
+        "!inputs.ios_only && vars.AGENTICOS_MOBILE_RELEASES_ENABLED == 'true'"
     )
-    assert "AGENTICOS_MOBILE_RELEASES_ENABLED" not in str(release["jobs"]["desktop"])
+    assert "AGENTICOS_MOBILE_RELEASES_ENABLED" not in str(jobs["desktop"])
     for platform in ("android", "ios"):
         job = builds["jobs"][platform]
         assert "if" not in job
@@ -179,6 +179,23 @@ def test_mobile_publication_is_opt_in_without_disabling_ci_builds() -> None:
             assert "tauri android build --debug" in commands
         else:
             assert "--target aarch64-sim --no-sign" in commands
+
+
+def test_ios_only_dispatch_skips_other_release_jobs() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/app-release.yml").read_text())
+    ios_only = workflow[True]["workflow_dispatch"]["inputs"]["ios_only"]
+    assert ios_only["type"] == "boolean"
+    assert ios_only["default"] is False
+    jobs = workflow["jobs"]
+    for name in ("desktop", "arch", "android"):
+        assert jobs[name]["if"].startswith("!inputs.ios_only")
+    for name in ("updater", "homebrew"):
+        assert "desktop" in jobs[name]["needs"]
+        assert "if" not in jobs[name]
+    assert jobs["ios"]["needs"] == "resolve"
+    assert jobs["resolve"]["steps"][0]["if"] == (
+        "inputs.ios_only && vars.AGENTICOS_TESTFLIGHT_ENABLED != 'true'"
+    )
 
 
 def test_desktop_updater_manifest_has_only_one_writer() -> None:

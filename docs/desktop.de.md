@@ -1,5 +1,5 @@
 ---
-source_sha: "a5d3defef3b6"
+source_sha: "eacb923f0d21"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -715,11 +715,11 @@ Betriebssystem, Architektur, Compiler, Target und Build-Profil. Releases lesen n
 die gemeinsam genutzten heruntergeladenen Abhängigkeiten aus dem Cache. Ein
 fehlgeschlagener Plattform-Build verhindert die Veröffentlichung des Updater-Manifests.
 
-Die Veröffentlichung der mobilen App ist derzeit deaktiviert. Die Repository-Variable
-`AGENTICOS_MOBILE_RELEASES_ENABLED=true` aktiviert signierte Android-Releases;
-iOS benötigt zusätzlich den unten genannten TestFlight-Schalter. Reguläre CI-Builds
-bleiben aktiv. Bis zur Freigabe der Verteilung gilt die Anleitung zur
-[Selbstinstallation der mobilen App](mobile.md#availability-and-self-installation).
+Signierte Android-Releases benötigen die Repository-Variable
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. TestFlight verwendet den eigenen Schalter
+und die unten beschriebene Signaturkonfiguration. Um nur den iOS-Build hochzuladen,
+starte **App release** für einen veröffentlichten stabilen Tag manuell mit aktiviertem
+`ios_only`. Die regulären CI-Builds laufen unabhängig von beiden Schaltern.
 
 Vor einem Release die GitHub-Umgebung `apps-release` konfigurieren:
 
