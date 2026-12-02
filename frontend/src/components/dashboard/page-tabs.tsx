@@ -3,7 +3,7 @@
 import { useTabIndicator } from "@/components/ui/use-tab-indicator";
 import { TAB_TRIGGER } from "@/components/ui/control-styles";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
@@ -32,8 +32,6 @@ export interface PageTab {
    * catalog already had every one of these words.
    */
   labelKey: string;
-  /** One sentence explaining what can be done at this destination. */
-  summary?: string;
   /** Related routes represented by this tab, while retaining their own URLs. */
   matchHrefs?: readonly string[];
   href: string;
@@ -90,7 +88,6 @@ export function PageTabs({
   const t = useTranslations("nav");
   const tc = useTranslations("common");
   const strip = useRef<HTMLElement>(null);
-  const menuId = useId();
   const activeTab = tabs.find((tab) => isActive(tab.href, tab.exact)) ?? tabs[0];
   const activeHref = activeTab?.href;
   const vertical = layout === "vertical";
@@ -117,133 +114,111 @@ export function PageTabs({
   }, [activeHref, vertical]);
 
   return (
-    <>
-      <div
+    <div
+      className={cn(
+        !vertical && "border-border border-b",
+        many && "max-md:border-0",
+        sectionMenu && "border-0",
+        className,
+      )}
+    >
+      {many && activeTab && (
+        <div className={sectionMenu ? "w-full md:w-64" : "md:hidden"}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                aria-label={tc("chooseSection", { section: t(activeTab.labelKey) })}
+              >
+                {activeTab.icon && <activeTab.icon aria-hidden />}
+                {t(activeTab.labelKey)}
+                <ChevronDown className="ml-auto" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto"
+            >
+              {tabs.map((tab) => {
+                const active = isActive(tab.href, tab.exact);
+                return (
+                  <DropdownMenuItem key={tab.href} asChild textValue={t(tab.labelKey)}>
+                    <Link
+                      href={tab.href}
+                      aria-current={active ? "page" : undefined}
+                      aria-describedby={tab.descriptionId}
+                      data-tour={tab.tour}
+                    >
+                      {tab.icon && <tab.icon aria-hidden />}
+                      {t(tab.labelKey)}
+                      {active && overflow === "compact" && (
+                        <Check className="ms-auto shrink-0" aria-hidden />
+                      )}
+                    </Link>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
+      <nav
+        ref={strip}
+        aria-label={ariaLabel}
+        data-tab-indicator={vertical ? "pill" : "line"}
         className={cn(
-          !vertical && "border-border border-b",
-          many && "max-md:border-0",
-          sectionMenu && "border-0",
-          className,
+          "relative -mb-px flex min-w-0 [scrollbar-width:none] gap-0.5 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
+          !vertical && SCROLL_FADE,
+          vertical && "mb-0 flex-col overflow-visible",
+          many && "hidden md:flex",
+          sectionMenu && "md:hidden",
         )}
       >
-        {many && activeTab && (
-          <div className={sectionMenu ? "w-full md:w-64" : "md:hidden"}>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start"
-                  aria-label={tc("chooseSection", { section: t(activeTab.labelKey) })}
-                >
-                  {activeTab.icon && <activeTab.icon aria-hidden />}
-                  {t(activeTab.labelKey)}
-                  <ChevronDown className="ml-auto" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto"
-              >
-                {tabs.map((tab, index) => {
-                  const active = isActive(tab.href, tab.exact);
-                  const summaryId = tab.summary ? `${menuId}-${index}` : undefined;
-                  return (
-                    <DropdownMenuItem key={tab.href} asChild textValue={t(tab.labelKey)}>
-                      <Link
-                        href={tab.href}
-                        aria-current={active ? "page" : undefined}
-                        aria-label={tab.summary ? t(tab.labelKey) : undefined}
-                        aria-describedby={summaryId}
-                        data-tour={tab.tour}
-                        className={cn(tab.summary && "items-start py-2")}
-                      >
-                        {tab.icon && (
-                          <tab.icon className={cn(tab.summary && "mt-0.5")} aria-hidden />
-                        )}
-                        {tab.summary ? (
-                          <>
-                            <span className="min-w-0 flex-1">
-                              <span className="block font-medium">{t(tab.labelKey)}</span>
-                              <span
-                                id={summaryId}
-                                className="text-muted-foreground mt-0.5 block text-xs leading-5"
-                              >
-                                {tab.summary}
-                              </span>
-                            </span>
-                            {active && <Check className="mt-0.5 shrink-0" aria-hidden />}
-                          </>
-                        ) : (
-                          t(tab.labelKey)
-                        )}
-                      </Link>
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        )}
-        <nav
-          ref={strip}
-          aria-label={ariaLabel}
-          data-tab-indicator={vertical ? "pill" : "line"}
-          className={cn(
-            "relative -mb-px flex min-w-0 [scrollbar-width:none] gap-0.5 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
-            !vertical && SCROLL_FADE,
-            vertical && "mb-0 flex-col overflow-visible",
-            many && "hidden md:flex",
-            sectionMenu && "md:hidden",
-          )}
-        >
-          {tabs.map((tab) => {
-            const active = isActive(tab.href, tab.exact);
-            return (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                aria-current={active ? "page" : undefined}
-                aria-describedby={tab.descriptionId}
-                data-tour={tab.tour}
-                data-preserve-drafts={tab.onActivate ? "" : undefined}
-                onClick={
-                  tab.onActivate
-                    ? (event) => {
-                        if (
-                          event.defaultPrevented ||
-                          event.button !== 0 ||
-                          event.metaKey ||
-                          event.ctrlKey ||
-                          event.shiftKey ||
-                          event.altKey
-                        )
-                          return;
-                        event.preventDefault();
-                        tab.onActivate?.();
-                      }
-                    : undefined
-                }
-                className={cn(
-                  TAB_TRIGGER,
-                  "focus-visible:-outline-offset-2",
-                  active
-                    ? "border-foreground bg-foreground/[0.055] text-foreground"
-                    : "text-muted-foreground hover:text-foreground border-transparent",
-                  vertical && "rounded-lg border-0 px-3 py-2",
-                  vertical && active && "bg-muted text-foreground",
-                )}
-              >
-                {tab.icon && <tab.icon className="h-4 w-4" aria-hidden />}
-                {t(tab.labelKey)}
-                {tab.indicator}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-      {activeTab?.summary && (
-        <p className="text-muted-foreground mt-2.5 text-sm leading-5">{activeTab.summary}</p>
-      )}
-    </>
+        {tabs.map((tab) => {
+          const active = isActive(tab.href, tab.exact);
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={active ? "page" : undefined}
+              aria-describedby={tab.descriptionId}
+              data-tour={tab.tour}
+              data-preserve-drafts={tab.onActivate ? "" : undefined}
+              onClick={
+                tab.onActivate
+                  ? (event) => {
+                      if (
+                        event.defaultPrevented ||
+                        event.button !== 0 ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey
+                      )
+                        return;
+                      event.preventDefault();
+                      tab.onActivate?.();
+                    }
+                  : undefined
+              }
+              className={cn(
+                TAB_TRIGGER,
+                "focus-visible:-outline-offset-2",
+                active
+                  ? "border-foreground bg-foreground/[0.055] text-foreground"
+                  : "text-muted-foreground hover:text-foreground border-transparent",
+                vertical && "rounded-lg border-0 px-3 py-2",
+                vertical && active && "bg-muted text-foreground",
+              )}
+            >
+              {tab.icon && <tab.icon className="h-4 w-4" aria-hidden />}
+              {t(tab.labelKey)}
+              {tab.indicator}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

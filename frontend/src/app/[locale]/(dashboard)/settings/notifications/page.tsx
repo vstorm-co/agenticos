@@ -105,8 +105,13 @@ export default function NotificationsSettingsPage() {
   };
 
   return (
-    <div className="flex flex-1 flex-col space-y-6">
-      <SectionCard title={t("agentActivity")} description={t("emailsAboutRunsNobody")}>
+    <div className="flex flex-1 flex-col gap-4">
+      <SectionCard
+        title={t("agentActivity")}
+        description={t("emailsAboutRunsNobody")}
+        className="[&>header]:py-2"
+        contentClassName="pt-1 pb-3"
+      >
         <ul className="grid gap-3 md:grid-cols-3">
           {OPTIONAL_EMAILS.map((email) => (
             <li key={email.key} className="flex min-w-0 items-start gap-3 rounded-xl border p-3">
@@ -120,7 +125,7 @@ export default function NotificationsSettingsPage() {
                 <p className="text-muted-foreground text-xs leading-relaxed">
                   {t(`${email.words}Trigger`)}
                 </p>
-                <NativeDisclosure className="group/audience text-muted-foreground pt-1 text-xs">
+                <NativeDisclosure className="group/audience text-muted-foreground text-xs">
                   <summary className="hover:text-foreground touch:min-h-11 flex min-h-6 w-fit cursor-pointer list-none items-center gap-1 py-1 [&::-webkit-details-marker]:hidden">
                     <ChevronRight
                       className="h-3 w-3 transition-transform group-open/audience:rotate-90 motion-reduce:transition-none"
@@ -150,11 +155,7 @@ export default function NotificationsSettingsPage() {
       <PhoneSettings />
 
       <div className="bg-card rounded-xl border px-4 pb-1">
-        <SettingsSection
-          collapsible
-          title={t("alwaysSent")}
-          description={t("transactionalEmailsWhatTriggers")}
-        >
+        <SettingsSection collapsible title={t("alwaysSent")}>
           <ul className="divide-border divide-y">
             {SENT_EMAILS.map((email) => (
               <li key={email.key} className="flex gap-3 py-4 first:pt-0 last:pb-0">
@@ -178,12 +179,7 @@ export default function NotificationsSettingsPage() {
           </ul>
         </SettingsSection>
 
-        <SettingsSection
-          collapsible
-          title={t("whatNotSent")}
-          description={t("absencesWorthStatingBecause")}
-          className="border-b-0"
-        >
+        <SettingsSection collapsible title={t("whatNotSent")} className="border-b-0">
           <ul className="text-muted-foreground space-y-2 text-xs leading-relaxed">
             <li>
               <span className="text-foreground/70 font-medium">{t("noMarketingEmail")}</span>

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
-import { SettingsHeading } from "@/components/settings/settings-heading";
 import { ErrorState } from "@/components/states";
 import {
   Badge,
@@ -54,7 +53,6 @@ const KINDS: { value: AdminOrgKind; labelKey: string }[] = [
  * deliver.
  */
 export default function AdminOrganizationsPage() {
-  const nav = useTranslations("nav");
   const t = useTranslations("pages.admin");
   const locale = useLocale();
   const [search, setSearch] = useState("");
@@ -162,7 +160,6 @@ export default function AdminOrganizationsPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <SettingsHeading title={nav("allOrganizations")} />
       <ListCard
         fill
         namedByPage

@@ -5106,24 +5106,6 @@
     "you": "(Sie)"
   },
   "nav": {
-    "settingsSummaries": {
-      "profile": "Ändern Sie Ihren Namen, den Kontext Ihrer Agents und das Aussehen der Konsole.",
-      "accountSecurity": "Ändern Sie Ihr Passwort, richten Sie die Zwei-Schritt-Verifizierung ein oder verwalten Sie angemeldete Geräte.",
-      "subscriptions": "Verbinden Sie Modellabos für Ihre Agents und Chats.",
-      "memory": "Prüfen und löschen Sie Einträge, die sich Agents über Sie gemerkt haben.",
-      "browserSignIns": "Verwalten Sie gespeicherte Website-Anmeldungen für Ihre Agents im Browser.",
-      "notifications": "Wählen Sie, welche Benachrichtigungen Sie erhalten und wohin sie gesendet werden.",
-      "slashCommands": "Erstellen Sie wiederverwendbare Prompts, die Sie mit / im Chat starten.",
-      "developerAccess": "Erstellen Sie API-Schlüssel oder verbinden Sie externe KI-Clients über MCP.",
-      "blobby": "Stellen Sie Aussehen und Verhalten von Blobby auf diesem Computer ein.",
-      "desktopApp": "Verwalten Sie Geräte, Benachrichtigungen und Fenster der Desktop-App.",
-      "shortcuts": "Ändern Sie Tastenkürzel der Desktop-App.",
-      "users": "Finden Sie Konten, prüfen Sie die Anmeldesicherheit und verwalten Sie den Zugriff.",
-      "allOrganizations": "Sehen Sie alle Organisationen mit ihren Mitgliedern.",
-      "system": "Prüfen Sie, ob Datenbank, Warteschlange und andere Dienste laufen.",
-      "backgroundJobs": "Prüfen Sie anstehende und fehlgeschlagene Jobs, Worker, Zeitpläne und pausierte Jobtypen.",
-      "deploymentSettings": "Verwalten Sie Registrierung, Erscheinungsbild, Mitteilungen und Updates dieser Installation."
-    },
     "members": "Mitglieder",
     "roles": "Rollen",
     "directory": "Verzeichnis",
@@ -6726,8 +6708,6 @@
   },
   "pages": {
     "retention": {
-      "title": "Datenaufbewahrung",
-      "description": "Wie lange diese Organisation jede Datenklasse aufbewahrt und was das Deployment erlaubt.",
       "organizations": "Organisationen",
       "members": "Mitglieder",
       "notYours": "Die Aufbewahrung ist eine Einstellung der Administration",
@@ -6761,8 +6741,6 @@
     "memory": {
       "showing": "{from}–{to} von {total} werden angezeigt",
       "older": "Ältere",
-      "title": "Ihr Gedächtnis",
-      "description": "Sehen Sie, was Ihre Agents gespeichert haben, woher es stammt und wer es nutzen kann.",
       "writtenBy": "Geschrieben von {agent} · {when}",
       "anAgent": "ein Agent",
       "suppressed": "Unterdrückt",
@@ -6966,8 +6944,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Hinzufügen",
       "domainsRemove": "{domain} entfernen",
-      "noticesTitle": "Hinweise und Wartung",
-      "noticesHint": "Was allen, die dieses Deployment nutzen, mitgeteilt wird, und ob es offen ist.",
       "noticeAnnouncement": "Ankündigung",
       "noticeAnnouncementHint": "Wird angemeldeten Benutzern über jeder Seite angezeigt, bis sie sie ausblenden. Leer lassen, um sie zu entfernen.",
       "noticeLevel": "Stil der Ankündigung",
@@ -7573,7 +7549,6 @@
       "memberCount": "{count, plural, =1 {1 Mitglied} other {# Mitglieder}}",
       "members": "Mitglieder",
       "membersCard": "Mitglieder",
-      "membersDescription": "{count, plural, =1 {1 Person hat} other {# Personen haben}} Zugriff auf diese Organisation. Owner und Admins können Kolleginnen und Kollegen einladen und Rollen anpassen.",
       "nameAvatarShownAcross": "Name und Avatar, in der ganzen App für alle in dieser Organisation sichtbar.",
       "newOrganization": "Neue Organisation",
       "noMembersYet": "Noch keine Mitglieder",
@@ -7606,17 +7581,13 @@
       "switchBetweenWorkspacesManage": "Wechseln Sie zwischen Organisationen, verwalten Sie Mitglieder und legen Sie neue an, um mit Ihrem Team zusammenzuarbeiten.",
       "uploadFailed": "Upload fehlgeschlagen",
       "usedOfMax": "{used} von {max} belegt",
-      "usersRoles": "Rollen und Berechtigungen",
       "waitingOnResponse": "{count, plural, =1 {1 wartet auf eine Antwort} other {# warten auf eine Antwort}}",
-      "whatEachRoleMay": "Sieh nach, was eine Rolle erlaubt, oder vergleiche alle Rollen.",
       "workspaceAvatarUpdated": "Organisations-Avatar aktualisiert",
       "workspaceName": "Name der Organisation",
       "workspaceProfile": "Organisationsprofil",
       "workspaces": "Organisationen",
       "you": "(Sie)",
       "yourRoleHere": "Ihre Rolle hier ist <badge>{role}</badge>",
-      "tabSecurity": "Sicherheit",
-      "tabGovernance": "Budget und Freigaben",
       "tabAssistant": "KI und Dienste",
       "editWorkspace": "Arbeitsbereich bearbeiten",
       "workspaceAppearanceHint": "Name, Avatar und Farbe dieses Arbeitsbereichs.",
@@ -7628,9 +7599,7 @@
       "lastActionHint": "Protokollierte Aktionen in diesem Arbeitsbereich. Besuche und Aktionen durch Identitätsübernahme sind nicht enthalten.",
       "noRecordedAction": "Keine erfasste Aktion",
       "assistantServices": "Assistent und Gespräche",
-      "assistantServicesHint": "Hilfe, Aktualisierungen und Sprachgespräche für Mitglieder einrichten.",
       "backgroundServices": "Hintergrunddienste",
-      "backgroundServicesHint": "Modelle und Budgets für die internen Aufgaben der Plattform.",
       "deploymentAdminHint": "Hat in dieser Organisation unabhängig von der zugewiesenen Rolle alle Berechtigungen."
     },
     "rag": {
@@ -8045,7 +8014,6 @@
       "strandedConfirm": "Ich habe sie gelöscht, Verbindung löschen"
     },
     "settings": {
-      "absencesWorthStatingBecause": "Auslassungen, die es wert sind genannt zu werden, weil eine Einstellungsseite das Gegenteil nahelegt.",
       "accountDeleted": "Konto gelöscht",
       "admin": "Deployment-Admin · ",
       "agentActivity": "Agent-Aktivität",
@@ -8152,7 +8120,6 @@
       "signedOutFromAll": "Von allen Geräten abgemeldet",
       "slashCommands": "Slash-Befehle",
       "squareImagesLookBest": "Dein Foto wird kreisförmig zugeschnitten.",
-      "transactionalEmailsWhatTriggers": "Die transaktionalen E-Mails, was jede auslöst und warum keine davon optional ist.",
       "updatePassword": "Passwort aktualisieren",
       "uploadAvatar3": "Avatar hochladen",
       "uploadAvatar4": "Avatar hochladen",
@@ -9360,15 +9327,10 @@
       "unsaved": "Sie haben ungespeicherte Änderungen.",
       "discard": "Änderungen verwerfen",
       "identity": "Identität",
-      "identityHint": "Name, Erscheinungsbild und rechtliche Links in der Konsole.",
       "access": "Zugang und Konten",
-      "accessHint": "Zugangsregeln, Startorganisation und Nutzungslimits festlegen.",
       "notices": "Mitteilungen & Wartungsmodus",
-      "noticesHint": "Eine Ankündigung anzeigen oder den Wartungsbildschirm einrichten.",
       "services": "Dienste und Kosten",
-      "servicesHint": "Währung, Audioaufzeichnung und Push-Benachrichtigungen für Mobilgeräte.",
-      "operations": "Updates & Diagnose",
-      "operationsHint": "Anwendungsupdates und Bereitstellungsdiagnose."
+      "operations": "Updates & Diagnose"
     }
   },
   "profile": {
@@ -13552,7 +13514,6 @@
   },
   "groups": {
     "title": "Gruppen",
-    "description": "Benannte Mengen von Mitgliedern dieser Organisation, für die wie für eine Person freigegeben wird.",
     "organizations": "Organisationen",
     "members": "Mitglieder",
     "intro": "Eine Gruppe ist eine Menge von Mitgliedern, für die Sie Agents, Skills, Collections und Secrets im Vault in einem Schritt freigeben. Alle in der Gruppe erhalten den Zugriff, den die Freigabe gewährt, und an ihrer Rolle ändert sich nichts. Verzeichniszuordnungen können Personen auch bei der Anmeldung in eine Gruppe aufnehmen.",
@@ -13716,8 +13677,6 @@
     "searchMappings": "Zuordnungen suchen…",
     "noMatchingMappings": "Keine Zuordnungen entsprechen deiner Suche",
     "howSyncWorks": "So funktioniert die Verzeichnissynchronisierung",
-    "title": "Verzeichniszuordnungen",
-    "description": "Welche Verzeichnisgruppen jemanden in dieser Organisation zu was machen.",
     "organizations": "Organisationen",
     "members": "Mitglieder",
     "badge": "Verzeichnis",

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronRight, Shield, Search } from "lucide-react";
 
-import { SettingsHeading } from "@/components/settings/settings-heading";
 import { UserDetailDrawer } from "@/components/admin/user-detail-drawer";
 import { ErrorState } from "@/components/states";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
@@ -217,7 +216,6 @@ export default function AdminUsersPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <SettingsHeading title={t("usersCard")} />
       <ListCard
         fill
         namedByPage

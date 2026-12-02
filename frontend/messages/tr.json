@@ -288,24 +288,6 @@
     "releaseCheckUnavailable": "Yeni sürüm kontrol edilemedi. Daha sonra tekrar deneyin."
   },
   "nav": {
-    "settingsSummaries": {
-      "profile": "Adınızı, ajanların hakkınızda bildiklerini ve konsolun görünümünü düzenleyin.",
-      "accountSecurity": "Parolanızı değiştirin, iki adımlı doğrulamayı kurun veya oturum açılan cihazları yönetin.",
-      "subscriptions": "Ajanlarda ve sohbetlerde kullanılacak model aboneliklerini bağlayın.",
-      "memory": "Ajanların hakkınızda hatırladıklarını inceleyin ve kayıtları silin.",
-      "browserSignIns": "Ajanların tarayıcı oturumlarınızda kullanabileceği kayıtlı site girişlerini yönetin.",
-      "notifications": "Hangi uyarıları, hangi kanaldan alacağınızı seçin.",
-      "slashCommands": "Sohbette / yazarak çalıştırabileceğiniz tekrar kullanılabilir istemler oluşturun.",
-      "developerAccess": "API anahtarları oluşturun veya MCP üzerinden harici yapay zekâ istemcisi bağlayın.",
-      "blobby": "Bu bilgisayarda Blobby’nin görünümünü ve davranışını ayarlayın.",
-      "desktopApp": "Masaüstü uygulamasının cihazlarını, bildirimlerini ve pencerelerini yönetin.",
-      "shortcuts": "Masaüstü uygulamasının klavye kısayollarını değiştirin.",
-      "users": "Hesapları bulun, oturum açma güvenliğini kontrol edin ve erişimi yönetin.",
-      "allOrganizations": "Tüm kuruluşları ve üyelerini görün.",
-      "system": "Veritabanının, kuyruğun ve diğer hizmetlerin çalışıp çalışmadığını kontrol edin.",
-      "backgroundJobs": "Kuyruktaki ve başarısız işleri, işleyicileri, zamanlamaları ve duraklatılan iş türlerini inceleyin.",
-      "deploymentSettings": "Bu kurulumun kayıtlarını, görünümünü, duyurularını ve güncellemelerini yönetin."
-    },
     "members": "Üyeler",
     "roles": "Roller",
     "directory": "Dizin",
@@ -2643,8 +2625,6 @@
   },
   "pages": {
     "retention": {
-      "title": "Veri saklama",
-      "description": "Bu kuruluşun her veri türünü ne kadar süreyle sakladığı ve dağıtımın izin verdiği süreler.",
       "organizations": "Kuruluşlar",
       "members": "Üyeler",
       "notYours": "Saklama süresi bir yönetici ayarıdır",
@@ -2678,8 +2658,6 @@
     "memory": {
       "showing": "{total} kayıttan {from}–{to} arası gösteriliyor",
       "older": "Daha eski",
-      "title": "Belleğiniz",
-      "description": "Buradaki agentların sizin hakkınızda not ettikleri ve bu notlarla ilgili yapabilecekleriniz.",
       "externalStores": "Bu agentlar ayrıca bu sayfanın okuyamadığı bir dış hizmette bellek tutuyor: {agents}.",
       "writtenBy": "{agent} tarafından yazıldı · {when}",
       "anAgent": "bir agent",
@@ -3105,7 +3083,6 @@
       "memberCount": "{count, plural, =1 {1 üye} other {# üye}}",
       "members": "Üyeler",
       "membersCard": "Üyeler",
-      "membersDescription": "Bu kuruluşa {count, plural, =1 {1 kişinin} other {# kişinin}} erişimi var. Sahipler ve yöneticiler ekip arkadaşlarını davet edip rolleri düzenleyebilir.",
       "nameAvatarShownAcross": "Bu kuruluştaki herkese uygulama genelinde gösterilen ad ve avatar.",
       "newOrganization": "Yeni kuruluş",
       "noMembersYet": "Henüz üye yok",
@@ -3138,17 +3115,13 @@
       "switchBetweenWorkspacesManage": "Kuruluşlar arasında geçiş yapın, üyeleri yönetin ve ekibinizle birlikte çalışmak için yenilerini oluşturun.",
       "uploadFailed": "Yükleme başarısız",
       "usedOfMax": "{max} üzerinden {used} kullanıldı",
-      "usersRoles": "Roller ve izinler",
       "waitingOnResponse": "{count, plural, =1 {1 yanıt bekleniyor} other {# yanıt bekleniyor}}",
-      "whatEachRoleMay": "Bir rolün neler yapabildiğini görün veya tüm rolleri karşılaştırın.",
       "workspaceAvatarUpdated": "Kuruluş avatarı güncellendi",
       "workspaceName": "Kuruluş adı",
       "workspaceProfile": "Kuruluş profili",
       "workspaces": "Kuruluşlar",
       "you": "(siz)",
       "yourRoleHere": "Buradaki rolünüz: <badge>{role}</badge>",
-      "tabSecurity": "Güvenlik",
-      "tabGovernance": "Budget ve onaylar",
       "tabAssistant": "Yapay zekâ ve hizmetler",
       "editWorkspace": "Çalışma alanını düzenle",
       "workspaceAppearanceHint": "Bu çalışma alanının adı, avatarı ve rengi.",
@@ -3160,9 +3133,7 @@
       "lastActionHint": "Bu çalışma alanındaki denetim kayıtları. Ziyaretler ve başka kullanıcı adına yapılan işlemler dahil değildir.",
       "noRecordedAction": "Kayıtlı işlem yok",
       "assistantServices": "Asistan ve konuşmalar",
-      "assistantServicesHint": "Kullanıcı yardımı, güncellemeler ve sesli konuşmaları ayarlayın.",
       "backgroundServices": "Arka plan hizmetleri",
-      "backgroundServicesHint": "Platformun dahili işleri için modeller ve bütçeler.",
       "deploymentAdminHint": "Atanan rol ne olursa olsun bu kuruluştaki tüm izinlere sahiptir."
     },
     "admin": {
@@ -3283,8 +3254,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Ekle",
       "domainsRemove": "{domain} alan adını kaldır",
-      "noticesTitle": "Duyurular ve bakım",
-      "noticesHint": "Bu dağıtımı kullananlara gösterilenler ve dağıtımın erişime açık olup olmadığı.",
       "noticeAnnouncement": "Duyuru",
       "noticeAnnouncementHint": "Oturum açmış kullanıcılara kapatana kadar her sayfanın üstünde gösterilir. Kaldırmak için boş bırakın.",
       "noticeLevel": "Duyuru biçimi",
@@ -3813,7 +3782,6 @@
       }
     },
     "settings": {
-      "absencesWorthStatingBecause": "Nelerin yapılmadığını belirtmek gerekir; çünkü ayarlar sayfası aksi izlenimi verebilir.",
       "accountDeleted": "Hesap silindi",
       "admin": "Dağıtım yöneticisi · ",
       "agentActivity": "Agent etkinliği",
@@ -3920,7 +3888,6 @@
       "signedOutFromAll": "Tüm cihazlarda oturum kapatıldı",
       "slashCommands": "Slash commandlar",
       "squareImagesLookBest": "Fotoğrafınız daire biçiminde kırpılır.",
-      "transactionalEmailsWhatTriggers": "İşlemsel e-postalar, her birini neyin tetiklediği ve hiçbirinin neden isteğe bağlı olmadığı.",
       "updatePassword": "Parolayı güncelle",
       "uploadAvatar3": "Avatar yükle",
       "uploadAvatar4": "Avatar yükle",
@@ -5073,15 +5040,10 @@
       "unsaved": "Kaydedilmemiş değişiklikleriniz var.",
       "discard": "Değişiklikleri iptal et",
       "identity": "Kimlik",
-      "identityHint": "Konsolda gösterilen ad, görünüm ve yasal bağlantılar.",
       "access": "Erişim ve hesaplar",
-      "accessHint": "Katılımı, başlangıç kuruluşunu ve kullanım sınırlarını yönetin.",
       "notices": "Duyurular ve bakım modu",
-      "noticesHint": "Bir duyuru paylaşın veya bakım ekranını yapılandırın.",
       "services": "Hizmetler ve maliyetler",
-      "servicesHint": "Para birimi, ses kaydı ve mobil anlık bildirim ayarları.",
-      "operations": "Güncellemeler ve tanılama",
-      "operationsHint": "Uygulama güncellemeleri ve dağıtım tanılaması."
+      "operations": "Güncellemeler ve tanılama"
     }
   },
   "mcp": {
@@ -12232,7 +12194,6 @@
   },
   "groups": {
     "title": "Gruplar",
-    "description": "Kuruluştaki üyelerin adlandırılmış kümeleri; her biriyle paylaşım yapabilirsiniz.",
     "organizations": "Kuruluşlar",
     "members": "Üyeler",
     "intro": "Grup, tek adımda agent’ları, skill’leri, koleksiyonları ve vault secret’larını paylaşabileceğiniz bir üye kümesidir. Gruptaki herkes paylaşımın verdiği erişimi alır; rollerinde değişiklik olmaz. Dizin eşlemeleri de oturum açan kişileri gruba ekleyebilir.",
@@ -12719,8 +12680,6 @@
       "aboutTheApp": "Desktop app hakkında",
       "unreadable": "Desktop app ayarlarını bildirmedi. Yeniden başlatın veya bu console'dan eskiyse güncelleyin.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "Masaüstünüzde duran ve Agent'larınızı gözeten yaratık.",
         "title": "Masaüstünüzde",
         "description": "İstediğiniz yere sürükleyin. El sallaması için tıklayın, console'u açmak için çift tıklayın, menüsü için sağ tıklayın.",
         "shown": "Blobby'yi göster",
@@ -12752,8 +12711,6 @@
         "sizeHint": "Masaüstünde parmaklarınızla büyütüp küçültebilir veya ⌘ basılıyken üzerinde kaydırabilirsiniz."
       },
       "window": {
-        "heading": "Desktop app",
-        "headingHint": "AgenticOS'un bu bilgisayarda uygulama olarak nasıl davranacağı.",
         "title": "Pencere",
         "description": "Console'un stilini ve temasını Profil, Görünüm bölümünden ayarlayın.",
         "launch_at_login": {
@@ -12770,7 +12727,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Kısayollar",
         "headingHint": "Genel kısayollar: öndeki uygulama hangisi olursa olsun çalışır.",
         "title": "Genel kısayollar",
         "description": "Bir alana tıklayın, ardından değiştirici tuşları basılı tutup bir tuşa basın. Esc iptal eder; kombinasyonda en az bir değiştirici tuş bulunmalıdır.",
@@ -13563,8 +13519,6 @@
     "searchMappings": "Eşlemelerde ara…",
     "noMatchingMappings": "Aramanızla eşleşen eşleme yok",
     "howSyncWorks": "Dizin eşitlemesi nasıl çalışır?",
-    "title": "Dizin eşlemeleri",
-    "description": "Bu kuruluşta dizin gruplarının üyelerin rollerini nasıl belirlediği.",
     "organizations": "Kuruluşlar",
     "members": "Üyeler",
     "badge": "Dizin",
@@ -13636,8 +13590,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Mobil app",
-      "headingHint": "Telefonunuzdaki AgenticOS: onaylar ve Agent'larınızın soruları, nerede olursanız olun."
+      "heading": "Mobil app"
     },
     "addPhone": {
       "title": "Telefon ekle",

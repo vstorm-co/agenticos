@@ -5185,24 +5185,6 @@
     "you": "(bạn)"
   },
   "nav": {
-    "settingsSummaries": {
-      "profile": "Sửa tên, thông tin trợ lý biết về bạn và giao diện bảng điều khiển.",
-      "accountSecurity": "Đổi mật khẩu, thiết lập xác minh hai bước hoặc quản lý thiết bị đã đăng nhập.",
-      "subscriptions": "Kết nối gói đăng ký mô hình để dùng trong trợ lý và cuộc trò chuyện.",
-      "memory": "Xem những gì trợ lý nhớ về bạn và xoá từng mục.",
-      "browserSignIns": "Quản lý phiên đăng nhập trang web đã lưu mà trợ lý có thể dùng trong trình duyệt của bạn.",
-      "notifications": "Chọn cảnh báo muốn nhận và nơi nhận.",
-      "slashCommands": "Tạo lời nhắc có thể dùng lại bằng cách gõ / trong cuộc trò chuyện.",
-      "developerAccess": "Tạo khóa API hoặc kết nối ứng dụng AI bên ngoài qua MCP.",
-      "blobby": "Chỉnh giao diện và hành vi của Blobby trên máy tính này.",
-      "desktopApp": "Quản lý thiết bị, thông báo và cửa sổ của ứng dụng máy tính.",
-      "shortcuts": "Đổi phím tắt của ứng dụng máy tính.",
-      "users": "Tìm tài khoản, kiểm tra bảo mật đăng nhập và quản lý quyền truy cập.",
-      "allOrganizations": "Xem mọi tổ chức và danh sách thành viên.",
-      "system": "Kiểm tra cơ sở dữ liệu, hàng đợi và các dịch vụ khác.",
-      "backgroundJobs": "Xem công việc trong hàng đợi, công việc lỗi, tiến trình xử lý, lịch và loại công việc đã tạm dừng.",
-      "deploymentSettings": "Quản lý đăng ký, giao diện, thông báo và cập nhật của bản cài đặt này."
-    },
     "members": "Thành viên",
     "roles": "Vai trò",
     "directory": "Danh bạ",
@@ -7417,8 +7399,6 @@
       "triggerSourceCredentials": "Quản lý thông tin xác thực trong Nguồn sự kiện"
     },
     "retention": {
-      "title": "Lưu giữ dữ liệu",
-      "description": "Tổ chức này giữ mỗi loại dữ liệu trong bao lâu, và hệ thống cho phép những gì.",
       "organizations": "Tổ chức",
       "members": "Thành viên",
       "notYours": "Lưu giữ là cài đặt của quản trị viên",
@@ -7452,8 +7432,6 @@
     "memory": {
       "showing": "Hiển thị {from}–{to} trên {total}",
       "older": "Cũ hơn",
-      "title": "Bộ nhớ của bạn",
-      "description": "Xem các agent của bạn nhớ gì, nhớ từ đâu và ai có thể dùng.",
       "writtenBy": "Được {agent} ghi · {when}",
       "anAgent": "một agent",
       "suppressed": "Đã ngừng dùng",
@@ -7657,8 +7635,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Thêm",
       "domainsRemove": "Gỡ {domain}",
-      "noticesTitle": "Thông báo và bảo trì",
-      "noticesHint": "Những gì mọi người dùng hệ thống này được thông báo, và hệ thống có đang mở hay không.",
       "noticeAnnouncement": "Thông báo chung",
       "noticeAnnouncementHint": "Hiển thị phía trên mọi trang cho người dùng đã đăng nhập, cho đến khi họ đóng. Để trống để gỡ xuống.",
       "noticeLevel": "Kiểu thông báo",
@@ -8264,7 +8240,6 @@
       "memberCount": "{count, plural, =1 {1 thành viên} other {# thành viên}}",
       "members": "Thành viên",
       "membersCard": "Thành viên",
-      "membersDescription": "{count, plural, =1 {1 người có} other {# người có}} quyền truy cập tổ chức này. Chủ sở hữu và quản trị viên có thể mời đồng đội và điều chỉnh vai trò.",
       "nameAvatarShownAcross": "Tên và ảnh đại diện hiển thị trong toàn bộ ứng dụng cho mọi người trong tổ chức này.",
       "newOrganization": "Tổ chức mới",
       "noMembersYet": "Chưa có thành viên nào",
@@ -8297,16 +8272,13 @@
       "switchBetweenWorkspacesManage": "Chuyển đổi giữa các tổ chức, quản lý thành viên và tạo tổ chức mới để cộng tác với nhóm của bạn.",
       "uploadFailed": "Tải lên thất bại",
       "usedOfMax": "Đã dùng {used} trên {max}",
-      "usersRoles": "Vai trò và quyền",
       "waitingOnResponse": "{count, plural, =1 {1 đang chờ phản hồi} other {# đang chờ phản hồi}}",
-      "whatEachRoleMay": "Xem quyền của một vai trò hoặc so sánh tất cả vai trò.",
       "workspaceAvatarUpdated": "Đã cập nhật ảnh đại diện tổ chức",
       "workspaceName": "Tên tổ chức",
       "workspaceProfile": "Hồ sơ tổ chức",
       "workspaces": "Tổ chức",
       "you": "(bạn)",
       "yourRoleHere": "Vai trò của bạn ở đây là <badge>{role}</badge>",
-      "tabGovernance": "Budget và phê duyệt",
       "tabAssistant": "AI & dịch vụ",
       "editWorkspace": "Sửa workspace",
       "workspaceAppearanceHint": "Tên, ảnh đại diện và màu sắc cho workspace này.",
@@ -8318,10 +8290,7 @@
       "lastActionHint": "Các hành động được kiểm toán trong workspace này. Không bao gồm lượt truy cập và các hành động thực hiện qua mạo danh.",
       "noRecordedAction": "Không có hành động nào được ghi nhận",
       "assistantServices": "Trợ lý và hội thoại",
-      "assistantServicesHint": "Chọn cách mọi người nhận hỗ trợ, nhận cập nhật và dùng giọng nói.",
       "backgroundServices": "Dịch vụ nền",
-      "backgroundServicesHint": "Các mô hình và budget cho công việc nội bộ của nền tảng.",
-      "tabSecurity": "Bảo mật",
       "deploymentAdminHint": "Có mọi quyền trong tổ chức này, bất kể vai trò được gán."
     },
     "rag": {
@@ -8736,7 +8705,6 @@
       "strandedConfirm": "Tôi đã xoá chúng, hãy xoá kết nối"
     },
     "settings": {
-      "absencesWorthStatingBecause": "Những điều không có đáng nêu rõ, vì một trang cài đặt thường ngầm ám chỉ điều ngược lại.",
       "accountDeleted": "Đã xoá tài khoản",
       "admin": "Quản trị · ",
       "agentActivity": "Hoạt động của agent",
@@ -8843,7 +8811,6 @@
       "signedOutFromAll": "Đã đăng xuất khỏi tất cả thiết bị",
       "slashCommands": "Lệnh gạch chéo",
       "squareImagesLookBest": "Ảnh của bạn được cắt thành hình tròn.",
-      "transactionalEmailsWhatTriggers": "Các email giao dịch, điều gì kích hoạt từng email, và vì sao không email nào là tuỳ chọn.",
       "updatePassword": "Cập nhật mật khẩu",
       "uploadAvatar3": "Tải ảnh đại diện lên",
       "uploadAvatar4": "Tải ảnh đại diện lên",
@@ -9442,15 +9409,10 @@
       "unsaved": "Bạn có thay đổi chưa lưu.",
       "discard": "Bỏ thay đổi",
       "identity": "Nhận diện",
-      "identityHint": "Tên, giao diện và các liên kết pháp lý hiển thị xuyên suốt bảng điều khiển.",
       "access": "Truy cập & tài khoản",
-      "accessHint": "Kiểm soát ai có thể tham gia, tổ chức ban đầu của họ và giới hạn mức sử dụng.",
       "notices": "Thông báo chung & bảo trì",
-      "noticesHint": "Chia sẻ một thông báo hoặc cấu hình màn hình bảo trì.",
       "services": "Giọng nói & di động",
-      "servicesHint": "Tiền tệ, ghi âm và cấu hình thông báo đẩy trên điện thoại.",
-      "operations": "Cập nhật & chẩn đoán",
-      "operationsHint": "Cập nhật ứng dụng và chẩn đoán triển khai."
+      "operations": "Cập nhật & chẩn đoán"
     }
   },
   "profile": {
@@ -11465,8 +11427,6 @@
       "aboutTheApp": "Về ứng dụng desktop",
       "unreadable": "Ứng dụng desktop không báo cài đặt của nó là gì. Hãy khởi động lại, hoặc cập nhật nếu nó cũ hơn console này.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "Sinh vật trên màn hình của bạn, luôn để mắt đến các agent của bạn.",
         "title": "Trên màn hình của bạn",
         "description": "Kéo nó đến bất cứ đâu. Nhấp để vẫy tay, nhấp đúp để mở console, nhấp chuột phải để mở menu.",
         "shown": "Hiện blobby",
@@ -11498,8 +11458,6 @@
         "sizeHint": "Hoặc chụm hai ngón trên màn hình, hoặc cuộn trên nó khi giữ ⌘."
       },
       "window": {
-        "heading": "Ứng dụng máy tính",
-        "headingHint": "Cách AgenticOS hoạt động như một ứng dụng trên máy tính này.",
         "title": "Khoảng thời gian",
         "description": "Kiểu và giao diện của console nằm trong Hồ sơ, Giao diện.",
         "launch_at_login": {
@@ -11516,7 +11474,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Phím tắt",
         "headingHint": "Toàn cục: hoạt động dù ứng dụng nào đang ở phía trước.",
         "title": "Phím tắt toàn cục",
         "description": "Nhấp vào một ô, rồi giữ các phím bổ trợ và nhấn một phím. Escape để huỷ; một tổ hợp cần ít nhất một phím bổ trợ.",
@@ -11849,8 +11806,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Ứng dụng di động",
-      "headingHint": "AgenticOS trên điện thoại: phê duyệt và câu hỏi của các agent ngay nơi bạn đang ở."
+      "heading": "Ứng dụng di động"
     },
     "addPhone": {
       "title": "Thêm điện thoại",
@@ -13827,7 +13783,6 @@
   },
   "groups": {
     "title": "Nhóm",
-    "description": "Các tập thành viên có tên của tổ chức này, được chia sẻ như một đơn vị.",
     "organizations": "Tổ chức",
     "members": "Thành viên",
     "intro": "Nhóm là một tập thành viên mà bạn có thể chia sẻ agent, skill, bộ sưu tập và bí mật vault chỉ trong một bước. Mọi người trong nhóm nhận quyền truy cập mà lần chia sẻ cấp, và vai trò của họ không thay đổi. Ánh xạ thư mục cũng có thể đưa người vào một nhóm khi họ đăng nhập.",
@@ -13991,8 +13946,6 @@
     "searchMappings": "Tìm ánh xạ…",
     "noMatchingMappings": "Không có ánh xạ nào khớp với tìm kiếm",
     "howSyncWorks": "Cách đồng bộ danh bạ hoạt động",
-    "title": "Ánh xạ danh bạ",
-    "description": "Nhóm nào trong danh bạ sẽ khiến một người có vai trò gì trong tổ chức này.",
     "organizations": "Tổ chức",
     "members": "Thành viên",
     "badge": "Danh bạ",

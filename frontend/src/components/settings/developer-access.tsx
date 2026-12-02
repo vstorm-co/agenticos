@@ -32,8 +32,8 @@ export function DeveloperAccess({ initial = "api" }: { initial?: "api" | "mcp" }
         </TabsTrigger>
       </TabsList>
       <TabsContent value="api" className="flex min-h-0 flex-1 flex-col gap-4">
-        <ApiKeysManager />
         <ApiUsage />
+        <ApiKeysManager />
       </TabsContent>
       <TabsContent value="mcp" className="flex min-h-0 flex-1 flex-col gap-4">
         <McpConnect />

@@ -64,6 +64,7 @@ export function GroupList({
   });
   return (
     <ListCard
+      data-tour="org-groups"
       fill
       namedByPage
       layout="grid"
@@ -96,7 +97,14 @@ export function GroupList({
           icon={Users}
           title={t("emptyTitle")}
           description={t("emptyBody")}
-          cta={canManage ? { label: t("newGroup"), onClick: onCreate } : undefined}
+          cta={
+            canManage
+              ? {
+                  label: <span data-tour="org-groups-new">{t("newGroup")}</span>,
+                  onClick: onCreate,
+                }
+              : undefined
+          }
         />
       ) : list.visible.length === 0 ? (
         <ListCardEmpty

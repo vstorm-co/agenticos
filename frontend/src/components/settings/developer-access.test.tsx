@@ -31,7 +31,7 @@ it("keeps legacy MCP entry points on MCP and records a switch to API in the URL"
     "Connected clients",
   );
   await userEvent.click(screen.getByRole("tab", { name: "API keys" }));
-  expect(screen.getByRole("tabpanel", { name: "API keys" })).toHaveTextContent("Keys");
+  expect(screen.getByRole("tabpanel", { name: "API keys" })).toHaveTextContent(/Usage\s*Keys/);
   expect(new URLSearchParams(window.location.search).get("access")).toBe("api");
   await userEvent.click(screen.getByRole("tab", { name: "MCP clients" }));
   expect(window.location.search).toBe("");

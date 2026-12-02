@@ -3,7 +3,6 @@
 import { useId, useState } from "react";
 import { Search } from "lucide-react";
 
-import { SettingsHeading } from "@/components/settings/settings-heading";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
   Badge,
@@ -41,8 +40,6 @@ export default function RolesPage() {
   const focusedRole = catalogRoles?.find((role) => role.name === (roleFilter ?? myRole));
   const visibleRoles = focusedRole ? [focusedRole] : (catalogRoles ?? []);
 
-  const header = <SettingsHeading title={t("usersRoles")} description={t("whatEachRoleMay")} />;
-
   const toolbar = (
     <search className="flex flex-wrap items-end gap-3 border-b px-4 py-3 sm:px-5">
       <div className="min-w-0 flex-1 basis-44 sm:max-w-sm">
@@ -79,7 +76,6 @@ export default function RolesPage() {
   if (isLoading) {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-4">
-        {header}
         <Card className="flex min-h-0 flex-1 flex-col">
           <CardHeader className="border-b px-5 py-4">
             <CardTitle className="text-sm">{t("permissionMatrix")}</CardTitle>
@@ -99,7 +95,6 @@ export default function RolesPage() {
   if (!catalog) {
     return (
       <div className="flex flex-1 flex-col gap-4">
-        {header}
         <ErrorState
           title={t("permissionCatalogUnavailable")}
           description={t("serverDidNotReturn")}
@@ -121,8 +116,6 @@ export default function RolesPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {header}
-
       <Card data-tour="org-roles" className="flex min-h-0 flex-col">
         <CardHeader className="gap-3 space-y-0 border-b px-4 py-4 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-2">

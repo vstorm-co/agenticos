@@ -5,7 +5,6 @@ import { Network, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { SettingsSection } from "@/components/settings/settings-section";
-import { SettingsHeading } from "@/components/settings/settings-heading";
 import { DirectoryMappingDialog } from "@/components/orgs/directory-mapping-dialog";
 import { DirectoryMappingList } from "@/components/orgs/directory-mapping-list";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -36,31 +35,12 @@ export default function DirectoryPage({ params }: PageProps) {
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<DirectoryMapping | null>(null);
 
-  const header = (
-    <SettingsHeading
-      title={<span data-tour="org-directory">{t("title")}</span>}
-      description={t("description")}
-      actions={
-        canEdit &&
-        !isLoading &&
-        !error &&
-        mappings.length > 0 && (
-          <Button size="sm" onClick={() => setAdding(true)} data-tour="org-directory-new">
-            <Plus aria-hidden />
-            {t("addMapping")}
-          </Button>
-        )
-      }
-    />
-  );
-
   // `can()` answers false while the permission set loads and after it fails, so
   // deciding on it alone would tell every Owner "not yours" on navigation - the
   // retention page's reasoning (#1420 review).
   if (permissionsError || !isLoaded || !canRead) {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-4">
-        {header}
         {permissionsError ? (
           <ErrorState />
         ) : !isLoaded ? (
@@ -82,7 +62,14 @@ export default function DirectoryPage({ params }: PageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {header}
+      {canEdit && !isLoading && !error && mappings.length > 0 && (
+        <div className="flex justify-end">
+          <Button size="sm" onClick={() => setAdding(true)} data-tour="org-directory-new">
+            <Plus aria-hidden />
+            {t("addMapping")}
+          </Button>
+        </div>
+      )}
 
       <DirectoryMappingList
         mappings={mappings}

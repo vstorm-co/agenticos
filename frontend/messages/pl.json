@@ -73,24 +73,6 @@
     "logout": "Wyloguj"
   },
   "nav": {
-    "settingsSummaries": {
-      "profile": "Zmień nazwę, informacje przekazywane agentom i wygląd konsoli.",
-      "accountSecurity": "Zmień hasło, włącz weryfikację dwuetapową lub zarządzaj zalogowanymi urządzeniami.",
-      "subscriptions": "Podłącz subskrypcje modeli, aby korzystać z nich w agentach i czatach.",
-      "memory": "Sprawdź, co agenci o Tobie pamiętają, i usuń wybrane wpisy.",
-      "browserSignIns": "Zarządzaj zapisanymi logowaniami do stron, z których agenci mogą korzystać w Twoich sesjach przeglądarki.",
-      "notifications": "Wybierz, jakie powiadomienia otrzymujesz i gdzie mają trafiać.",
-      "slashCommands": "Twórz polecenia wielokrotnego użytku uruchamiane po wpisaniu / w czacie.",
-      "developerAccess": "Utwórz klucz API lub połącz zewnętrznego klienta AI przez MCP.",
-      "blobby": "Ustaw wygląd i zachowanie Blobby’ego na tym komputerze.",
-      "desktopApp": "Zarządzaj urządzeniami, powiadomieniami i oknami aplikacji desktopowej.",
-      "shortcuts": "Zmień skróty klawiaturowe aplikacji desktopowej.",
-      "users": "Znajdź konta, sprawdź zabezpieczenia logowania i zarządzaj dostępem.",
-      "allOrganizations": "Zobacz wszystkie organizacje i sprawdź ich członków.",
-      "system": "Sprawdź stan bazy danych, kolejki i innych usług.",
-      "backgroundJobs": "Sprawdź kolejkę, zadania zakończone błędem, procesy robocze, harmonogramy i wstrzymane typy zadań.",
-      "deploymentSettings": "Zarządzaj rejestracją, wyglądem, komunikatami i aktualizacjami tego wdrożenia."
-    },
     "members": "Członkowie",
     "roles": "Role",
     "directory": "Katalog",
@@ -2495,8 +2477,6 @@
   },
   "pages": {
     "retention": {
-      "title": "Retencja danych",
-      "description": "Jak długo ta organizacja trzyma każdą klasę danych i na co pozwala wdrożenie.",
       "organizations": "Organizacje",
       "members": "Członkowie",
       "notYours": "Retencja to ustawienie administratora",
@@ -2530,8 +2510,6 @@
     "memory": {
       "showing": "Pokazane {from}–{to} z {total}",
       "older": "Starsze",
-      "title": "Twoja pamięć",
-      "description": "Sprawdź, co zapamiętali Twoi agenci, skąd to wiedzą i kto może z tego korzystać.",
       "writtenBy": "Zapisał {agent} · {when}",
       "anAgent": "agent",
       "suppressed": "Wyłączona",
@@ -2735,8 +2713,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Dodaj",
       "domainsRemove": "Usuń {domain}",
-      "noticesTitle": "Komunikaty i konserwacja",
-      "noticesHint": "Co słyszy każdy, kto korzysta z tego wdrożenia, i czy jest ono otwarte.",
       "noticeAnnouncement": "Ogłoszenie",
       "noticeAnnouncementHint": "Pokazywane nad każdą stroną zalogowanym użytkownikom, dopóki go nie zamkną. Zostaw puste, aby je zdjąć.",
       "noticeLevel": "Styl ogłoszenia",
@@ -3342,7 +3318,6 @@
       "memberCount": "{count, plural, one {1 członek} few {# członków} many {# członków} other {# członka}}",
       "members": "Członkowie",
       "membersCard": "Członkowie",
-      "membersDescription": "{count, plural, one {1 osoba ma} few {# osoby mają} many {# osób ma} other {# osoby ma}} dostęp do tej organizacji. Właściciele i admini mogą zapraszać i zmieniać role.",
       "nameAvatarShownAcross": "Nazwa i awatar widoczne w całej aplikacji dla każdego w tej organizacji.",
       "newOrganization": "Nowa organizacja",
       "noMembersYet": "Brak członków",
@@ -3375,17 +3350,13 @@
       "switchBetweenWorkspacesManage": "Przełączaj się między organizacjami, zarządzaj członkami i twórz nowe do współpracy z zespołem.",
       "uploadFailed": "Wgrywanie nie powiodło się",
       "usedOfMax": "Wykorzystano {used} z {max}",
-      "usersRoles": "Role i uprawnienia",
       "waitingOnResponse": "{count, plural, one {1 czeka na odpowiedź} few {# czekają na odpowiedź} many {# czeka na odpowiedź} other {# czeka na odpowiedź}}",
-      "whatEachRoleMay": "Sprawdź, co umożliwia dana rola, lub porównaj wszystkie role.",
       "workspaceAvatarUpdated": "Awatar organizacji zaktualizowany",
       "workspaceName": "Nazwa organizacji",
       "workspaceProfile": "Profil organizacji",
       "workspaces": "Organizacje",
       "you": "(Ty)",
       "yourRoleHere": "Twoja rola tutaj to <badge>{role}</badge>",
-      "tabSecurity": "Zabezpieczenia",
-      "tabGovernance": "Budżet i zgody",
       "tabAssistant": "AI i usługi",
       "editWorkspace": "Edytuj workspace",
       "workspaceAppearanceHint": "Nazwa, avatar i kolor tego workspace.",
@@ -3397,9 +3368,7 @@
       "lastActionHint": "Działania z dziennika audytu tego workspace. Nie obejmuje wizyt ani działań przez impersonację.",
       "noRecordedAction": "Brak zapisanych działań",
       "assistantServices": "Asystent i rozmowy",
-      "assistantServicesHint": "Ustaw pomoc dla użytkowników, aktualizacje i rozmowy głosowe.",
       "backgroundServices": "Usługi w tle",
-      "backgroundServicesHint": "Modele i budgety do wewnętrznych zadań platformy.",
       "deploymentAdminHint": "Ma wszystkie uprawnienia w tej organizacji, niezależnie od przypisanej roli."
     },
     "rag": {
@@ -3821,7 +3790,6 @@
       "prefArtifactOwnerChangedTrigger": "Strona zmienia właściciela - przekazuje ją innemu członkowi jej właściciel lub administrator.",
       "prefArtifactShareRequested": "Prośby dotyczące stron",
       "prefArtifactShareRequestedTrigger": "Ktoś prosi o otwarcie lub udostępnienie Twojej strony albo zmienia dane, które pokazuje.",
-      "absencesWorthStatingBecause": "Braki warte wymienienia, bo strona ustawień sugeruje coś przeciwnego.",
       "accountDeleted": "Konto usunięte",
       "admin": "Administrator wdrożenia · ",
       "agentActivity": "Aktywność agentów",
@@ -3922,7 +3890,6 @@
       "signedOutFromAll": "Wylogowano ze wszystkich urządzeń",
       "slashCommands": "Komendy slash",
       "squareImagesLookBest": "Twoje zdjęcie jest przycinane do koła.",
-      "transactionalEmailsWhatTriggers": "E-maile transakcyjne, co wywołuje każdy z nich i dlaczego żaden nie jest opcjonalny.",
       "updatePassword": "Zmień hasło",
       "uploadAvatar3": "Wgraj awatar",
       "uploadAvatar4": "Wgraj awatar",
@@ -5128,15 +5095,10 @@
       "unsaved": "Masz niezapisane zmiany.",
       "discard": "Odrzuć zmiany",
       "identity": "Wygląd i nazwa",
-      "identityHint": "Nazwa, wygląd i odnośniki prawne widoczne w konsoli.",
       "access": "Dostęp i konta",
-      "accessHint": "Określ, kto może dołączyć, organizację początkową i limity użycia.",
       "notices": "Ogłoszenia i tryb konserwacji",
-      "noticesHint": "Wyświetl ogłoszenie lub skonfiguruj ekran prac serwisowych.",
       "services": "Usługi i koszty",
-      "servicesHint": "Waluty, nagrywanie dźwięku i powiadomienia push na telefonie.",
-      "operations": "Aktualizacje i diagnostyka",
-      "operationsHint": "Aktualizacje aplikacji i diagnostyka wdrożenia."
+      "operations": "Aktualizacje i diagnostyka"
     }
   },
   "rag": {
@@ -14050,7 +14012,6 @@
   },
   "groups": {
     "title": "Grupy",
-    "description": "Nazwane zbiory członków tej organizacji, którym udostępnia się jak jednej osobie.",
     "organizations": "Organizacje",
     "members": "Członkowie",
     "intro": "Grupa to zbiór członków, którym jednym ruchem udostępnisz agentów, skille, kolekcje i sekrety w vault. Każdy w grupie dostaje dostęp, który daje udostępnienie, a jego rola się nie zmienia. Mapowania katalogu mogą też umieszczać ludzi w grupie przy logowaniu.",
@@ -14214,8 +14175,6 @@
     "searchMappings": "Szukaj mapowań…",
     "noMatchingMappings": "Żadne mapowanie nie pasuje do wyszukiwania",
     "howSyncWorks": "Jak działa synchronizacja katalogu",
-    "title": "Mapowania katalogu",
-    "description": "Które grupy katalogu czynią kogoś kim w tej organizacji.",
     "organizations": "Organizacje",
     "members": "Członkowie",
     "badge": "Katalog",
@@ -15197,8 +15156,6 @@
       "aboutTheApp": "O aplikacji desktopowej",
       "unreadable": "Aplikacja desktopowa nie podała swoich ustawień. Uruchom ją ponownie albo zaktualizuj, jeśli jest starsza niż ta konsola.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "Stworek na pulpicie, który pilnuje twoich agentów.",
         "title": "Na pulpicie",
         "description": "Przeciągnij go, gdzie chcesz. Kliknij, żeby pomachał, kliknij dwukrotnie, żeby otworzyć konsolę, prawy przycisk otwiera menu.",
         "shown": "Pokazuj blobby",
@@ -15230,8 +15187,6 @@
         "sizeHint": "Albo uszczypnij go na pulpicie, albo przewiń nad nim z wciśniętym ⌘."
       },
       "window": {
-        "heading": "Aplikacja desktopowa",
-        "headingHint": "Jak AgenticOS zachowuje się jako aplikacja na tym komputerze.",
         "title": "Okno",
         "description": "Styl i motyw konsoli są w Profilu, w sekcji Wygląd.",
         "launch_at_login": {
@@ -15248,7 +15203,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Skróty",
         "headingHint": "Globalne: działają niezależnie od tego, która aplikacja jest z przodu.",
         "title": "Skróty globalne",
         "description": "Kliknij pole, przytrzymaj modyfikatory i naciśnij klawisz. Escape anuluje; kombinacja wymaga co najmniej jednego modyfikatora.",
@@ -15581,8 +15535,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Aplikacja mobilna",
-      "headingHint": "AgenticOS na telefonie: akceptacje i pytania twoich agentów tam, gdzie jesteś."
+      "heading": "Aplikacja mobilna"
     },
     "addPhone": {
       "title": "Dodaj telefon",

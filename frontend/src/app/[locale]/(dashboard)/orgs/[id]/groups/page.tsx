@@ -4,7 +4,6 @@ import { use, useState } from "react";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { SettingsHeading } from "@/components/settings/settings-heading";
 import { GroupFormDialog } from "@/components/orgs/group-form-dialog";
 import { GroupList } from "@/components/orgs/group-list";
 import { GroupMembersDialog } from "@/components/orgs/group-members-dialog";
@@ -42,18 +41,14 @@ export default function GroupsPage({ params }: PageProps) {
 
   return (
     <div className="space-y-4">
-      <SettingsHeading
-        title={<span data-tour="org-groups">{t("title")}</span>}
-        description={t("description")}
-        actions={
-          canManage ? (
-            <Button onClick={() => setEditing("new")} data-tour="org-groups-new">
-              <Plus className="h-4 w-4" />
-              {t("newGroup")}
-            </Button>
-          ) : null
-        }
-      />
+      {canManage && (isLoading || error || groups.length > 0) && (
+        <div className="flex justify-end">
+          <Button onClick={() => setEditing("new")} data-tour="org-groups-new">
+            <Plus className="h-4 w-4" aria-hidden />
+            {t("newGroup")}
+          </Button>
+        </div>
+      )}
 
       <GroupList
         groups={groups}

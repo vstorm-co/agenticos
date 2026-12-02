@@ -5108,24 +5108,6 @@
     "you": "(você)"
   },
   "nav": {
-    "settingsSummaries": {
-      "profile": "Edite seu nome, o contexto que os agentes recebem e a aparência do console.",
-      "accountSecurity": "Altere a senha, configure a verificação em duas etapas ou gerencie dispositivos conectados.",
-      "subscriptions": "Conecte assinaturas de modelos para usá-las em agentes e conversas.",
-      "memory": "Veja o que os agentes lembram sobre você e remova registros.",
-      "browserSignIns": "Gerencie os acessos a sites que os agentes podem usar nas suas sessões de navegador.",
-      "notifications": "Escolha quais alertas receber e por onde chegam.",
-      "slashCommands": "Crie prompts reutilizáveis que você pode executar digitando / no chat.",
-      "developerAccess": "Crie chaves de API ou conecte um cliente de IA externo via MCP.",
-      "blobby": "Configure a aparência e o comportamento do Blobby neste computador.",
-      "desktopApp": "Gerencie dispositivos, notificações e janelas do aplicativo para desktop.",
-      "shortcuts": "Altere os atalhos de teclado do aplicativo para desktop.",
-      "users": "Encontre contas, verifique a segurança de login e gerencie o acesso.",
-      "allOrganizations": "Veja todas as organizações e seus membros.",
-      "system": "Verifique se o banco de dados, a fila e os outros serviços estão funcionando.",
-      "backgroundJobs": "Veja tarefas em fila ou com falha, workers, agendamentos e tipos de tarefa pausados.",
-      "deploymentSettings": "Gerencie cadastros, identidade visual, anúncios e atualizações desta instalação."
-    },
     "members": "Membros",
     "roles": "Funções",
     "directory": "Diretório",
@@ -7340,8 +7322,6 @@
       "runPythonCall": "Chamada {index}: {name}"
     },
     "retention": {
-      "title": "Retenção de dados",
-      "description": "Por quanto tempo esta organização mantém cada tipo de dado e o que a implantação permite.",
       "organizations": "Organizações",
       "members": "Membros",
       "notYours": "A retenção é uma configuração do administrador",
@@ -7375,8 +7355,6 @@
     "memory": {
       "showing": "Mostrando {from}–{to} de {total}",
       "older": "Mais antigas",
-      "title": "Sua memória",
-      "description": "Veja o que seus agentes lembram, de onde veio e quem pode usar.",
       "writtenBy": "Escrito por {agent} · {when}",
       "anAgent": "um agente",
       "suppressed": "Suprimida",
@@ -7580,8 +7558,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Adicionar",
       "domainsRemove": "Remover {domain}",
-      "noticesTitle": "Avisos e manutenção",
-      "noticesHint": "O que todos que usam esta implantação são informados e se ela está aberta.",
       "noticeAnnouncement": "Comunicado",
       "noticeAnnouncementHint": "Exibido acima de todas as páginas para usuários conectados, até que o dispensem. Deixe vazio para removê-lo.",
       "noticeLevel": "Estilo do comunicado",
@@ -8187,7 +8163,6 @@
       "memberCount": "{count, plural, =1 {1 membro} other {# membros}}",
       "members": "Membros",
       "membersCard": "Membros",
-      "membersDescription": "{count, plural, =1 {1 pessoa tem} other {# pessoas têm}} acesso a esta organização. Proprietários e administradores podem convidar colegas e ajustar funções.",
       "nameAvatarShownAcross": "Nome e avatar exibidos em todo o aplicativo para todos nesta organização.",
       "newOrganization": "Nova organização",
       "noMembersYet": "Ainda não há membros",
@@ -8220,17 +8195,13 @@
       "switchBetweenWorkspacesManage": "Alterne entre organizações, gerencie membros e crie novas para colaborar com sua equipe.",
       "uploadFailed": "Falha no envio",
       "usedOfMax": "{used} de {max} usados",
-      "usersRoles": "Funções e permissões",
       "waitingOnResponse": "{count, plural, =1 {1 aguardando resposta} other {# aguardando resposta}}",
-      "whatEachRoleMay": "Veja o que uma função pode fazer ou compare todas as funções.",
       "workspaceAvatarUpdated": "Avatar da organização atualizado",
       "workspaceName": "Nome da organização",
       "workspaceProfile": "Perfil da organização",
       "workspaces": "Organizações",
       "you": "(você)",
       "yourRoleHere": "Sua função aqui é <badge>{role}</badge>",
-      "tabSecurity": "Segurança",
-      "tabGovernance": "Orçamento e aprovações",
       "tabAssistant": "IA e serviços",
       "editWorkspace": "Editar workspace",
       "workspaceAppearanceHint": "Nome, avatar e cor deste workspace.",
@@ -8242,9 +8213,7 @@
       "lastActionHint": "Ações auditadas neste workspace. Visitas e ações realizadas por meio de personificação não estão incluídas.",
       "noRecordedAction": "Nenhuma ação registrada",
       "assistantServices": "Assistente e conversas",
-      "assistantServicesHint": "Escolha como as pessoas recebem ajuda, recebem atualizações e usam voz.",
       "backgroundServices": "Serviços em segundo plano",
-      "backgroundServicesHint": "Modelos e orçamentos para o trabalho interno da plataforma.",
       "deploymentAdminHint": "Tem todas as permissões nesta organização, independentemente da função atribuída."
     },
     "rag": {
@@ -8659,7 +8628,6 @@
       "strandedConfirm": "Eu as excluí, excluir a conexão"
     },
     "settings": {
-      "absencesWorthStatingBecause": "Ausências que vale mencionar, porque uma página de configurações sugere o contrário.",
       "accountDeleted": "Conta excluída",
       "admin": "Administrador da implantação · ",
       "agentActivity": "Atividade do agente",
@@ -8766,7 +8734,6 @@
       "signedOutFromAll": "Você saiu de todos os dispositivos",
       "slashCommands": "Comandos de barra",
       "squareImagesLookBest": "Sua foto será recortada em formato circular.",
-      "transactionalEmailsWhatTriggers": "Os e-mails transacionais, o que dispara cada um e por que nenhum deles é opcional.",
       "updatePassword": "Atualizar senha",
       "uploadAvatar3": "Enviar avatar",
       "uploadAvatar4": "Enviar avatar",
@@ -9365,15 +9332,10 @@
       "unsaved": "Você tem alterações não salvas.",
       "discard": "Descartar alterações",
       "identity": "Identidade",
-      "identityHint": "Nome, aparência e links legais exibidos em todo o console.",
       "access": "Acesso e contas",
-      "accessHint": "Controle quem pode entrar, a organização inicial de cada um e os limites de uso.",
       "notices": "Avisos e manutenção",
-      "noticesHint": "Compartilhe um aviso ou configure a tela de manutenção.",
       "services": "Voz e mobile",
-      "servicesHint": "Moeda, gravação de áudio e notificações push no celular.",
-      "operations": "Atualizações e diagnósticos",
-      "operationsHint": "Atualizações do aplicativo e diagnósticos da implantação."
+      "operations": "Atualizações e diagnósticos"
     }
   },
   "profile": {
@@ -11388,8 +11350,6 @@
       "aboutTheApp": "Sobre o aplicativo de desktop",
       "unreadable": "O aplicativo de desktop não informou quais são as suas configurações. Reinicie-o ou atualize-o se for mais antigo que este console.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "A criatura na sua área de trabalho que fica de olho nos seus agentes.",
         "title": "Na sua área de trabalho",
         "description": "Arraste para onde quiser. Clique para acenar, clique duplo para abrir o console e clique com o botão direito para o menu dele.",
         "shown": "Mostrar o Blobby",
@@ -11421,8 +11381,6 @@
         "sizeHint": "Ou aperte-o na área de trabalho, ou role sobre ele com ⌘ pressionado."
       },
       "window": {
-        "heading": "Aplicativo de desktop",
-        "headingHint": "Como o AgenticOS se comporta como aplicativo neste computador.",
         "title": "Janela",
         "description": "O estilo e o tema do console ficam em Perfil, Aparência.",
         "launch_at_login": {
@@ -11439,7 +11397,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Atalhos",
         "headingHint": "Globais: funcionam com qualquer aplicativo em primeiro plano.",
         "title": "Atalhos globais",
         "description": "Clique em um campo, depois segure os modificadores e pressione uma tecla. Escape cancela; uma combinação precisa de pelo menos um modificador.",
@@ -11772,8 +11729,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Aplicativo móvel",
-      "headingHint": "O AgenticOS no seu celular: aprovações e perguntas dos seus agentes onde você estiver."
+      "heading": "Aplicativo móvel"
     },
     "addPhone": {
       "title": "Adicionar um celular",
@@ -13750,7 +13706,6 @@
   },
   "groups": {
     "title": "Grupos",
-    "description": "Conjuntos nomeados de membros desta organização, com quem você compartilha como um só.",
     "organizations": "Organizações",
     "members": "Membros",
     "intro": "Um grupo é um conjunto de membros com quem você pode compartilhar agentes, skills, bases de conhecimento e segredos do vault em uma única etapa. Todos os integrantes recebem o acesso que o compartilhamento concede, e a função de ninguém muda. Os mapeamentos do diretório também podem colocar pessoas em um grupo quando elas entram.",
@@ -13914,8 +13869,6 @@
     "searchMappings": "Buscar mapeamentos…",
     "noMatchingMappings": "Nenhum mapeamento corresponde à busca",
     "howSyncWorks": "Como funciona a sincronização do diretório",
-    "title": "Mapeamentos de diretório",
-    "description": "Quais grupos do diretório tornam alguém o quê nesta organização.",
     "organizations": "Organizações",
     "members": "Membros",
     "badge": "Diretório",

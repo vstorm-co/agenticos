@@ -19,7 +19,6 @@ import {
   OrgSpendingLimit,
   OrgVoiceSettings,
 } from "@/components/teams";
-import { SettingsHeading } from "@/components/settings/settings-heading";
 import { useOrganizationSettings } from "@/components/orgs/organization-settings-layout";
 import { MemberDetails, MemberRole, MemberRoleBadge } from "@/components/orgs/member-details";
 import {
@@ -69,8 +68,7 @@ export default function OrgMembersPage({ params }: PageProps) {
   const locale = useLocale();
   const { id } = use(params);
   const { user } = useAuth();
-  const { members, total, isLoading, error, fetchMembers, changeRole, removeMember } =
-    useMembers(id);
+  const { members, isLoading, error, fetchMembers, changeRole, removeMember } = useMembers(id);
   const { invitations, fetchInvitations, revokeInvitation } = useInvitations(id);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const memberDetails = members.find((member) => member.user_id === selectedId);
@@ -216,29 +214,19 @@ export default function OrgMembersPage({ params }: PageProps) {
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
-      <section
-        hidden={tab !== "members"}
-        aria-labelledby="org-members-heading"
-        className="min-w-0 space-y-4"
-      >
-        <SettingsHeading
-          title={<span id="org-members-heading">{t("members")}</span>}
-          description={t("membersDescription", { count: total })}
-          actions={
-            canManage && (
-              <>
-                <Button variant="outline" onClick={() => setLinkOpen(true)}>
-                  <Link2 aria-hidden />
-                  {t("inviteLink")}
-                </Button>
-                <Button onClick={() => setInviteOpen(true)}>
-                  <UserPlus aria-hidden />
-                  {t("inviteTeammate")}
-                </Button>
-              </>
-            )
-          }
-        />
+      <section hidden={tab !== "members"} aria-label={t("members")} className="min-w-0 space-y-4">
+        {canManage && (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => setLinkOpen(true)}>
+              <Link2 aria-hidden />
+              {t("inviteLink")}
+            </Button>
+            <Button onClick={() => setInviteOpen(true)}>
+              <UserPlus aria-hidden />
+              {t("inviteTeammate")}
+            </Button>
+          </div>
+        )}
         {/* The table draws its own skeleton from the same column definitions, so
           the header and every column width are already right while it loads -
           a stand-in list could only approximate them. The shared list card
@@ -379,7 +367,6 @@ export default function OrgMembersPage({ params }: PageProps) {
         )}
       </section>
       <section data-tour="org-governance" hidden={tab !== "governance"} className="space-y-4">
-        <SettingsHeading title={t("tabGovernance")} />
         {org && <OrgCurrency org={org} />}
         {org && <OrgSpendingLimit org={org} />}
         {org && <OrgApprovalWaiver org={org} />}
@@ -388,21 +375,12 @@ export default function OrgMembersPage({ params }: PageProps) {
       </section>
       {tab === "security" && org && canSettings && (
         <section className="space-y-4">
-          <SettingsHeading title={t("tabSecurity")} />
           <OrgMfaPolicy org={org} />
         </section>
       )}
-      <section
-        hidden={tab !== "assistant"}
-        aria-labelledby="org-services-heading"
-        className="space-y-4"
-      >
-        <SettingsHeading title={<span id="org-services-heading">{t("tabAssistant")}</span>} />
+      <section hidden={tab !== "assistant"} aria-label={t("tabAssistant")} className="space-y-4">
         <div className="space-y-4">
-          <div className="space-y-1">
-            <h2 className="text-sm font-medium">{t("assistantServices")}</h2>
-            <p className="text-muted-foreground text-sm">{t("assistantServicesHint")}</p>
-          </div>
+          <h2 className="text-sm font-medium">{t("assistantServices")}</h2>
           {canConfigureAssistant && <OrgAssistant orgId={id} />}
           <div data-tour="org-proactivity">
             {org && (
@@ -413,10 +391,7 @@ export default function OrgMembersPage({ params }: PageProps) {
         </div>
         {org && canSystemServices && (
           <section className="space-y-4" aria-label={t("backgroundServices")}>
-            <div className="space-y-1">
-              <h2 className="text-sm font-medium">{t("backgroundServices")}</h2>
-              <p className="text-muted-foreground text-sm">{t("backgroundServicesHint")}</p>
-            </div>
+            <h2 className="text-sm font-medium">{t("backgroundServices")}</h2>
             <OrgSystemAgents org={org} excludeBriefing />
           </section>
         )}

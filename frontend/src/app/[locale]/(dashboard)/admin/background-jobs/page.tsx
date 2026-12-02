@@ -8,7 +8,6 @@ import { JobCounts } from "@/components/admin/background-jobs/job-counts";
 import { JobsTable } from "@/components/admin/background-jobs/jobs-table";
 import { PausedKinds } from "@/components/admin/background-jobs/paused-kinds";
 import { WorkersAndSchedules } from "@/components/admin/background-jobs/workers-and-schedules";
-import { SettingsHeading } from "@/components/settings/settings-heading";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ErrorState } from "@/components/states";
@@ -43,7 +42,6 @@ export default function BackgroundJobsPage() {
   const { counts, kinds, workers, schedules } = overview.data ?? {};
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4" aria-busy={overview.isPending}>
-      <SettingsHeading title={nav("backgroundJobs")} />
       {overview.isPending && (
         <span role="status" className="sr-only">
           {ts("loading")}

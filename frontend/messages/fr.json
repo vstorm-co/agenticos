@@ -5009,24 +5009,6 @@
     "you": "(vous)"
   },
   "nav": {
-    "settingsSummaries": {
-      "profile": "Modifiez votre nom, ce que les agents savent de vous et l’apparence de la console.",
-      "accountSecurity": "Changez votre mot de passe, configurez la validation en deux étapes ou gérez vos appareils connectés.",
-      "subscriptions": "Connectez vos abonnements à des modèles pour les utiliser dans les agents et les chats.",
-      "memory": "Consultez ce que les agents retiennent de vous et supprimez des entrées.",
-      "browserSignIns": "Gérez les connexions aux sites que les agents peuvent utiliser dans vos sessions de navigateur.",
-      "notifications": "Choisissez les alertes à recevoir et leur canal de livraison.",
-      "slashCommands": "Créez des prompts réutilisables en saisissant / dans le chat.",
-      "developerAccess": "Créez des clés API ou connectez un client IA externe via MCP.",
-      "blobby": "Réglez l’apparence et le comportement de Blobby sur cet ordinateur.",
-      "desktopApp": "Gérez les appareils, les notifications et les fenêtres de l’application de bureau.",
-      "shortcuts": "Modifiez les raccourcis clavier de l’application de bureau.",
-      "users": "Recherchez des comptes, vérifiez la sécurité des connexions et gérez les accès.",
-      "allOrganizations": "Consultez toutes les organisations et leurs membres.",
-      "system": "Vérifiez le fonctionnement de la base de données, de la file d’attente et des autres services.",
-      "backgroundJobs": "Consultez les tâches en attente ou en échec, les workers, les planifications et les types en pause.",
-      "deploymentSettings": "Gérez les inscriptions, l’apparence, les annonces et les mises à jour de cette installation."
-    },
     "members": "Membres",
     "roles": "Rôles",
     "directory": "Annuaire",
@@ -7224,8 +7206,6 @@
       "runPythonCall": "Appel {index} : {name}"
     },
     "retention": {
-      "title": "Conservation des données",
-      "description": "Combien de temps cette organisation conserve chaque classe de données, et ce que le déploiement autorise.",
       "organizations": "Organisations",
       "members": "Membres",
       "notYours": "La conservation est un paramètre d’administrateur",
@@ -7259,8 +7239,6 @@
     "memory": {
       "showing": "Affichage de {from}–{to} sur {total}",
       "older": "Plus anciens",
-      "title": "Votre mémoire",
-      "description": "Voyez ce dont vos agents se souviennent, d’où cela vient et qui peut l’utiliser.",
       "writtenBy": "Écrit par {agent} · {when}",
       "anAgent": "un agent",
       "suppressed": "Désactivé",
@@ -7464,8 +7442,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Ajouter",
       "domainsRemove": "Retirer {domain}",
-      "noticesTitle": "Annonces et maintenance",
-      "noticesHint": "Ce que l’on dit à toutes les personnes qui utilisent ce déploiement, et s’il est ouvert.",
       "noticeAnnouncement": "Annonce",
       "noticeAnnouncementHint": "Affichée au-dessus de chaque page pour les utilisateurs connectés, jusqu’à ce qu’ils la ferment. Laissez vide pour la retirer.",
       "noticeLevel": "Style de l’annonce",
@@ -8073,7 +8049,6 @@
       "memberCount": "{count, plural, =1 {1 membre} other {# membres}}",
       "members": "Membres",
       "membersCard": "Membres",
-      "membersDescription": "{count, plural, =1 {1 personne a} other {# personnes ont}} accès à cette organisation. Les propriétaires et administrateurs peuvent inviter des collègues et ajuster les rôles.",
       "nameAvatarShownAcross": "Nom et avatar affichés dans toute l’application à tous les membres de cette organisation.",
       "newOrganization": "Nouvelle organisation",
       "noMembersYet": "Aucun membre pour l’instant",
@@ -8106,17 +8081,13 @@
       "switchBetweenWorkspacesManage": "Passez d’une organisation à l’autre, gérez les membres et créez-en de nouvelles pour collaborer avec votre équipe.",
       "uploadFailed": "Échec du téléversement",
       "usedOfMax": "{used} sur {max} utilisés",
-      "usersRoles": "Rôles et autorisations",
       "waitingOnResponse": "{count, plural, =1 {1 en attente d’une réponse} other {# en attente d’une réponse}}",
-      "whatEachRoleMay": "Consultez les droits d’un rôle ou comparez tous les rôles.",
       "workspaceAvatarUpdated": "Avatar de l’organisation mis à jour",
       "workspaceName": "Nom de l’organisation",
       "workspaceProfile": "Profil de l’organisation",
       "workspaces": "Organisations",
       "you": "(vous)",
       "yourRoleHere": "Votre rôle ici est <badge>{role}</badge>",
-      "tabSecurity": "Sécurité",
-      "tabGovernance": "Budget et approbations",
       "tabAssistant": "IA et services",
       "editWorkspace": "Modifier le workspace",
       "workspaceAppearanceHint": "Nom, avatar et couleur de ce workspace.",
@@ -8128,9 +8099,7 @@
       "lastActionHint": "Actions auditées dans ce workspace. Les visites et les actions effectuées par usurpation d’identité ne sont pas incluses.",
       "noRecordedAction": "Aucune action consignée",
       "assistantServices": "Assistant et conversations",
-      "assistantServicesHint": "Choisissez comment les personnes obtiennent de l’aide, reçoivent des mises à jour et utilisent la voix.",
       "backgroundServices": "Services en arrière-plan",
-      "backgroundServicesHint": "Modèles et budgets pour le travail interne de la plateforme.",
       "deploymentAdminHint": "Dispose de toutes les autorisations dans cette organisation, quel que soit le rôle attribué."
     },
     "rag": {
@@ -8541,7 +8510,6 @@
       "strandedConfirm": "Je les ai supprimées, supprimer la connexion"
     },
     "settings": {
-      "absencesWorthStatingBecause": "Des absences qui méritent d’être dites, car une page de paramètres laisse entendre le contraire.",
       "accountDeleted": "Compte supprimé",
       "admin": "Administrateur du déploiement · ",
       "agentActivity": "Activité des agents",
@@ -8648,7 +8616,6 @@
       "signedOutFromAll": "Déconnecté de tous les appareils",
       "slashCommands": "Commandes slash",
       "squareImagesLookBest": "Votre photo est recadrée en cercle.",
-      "transactionalEmailsWhatTriggers": "Les e-mails transactionnels, ce qui déclenche chacun d’eux, et pourquoi aucun n’est facultatif.",
       "updatePassword": "Mettre à jour le mot de passe",
       "uploadAvatar3": "Téléverser un avatar",
       "uploadAvatar4": "Téléverser un avatar",
@@ -9245,15 +9212,10 @@
       "unsaved": "Vous avez des modifications non enregistrées.",
       "discard": "Abandonner les modifications",
       "identity": "Identité",
-      "identityHint": "Nom, apparence et liens légaux affichés dans toute la console.",
       "access": "Accès et comptes",
-      "accessHint": "Contrôlez qui peut rejoindre, son organisation de départ et les limites d’utilisation.",
       "notices": "Annonces et maintenance",
-      "noticesHint": "Partagez un avis ou configurez l’écran de maintenance.",
       "services": "Voix et mobile",
-      "servicesHint": "Devise, enregistrement audio et notifications push mobiles.",
-      "operations": "Mises à jour et diagnostics",
-      "operationsHint": "Mises à jour de l’application et diagnostics du déploiement."
+      "operations": "Mises à jour et diagnostics"
     }
   },
   "profile": {
@@ -11231,8 +11193,6 @@
       "aboutTheApp": "À propos de l’app de bureau",
       "unreadable": "L’app de bureau n’a pas indiqué quels sont ses paramètres. Redémarrez-la, ou mettez-la à jour si elle est plus ancienne que cette console.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "La créature sur votre bureau qui garde un œil sur vos agents.",
         "title": "Sur votre bureau",
         "description": "Faites-le glisser où vous voulez. Cliquez pour qu’il salue, double-cliquez pour ouvrir la console, clic droit pour son menu.",
         "shown": "Afficher blobby",
@@ -11264,8 +11224,6 @@
         "sizeHint": "Ou pincez-le sur le bureau, ou faites défiler dessus en maintenant ⌘."
       },
       "window": {
-        "heading": "App de bureau",
-        "headingHint": "Comment AgenticOS se comporte comme application sur cet ordinateur.",
         "title": "Fenêtre",
         "description": "Le style et le thème de la console se trouvent sous Profil, Apparence.",
         "launch_at_login": {
@@ -11282,7 +11240,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Raccourcis",
         "headingHint": "Globaux : ils fonctionnent quelle que soit l’application au premier plan.",
         "title": "Raccourcis globaux",
         "description": "Cliquez dans un champ, puis maintenez les modificateurs et appuyez sur une touche. Échap annule ; une combinaison exige au moins un modificateur.",
@@ -11547,8 +11504,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Application mobile",
-      "headingHint": "AgenticOS sur votre téléphone : les approbations et les questions de vos agents, où que vous soyez."
+      "heading": "Application mobile"
     },
     "addPhone": {
       "title": "Ajouter un téléphone",
@@ -13513,7 +13469,6 @@
   },
   "groups": {
     "title": "Groupes",
-    "description": "Ensembles nommés de membres de cette organisation, avec lesquels on partage en une fois.",
     "organizations": "Organisations",
     "members": "Membres",
     "intro": "Un groupe est un ensemble de membres avec lequel vous pouvez partager des agents, des skills, des collections et des secrets du vault en une seule étape. Chaque membre obtient l’accès que donne le partage, et rien ne change dans son rôle. Les mappages d’annuaire peuvent aussi placer des personnes dans un groupe à leur connexion.",
@@ -13677,8 +13632,6 @@
     "searchMappings": "Rechercher des correspondances…",
     "noMatchingMappings": "Aucune correspondance ne répond à votre recherche",
     "howSyncWorks": "Fonctionnement de la synchronisation de l’annuaire",
-    "title": "Mappages d’annuaire",
-    "description": "Quels groupes de l’annuaire font de quelqu’un quoi dans cette organisation.",
     "organizations": "Organisations",
     "members": "Membres",
     "badge": "Annuaire",

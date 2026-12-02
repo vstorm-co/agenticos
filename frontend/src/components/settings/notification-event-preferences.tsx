@@ -69,20 +69,25 @@ export function NotificationEventPreferences() {
     <SectionCard
       title={t("notificationPreferences")}
       description={t("notificationPreferencesDescription")}
+      className="[&>header]:py-2"
+      contentClassName="pt-1 pb-3"
     >
       {error ? (
         <ErrorState description={error} cta={{ label: tc("retry"), onClick: retry }} />
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <SearchInput
               value={list.query}
               onChange={list.setQuery}
               placeholder={t("notificationSearch")}
-              className="w-full sm:w-full"
+              className="w-full min-w-0 sm:w-auto sm:flex-1"
             />
-            <div className="space-y-1 sm:w-56 sm:shrink-0">
-              <Label htmlFor={channelId} className="text-muted-foreground text-xs">
+            <div className="flex flex-col gap-1 sm:w-56 sm:shrink-0 lg:w-auto lg:flex-row lg:items-center lg:gap-2">
+              <Label
+                htmlFor={channelId}
+                className="text-muted-foreground touch:min-h-0 min-h-0 text-xs"
+              >
                 {t("chatChannelPreferences")}
               </Label>
               <Select
@@ -92,7 +97,7 @@ export function NotificationEventPreferences() {
                   if (channel) setChatChannel(channel);
                 }}
               >
-                <SelectTrigger id={channelId} className="w-full">
+                <SelectTrigger id={channelId} className="w-full lg:w-44">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -118,12 +123,12 @@ export function NotificationEventPreferences() {
                 cta={{ label: t("notificationClearSearch"), onClick: () => list.setQuery("") }}
               />
             ) : (
-              <ul ref={rows} className="scroll-mt-32 space-y-3 lg:scroll-mt-6">
+              <ul ref={rows} className="grid scroll-mt-32 gap-2 lg:scroll-mt-6">
                 {list.visible.map((event) => (
                   <li
                     key={event.eventType}
                     aria-label={t(event.words)}
-                    className="flex min-w-0 flex-col gap-4 rounded-xl border p-3 sm:p-4 lg:flex-row lg:items-center"
+                    className="flex min-w-0 flex-col gap-3 rounded-xl border p-3 lg:flex-row lg:items-center"
                   >
                     <div className="flex min-w-0 flex-1 items-start gap-3">
                       <span className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg">

@@ -107,6 +107,7 @@ export function DirectoryMappingList({
 
   return (
     <ListCard
+      data-tour="org-directory"
       title={t("listTitle")}
       namedByPage
       fill

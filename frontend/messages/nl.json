@@ -5108,24 +5108,6 @@
     "you": "(jij)"
   },
   "nav": {
-    "settingsSummaries": {
-      "profile": "Wijzig je naam, wat agents over je weten en het uiterlijk van de console.",
-      "accountSecurity": "Wijzig je wachtwoord, stel verificatie in twee stappen in of beheer aangemelde apparaten.",
-      "subscriptions": "Verbind modelabonnementen voor gebruik in agents en chats.",
-      "memory": "Bekijk wat agents over je onthouden en verwijder items.",
-      "browserSignIns": "Beheer opgeslagen website-aanmeldingen die agents tijdens jouw browsersessies kunnen gebruiken.",
-      "notifications": "Kies welke meldingen je krijgt en waar ze aankomen.",
-      "slashCommands": "Maak herbruikbare prompts die je met / start in de chat.",
-      "developerAccess": "Maak API-sleutels aan of verbind een externe AI-client via MCP.",
-      "blobby": "Stel in hoe Blobby eruitziet en werkt op deze computer.",
-      "desktopApp": "Beheer apparaten, meldingen en vensters van de desktop-app.",
-      "shortcuts": "Wijzig sneltoetsen van de desktop-app.",
-      "users": "Zoek accounts, controleer aanmeldbeveiliging en beheer toegang.",
-      "allOrganizations": "Bekijk alle organisaties en hun leden.",
-      "system": "Controleer of de database, wachtrij en andere services werken.",
-      "backgroundJobs": "Bekijk geplande en mislukte taken, workers, schema’s en gepauzeerde taaktypen.",
-      "deploymentSettings": "Beheer registratie, huisstijl, aankondigingen en updates voor deze installatie."
-    },
     "members": "Leden",
     "roles": "Rollen",
     "directory": "Directory",
@@ -7340,8 +7322,6 @@
       "runPythonCall": "Aanroep {index}: {name}"
     },
     "retention": {
-      "title": "Bewaring van gegevens",
-      "description": "Hoe lang deze organisatie elke categorie gegevens bewaart, en wat de installatie toestaat.",
       "organizations": "Organisaties",
       "members": "Leden",
       "notYours": "Bewaring is een instelling van een beheerder",
@@ -7375,8 +7355,6 @@
     "memory": {
       "showing": "{from}–{to} van {total} getoond",
       "older": "Ouder",
-      "title": "Je geheugen",
-      "description": "Bekijk wat je agents onthouden, waar het vandaan kwam en wie het kan gebruiken.",
       "writtenBy": "Geschreven door {agent} · {when}",
       "anAgent": "een agent",
       "suppressed": "Onderdrukt",
@@ -7580,8 +7558,6 @@
       "domainsPlaceholder": "acme.com",
       "domainsAdd": "Toevoegen",
       "domainsRemove": "{domain} verwijderen",
-      "noticesTitle": "Mededelingen en onderhoud",
-      "noticesHint": "Wat iedereen die deze installatie gebruikt te horen krijgt, en of ze open is.",
       "noticeAnnouncement": "Mededeling",
       "noticeAnnouncementHint": "Boven elke pagina getoond aan ingelogde gebruikers, tot ze haar sluiten. Laat leeg om haar weg te halen.",
       "noticeLevel": "Stijl van de mededeling",
@@ -8187,7 +8163,6 @@
       "memberCount": "{count, plural, =1 {1 lid} other {# leden}}",
       "members": "Leden",
       "membersCard": "Leden",
-      "membersDescription": "{count, plural, =1 {1 persoon heeft} other {# personen hebben}} toegang tot deze organisatie. Eigenaren en beheerders kunnen teamgenoten uitnodigen en rollen aanpassen.",
       "nameAvatarShownAcross": "Naam en avatar die overal in de app worden getoond aan iedereen in deze organisatie.",
       "newOrganization": "Nieuwe organisatie",
       "noMembersYet": "Nog geen leden",
@@ -8220,17 +8195,13 @@
       "switchBetweenWorkspacesManage": "Wissel tussen organisaties, beheer leden en zet nieuwe op om met je team samen te werken.",
       "uploadFailed": "Upload mislukt",
       "usedOfMax": "{used} van {max} gebruikt",
-      "usersRoles": "Rollen en rechten",
       "waitingOnResponse": "{count, plural, =1 {1 wacht op een antwoord} other {# wachten op een antwoord}}",
-      "whatEachRoleMay": "Bekijk wat een rol mag doen of vergelijk alle rollen.",
       "workspaceAvatarUpdated": "Avatar van de organisatie bijgewerkt",
       "workspaceName": "Naam van de organisatie",
       "workspaceProfile": "Profiel van de organisatie",
       "workspaces": "Organisaties",
       "you": "(jij)",
       "yourRoleHere": "Je rol hier is <badge>{role}</badge>",
-      "tabSecurity": "Beveiliging",
-      "tabGovernance": "Budget en goedkeuringen",
       "tabAssistant": "AI en services",
       "editWorkspace": "Workspace bewerken",
       "workspaceAppearanceHint": "Naam, avatar en kleur voor deze workspace.",
@@ -8242,9 +8213,7 @@
       "lastActionHint": "Acties in deze workspace die in het auditlog staan. Bezoeken en acties van beheerders die het account van iemand anders gebruikten, tellen niet mee.",
       "noRecordedAction": "Geen vastgelegde actie",
       "assistantServices": "Assistent en gesprekken",
-      "assistantServicesHint": "Kies hoe mensen hulp krijgen, updates ontvangen en spraak gebruiken.",
       "backgroundServices": "Achtergrondservices",
-      "backgroundServicesHint": "Modellen en budgetten voor het interne werk van het platform.",
       "deploymentAdminHint": "Heeft alle rechten in deze organisatie, ongeacht de toegewezen rol."
     },
     "rag": {
@@ -8659,7 +8628,6 @@
       "strandedConfirm": "Ik heb ze verwijderd, verwijder de koppeling"
     },
     "settings": {
-      "absencesWorthStatingBecause": "Afwezigheden die het vermelden waard zijn, omdat een instellingenpagina het tegendeel suggereert.",
       "accountDeleted": "Account verwijderd",
       "admin": "Installatiebeheerder · ",
       "agentActivity": "Activiteit van agents",
@@ -8766,7 +8734,6 @@
       "signedOutFromAll": "Uitgelogd op alle apparaten",
       "slashCommands": "Slash-commando's",
       "squareImagesLookBest": "Je foto wordt bijgesneden tot een cirkel.",
-      "transactionalEmailsWhatTriggers": "De transactionele e-mails, waardoor elk wordt verstuurd, en waarom geen enkele optioneel is.",
       "updatePassword": "Wachtwoord bijwerken",
       "uploadAvatar3": "Avatar uploaden",
       "uploadAvatar4": "Avatar uploaden",
@@ -9365,15 +9332,10 @@
       "unsaved": "Je hebt niet-opgeslagen wijzigingen.",
       "discard": "Wijzigingen verwerpen",
       "identity": "Identiteit",
-      "identityHint": "Naam, uiterlijk en juridische links die overal in de console worden getoond.",
       "access": "Toegang en accounts",
-      "accessHint": "Bepaal wie lid kan worden, in welke organisatie nieuwe leden starten en welke gebruikslimieten gelden.",
       "notices": "Mededelingen en onderhoud",
-      "noticesHint": "Deel een mededeling of stel het onderhoudsscherm in.",
       "services": "Spraak en mobiel",
-      "servicesHint": "Valuta, audio-opname en mobiele pushmeldingen.",
-      "operations": "Updates en diagnostiek",
-      "operationsHint": "Applicatie-updates en diagnostiek van de installatie."
+      "operations": "Updates en diagnostiek"
     }
   },
   "profile": {
@@ -11388,8 +11350,6 @@
       "aboutTheApp": "Over de desktop-app",
       "unreadable": "De desktop-app gaf zijn instellingen niet door. Herstart hem, of werk hem bij als hij ouder is dan deze console.",
       "blobby": {
-        "heading": "Blobby",
-        "headingHint": "Het wezentje op je bureaublad dat je agents in het oog houdt.",
         "title": "Op je bureaublad",
         "description": "Sleep het overal naartoe. Klik om te zwaaien, dubbelklik om de console te openen, rechtsklik voor het menu.",
         "shown": "Blobby tonen",
@@ -11421,8 +11381,6 @@
         "sizeHint": "Of gebruik een knijpgebaar op het bureaublad, of scrol erover terwijl je ⌘ ingedrukt houdt."
       },
       "window": {
-        "heading": "Desktop-app",
-        "headingHint": "Hoe AgenticOS zich gedraagt als applicatie op deze computer.",
         "title": "Venster",
         "description": "De stijl en het thema van de console vind je onder Profiel, Weergave.",
         "launch_at_login": {
@@ -11439,7 +11397,6 @@
         }
       },
       "shortcuts": {
-        "heading": "Sneltoetsen",
         "headingHint": "Globaal: ze werken ongeacht welke applicatie vooraan staat.",
         "title": "Globale sneltoetsen",
         "description": "Klik op een veld, houd de modificatietoetsen ingedrukt en druk op een toets. Escape annuleert; een combinatie heeft minstens één modificatietoets nodig.",
@@ -11772,8 +11729,7 @@
   },
   "mobile": {
     "settings": {
-      "heading": "Mobiele app",
-      "headingHint": "AgenticOS op je telefoon: goedkeuringen en de vragen van je agents, waar je ook bent."
+      "heading": "Mobiele app"
     },
     "addPhone": {
       "title": "Een telefoon toevoegen",
@@ -13750,7 +13706,6 @@
   },
   "groups": {
     "title": "Groepen",
-    "description": "Groepen leden van deze organisatie met een naam, waarmee je in één keer kunt delen.",
     "organizations": "Organisaties",
     "members": "Leden",
     "intro": "Een groep is een set leden waarmee je in één stap agents, skills, collecties en vault-geheimen kunt delen. Iedereen erin krijgt de toegang die de deling geeft, en er verandert niets aan hun rol. Directorykoppelingen kunnen mensen ook in een groep plaatsen wanneer ze inloggen.",
@@ -13914,8 +13869,6 @@
     "searchMappings": "Toewijzingen zoeken…",
     "noMatchingMappings": "Geen toewijzingen voor deze zoekopdracht",
     "howSyncWorks": "Hoe adreslijstsynchronisatie werkt",
-    "title": "Directorykoppelingen",
-    "description": "Welke directorygroepen bepalen welke rol iemand in deze organisatie krijgt.",
     "organizations": "Organisaties",
     "members": "Leden",
     "badge": "Directory",
