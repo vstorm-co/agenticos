@@ -200,10 +200,12 @@ vi.mock("@/components/workflows/pickers", () => ({
     </div>
   ),
   CollectionPicker: ({
+    collections,
     selectedIds,
     onToggle,
     excludeAppScoped,
   }: {
+    collections: { id: string }[];
     selectedIds: string[];
     onToggle: (id: string) => void;
     excludeAppScoped?: boolean;
@@ -211,6 +213,7 @@ vi.mock("@/components/workflows/pickers", () => ({
     <div>
       <button type="button" aria-label="toggle-kb-a" onClick={() => onToggle("kb-a")} />
       <span>{`collections:${selectedIds.join(",") || "none"}`}</span>
+      <span>{`offered:${collections.map((kb) => kb.id).join(",") || "none"}`}</span>
       <span>{`app-scoped:${excludeAppScoped ? "left out" : "offered"}`}</span>
     </div>
   ),
@@ -254,7 +257,13 @@ const initialColumns = tableColumns.columns;
 vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: () => permission.canManage }),
   useWorkflowTable: () => ({ table: { columns: tableColumns.columns } }),
-  useKnowledgeBases: () => ({ kbs: [] }),
+  useKnowledgeBases: () => ({
+    kbs: [
+      { id: "kb-a", archived_at: null },
+      { id: "kb-b", archived_at: "2026-11-30T00:00:00Z" },
+      { id: "kb-old", archived_at: "2026-11-30T00:00:00Z" },
+    ],
+  }),
   useMembers: () => ({ members: [] }),
   useModelProviders: () => ({ profiles: [], profilesStatus: "loaded" }),
 }));
@@ -1181,6 +1190,8 @@ describe("config leaves", () => {
   it("adds and removes collections as a list of ids", async () => {
     const { updateNodeConfig } = renderForm({ config: { collections: ["kb-b"] } });
     expect(screen.getByText("collections:kb-b")).toBeVisible();
+    // An archived collection stays offered only while the step names it.
+    expect(screen.getByText("offered:kb-a,kb-b")).toBeVisible();
     await userEvent.click(screen.getByLabelText("toggle-kb-a"));
     expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { collections: ["kb-b", "kb-a"] });
   });
