@@ -191,6 +191,26 @@ Channels have two rules worth stating on their own:
   is refused rather than run with no role, because a run nobody can be held to is
   worse than a run that did not happen.
 
+### Archiving an agent { #archiving-an-agent }
+
+Archiving an agent stops what runs for it, because an archived agent refuses
+every run: its routines and watches are archived (provider webhooks removed), its
+eval suites are paused, and its channel bindings and embeds are switched off. The
+confirmation lists what will stop before you confirm. Only what was on is
+touched, and each item is recorded. Somebody else whose routine or watch went
+with it is told in the app. A watch belongs to its owner, so the confirmation and
+the card below count other members' watches without naming them.
+
+While it is archived, no routine, channel binding, embed or eval suite can be
+created for it or turned on; restore it first.
+
+Restoring the agent restores the agent. Its routines and watches come back
+paused - a watch whose owner already has as many as allowed stays archived - and
+everything else stays off. The agent's page then shows a **Turned off when
+archived** card: tick what is still needed and turn it on, or turn all on. Each
+item goes through its own checks, so a routine acting as its creator waits for
+them, and a binding or an embed needs permission to publish the agent.
+
 ## Trigger
 
 **When an agent runs with nobody at the keyboard.**
@@ -527,6 +547,10 @@ applies** rather than what is inside it.
 The practical difference: retrieval costs an embedding call per search and returns
 fragments. A skill costs nothing until it is opened, and then returns the whole
 document.
+
+An archived knowledge base stays bound to the agents that name it, and their runs
+skip it as they skip one that is gone. Restoring it takes effect on the next run,
+with no publish in between.
 
 See [Skills](skills.md) for the format and the comparison in full.
 

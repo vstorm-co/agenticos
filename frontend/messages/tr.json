@@ -599,7 +599,8 @@
         "securityEvent": "Bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla güvenlik olayı geldi. Hepsi denetim kaydında.",
         "configurationChanged": "Dağıtımın ayarları bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla kez değiştirildi. Her değişiklik denetim kaydında.",
         "backgroundTaskPaused": "Bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla türde arka plan işi duraklatıldı. Hepsi Arka plan işleri sayfasında."
-      }
+      },
+      "routineMovedWithAgent": "{moved, select, restored {{actor}, {agent} agent’ını geri yükledi; {routine} duraklatılmış olarak geri döndü.} other {{actor}, {agent} agent’ını arşivledi; {routine} de onunla birlikte arşivlendi.}}"
     }
   },
   "billing": {
@@ -700,7 +701,16 @@
     "updated": "Bilgi tabanı güncellendi",
     "uploadFailed": "Yükleme başarısız oldu",
     "uploaded": "{name} yüklendi",
-    "documentIndexingQueued": "Belge dizine ekleme işlemi kuyruğa alındı"
+    "documentIndexingQueued": "Belge dizine ekleme işlemi kuyruğa alındı",
+    "archived": "Bilgi tabanı arşivlendi",
+    "restored": "Bilgi tabanı geri yüklendi",
+    "archive": {
+      "title": "{name} arşivlensin mi?",
+      "description": "Hiçbir şey silinmez. Belgeleri, dosyaları ve eşitleme kaynakları korunur, salt okunur olur, zamanlanmış eşitlemeleri durur ve agent’lar geri yüklenene kadar onu atlar.",
+      "confirm": "Arşivle",
+      "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlantıyı korur ve bu tabanı atlar:} other {# etkin agent onu bağlıyor. Bağlantıyı korurlar ve bu tabanı atlarlar:}}",
+      "hiddenAgents": "{count, plural, =1 {ve göremediğiniz 1 agent} other {ve göremediğiniz # agent}}"
+    }
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -3045,7 +3055,17 @@
       "settings": "Ayarlar",
       "uploadOptions": "Yükleme seçenekleri",
       "uploadWithDifferentSettings": "Farklı ayarlarla yükle…",
-      "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir."
+      "retryDocumentHint": "Güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle yeniden dener. Sağlayıcı maliyetleri oluşabilir.",
+      "restore": "Geri yükle",
+      "archiveKnowledgeBase": "Bilgi tabanını arşivle",
+      "archivedTitle": "Bu bilgi tabanı arşivlendi",
+      "archivedDescription": "Salt okunurdur, zamanlanmış eşitlemeleri çalışmaz ve agent’lar onda arama yapmaz. Yeniden kullanmak için geri yükleyin.",
+      "noArchivedBases": "Arşivlenmiş bilgi tabanı yok",
+      "everyBaseArchived": "Tüm bilgi tabanları arşivlendi",
+      "archivedBadge": "Arşivlendi",
+      "viewFilterLabel": "Göster",
+      "viewFilterAll": "Tümü",
+      "viewFilterArchived": "Arşivlenenler"
     },
     "orgs": {
       "searchOrganizations": "Organizasyonlarda ara…",
@@ -7444,7 +7464,43 @@
     "subscriptionAccountsNote": "Herkes bu modelleri kendi hesaplarıyla çalıştırır. Kendinizinkileri <link>Ayarlar → Profil</link> bölümünde bağlayın.",
     "connectionSettings": "Bağlantı ayarları · {provider} · {endpoint}",
     "customEndpoint": "Özel uç nokta",
-    "testedSpecUnread": "Bu run'ın test ettiği sürüm okunamadı. {reason}"
+    "testedSpecUnread": "Bu run'ın test ettiği sürüm okunamadı. {reason}",
+    "archiveStops": {
+      "title": "Arşivlenirken kapatılanlar",
+      "description": "Bu agent’ı arşivlemek bunları kapattı. Hâlâ gerekeni açın; her biri kendi denetimlerinden geçer.",
+      "select": "{name} seç",
+      "kind": {
+        "routine": "Routine",
+        "watch": "Watch",
+        "eval_suite": "Eval paketi",
+        "exposure": "Kanal",
+        "embed": "Embed"
+      },
+      "blocked": {
+        "creator_only": "Yalnızca oluşturanı açabilir",
+        "owner_at_limit": "Hâlâ arşivde: sahibi izin verilen en fazla watch sayısına ulaştı",
+        "not_permitted": "Agent’ı yayımlama izni gerekir"
+      },
+      "turnAllOn": "Tümünü aç",
+      "turnSelectedOn": "{count, plural, =0 {Seçilenleri aç} =1 {Seçilen 1 öğeyi aç} other {Seçilen # öğeyi aç}}",
+      "turnedOn": "Yeniden açıldı",
+      "othersWatches": "{count, plural, =1 {Başka bir üyenin 1 watch’u da kapalı; yalnızca sahibi açabilir} other {Diğer üyelerin # watch’u da kapalı; yalnızca sahipleri açabilir}}",
+      "someRefused": "{count, plural, =1 {1 öğe açılamadı} other {# öğe açılamadı}}"
+    },
+    "archiveImpact": {
+      "stops": "Ayrıca durdurur: {list}.",
+      "routine": "{count, plural, =1 {1 routine} other {# routine}}",
+      "watch": "{count, plural, =1 {1 watch} other {# watch}}",
+      "eval_suite": "{count, plural, =1 {1 eval paketi} other {# eval paketi}}",
+      "exposure": "{count, plural, =1 {1 kanal bağlantısı} other {# kanal bağlantısı}}",
+      "embed": "{count, plural, =1 {1 embed} other {# embed}}"
+    },
+    "archivedBinding": {
+      "notice": "»{name}« bilgi tabanı arşivlendi — agent onu kullanmıyor",
+      "restore": "Geri yükle",
+      "unbind": "Bağlantıyı kaldır",
+      "publishNote": "{count, plural, =1 {Arşivlenmiş {names} bilgi tabanı bağlı kalır ve agent onda arama yapmaz.} other {Arşivlenmiş {names} bilgi tabanları bağlı kalır ve agent onlarda arama yapmaz.}}"
+    }
   },
   "dashboard": {
     "edit": {
@@ -9440,6 +9496,14 @@
       "org-housekeeping": {
         "title": "Temizlik",
         "body": "Konsolun arşivlemeyi önermesi için kaç gün kullanılmaması gerektiği ve silmeyi önermeden önce bir şeyin ne kadar arşivde kalacağı. Önerilmesini istemediğiniz türü kapatın."
+      },
+      "agent-archive-stops": {
+        "title": "Arşivlemenin kapattıkları",
+        "body": "Geri yüklemeden sonra arşivlemenin durdurduğu routine, watch, paket, kanal ve embed’ler burada listelenir. Hâlâ gerekeni yeniden açın."
+      },
+      "knowledge-archived": {
+        "title": "Kaldırıldı, silinmedi",
+        "body": "Kimsenin kullanmadığı bir bilgi tabanı arşivlenebilir: her şeyini korur, eşitlenmeyi bırakır ve agent’lar onu atlar. Arşivlenenler onları yeniden gösterir, Geri yükle birini geri getirir."
       }
     }
   },

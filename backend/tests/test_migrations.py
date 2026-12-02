@@ -3217,6 +3217,8 @@ def test_routine_archive_migration_dates_existing_pauses_and_tracks_new_ones() -
         assert result.returncode == 0, result.stderr
     finally:
         engine.dispose()
+        # Back to head whatever happened: the next test on this worker expects it.
+        _alembic("upgrade", "head")
 
 
 def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() -> None:
@@ -3282,6 +3284,33 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
         assert _alembic("upgrade", "head").returncode == 0
     finally:
         engine.dispose()
+        # Back to head whatever happened: the next test on this worker expects it.
+        _alembic("upgrade", "head")
+
+
+def test_knowledge_base_archive_migration_adds_and_drops_the_column() -> None:
+    def columns() -> set[str]:
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.connect() as db:
+                return set(
+                    db.execute(
+                        text(
+                            "SELECT column_name FROM information_schema.columns "
+                            "WHERE table_name = 'knowledge_bases'"
+                        )
+                    ).scalars()
+                )
+        finally:
+            engine.dispose()
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert "archived_at" in columns()
+    assert _alembic("downgrade", "0406_agent_archive_stops").returncode == 0
+    assert "archived_at" not in columns()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    assert "archived_at" in columns()
 
 
 def test_housekeeping_migration_dates_archived_agents_and_workflows_from_the_audit() -> None:
@@ -3289,7 +3318,7 @@ def test_housekeeping_migration_dates_archived_agents_and_workflows_from_the_aud
     from app.db.models.workflow import Workflow
 
     assert _alembic("upgrade", "head").returncode == 0
-    assert _alembic("downgrade", "0404_resource_last_uses").returncode == 0
+    assert _alembic("downgrade", "0407_knowledge_base_archive").returncode == 0
     engine = create_engine(_url(MIGRATION_DATABASE))
     archived_on = datetime(2026, 3, 1, tzinfo=UTC)
     try:
@@ -3368,7 +3397,7 @@ def test_housekeeping_migration_dates_archived_agents_and_workflows_from_the_aud
         assert agents[unaudited] > archived_on, "without an entry the clock starts at the upgrade"
         assert agents[live] is None
         assert settings is None
-        assert _alembic("downgrade", "0404_resource_last_uses").returncode == 0
+        assert _alembic("downgrade", "0407_knowledge_base_archive").returncode == 0
         assert _alembic("upgrade", "head").returncode == 0
     finally:
         engine.dispose()
@@ -4123,7 +4152,7 @@ def test_desktop_install_snooze_round_trip_preserves_accounts_and_matches_models
 
 
 def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_models() -> None:
-    from app.db.models.event_source import EventDelivery, EventSource, EventSourceCredential
+    from app.db.models.event_source import EventDelivery
 
     previous = "0389_eval_arm_answer_prices"
     result = _alembic("upgrade", previous)
@@ -4142,36 +4171,37 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
                     "owner": actor,
                 },
             )
-            db.add(
-                EventSourceCredential(
-                    id=secret,
-                    organization_id=organization,
-                    sealed_secret="opaque-test-envelope",
-                    secret_key_version=1,
-                )
+            # Raw SQL with the columns these tables had at `previous`: the models
+            # carry columns added since, which a database at that revision lacks.
+            db.execute(
+                text(
+                    "INSERT INTO event_source_credentials "
+                    "(id, organization_id, sealed_secret, secret_key_version) "
+                    "VALUES (:id, :org, 'opaque-test-envelope', 1)"
+                ),
+                {"id": secret, "org": organization},
             )
-            db.flush()
-            db.add(
-                EventSource(
-                    id=source,
-                    organization_id=organization,
-                    owner_user_id=actor,
-                    name="History",
-                    provider="github",
-                    auth={},
-                    secret_id=secret,
-                )
+            db.execute(
+                text(
+                    "INSERT INTO event_sources (id, organization_id, owner_user_id, name, "
+                    "provider, auth, visibility, is_active, secret_id) VALUES (:id, :org, "
+                    ":owner, 'History', 'github', '{}', 'private', true, :secret)"
+                ),
+                {"id": source, "org": organization, "owner": actor, "secret": secret},
             )
-            db.flush()
-            db.add(
-                EventDelivery(
-                    id=receipt,
-                    organization_id=organization,
-                    source_id=source,
-                    external_id="original",
-                    body={"retained": True},
-                    headers={"x-github-event": "issues"},
-                )
+            db.execute(
+                text(
+                    "INSERT INTO event_deliveries (id, organization_id, source_id, external_id, "
+                    "body, headers) VALUES (:id, :org, :source, 'original', "
+                    "CAST(:body AS jsonb), CAST(:headers AS jsonb))"
+                ),
+                {
+                    "id": receipt,
+                    "org": organization,
+                    "source": source,
+                    "body": '{"retained": true}',
+                    "headers": '{"x-github-event": "issues"}',
+                },
             )
             db.commit()
         expected_columns = ["organization_id", "source_id", "created_at", "id"]

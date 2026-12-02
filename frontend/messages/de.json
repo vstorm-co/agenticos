@@ -1203,7 +1203,43 @@
     "connectionSettings": "Verbindungseinstellungen · {provider} · {endpoint}",
     "customEndpoint": "Eigener Endpunkt",
     "noMatchingModels": "Keine passenden Modelle.",
-    "testedSpecUnread": "Die Version, die dieser Run getestet hat, konnte nicht gelesen werden. {reason}"
+    "testedSpecUnread": "Die Version, die dieser Run getestet hat, konnte nicht gelesen werden. {reason}",
+    "archiveStops": {
+      "title": "Beim Archivieren ausgeschaltet",
+      "description": "Das Archivieren dieses Agents hat diese Elemente ausgeschaltet. Schalten Sie ein, was noch gebraucht wird; jedes durchläuft seine eigenen Prüfungen.",
+      "select": "{name} auswählen",
+      "kind": {
+        "routine": "Routine",
+        "watch": "Beobachtung",
+        "eval_suite": "Eval-Suite",
+        "exposure": "Kanal",
+        "embed": "Embed"
+      },
+      "blocked": {
+        "creator_only": "Nur ihr Ersteller kann sie einschalten",
+        "owner_at_limit": "Noch archiviert: Der Eigentümer hat bereits die erlaubte Zahl an Beobachtungen",
+        "not_permitted": "Erfordert die Berechtigung, den Agent zu veröffentlichen"
+      },
+      "turnAllOn": "Alle einschalten",
+      "turnSelectedOn": "{count, plural, =0 {Ausgewählte einschalten} =1 {1 ausgewähltes einschalten} other {# ausgewählte einschalten}}",
+      "turnedOn": "Wieder eingeschaltet",
+      "othersWatches": "{count, plural, =1 {Auch 1 Beobachtung eines anderen Mitglieds ist aus; nur ihr Eigentümer kann sie einschalten} other {Auch # Beobachtungen anderer Mitglieder sind aus; nur ihre Eigentümer können sie einschalten}}",
+      "someRefused": "{count, plural, =1 {1 Element konnte nicht eingeschaltet werden} other {# Elemente konnten nicht eingeschaltet werden}}"
+    },
+    "archiveImpact": {
+      "stops": "Stoppt außerdem {list}.",
+      "routine": "{count, plural, =1 {1 Routine} other {# Routinen}}",
+      "watch": "{count, plural, =1 {1 Beobachtung} other {# Beobachtungen}}",
+      "eval_suite": "{count, plural, =1 {1 Eval-Suite} other {# Eval-Suiten}}",
+      "exposure": "{count, plural, =1 {1 Kanalbindung} other {# Kanalbindungen}}",
+      "embed": "{count, plural, =1 {1 Embed} other {# Embeds}}"
+    },
+    "archivedBinding": {
+      "notice": "Wissensdatenbank »{name}« ist archiviert — der Agent nutzt sie nicht",
+      "restore": "Wiederherstellen",
+      "unbind": "Lösen",
+      "publishNote": "{count, plural, =1 {Die archivierte Wissensdatenbank {names} bleibt gebunden, und der Agent durchsucht sie nicht.} other {Die archivierten Wissensdatenbanken {names} bleiben gebunden, und der Agent durchsucht sie nicht.}}"
+    }
   },
   "auth": {
     "mfa": {
@@ -4700,7 +4736,16 @@
     "updated": "Wissensdatenbank aktualisiert",
     "uploadFailed": "Upload fehlgeschlagen",
     "uploaded": "{name} hochgeladen",
-    "documentIndexingQueued": "Dokumentindexierung eingereiht"
+    "documentIndexingQueued": "Dokumentindexierung eingereiht",
+    "archived": "Wissensdatenbank archiviert",
+    "restored": "Wissensdatenbank wiederhergestellt",
+    "archive": {
+      "title": "{name} archivieren?",
+      "description": "Nichts wird gelöscht. Dokumente, Dateien und Sync-Quellen bleiben erhalten, die Datenbank wird schreibgeschützt, geplante Syncs stoppen und Agents überspringen sie, bis sie wiederhergestellt wird.",
+      "confirm": "Archivieren",
+      "usedBy": "{count, plural, =1 {1 aktiver Agent bindet sie. Er behält die Bindung und überspringt diese Datenbank:} other {# aktive Agents binden sie. Sie behalten die Bindung und überspringen diese Datenbank:}}",
+      "hiddenAgents": "{count, plural, =1 {und 1 Agent, den Sie nicht sehen} other {und # Agents, die Sie nicht sehen}}"
+    }
   },
   "layout": {
     "breadcrumb": "Brotkrumenpfad",
@@ -6665,6 +6710,14 @@
       "org-housekeeping": {
         "title": "Aufräumen",
         "body": "Nach wie vielen Tagen ohne Nutzung die Konsole das Archivieren vorschlägt und wie lange etwas archiviert bleibt, bevor sie das Löschen vorschlägt. Schalte eine Art ab, die nicht vorgeschlagen werden soll."
+      },
+      "agent-archive-stops": {
+        "title": "Was das Archivieren ausgeschaltet hat",
+        "body": "Nach einer Wiederherstellung stehen hier die Routinen, Beobachtungen, Suiten, Kanäle und Embeds, die das Archivieren gestoppt hat. Schalten Sie wieder ein, was noch gebraucht wird."
+      },
+      "knowledge-archived": {
+        "title": "Weggelegt, nicht gelöscht",
+        "body": "Eine Wissensdatenbank, die niemand nutzt, lässt sich archivieren: Sie behält alles, synchronisiert nicht mehr und Agents überspringen sie. Archiviert zeigt sie wieder, Wiederherstellen holt eine zurück."
       }
     },
     "chooseLanguage": "Sprache",
@@ -7496,7 +7549,17 @@
       "settings": "Einstellungen",
       "uploadOptions": "Upload-Optionen",
       "uploadWithDifferentSettings": "Mit anderen Einstellungen hochladen…",
-      "retryDocumentHint": "Wiederholt mit den aktuellen Wissensbasis-Einstellungen und ausstehenden Upload-Änderungen. Provider-Kosten können anfallen."
+      "retryDocumentHint": "Wiederholt mit den aktuellen Wissensbasis-Einstellungen und ausstehenden Upload-Änderungen. Provider-Kosten können anfallen.",
+      "restore": "Wiederherstellen",
+      "archiveKnowledgeBase": "Wissensdatenbank archivieren",
+      "archivedTitle": "Diese Wissensdatenbank ist archiviert",
+      "archivedDescription": "Sie ist schreibgeschützt, ihre geplanten Syncs laufen nicht und Agents durchsuchen sie nicht. Stellen Sie sie wieder her, um sie erneut zu nutzen.",
+      "noArchivedBases": "Keine archivierten Wissensdatenbanken",
+      "everyBaseArchived": "Alle Wissensdatenbanken sind archiviert",
+      "archivedBadge": "Archiviert",
+      "viewFilterLabel": "Anzeigen",
+      "viewFilterAll": "Alle",
+      "viewFilterArchived": "Archiviert"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "Der Katalog ist ins Backend kompiliert, und niemand hat einen eigenen Server hinzugefügt. Eine leere Liste hier heißt, dass dieses Deployment keinen mitliefert.",
@@ -11912,7 +11975,8 @@
         "securityEvent": "In einer Minute kamen mehr Sicherheitsereignisse an, als dieser Posteingang einzeln auflistet. Jedes davon steht im Audit-Log.",
         "configurationChanged": "Die Einstellungen des Deployments wurden in einer Minute öfter geändert, als dieser Posteingang einzeln auflistet. Jede Änderung steht im Audit-Log.",
         "backgroundTaskPaused": "In einer Minute wurden mehr Arten von Hintergrundjobs pausiert, als dieser Posteingang einzeln auflistet. Jede steht auf der Seite Hintergrundjobs."
-      }
+      },
+      "routineMovedWithAgent": "{moved, select, restored {{actor} hat den Agent {agent} wiederhergestellt; {routine} ist zurück, pausiert.} other {{actor} hat den Agent {agent} archiviert; {routine} wurde mit archiviert.}}"
     },
     "needsAttention": "Aufmerksamkeit erforderlich"
   },

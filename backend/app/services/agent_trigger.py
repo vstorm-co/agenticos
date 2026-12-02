@@ -79,6 +79,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.session import get_db_context
 from app.db.updates import writable
 from app.repositories import (
+    agent_archive_stop_repo,
     agent_environment_repo,
     agent_repo,
     agent_run_repo,
@@ -1828,6 +1829,10 @@ class AgentTriggerService:
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
         if trigger.archived_at is None:
             await self._archive_row(ctx, trigger)
+            # Archived by hand: restoring the agent must not undo that decision.
+            await agent_archive_stop_repo.forget_item(
+                self.db, organization_id=trigger.organization_id, kind="routine", item_id=trigger.id
+            )
             await record_audit(
                 self.db,
                 actor_user_id=ctx.subject_id,
@@ -1838,6 +1843,23 @@ class AgentTriggerService:
                 details={"trigger_id": str(trigger.id)},
             )
         return await self._managed_read(trigger)
+
+    async def archive_with_agent(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+        """Archive a routine because its agent is being archived, by whoever archives it.
+
+        The agent's archive has already checked `agents:edit`, the permission that
+        manages anybody's routine on it, so no per-routine check is repeated.
+        """
+        await self._archive_row(ctx, trigger)
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="agent.trigger_archived",
+            target_type="agent",
+            target_id=str(trigger.agent_id),
+            details={"trigger_id": str(trigger.id), "reason": "agent_archived"},
+        )
 
     async def _archive_row(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
         # A hook the provider did not confirm removing stays recorded: restore then

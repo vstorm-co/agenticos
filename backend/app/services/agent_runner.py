@@ -4018,7 +4018,7 @@ class AgentRunnerService:
         """The agent's bound collections, as the `resources` entries that carry them.
 
         Resolved server-side and passed through deps: the model asks *what* to
-        search, never *where*. `kb_collection_names` are the vector-store names;
+        search, never *where*. A base that is gone or archived is skipped. `kb_collection_names` are the vector-store names;
         `kb_vector_scopes` the bound base behind each, because a name is not
         unique and resolving it again would search whichever same-named base of
         the organization comes first rather than the one bound here (#2537).
@@ -4036,6 +4036,9 @@ class AgentRunnerService:
                     collection_id,
                     ctx.organization_id,
                 )
+                continue
+            if collection.archived_at is not None:
+                # Archived: kept, and skipped until restored - the spec still binds it.
                 continue
             _bind_base(names, scopes, collection)
         return {"kb_collection_names": names, "kb_vector_scopes": scopes}
@@ -4059,6 +4062,7 @@ class AgentRunnerService:
             if (
                 base is not None
                 and base.organization_id == ctx.organization_id
+                and base.archived_at is None
                 and await readable_kb(self.db, ctx, base)
             ):
                 _bind_base(names, scopes, base)

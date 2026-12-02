@@ -550,6 +550,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // named tab, then spotlights the section. The launch pass takes one per tab —
   // enough for a short line on each section; the "?" adds the sub-cards (model,
   // MCP) the launch leaves out.
+  // Shown only after a restore, while something the archive turned off is still off.
+  {
+    id: "agent-archive-stops",
+    page: AGENT_BUILDER,
+    target: "agent-archive-stops",
+    permission: Perm.agentsEdit,
+    optional: true,
+    agentKind: "ordinary",
+  },
   // Pending suggestions live beside evals and may be absent.
   {
     id: "agent-assistant-strip",
@@ -1275,6 +1284,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "knowledge-groups",
     page: ROUTES.RAG,
     target: "group-filter",
+    permission: Perm.collectionsView,
+    optional: true,
+  },
+  // Drawn only once the organization holds a knowledge base.
+  {
+    id: "knowledge-archived",
+    page: ROUTES.RAG,
+    target: "knowledge-archived",
     permission: Perm.collectionsView,
     optional: true,
   },

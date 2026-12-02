@@ -13,7 +13,7 @@ migration time where none exists, so such a row waits the full threshold rather
 than being flagged on the first night.
 
 Revision ID: 0409_housekeeping
-Revises: 0404_resource_last_uses
+Revises: 0407_knowledge_base_archive
 """
 
 from collections.abc import Sequence
@@ -24,7 +24,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision: str = "0409_housekeeping"
-down_revision: str | None = "0404_resource_last_uses"
+down_revision: str | None = "0407_knowledge_base_archive"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

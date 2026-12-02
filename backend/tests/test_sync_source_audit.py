@@ -120,7 +120,11 @@ def _service(monkeypatch: pytest.MonkeyPatch, *, stored=None, updated=None) -> A
 def _base(collection_name: str) -> MagicMock:
     """The knowledge base the caller resolved a collection name to (#2551)."""
     return MagicMock(
-        id=uuid.uuid4(), collection_name=collection_name, scope="org", organization_id=_ORG
+        id=uuid.uuid4(),
+        collection_name=collection_name,
+        scope="org",
+        organization_id=_ORG,
+        archived_at=None,
     )
 
 

@@ -1203,7 +1203,43 @@
     "connectionSettings": "Connection settings · {provider} · {endpoint}",
     "customEndpoint": "Custom endpoint",
     "noMatchingModels": "No matching models.",
-    "testedSpecUnread": "The version this run tested could not be read. {reason}"
+    "testedSpecUnread": "The version this run tested could not be read. {reason}",
+    "archiveStops": {
+      "title": "Turned off when archived",
+      "description": "Archiving this agent turned these off. Turn on what is still needed; each goes through its own checks.",
+      "select": "Select {name}",
+      "kind": {
+        "routine": "Routine",
+        "watch": "Watch",
+        "eval_suite": "Eval suite",
+        "exposure": "Channel",
+        "embed": "Embed"
+      },
+      "blocked": {
+        "creator_only": "Only its creator can turn it on",
+        "owner_at_limit": "Still archived: its owner has the most watches allowed",
+        "not_permitted": "Needs permission to publish the agent"
+      },
+      "turnAllOn": "Turn all on",
+      "turnSelectedOn": "{count, plural, =0 {Turn on selected} =1 {Turn on 1 selected} other {Turn on # selected}}",
+      "turnedOn": "Turned back on",
+      "othersWatches": "{count, plural, =1 {1 watch of another member is also off; only its owner can turn it on} other {# watches of other members are also off; only their owners can turn them on}}",
+      "someRefused": "{count, plural, =1 {1 item could not be turned on} other {# items could not be turned on}}"
+    },
+    "archiveImpact": {
+      "stops": "Also stops {list}.",
+      "routine": "{count, plural, =1 {1 routine} other {# routines}}",
+      "watch": "{count, plural, =1 {1 watch} other {# watches}}",
+      "eval_suite": "{count, plural, =1 {1 eval suite} other {# eval suites}}",
+      "exposure": "{count, plural, =1 {1 channel binding} other {# channel bindings}}",
+      "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+    },
+    "archivedBinding": {
+      "notice": "Knowledge base »{name}« is archived — the agent doesn't use it",
+      "restore": "Restore",
+      "unbind": "Unbind",
+      "publishNote": "{count, plural, =1 {The archived knowledge base {names} stays bound, and the agent will not search it.} other {The archived knowledge bases {names} stay bound, and the agent will not search them.}}"
+    }
   },
   "auth": {
     "mfa": {
@@ -4700,7 +4736,16 @@
     "updated": "Knowledge base updated",
     "uploadFailed": "Upload failed",
     "uploaded": "Uploaded {name}",
-    "documentIndexingQueued": "Document indexing queued"
+    "documentIndexingQueued": "Document indexing queued",
+    "archived": "Knowledge base archived",
+    "restored": "Knowledge base restored",
+    "archive": {
+      "title": "Archive {name}?",
+      "description": "Nothing is deleted. Its documents, files and sync sources are kept, it becomes read-only, its scheduled syncs stop and agents skip it until it is restored.",
+      "confirm": "Archive",
+      "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and skips this base:} other {# live agents bind it. They keep the binding and skip this base:}}",
+      "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}"
+    }
   },
   "layout": {
     "breadcrumb": "Breadcrumb",
@@ -6786,6 +6831,14 @@
       "org-housekeeping": {
         "title": "Housekeeping",
         "body": "How many days without use before the console suggests archiving something, and how long it stays archived before it suggests deleting it. Switch off a type you don't want suggested."
+      },
+      "agent-archive-stops": {
+        "title": "What the archive turned off",
+        "body": "After a restore, the routines, watches, suites, channels and embeds the archive stopped are listed here. Turn back on what is still needed."
+      },
+      "knowledge-archived": {
+        "title": "Put away, not deleted",
+        "body": "A knowledge base nobody uses can be archived: it keeps everything, stops syncing and agents skip it. Archived shows them again, and Restore brings one back."
       }
     },
     "chooseLanguage": "Language",
@@ -8226,7 +8279,17 @@
       "settings": "Settings",
       "uploadOptions": "Upload options",
       "uploadWithDifferentSettings": "Upload with different settings…",
-      "retryDocumentHint": "Retries with the current knowledge-base settings and pending upload changes. Provider costs may apply."
+      "retryDocumentHint": "Retries with the current knowledge-base settings and pending upload changes. Provider costs may apply.",
+      "restore": "Restore",
+      "archiveKnowledgeBase": "Archive knowledge base",
+      "archivedTitle": "This knowledge base is archived",
+      "archivedDescription": "It is read-only, its scheduled syncs do not run and agents do not search it. Restore it to use it again.",
+      "noArchivedBases": "No archived knowledge bases",
+      "everyBaseArchived": "Every knowledge base is archived",
+      "archivedBadge": "Archived",
+      "viewFilterLabel": "Show",
+      "viewFilterAll": "All",
+      "viewFilterArchived": "Archived"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "The catalog is compiled into the backend, and nobody has added a server of their own. An empty list here means this deployment ships none.",
@@ -12226,7 +12289,8 @@
         "securityEvent": "More security events arrived in one minute than this inbox lists individually. Every one of them is in the audit log.",
         "configurationChanged": "The deployment's settings were changed more times in one minute than this inbox lists individually. Every change is in the audit log.",
         "backgroundTaskPaused": "More kinds of background job were paused in one minute than this inbox lists individually. Every one is on the Background jobs page."
-      }
+      },
+      "routineMovedWithAgent": "{moved, select, restored {{actor} restored the agent {agent}; {routine} is back, paused.} other {{actor} archived the agent {agent}; {routine} was archived with it.}}"
     },
     "needsAttention": "Needs attention"
   },

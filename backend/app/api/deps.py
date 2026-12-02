@@ -985,6 +985,7 @@ def get_knowledge_reach_service(db: DBSession) -> KnowledgeReachService:
 
 KnowledgeReachSvc = Annotated[KnowledgeReachService, Depends(get_knowledge_reach_service)]
 
+from app.services.agent_archive import AgentArchiveService
 from app.services.agent_exposure import AgentExposureService
 
 
@@ -994,6 +995,14 @@ def get_agent_exposure_service(db: DBSession) -> AgentExposureService:
 
 
 AgentExposureSvc = Annotated[AgentExposureService, Depends(get_agent_exposure_service)]
+
+
+def get_agent_archive_service(db: DBSession) -> AgentArchiveService:
+    """Create AgentArchiveService instance with database session."""
+    return AgentArchiveService(db)
+
+
+AgentArchiveSvc = Annotated[AgentArchiveService, Depends(get_agent_archive_service)]
 
 from app.services.agent_trigger import AgentTriggerService
 

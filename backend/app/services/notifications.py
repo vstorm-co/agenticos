@@ -753,6 +753,61 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def routine_moved_with_agent(
+        self,
+        *,
+        organization_id: UUID,
+        owner_user_id: UUID | None,
+        actor_user_id: UUID,
+        routine_id: UUID,
+        routine_kind: Literal["trigger", "watch"],
+        routine_name: str | None,
+        agent: Agent,
+        restored: bool,
+    ) -> None:
+        """Tell somebody their routine or watch went into, or came out of, the archive with its agent.
+
+        Only somebody other than the person who archived or restored the agent is
+        told: that person saw the list in the confirmation. In-app only, because
+        nothing went wrong and nothing has to be done today.
+        """
+        if owner_user_id is None or owner_user_id == actor_user_id:
+            return
+        recipients = await member_repo.list_member_ids_for(
+            self.db, organization_id=organization_id, user_ids=[owner_user_id]
+        )
+        if not recipients:
+            return
+        actor = await user_repo.get_by_id(self.db, actor_user_id)
+        actor_name = (actor.full_name or actor.email) if actor is not None else "Somebody"
+        name = routine_name or "Your routine"
+        summary = (
+            f"{actor_name} restored the agent {agent.name}; {name} is back, paused."
+            if restored
+            else f"{actor_name} archived the agent {agent.name}; {name} was archived with it."
+        )
+        moment = "restored" if restored else "archived"
+        await self._center.write(
+            recipients=list(recipients),
+            event_type=NotificationEventType.RUN_FAILED,
+            occurrence_id=f"agent:{agent.id}:{moment}:{routine_kind}:{routine_id}:"
+            f"{datetime.now(UTC).isoformat()}",
+            summary=summary,
+            context_url=self._link("/routines", organization_id),
+            render_context={
+                "wording": "routine_moved_with_agent",
+                "agent_name": agent.name,
+                "actor_name": actor_name,
+                "routine_name": name,
+                "routine_kind": routine_kind,
+                "moved": moment,
+                **agent_face(agent),
+            },
+            organization_id=organization_id,
+            channels={NotificationChannel.IN_APP},
+            use_savepoint=True,
+        )
+
     async def routine_budget_paused(
         self,
         *,

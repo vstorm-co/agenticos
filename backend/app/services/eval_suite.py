@@ -108,6 +108,7 @@ from app.services.eval_comparison import Attempt
 from app.services.eval_run import EvalRunService, scoring_hash
 from app.services.eval_suite_threshold import judge
 from app.services.monetary import MonetaryService
+from app.services.personal_model_surfaces import refuse_archived_agent
 from app.worker.jobs import CHECK_EVAL_SUITES, Tick
 
 logger = logging.getLogger(__name__)
@@ -662,6 +663,7 @@ class EvalSuiteService:
     ) -> EvalSuiteRead:
         """Set a suite up; it runs as the caller from now on."""
         agent = await self._editable(ctx, agent_id)
+        refuse_archived_agent(agent)
         await self.datasets.get(ctx, data.dataset_id, perm=Perm.DATASETS_RUN)
         if data.environment_id is not None:
             await self._check_environment(ctx, agent, data.environment_id)
@@ -708,6 +710,8 @@ class EvalSuiteService:
     ) -> EvalSuiteRead:
         """Change, pause or resume a suite. The caller becomes its owner."""
         agent = await self._editable(ctx, agent_id)
+        if data.is_active:
+            refuse_archived_agent(agent)
         suite = await self._suite(ctx, agent.id, suite_id)
         # Held for the write, so a pin moved meanwhile is not left on another dataset.
         await eval_suite_repo.lock(self.db, suite.id, organization_id=ctx.organization_id)
@@ -2043,6 +2047,10 @@ class EvalSuiteService:
         assert suite is not None, "a result goes with its suite"
         if suite.is_active and suite.owner_user_id == result.run_as_user_id:
             await self._pause(suite, reason=reason)
+
+    async def pause_with_agent(self, suite: EvalSuite) -> None:
+        """Pause a suite because its agent is being archived; resuming it is a person's call."""
+        await self._pause(suite, reason="agent_archived")
 
     async def _pause(self, suite: EvalSuite, *, reason: str) -> None:
         """Stop a suite the platform can no longer run as its owner, saying why."""

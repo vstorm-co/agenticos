@@ -1,8 +1,10 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useSyncSources } from "@/hooks";
+import { qk } from "@/lib/query-keys";
 import { ragStatus } from "@/lib/rag-status";
 import { timeAgo } from "@/lib/utils";
 import { StatusList } from "../primitives/status-list";
@@ -11,13 +13,22 @@ import { RefreshCw } from "lucide-react";
 
 import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
+import { listKnowledgeBases } from "@/lib/knowledge-bases";
 
-/** Sync sources and how fresh their collections are. */
+/** Sync sources and how fresh their collections are; an archived base's sources wait, unlisted. */
 export function KnowledgeFreshnessWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.knowledge-freshness");
   const tTime = useTranslations("time");
   const locale = useLocale();
-  const { sources, isLoading, error, refetch } = useSyncSources();
+  const { sources: all, isLoading, error, refetch } = useSyncSources();
+  const { data: bases = [] } = useQuery({
+    queryKey: qk.kb.list(),
+    queryFn: listKnowledgeBases,
+  });
+  const archived = new Set(bases.filter((kb) => kb.archived_at).map((kb) => kb.id));
+  const sources = all.filter(
+    (source) => source.knowledge_base_id === null || !archived.has(source.knowledge_base_id),
+  );
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>

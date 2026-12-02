@@ -1203,7 +1203,43 @@
     "appWideNotForAgents": "App-brede kennisbanken kunnen niet door agents worden gebruikt. Vink de kennisbank uit om deze te verwijderen.",
     "otherOrganization": "Andere organisatie",
     "otherOrganizationNotForAgents": "Deze kennisbank hoort bij een andere organisatie. Agents hier kunnen deze niet gebruiken. Vink de kennisbank uit om deze te verwijderen.",
-    "testedSpecUnread": "De versie die deze run testte, kon niet worden gelezen. {reason}"
+    "testedSpecUnread": "De versie die deze run testte, kon niet worden gelezen. {reason}",
+    "archiveStops": {
+      "title": "Uitgeschakeld bij archiveren",
+      "description": "Het archiveren van deze agent heeft deze onderdelen uitgeschakeld. Schakel in wat nog nodig is; elk doorloopt zijn eigen controles.",
+      "select": "{name} selecteren",
+      "kind": {
+        "routine": "Routine",
+        "watch": "Bewaking",
+        "eval_suite": "Evaluatiesuite",
+        "exposure": "Kanaal",
+        "embed": "Embed"
+      },
+      "blocked": {
+        "creator_only": "Alleen de maker kan haar inschakelen",
+        "owner_at_limit": "Nog gearchiveerd: de eigenaar heeft al het toegestane aantal bewakingen",
+        "not_permitted": "Vereist het recht om de agent te publiceren"
+      },
+      "turnAllOn": "Alles inschakelen",
+      "turnSelectedOn": "{count, plural, =0 {Selectie inschakelen} =1 {1 geselecteerde inschakelen} other {# geselecteerde inschakelen}}",
+      "turnedOn": "Weer ingeschakeld",
+      "othersWatches": "{count, plural, =1 {Ook 1 bewaking van een ander lid staat uit; alleen de eigenaar kan haar inschakelen} other {Ook # bewakingen van andere leden staan uit; alleen hun eigenaars kunnen ze inschakelen}}",
+      "someRefused": "{count, plural, =1 {1 onderdeel kon niet worden ingeschakeld} other {# onderdelen konden niet worden ingeschakeld}}"
+    },
+    "archiveImpact": {
+      "stops": "Stopt ook {list}.",
+      "routine": "{count, plural, =1 {1 routine} other {# routines}}",
+      "watch": "{count, plural, =1 {1 bewaking} other {# bewakingen}}",
+      "eval_suite": "{count, plural, =1 {1 evaluatiesuite} other {# evaluatiesuites}}",
+      "exposure": "{count, plural, =1 {1 kanaalkoppeling} other {# kanaalkoppelingen}}",
+      "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+    },
+    "archivedBinding": {
+      "notice": "Kennisbank »{name}« is gearchiveerd — de agent gebruikt haar niet",
+      "restore": "Herstellen",
+      "unbind": "Ontkoppelen",
+      "publishNote": "{count, plural, =1 {De gearchiveerde kennisbank {names} blijft gekoppeld, en de agent doorzoekt haar niet.} other {De gearchiveerde kennisbanken {names} blijven gekoppeld, en de agent doorzoekt ze niet.}}"
+    }
   },
   "auth": {
     "mfa": {
@@ -4700,7 +4736,16 @@
     "updated": "Kennisbank bijgewerkt",
     "uploadFailed": "Upload mislukt",
     "uploaded": "{name} geüpload",
-    "documentIndexingQueued": "Documentindexering in de wachtrij geplaatst"
+    "documentIndexingQueued": "Documentindexering in de wachtrij geplaatst",
+    "archived": "Kennisbank gearchiveerd",
+    "restored": "Kennisbank hersteld",
+    "archive": {
+      "title": "{name} archiveren?",
+      "description": "Er wordt niets verwijderd. Documenten, bestanden en syncbronnen blijven bewaard, de kennisbank wordt alleen-lezen, geplande syncs stoppen en agents slaan haar over tot ze is hersteld.",
+      "confirm": "Archiveren",
+      "usedBy": "{count, plural, =1 {1 actieve agent koppelt haar. Die houdt de koppeling en slaat deze kennisbank over:} other {# actieve agents koppelen haar. Ze houden de koppeling en slaan deze kennisbank over:}}",
+      "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}"
+    }
   },
   "layout": {
     "breadcrumb": "Kruimelpad",
@@ -6670,6 +6715,14 @@
       "org-housekeeping": {
         "title": "Opruimen",
         "body": "Na hoeveel dagen zonder gebruik de console voorstelt iets te archiveren, en hoelang het gearchiveerd blijft voordat ze verwijderen voorstelt. Schakel een soort uit die je niet voorgesteld wilt zien."
+      },
+      "agent-archive-stops": {
+        "title": "Wat het archiveren uitschakelde",
+        "body": "Na een herstel staan hier de routines, bewakingen, suites, kanalen en embeds die het archiveren stopte. Schakel weer in wat nog nodig is."
+      },
+      "knowledge-archived": {
+        "title": "Opgeborgen, niet verwijderd",
+        "body": "Een kennisbank die niemand gebruikt, kun je archiveren: ze houdt alles, synchroniseert niet meer en agents slaan haar over. Gearchiveerd toont ze weer, en Herstellen haalt er een terug."
       }
     },
     "chooseLanguage": "Taal",
@@ -8110,7 +8163,17 @@
       "settings": "Instellingen",
       "uploadOptions": "Uploadopties",
       "uploadWithDifferentSettings": "Uploaden met andere instellingen…",
-      "retryDocumentHint": "Probeert opnieuw met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden."
+      "retryDocumentHint": "Probeert opnieuw met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden.",
+      "restore": "Herstellen",
+      "archiveKnowledgeBase": "Kennisbank archiveren",
+      "archivedTitle": "Deze kennisbank is gearchiveerd",
+      "archivedDescription": "Ze is alleen-lezen, haar geplande syncs draaien niet en agents doorzoeken haar niet. Herstel haar om haar weer te gebruiken.",
+      "noArchivedBases": "Geen gearchiveerde kennisbanken",
+      "everyBaseArchived": "Alle kennisbanken zijn gearchiveerd",
+      "archivedBadge": "Gearchiveerd",
+      "viewFilterLabel": "Tonen",
+      "viewFilterAll": "Alle",
+      "viewFilterArchived": "Gearchiveerd"
     },
     "mcp-servers": {
       "catalogCompiledIntoBackend": "De catalogus is in de backend ingebouwd, en niemand heeft een eigen server toegevoegd. Een lege lijst hier betekent dat deze installatie er geen meelevert.",
@@ -12110,7 +12173,8 @@
         "securityEvent": "Er kwamen in één minuut meer beveiligingsgebeurtenissen binnen dan deze inbox afzonderlijk toont. Ze staan allemaal in het auditlog.",
         "configurationChanged": "De instellingen van de installatie zijn in één minuut vaker gewijzigd dan deze inbox afzonderlijk toont. Elke wijziging staat in het auditlog.",
         "backgroundTaskPaused": "Er zijn in één minuut meer soorten achtergrondtaken gepauzeerd dan deze inbox afzonderlijk toont. Ze staan allemaal op de pagina Achtergrondtaken."
-      }
+      },
+      "routineMovedWithAgent": "{moved, select, restored {{actor} heeft de agent {agent} hersteld; {routine} is terug, gepauzeerd.} other {{actor} heeft de agent {agent} gearchiveerd; {routine} is mee gearchiveerd.}}"
     },
     "needsAttention": "Vraagt aandacht"
   },

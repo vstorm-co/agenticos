@@ -75,6 +75,16 @@ async def list_own(
     return list(result.scalars().all())
 
 
+async def list_for_agent(db: AsyncSession, *, organization_id: UUID, agent_id: UUID) -> list[Watch]:
+    """Every watch this agent executes, whoever it belongs to."""
+    result = await db.execute(
+        select(Watch)
+        .where(Watch.organization_id == organization_id, Watch.agent_id == agent_id)
+        .order_by(Watch.created_at, Watch.id)
+    )
+    return list(result.scalars().all())
+
+
 async def get_own(
     db: AsyncSession,
     watch_id: UUID,

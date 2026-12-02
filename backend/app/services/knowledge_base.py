@@ -2,6 +2,7 @@ import logging
 import re
 import secrets
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -28,6 +29,7 @@ from app.repositories import (
 )
 from app.repositories.rag_document import CollectionCounts, CollectionScope
 from app.schemas.knowledge_base import (
+    KnowledgeBaseArchiveImpact,
     KnowledgeBaseCreate,
     KnowledgeBaseDetailRead,
     KnowledgeBaseList,
@@ -35,7 +37,12 @@ from app.schemas.knowledge_base import (
     KnowledgeBaseUpdate,
 )
 from app.services.access import COLLECTION, SECRET, resolve_access, visible_resource_ids
-from app.services.collection_access import CollectionAccessService, readable_kb, writable_kb
+from app.services.collection_access import (
+    CollectionAccessService,
+    readable_kb,
+    refuse_archived,
+    writable_kb,
+)
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, read_probe_token
 from app.services.embedding_resolution import EmbeddingSettings, TargetIdentity, identify_target
 from app.services.ingestion_config import (
@@ -46,7 +53,12 @@ from app.services.ingestion_config import (
 )
 from app.services.model_profile import validate_endpoint_url
 from app.services.rag import embedding_providers
-from app.services.resource_usage import agents_using, groups_sharing, shared_with_group
+from app.services.resource_usage import (
+    agents_binding,
+    agents_using,
+    groups_sharing,
+    shared_with_group,
+)
 from app.services.service_connection import DOCLING_PROVIDER, ServiceConnectionService
 from app.services.sharing import SharingService
 from app.worker.jobs import BasePurge
@@ -188,16 +200,24 @@ class KnowledgeBaseService:
         self.db = db
 
     async def list_readable(
-        self, ctx: AuthContext, *, shared_with_me: bool = False, group_id: UUID | None = None
+        self,
+        ctx: AuthContext,
+        *,
+        shared_with_me: bool = False,
+        group_id: UUID | None = None,
+        include_archived: bool = False,
     ) -> KnowledgeBaseList:
         """The listing: the bases this caller may read, each with its contents.
 
         The two halves below answer separate questions - which rows are in reach,
         and what each one holds - and joining them is this method's whole job, so
         the route never has to know that a listing takes two queries.
-        `group_id` narrows to the bases shared with one group.
+        `group_id` narrows to the bases shared with one group. Archived bases are
+        left out unless `include_archived`.
         """
-        items = await self.list_accessible(ctx, shared_with_me=shared_with_me)
+        items = await self.list_accessible(
+            ctx, shared_with_me=shared_with_me, include_archived=include_archived
+        )
         in_group = await shared_with_group(
             self.db, ctx, resource_type=COLLECTION, group_id=group_id
         )
@@ -226,7 +246,7 @@ class KnowledgeBaseService:
         ]
 
     async def list_accessible(
-        self, ctx: AuthContext, *, shared_with_me: bool = False
+        self, ctx: AuthContext, *, shared_with_me: bool = False, include_archived: bool = True
     ) -> list[KnowledgeBase]:
         """The knowledge bases this caller may read: personal + reachable org + app.
 
@@ -259,6 +279,7 @@ class KnowledgeBaseService:
             see_all_org=shared is None,
             shared_org_ids=grant_ids,
             shared_with_me=shared_with_me,
+            include_archived=include_archived,
         )
 
     async def counts_for(self, bases: list[KnowledgeBase]) -> dict[UUID, CollectionCounts]:
@@ -1062,6 +1083,7 @@ class KnowledgeBaseService:
                 proof; on the field whose value is wrong for any other refusal.
         """
         kb = await self.get_for_write(kb_id, ctx=ctx)
+        refuse_archived(kb)
         await self._check_system_agents(
             ctx,
             data.gap_drafter_agent_id,
@@ -1500,6 +1522,59 @@ class KnowledgeBaseService:
         if kb.is_default:
             raise BadRequestError(message="Cannot delete the default knowledge base")
         await self._tear_down(kb)
+
+    async def archive_impact(self, kb_id: UUID, *, ctx: AuthContext) -> KnowledgeBaseArchiveImpact:
+        """The live agents that bind this base, read before somebody archives it.
+
+        Names only the agents the caller may inspect and counts the rest. Needs
+        what archiving needs, write access to the base.
+        """
+        await self.get_for_write(kb_id, ctx=ctx)
+        agents, hidden = await agents_binding(
+            self.db, ctx, kind="knowledge_base", resource_id=kb_id
+        )
+        return KnowledgeBaseArchiveImpact(agents=agents, hidden_agents=hidden)
+
+    async def archive(self, kb_id: UUID, *, ctx: AuthContext) -> KnowledgeBase:
+        """Archive a base: kept whole and read-only, skipped by runs and syncs until restored.
+
+        Agents binding it keep the binding; their runs skip it. Archiving an
+        archived base changes nothing.
+
+        Raises:
+            BadRequestError: It is the default knowledge base.
+        """
+        kb = await self.get_for_write(kb_id, ctx=ctx)
+        if kb.is_default:
+            raise BadRequestError(
+                message="Cannot archive the default knowledge base",
+                details={"knowledge_base_id": kb.id},
+            )
+        if kb.archived_at is None:
+            kb = await knowledge_base_repo.set_archived(
+                self.db, db_kb=kb, archived_at=datetime.now(UTC)
+            )
+            await self._audit_archive(kb, ctx=ctx, action="knowledge_base.archived")
+        return kb
+
+    async def unarchive(self, kb_id: UUID, *, ctx: AuthContext) -> KnowledgeBase:
+        """Restore an archived base as it was; agents binding it search it on their next run."""
+        kb = await self.get_for_write(kb_id, ctx=ctx)
+        if kb.archived_at is not None:
+            kb = await knowledge_base_repo.set_archived(self.db, db_kb=kb, archived_at=None)
+            await self._audit_archive(kb, ctx=ctx, action="knowledge_base.unarchived")
+        return kb
+
+    async def _audit_archive(self, kb: KnowledgeBase, *, ctx: AuthContext, action: str) -> None:
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=kb.organization_id,
+            action=action,
+            target_type="knowledge_base",
+            target_id=str(kb.id),
+            details={"name": kb.name},
+        )
 
     def _check_create_permission(self, *, scope: str, ctx: AuthContext) -> None:
         if scope == KBScope.APP.value and not ctx.is_app_admin:

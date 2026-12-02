@@ -85,6 +85,7 @@ from app.schemas.sync_source import (
     SyncSourceRead,
     SyncSourceUpdate,
 )
+from app.services.collection_access import refuse_archived
 from app.services.ingestion_config import IngestionOverride, PdfParserName, parse_override
 from app.services.model_profile import validate_endpoint_url
 from app.services.rag import embedding_providers
@@ -588,6 +589,7 @@ async def trigger_local_sync(
     still resolved against the caller's organization.
     """
     collection = await access.writable(ctx, request.collection_name)
+    refuse_archived(collection)
     sync_log = await rag_sync_svc.start_local_sync(
         collection_name=collection.collection_name,
         mode=request.mode,

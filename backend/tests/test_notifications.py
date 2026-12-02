@@ -36,7 +36,7 @@ from app.agents.capabilities.budget import BudgetScope
 from app.agents.spec import AgentSpec, AlertAudience, AlertSpec, NotificationSpec
 from app.core.config import settings
 from app.core.currency import ReportingQuote
-from app.db.models.notification import NotificationEventType
+from app.db.models.notification import NotificationChannel, NotificationEventType
 from app.services.email.templates import render_email
 from app.services.notification_center import (
     APPROVABLE_BY,
@@ -2745,3 +2745,62 @@ async def test_unpriced_run_notice_does_not_present_its_known_floor_as_a_complet
             scope=BudgetScope.AGENT,
         )
     assert written.calls[0]["render_context"]["reported_spent"] == "USD amount unavailable"
+
+
+class TestRoutinesMovedWithTheirAgent:
+    """Somebody else's routine went into, or came out of, the archive with its agent."""
+
+    @staticmethod
+    async def _tell(*, owner, actor, restored=False, kind="trigger"):
+        await NotificationService(MagicMock()).routine_moved_with_agent(
+            organization_id=uuid.uuid4(),
+            owner_user_id=owner,
+            actor_user_id=actor,
+            routine_id=uuid.uuid4(),
+            routine_kind=kind,
+            routine_name=None,
+            agent=_agent(name="Support"),
+            restored=restored,
+        )
+
+    @pytest.mark.anyio
+    async def test_the_owner_is_told_in_app_who_did_it(self, written):
+        owner, actor = uuid.uuid4(), uuid.uuid4()
+        person = MagicMock(full_name="Ada", email="ada@example.com")
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(owner)),
+            patch(f"{MODULE}.user_repo.get_by_id", new=AsyncMock(return_value=person)),
+        ):
+            await self._tell(owner=owner, actor=actor)
+            await self._tell(owner=owner, actor=actor, restored=True, kind="watch")
+
+        archived, restored = written.calls
+        assert archived["recipients"] == [owner]
+        assert archived["summary"] == (
+            "Ada archived the agent Support; Your routine was archived with it."
+        )
+        assert archived["render_context"]["moved"] == "archived"
+        assert restored["render_context"]["moved"] == "restored"
+        assert restored["render_context"]["routine_kind"] == "watch"
+        assert archived["channels"] == {NotificationChannel.IN_APP}
+
+    @pytest.mark.anyio
+    async def test_nobody_is_told_about_their_own_act_or_a_routine_of_nobody(self, written):
+        actor = uuid.uuid4()
+        await self._tell(owner=actor, actor=actor)
+        await self._tell(owner=None, actor=actor)
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()):
+            await self._tell(owner=uuid.uuid4(), actor=actor)
+
+        assert written.calls == []
+
+    @pytest.mark.anyio
+    async def test_an_actor_whose_account_is_gone_is_somebody(self, written):
+        owner = uuid.uuid4()
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(owner)),
+            patch(f"{MODULE}.user_repo.get_by_id", new=AsyncMock(return_value=None)),
+        ):
+            await self._tell(owner=owner, actor=uuid.uuid4())
+
+        assert written.calls[0]["summary"].startswith("Somebody archived")

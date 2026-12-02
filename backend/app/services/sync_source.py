@@ -30,6 +30,7 @@ from app.db.models.sync_source import SyncSource
 from app.db.vector_tables import validate_collection_name
 from app.services.access import SECRET, resolve_access
 from app.services.background_jobs import enqueue
+from app.services.collection_access import refuse_archived
 from app.services.rag.connectors import CONNECTOR_REGISTRY
 from app.repositories import background_job as background_job_repo
 from app.repositories import knowledge_base_repo
@@ -52,6 +53,7 @@ from app.worker.jobs import SYNC_SOURCE, Priority, SyncConnectorSource, sync_sou
 # `is_active` is how an operator pauses a source; a run refuses a paused one
 # whoever asked for it, and the scheduler already never selects one.
 PAUSED_SOURCE = "This source is paused; activate it to sync."
+ARCHIVED_BASE = "This source's knowledge base is archived; restore it to sync."
 logger = logging.getLogger(__name__)
 
 # The credential field names the two shipped connectors used to hold in `config`.
@@ -381,6 +383,7 @@ class SyncSourceService:
                 ),
                 details={"kb_id": knowledge_base.id},
             )
+        refuse_archived(knowledge_base)
         await hold_name(self.db, LockScope.COLLECTION_TEARDOWN, collection_name)
         if not await knowledge_base_repo.hold_key_share(self.db, knowledge_base.id):
             raise NotFoundError(
@@ -622,6 +625,7 @@ class SyncSourceService:
                 not the kind the connector needs.
         """
         existing = await self.get_source(source_id)
+        await self._refuse_archived_base(existing)
         if prepared is None:
             checked, hint = await self._checked_update(existing, data, ctx)
         else:
@@ -735,6 +739,14 @@ class SyncSourceService:
         if not source.is_active:
             raise BadRequestError(message=PAUSED_SOURCE, details={"source_id": str(source.id)})
 
+    async def _refuse_archived_base(self, source: SyncSource) -> None:
+        """Refuse changing or running a source whose base is archived; deleting it stays open."""
+        if source.knowledge_base_id is None:
+            return
+        base = await knowledge_base_repo.get_by_id(self.db, source.knowledge_base_id)
+        if base is not None:
+            refuse_archived(base)
+
     async def trigger_sync(self, source_id: str, *, user_id: UUID | None = None) -> SyncLog:
         """Trigger a manual sync - persists a SyncLog and dispatches the task.
 
@@ -750,6 +762,7 @@ class SyncSourceService:
 
         source = await self.get_source(source_id)
         self.refuse_paused(source)
+        await self._refuse_archived_base(source)
         # A source naming a collection but no base is one whose base was deleted
         # or that could not be attributed to one (#2551): it has nowhere to write.
         if not source.collection_name or source.knowledge_base_id is None:

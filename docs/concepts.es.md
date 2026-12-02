@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "b7866a1f84b4"
 ---
 
 # Conceptos { #concepts }
@@ -204,6 +204,28 @@ Los canales tienen dos reglas que merecen enunciarse aparte:
 - **El run se ejecuta como quien envía**, nunca como el bot. Una identidad de
   chat sin vincular se rechaza en vez de ejecutarse sin rol, porque un run del
   que nadie responde es peor que un run que no ocurrió.
+
+### Archivar un agent { #archiving-an-agent }
+
+Archivar un agent detiene lo que se ejecuta para él, porque un agent archivado
+rechaza todo run: sus rutinas y vigilancias se archivan (se eliminan los webhooks
+en el proveedor), sus suites de eval se pausan y sus vínculos con canales y sus
+embeds se apagan. La confirmación indica qué se detendrá antes de aceptar. Solo se
+toca lo que estaba encendido, y cada elemento queda registrado. Otra persona cuya
+rutina o vigilancia se fue con él recibe un aviso en la aplicación. Una
+vigilancia pertenece a su dueño, así que la confirmación y la tarjeta de abajo
+cuentan las vigilancias de otros miembros sin nombrarlas.
+
+Mientras está archivado, no se puede crear ni activar para él ninguna rutina,
+vínculo con un canal, embed ni suite de eval; primero hay que restaurarlo.
+
+Restaurar el agent restaura el agent. Sus rutinas y vigilancias vuelven en pausa
+-una vigilancia cuyo dueño ya tiene el máximo permitido sigue archivada- y todo lo
+demás sigue apagado. La página del agent muestra entonces la tarjeta **Apagado al
+archivar**: marca lo que aún se necesita y enciéndelo, o enciéndelo todo. Cada
+elemento pasa sus propias comprobaciones, así que una rutina que actúa como su
+creador espera a esa persona, y un vínculo o un embed requiere permiso para
+publicar el agent.
 
 ## Trigger { #trigger }
 
@@ -559,6 +581,10 @@ de decidir si abrirlo, que es por lo que la descripción de un skill debería de
 La diferencia práctica: la recuperación cuesta una llamada de embedding por
 búsqueda y devuelve fragmentos. Un skill no cuesta nada hasta que se abre, y
 entonces devuelve el documento entero.
+
+Una base de conocimiento archivada sigue vinculada a los agents que la nombran,
+y sus runs la omiten igual que omiten una que ya no existe. Restaurarla tiene
+efecto en el siguiente run, sin publicar nada entre medias.
 
 Mira [Skills](skills.md) para el formato y la comparación completa.
 

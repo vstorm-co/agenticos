@@ -1,6 +1,8 @@
 "use client";
 
 import { AgentAccessPage } from "@/components/agents/agent-access-page";
+import { ArchiveImpactLine } from "@/components/agents/archive-impact";
+import { ArchiveStopsCard } from "@/components/agents/archive-stops-card";
 
 import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
@@ -100,6 +102,7 @@ import type { ToolPickerState } from "@/components/mcp/mcp-server-list-types";
 import { McpServerPicker } from "@/components/agents/mcp-server-picker";
 import { McpToolLoadNotice } from "@/components/agents/mcp-tool-load-notice";
 import { StaleReferences } from "@/components/agents/stale-references";
+import { ArchivedBindingsNote, ArchivedReferences } from "@/components/agents/archived-references";
 import { McpServerList } from "@/components/mcp/mcp-server-list";
 import { MetadataEditor } from "@/components/agents/metadata-editor";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
@@ -224,6 +227,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { DIALOG_CANVAS, DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { applyMcpToolSelection, bindingKey } from "@/lib/mcp-servers";
+import { notArchived } from "@/lib/knowledge-bases";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -1142,7 +1146,7 @@ function AgentBuilderPage({ params }: PageProps) {
     contextTotal: offeredContext.total,
     contextIds: spec.context_ids,
     onContextToggle: (fileId: string) => setContext(toggleId(spec.context_ids, fileId)),
-    collections,
+    collections: collections.filter(notArchived),
     collectionIds: spec.collection_ids,
     onCollectionToggle: (collectionId: string) =>
       update({ collection_ids: toggleId(spec.collection_ids, collectionId) }),
@@ -1715,6 +1719,7 @@ function AgentBuilderPage({ params }: PageProps) {
             }
           }}
         >
+          <ArchivedBindingsNote spec={spec} collections={collections} />
           {canViewRuns && (
             <DraftEvalNote
               agentId={id}
@@ -1754,7 +1759,9 @@ function AgentBuilderPage({ params }: PageProps) {
               await archive.mutateAsync(id);
               setConfirming(null);
             }}
-          />
+          >
+            <ArchiveImpactLine agentId={id} />
+          </ConfirmDialog>
         )}
 
         {confirming === "delete" && (
@@ -1821,6 +1828,12 @@ function AgentBuilderPage({ params }: PageProps) {
           onRemove={update}
           disabled={!canEdit}
         />
+        <ArchivedReferences
+          spec={spec}
+          collections={collections}
+          onUnbind={update}
+          canUnbind={canEdit}
+        />
 
         {firstPublished && (
           <div className="border-border bg-muted/40 mb-6 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
@@ -1851,6 +1864,7 @@ function AgentBuilderPage({ params }: PageProps) {
             {gapsReason}
           </span>
         )}
+        <ArchiveStopsCard agentId={id} enabled={canEdit && agent.status !== "archived"} />
         <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col">
           <TabsList>
             <TabsTrigger value="build" data-tour="agent-tab-build">

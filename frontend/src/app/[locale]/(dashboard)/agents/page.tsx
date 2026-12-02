@@ -19,6 +19,7 @@ import {
 } from "@/components/agents/agent-limit-notice";
 import { AgentTemplateDialog } from "@/components/agents/agent-template-dialog";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
+import { ArchiveImpactLine } from "@/components/agents/archive-impact";
 import { LabelFilter } from "@/components/agents/label-filter";
 import { ListFilters } from "@/components/ui/list-filters";
 import { ErrorState } from "@/components/states";
@@ -392,7 +393,9 @@ export default function AgentsPage() {
             await archive.mutateAsync(pendingArchive.id);
             setPendingArchive(null);
           }}
-        />
+        >
+          <ArchiveImpactLine agentId={pendingArchive.id} />
+        </ConfirmDialog>
       )}
 
       {pendingDelete && (

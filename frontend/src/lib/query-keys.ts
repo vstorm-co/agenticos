@@ -193,6 +193,8 @@ export const qk = {
       ["agents", "card", organizationId, subjectId, id] as const,
     /** Every agent the caller sees, all pages read - the eval start dialog's picker. */
     every: () => ["agents", "every"] as const,
+    archiveImpact: (agentId: string) => ["agents", "archive-impact", agentId] as const,
+    archiveStops: (agentId: string) => ["agents", "archive-stops", agentId] as const,
     // What `@` offers in the composer for one agent - under `agents`, so a
     // republish that changes its servers or knowledge refreshes the menu.
     mentionables: (agentId: string, draft: boolean) =>
@@ -825,6 +827,7 @@ export const qk = {
     // refreshes the whole detail page - the collection, its documents and the
     // three sources feeding it - in one call.
     detail: (id: string) => ["kb", id] as const,
+    archiveImpact: (id: string) => ["kb", id, "archive-impact"] as const,
     documents: (id: string) => ["kb", id, "documents"] as const,
     probeEstimate: (id: string) => ["kb", id, "embedding-probe-estimate"] as const,
     // The three sources feeding a collection, each its own key so a failure in

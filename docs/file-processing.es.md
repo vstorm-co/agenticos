@@ -1,5 +1,5 @@
 ---
-source_sha: "8374a7c220ea"
+source_sha: "6ad77eac1753"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1231,6 +1231,35 @@ fusión de rankings cuenta como máximo una vez por lista.
 Los fragmentos antiguos sin página conservan su numeración dentro del documento.
 Si falta el número de fragmento, se usan el texto y el documento y la página
 conocidos. No hace falta volver a indexar los documentos existentes.
+
+### Archivar una base de conocimiento { #archiving-a-knowledge-base }
+
+Una base que nadie usa puede archivarse en lugar de borrarse
+(`POST /kb/{id}/archive`, con acceso de escritura a ella). Archivar no borra
+nada: documentos, archivos, vectores, fuentes de sincronización y su
+configuración se conservan. Mientras está archivada:
+
+- es de solo lectura. Las subidas, los reintentos, las sincronizaciones
+  manuales, los cambios de configuración y una prueba de embedding se rechazan
+  con «Restore it first». Los documentos siguen pudiendo leerse y descargarse, y
+  la base, sus documentos y sus fuentes pueden seguir borrándose;
+- sus sincronizaciones programadas y la agrupación de lagunas de conocimiento no
+  se ejecutan. Una sincronización encolada antes de archivar termina sin
+  sincronizar; un documento subido y aceptado antes se sigue leyendo;
+- los agents que la vinculan conservan el vínculo y la omiten al ejecutarse,
+  igual que omiten una base que ya no existe. Sus specs no cambian, y publicar
+  con el vínculo está permitido. El Builder y la página del agent dicen que la
+  base está archivada y ofrecen **Restaurar** y **Desvincular**;
+- los selectores, `GET /kb` y las herramientas de la plataforma que listan bases
+  la dejan fuera; `GET /kb?include_archived=true` la lista.
+
+Antes de archivar, `GET /kb/{id}/archive-impact` nombra los agents activos que
+vinculan la base, entre los que quien llama puede inspeccionar, y cuenta el
+resto. La base por defecto no puede archivarse. `POST /kb/{id}/unarchive`
+restaura la base tal como estaba: los agents la buscan en su siguiente run, y una
+fuente atrasada se sincroniza en la siguiente pasada. Las bases archivadas
+siguen guardando sus documentos y vectores, así que cuentan allí donde se
+cuentan bases.
 
 ### Acotar una búsqueda { #narrowing-a-search }
 

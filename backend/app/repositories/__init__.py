@@ -58,6 +58,7 @@ from app.repositories import skill as skill_repo
 from app.repositories import skill_version as skill_version_repo
 from app.repositories import api_key as api_key_repo
 from app.repositories import resource_last_use as resource_last_use_repo
+from app.repositories import agent_archive_stop as agent_archive_stop_repo
 from app.repositories import housekeeping as housekeeping_repo
 from app.repositories import oauth as oauth_repo
 from app.repositories import artifact as artifact_repo
@@ -172,6 +173,7 @@ __all__ = [
     "skill_version_repo",
     "api_key_repo",
     "resource_last_use_repo",
+    "agent_archive_stop_repo",
     "housekeeping_repo",
     "oauth_repo",
     "artifact_repo",

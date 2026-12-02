@@ -1,5 +1,5 @@
 ---
-source_sha: "8374a7c220ea"
+source_sha: "6ad77eac1753"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1204,6 +1204,34 @@ rankingów fragment otrzymuje najwyżej jeden głos z każdej listy.
 Starsze fragmenty bez informacji o stronie zachowują numerację w obrębie
 dokumentu. Gdy brakuje numeru fragmentu, zastępują go treść oraz znany dokument
 i strona. Istniejące dokumenty nie wymagają ponownego indeksowania.
+
+### Archiwizowanie bazy wiedzy { #archiving-a-knowledge-base }
+
+Bazę, której nikt nie używa, można zarchiwizować zamiast usuwać
+(`POST /kb/{id}/archive`, z prawem zapisu do niej). Archiwizacja niczego nie
+usuwa: dokumenty, pliki, wektory, źródła synchronizacji i ich konfiguracja
+zostają. Dopóki baza jest zarchiwizowana:
+
+- jest tylko do odczytu. Przesyłanie, ponowienia, ręczne synchronizacje, zmiany
+  ustawień i test embeddingu są odrzucane z komunikatem „Restore it first”.
+  Dokumenty można czytać i pobierać, a bazę, jej dokumenty i źródła nadal można
+  usunąć;
+- jej zaplanowane synchronizacje i grupowanie luk wiedzy nie działają.
+  Synchronizacja zakolejkowana przed archiwizacją kończy się bez synchronizacji;
+  dokument przyjęty przed nią jest nadal wczytywany;
+- agenty, które ją wiążą, zachowują powiązanie i pomijają ją w czasie runu, tak
+  jak pomijają bazę usuniętą. Ich spec się nie zmienia, a publikacja z tym
+  powiązaniem jest dozwolona. Builder i strona agenta mówią, że baza jest
+  zarchiwizowana, i oferują **Przywróć** oraz **Odepnij**;
+- selektory, `GET /kb` i narzędzia platformy, które listują bazy, ją pomijają;
+  `GET /kb?include_archived=true` ją pokazuje.
+
+Przed archiwizacją `GET /kb/{id}/archive-impact` wymienia żywe agenty, które
+wiążą bazę, spośród tych, które wołający może podejrzeć, a resztę liczy. Bazy
+domyślnej nie można zarchiwizować. `POST /kb/{id}/unarchive` przywraca bazę w
+niezmienionym stanie: agenty przeszukują ją przy następnym runie, a zaległe
+źródło synchronizuje się przy najbliższym przebiegu. Zarchiwizowane bazy nadal
+trzymają dokumenty i wektory, więc liczą się wszędzie, gdzie liczone są bazy.
 
 ### Zawężanie wyszukiwania { #narrowing-a-search }
 
