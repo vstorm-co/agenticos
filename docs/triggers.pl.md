@@ -1,5 +1,5 @@
 ---
-source_sha: "2a41b7b612a6"
+source_sha: "bfd08ec4c6d5"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -164,6 +164,9 @@ każdy z `agents:edit` na agencie. Obserwację archiwizuje osoba, do której nal
 
 Baza danych zapisuje, kiedy każda rutyna i obserwacja ostatnio przestała działać (`paused_at`),
 niezależnie od tego, co ją zatrzymało.
+
+Archiwizacja agenta archiwizuje też jego rutyny i obserwacje, a jego przywrócenie sprowadza je
+wstrzymane; zobacz [Archiwizowanie agenta](concepts.md#archiving-an-agent).
 
 ## Źródła zdarzeń wielokrotnego użytku { #reusable-event-sources }
 

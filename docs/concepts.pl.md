@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "c796ed217d73"
 ---
 
 # Koncepcje { #concepts }
@@ -197,6 +197,30 @@ Kanały mają dwie reguły warte osobnego powiedzenia:
 - **Run wykonuje się jako nadawca**, nigdy jako bot. Niepowiązana tożsamość
   czatowa jest odrzucana, zamiast uruchamiać run bez roli, bo run, za który
   nikogo nie da się rozliczyć, jest gorszy niż run, który się nie odbył.
+
+### Archiwizowanie agenta { #archiving-an-agent }
+
+Archiwizacja agenta zatrzymuje to, co dla niego działa, bo zarchiwizowany agent
+odrzuca każdy run: jego rutyny i obserwacje są archiwizowane (webhooki u
+dostawców usuwane), zestawy ewaluacji wstrzymywane, a powiązania z kanałami i
+embedy wyłączane. Potwierdzenie pokazuje, co się zatrzyma, zanim je zatwierdzisz.
+Ruszane jest tylko to, co było włączone, i każdy element zostaje zapisany. Inna
+osoba, której rutyna lub obserwacja odeszła razem z agentem, dostaje
+powiadomienie w aplikacji. Obserwacja należy do swojego właściciela, więc
+potwierdzenie i opisana niżej karta liczą obserwacje innych osób, nie podając ich
+nazw.
+
+Dopóki agent jest zarchiwizowany, nie można dla niego utworzyć ani włączyć
+rutyny, powiązania z kanałem, embedu ani zestawu ewaluacji; najpierw trzeba go
+przywrócić.
+
+Przywrócenie agenta przywraca agenta. Jego rutyny i obserwacje wracają
+wstrzymane - obserwacja, której właściciel ma już maksymalną dozwoloną liczbę,
+zostaje w archiwum - a reszta pozostaje wyłączona. Strona agenta pokazuje wtedy
+kartę **Wyłączone przy archiwizacji**: zaznacz, co jest nadal potrzebne, i włącz
+to albo włącz wszystko. Każdy element przechodzi własne sprawdzenia, więc rutyna
+działająca jako jej twórca czeka na niego, a powiązanie lub embed wymaga
+uprawnienia do publikowania agenta.
 
 ## Trigger { #trigger }
 

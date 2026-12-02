@@ -29,6 +29,7 @@ from app.agents.capabilities.mirage import catalog
 from app.agents.prompt_variables import SYSTEM_VARIABLES
 from app.agents.spec import AgentSpec
 from app.api.deps import (
+    AgentArchiveSvc,
     AgentRegistrySvc,
     AgentRunnerSvc,
     ApiRunSvc,
@@ -97,6 +98,12 @@ from app.schemas.agent import (
     SystemAgentCreate,
     TemplateInstallRequest,
     TemplateInstallResult,
+)
+from app.schemas.agent_archive import (
+    ArchiveImpact,
+    ArchiveStopEnable,
+    ArchiveStopEnableResult,
+    ArchiveStopList,
 )
 from app.schemas.mention import MentionableList
 from app.schemas.mirage import MirageBackendList, MirageBackendRead
@@ -906,6 +913,26 @@ async def archive_agent(agent_id: UUID, service: AgentRegistrySvc, ctx: Auth) ->
 async def unarchive_agent(agent_id: UUID, service: AgentRegistrySvc, ctx: Auth) -> Any:
     """Bring a retired agent back to draft, or to published if it has a version."""
     return await service.unarchive(ctx, agent_id)
+
+
+@router.get("/{agent_id}/archive-impact", response_model=ArchiveImpact)
+async def agent_archive_impact(agent_id: UUID, service: AgentArchiveSvc, ctx: Auth) -> Any:
+    """What archiving this agent would turn off: routines, watches, eval suites, bindings, embeds."""
+    return await service.impact(ctx, agent_id)
+
+
+@router.get("/{agent_id}/archive-stops", response_model=ArchiveStopList)
+async def agent_archive_stops(agent_id: UUID, service: AgentArchiveSvc, ctx: Auth) -> Any:
+    """What the agent's archive turned off and is still off, each with whether you may turn it on."""
+    return await service.stops(ctx, agent_id)
+
+
+@router.post("/{agent_id}/archive-stops/enable", response_model=ArchiveStopEnableResult)
+async def enable_agent_archive_stops(
+    agent_id: UUID, data: ArchiveStopEnable, service: AgentArchiveSvc, ctx: Auth
+) -> Any:
+    """Turn on what the archive turned off, each through its own checks; answers per item."""
+    return await service.enable(ctx, agent_id, data)
 
 
 @router.delete(

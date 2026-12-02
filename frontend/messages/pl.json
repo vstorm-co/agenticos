@@ -8438,6 +8438,10 @@
       "chat-environments": {
         "title": "Otwórz środowisko",
         "body": "W menu workspace wybierz Przeglądarkę lub Pulpit, a następnie otwórz środowisko. Możesz go używać przed wysłaniem wiadomości do agenta. Zamknięcie panelu zachowuje sesję; zakończenie środowiska ją zwalnia."
+      },
+      "agent-archive-stops": {
+        "title": "Co wyłączyła archiwizacja",
+        "body": "Po przywróceniu tutaj są rutyny, obserwacje, zestawy, kanały i embedy, które zatrzymała archiwizacja. Włącz to, co jest nadal potrzebne."
       }
     },
     "chooseLanguage": "Język",
@@ -11154,7 +11158,37 @@
     "connectionSettings": "Ustawienia połączenia · {provider} · {endpoint}",
     "customEndpoint": "Własny endpoint",
     "noMatchingModels": "Brak pasujących modeli.",
-    "testedSpecUnread": "Nie udało się odczytać wersji, którą przetestował ten run. {reason}"
+    "testedSpecUnread": "Nie udało się odczytać wersji, którą przetestował ten run. {reason}",
+    "archiveStops": {
+      "title": "Wyłączone przy archiwizacji",
+      "description": "Archiwizacja tego agenta wyłączyła te elementy. Włącz to, co jest nadal potrzebne; każdy przechodzi własne sprawdzenia.",
+      "select": "Zaznacz {name}",
+      "kind": {
+        "routine": "Rutyna",
+        "watch": "Obserwacja",
+        "eval_suite": "Zestaw ewaluacji",
+        "exposure": "Kanał",
+        "embed": "Embed"
+      },
+      "blocked": {
+        "creator_only": "Włączyć może tylko jej twórca",
+        "owner_at_limit": "Nadal w archiwum: właściciel ma już maksymalną liczbę obserwacji",
+        "not_permitted": "Wymaga uprawnienia do publikowania agenta"
+      },
+      "turnAllOn": "Włącz wszystkie",
+      "turnSelectedOn": "{count, plural, =0 {Włącz zaznaczone} =1 {Włącz 1 zaznaczony} few {Włącz # zaznaczone} many {Włącz # zaznaczonych} other {Włącz # zaznaczonego}}",
+      "turnedOn": "Włączono ponownie",
+      "othersWatches": "{count, plural, =1 {Wyłączona jest też 1 obserwacja innej osoby; włączyć może ją tylko jej właściciel} few {Wyłączone są też # obserwacje innych osób; włączyć je mogą tylko ich właściciele} many {Wyłączonych jest też # obserwacji innych osób; włączyć je mogą tylko ich właściciele} other {Wyłączonych jest też # obserwacji innych osób; włączyć je mogą tylko ich właściciele}}",
+      "someRefused": "{count, plural, =1 {Nie udało się włączyć 1 elementu} few {Nie udało się włączyć # elementów} many {Nie udało się włączyć # elementów} other {Nie udało się włączyć # elementu}}"
+    },
+    "archiveImpact": {
+      "stops": "Zatrzyma też: {list}.",
+      "routine": "{count, plural, =1 {1 rutynę} few {# rutyny} many {# rutyn} other {# rutyny}}",
+      "watch": "{count, plural, =1 {1 obserwację} few {# obserwacje} many {# obserwacji} other {# obserwacji}}",
+      "eval_suite": "{count, plural, =1 {1 zestaw ewaluacji} few {# zestawy ewaluacji} many {# zestawów ewaluacji} other {# zestawu ewaluacji}}",
+      "exposure": "{count, plural, =1 {1 powiązanie z kanałem} few {# powiązania z kanałami} many {# powiązań z kanałami} other {# powiązania z kanałami}}",
+      "embed": "{count, plural, =1 {1 embed} few {# embedy} many {# embedów} other {# embedu}}"
+    }
   },
   "steps": {
     "skills-gallery": {
@@ -12384,7 +12418,8 @@
         "securityEvent": "W ciągu minuty przyszło więcej zdarzeń bezpieczeństwa, niż ta skrzynka pokazuje osobno. Każde z nich jest w dzienniku audytu.",
         "configurationChanged": "Ustawienia wdrożenia zmieniono w ciągu minuty więcej razy, niż ta skrzynka pokazuje osobno. Każda zmiana jest w dzienniku audytu.",
         "backgroundTaskPaused": "W ciągu minuty wstrzymano więcej rodzajów zadań w tle, niż ta skrzynka pokazuje osobno. Każdy jest na stronie Zadania w tle."
-      }
+      },
+      "routineMovedWithAgent": "{moved, select, restored {{actor} przywrócił(a) agenta {agent}; {routine} wraca wstrzymana.} other {{actor} zarchiwizował(a) agenta {agent}; {routine} została zarchiwizowana razem z nim.}}"
     },
     "needsAttention": "Wymaga uwagi"
   },

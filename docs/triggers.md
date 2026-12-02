@@ -155,6 +155,9 @@ asked with `include_archived=true`.
 The database records when each routine and watch last stopped running (`paused_at`), whichever of
 these stopped it.
 
+Archiving an agent archives its routines and watches too, and restoring it brings them back paused; see
+[Archiving an agent](concepts.md#archiving-an-agent).
+
 ## Reusable event sources { #reusable-event-sources }
 
 Open **Event sources** under **Build & manage** in the sidebar. The management page at `/event-sources` is also linked from routine and workflow source pickers.

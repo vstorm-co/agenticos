@@ -730,6 +730,10 @@ include = [
     "app/repositories/resource_last_use.py",
     "app/services/usage.py",
     "app/worker/tasks/usage_tasks.py",
+    "app/db/models/agent_archive_stop.py",
+    "app/repositories/agent_archive_stop.py",
+    "app/services/agent_archive.py",
+    "app/schemas/agent_archive.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how
@@ -1758,6 +1762,10 @@ include = [
     "app/repositories/resource_last_use.py",
     "app/services/usage.py",
     "app/worker/tasks/usage_tasks.py",
+    "app/db/models/agent_archive_stop.py",
+    "app/repositories/agent_archive_stop.py",
+    "app/services/agent_archive.py",
+    "app/schemas/agent_archive.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how

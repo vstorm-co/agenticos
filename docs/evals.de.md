@@ -1,5 +1,5 @@
 ---
-source_sha: "a82d5ceff1eb"
+source_sha: "1a4aea9e3baf"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -761,7 +761,7 @@ Eine Suite, die darauf wartet, eine Version zu prüfen, nimmt den nächsten
 Trigger für dieselbe Version auf, sodass eine Veröffentlichung und die
 Promotion dieser Version danach ein Lauf sind. Eine Suite führt einen Eval-Run
 zur Zeit aus; eine Änderung, die währenddessen kommt, wartet auf den nächsten.
-Eine pausierte Suite läuft nicht, weder durch einen Trigger noch von Hand.
+Eine pausierte Suite läuft nicht, weder durch einen Trigger noch von Hand. Das Archivieren ihres Agents pausiert sie ebenfalls, und das Wiederherstellen des Agents lässt sie pausiert, bis jemand sie fortsetzt (siehe [Einen Agent archivieren](concepts.md#archiving-an-agent)).
 
 Eine Suite, die **eine Umgebung bewacht**, läuft auch vor einer Promotion
 darauf - auf der Version, die promotet werden soll, neben der, die die Umgebung

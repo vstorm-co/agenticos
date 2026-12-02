@@ -1203,7 +1203,37 @@
     "connectionSettings": "Verbindungseinstellungen · {provider} · {endpoint}",
     "customEndpoint": "Eigener Endpunkt",
     "noMatchingModels": "Keine passenden Modelle.",
-    "testedSpecUnread": "Die Version, die dieser Run getestet hat, konnte nicht gelesen werden. {reason}"
+    "testedSpecUnread": "Die Version, die dieser Run getestet hat, konnte nicht gelesen werden. {reason}",
+    "archiveStops": {
+      "title": "Beim Archivieren ausgeschaltet",
+      "description": "Das Archivieren dieses Agents hat diese Elemente ausgeschaltet. Schalten Sie ein, was noch gebraucht wird; jedes durchläuft seine eigenen Prüfungen.",
+      "select": "{name} auswählen",
+      "kind": {
+        "routine": "Routine",
+        "watch": "Beobachtung",
+        "eval_suite": "Eval-Suite",
+        "exposure": "Kanal",
+        "embed": "Embed"
+      },
+      "blocked": {
+        "creator_only": "Nur ihr Ersteller kann sie einschalten",
+        "owner_at_limit": "Noch archiviert: Der Eigentümer hat bereits die erlaubte Zahl an Beobachtungen",
+        "not_permitted": "Erfordert die Berechtigung, den Agent zu veröffentlichen"
+      },
+      "turnAllOn": "Alle einschalten",
+      "turnSelectedOn": "{count, plural, =0 {Ausgewählte einschalten} =1 {1 ausgewähltes einschalten} other {# ausgewählte einschalten}}",
+      "turnedOn": "Wieder eingeschaltet",
+      "othersWatches": "{count, plural, =1 {Auch 1 Beobachtung eines anderen Mitglieds ist aus; nur ihr Eigentümer kann sie einschalten} other {Auch # Beobachtungen anderer Mitglieder sind aus; nur ihre Eigentümer können sie einschalten}}",
+      "someRefused": "{count, plural, =1 {1 Element konnte nicht eingeschaltet werden} other {# Elemente konnten nicht eingeschaltet werden}}"
+    },
+    "archiveImpact": {
+      "stops": "Stoppt außerdem {list}.",
+      "routine": "{count, plural, =1 {1 Routine} other {# Routinen}}",
+      "watch": "{count, plural, =1 {1 Beobachtung} other {# Beobachtungen}}",
+      "eval_suite": "{count, plural, =1 {1 Eval-Suite} other {# Eval-Suiten}}",
+      "exposure": "{count, plural, =1 {1 Kanalbindung} other {# Kanalbindungen}}",
+      "embed": "{count, plural, =1 {1 Embed} other {# Embeds}}"
+    }
   },
   "auth": {
     "mfa": {
@@ -6661,6 +6691,10 @@
       "chat-environments": {
         "title": "Live-Umgebung öffnen",
         "body": "Browser oder Desktop im Workspace-Menü auswählen und die Umgebung öffnen. Du kannst sie vor einer Anfrage an den Agent nutzen. Das Schließen des Panels behält die Sitzung; Umgebung beenden gibt sie frei."
+      },
+      "agent-archive-stops": {
+        "title": "Was das Archivieren ausgeschaltet hat",
+        "body": "Nach einer Wiederherstellung stehen hier die Routinen, Beobachtungen, Suiten, Kanäle und Embeds, die das Archivieren gestoppt hat. Schalten Sie wieder ein, was noch gebraucht wird."
       }
     },
     "chooseLanguage": "Sprache",
@@ -11886,7 +11920,8 @@
         "securityEvent": "In einer Minute kamen mehr Sicherheitsereignisse an, als dieser Posteingang einzeln auflistet. Jedes davon steht im Audit-Log.",
         "configurationChanged": "Die Einstellungen des Deployments wurden in einer Minute öfter geändert, als dieser Posteingang einzeln auflistet. Jede Änderung steht im Audit-Log.",
         "backgroundTaskPaused": "In einer Minute wurden mehr Arten von Hintergrundjobs pausiert, als dieser Posteingang einzeln auflistet. Jede steht auf der Seite Hintergrundjobs."
-      }
+      },
+      "routineMovedWithAgent": "{moved, select, restored {{actor} hat den Agent {agent} wiederhergestellt; {routine} ist zurück, pausiert.} other {{actor} hat den Agent {agent} archiviert; {routine} wurde mit archiviert.}}"
     },
     "needsAttention": "Aufmerksamkeit erforderlich"
   },

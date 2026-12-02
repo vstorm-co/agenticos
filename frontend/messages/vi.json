@@ -1173,6 +1173,36 @@
     "pricedModelConnectionLocked": "Thay đổi khoá hoặc điểm cuối của mô hình có giá tuỳ chỉnh đòi hỏi quyền quản lý budget.",
     "noMatchingModels": "Không có mô hình phù hợp.",
     "testedSpecUnread": "Không đọc được phiên bản mà run này đã kiểm thử. {reason}",
+    "archiveStops": {
+      "title": "Đã tắt khi lưu trữ",
+      "description": "Việc lưu trữ agent này đã tắt những mục sau. Hãy bật lại những gì vẫn cần; mỗi mục đi qua các bước kiểm tra riêng của nó.",
+      "select": "Chọn {name}",
+      "kind": {
+        "routine": "Tác vụ định kỳ",
+        "watch": "Mục theo dõi",
+        "eval_suite": "Bộ đánh giá",
+        "exposure": "Kênh",
+        "embed": "Embed"
+      },
+      "blocked": {
+        "creator_only": "Chỉ người tạo mới có thể bật lại",
+        "owner_at_limit": "Vẫn đang lưu trữ: chủ sở hữu đã có số mục theo dõi tối đa",
+        "not_permitted": "Cần quyền xuất bản agent"
+      },
+      "turnAllOn": "Bật lại tất cả",
+      "turnSelectedOn": "{count, plural, =0 {Bật lại mục đã chọn} =1 {Bật lại 1 mục đã chọn} other {Bật lại # mục đã chọn}}",
+      "turnedOn": "Đã bật lại",
+      "othersWatches": "{count, plural, =1 {1 mục theo dõi của thành viên khác cũng đã tắt; chỉ chủ sở hữu mới có thể bật lại} other {# mục theo dõi của các thành viên khác cũng đã tắt; chỉ chủ sở hữu của chúng mới có thể bật lại}}",
+      "someRefused": "{count, plural, =1 {Không thể bật lại 1 mục} other {Không thể bật lại # mục}}"
+    },
+    "archiveImpact": {
+      "stops": "Đồng thời dừng {list}.",
+      "routine": "{count, plural, =1 {1 tác vụ định kỳ} other {# tác vụ định kỳ}}",
+      "watch": "{count, plural, =1 {1 mục theo dõi} other {# mục theo dõi}}",
+      "eval_suite": "{count, plural, =1 {1 bộ đánh giá} other {# bộ đánh giá}}",
+      "exposure": "{count, plural, =1 {1 liên kết kênh} other {# liên kết kênh}}",
+      "embed": "{count, plural, =1 {1 embed} other {# embed}}"
+    },
     "sharedCapabilityNotBound": "Chưa bật trên agent này. Hãy ngừng chia sẻ capability này để xuất bản.",
     "malformedDelegateSharing": "Các lựa chọn chia sẻ đã lưu không phải danh sách ID capability. Hãy áp dụng những lựa chọn đang hiển thị để sửa bản nháp.",
     "repairDelegateSharing": "Áp dụng các lựa chọn chia sẻ đang hiển thị",
@@ -6740,6 +6770,10 @@
         "title": "Mở môi trường trực tiếp",
         "body": "Mở Trình duyệt hoặc Máy tính từ menu workspace rồi chọn Mở môi trường. Bạn có thể sử dụng trước khi yêu cầu agent. Đóng bảng vẫn giữ phiên; Kết thúc môi trường sẽ giải phóng phiên."
       },
+      "agent-archive-stops": {
+        "title": "Những gì việc lưu trữ đã tắt",
+        "body": "Sau khi khôi phục, các tác vụ định kỳ, mục theo dõi, bộ đánh giá, kênh và embed mà việc lưu trữ đã dừng được liệt kê ở đây. Hãy bật lại những gì vẫn cần."
+      },
       "routines-archived": {
         "title": "Cất đi, không xoá",
         "body": "Một tác vụ định kỳ không còn ai cần có thể được lưu trữ: nó dừng lại, rời khỏi danh sách này và giữ nguyên lịch sử. Mục Đã lưu trữ hiện lại chúng, và Khôi phục đưa một tác vụ trở lại ở trạng thái tạm dừng."
@@ -12161,7 +12195,8 @@
         "securityEvent": "Trong một phút có nhiều sự kiện bảo mật hơn mức hộp thư này liệt kê riêng lẻ. Tất cả đều có trong nhật ký kiểm toán.",
         "configurationChanged": "Cài đặt của hệ thống triển khai bị thay đổi nhiều lần trong một phút hơn mức hộp thư này liệt kê riêng lẻ. Mọi thay đổi đều có trong nhật ký kiểm toán.",
         "backgroundTaskPaused": "Trong một phút có nhiều loại tác vụ nền bị tạm dừng hơn mức hộp thư này liệt kê riêng lẻ. Tất cả đều có ở trang Tác vụ nền."
-      }
+      },
+      "routineMovedWithAgent": "{moved, select, restored {{actor} đã khôi phục agent {agent}; {routine} đã trở lại, ở trạng thái tạm dừng.} other {{actor} đã lưu trữ agent {agent}; {routine} cũng được lưu trữ theo.}}"
     },
     "needsAttention": "Cần chú ý"
   },

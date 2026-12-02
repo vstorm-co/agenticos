@@ -48,6 +48,7 @@ const UNGATED_LAUNCH = [
 // Every builder stop, in the order the "?" walks them. The launch pass takes a
 // subset of these (instructions, tools, publish).
 const BUILDER_STEPS = [
+  "agent-archive-stops",
   "agent-assistant-strip",
   "agent-instructions",
   "agent-starters",
@@ -441,6 +442,7 @@ describe("stepsForPage", () => {
       "agents-new",
       "agents-filters",
       "agents-system",
+      "agent-archive-stops",
       "agent-assistant-strip",
       "agent-test",
     ]);
@@ -458,6 +460,7 @@ describe("stepsForPage", () => {
       // the improvement history are runs:view.
       BUILDER_STEPS.filter(
         (id) =>
+          id !== "agent-archive-stops" &&
           id !== "agent-assistant-strip" &&
           id !== "agent-publish" &&
           id !== "agent-test-connections" &&
