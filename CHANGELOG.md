@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.102.1] - 2026-12-01
+
 ### Fixed
 
 - Keep the document's declared language in sync when switching the console language without a reload, so screen readers and browser translation tools follow the displayed content on guest and signed-in pages. Account language following and returning to default English also preserve the current query string and fragment.
@@ -23607,7 +23609,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.102.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.102.1...HEAD
+[1.102.1]: https://github.com/vstorm-co/agenticos/compare/v1.102.0...v1.102.1
 [1.102.0]: https://github.com/vstorm-co/agenticos/compare/v1.101.0...v1.102.0
 [1.101.0]: https://github.com/vstorm-co/agenticos/compare/v1.100.0...v1.101.0
 [1.100.0]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...v1.100.0
