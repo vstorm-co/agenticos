@@ -144,7 +144,7 @@ export function PendingApproval({
                 )}
               </p>
             </div>
-            <ApprovalDelegate approval={approval} />
+            <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
             <ApprovalDetails
               toolName={approval.tool_id}
               args={approval.tool_args}

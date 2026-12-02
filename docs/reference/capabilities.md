@@ -78,6 +78,7 @@ the action failed. Check its execution status before retrying.
 |---|---|
 | `invalid_arguments` | `correct_arguments`: fix the named field before trying again. |
 | `tool_unavailable` | `rediscover_tools`: find the tools and invocation routes available in this context. |
+| `capacity_reached` | `stop`: the platform is at a capacity limit and nothing ran; tell the person what the error says to do. |
 | `permission_denied` | `stop`: explain the refusal. |
 | `transient_failure` | `retry` when the outcome is known and another attempt is safe; otherwise `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: establish the existing action's outcome first. |

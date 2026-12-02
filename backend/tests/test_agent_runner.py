@@ -828,6 +828,7 @@ class TestPrepare:
                     resuming={},
                     already_spent={},
                     already_started={},
+                    already_continuing={},
                 )
             else:
                 await service.prepare(
@@ -5931,6 +5932,7 @@ class TestResume:
         """
         service = AgentRunnerService(_db())
         approval_id = uuid.uuid4()
+        delegate_id = uuid.uuid4()
         run = _parked_run(
             paused_state={"messages": [], "tool_call_ids": {str(approval_id): "tc-2"}}
         )
@@ -5945,7 +5947,8 @@ class TestResume:
             capability_tool_id="execute",
             context=None,
             account=None,
-            subagent_name=None,
+            subagent_name="researcher",
+            subagent_agent_id=delegate_id,
         )
         with patch(
             "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
@@ -5960,6 +5963,7 @@ class TestResume:
             (approval_id, "tc-2", "execute")
         ]
         assert parked[0].tool_args == {"command": "ls"}
+        assert (parked[0].subagent_name, parked[0].subagent_agent_id) == ("researcher", delegate_id)
 
     @pytest.mark.anyio
     async def test_a_run_that_finished_is_waiting_on_nothing(self):
@@ -5984,6 +5988,7 @@ class TestResume:
             context=None,
             account=None,
             subagent_name=None,
+            subagent_agent_id=None,
         )
         with patch(
             "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
@@ -9863,6 +9868,7 @@ class TestPerRunLocalServices:
                 resuming={},
                 already_spent={},
                 already_started={},
+                already_continuing={},
                 restored_audience=RunAudience(user_id=owner),
                 local=local,
             )
