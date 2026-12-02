@@ -1238,7 +1238,9 @@
       "notice": "A base de conhecimento »{name}« está arquivada — o agent não a usa",
       "restore": "Restaurar",
       "unbind": "Desvincular",
-      "publishNote": "{count, plural, =1 {A base de conhecimento arquivada {names} continua vinculada, e o agent não a pesquisará.} other {As bases de conhecimento arquivadas {names} continuam vinculadas, e o agent não as pesquisará.}}"
+      "publishNote": "{count, plural, =1 {A base de conhecimento arquivada {names} continua vinculada, e o agent não a pesquisará.} other {As bases de conhecimento arquivadas {names} continuam vinculadas, e o agent não as pesquisará.}}",
+      "skillNotice": "O skill »{name}« está arquivado — o agent não o usa",
+      "publishSkillNote": "{count, plural, =1 {O skill arquivado {names} continua vinculado, e o agent não o carregará.} other {Os skills arquivados {names} continuam vinculados, e o agent não os carregará.}}"
     }
   },
   "auth": {
@@ -6719,6 +6721,10 @@
       "knowledge-archived": {
         "title": "Guardada, não excluída",
         "body": "Uma base de conhecimento que ninguém usa pode ser arquivada: mantém tudo, para de sincronizar e os agents a ignoram. Arquivadas as mostra de novo, e Restaurar traz uma de volta."
+      },
+      "skills-archived": {
+        "title": "Guardado, não excluído",
+        "body": "Um skill que ninguém usa pode ser arquivado: mantém tudo, os agents deixam de carregá-lo e suas sessões e verificações abertas são canceladas. Arquivados os mostra de novo, e Restaurar traz um de volta."
       }
     },
     "chooseLanguage": "Idioma",
@@ -8958,7 +8964,11 @@
       "skills2": "Skills",
       "sort": "Ordenar",
       "writeDownSomethingYour": "Transforme um processo repetível em uma skill: uma lista de verificação de revisão, um formato de relatório ou um procedimento de suporte. Vincule-a aos agentes que precisam dela.",
-      "youCannotSeeOrganization": "Você não pode ver as skills desta organização"
+      "youCannotSeeOrganization": "Você não pode ver as skills desta organização",
+      "viewFilterLabel": "Mostrar",
+      "viewFilterAll": "Todos",
+      "viewFilterArchived": "Arquivados",
+      "noArchivedSkills": "Nenhum skill arquivado"
     },
     "vault": {
       "accessTo": "Acesso a {name}",
@@ -10219,7 +10229,12 @@
         }
       },
       "skillDetails": "Detalhes da skill",
-      "openFullView": "Abrir visão completa"
+      "openFullView": "Abrir visão completa",
+      "archivedBadge": "Arquivado",
+      "archive": "Arquivar",
+      "restore": "Restaurar",
+      "archivedTitle": "Este skill está arquivado",
+      "archivedDescription": "Ele é somente leitura e os agents que o vinculam não o carregam. Restaure-o para usá-lo de novo."
     },
     "check": {
       "title": "Verificar esta alteração em todos os agentes que a usam",
@@ -10318,6 +10333,17 @@
       "text": "Texto",
       "download": "Descarregar ficheiro",
       "binaryHelp": "Os ficheiros binários são preservados. Descarregue este ficheiro ou substitua-o por um envio."
+    },
+    "archivedBadge": "Arquivado",
+    "archive": {
+      "archived": "Skill arquivado",
+      "restored": "Skill restaurado",
+      "title": "Arquivar {name}?",
+      "description": "Nada é excluído. Versões, forks, arquivos e histórico são mantidos, ele fica somente leitura e os agents o ignoram até que seja restaurado.",
+      "confirm": "Arquivar",
+      "usedBy": "{count, plural, =1 {1 agent ativo o vincula. Ele mantém o vínculo e ignora este skill:} other {# agents ativos o vinculam. Eles mantêm o vínculo e ignoram este skill:}}",
+      "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}",
+      "cancels": "Arquivar cancela {sessions, plural, =0 {nenhuma sessão de melhoria} =1 {1 sessão de melhoria} other {# sessões de melhoria}} e {checks, plural, =0 {nenhuma verificação} =1 {1 verificação} other {# verificações}} em andamento."
     }
   },
   "states": {

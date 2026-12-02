@@ -40,6 +40,8 @@ export interface SkillQuery {
   groupId?: string | null;
   /** Only one section of the arranged listing, by its key; null for all of it. */
   section?: string | null;
+  /** The archived skills instead of the ones in use. */
+  archived?: boolean;
   /** False while the page shows sections instead, which read their own. */
   enabled?: boolean;
 }
@@ -63,6 +65,7 @@ export function useSkills({
   limit = PAGE_SIZE,
   groupId = null,
   section = null,
+  archived = false,
   enabled = true,
 }: SkillQuery = {}) {
   const tErrors = useTranslations("errors");
@@ -79,6 +82,7 @@ export function useSkills({
       limit,
       groupId: groupId ?? "",
       ...(section === null ? {} : { section }),
+      ...(archived ? { archived } : {}),
     }),
     // The query string is built by hand because `category` repeats - the
     // server reads `?category=devops&category=data` as "either shelf" - and
@@ -92,6 +96,7 @@ export function useSkills({
       params.set("limit", String(limit));
       if (groupId) params.set("group_id", groupId);
       if (section !== null) params.set("section", section);
+      if (archived) params.set("archived", "true");
       return apiClient.get<SkillList>(`/skills?${params}`);
     },
     enabled,

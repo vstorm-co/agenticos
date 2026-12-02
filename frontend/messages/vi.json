@@ -1207,7 +1207,9 @@
       "notice": "Kho tri thức »{name}« đã được lưu trữ — agent không dùng nó",
       "restore": "Khôi phục",
       "unbind": "Gỡ liên kết",
-      "publishNote": "{count, plural, =1 {Kho tri thức đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tìm kiếm trong đó.} other {Các kho tri thức đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tìm kiếm trong chúng.}}"
+      "publishNote": "{count, plural, =1 {Kho tri thức đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tìm kiếm trong đó.} other {Các kho tri thức đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tìm kiếm trong chúng.}}",
+      "skillNotice": "Skill »{name}« đã được lưu trữ — agent không dùng nó",
+      "publishSkillNote": "{count, plural, =1 {Skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải nó.} other {Các skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải chúng.}}"
     },
     "sharedCapabilityNotBound": "Chưa bật trên agent này. Hãy ngừng chia sẻ capability này để xuất bản.",
     "malformedDelegateSharing": "Các lựa chọn chia sẻ đã lưu không phải danh sách ID capability. Hãy áp dụng những lựa chọn đang hiển thị để sửa bản nháp.",
@@ -6796,6 +6798,10 @@
       "routines-archived": {
         "title": "Cất đi, không xoá",
         "body": "Một tác vụ định kỳ không còn ai cần có thể được lưu trữ: nó dừng lại, rời khỏi danh sách này và giữ nguyên lịch sử. Mục Đã lưu trữ hiện lại chúng, và Khôi phục đưa một tác vụ trở lại ở trạng thái tạm dừng."
+      },
+      "skills-archived": {
+        "title": "Cất đi, không xoá",
+        "body": "Một skill không ai dùng có thể được lưu trữ: nó giữ mọi thứ, các agent ngừng tải nó và các phiên cùng lượt kiểm tra đang mở của nó bị huỷ. Mục Đã lưu trữ hiện lại chúng, và Khôi phục đưa một skill trở lại."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -9035,7 +9041,11 @@
         "uncategorized": "Chưa phân loại"
       },
       "showAll": "{count, plural, =1 {Hiện 1} other {Hiện tất cả #}}",
-      "showFewer": "Thu gọn"
+      "showFewer": "Thu gọn",
+      "viewFilterLabel": "Hiện",
+      "viewFilterAll": "Tất cả",
+      "viewFilterArchived": "Đã lưu trữ",
+      "noArchivedSkills": "Không có skill nào đã lưu trữ"
     },
     "vault": {
       "accessTo": "Quyền truy cập {name}",
@@ -10296,7 +10306,12 @@
         }
       },
       "skillDetails": "Chi tiết skill",
-      "openFullView": "Mở toàn màn hình"
+      "openFullView": "Mở toàn màn hình",
+      "archivedBadge": "Đã lưu trữ",
+      "archive": "Lưu trữ",
+      "restore": "Khôi phục",
+      "archivedTitle": "Skill này đã được lưu trữ",
+      "archivedDescription": "Nó chỉ đọc và các agent liên kết với nó không tải nó. Khôi phục để dùng lại."
     },
     "check": {
       "title": "Kiểm tra thay đổi này trên mọi agent dùng nó",
@@ -10395,6 +10410,17 @@
       "text": "Văn bản",
       "download": "Tải tệp xuống",
       "binaryHelp": "Tệp nhị phân được giữ nguyên từng byte. Tải tệp này xuống hoặc tải lên tệp thay thế."
+    },
+    "archivedBadge": "Đã lưu trữ",
+    "archive": {
+      "archived": "Đã lưu trữ skill",
+      "restored": "Đã khôi phục skill",
+      "title": "Lưu trữ {name}?",
+      "description": "Không có gì bị xoá. Các phiên bản, fork, tệp và lịch sử được giữ nguyên, nó chuyển sang chỉ đọc và các agent bỏ qua nó cho đến khi được khôi phục.",
+      "confirm": "Lưu trữ",
+      "usedBy": "{count, plural, =1 {1 agent đang hoạt động liên kết với nó. Agent giữ liên kết và bỏ qua skill này:} other {# agent đang hoạt động liên kết với nó. Chúng giữ liên kết và bỏ qua skill này:}}",
+      "hiddenAgents": "{count, plural, =1 {và 1 agent bạn không xem được} other {và # agent bạn không xem được}}",
+      "cancels": "Việc lưu trữ huỷ {sessions, plural, =0 {không phiên cải thiện nào} =1 {1 phiên cải thiện} other {# phiên cải thiện}} và {checks, plural, =0 {không lượt kiểm tra nào} =1 {1 lượt kiểm tra} other {# lượt kiểm tra}} đang chạy."
     }
   },
   "states": {

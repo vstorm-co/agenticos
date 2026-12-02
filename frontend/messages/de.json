@@ -1238,7 +1238,9 @@
       "notice": "Wissensdatenbank »{name}« ist archiviert — der Agent nutzt sie nicht",
       "restore": "Wiederherstellen",
       "unbind": "Lösen",
-      "publishNote": "{count, plural, =1 {Die archivierte Wissensdatenbank {names} bleibt gebunden, und der Agent durchsucht sie nicht.} other {Die archivierten Wissensdatenbanken {names} bleiben gebunden, und der Agent durchsucht sie nicht.}}"
+      "publishNote": "{count, plural, =1 {Die archivierte Wissensdatenbank {names} bleibt gebunden, und der Agent durchsucht sie nicht.} other {Die archivierten Wissensdatenbanken {names} bleiben gebunden, und der Agent durchsucht sie nicht.}}",
+      "skillNotice": "Skill »{name}« ist archiviert — der Agent nutzt ihn nicht",
+      "publishSkillNote": "{count, plural, =1 {Der archivierte Skill {names} bleibt gebunden, und der Agent lädt ihn nicht.} other {Die archivierten Skills {names} bleiben gebunden, und der Agent lädt sie nicht.}}"
     }
   },
   "auth": {
@@ -6714,6 +6716,10 @@
       "knowledge-archived": {
         "title": "Weggelegt, nicht gelöscht",
         "body": "Eine Wissensdatenbank, die niemand nutzt, lässt sich archivieren: Sie behält alles, synchronisiert nicht mehr und Agents überspringen sie. Archiviert zeigt sie wieder, Wiederherstellen holt eine zurück."
+      },
+      "skills-archived": {
+        "title": "Weggelegt, nicht gelöscht",
+        "body": "Ein Skill, den niemand nutzt, lässt sich archivieren: Er behält alles, Agents laden ihn nicht mehr, und seine offenen Sitzungen und Prüfungen werden abgebrochen. Archiviert zeigt sie wieder, Wiederherstellen holt einen zurück."
       }
     },
     "chooseLanguage": "Sprache",
@@ -8344,7 +8350,11 @@
       "skills2": "Skills",
       "sort": "Sortieren",
       "writeDownSomethingYour": "Machen Sie einen wiederkehrenden Ablauf zum Skill: eine Prüfcheckliste, ein Berichtsformat oder einen Support-Prozess. Ordnen Sie ihn den Agenten zu, die ihn benötigen.",
-      "youCannotSeeOrganization": "Sie können die Skills dieser Organisation nicht sehen"
+      "youCannotSeeOrganization": "Sie können die Skills dieser Organisation nicht sehen",
+      "viewFilterLabel": "Anzeigen",
+      "viewFilterAll": "Alle",
+      "viewFilterArchived": "Archiviert",
+      "noArchivedSkills": "Keine archivierten Skills"
     },
     "vault": {
       "accessTo": "Zugriff auf {name}",
@@ -10214,7 +10224,12 @@
         }
       },
       "skillDetails": "Skill-Details",
-      "openFullView": "Vollständige Ansicht öffnen"
+      "openFullView": "Vollständige Ansicht öffnen",
+      "archivedBadge": "Archiviert",
+      "archive": "Archivieren",
+      "restore": "Wiederherstellen",
+      "archivedTitle": "Dieser Skill ist archiviert",
+      "archivedDescription": "Er ist schreibgeschützt, und die Agents, die ihn binden, laden ihn nicht. Stellen Sie ihn wieder her, um ihn erneut zu nutzen."
     },
     "check": {
       "title": "Diese Änderung auf jedem Agent prüfen, der den Skill nutzt",
@@ -10313,6 +10328,17 @@
       "text": "Text",
       "download": "Datei herunterladen",
       "binaryHelp": "Binärdateien bleiben unverändert. Lade die Datei herunter oder ersetze sie durch einen Upload."
+    },
+    "archivedBadge": "Archiviert",
+    "archive": {
+      "archived": "Skill archiviert",
+      "restored": "Skill wiederhergestellt",
+      "title": "{name} archivieren?",
+      "description": "Nichts wird gelöscht. Versionen, Forks, Dateien und Verlauf bleiben erhalten, der Skill wird schreibgeschützt, und Agents überspringen ihn, bis er wiederhergestellt wird.",
+      "confirm": "Archivieren",
+      "usedBy": "{count, plural, =1 {1 aktiver Agent bindet ihn. Er behält die Bindung und überspringt diesen Skill:} other {# aktive Agents binden ihn. Sie behalten die Bindung und überspringen diesen Skill:}}",
+      "hiddenAgents": "{count, plural, =1 {und 1 Agent, den Sie nicht sehen} other {und # Agents, die Sie nicht sehen}}",
+      "cancels": "Das Archivieren bricht {sessions, plural, =0 {keine Verbesserungssitzung} =1 {1 Verbesserungssitzung} other {# Verbesserungssitzungen}} und {checks, plural, =0 {keine Prüfung} =1 {1 Prüfung} other {# Prüfungen}} ab, die gerade laufen."
     }
   },
   "states": {

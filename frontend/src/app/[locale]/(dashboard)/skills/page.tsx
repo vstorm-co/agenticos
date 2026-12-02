@@ -33,6 +33,11 @@ import {
   Pager,
   SearchInput,
   useDebounced,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
 import { usePermissions, useSkillSections, useSkills, useUrlState } from "@/hooks";
@@ -94,8 +99,11 @@ export default function SkillsPage() {
   // In the address, so a group's skills are a link somebody can send.
   const [groupId, setGroupId] = useUrlState("group");
   const [arrangeParam, setArrangeParam] = useUrlState("arrange");
+  // Archived skills are a flat list of their own: the sections arrange the ones in use.
+  const [viewParam, setViewParam] = useUrlState("view");
+  const showArchived = viewParam === "archived";
   const arrange = parseArrangement(arrangeParam);
-  const arranged = arrange !== "none";
+  const arranged = arrange !== "none" && !showArchived;
   const flat = useSkills({
     search,
     categories: selectedCategories,
@@ -103,6 +111,7 @@ export default function SkillsPage() {
     skip: page * PAGE_SIZE,
     limit: PAGE_SIZE,
     groupId,
+    archived: showArchived,
     enabled: !arranged,
   });
   const sectioned = useSkillSections({
@@ -198,6 +207,25 @@ export default function SkillsPage() {
         placeholder={t("searchSkills")}
         className="min-w-0 flex-1 sm:w-56 sm:flex-none"
       />
+      <Select
+        value={showArchived ? "archived" : "all"}
+        onValueChange={(next) => {
+          setViewParam(next === "archived" ? next : null);
+          setPage(0);
+        }}
+      >
+        <SelectTrigger
+          className={FILTER_CONTROL}
+          aria-label={t("viewFilterLabel")}
+          data-tour="skills-archived"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
+          <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
+        </SelectContent>
+      </Select>
       <ArrangeMenu
         value={arrange}
         onChange={(next) => {
@@ -345,16 +373,24 @@ export default function SkillsPage() {
                   : undefined
               }
               icon={BookOpen}
-              title={isFiltering ? t("noSkillMatches") : t("noSkillsYet")}
+              title={
+                showArchived
+                  ? t("noArchivedSkills")
+                  : isFiltering
+                    ? t("noSkillMatches")
+                    : t("noSkillsYet")
+              }
               description={
-                isFiltering
-                  ? t("namesDescriptionsPickedCategories")
-                  : canCreate
-                    ? t("writeDownSomethingYour")
-                    : t("nobodyHasWrittenSkill")
+                showArchived
+                  ? undefined
+                  : isFiltering
+                    ? t("namesDescriptionsPickedCategories")
+                    : canCreate
+                      ? t("writeDownSomethingYour")
+                      : t("nobodyHasWrittenSkill")
               }
               cta={
-                canCreate && !isFiltering
+                canCreate && !isFiltering && !showArchived
                   ? {
                       label: (
                         <>

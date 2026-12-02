@@ -3,6 +3,8 @@
 import { useId } from "react";
 import Link from "next/link";
 import {
+  Archive,
+  ArchiveRestore,
   ExternalLink,
   GitBranch,
   GitMerge,
@@ -66,6 +68,8 @@ export function SkillPageHeader({
   opening = false,
   onFork,
   onDelete = null,
+  onArchive = null,
+  onRestore = null,
 }: {
   skill: Skill;
   inDialog?: boolean;
@@ -91,6 +95,10 @@ export function SkillPageHeader({
   onFork: (() => void) | null;
   /** Deletes the whole skill, every line with it; offered to an editor. */
   onDelete?: (() => void) | null;
+  /** Asks to archive the skill; offered to an editor while it is in use. */
+  onArchive?: (() => void) | null;
+  /** Restores an archived skill; offered to an editor while it is archived. */
+  onRestore?: (() => void) | null;
 }) {
   const t = useTranslations("skills.page");
   const { can } = usePermissions();
@@ -111,6 +119,7 @@ export function SkillPageHeader({
           {skill.forks ? (
             <Badge variant="outline">{t("forkCount", { count: skill.forks })}</Badge>
           ) : null}
+          {skill.archived_at ? <Badge variant="secondary">{t("archivedBadge")}</Badge> : null}
         </>
       }
       actions={
@@ -160,6 +169,18 @@ export function SkillPageHeader({
                 : t("editFork", { name: line })
               : t("open")}
           </Button>
+          {line === null && onRestore && (
+            <Button variant="outline" onClick={onRestore}>
+              <ArchiveRestore className="h-4 w-4" aria-hidden />
+              {t("restore")}
+            </Button>
+          )}
+          {line === null && onArchive && (
+            <Button variant="outline" onClick={onArchive}>
+              <Archive className="h-4 w-4" aria-hidden />
+              {t("archive")}
+            </Button>
+          )}
           {line === null && onDelete && (
             <Button variant="destructive" onClick={onDelete}>
               <Trash2 className="h-4 w-4" aria-hidden />

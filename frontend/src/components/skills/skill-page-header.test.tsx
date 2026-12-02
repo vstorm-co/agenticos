@@ -140,6 +140,37 @@ describe("SkillPageHeader", () => {
     expect(onDelete).toHaveBeenCalled();
   });
 
+  it("offers archiving a skill in use, and restoring an archived one", async () => {
+    const onArchive = vi.fn();
+    const onRestore = vi.fn();
+    const { unmount } = render(
+      <SkillPageHeader
+        skill={SKILL}
+        line={null}
+        improveHref="/skills/k1/improve/new"
+        onEdit={vi.fn()}
+        onFork={null}
+        onArchive={onArchive}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Archive" }));
+    unmount();
+    render(
+      <SkillPageHeader
+        skill={{ ...SKILL, archived_at: "2026-12-01T00:00:00Z" }}
+        line={null}
+        improveHref="/skills/k1/improve/new"
+        onEdit={vi.fn()}
+        onFork={null}
+        onRestore={onRestore}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+
+    expect(onArchive).toHaveBeenCalled();
+    expect(onRestore).toHaveBeenCalled();
+  });
+
   it("keeps a fork's new fork and delete under More", async () => {
     const onDelete = vi.fn();
     const onFork = vi.fn();

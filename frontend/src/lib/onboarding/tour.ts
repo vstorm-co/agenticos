@@ -845,6 +845,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "skills-arrange",
     permission: Perm.skillsView,
   },
+  {
+    id: "skills-archived",
+    page: ROUTES.SKILLS,
+    target: "skills-archived",
+    permission: Perm.skillsView,
+  },
   // Grouping by department (#2124): only where the organization has groups.
   {
     id: "skills-groups",
