@@ -1,5 +1,5 @@
 ---
-source_sha: "c0d3d9d8c200"
+source_sha: "6111f3f3c743"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów w onboardingu pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -351,6 +351,10 @@ prywatnego Inbox. Każda zakładka ma własne przyciski tworzenia.
 `/routines?tab=watches` otwiera obserwacje. Jedno sprawdzenie wykonuje najwyżej
 30 zapytań do modelu, a długie wyniki są przycinane, więc obserwacja dużego
 workspace pozostaje tania.
+
+Lista Rutyn pokazuje podpowiedzi [porządków](triggers.md#housekeeping): plakietkę i menu
+**Przejrzyj** przy każdej rutynie, której dotyczą, baner, który je liczy, oraz filtr **Do
+przejrzenia** obok **Wszystkie** i **Zarchiwizowane** (`/routines?show=review`).
 
 Organizacja → AI i usługi pokazuje osobne karty funkcji z przełącznikami i rozwijanymi ustawieniami. Codzienny briefing i sugestie mają jeden model, budżet i harmonogram; monitoring oraz wiadomość powitalna mają własne karty. Niezapisane zmiany można odrzucić.
 

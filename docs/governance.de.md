@@ -1,5 +1,5 @@
 ---
-source_sha: "c815ade5d369"
+source_sha: "d931145c4626"
 ---
 
 # Governance { #governance }
@@ -2762,7 +2762,14 @@ abschalten.
 | API-Schlüssel, seit der Erstellung nie genutzt | 30 Tage | 7–730 |
 | Archiviert, bevor das Löschen vorgeschlagen wird | 180 Tage | 90–1095 |
 
-Heute entstehen zwei Vorschläge:
+Zwei Mustertypen haben feste Parameter und lassen sich nur ein- oder ausschalten:
+
+| Typ | Standard |
+|---|---|
+| Routine, die viel öfter läuft, als ihre Ergebnisse gelesen werden | Ein |
+| Routine, die jedes Mal dieselbe Antwort gibt | Ein |
+
+Heute entstehen diese Vorschläge:
 
 - **Löschen** einer archivierten Routine, Beobachtung, eines Workflows oder
   Agents, sobald sie länger als die letzte Schwelle archiviert sind. Ein Agent
@@ -2770,8 +2777,31 @@ Heute entstehen zwei Vorschläge:
   bleibt archiviert.
 - **Archivieren** eines Agent-Entwurfs, der nie veröffentlicht wurde und älter
   als die Schwelle für Agents ist.
+- **Pausieren oder archivieren** einer laufenden Routine oder Beobachtung,
+  deren Ergebnisse niemand innerhalb der Routinen-Schwelle gelesen hat.
+- **Archivieren** einer Routine oder Beobachtung, die länger als ihre Schwelle
+  pausiert ist.
+- **Seltener ausführen** einer geplanten Routine, die in 30 Tagen mindestens
+  8-mal ausgelöst hat, wobei mindestens 75 % dieser Läufe nach dem letzten
+  Lesen ihrer Ergebnisse endeten, und deren Ergebnisse in 60 Tagen mindestens
+  einmal gelesen wurden. Der vorgeschlagene Takt ist der längste, den der
+  Zeitplan-Editor anbietet (1, 3, 7, 14 oder 30 Tage), der nicht länger ist als
+  der Abstand zwischen den Lesevorgängen. **Nur von Hand ausführen** pausiert
+  sie stattdessen.
+- **Seltener ausführen oder in eine Beobachtung umwandeln**, wenn die letzten 5
+  abgeschlossenen Läufe einer Routine dieselbe Antwort gaben.
 
-Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen.
+Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen. Wie
+ein Vorschlag auf der Seite Routinen erscheint, beschreibt
+[Aufräumen bei Routinen](triggers.md#housekeeping).
+
+Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
+öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten
+Lesens fest, höchstens einen pro Routine und Tag, und bewahrt sie 60 Tage auf.
+Um Antworten zu vergleichen, speichert jeder abgeschlossene Lauf einen
+sha256-Hash seiner Schlussantwort, mit zusammengefassten Leerzeichen. Die
+Antwort selbst wird nicht kopiert, und aus dem Hash lässt sie sich nicht
+zurückgewinnen.
 
 ### Wer einen Vorschlag sieht { #housekeeping-visibility }
 

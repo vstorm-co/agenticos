@@ -1,5 +1,5 @@
 ---
-source_sha: "2a41b7b612a6"
+source_sha: "8fdb93b9b9a3"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -171,6 +171,33 @@ außer sie werden mit `include_archived=true` angefragt.
 
 Die Datenbank hält fest, wann jede Routine und jede Beobachtung zuletzt angehalten wurde
 (`paused_at`), gleich was sie angehalten hat.
+
+## Aufräumen bei Routinen { #housekeeping }
+
+[Aufräumen](governance.md#housekeeping) schlägt vor, was mit einer Routine geschehen soll, die
+offenbar niemand braucht: eine pausieren oder archivieren, deren Ergebnisse niemand liest, eine lange
+pausierte archivieren, eine lange archivierte löschen, und eine seltener ausführen, die viel öfter
+läuft, als ihre Ergebnisse gelesen werden, oder die immer dieselbe Antwort gibt.
+
+Ein Vorschlag erscheint in der Zeile der Routine als Badge mit dem Grund. Sein Menü **Prüfen** enthält
+die eigenen Aktionen der Zeile für diesen Grund - **Häufigkeit ändern** öffnet den Zeitplan-Editor mit
+dem vorgeschlagenen Takt, **Nur von Hand ausführen** pausiert die Routine, **In eine Beobachtung
+umwandeln** öffnet eine neue Beobachtung mit der Aufgabe der Routine und einem passenden Intervall,
+und **Löschen** verlangt, den Namen einzutippen - sowie zwei, die jeder Vorschlag hat: **Behalten** und
+**Später erinnern**. Das Menü sieht nur, wer auf die Routine einwirken darf, und die geschätzte
+Ersparnis nur, wer Ausgaben sehen darf.
+
+Ein Banner über der Liste zählt die Routinen, die auf Prüfung warten, und seit wann, und zeigt jemandem,
+der Ausgaben sehen darf, ungefähr, was es im Monat wert ist, sich um sie zu kümmern. **Prüfen** öffnet
+den Filter **Zu prüfen**, der nur sie auflistet. Wer das Banner schließt, blendet es in diesem Browser
+aus, bis der nächtliche Durchlauf einen neuen Vorschlag erzeugt. Das Lauf-Panel jeder Routine hat eine
+Karte **Nutzung**: wann und von wem ihre Ergebnisse zuletzt gelesen wurden, an wie vielen von 60 Tagen
+sie gelesen wurden, wie oft sie lief und was das in 30 Tagen kostete, und das Behalten, das ihre
+Vorschläge zurückhält.
+
+**Run now** funktioniert bei einer pausierten Routine: Sie läuft einmal und bleibt pausiert, sodass
+eine Routine, die Sie nur von Hand ausführen, einen Klick entfernt bleibt. Eine archivierte Routine
+lässt sich erst ausführen, wenn sie wiederhergestellt ist.
 
 ## Wiederverwendbare Ereignisquellen { #reusable-event-sources }
 
@@ -963,8 +990,9 @@ hindurch:
   Testauslösung: der Agent läuft mit seinem Basis-Prompt, **ohne Zustellkontext,
   ohne Signatur und ohne beteiligten Webhook**. Es ist der schnellste Weg, sich zu
   vergewissern, dass der Agent, sein Prompt und sein Budget sich wie erwartet
-  verhalten, ganz ohne eingerichteten Provider. Ein inaktiver (pausierter) Trigger
-  wird respektiert - _Run now_ tut einem solchen nichts. Seine eine Lücke ist, dass
+  verhalten, ganz ohne eingerichteten Provider. Ein pausierter Trigger läuft einmal
+  und bleibt pausiert; ein archivierter wird abgelehnt, bis er wiederhergestellt ist.
+  Seine eine Lücke ist, dass
   es weder den Signaturpfad noch eine echte Payload ausübt, es wird also weder ein
   falsches Secret noch ein falsch benanntes Feld aufdecken.
 
