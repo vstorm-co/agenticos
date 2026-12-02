@@ -71,6 +71,9 @@ it("updates the active card when the track is swiped", () => {
   render(<SidebarPromotions />);
   const active = screen.getByRole("group", { name: "1 of 2" });
   const track = active.parentElement!;
+  fireEvent.scroll(track, { target: { scrollLeft: 216 } });
+  expect(screen.getByRole("status")).toHaveTextContent("1 of 2");
+
   Object.defineProperty(track, "clientWidth", { value: 216 });
   fireEvent.scroll(track, { target: { scrollLeft: 216 } });
   expect(screen.getByRole("button", { name: "AgenticOS on your desktop" })).toHaveAttribute(
@@ -78,6 +81,17 @@ it("updates the active card when the track is swiped", () => {
     "true",
   );
   expect(screen.getByRole("link", { name: "Get the desktop app" })).toBeVisible();
+});
+it("names the marker for personal setup", () => {
+  env.data = {
+    ...response(),
+    items: [{ kind: "onboarding", scope: "personal", snooze_days: 1 }, { kind: "desktop" }],
+  };
+  render(<SidebarPromotions />);
+  expect(screen.getByRole("button", { name: "Make this workspace yours" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
 });
 it("does not resurrect a server-dismissed card or invent a fallback", () => {
   env.data = { ...response(), items: [] };

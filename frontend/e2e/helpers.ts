@@ -506,8 +506,11 @@ export async function gotoRoleMatrix(page: Page): Promise<void> {
 
   await open.click();
   // The card lands on the organization, whose own nav carries Roles.
-  await page.getByRole("link", { name: "Roles" }).click();
-  await expect(pageHeading(page, "Users & Roles")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Organizations", exact: true })
+    .getByRole("link", { name: "Roles", exact: true })
+    .click();
+  await expect(page.getByRole("region", { name: "Permission matrix", exact: true })).toBeVisible();
 }
 
 /**

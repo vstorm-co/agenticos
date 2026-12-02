@@ -49,7 +49,11 @@ test("a dataset's tour opens each tab it describes and runs to its end", async (
   const seen = await walkPageTour(page, async (title) => {
     const tab = tabFor[title];
     if (tab)
-      await expect(page.getByRole("tab", { name: tab })).toHaveAttribute("data-state", "active");
+      await expect(
+        page
+          .getByRole("navigation", { name: "Organizations", exact: true })
+          .getByRole("link", { name: tab, exact: true }),
+      ).toHaveAttribute("aria-current", "page");
   });
   expect(seen).toEqual(
     expect.arrayContaining([

@@ -80,10 +80,11 @@ function PromotionCarousel({
   const select = (index: number) => {
     const viewport = track.current;
     const target = viewport?.children.item(index);
-    if (!viewport || !target) return;
-    viewport.scrollLeft +=
-      target.getBoundingClientRect().left - viewport.getBoundingClientRect().left;
-    setSlide(index);
+    if (viewport && target) {
+      viewport.scrollLeft +=
+        target.getBoundingClientRect().left - viewport.getBoundingClientRect().left;
+      setSlide(index);
+    }
   };
 
   return (
