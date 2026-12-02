@@ -2,6 +2,7 @@
 
 import { Cloud, Server } from "lucide-react";
 
+import { ProviderIcon } from "@/components/vault/provider-icon";
 import { BrandIcon } from "@/components/icons/brand-icon";
 import type { SandboxConnectionKind } from "@/lib/sandbox-connections-api";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,9 @@ export function ConnectionKindIcon({
   kind: SandboxConnectionKind;
   className?: string;
 }) {
+  if (kind === "boxd") {
+    return <ProviderIcon provider="boxd" className={cn("h-4 w-4 shrink-0", className)} />;
+  }
   if (kind === "docker") {
     return <BrandIcon name="docker" className={cn("h-4 w-4 shrink-0", className)} aria-hidden />;
   }
