@@ -107,6 +107,7 @@ from app.repositories import (
     resource_grant_repo,
     watch_repo,
 )
+from app.repositories import workflow as workflow_repo
 from app.schemas.mcp_connection import (
     McpConnectionArchiveImpact,
     McpConnectionCreate,
@@ -2789,7 +2790,8 @@ class McpConnectionService:
         self, ctx: AuthContext, *, connection_id: UUID
     ) -> McpConnectionArchiveImpact:
         """What archiving an organization connection reaches: the agents binding it, the
-        routines set up through it and the watches reading it."""
+        routines set up through it, the watches reading it and the published workflows
+        calling it."""
         connection = await self._get_org(ctx, connection_id)
         agents, hidden = await agents_binding_mcp(self.db, ctx, connection_id=connection.id)
         return McpConnectionArchiveImpact(
@@ -2800,6 +2802,9 @@ class McpConnectionService:
             ),
             watches=await watch_repo.count_active_for_connection(
                 self.db, connection_id=connection.id
+            ),
+            workflows=await workflow_repo.count_published_calling_mcp(
+                self.db, organization_id=ctx.organization_id, connection_id=connection.id
             ),
         )
 
@@ -2841,6 +2846,7 @@ class McpConnectionService:
             watches=await watch_repo.count_active_for_connection(
                 self.db, connection_id=connection.id
             ),
+            workflows=0,
         )
 
     async def archive(self, *, user_id: UUID, connection_id: UUID) -> McpConnection:

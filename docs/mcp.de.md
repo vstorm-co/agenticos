@@ -1,5 +1,5 @@
 ---
-source_sha: "23427a8372ed"
+source_sha: "9db54b534c00"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1000,7 +1000,8 @@ Konto bleiben. Solange es archiviert ist:
 `GET /mcp-connections/{id}/archive-impact` (und dasselbe unter
 `/me/mcp-connections`) nennt die aktiven Agents, die das Konto binden oder es als
 Testsystem einer Umgebung nutzen, unter denen, die du ansehen darfst, zählt die
-übrigen und zählt die aktiven Routinen und Watches, die es erreicht; die Bestätigung
+übrigen und zählt die aktiven Routinen und Watches, die es erreicht, sowie die
+veröffentlichten Workflows, deren Schritt **MCP call** es nutzt; die Bestätigung
 zeigt das.
 
 `POST …/archive` legt es weg, mit dem Audit-Eintrag `mcp_connection.archived`.

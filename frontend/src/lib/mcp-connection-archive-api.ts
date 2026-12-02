@@ -21,6 +21,8 @@ export interface McpConnectionArchiveImpact {
   routines: number;
   /** Active watches reading it; they pause. */
   watches: number;
+  /** Published workflows with an MCP call step on it; those steps fail. */
+  workflows: number;
 }
 
 export interface RestoredMcpConnection extends McpConnectionRecord {

@@ -5144,6 +5144,7 @@
       "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet kunt zien} other {en # agents die je niet kunt zien}}",
       "routines": "{count, plural, =1 {1 routine heeft haar webhook via deze verbinding geregistreerd. Tot het herstel kan er niets nieuws via worden ingesteld.} other {# routines hebben hun webhooks via deze verbinding geregistreerd. Tot het herstel kan er niets nieuws via worden ingesteld.}}",
       "watches": "{count, plural, =1 {1 bewaking leest haar en pauzeert tot het herstel.} other {# bewakingen lezen haar en pauzeren tot het herstel.}}",
+      "workflows": "{count, plural, =1 {1 gepubliceerde workflow roept haar aan. De MCP call-stappen ervan mislukken tot het herstel.} other {# gepubliceerde workflows roepen haar aan. Hun MCP call-stappen mislukken tot het herstel.}}",
       "archived": "Verbinding gearchiveerd",
       "restored": "Verbinding hersteld",
       "restoredNeedsReconnect": "Verbinding hersteld, maar niet bereikbaar. Verbind haar opnieuw voordat een agent haar gebruikt.",

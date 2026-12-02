@@ -5045,6 +5045,7 @@
       "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
       "routines": "{count, plural, =1 {1 routine a enregistré son webhook par son intermédiaire. Rien de nouveau ne peut être configuré par elle avant sa restauration.} other {# routines ont enregistré leurs webhooks par son intermédiaire. Rien de nouveau ne peut être configuré par elle avant sa restauration.}}",
       "watches": "{count, plural, =1 {1 veille la lit et est en pause jusqu'à sa restauration.} other {# veilles la lisent et sont en pause jusqu'à sa restauration.}}",
+      "workflows": "{count, plural, =1 {1 workflow publié l'appelle. Ses étapes MCP call échouent jusqu'à sa restauration.} other {# workflows publiés l'appellent. Leurs étapes MCP call échouent jusqu'à sa restauration.}}",
       "archived": "Connexion archivée",
       "restored": "Connexion restaurée",
       "restoredNeedsReconnect": "Connexion restaurée, mais injoignable. Reconnectez-la avant qu'un agent ne l'utilise.",

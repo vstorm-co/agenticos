@@ -83,13 +83,19 @@ async def test_the_organization_impact_names_agents_routines_and_watches(
         hidden_agents=1,
         routines=2,
         watches=3,
+        workflows=4,
     )
 
     response = await client.get(f"/api/v1/mcp-connections/{connection_id}/archive-impact")
 
     assert response.status_code == 200
     body = response.json()
-    assert (body["hidden_agents"], body["routines"], body["watches"]) == (1, 2, 3)
+    assert (body["hidden_agents"], body["routines"], body["watches"], body["workflows"]) == (
+        1,
+        2,
+        3,
+        4,
+    )
     service.archive_impact_for_org.assert_awaited_once_with(ctx, connection_id=connection_id)
 
 
@@ -135,7 +141,7 @@ async def test_a_member_archives_impacts_and_restores_their_own_connection(
 ) -> None:
     row = _row(scope="user", user_id=user.id)
     service.archive_impact.return_value = McpConnectionArchiveImpact(
-        agents=[], hidden_agents=0, routines=0, watches=1
+        agents=[], hidden_agents=0, routines=0, watches=1, workflows=0
     )
     service.archive.return_value = row
     service.unarchive.return_value = (row, True)

@@ -5142,6 +5142,7 @@
       "hiddenAgents": "{count, plural, =1 {und 1 Agent, den du nicht sehen kannst} other {und # Agents, die du nicht sehen kannst}}",
       "routines": "{count, plural, =1 {1 Routine hat ihren Webhook darüber registriert. Bis zur Wiederherstellung lässt sich darüber nichts Neues einrichten.} other {# Routinen haben ihre Webhooks darüber registriert. Bis zur Wiederherstellung lässt sich darüber nichts Neues einrichten.}}",
       "watches": "{count, plural, =1 {1 Beobachtung liest sie und pausiert bis zur Wiederherstellung.} other {# Beobachtungen lesen sie und pausieren bis zur Wiederherstellung.}}",
+      "workflows": "{count, plural, =1 {1 veröffentlichter Workflow ruft sie auf. Seine MCP-call-Schritte schlagen bis zur Wiederherstellung fehl.} other {# veröffentlichte Workflows rufen sie auf. Ihre MCP-call-Schritte schlagen bis zur Wiederherstellung fehl.}}",
       "archived": "Verbindung archiviert",
       "restored": "Verbindung wiederhergestellt",
       "restoredNeedsReconnect": "Verbindung wiederhergestellt, aber nicht erreichbar. Verbinde sie erneut, bevor ein Agent sie nutzt.",

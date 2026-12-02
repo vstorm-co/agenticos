@@ -5285,6 +5285,7 @@
       "hiddenAgents": "{count, plural, =1 {ve göremediğin 1 agent} other {ve göremediğin # agent}}",
       "routines": "{count, plural, =1 {1 rutin webhook'unu bunun üzerinden kaydetti. Geri yüklenene kadar bunun üzerinden yeni bir şey kurulamaz.} other {# rutin webhook'larını bunun üzerinden kaydetti. Geri yüklenene kadar bunun üzerinden yeni bir şey kurulamaz.}}",
       "watches": "{count, plural, =1 {1 izleme onu okuyor ve geri yüklenene kadar duraklar.} other {# izleme onu okuyor ve geri yüklenene kadar duraklar.}}",
+      "workflows": "{count, plural, =1 {1 yayımlanmış iş akışı onu çağırıyor. MCP call adımları geri yüklenene kadar başarısız olur.} other {# yayımlanmış iş akışı onu çağırıyor. MCP call adımları geri yüklenene kadar başarısız olur.}}",
       "archived": "Bağlantı arşivlendi",
       "restored": "Bağlantı geri yüklendi",
       "restoredNeedsReconnect": "Bağlantı geri yüklendi ama ulaşılamadı. Bir agent kullanmadan önce yeniden bağla.",

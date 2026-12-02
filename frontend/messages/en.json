@@ -5260,6 +5260,7 @@
       "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
       "routines": "{count, plural, =1 {1 routine registered its webhook through it. Nothing new can be set up through it until it is restored.} other {# routines registered their webhooks through it. Nothing new can be set up through it until it is restored.}}",
       "watches": "{count, plural, =1 {1 watch reads it and pauses until it is restored.} other {# watches read it and pause until it is restored.}}",
+      "workflows": "{count, plural, =1 {1 published workflow calls it. Its MCP call steps fail until it is restored.} other {# published workflows call it. Their MCP call steps fail until it is restored.}}",
       "archived": "Connection archived",
       "restored": "Connection restored",
       "restoredNeedsReconnect": "Connection restored, but it could not be reached. Connect it again before an agent uses it.",

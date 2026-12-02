@@ -904,7 +904,8 @@ archived:
 `GET /mcp-connections/{id}/archive-impact` (and the same under
 `/me/mcp-connections`) names the live agents that bind the account, or use it as
 an environment's test system, among those you may inspect, counts the rest, and
-counts the active routines and watches it reaches; the confirmation shows it.
+counts the active routines and watches it reaches and the published workflows whose
+**MCP call** step uses it; the confirmation shows it.
 
 `POST …/archive` puts it away, with the audit entry `mcp_connection.archived`. `POST …/unarchive` restores it to whichever of on
 or off it was in, writes `mcp_connection.unarchived`, and checks an account that

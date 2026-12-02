@@ -5221,6 +5221,7 @@
       "hiddenAgents": "{count, plural, =1 {và 1 agent bạn không thể thấy} other {và # agent bạn không thể thấy}}",
       "routines": "{count, plural, =1 {1 tác vụ định kỳ đã đăng ký webhook qua nó. Không thể thiết lập gì mới qua nó cho đến khi được khôi phục.} other {# tác vụ định kỳ đã đăng ký webhook qua nó. Không thể thiết lập gì mới qua nó cho đến khi được khôi phục.}}",
       "watches": "{count, plural, =1 {1 theo dõi đang đọc nó và tạm dừng cho đến khi được khôi phục.} other {# theo dõi đang đọc nó và tạm dừng cho đến khi được khôi phục.}}",
+      "workflows": "{count, plural, =1 {1 quy trình đã xuất bản đang gọi nó. Các bước MCP call của quy trình đó sẽ lỗi cho đến khi được khôi phục.} other {# quy trình đã xuất bản đang gọi nó. Các bước MCP call của chúng sẽ lỗi cho đến khi được khôi phục.}}",
       "archived": "Đã lưu trữ kết nối",
       "restored": "Đã khôi phục kết nối",
       "restoredNeedsReconnect": "Đã khôi phục kết nối nhưng không thể truy cập. Hãy kết nối lại trước khi agent dùng nó.",

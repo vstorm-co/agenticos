@@ -24,6 +24,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.db.models.watch import Watch
+from app.db.models.workflow import Workflow, WorkflowVersion
 from app.repositories import mcp_connection_repo
 from app.schemas.mcp_connection import (
     McpConnectionCreate,
@@ -101,6 +102,38 @@ async def _agent(db: AsyncSession, org: Organization, name: str, connection: Mcp
     db.add(agent)
     await db.flush()
     return agent
+
+
+async def _workflow(
+    db: AsyncSession, org: Organization, name: str, connection: McpConnection, *, status: str
+) -> Workflow:
+    step = {
+        "id": str(uuid.uuid4()),
+        "definition_id": "mcp.call",
+        "definition_version": 1,
+        "config": {"connection_id": str(connection.id), "tool": "search"},
+        "layout": {"x": 0, "y": 0},
+    }
+    workflow = Workflow(
+        organization_id=org.id,
+        name=name,
+        slug=f"flow-{uuid.uuid4().hex[:8]}",
+        status=status,
+        draft_graph={"nodes": [step], "edges": []},
+    )
+    db.add(workflow)
+    await db.flush()
+    version = WorkflowVersion(
+        workflow_id=workflow.id,
+        organization_id=org.id,
+        version=1,
+        graph={"nodes": [step], "edges": []},
+    )
+    db.add(version)
+    await db.flush()
+    workflow.current_version_id = version.id
+    await db.flush()
+    return workflow
 
 
 async def _watch(db: AsyncSession, org: Organization, user: User, connection: McpConnection):
@@ -274,6 +307,19 @@ class TestWhatItReaches:
 
         assert [usage.name for usage in impact.agents] == ["Clerk"]
         assert (impact.hidden_agents, impact.routines, impact.watches) == (0, 1, 0)
+
+    async def test_the_impact_counts_published_workflows_calling_it(self, db):
+        org, _, ctx = await _org(db)
+        server = await _server(db, org)
+        other = await _server(db, org, "other")
+        await _workflow(db, org, "Calls it", server, status="published")
+        await _workflow(db, org, "Calls another", other, status="published")
+        await _workflow(db, org, "Never published", server, status="draft")
+        await _workflow(db, org, "Put away", server, status="archived")
+
+        impact = await McpConnectionService(db).archive_impact_for_org(ctx, connection_id=server.id)
+
+        assert impact.workflows == 1
 
     async def test_the_impact_names_an_agent_testing_against_it(self, db):
         org, _, ctx = await _org(db)

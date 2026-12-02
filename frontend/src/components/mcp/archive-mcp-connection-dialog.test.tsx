@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
     hidden_agents: number;
     routines: number;
     watches: number;
+    workflows: number;
   } | null,
   failed: false,
   archive: vi.fn(),
@@ -37,6 +38,7 @@ it("names the agents, says what pauses, and archives", async () => {
     hidden_agents: 1,
     routines: 1,
     watches: 2,
+    workflows: 3,
   };
   state.archive.mockResolvedValue({});
   const onOpenChange = vi.fn();
@@ -54,6 +56,11 @@ it("names the agents, says what pauses, and archives", async () => {
   expect(screen.getByText("and 1 agent you cannot see")).toBeVisible();
   expect(screen.getByText(/1 routine registered its webhook/)).toBeVisible();
   expect(screen.getByText("2 watches read it and pause until it is restored.")).toBeVisible();
+  expect(
+    screen.getByText(
+      "3 published workflows call it. Their MCP call steps fail until it is restored.",
+    ),
+  ).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Archive" }));
 
   expect(state.archive).toHaveBeenCalledWith("c1");
@@ -61,7 +68,7 @@ it("names the agents, says what pauses, and archives", async () => {
 });
 
 it("stays open on a refusal and says nothing for a connection nothing uses", async () => {
-  state.impact = { agents: [], hidden_agents: 0, routines: 0, watches: 0 };
+  state.impact = { agents: [], hidden_agents: 0, routines: 0, watches: 0, workflows: 0 };
   state.archive.mockRejectedValue(new Error("refused"));
   const onOpenChange = vi.fn();
   render(
@@ -75,7 +82,7 @@ it("stays open on a refusal and says nothing for a connection nothing uses", asy
 
   expect(screen.getByText("Archive github?")).toBeVisible();
   expect(screen.queryByRole("link")).toBeNull();
-  expect(screen.queryByText(/routine|watch/)).toBeNull();
+  expect(screen.queryByText(/routine|watch|workflow/)).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Archive" }));
 
   expect(onOpenChange).not.toHaveBeenCalledWith(false);

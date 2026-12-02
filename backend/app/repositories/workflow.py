@@ -276,3 +276,23 @@ async def list_runnable_versions(
         )
     )
     return [(workflow, version) for workflow, version in result.all()]
+
+
+async def count_published_calling_mcp(
+    db: AsyncSession, *, organization_id: UUID, connection_id: UUID
+) -> int:
+    """Published workflows whose served version has an `mcp.call` step on `connection_id`."""
+    step = {
+        "nodes": [{"definition_id": "mcp.call", "config": {"connection_id": str(connection_id)}}]
+    }
+    result = await db.execute(
+        select(func.count())
+        .select_from(Workflow)
+        .join(WorkflowVersion, WorkflowVersion.id == Workflow.current_version_id)
+        .where(
+            Workflow.organization_id == organization_id,
+            Workflow.status == WorkflowStatus.PUBLISHED.value,
+            WorkflowVersion.graph.contains(step),
+        )
+    )
+    return int(result.scalar_one())

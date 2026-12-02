@@ -226,13 +226,19 @@ class McpConnectionArchiveImpact(BaseSchema):
     """What archiving a connection reaches, read before somebody confirms."""
 
     agents: list[AgentUsage] = Field(
-        description="Live agents whose draft or a served version binds it, that the caller may see"
+        description=(
+            "Live agents whose draft or a served version binds it, or whose environment tests "
+            "against it, that the caller may see"
+        )
     )
     hidden_agents: int = Field(description="Other live agents binding it, counted, not named")
     routines: int = Field(
         description="Active routines whose webhook this connection registered; they stop firing"
     )
     watches: int = Field(description="Active watches reading this connection; they pause")
+    workflows: int = Field(
+        description="Published workflows with an MCP call step on it; those steps fail"
+    )
 
 
 class McpConnectionList(BaseSchema):

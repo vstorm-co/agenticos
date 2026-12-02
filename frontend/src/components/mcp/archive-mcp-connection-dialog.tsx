@@ -13,7 +13,7 @@ import type { McpArchiveScope } from "@/lib/mcp-connection-archive-api";
 
 /**
  * Confirms archiving a connection: the live agents that bind it, with links, and
- * the routines and watches it reaches, so nothing stops unseen.
+ * the routines, watches and published workflows it reaches, so nothing stops unseen.
  *
  * Nothing is blocked: agents keep the binding and leave its tools out until it
  * is restored. Agents the caller may not inspect are only counted.
@@ -36,6 +36,7 @@ export function ArchiveMcpConnectionDialog({
   const hidden = impact?.hidden_agents ?? 0;
   const routines = impact?.routines ?? 0;
   const watches = impact?.watches ?? 0;
+  const workflows = impact?.workflows ?? 0;
   return (
     <ConfirmDialog
       open={open}
@@ -81,6 +82,11 @@ export function ArchiveMcpConnectionDialog({
         )}
         {watches > 0 && (
           <p className="text-amber-700 dark:text-amber-400">{t("watches", { count: watches })}</p>
+        )}
+        {workflows > 0 && (
+          <p className="text-amber-700 dark:text-amber-400">
+            {t("workflows", { count: workflows })}
+          </p>
         )}
       </div>
     </ConfirmDialog>

@@ -1,5 +1,5 @@
 ---
-source_sha: "23427a8372ed"
+source_sha: "9db54b534c00"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -948,7 +948,8 @@ Dopóki jest zarchiwizowane:
 `GET /mcp-connections/{id}/archive-impact` (i to samo pod `/me/mcp-connections`)
 wymienia żywe agenty wpinające konto albo używające go jako systemu testowego
 środowiska spośród tych, które możesz oglądać, liczy pozostałe oraz liczy aktywne
-rutyny i watche, do których sięga; pokazuje to potwierdzenie.
+rutyny i watche, do których sięga, oraz opublikowane workflowy, których krok **MCP
+call** go używa; pokazuje to potwierdzenie.
 
 `POST …/archive` odkłada konto z wpisem audytu `mcp_connection.archived`.
 `POST …/unarchive` przywraca je włączone albo wyłączone, jak było, zapisuje

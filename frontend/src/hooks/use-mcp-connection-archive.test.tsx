@@ -41,7 +41,7 @@ it("lists archived connections, and reads nothing for a scope it may not manage"
 });
 
 it("reads what archiving reaches only while its confirmation is open", async () => {
-  const impact = { agents: [], hidden_agents: 0, routines: 1, watches: 2 };
+  const impact = { agents: [], hidden_agents: 0, routines: 1, watches: 2, workflows: 0 };
   vi.mocked(apiClient.get).mockResolvedValue(impact);
   const { result, rerender } = renderHook(
     ({ open }) => useMcpConnectionArchiveImpact("organization", "c1", open),
