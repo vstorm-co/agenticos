@@ -159,26 +159,43 @@ describe("archived knowledge bases", () => {
     expect(screen.queryByText("Old policies")).not.toBeInTheDocument();
   });
 
-  it("are shown, with Restore, under Archived", async () => {
-    perms.add("collections:edit");
-    mockApi([
-      kb("kb-1", "Handbook", "handbook"),
-      { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-11-30T00:00:00Z" },
-    ]);
-    vi.mocked(apiClient.post).mockResolvedValue({});
-    const user = userEvent.setup();
+  it.each([
+    [true, true],
+    [false, false],
+  ])(
+    "are shown under Archived, with Restore where the base may be written (%s)",
+    async (canEdit, offered) => {
+      // A grant on this one base, not the role, decides it: the role here lacks
+      // collections:edit.
+      mockApi([
+        kb("kb-1", "Handbook", "handbook"),
+        { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-11-30T00:00:00Z" },
+      ]);
+      const listed = vi.mocked(apiClient.get).getMockImplementation();
+      vi.mocked(apiClient.get).mockImplementation(((endpoint: string, options?: unknown) =>
+        endpoint === "/kb/kb-2"
+          ? Promise.resolve({ id: "kb-2", can_edit: canEdit })
+          : listed?.(endpoint, options as never)) as typeof apiClient.get);
+      vi.mocked(apiClient.post).mockResolvedValue({});
+      const user = userEvent.setup();
 
-    render(<RAGPage />, { wrapper });
-    await user.click(await screen.findByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
-    await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterArchived" }));
+      render(<RAGPage />, { wrapper });
+      await user.click(await screen.findByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
+      await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterArchived" }));
 
-    await waitFor(() => expect(screen.getByText("Old policies")).toBeInTheDocument());
-    expect(screen.queryByText("Handbook")).not.toBeInTheDocument();
-    expect(screen.getByText("pages.kb.archivedBadge")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "pages.kb.restore" }));
+      await waitFor(() => expect(screen.getByText("Old policies")).toBeInTheDocument());
+      expect(screen.queryByText("Handbook")).not.toBeInTheDocument();
+      expect(screen.getByText("pages.kb.archivedBadge")).toBeInTheDocument();
+      if (!offered) {
+        await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/kb/kb-2"));
+        expect(screen.queryByRole("button", { name: "pages.kb.restore" })).toBeNull();
+        return;
+      }
+      await user.click(await screen.findByRole("button", { name: "pages.kb.restore" }));
 
-    expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-2/unarchive");
-  });
+      expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-2/unarchive");
+    },
+  );
 });
 
 describe("a failed list renders an error, not an empty state (#32)", () => {

@@ -50,7 +50,7 @@ import type { KBScope, KnowledgeBase } from "@/types";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
 import { notArchived } from "@/lib/knowledge-bases";
-import { useKBArchive } from "@/hooks/use-kb-archive";
+import { useKBArchive, useKBCanRestore } from "@/hooks/use-kb-archive";
 
 /**
  * How each scope is drawn: an icon, and the key to the word for it.
@@ -316,8 +316,6 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
   const { can } = usePermissions();
   const archived = !notArchived(kb);
   const canAdd = can(Perm.agentsEdit) && !archived;
-  const canRestore = can(Perm.collectionsEdit) && archived;
-  const { restore } = useKBArchive();
   const meta = SCOPE_META[kb.scope];
 
   // The class list below is a class list, not a message. It was in
@@ -370,18 +368,8 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
           </span>
           {/* Above the card's link, and in the arrow's place for whoever may give
               it to an agent - the next step after filling a base (#2075). */}
-          {canRestore ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={restore.isPending}
-              onClick={() => restore.mutate(kb.id)}
-              className="pointer-events-auto relative z-10 -my-1 ml-auto h-8 text-[13px]"
-            >
-              <ArchiveRestore className="h-3.5 w-3.5" />
-              {t("restore")}
-            </Button>
+          {archived ? (
+            <RestoreFromCard kbId={kb.id} />
           ) : canAdd ? (
             <AddToAgent
               resource={{ kind: "collection", id: kb.id }}
@@ -394,5 +382,29 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
         </ResourceCardFooter>
       </div>
     </ResourceCard>
+  );
+}
+
+/**
+ * Restore on an archived base's card, for whoever may write to that base: asked of
+ * the base itself, since a grant can lift one base above what the role allows.
+ */
+function RestoreFromCard({ kbId }: { kbId: string }) {
+  const t = useTranslations("pages.kb");
+  const mayRestore = useKBCanRestore(kbId);
+  const { restore } = useKBArchive();
+  if (!mayRestore) return <ArrowUpRight className="ml-auto h-4 w-4 shrink-0" />;
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      disabled={restore.isPending}
+      onClick={() => restore.mutate(kbId)}
+      className="pointer-events-auto relative z-10 -my-1 ml-auto h-8 text-[13px]"
+    >
+      <ArchiveRestore className="h-3.5 w-3.5" />
+      {t("restore")}
+    </Button>
   );
 }
