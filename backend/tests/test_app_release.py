@@ -249,6 +249,7 @@ def test_ios_configures_manual_signing_from_plain_and_compressed_profiles(
     team = "ABCD123456"
     monkeypatch.setenv("TEAM_ID", team)
     monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    monkeypatch.setenv("BUILD_NUMBER", "321")
 
     profile_ids = {
         f"co.vstorm.agenticos{suffix}": f"00000000-0000-0000-0000-{index:012d}"
@@ -270,6 +271,7 @@ def test_ios_configures_manual_signing_from_plain_and_compressed_profiles(
 
     runpy.run_path(str(installer))
 
+    assert json.loads(config.read_text())["bundle"]["iOS"]["bundleVersion"] == "321"
     destination = tmp_path / "Library/Developer/Xcode/UserData/Provisioning Profiles"
     for profile_id, raw in signed_profiles.items():
         assert (destination / f"{profile_id}.mobileprovision").read_bytes() == raw
@@ -296,6 +298,7 @@ def test_ios_configures_manual_signing_from_plain_and_compressed_profiles(
         "destination": "export",
         "signingStyle": "manual",
         "signingCertificate": "Apple Distribution",
+        "manageAppVersionAndBuildNumber": False,
         "teamID": team,
         "provisioningProfiles": profile_ids,
     }
@@ -306,7 +309,8 @@ def test_ios_archive_and_export_use_local_signing_before_the_authenticated_uploa
     steps = {step.get("name"): step for step in release["jobs"]["ios"]["steps"]}
     build = steps["Archive and export IPA with local signing"]
     assert not any(key.startswith("APPLE_API_") for key in build["env"])
-    assert '--archive-only --build-number "$BUILD_NUMBER"' in build["run"]
+    assert "--archive-only --ci -- --locked" in build["run"]
+    assert "--build-number" not in build["run"]
     assert "bunx tauri ios build --target aarch64" in build["run"]
     assert "xcrun xcodebuild -exportArchive" in build["run"]
     assert '-exportOptionsPlist "$RUNNER_TEMP/ios-export-options.plist"' in build["run"]

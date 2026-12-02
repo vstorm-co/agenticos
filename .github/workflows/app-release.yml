@@ -391,7 +391,12 @@ jobs:
           team = os.environ['TEAM_ID']
           if not re.fullmatch(r'[A-Z0-9]{10}', team):
               raise ValueError('Invalid Apple team ID')
-          app_id = json.loads(pathlib.Path('mobile/src-tauri/tauri.conf.json').read_text())['identifier']
+          config_path = pathlib.Path('mobile/src-tauri/tauri.conf.json')
+          config = json.loads(config_path.read_text())
+          app_id = config['identifier']
+          # Tauri otherwise appends --build-number to the three-component version.
+          config['bundle']['iOS']['bundleVersion'] = os.environ['BUILD_NUMBER']
+          config_path.write_text(json.dumps(config, indent=2) + '\n')
           bundle_ids = {app_id, f'{app_id}.widgets', f'{app_id}.share'}
           profiles = {}
           target = pathlib.Path.home() / 'Library/Developer/Xcode/UserData/Provisioning Profiles'
@@ -450,6 +455,7 @@ jobs:
               'destination': 'export',
               'signingStyle': 'manual',
               'signingCertificate': 'Apple Distribution',
+              'manageAppVersionAndBuildNumber': False,
               'teamID': team,
               'provisioningProfiles': profiles,
           }))
@@ -467,11 +473,10 @@ jobs:
         working-directory: mobile
         env:
           APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
-          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
           bun install --frozen-lockfile
-          bunx tauri ios build --target aarch64 --archive-only --build-number "$BUILD_NUMBER" --ci -- --locked
+          bunx tauri ios build --target aarch64 --archive-only --ci -- --locked
           xcrun xcodebuild -exportArchive \
             -archivePath src-tauri/gen/apple/build/agenticos-mobile_iOS.xcarchive \
             -exportPath src-tauri/gen/apple/build/testflight \
