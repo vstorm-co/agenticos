@@ -726,6 +726,11 @@ async def _run_sync(
                 sync_log_id, status="error", error_message=reason
             )
             return {"status": "error", "message": reason}
+        if kb is not None and kb.archived_at is not None:
+            await RAGSyncService(db).complete_sync(
+                sync_log_id, status="error", error_message=ARCHIVED_BASE
+            )
+            return {"status": "error", "message": ARCHIVED_BASE}
         organization_id = None if kb is None else kb.organization_id
         scope = VectorScope(tenant=None) if kb is None else kb.vector_scope
         resolved_kb_id = None if kb is None else kb.id

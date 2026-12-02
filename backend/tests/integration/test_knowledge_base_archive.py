@@ -384,3 +384,42 @@ class TestRuns:
         )
 
         assert found["kb_collection_names"] == [kept.collection_name]
+
+
+async def test_a_local_sync_queued_before_the_archive_writes_nothing(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    from app.repositories import sync_log as sync_log_repo
+
+    (tmp_path / "handbook.md").write_text("body")
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with factory() as db:
+        org, owner = await _org(db)
+        kb = await _base(db, org, owner, archived_at=datetime.now(UTC))
+        log = await sync_log_repo.create(
+            db,
+            source="local",
+            collection_name=kb.collection_name,
+            mode="full",
+            organization_id=org.id,
+            knowledge_base_id=kb.id,
+        )
+        await db.commit()
+        log_id, kb_id, collection = str(log.id), str(kb.id), kb.collection_name
+
+    @contextlib.asynccontextmanager
+    async def worker_db() -> AsyncGenerator[AsyncSession]:
+        async with factory() as db:
+            yield db
+            await db.commit()
+
+    monkeypatch.setattr(rag_tasks, "get_worker_db_context", worker_db)
+
+    answer = await rag_tasks._run_sync(
+        log_id, "local", collection, "full", str(tmp_path), knowledge_base_id=kb_id
+    )
+
+    assert answer == {"status": "error", "message": ARCHIVED_BASE}
+    async with factory() as db:
+        finished = await db.get(SyncLog, uuid.UUID(log_id))
+        assert finished is not None and finished.status == "error"
