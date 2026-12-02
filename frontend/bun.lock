@@ -88,6 +88,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "next@16.4.6": "patches/next@16.4.6.patch",
+  },
   "overrides": {
     "cross-spawn": "^7.1.0",
     "js-yaml": "^4.3.2",
