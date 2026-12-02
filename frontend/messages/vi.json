@@ -2291,7 +2291,9 @@
       "selectingExecutionTarget": "Đang chọn đích thực thi lệnh…",
       "selectedExecutionTarget": "Đã chọn đích thực thi lệnh",
       "transferringProjectFile": "Đang chuyển tệp dự án…",
-      "transferredProjectFile": "Đã chuyển tệp dự án"
+      "transferredProjectFile": "Đã chuyển tệp dự án",
+      "presentingFile": "Đang hiển thị tệp…",
+      "presentedFile": "Đã hiển thị tệp"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -4229,7 +4231,13 @@
     "shortened": "Nội dung này đã được rút gọn. Agent đọc toàn bộ tệp.",
     "source": "Nguồn",
     "truncatedRows": "Hiển thị {shown, number} trên {total, plural, =1 {1 dòng} other {# dòng}} · tải xuống để xem tất cả",
-    "uploading": "Đang tải lên · {size}"
+    "uploading": "Đang tải lên · {size}",
+    "presented": {
+      "inProject": "Tệp dự án",
+      "inWorkspace": "Không gian làm việc của tác tử",
+      "unavailable": "Không khả dụng: đã bị xóa hoặc bạn không còn quyền truy cập",
+      "missing": "Không còn trong {place}: đã xóa hoặc di chuyển"
+    }
   },
   "hosted": {
     "placeholder": "Đặt một câu hỏi…",

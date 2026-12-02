@@ -665,6 +665,22 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     captionKey: "transferringProjectFile",
     displayNameKey: "transferredProjectFile",
   },
+  // #3686 - an existing file shown as a card under the answer; the step stays a
+  // line, the card is drawn with the turn's produced outputs.
+  present_file: {
+    kind: "read",
+    render: "generic",
+    captionKey: "presentingFile",
+    displayNameKey: "presentedFile",
+    staysClosed: true,
+  },
+  present_project_file: {
+    kind: "read",
+    render: "generic",
+    captionKey: "presentingFile",
+    displayNameKey: "presentedFile",
+    staysClosed: true,
+  },
   select_execution_target: {
     kind: "shell",
     render: "generic",

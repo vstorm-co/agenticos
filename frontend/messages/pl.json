@@ -1285,7 +1285,9 @@
       "selectingExecutionTarget": "Wybieranie miejsca wykonania poleceń…",
       "selectedExecutionTarget": "Wybrano miejsce wykonania poleceń",
       "transferringProjectFile": "Przesyłanie pliku projektu…",
-      "transferredProjectFile": "Plik projektu przesłany"
+      "transferredProjectFile": "Plik projektu przesłany",
+      "presentingFile": "Pokazywanie pliku…",
+      "presentedFile": "Pokazano plik"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -6743,7 +6745,13 @@
     "shortened": "To zostało skrócone. Agent czyta cały plik.",
     "source": "Źródło",
     "truncatedRows": "Pokazano {shown, number} z {total, plural, =1 {1 wiersza} other {# wierszy}} · pobierz, żeby zobaczyć wszystkie",
-    "uploading": "Przesyłanie · {size}"
+    "uploading": "Przesyłanie · {size}",
+    "presented": {
+      "inProject": "Pliki projektu",
+      "inWorkspace": "Workspace agenta",
+      "unavailable": "Niedostępny: usunięty albo nie masz już dostępu",
+      "missing": "Nie ma go już w: {place} (usunięty lub przeniesiony)"
+    }
   },
   "ragStatus": {
     "processing": "Przetwarzanie",

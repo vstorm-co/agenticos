@@ -2291,7 +2291,9 @@
       "transferringProjectFile": "Перенесення файла проєкту...",
       "transferredProjectFile": "Файл проєкту перенесено",
       "previewingVisual": "Перегляд візуалізації",
-      "previewVisual": "Переглянути візуалізацію"
+      "previewVisual": "Переглянути візуалізацію",
+      "presentingFile": "Показ файлу…",
+      "presentedFile": "Файл показано"
     },
     "turnWasStopped": "зупинено",
     "unfavourite": "Вилучити з улюблених",
@@ -4241,7 +4243,13 @@
     "shortened": "Текст скорочено. Агент читає файл повністю.",
     "source": "Джерело",
     "truncatedRows": "Показ {shown, number} з {total, plural, =1 {1 рядок} other {# рядків} one {# рядок} few {# рядки} many {# рядків}} · звантажити, щоб побачити все",
-    "uploading": "Вивантаження · {size}"
+    "uploading": "Вивантаження · {size}",
+    "presented": {
+      "inProject": "Файли проєкту",
+      "inWorkspace": "Робочий простір агента",
+      "unavailable": "Недоступно: видалено, або ви більше не маєте доступу",
+      "missing": "Більше немає в {place}: видалено або переміщено"
+    }
   },
   "hosted": {
     "placeholder": "Задай питання...",

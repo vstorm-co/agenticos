@@ -643,7 +643,13 @@
     "shortened": "Bu içerik kısaltıldı. Agent dosyanın tamamını okur.",
     "source": "Kaynak",
     "truncatedRows": "{total, plural, =1 {1 satır} other {# satır}} satırdan {shown, number} tanesi gösteriliyor · tümünü görmek için indirin",
-    "uploading": "Yükleniyor · {size}"
+    "uploading": "Yükleniyor · {size}",
+    "presented": {
+      "inProject": "Proje dosyaları",
+      "inWorkspace": "Ajan çalışma alanı",
+      "unavailable": "Kullanılamıyor: kaldırıldı veya artık erişiminiz yok",
+      "missing": "Artık {place} içinde değil: silindi veya taşındı"
+    }
   },
   "invitations": {
     "acceptSuccess": "Kuruluşa katıldınız!",
@@ -10330,7 +10336,9 @@
       "selectingExecutionTarget": "Komut hedefi seçiliyor…",
       "selectedExecutionTarget": "Komut hedefi seçildi",
       "transferringProjectFile": "Proje dosyası aktarılıyor…",
-      "transferredProjectFile": "Proje dosyası aktarıldı"
+      "transferredProjectFile": "Proje dosyası aktarıldı",
+      "presentingFile": "Dosya gösteriliyor…",
+      "presentedFile": "Dosya gösterildi"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",

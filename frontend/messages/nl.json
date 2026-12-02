@@ -2318,7 +2318,9 @@
       "transferringProjectFile": "Projectbestand overdragen…",
       "transferredProjectFile": "Projectbestand overgedragen",
       "previewingVisual": "Een visual bekijken",
-      "previewVisual": "Een visual bekijken"
+      "previewVisual": "Een visual bekijken",
+      "presentingFile": "Bestand tonen…",
+      "presentedFile": "Bestand getoond"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -4268,7 +4270,13 @@
     "shortened": "Dit is ingekort. De agent leest het hele bestand.",
     "source": "Bron",
     "truncatedRows": "{shown, number} van {total, plural, =1 {1 rij} other {# rijen}} getoond · download om alles te zien",
-    "uploading": "Uploaden · {size}"
+    "uploading": "Uploaden · {size}",
+    "presented": {
+      "inProject": "Projectbestanden",
+      "inWorkspace": "Agentwerkruimte",
+      "unavailable": "Niet beschikbaar: verwijderd, of je hebt geen toegang meer",
+      "missing": "Niet meer in {place}: verwijderd of verplaatst"
+    }
   },
   "hosted": {
     "placeholder": "Stel een vraag…",

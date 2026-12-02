@@ -1,0 +1,124 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Download, FileX2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { Button } from "@/components/ui";
+import { useFileActions } from "@/hooks/use-file-content";
+import type { FileAccess } from "@/lib/file-access";
+import { resolveFileKind, suffixOf } from "@/lib/file-kinds";
+import {
+  listedEntry,
+  presentedFileListing,
+  presentedFileSource,
+  type PresentedFile,
+} from "@/lib/presented-file";
+import { workspaceFileAccess } from "@/lib/workspace-files";
+
+import { FileIcon } from "./file-icon";
+import { FileViewer } from "./file-viewer";
+
+/**
+ * An existing file shown as a card, read where it is kept (#3686).
+ *
+ * The listing of the file's own origin - the project's files, or the agent
+ * workspace's - says whether it is still there and whether this reader may see
+ * it at all. A listing that refuses is the reader's access gone or the location
+ * removed; a listing without the file is the file deleted or moved. While the
+ * turn that presented it is still running, a workspace that flushes at the end
+ * of the turn may not list it yet, so the controls stay.
+ */
+export function PresentedFileCard({ file, live = false }: { file: PresentedFile; live?: boolean }) {
+  const t = useTranslations("files");
+  const [opened, setOpened] = useState(false);
+  const listing = useQuery({ ...presentedFileListing(file), retry: false });
+  const entry = listing.data ? listedEntry(listing.data.items, file.path) : null;
+  const unavailable = listing.isError;
+  const missing =
+    !live &&
+    listing.isSuccess &&
+    entry === null &&
+    !listing.data.truncated &&
+    listing.data.unreadable_reason === null;
+  const path = entry?.path ?? file.path;
+  const access = workspaceFileAccess(presentedFileSource(file), path);
+  const suffix = suffixOf(file.name);
+  const place =
+    file.origin.kind === "project" ? t("presented.inProject") : t("presented.inWorkspace");
+
+  return (
+    <div
+      className="border-foreground/12 flex items-center gap-3 rounded-xl border p-2.5"
+      data-testid="presented-file"
+    >
+      <span className="bg-foreground/5 text-foreground/60 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+        {unavailable || missing ? (
+          <FileX2 className="h-4 w-4" aria-hidden />
+        ) : (
+          <FileIcon name={file.name} className="h-4 w-4" />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{file.name}</span>
+        <span className="text-muted-foreground block truncate text-xs">
+          {unavailable
+            ? t("presented.unavailable")
+            : missing
+              ? t("presented.missing", { place })
+              : [t(`kinds.${resolveFileKind(file.name)}`), suffix.toUpperCase(), place]
+                  .filter(Boolean)
+                  .join(" · ")}
+        </span>
+      </span>
+      {!unavailable && !missing && (
+        <PresentedFileActions access={access} name={file.name} onOpen={() => setOpened(true)} />
+      )}
+      {opened && (
+        <FileViewer
+          file={{
+            name: file.name,
+            path,
+            size: entry?.size ?? file.size,
+            modifiedAt: entry?.modified_at ?? null,
+          }}
+          access={access}
+          onClose={() => setOpened(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function PresentedFileActions({
+  access,
+  name,
+  onOpen,
+}: {
+  access: FileAccess;
+  name: string;
+  onOpen: () => void;
+}) {
+  const t = useTranslations("files");
+  const tc = useTranslations("common");
+  const { download, error } = useFileActions(access);
+  return (
+    <span className="flex shrink-0 items-center gap-1">
+      {error !== null && <span className="text-destructive mr-1 text-xs">{error}</span>}
+      <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={onOpen}>
+        {t("open")}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-7 text-xs"
+        aria-label={tc("downloadNamed", { name })}
+        onClick={download}
+      >
+        <Download className="h-3.5 w-3.5" />
+        {t("download")}
+      </Button>
+    </span>
+  );
+}

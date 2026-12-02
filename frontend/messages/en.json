@@ -2318,7 +2318,9 @@
       "selectingExecutionTarget": "Selecting command target…",
       "selectedExecutionTarget": "Command target selected",
       "transferringProjectFile": "Transferring project file…",
-      "transferredProjectFile": "Project file transferred"
+      "transferredProjectFile": "Project file transferred",
+      "presentingFile": "Showing file…",
+      "presentedFile": "File shown"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -4268,7 +4270,13 @@
     "shortened": "This has been shortened. The agent reads the whole file.",
     "source": "Source",
     "truncatedRows": "Showing {shown, number} of {total, plural, =1 {1 row} other {# rows}} · download to see all",
-    "uploading": "Uploading · {size}"
+    "uploading": "Uploading · {size}",
+    "presented": {
+      "inProject": "Project files",
+      "inWorkspace": "Agent workspace",
+      "unavailable": "Unavailable: it was removed, or you no longer have access",
+      "missing": "No longer in {place}: deleted or moved"
+    }
   },
   "hosted": {
     "placeholder": "Ask a question…",

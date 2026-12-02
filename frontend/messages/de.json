@@ -2318,7 +2318,9 @@
       "selectingExecutionTarget": "Ausführungsziel auswählen…",
       "selectedExecutionTarget": "Ausführungsziel ausgewählt",
       "transferringProjectFile": "Projektdatei wird übertragen…",
-      "transferredProjectFile": "Projektdatei übertragen"
+      "transferredProjectFile": "Projektdatei übertragen",
+      "presentingFile": "Datei wird angezeigt…",
+      "presentedFile": "Datei angezeigt"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -4268,7 +4270,13 @@
     "shortened": "Dies wurde gekürzt. Der Agent liest die gesamte Datei.",
     "source": "Quelle",
     "truncatedRows": "{shown, number} von {total, plural, =1 {1 Zeile} other {# Zeilen}} werden angezeigt · zum Ansehen aller herunterladen",
-    "uploading": "Wird hochgeladen · {size}"
+    "uploading": "Wird hochgeladen · {size}",
+    "presented": {
+      "inProject": "Projektdateien",
+      "inWorkspace": "Agent-Arbeitsbereich",
+      "unavailable": "Nicht verfügbar: entfernt, oder Sie haben keinen Zugriff mehr",
+      "missing": "Nicht mehr in {place}: gelöscht oder verschoben"
+    }
   },
   "hosted": {
     "placeholder": "Stellen Sie eine Frage …",

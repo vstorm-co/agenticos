@@ -2285,7 +2285,9 @@
       "transferringProjectFile": "Transfert du fichier du projet…",
       "transferredProjectFile": "Fichier du projet transféré",
       "previewingVisual": "Prévisualisation d’un visuel",
-      "previewVisual": "Prévisualiser un visuel"
+      "previewVisual": "Prévisualiser un visuel",
+      "presentingFile": "Affichage du fichier…",
+      "presentedFile": "Fichier affiché"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -4175,7 +4177,13 @@
     "shortened": "Ce contenu a été raccourci. L’agent lit le fichier entier.",
     "source": "Source",
     "truncatedRows": "{shown, number} affichées sur {total, plural, =1 {1 ligne} other {# lignes}} · téléchargez pour tout voir",
-    "uploading": "Téléversement · {size}"
+    "uploading": "Téléversement · {size}",
+    "presented": {
+      "inProject": "Fichiers du projet",
+      "inWorkspace": "Espace de travail de l'agent",
+      "unavailable": "Indisponible : supprimé, ou vous n'y avez plus accès",
+      "missing": "N'est plus dans {place} : supprimé ou déplacé"
+    }
   },
   "hosted": {
     "placeholder": "Posez une question…",

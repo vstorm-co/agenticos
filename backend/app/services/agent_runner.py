@@ -5808,6 +5808,13 @@ class AgentRunnerService:
                 filesystem_binding_id=None
                 if workspace is None
                 else workspace.filesystem_binding_id,
+                # Only a workspace the console can address on its own: a project
+                # chat's is the project's, and a local folder is not the server's.
+                agent_workspace_id=workspace.row_id
+                if workspace is not None
+                and project is None
+                and (local is None or local.folder is None)
+                else None,
                 audience=audience,
                 granted_scopes=DEFAULT_GRANTED_SCOPES,
                 admitted_actor=project_actor if project is not None else None,
