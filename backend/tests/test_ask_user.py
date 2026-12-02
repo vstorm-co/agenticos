@@ -104,6 +104,11 @@ class TestFormatAnswers:
 
         assert rendered == "Q: Region?\nA: eu: EX_001"
 
+    def test_a_null_answer_renders_the_pick_without_text(self) -> None:
+        rendered = format_answers([{"question": "Region?"}], [{"selected": ["eu"], "answer": None}])
+
+        assert rendered == "Q: Region?\nA: eu"
+
     def test_a_non_string_answer_is_rendered_rather_than_dropped(self):
         rendered = format_answers([{"question": "How many?"}], [{"answer": 3}])
 
@@ -212,6 +217,15 @@ class TestTheAskUserCard:
 
         check_response(request, response)
         assert response.answers[0] == AskUserAnswer(header="Region", custom_answer="us, eu: both")
+
+    def test_a_null_answer_leaves_an_option_as_a_pick(self) -> None:
+        request = _request()
+        response = answers_to_response(
+            request, [{"selected": ["eu"], "answer": None}, {"answer": "medium"}]
+        )
+
+        check_response(request, response)
+        assert response.answers[0] == AskUserAnswer(header="Region", selected=("eu",))
 
     def test_a_label_not_offered_and_a_second_single_pick_are_dropped(self) -> None:
         request = _request()

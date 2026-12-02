@@ -105,7 +105,8 @@ def answers_to_response(request: AskUserRequest, answers: list[Any]) -> AskUserR
         ]
         if not question.multi_select:
             labels = labels[:1]
-        typed = "" if entry.get("skipped") else _custom(entry.get("answer", ""))
+        text = entry.get("answer")
+        typed = "" if entry.get("skipped") or text is None else _custom(text)
         if typed:
             if labels:
                 typed = f"{', '.join(labels)}: {typed}"
@@ -175,7 +176,8 @@ def render_answer(answer: dict[str, Any] | None) -> str:
     if answer.get("skipped"):
         return "(skipped)"
     selected = answer.get("selected")
-    typed = str(answer.get("answer", "")).strip()
+    text = answer.get("answer")
+    typed = "" if text is None else str(text).strip()
     if isinstance(selected, list) and selected:
         labels = ", ".join(str(label) for label in selected)
         return f"{labels}: {typed}" if typed else labels
