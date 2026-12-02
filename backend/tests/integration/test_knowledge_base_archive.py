@@ -268,7 +268,7 @@ class TestReadOnlyWhileArchived:
         logs = select(func.count()).select_from(SyncLog).where(SyncLog.sync_source_id == source.id)
         assert await db.scalar(logs) == 0
 
-    async def test_its_documents_are_neither_deleted_nor_reingested(self, db: AsyncSession):
+    async def test_its_documents_can_be_deleted_and_not_ingested_again(self, db: AsyncSession):
         org, owner, kb, _ = await self._archived(db)
         ctx = _ctx(org, owner)
         doc = RAGDocument(
@@ -287,22 +287,23 @@ class TestReadOnlyWhileArchived:
         )
         db.add(doc)
         await db.flush()
+        access = CollectionAccessService(db)
 
-        with pytest.raises(BadRequestError) as by_base:
-            await kb_routes.delete_kb_document(
-                kb_id=kb.id,
-                doc_id=doc.id,
-                service=KnowledgeBaseService(db),
-                rag_doc_service=RAGDocumentService(db),
-                ingestion_service=AsyncMock(),
-                access=CollectionAccessService(db),
-                ctx=ctx,
-            )
-        with pytest.raises(BadRequestError) as by_id:
-            await CollectionAccessService(db).writable_document(ctx, str(doc.id))
+        with pytest.raises(BadRequestError) as reingest:
+            await access.writable_document(ctx, str(doc.id), reingest=True)
+        assert reingest.value.message == ARCHIVED
+        assert (await access.writable_document(ctx, str(doc.id))).id == doc.id
 
-        assert by_base.value.message == by_id.value.message == ARCHIVED
-        assert await db.get(RAGDocument, doc.id) is not None
+        await kb_routes.delete_kb_document(
+            kb_id=kb.id,
+            doc_id=doc.id,
+            service=KnowledgeBaseService(db),
+            rag_doc_service=RAGDocumentService(db),
+            ingestion_service=AsyncMock(),
+            access=access,
+            ctx=ctx,
+        )
+        assert await db.get(RAGDocument, doc.id) is None
 
     async def test_a_live_base_of_the_same_name_is_written_before_the_archived_one(
         self, db: AsyncSession
