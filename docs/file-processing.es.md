@@ -1,5 +1,5 @@
 ---
-source_sha: "5d3020be07e2"
+source_sha: "e86bfdef5992"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -239,11 +239,13 @@ al modelo — la misma información que el run añade a sus instrucciones. Si se
 dijo que tiene `lit`, no hay hermano; en cualquier otro caso, el texto va al lado
 del archivo.
 
-En el constructor del agente, abre la caja de herramientas y activa la opción
-para omitir los archivos de texto extraído si el agente puede leer los originales
-con sus propias herramientas. En YAML, configura
-`skip_document_text_companions: true` y publica el agente. Se omiten los nuevos
-archivos de texto al preparar o restaurar PDF, documentos de Word, hojas de
+En el constructor del agente, abre **Toolbox → Sandbox → Settings**. En el modo
+**Container** o **Computer**, activa **Skip extracted text files for documents**
+debajo de **Shell commands** si el agente puede leer los originales con sus
+propias herramientas. En YAML, configura `skip_document_text_companions: true`.
+Después, publica el agente.
+
+Se omiten los nuevos archivos de texto al preparar o restaurar PDF, documentos de Word, hojas de
 cálculo y presentaciones, también en chats de proyecto que usan `PROJECT_DIR`.
 Los archivos existentes se conservan. Los adjuntos de correo conservan el texto
 extraído.

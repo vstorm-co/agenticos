@@ -220,10 +220,12 @@ deployment's own runtime carry whatever their image carries, and none of them ha
 model — the same briefing the run appends to its instructions. Told it has `lit`,
 no sibling; anything else, the text goes beside the file.
 
-In the agent builder, open **Toolbox** and enable **Skip extracted text files for
-documents** when the agent can read the original formats using its own tools. In
-YAML, set `skip_document_text_companions: true`, then publish the agent. This skips
-new text companions when staging or restoring PDF, Word, spreadsheet and
+In the agent builder, open **Toolbox → Sandbox → Settings**. With **Container** or
+**Computer** selected, enable **Skip extracted text files for documents** below
+**Shell commands** if the agent can read originals with its own tools. In YAML,
+set `skip_document_text_companions: true`. Then publish the agent.
+
+This skips new text companions when staging or restoring PDF, Word, spreadsheet and
 presentation attachments, including Project chats that process originals under
 `PROJECT_DIR`. Existing files are left in place. Email keeps its extracted text.
 

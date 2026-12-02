@@ -1,5 +1,5 @@
 ---
-source_sha: "5d3020be07e2"
+source_sha: "e86bfdef5992"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -248,10 +248,13 @@ Deployment die Laufzeitumgebung dem Modell *beschrieben* hat — dieselbe
 Einweisung, die der Run an seine Instruktionen anhängt. Ist gesagt, dass es `lit`
 gibt, kein Geschwister; sonst geht der Text neben die Datei.
 
-Öffne im Agenten-Builder die Toolbox und aktiviere das Überspringen von Dateien
-mit extrahiertem Dokumenttext, wenn der Agent die Originale mit eigenen Tools
-lesen kann. Setze in YAML `skip_document_text_companions: true` und veröffentliche
-den Agenten. Beim Ablegen oder Wiederherstellen von PDF-, Word-, Tabellen- und
+Öffne im Agenten-Builder **Toolbox → Sandbox → Einstellungen**. Aktiviere im
+Modus **Container** oder **Computer** unter **Shell-Befehle** die Option
+**Dateien mit extrahiertem Dokumenttext überspringen**, wenn der Agent die
+Originale mit eigenen Tools lesen kann. Setze in YAML
+`skip_document_text_companions: true`. Veröffentliche anschließend den Agenten.
+
+Beim Ablegen oder Wiederherstellen von PDF-, Word-, Tabellen- und
 Präsentationsanhängen werden keine neuen Textdateien erstellt, auch in
 Projekt-Chats mit Zugriff über `PROJECT_DIR`. Vorhandene Dateien bleiben
 erhalten. E-Mail-Anhänge behalten ihren extrahierten Text.

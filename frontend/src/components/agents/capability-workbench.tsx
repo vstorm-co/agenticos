@@ -62,9 +62,7 @@ interface CapabilityWorkbenchProps {
   /**
    * `spec.subagents`, which delegation edits from inside its own panel.
    *
-   * A capability whose configuration is partly *not* in its config blob is the
-   * one thing that makes this workbench pass a slice of the spec through. The
-   * references live top level because they are references to other rows, like
+   * The references live top level because they are references to other rows, like
    * `collection_ids`, and that is what publish validation walks.
    */
   subagents: SubagentRef[];
@@ -72,6 +70,9 @@ interface CapabilityWorkbenchProps {
   /** `spec.external_agents`, the remote A2A delegates, for the same reason (#2092). */
   externalAgents: ExternalAgentRef[];
   onExternalAgentsChange: (externalAgents: ExternalAgentRef[]) => void;
+  /** The agent spec controls attachment staging for the Sandbox and Project chats. */
+  skipDocumentTextCompanions: boolean;
+  onSkipDocumentTextCompanionsChange: (skip: boolean) => void;
   /**
    * What the organization owns and this agent may be given - context files,
    * collections, skills.
@@ -140,6 +141,8 @@ export function CapabilityWorkbench({
   onSubagentsChange,
   externalAgents,
   onExternalAgentsChange,
+  skipDocumentTextCompanions,
+  onSkipDocumentTextCompanionsChange,
   resources,
   modelProfileId,
   disabled,
@@ -211,6 +214,8 @@ export function CapabilityWorkbench({
               binding={bound}
               onToggleEnabled={() => onToggle(focused.id)}
               onChange={onChange}
+              skipDocumentTextCompanions={skipDocumentTextCompanions}
+              onSkipDocumentTextCompanionsChange={onSkipDocumentTextCompanionsChange}
               disabled={disabled || !isOn}
               readOnly={disabled}
             />

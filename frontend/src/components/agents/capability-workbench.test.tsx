@@ -220,6 +220,8 @@ function renderWorkbench(props: Partial<Parameters<typeof CapabilityWorkbench>[0
       onSubagentsChange={vi.fn()}
       externalAgents={[]}
       onExternalAgentsChange={vi.fn()}
+      skipDocumentTextCompanions={false}
+      onSkipDocumentTextCompanionsChange={vi.fn()}
       resources={NO_RESOURCES}
       modelProfileId={null}
       {...props}
@@ -590,6 +592,26 @@ describe("the workspace, which is a card like the rest and a detail unlike it", 
     await userEvent.click(screen.getByRole("switch", { name: "Sandbox enabled" }));
 
     expect(onToggle).toHaveBeenCalledWith("sandbox");
+  });
+
+  it("edits the agent's text-copy policy from Sandbox settings", async () => {
+    const onSkipDocumentTextCompanionsChange = vi.fn();
+    renderWorkbench({
+      catalog: [SANDBOX],
+      selected: [binding("sandbox", { config: { backend: "service" } })],
+      skipDocumentTextCompanions: true,
+      onSkipDocumentTextCompanionsChange,
+    });
+    await openCapability("Sandbox");
+
+    const settings = within(screen.getByRole("tabpanel", { name: "Settings" }));
+    const toggle = settings.getByRole("switch", {
+      name: "Skip extracted text files for documents",
+    });
+    expect(toggle).toBeChecked();
+    await userEvent.click(toggle);
+
+    expect(onSkipDocumentTextCompanionsChange).toHaveBeenCalledWith(false);
   });
 
   it("keeps the panel's own switch for every other capability", async () => {

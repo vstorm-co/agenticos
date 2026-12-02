@@ -1,5 +1,5 @@
 ---
-source_sha: "5d3020be07e2"
+source_sha: "e86bfdef5992"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -232,10 +232,13 @@ Warunkiem jest to, czy to wdrożenie *opisało* runtime modelowi — tym samym
 briefingiem, który run dokleja do swoich instrukcji. Jeśli powiedziano mu, że ma
 `lit`, pliku obok nie ma; w każdym innym przypadku tekst ląduje obok pliku.
 
-W kreatorze agenta otwórz zestaw narzędzi i włącz pomijanie plików z tekstem
-wyodrębnionym z dokumentów, jeśli agent potrafi czytać oryginały własnymi
-narzędziami. W YAML ustaw `skip_document_text_companions: true`, a następnie
-opublikuj agenta. Opcja pomija nowe pliki tekstowe przy zapisywaniu i
+W kreatorze agenta otwórz **Narzędzia → Sandbox → Ustawienia**. W trybie
+**Kontener** lub **Komputer**, pod **Polecenia shella**, włącz **Pomijaj pliki z
+tekstem wyodrębnionym z dokumentów**, jeśli agent potrafi czytać oryginały
+własnymi narzędziami. W YAML ustaw `skip_document_text_companions: true`.
+Następnie opublikuj agenta.
+
+Opcja pomija nowe pliki tekstowe przy zapisywaniu i
 przywracaniu PDF-ów, dokumentów Worda, arkuszy i prezentacji, również w czatach
 projektowych korzystających z `PROJECT_DIR`. Istniejące pliki pozostają na
 miejscu. Załączniki pocztowe nadal otrzymują wyodrębniony tekst.
