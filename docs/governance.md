@@ -2392,6 +2392,15 @@ sum, which is the only place the two meet.
 the class and the count and nothing else: an audit entry that quoted what it
 deleted would keep the content past the retention that removed it.
 
+**Each resource's last use.** Before it deletes an organization's runs and
+conversations, the sweep copies when each agent, skill, knowledge base, MCP
+connection, channel bot, routine and watch was last used into
+`resource_last_uses` - the copy a daily job makes for every organization.
+Housekeeping counts "unused for N days" from it, so a resource used just before
+the cutoff does not turn unused when the runs that recorded the use go. If the
+copy fails, nothing of that organization is deleted on that pass, and the entry
+names `usage`.
+
 ### When it fails
 
 Per class, not per sweep. A vector store that is down must not stop

@@ -1,5 +1,5 @@
 ---
-source_sha: "042a2b3971e7"
+source_sha: "81530757785d"
 ---
 
 # Governance { #governance }
@@ -2545,6 +2545,15 @@ ambos se encuentran.
 **El rastro del propio barrido.** Una entrada por organización y barrido, que
 nombra la clase y el recuento y nada más: una entrada de auditoría que citara lo
 que borró conservaría el contenido más allá de la retención que lo quitó.
+
+**El último uso de cada recurso.** Antes de borrar los runs y las conversaciones
+de una organización, el barrido copia en `resource_last_uses` cuándo se usó por
+última vez cada agent, skill, base de conocimiento, conexión MCP, bot de canal,
+rutina y vigilancia: la misma copia que un job diario hace para cada
+organización. La limpieza cuenta desde ella el «sin usar desde hace N días», así
+que un recurso usado justo antes del corte no pasa a sin usar cuando se van los
+runs que registraron el uso. Si la copia falla, en esa pasada no se borra nada de
+esa organización y la entrada nombra `usage`.
 
 ### Cuando falla { #when-it-fails }
 

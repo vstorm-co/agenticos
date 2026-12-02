@@ -147,6 +147,9 @@ SCHEDULES: tuple[Schedule, ...] = (
     # nobody's business.
     Schedule("sweep-sandbox-operations", jobs.SWEEP_SANDBOX_OPERATIONS, _DAY),
     Schedule("apply-retention", jobs.APPLY_RETENTION, _DAY),
+    # Housekeeping's "unused for N days" reads what this copies; retention also
+    # copies an organization's uses itself before deleting its runs.
+    Schedule("aggregate-resource-last-uses", jobs.AGGREGATE_RESOURCE_LAST_USES, _DAY),
     Schedule("sweep-notifications", jobs.SWEEP_NOTIFICATIONS, _DAY),
     Schedule("sweep-background-jobs", jobs.SWEEP_BACKGROUND_JOBS, _DAY),
     Schedule("expire-case-key-drafts", jobs.EXPIRE_CASE_KEY_DRAFTS, _DAY),

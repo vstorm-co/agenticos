@@ -1,5 +1,5 @@
 ---
-source_sha: "042a2b3971e7"
+source_sha: "81530757785d"
 ---
 
 # Governance { #governance }
@@ -2529,6 +2529,14 @@ jedyne miejsce, w którym te dwie rzeczy się spotykają.
 **Ślad samego sweepa.** Jeden wpis na organizację na sweep, nazywający klasę i
 licznik, i nic więcej: wpis audytowy cytujący to, co usunął, trzymałby treść
 dłużej niż retencja, która ją usunęła.
+
+**Ostatnie użycie każdego zasobu.** Zanim usunie runy i rozmowy organizacji,
+przebieg kopiuje do `resource_last_uses`, kiedy każdy agent, skill, baza wiedzy,
+połączenie MCP, bot kanału, rutyna i obserwacja były ostatnio użyte - tę samą
+kopię codzienny job robi dla każdej organizacji. Porządki liczą od niej
+„nieużywane od N dni”, więc zasób użyty tuż przed granicą nie staje się
+nieużywany, gdy znikają runy, które to użycie zapisały. Jeśli kopia się nie uda,
+w tym przebiegu nic z tej organizacji nie jest usuwane, a wpis wymienia `usage`.
 
 ### Kiedy się nie uda { #when-it-fails }
 

@@ -58,6 +58,7 @@ from app.repositories import (
 )
 from app.schemas.retention import RetentionRead, RetentionUpdate
 from app.services.sandbox_workspace import SandboxWorkspaceService
+from app.services.usage import UsageService
 
 if TYPE_CHECKING:
     from app.db.models.organization import Organization
@@ -290,6 +291,18 @@ class RetentionService:
         self, organization_id: UUID, policy: dict[RetentionClass, int | None], moment: datetime
     ) -> SweepResult:
         result = SweepResult(organization_id=organization_id)
+        try:
+            async with self.db.begin_nested():
+                await UsageService(self.db).aggregate_organization(organization_id, now=moment)
+        except Exception:
+            # Without the copy a resource's last use would leave with the runs that
+            # record it, and housekeeping would call it unused: nothing is deleted
+            # for this organization until the next pass manages both.
+            logger.exception(
+                "retention_usage_copy_failed", extra={"organization_id": str(organization_id)}
+            )
+            result.failed.append("usage")
+            return result
         for name in RETENTION_CLASSES:
             days = policy[name]
             if days is None or name == AUDIT:
