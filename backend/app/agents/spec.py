@@ -1751,7 +1751,8 @@ class AgentSpec(BaseModel):
             "organization's connections or to each person's own account on a "
             "catalog service. A member's connection is never bound directly: a "
             "published agent names the service, and whose account answers is the "
-            "binding's kind."
+            "binding's kind. An organization connection that is archived stays "
+            "bound and its tools are left out until it is restored."
         ),
     )
 

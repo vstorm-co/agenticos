@@ -9,10 +9,16 @@ const state = vi.hoisted(() => ({
   canRestore: true,
   restore: vi.fn(),
   restoreSkill: vi.fn(),
+  restoreConnection: vi.fn(),
   pending: false,
 }));
 vi.mock("@/hooks/use-skill-archive", () => ({
   useSkillArchive: () => ({ restore: { mutate: state.restoreSkill, isPending: false } }),
+}));
+vi.mock("@/hooks/use-mcp-connection-archive", () => ({
+  useMcpConnectionArchive: () => ({
+    restore: { mutate: state.restoreConnection, isPending: false },
+  }),
 }));
 vi.mock("@/hooks/use-kb-archive", () => ({
   useKBCanRestore: () => state.canRestore,
@@ -24,6 +30,7 @@ const old = { id: "kb-old", name: "Old policies", archived_at: "2026-11-30T00:00
 const spec = {
   collection_ids: ["kb-old", "kb-live", "kb-gone"],
   skill_ids: [],
+  mcp_servers: [],
 } as unknown as AgentSpec;
 
 beforeEach(() => {
@@ -39,7 +46,7 @@ it("finds the bound bases that are archived, and only those", () => {
 it("says nothing when no bound base is archived", () => {
   const { container } = render(
     <ArchivedReferences
-      spec={{ collection_ids: ["kb-live"], skill_ids: [] } as unknown as AgentSpec}
+      spec={{ collection_ids: ["kb-live"], skill_ids: [], mcp_servers: [] } as unknown as AgentSpec}
       collections={[live, old]}
       onUnbind={vi.fn()}
       canUnbind
@@ -93,6 +100,7 @@ it("restores an archived skill or takes it out of the draft", async () => {
     collection_ids: [],
     skill_ids: ["sk-old", "sk-live"],
     skill_bindings: [{ skill_id: "sk-old", version_id: "v1" }],
+    mcp_servers: [],
   } as unknown as AgentSpec;
   const skills = [
     { id: "sk-old", name: "Old tone", archived_at: "2026-11-30T00:00:00Z", can_edit: true },
@@ -118,7 +126,11 @@ it("restores an archived skill or takes it out of the draft", async () => {
 
 it("unbinds an archived skill from a draft that pins no version", async () => {
   const onUnbind = vi.fn();
-  const skillSpec = { collection_ids: [], skill_ids: ["sk-old"] } as unknown as AgentSpec;
+  const skillSpec = {
+    collection_ids: [],
+    skill_ids: ["sk-old"],
+    mcp_servers: [],
+  } as unknown as AgentSpec;
   const skills = [{ id: "sk-old", name: "Old tone", archived_at: "2026-11-30T00:00:00Z" }];
   render(
     <ArchivedReferences
@@ -134,7 +146,11 @@ it("unbinds an archived skill from a draft that pins no version", async () => {
 });
 
 it("offers no restore of a skill the person may not edit, and tells the publisher", () => {
-  const skillSpec = { collection_ids: [], skill_ids: ["sk-old"] } as unknown as AgentSpec;
+  const skillSpec = {
+    collection_ids: [],
+    skill_ids: ["sk-old"],
+    mcp_servers: [],
+  } as unknown as AgentSpec;
   const skills = [{ id: "sk-old", name: "Old tone", archived_at: "2026-11-30T00:00:00Z" }];
   render(
     <>
@@ -153,4 +169,72 @@ it("offers no restore of a skill the person may not edit, and tells the publishe
   expect(
     screen.getByText("The archived skill Old tone stays bound, and the agent will not load it."),
   ).toBeVisible();
+});
+
+it("restores an archived organization connection or unbinds only that connection", async () => {
+  const onUnbind = vi.fn();
+  const connectionSpec = {
+    collection_ids: [],
+    skill_ids: [],
+    mcp_servers: [
+      { account: "organization", connection_id: "c-old" },
+      { account: "organization", connection_id: "c-live" },
+      { account: "personal", catalog_key: "github" },
+    ],
+  } as unknown as AgentSpec;
+  const connections = [
+    { id: "c-old", name: "Old ledger", archived_at: "2026-11-30T00:00:00Z" },
+    { id: "c-live", name: "Ledger", archived_at: null },
+  ];
+  render(
+    <>
+      <ArchivedReferences
+        spec={connectionSpec}
+        collections={[]}
+        connections={connections}
+        onUnbind={onUnbind}
+        canUnbind
+      />
+      <ArchivedBindingsNote spec={connectionSpec} collections={[]} connections={connections} />
+    </>,
+  );
+
+  expect(
+    screen.getByText("MCP connection »Old ledger« is archived — the agent doesn't use its tools"),
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      "The archived MCP connection Old ledger stays bound, and the agent will not use its tools.",
+    ),
+  ).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+  await userEvent.click(screen.getByRole("button", { name: "Unbind" }));
+
+  expect(state.restoreConnection).toHaveBeenCalledWith("c-old");
+  expect(onUnbind).toHaveBeenCalledWith({
+    mcp_servers: [
+      { account: "organization", connection_id: "c-live" },
+      { account: "personal", catalog_key: "github" },
+    ],
+  });
+});
+
+it("keeps the restore of an archived connection for an editor who cannot unbind", () => {
+  const connectionSpec = {
+    collection_ids: [],
+    skill_ids: [],
+    mcp_servers: [{ account: "organization", connection_id: "c-old" }],
+  } as unknown as AgentSpec;
+  render(
+    <ArchivedReferences
+      spec={connectionSpec}
+      collections={[]}
+      connections={[{ id: "c-old", name: "Old ledger", archived_at: "2026-11-30T00:00:00Z" }]}
+      onUnbind={vi.fn()}
+      canUnbind={false}
+    />,
+  );
+
+  expect(screen.getByRole("button", { name: "Restore" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Unbind" })).toBeNull();
 });

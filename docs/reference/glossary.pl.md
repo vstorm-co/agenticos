@@ -1,5 +1,5 @@
 ---
-source_sha: "62c4dda708a5"
+source_sha: "ce24bbacb22e"
 ---
 
 # Słownik { #glossary }
@@ -50,6 +50,7 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Rutyna | Agent działający sam, według harmonogramu albo zdarzenia | `trigger` |
 | Zarchiwizowana (baza wiedzy) | Baza wiedzy odłożona bez usuwania czegokolwiek: tylko do odczytu, z zatrzymanymi zaplanowanymi synchronizacjami, pomijana przez agenty, które ją wiążą; **Przywróć** przywraca ją w niezmienionym stanie | `archived_at` |
 | Zarchiwizowany (skill) | Skill odłożony bez usuwania czegokolwiek: tylko do odczytu, niewczytywany przez agenty, które go wiążą, z anulowanymi otwartymi sesjami ulepszania i sprawdzeniami; **Przywróć** przywraca go w niezmienionym stanie | `archived_at` |
+| Zarchiwizowane (połączenie MCP) | Konto MCP odłożone bez usuwania czegokolwiek: tylko do odczytu, z zachowanym poświadczeniem i powiązaniami, a jego narzędzia są pomijane w każdym runie; **Przywróć** sprowadza je włączone albo wyłączone, jak było | `archived_at` |
 | Zarchiwizowana (rutyna) | Rutyna odłożona jako już niepotrzebna: zatrzymana, poza domyślną listą, z usuniętym webhookiem u dostawcy; **Przywróć** sprowadza ją jako wstrzymaną | `archived_at` |
 | Suita ewaluacji | Dataset, na którym sprawdzany jest agent, uruchamiany według harmonogramu, po publikacji albo promocji, albo po zmianie | `eval_suite` |
 | Run | Jedna odpowiedź agenta, z jej kosztem i krokami | `agent_run` |

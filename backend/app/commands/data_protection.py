@@ -476,7 +476,11 @@ async def _external_connections(db: AsyncSession) -> Section:
     # reach an address nothing sends them to.
     mcp = await db.execute(
         select(McpConnection.scope, McpConnection.name, McpConnection.url, McpConnection.auth_type)
-        .where(McpConnection.is_enabled.is_(True), McpConnection.purpose == "mcp")
+        .where(
+            McpConnection.is_enabled.is_(True),
+            McpConnection.archived_at.is_(None),
+            McpConnection.purpose == "mcp",
+        )
         .order_by(McpConnection.scope, McpConnection.name)
     )
     rows += [

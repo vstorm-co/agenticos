@@ -31,6 +31,21 @@ vi.mock("@/components/watches/watch-dialog", () => ({
     <button type="button" onClick={() => onOpenChange(false)}>{`watch ${connectionId}`}</button>
   ),
 }));
+vi.mock("./archive-mcp-connection-dialog", () => ({
+  ArchiveMcpConnectionDialog: ({
+    scope,
+    connection,
+    onOpenChange,
+  }: {
+    scope: string;
+    connection: { id: string };
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <button type="button" onClick={() => onOpenChange(false)}>
+      {`archive ${scope} ${connection.id}`}
+    </button>
+  ),
+}));
 vi.mock("@/components/sharing/sharing-panel", () => ({
   SharingPanel: ({ resourceType, resourceId }: { resourceType: string; resourceId: string }) => (
     <p>{`sharing ${resourceType} ${resourceId}`}</p>
@@ -206,5 +221,21 @@ describe("one action in sight, the rest in the account's menu", () => {
     expect(screen.getByRole("button", { name: "Authorize" })).toBeInTheDocument();
     await menuOf("ledger");
     expect(screen.getByRole("menuitem", { name: "Tools" })).toBeInTheDocument();
+  });
+});
+
+describe("putting an account away", () => {
+  it("archives the organization's account and a person's own under their own scope", async () => {
+    open([connection({ id: "c1" })]);
+
+    await menuOf("ledger");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    // Outside the open dialog, so hidden from the accessibility tree and from pointer events.
+    fireEvent.click(screen.getByText("archive organization c1"));
+    expect(screen.queryByText("archive organization c1")).toBeNull();
+
+    await menuOf("mine");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    expect(screen.getByText("archive personal p1")).toBeInTheDocument();
   });
 });

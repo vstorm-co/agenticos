@@ -185,7 +185,7 @@ def _connection_state(
     """
     if connection.auth_type == "oauth" and connection.oauth_payload is None:
         return "needs_authorization"
-    if not connection.is_enabled:
+    if not connection.usable:
         return "disabled"
     if connection.last_status == "error":
         return "error"
@@ -944,7 +944,7 @@ class AgentTriggerService:
             return []
         if portal.delivery is DeliveryMode.APP_WEBHOOK:
             grant = await self.connections.get_org_portal_connection(ctx, connection_id)
-            if grant.portal_key != portal.key or not grant.is_enabled:
+            if grant.portal_key != portal.key or not grant.usable:
                 return []
             token = await self.connections.github_app_access_token(grant)
         else:
@@ -1396,7 +1396,10 @@ class AgentTriggerService:
             return False
         try:
             token = await self.connections.webhook_access_token(
-                ctx, cast(UUID, trigger.connection_id), required_scopes=portal.webhook_admin_scopes
+                ctx,
+                cast(UUID, trigger.connection_id),
+                required_scopes=portal.webhook_admin_scopes,
+                deregistering=True,
             )
             if token is None:
                 return False

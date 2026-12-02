@@ -934,6 +934,9 @@ export const qk = {
     // What the editor of one workflow may pick: its own endpoint and projection, so its own key.
     usable: (workflowId: string) => ["mcp-connections", "usable", workflowId] as const,
     calls: (connectionId: string) => ["mcp-connections", "calls", connectionId] as const,
+    archived: (scope: string) => ["mcp-connections", "archived", scope] as const,
+    archiveImpact: (scope: string, connectionId: string) =>
+      ["mcp-connections", "archive-impact", scope, connectionId] as const,
   },
   // A task's recorded changes and the current reader's permission to revert them.
   codingChanges: {

@@ -1209,7 +1209,9 @@
       "unbind": "Gỡ liên kết",
       "publishNote": "{count, plural, =1 {Kho tri thức đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tìm kiếm trong đó.} other {Các kho tri thức đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tìm kiếm trong chúng.}}",
       "skillNotice": "Skill »{name}« đã được lưu trữ — agent không dùng nó",
-      "publishSkillNote": "{count, plural, =1 {Skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải nó.} other {Các skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải chúng.}}"
+      "publishSkillNote": "{count, plural, =1 {Skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải nó.} other {Các skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải chúng.}}",
+      "connectionNotice": "Kết nối MCP »{name}« đã được lưu trữ — agent không dùng công cụ của nó",
+      "publishConnectionNote": "{count, plural, =1 {Kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của nó.} other {Các kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của chúng.}}"
     },
     "sharedCapabilityNotBound": "Chưa bật trên agent này. Hãy ngừng chia sẻ capability này để xuất bản.",
     "malformedDelegateSharing": "Các lựa chọn chia sẻ đã lưu không phải danh sách ID capability. Hãy áp dụng những lựa chọn đang hiển thị để sửa bản nháp.",
@@ -5208,7 +5210,35 @@
     "showServerPages": "Hiển thị trang riêng của máy chủ trong cuộc trò chuyện",
     "showServerPagesHint": "Một số công cụ đi kèm trang tương tác (MCP Apps), như biểu đồ hoặc bảng điều khiển. Khi bật, trang xuất hiện dưới câu trả lời trong trò chuyện web và có thể sử dụng công cụ của máy chủ này trong phạm vi công cụ và phê duyệt của agent. Mặc định tắt: trang chạy mã do bên vận hành máy chủ cung cấp.",
     "serverPageDomains": "Origin được phép của trang",
-    "serverPageDomainsHint": "Mỗi dòng nhập một HTTPS origin chính xác, chẳng hạn https://viewer.diagrams.net. Chỉ cho phép origin mà máy chủ cũng yêu cầu. Để trống để chặn tài nguyên bên ngoài. Origin đã phê duyệt có thể nhận dữ liệu của trang."
+    "serverPageDomainsHint": "Mỗi dòng nhập một HTTPS origin chính xác, chẳng hạn https://viewer.diagrams.net. Chỉ cho phép origin mà máy chủ cũng yêu cầu. Để trống để chặn tài nguyên bên ngoài. Origin đã phê duyệt có thể nhận dữ liệu của trang.",
+    "archive": {
+      "action": "Lưu trữ",
+      "filter": "Đã lưu trữ",
+      "title": "Lưu trữ {name}?",
+      "description": "Không có gì bị xoá. Thông tin xác thực, công cụ và liên kết được giữ lại, không gì dùng đến nó, và tên của nó vẫn bị chiếm cho đến khi được khôi phục hoặc xoá.",
+      "confirm": "Lưu trữ",
+      "usedBy": "{count, plural, =1 {1 agent đang hoạt động liên kết với nó. Nó giữ liên kết và bỏ qua công cụ của kết nối:} other {# agent đang hoạt động liên kết với nó. Chúng giữ liên kết và bỏ qua công cụ của nó:}}",
+      "hiddenAgents": "{count, plural, =1 {và 1 agent bạn không thể thấy} other {và # agent bạn không thể thấy}}",
+      "routines": "{count, plural, =1 {1 tác vụ định kỳ đã đăng ký webhook qua nó. Không thể thiết lập gì mới qua nó cho đến khi được khôi phục.} other {# tác vụ định kỳ đã đăng ký webhook qua nó. Không thể thiết lập gì mới qua nó cho đến khi được khôi phục.}}",
+      "watches": "{count, plural, =1 {1 theo dõi đang đọc nó và tạm dừng cho đến khi được khôi phục.} other {# theo dõi đang đọc nó và tạm dừng cho đến khi được khôi phục.}}",
+      "workflows": "{count, plural, =1 {1 quy trình đã xuất bản đang gọi nó. Các bước MCP call của quy trình đó sẽ lỗi cho đến khi được khôi phục.} other {# quy trình đã xuất bản đang gọi nó. Các bước MCP call của chúng sẽ lỗi cho đến khi được khôi phục.}}",
+      "archived": "Đã lưu trữ kết nối",
+      "restored": "Đã khôi phục kết nối",
+      "restoredNeedsReconnect": "Đã khôi phục kết nối nhưng không thể truy cập. Hãy kết nối lại trước khi agent dùng nó.",
+      "deleted": "Đã xoá kết nối",
+      "none": "Không có kết nối nào đã lưu trữ",
+      "noneHint": "Tài khoản được lưu trữ từ menu của nó sẽ hiện ở đây để khôi phục hoặc xoá.",
+      "ownerOrganization": "Của tổ chức",
+      "ownerPersonal": "Của bạn",
+      "archivedOn": "Lưu trữ {date}",
+      "restore": "Khôi phục",
+      "restoreNamed": "Khôi phục {name}",
+      "delete": "Xoá",
+      "deleteNamed": "Xoá {name}",
+      "deleteTitle": "Xoá {name}?",
+      "deleteDescription": "Kết nối và thông tin xác thực của nó sẽ bị xoá vĩnh viễn. Các agent liên kết với nó sẽ mất máy chủ này.",
+      "impactFailed": "Không đọc được những gì việc lưu trữ sẽ dừng. Hãy đóng cửa sổ này và thử lại."
+    }
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -5789,6 +5819,10 @@
       "mcp-filter": {
         "title": "Tìm một máy chủ",
         "body": "Tìm trong danh mục, hoặc thu hẹp theo danh mục và theo việc bạn đã kết nối hay chưa."
+      },
+      "mcp-archived": {
+        "title": "Cất một kết nối đi",
+        "body": "Một tài khoản không ai dùng có thể được lưu trữ từ menu của nó: nó giữ thông tin xác thực và các liên kết, agent bỏ qua công cụ của nó, và các theo dõi của nó tạm dừng. Đã lưu trữ hiển thị lại chúng, với Khôi phục và Xoá."
       },
       "notification-bell": {
         "title": "Luôn nắm bắt thông tin",
@@ -15842,6 +15876,7 @@
     "urgentBadge": "Khẩn cấp ngay",
     "stopped": {
       "watches_off": "Tắt đối với tổ chức",
+      "connection_archived": "Kết nối đã lưu trữ",
       "connection_disabled": "Kết nối đã tắt",
       "needs_agent": "Chọn agent"
     },

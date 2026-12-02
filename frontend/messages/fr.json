@@ -1246,7 +1246,9 @@
       "unbind": "Délier",
       "publishNote": "{count, plural, =1 {La base de connaissances archivée {names} reste liée, et l’agent ne la consultera pas.} other {Les bases de connaissances archivées {names} restent liées, et l’agent ne les consultera pas.}}",
       "skillNotice": "Le skill »{name}« est archivé — l’agent ne l’utilise pas",
-      "publishSkillNote": "{count, plural, =1 {Le skill archivé {names} reste lié, et l’agent ne le chargera pas.} other {Les skills archivés {names} restent liés, et l’agent ne les chargera pas.}}"
+      "publishSkillNote": "{count, plural, =1 {Le skill archivé {names} reste lié, et l’agent ne le chargera pas.} other {Les skills archivés {names} restent liés, et l’agent ne les chargera pas.}}",
+      "connectionNotice": "La connexion MCP »{name}« est archivée — l’agent n’utilise pas ses outils",
+      "publishConnectionNote": "{count, plural, =1 {La connexion MCP archivée {names} reste liée, et l’agent n’utilisera pas ses outils.} other {Les connexions MCP archivées {names} restent liées, et l’agent n’utilisera pas leurs outils.}}"
     }
   },
   "auth": {
@@ -5032,7 +5034,35 @@
     "showServerPages": "Afficher les pages propres du serveur dans le chat",
     "showServerPagesHint": "Certains outils fournissent une page interactive (MCP Apps), comme un graphique ou un tableau de bord. Activée, elle s’affiche sous la réponse dans le chat web et peut utiliser les outils de ce serveur, dans les limites des outils et des approbations de l’agent. Désactivé par défaut : la page est du code de l’opérateur du serveur.",
     "serverPageDomains": "Origines autorisées des pages",
-    "serverPageDomainsHint": "Une origine HTTPS exacte par ligne, par exemple https://viewer.diagrams.net. Seules les origines également demandées par le serveur sont autorisées. Laissez vide pour bloquer les ressources externes. Les origines autorisées peuvent recevoir les données de la page."
+    "serverPageDomainsHint": "Une origine HTTPS exacte par ligne, par exemple https://viewer.diagrams.net. Seules les origines également demandées par le serveur sont autorisées. Laissez vide pour bloquer les ressources externes. Les origines autorisées peuvent recevoir les données de la page.",
+    "archive": {
+      "action": "Archiver",
+      "filter": "Archivées",
+      "title": "Archiver {name} ?",
+      "description": "Rien n'est supprimé. Ses identifiants, outils et liaisons sont conservés, rien ne l'utilise, et son nom reste pris jusqu'à ce qu'elle soit restaurée ou supprimée.",
+      "confirm": "Archiver",
+      "usedBy": "{count, plural, =1 {1 agent actif la lie. Il garde la liaison et ignore ses outils :} other {# agents actifs la lient. Ils gardent la liaison et ignorent ses outils :}}",
+      "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
+      "routines": "{count, plural, =1 {1 routine a enregistré son webhook par son intermédiaire. Rien de nouveau ne peut être configuré par elle avant sa restauration.} other {# routines ont enregistré leurs webhooks par son intermédiaire. Rien de nouveau ne peut être configuré par elle avant sa restauration.}}",
+      "watches": "{count, plural, =1 {1 veille la lit et est en pause jusqu'à sa restauration.} other {# veilles la lisent et sont en pause jusqu'à sa restauration.}}",
+      "workflows": "{count, plural, =1 {1 workflow publié l'appelle. Ses étapes MCP call échouent jusqu'à sa restauration.} other {# workflows publiés l'appellent. Leurs étapes MCP call échouent jusqu'à sa restauration.}}",
+      "archived": "Connexion archivée",
+      "restored": "Connexion restaurée",
+      "restoredNeedsReconnect": "Connexion restaurée, mais injoignable. Reconnectez-la avant qu'un agent ne l'utilise.",
+      "deleted": "Connexion supprimée",
+      "none": "Aucune connexion archivée",
+      "noneHint": "Un compte archivé depuis son menu apparaît ici, pour être restauré ou supprimé.",
+      "ownerOrganization": "De l'organisation",
+      "ownerPersonal": "La vôtre",
+      "archivedOn": "Archivée le {date}",
+      "restore": "Restaurer",
+      "restoreNamed": "Restaurer {name}",
+      "delete": "Supprimer",
+      "deleteNamed": "Supprimer {name}",
+      "deleteTitle": "Supprimer {name} ?",
+      "deleteDescription": "La connexion et ses identifiants sont définitivement supprimés. Les agents qui la lient perdent ce serveur.",
+      "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez."
+    }
   },
   "members": {
     "emailPlaceholder": "collegue@example.com",
@@ -5616,6 +5646,10 @@
       "mcp-filter": {
         "title": "Trouvez un serveur",
         "body": "Cherchez dans le catalogue, ou restreignez-le par catégorie et selon que vous l’avez déjà connecté ou non."
+      },
+      "mcp-archived": {
+        "title": "Mettre une connexion de côté",
+        "body": "Un compte que personne n'utilise peut être archivé depuis son menu : il garde ses identifiants et ses liaisons, les agents ignorent ses outils et ses veilles sont en pause. Archivées les affiche à nouveau, avec Restaurer et Supprimer."
       },
       "notification-bell": {
         "title": "Restez informé",
@@ -15490,6 +15524,7 @@
     "urgentBadge": "Urgent, tout de suite",
     "stopped": {
       "watches_off": "Désactivée pour l’organisation",
+      "connection_archived": "Connexion archivée",
       "connection_disabled": "Connexion désactivée",
       "needs_agent": "Choisir un agent"
     },

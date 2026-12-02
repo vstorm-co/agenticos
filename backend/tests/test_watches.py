@@ -84,6 +84,8 @@ def _connection(
         user_id=owner,
         catalog_key=server,
         is_enabled=enabled,
+        archived_at=None,
+        usable=enabled,
         label=None,
         url="https://mcp.example/github",
         allowed_tools=None,

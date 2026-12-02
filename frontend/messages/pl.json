@@ -7487,6 +7487,10 @@
         "title": "Znajdź serwer",
         "body": "Przeszukaj katalog albo zawęź go po kategorii i po tym, czy jest już podłączony."
       },
+      "mcp-archived": {
+        "title": "Odłóż połączenie",
+        "body": "Konto, którego nikt nie używa, można zarchiwizować z jego menu: zachowuje poświadczenie i powiązania, agenci pomijają jego narzędzia, a jego obserwacje są wstrzymane. Widok Zarchiwizowane pokazuje je znowu, z przyciskami Przywróć i Usuń."
+      },
       "notification-bell": {
         "title": "Bądź na bieżąco",
         "body": "Nieudany run, prośba o zatwierdzenie czekająca na Ciebie, budżet bliski wyczerpania, wiadomość od administratora wdrożenia - wszystko trafia tutaj, z osobnym przełącznikiem w aplikacji i mailem dla rodzajów, które można wyłączyć w Ustawieniach."
@@ -8800,7 +8804,35 @@
     "showServerPages": "Pokazuj w czacie własne strony serwera",
     "showServerPagesHint": "Niektóre narzędzia mają interaktywną stronę (MCP Apps), na przykład wykres lub dashboard. Po włączeniu pojawia się ona pod odpowiedzią w czacie i może korzystać z narzędzi tego serwera w granicach narzędzi i zatwierdzeń agenta. Domyślnie wyłączone: strona to kod operatora serwera.",
     "serverPageDomains": "Dozwolone originy stron",
-    "serverPageDomainsHint": "Jeden dokładny origin HTTPS w każdym wierszu, np. https://viewer.diagrams.net. Dozwolone są tylko originy, o które prosi również serwer. Puste pole blokuje zewnętrzne zasoby. Zatwierdzone originy mogą otrzymywać dane strony."
+    "serverPageDomainsHint": "Jeden dokładny origin HTTPS w każdym wierszu, np. https://viewer.diagrams.net. Dozwolone są tylko originy, o które prosi również serwer. Puste pole blokuje zewnętrzne zasoby. Zatwierdzone originy mogą otrzymywać dane strony.",
+    "archive": {
+      "action": "Archiwizuj",
+      "filter": "Zarchiwizowane",
+      "title": "Zarchiwizować {name}?",
+      "description": "Nic nie zostanie usunięte. Poświadczenie, narzędzia i powiązania zostają, nic go nie używa, a jego nazwa pozostaje zajęta, dopóki nie zostanie przywrócone lub usunięte.",
+      "confirm": "Archiwizuj",
+      "usedBy": "{count, plural, one {1 aktywny agent je wiąże. Zachowuje powiązanie i pomija jego narzędzia:} few {# aktywni agenci je wiążą. Zachowują powiązanie i pomijają jego narzędzia:} many {# aktywnych agentów je wiąże. Zachowują powiązanie i pomijają jego narzędzia:} other {# aktywnego agenta je wiąże. Zachowują powiązanie i pomijają jego narzędzia:}}",
+      "hiddenAgents": "{count, plural, one {i 1 agent, którego nie widzisz} few {i # agentów, których nie widzisz} many {i # agentów, których nie widzisz} other {i # agenta, których nie widzisz}}",
+      "routines": "{count, plural, one {1 rutyna zarejestrowała przez nie swój webhook. Do czasu przywrócenia nie da się przez nie skonfigurować niczego nowego.} few {# rutyny zarejestrowały przez nie swoje webhooki. Do czasu przywrócenia nie da się przez nie skonfigurować niczego nowego.} many {# rutyn zarejestrowało przez nie swoje webhooki. Do czasu przywrócenia nie da się przez nie skonfigurować niczego nowego.} other {# rutyny zarejestrowało przez nie swoje webhooki. Do czasu przywrócenia nie da się przez nie skonfigurować niczego nowego.}}",
+      "watches": "{count, plural, one {1 obserwacja je czyta i zostanie wstrzymana do czasu przywrócenia.} few {# obserwacje je czytają i zostaną wstrzymane do czasu przywrócenia.} many {# obserwacji je czyta i zostanie wstrzymanych do czasu przywrócenia.} other {# obserwacji je czyta i zostanie wstrzymanych do czasu przywrócenia.}}",
+      "workflows": "{count, plural, one {1 opublikowany workflow je wywołuje. Jego kroki MCP call nie zadziałają do czasu przywrócenia.} few {# opublikowane workflowy je wywołują. Ich kroki MCP call nie zadziałają do czasu przywrócenia.} many {# opublikowanych workflowów je wywołuje. Ich kroki MCP call nie zadziałają do czasu przywrócenia.} other {# opublikowanego workflowu je wywołuje. Ich kroki MCP call nie zadziałają do czasu przywrócenia.}}",
+      "archived": "Połączenie zarchiwizowane",
+      "restored": "Połączenie przywrócone",
+      "restoredNeedsReconnect": "Połączenie przywrócone, ale nie udało się z nim połączyć. Połącz je ponownie, zanim użyje go agent.",
+      "deleted": "Połączenie usunięte",
+      "none": "Brak zarchiwizowanych połączeń",
+      "noneHint": "Konto zarchiwizowane z jego menu pojawi się tutaj, by można je było przywrócić lub usunąć.",
+      "ownerOrganization": "Organizacji",
+      "ownerPersonal": "Twoje",
+      "archivedOn": "Zarchiwizowane {date}",
+      "restore": "Przywróć",
+      "restoreNamed": "Przywróć {name}",
+      "delete": "Usuń",
+      "deleteNamed": "Usuń {name}",
+      "deleteTitle": "Usunąć {name}?",
+      "deleteDescription": "Połączenie i jego poświadczenie zostaną trwale usunięte. Agenci, którzy je wiążą, stracą ten serwer.",
+      "impactFailed": "Nie udało się odczytać, co zatrzyma archiwizacja. Zamknij to okno i spróbuj ponownie."
+    }
   },
   "skills": {
     "addFile": "Dodaj plik",
@@ -11269,7 +11301,9 @@
       "unbind": "Odepnij",
       "publishNote": "{count, plural, =1 {Zarchiwizowana baza wiedzy {names} pozostaje podpięta, a agent jej nie przeszuka.} other {Zarchiwizowane bazy wiedzy {names} pozostają podpięte, a agent ich nie przeszuka.}}",
       "skillNotice": "Skill »{name}« jest zarchiwizowany — agent z niego nie korzysta",
-      "publishSkillNote": "{count, plural, =1 {Zarchiwizowany skill {names} pozostaje podpięty, a agent go nie wczyta.} other {Zarchiwizowane skille {names} pozostają podpięte, a agent ich nie wczyta.}}"
+      "publishSkillNote": "{count, plural, =1 {Zarchiwizowany skill {names} pozostaje podpięty, a agent go nie wczyta.} other {Zarchiwizowane skille {names} pozostają podpięte, a agent ich nie wczyta.}}",
+      "connectionNotice": "Połączenie MCP »{name}« jest zarchiwizowane — agent nie korzysta z jego narzędzi",
+      "publishConnectionNote": "{count, plural, =1 {Zarchiwizowane połączenie MCP {names} pozostaje podpięte, a agent nie użyje jego narzędzi.} other {Zarchiwizowane połączenia MCP {names} pozostają podpięte, a agent nie użyje ich narzędzi.}}"
     }
   },
   "steps": {
@@ -15004,6 +15038,7 @@
     "urgentBadge": "Pilne od razu",
     "stopped": {
       "watches_off": "Wyłączone w organizacji",
+      "connection_archived": "Połączenie zarchiwizowane",
       "connection_disabled": "Połączenie wyłączone",
       "needs_agent": "Wybierz agenta"
     },

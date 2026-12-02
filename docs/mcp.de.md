@@ -1,5 +1,5 @@
 ---
-source_sha: "7f0a33ba781b"
+source_sha: "9db54b534c00"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,6 +38,7 @@ konfigurieren wäre.
 | `auth_token` | Im [Vault](secrets.md) versiegelt, von keinem Endpunkt je zurückgegeben |
 | `allowed_tools` | Eine Allowlist, oder null für „alles, was der Server anbietet“. Ein Binding grenzt darin weiter ein — siehe unten |
 | `is_enabled` | Aus, ohne die Zugangsdaten zu verlieren |
+| `archived_at` | Wann sie [archiviert](#archiving-a-connection) wurde, sonst null |
 | `include_instructions` | Fügt die eigenen `initialize`-Anweisungen des Servers zu denen des Agenten hinzu. Standardmäßig aus - es ist der Text des Serverbetreibers, gelesen als Anweisungen des Agenten - und im Edit-Dialog der Verbindung eingeschaltet |
 | `mcp_apps` | Zeigt die Seite, die ein Tool mitbringt ([MCP Apps](#pages-a-tool-comes-with)), im Web-Chat unter der Antwort an und lässt sie die Tools dieses Servers aufrufen. Standardmäßig aus - die Seite ist Code des Serverbetreibers - und im Edit-Dialog der Verbindung eingeschaltet |
 | `last_status` | Was die letzte Prüfung ergeben hat, und wann |
@@ -968,6 +969,48 @@ Aufrufe aus der Zeit davor erscheinen gar nicht. API: `used_by` an
 **Zu einem Agent hinzufügen** bindet ein Konto in den Entwurf eines gewählten
 Agents, und das Verbinden eines Kontos per Schlüssel oder das Abschließen seiner
 Anmeldung bietet dasselbe an.
+
+### Eine Verbindung archivieren { #archiving-a-connection }
+
+Ein Konto, das niemand nutzt, lässt sich archivieren statt löschen:
+**Archivieren** im Menü des Kontos auf der Seite der MCP-Server. Die Konten der
+Organisation brauchen `mcp:manage`; ein Mitglied archiviert nur seine eigenen.
+Nichts wird gelöscht: die Zugangsdaten, die Tool-Allowlist und jede Bindung an das
+Konto bleiben. Solange es archiviert ist:
+
+- Agents, die es binden, behalten die Bindung und lassen seine Tools weg, wie bei
+  einem ausgeschalteten Konto. Ihre Specs ändern sich nicht, und Veröffentlichen
+  mit der Bindung ist erlaubt. Die Seite des Agents und der
+  Veröffentlichungsdialog sagen, dass das Konto archiviert ist, mit
+  **Wiederherstellen** und **Lösen**;
+- hat eine Person mehrere Konten eines Servers, überspringt eine Bindung an *das
+  eigene Konto jeder Person* das archivierte und nimmt das nächste;
+- es ist schreibgeschützt. Bearbeiten, Prüfen, erneutes Anmelden und das
+  Verbinden eines Kontos mit demselben Namen werden mit „Restore it first“
+  abgelehnt. Löschen bleibt möglich, und der Name bleibt belegt;
+- die Standardlisten, die Auswahl im Builder, der Workflow-Schritt **MCP call**
+  und die regelmäßige Statusprüfung lassen es weg. Archivieren schließt einen
+  offenen Ausfall, sodass kein **MCP-Server antwortet wieder** folgt. Watches, die
+  es lesen, halten als **Verbindung archiviert** an und laufen nach dem
+  Wiederherstellen weiter. Eine aktive Routine, die ihre Ereignisse darüber
+  empfängt oder es als Quelle liest, läuft nicht, solange es archiviert ist, und
+  läuft nach dem Wiederherstellen wieder. Darüber lässt sich nichts Neues
+  einrichten.
+
+`GET /mcp-connections/{id}/archive-impact` (und dasselbe unter
+`/me/mcp-connections`) nennt die aktiven Agents, die das Konto binden oder es als
+Testsystem einer Umgebung nutzen, unter denen, die du ansehen darfst, zählt die
+übrigen und zählt die aktiven Routinen und Watches, die es erreicht, sowie die
+veröffentlichten Workflows, deren Schritt **MCP call** es nutzt; die Bestätigung
+zeigt das.
+
+`POST …/archive` legt es weg, mit dem Audit-Eintrag `mcp_connection.archived`.
+`POST …/unarchive` stellt es an oder aus wieder her, wie es war, schreibt
+`mcp_connection.unarchived` und prüft ein eingeschaltetes Konto einmal:
+`needs_reconnect` in der Antwort und eine Warnung in der Konsole sagen, dass die
+Prüfung fehlschlug. `GET /mcp-connections?include_archived=true` listet archivierte
+Konten neben den übrigen; der Zustand **Archiviert** im Filter der Seite der
+MCP-Server listet sie zum Wiederherstellen oder Löschen.
 
 ## Der Katalog { #the-catalog }
 

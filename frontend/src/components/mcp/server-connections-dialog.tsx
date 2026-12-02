@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  Archive,
   Building2,
   ExternalLink,
   History,
@@ -22,6 +23,7 @@ import { AddToAgent } from "@/components/agents/add-to-agent";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 import { UsedBy } from "@/components/agents/used-by";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
+import { ArchiveMcpConnectionDialog } from "./archive-mcp-connection-dialog";
 import { McpCallLog } from "./mcp-call-log";
 import { McpServerIcon } from "./mcp-server-icon";
 
@@ -43,6 +45,7 @@ import { useOrganizations } from "@/hooks";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { connectionState, MCP_STATE_LABEL } from "@/lib/mcp-servers";
 import type { McpServerRow } from "@/lib/mcp-servers";
+import type { McpArchiveScope } from "@/lib/mcp-connection-archive-api";
 import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import { cn } from "@/lib/utils";
 import type { Scope } from "./mcp-server-list-types";
@@ -137,6 +140,7 @@ export function ServerConnectionsDialog({
               <div className="min-w-0 space-y-5">
                 <Owners
                   row={row}
+                  scope="organization"
                   heading={t("theOrganizations")}
                   caption={t("boundByAgents")}
                   icon={Building2}
@@ -158,6 +162,7 @@ export function ServerConnectionsDialog({
                 />
                 <Owners
                   row={row}
+                  scope="personal"
                   heading={t("yours")}
                   caption={t("yourChatAndDirectMessages")}
                   icon={User}
@@ -215,6 +220,7 @@ export function ServerConnectionsDialog({
 
 function Owners({
   row,
+  scope,
   heading,
   caption,
   icon: Icon,
@@ -233,6 +239,7 @@ function Owners({
   offerToAgents = false,
 }: {
   row: McpServerRow;
+  scope: McpArchiveScope;
   heading: string;
   caption: string;
   icon: typeof Building2;
@@ -290,6 +297,7 @@ function Owners({
             <Account
               key={connection.id}
               row={row}
+              scope={scope}
               connection={connection}
               readOnly={readOnly}
               busy={busyId === connection.id}
@@ -336,6 +344,7 @@ function ServerMark({ row, className }: { row: McpServerRow; className?: string 
 
 function Account({
   row,
+  scope,
   connection,
   readOnly,
   busy,
@@ -350,6 +359,7 @@ function Account({
   offerToAgents = false,
 }: {
   row: McpServerRow;
+  scope: McpArchiveScope;
   connection: McpConnectionRecord;
   readOnly: boolean;
   busy: boolean;
@@ -371,6 +381,7 @@ function Account({
   const t = useTranslations("mcp");
   const state = connectionState(connection);
   const narrowed = onAudience !== undefined && connection.visibility !== "org";
+  const [archiving, setArchiving] = useState(false);
 
   return (
     <li className="border-border flex items-center gap-3 rounded-xl border px-3 py-2.5">
@@ -495,6 +506,10 @@ function Account({
                   {t("callLog")}
                 </DropdownMenuItem>
               )}
+              <DropdownMenuItem onSelect={() => setArchiving(true)}>
+                <Archive className="h-4 w-4" aria-hidden />
+                {t("archive.action")}
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={onDisconnect}
@@ -505,6 +520,14 @@ function Account({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          {archiving && (
+            <ArchiveMcpConnectionDialog
+              scope={scope}
+              connection={connection}
+              open
+              onOpenChange={setArchiving}
+            />
+          )}
         </span>
       )}
     </li>

@@ -1240,7 +1240,9 @@
       "unbind": "Desvincular",
       "publishNote": "{count, plural, =1 {A base de conhecimento arquivada {names} continua vinculada, e o agent não a pesquisará.} other {As bases de conhecimento arquivadas {names} continuam vinculadas, e o agent não as pesquisará.}}",
       "skillNotice": "O skill »{name}« está arquivado — o agent não o usa",
-      "publishSkillNote": "{count, plural, =1 {O skill arquivado {names} continua vinculado, e o agent não o carregará.} other {Os skills arquivados {names} continuam vinculados, e o agent não os carregará.}}"
+      "publishSkillNote": "{count, plural, =1 {O skill arquivado {names} continua vinculado, e o agent não o carregará.} other {Os skills arquivados {names} continuam vinculados, e o agent não os carregará.}}",
+      "connectionNotice": "A conexão MCP »{name}« está arquivada — o agent não usa as suas ferramentas",
+      "publishConnectionNote": "{count, plural, =1 {A conexão MCP arquivada {names} continua vinculada, e o agent não usará as suas ferramentas.} other {As conexões MCP arquivadas {names} continuam vinculadas, e o agent não usará as suas ferramentas.}}"
     }
   },
   "auth": {
@@ -5131,7 +5133,35 @@
     "showServerPages": "Mostrar as páginas do próprio servidor no chat",
     "showServerPagesHint": "Algumas ferramentas trazem uma página interativa (MCP Apps), como um gráfico ou um dashboard. Ativada, ela aparece abaixo da resposta no chat web e pode usar as ferramentas deste servidor, dentro das ferramentas e aprovações do agente. Desativado por padrão: a página é código do operador do servidor.",
     "serverPageDomains": "Origens permitidas das páginas",
-    "serverPageDomainsHint": "Uma origem HTTPS exata por linha, por exemplo https://viewer.diagrams.net. Apenas as origens também solicitadas pelo servidor são permitidas. Deixe vazio para bloquear recursos externos. As origens aprovadas podem receber dados da página."
+    "serverPageDomainsHint": "Uma origem HTTPS exata por linha, por exemplo https://viewer.diagrams.net. Apenas as origens também solicitadas pelo servidor são permitidas. Deixe vazio para bloquear recursos externos. As origens aprovadas podem receber dados da página.",
+    "archive": {
+      "action": "Arquivar",
+      "filter": "Arquivadas",
+      "title": "Arquivar {name}?",
+      "description": "Nada é excluído. A credencial, as ferramentas e as vinculações são mantidas, nada a usa, e o nome continua ocupado até ser restaurada ou excluída.",
+      "confirm": "Arquivar",
+      "usedBy": "{count, plural, =1 {1 agente ativo a vincula. Mantém a vinculação e deixa de fora as suas ferramentas:} other {# agentes ativos a vinculam. Mantêm a vinculação e deixam de fora as suas ferramentas:}}",
+      "hiddenAgents": "{count, plural, =1 {e 1 agente que você não pode ver} other {e # agentes que você não pode ver}}",
+      "routines": "{count, plural, =1 {1 rotina registrou o seu webhook através dela. Nada de novo pode ser configurado por ela até ser restaurada.} other {# rotinas registraram os seus webhooks através dela. Nada de novo pode ser configurado por ela até ser restaurada.}}",
+      "watches": "{count, plural, =1 {1 vigilância a lê e fica em pausa até ser restaurada.} other {# vigilâncias a leem e ficam em pausa até ser restaurada.}}",
+      "workflows": "{count, plural, =1 {1 workflow publicado a chama. Os seus passos MCP call falham até ser restaurada.} other {# workflows publicados a chamam. Os seus passos MCP call falham até ser restaurada.}}",
+      "archived": "Conexão arquivada",
+      "restored": "Conexão restaurada",
+      "restoredNeedsReconnect": "Conexão restaurada, mas inacessível. Conecte-a de novo antes que um agente a use.",
+      "deleted": "Conexão excluída",
+      "none": "Nenhuma conexão arquivada",
+      "noneHint": "Uma conta arquivada pelo seu menu aparece aqui, para ser restaurada ou excluída.",
+      "ownerOrganization": "Da organização",
+      "ownerPersonal": "Sua",
+      "archivedOn": "Arquivada em {date}",
+      "restore": "Restaurar",
+      "restoreNamed": "Restaurar {name}",
+      "delete": "Excluir",
+      "deleteNamed": "Excluir {name}",
+      "deleteTitle": "Excluir {name}?",
+      "deleteDescription": "A conexão e a sua credencial são removidas para sempre. Os agentes que a vinculam perdem este servidor.",
+      "impactFailed": "Não foi possível ler o que o arquivamento interromperia. Feche isto e tente novamente."
+    }
   },
   "members": {
     "emailPlaceholder": "colega@example.com",
@@ -5716,6 +5746,10 @@
       "mcp-filter": {
         "title": "Encontre um servidor",
         "body": "Pesquise no catálogo ou refine-o por categoria e por já ter conectado o servidor ou não."
+      },
+      "mcp-archived": {
+        "title": "Guardar uma conexão",
+        "body": "Uma conta que ninguém usa pode ser arquivada pelo seu menu: mantém a credencial e as vinculações, os agentes deixam de fora as suas ferramentas e as suas vigilâncias ficam em pausa. Arquivadas mostra-as de novo, com Restaurar e Excluir."
       },
       "notification-bell": {
         "title": "Fique por dentro",
@@ -15765,6 +15799,7 @@
     "urgentBadge": "Urgente imediatamente",
     "stopped": {
       "watches_off": "Desativado para a organização",
+      "connection_archived": "Conexão arquivada",
       "connection_disabled": "Conexão desativada",
       "needs_agent": "Escolha um agente"
     },

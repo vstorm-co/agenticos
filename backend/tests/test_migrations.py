@@ -4407,3 +4407,28 @@ def test_mfa_budget_downgrade_rechecks_a_writer_that_commits_while_it_waits() ->
         with engine.begin() as cleanup:
             cleanup.execute(text("DELETE FROM users WHERE id=:id"), {"id": actor})
         engine.dispose()
+
+
+def test_mcp_connection_archive_migration_adds_and_drops_the_column() -> None:
+    def columns() -> set[str]:
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.connect() as db:
+                return set(
+                    db.execute(
+                        text(
+                            "SELECT column_name FROM information_schema.columns "
+                            "WHERE table_name = 'mcp_connections'"
+                        )
+                    ).scalars()
+                )
+        finally:
+            engine.dispose()
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert "archived_at" in columns()
+    assert _alembic("downgrade", "0410_skill_archive").returncode == 0
+    assert "archived_at" not in columns()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    assert "archived_at" in columns()

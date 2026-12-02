@@ -5274,7 +5274,35 @@
     "showServerPages": "Server'ın kendi sayfalarını sohbette göster",
     "showServerPagesHint": "Bazı tool'lar etkileşimli bir sayfayla gelir (MCP Apps), örneğin bir grafik veya bir dashboard. Açıkken sayfa web sohbetinde yanıtın altında görünür ve Agent'ın tool'ları ve onayları sınırları içinde bu server'ın tool'larını kullanabilir. Varsayılan olarak kapalıdır: sayfa server operatörünün kodudur.",
     "serverPageDomains": "İzin verilen sayfa originleri",
-    "serverPageDomainsHint": "Her satıra https://viewer.diagrams.net gibi tam bir HTTPS origini yazın. Yalnızca server tarafından da istenen originlere izin verilir. Dış kaynakları engellemek için boş bırakın. Onaylanan originler sayfa verilerini alabilir."
+    "serverPageDomainsHint": "Her satıra https://viewer.diagrams.net gibi tam bir HTTPS origini yazın. Yalnızca server tarafından da istenen originlere izin verilir. Dış kaynakları engellemek için boş bırakın. Onaylanan originler sayfa verilerini alabilir.",
+    "archive": {
+      "action": "Arşivle",
+      "filter": "Arşivlenenler",
+      "title": "{name} arşivlensin mi?",
+      "description": "Hiçbir şey silinmez. Kimlik bilgisi, araçları ve bağlamaları korunur, hiçbir şey onu kullanmaz ve geri yüklenene ya da silinene kadar adı alınmış kalır.",
+      "confirm": "Arşivle",
+      "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlamayı korur ve araçlarını dışarıda bırakır:} other {# etkin agent onu bağlıyor. Bağlamayı korurlar ve araçlarını dışarıda bırakırlar:}}",
+      "hiddenAgents": "{count, plural, =1 {ve göremediğin 1 agent} other {ve göremediğin # agent}}",
+      "routines": "{count, plural, =1 {1 rutin webhook'unu bunun üzerinden kaydetti. Geri yüklenene kadar bunun üzerinden yeni bir şey kurulamaz.} other {# rutin webhook'larını bunun üzerinden kaydetti. Geri yüklenene kadar bunun üzerinden yeni bir şey kurulamaz.}}",
+      "watches": "{count, plural, =1 {1 izleme onu okuyor ve geri yüklenene kadar duraklar.} other {# izleme onu okuyor ve geri yüklenene kadar duraklar.}}",
+      "workflows": "{count, plural, =1 {1 yayımlanmış iş akışı onu çağırıyor. MCP call adımları geri yüklenene kadar başarısız olur.} other {# yayımlanmış iş akışı onu çağırıyor. MCP call adımları geri yüklenene kadar başarısız olur.}}",
+      "archived": "Bağlantı arşivlendi",
+      "restored": "Bağlantı geri yüklendi",
+      "restoredNeedsReconnect": "Bağlantı geri yüklendi ama ulaşılamadı. Bir agent kullanmadan önce yeniden bağla.",
+      "deleted": "Bağlantı silindi",
+      "none": "Arşivlenmiş bağlantı yok",
+      "noneHint": "Menüsünden arşivlenen bir hesap, geri yüklemek ya da silmek için burada listelenir.",
+      "ownerOrganization": "Kuruluşun",
+      "ownerPersonal": "Senin",
+      "archivedOn": "{date} tarihinde arşivlendi",
+      "restore": "Geri yükle",
+      "restoreNamed": "{name} geri yükle",
+      "delete": "Sil",
+      "deleteNamed": "{name} sil",
+      "deleteTitle": "{name} silinsin mi?",
+      "deleteDescription": "Bağlantı ve kimlik bilgisi kalıcı olarak kaldırılır. Onu bağlayan agent'lar bu sunucuyu kaybeder.",
+      "impactFailed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin."
+    }
   },
   "sandboxes": {
     "activityLogUnreadable": "Etkinlik günlüğü okunamadı",
@@ -7522,7 +7550,9 @@
       "unbind": "Bağlantıyı kaldır",
       "publishNote": "{count, plural, =1 {Arşivlenmiş {names} bilgi tabanı bağlı kalır ve agent onda arama yapmaz.} other {Arşivlenmiş {names} bilgi tabanları bağlı kalır ve agent onlarda arama yapmaz.}}",
       "skillNotice": "»{name}« skill’i arşivlendi — agent onu kullanmıyor",
-      "publishSkillNote": "{count, plural, =1 {Arşivlenmiş {names} skill’i bağlı kalır ve agent onu yüklemez.} other {Arşivlenmiş {names} skill’leri bağlı kalır ve agent onları yüklemez.}}"
+      "publishSkillNote": "{count, plural, =1 {Arşivlenmiş {names} skill’i bağlı kalır ve agent onu yüklemez.} other {Arşivlenmiş {names} skill’leri bağlı kalır ve agent onları yüklemez.}}",
+      "connectionNotice": "»{name}« MCP bağlantısı arşivlendi — agent araçlarını kullanmıyor",
+      "publishConnectionNote": "{count, plural, =1 {Arşivlenmiş {names} MCP bağlantısı bağlı kalır ve agent araçlarını kullanmaz.} other {Arşivlenmiş {names} MCP bağlantıları bağlı kalır ve agent araçlarını kullanmaz.}}"
     }
   },
   "dashboard": {
@@ -8971,6 +9001,10 @@
       "mcp-filter": {
         "title": "Sunucu bulun",
         "body": "Katalogda arayın veya kategoriye ve daha önce bağlanıp bağlanmadığına göre daraltın."
+      },
+      "mcp-archived": {
+        "title": "Bir bağlantıyı kaldır",
+        "body": "Kimsenin kullanmadığı bir hesap menüsünden arşivlenebilir: kimlik bilgisini ve bağlamalarını korur, agent'lar araçlarını dışarıda bırakır ve izlemeleri duraklar. Arşivlenenler onları yeniden Geri yükle ve Sil ile gösterir."
       },
       "notification-bell": {
         "title": "Gelişmelerden haberdar olun",
@@ -14072,6 +14106,7 @@
     "urgentBadge": "Hemen önemli",
     "stopped": {
       "watches_off": "Kuruluş için kapalı",
+      "connection_archived": "Bağlantı arşivlendi",
       "connection_disabled": "Bağlantı kapalı"
     },
     "activeLabel": "{title} öğesini izle",

@@ -1,5 +1,5 @@
 ---
-source_sha: "125a69f31f11"
+source_sha: "6c92d81a70fd"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -275,7 +275,9 @@ guardada antes de que existieran los propósitos, se acepta. Mira
 [el catálogo de capabilities](reference/capabilities.md#what-a-binding-may-change).
 
 **Conexiones MCP.** Bearer tokens y cargas útiles de OAuth, selladas a la
-organización o al miembro. Mira [MCP](mcp.md#authentication).
+organización o al miembro. Mira [MCP](mcp.md#authentication). Una conexión
+[archivada](mcp.md#archiving-a-connection) conserva su credencial sellada y
+descarta un inicio de sesión en curso; borrarla elimina la credencial.
 
 <a id="connected-accounts"></a>
 

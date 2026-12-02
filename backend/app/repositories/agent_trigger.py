@@ -180,6 +180,22 @@ async def list_for_connection(
     return list(result.scalars().all())
 
 
+async def count_active_for_connection(
+    db: AsyncSession, *, connection_id: UUID, organization_id: UUID
+) -> int:
+    """How many routines that are on registered their webhook through this connection."""
+    result = await db.execute(
+        select(func.count())
+        .select_from(AgentTrigger)
+        .where(
+            AgentTrigger.connection_id == connection_id,
+            AgentTrigger.organization_id == organization_id,
+            AgentTrigger.is_active.is_(True),
+        )
+    )
+    return result.scalar_one()
+
+
 async def list_active_for_event_source(
     db: AsyncSession, *, organization_id: UUID, event_source: str
 ) -> list[AgentTrigger]:

@@ -23,6 +23,7 @@ import { LoadingState, ErrorState } from "@/components/states";
 import { ListFilters } from "@/components/ui/list-filters";
 import { CardStatus, McpServerCard } from "@/components/mcp/mcp-server-card";
 import { McpConnectionDialog } from "@/components/mcp/mcp-connection-dialog";
+import { ArchivedMcpConnections } from "@/components/mcp/archived-mcp-connections";
 import { ServerConnectionsDialog } from "@/components/mcp/server-connections-dialog";
 import { McpToolPickerDialog } from "@/components/mcp/mcp-tool-picker-dialog";
 import {
@@ -193,7 +194,11 @@ export function McpServerList({
   const onboarding = presentation === "onboarding";
   const featured = onboarding && !browsing;
   const [category, setCategory] = useState<string>("all");
-  const [state, setState] = useState<McpServerStateFilter>("all");
+  // "archived" lists the archived connections instead of the catalog: they hold
+  // no server row of their own, since every listing behind the catalog leaves
+  // them out.
+  const [state, setState] = useState<McpServerStateFilter | "archived">("all");
+  const archivedView = state === "archived";
   // What a server asks for, asked of the server like the category: the mirror's
   // rows say it only where the catalog check found it out (#2103).
   const [auth, setAuth] = useState<McpAuthKind | "all">("all");
@@ -209,8 +214,8 @@ export function McpServerList({
     category === "all" ? "" : category,
     auth === "all" ? "" : auth,
     page,
-    !featured,
-    state,
+    !featured && !archivedView,
+    archivedView ? "all" : state,
   );
 
   // The API groups accessible accounts and applies every filter before paging,
@@ -705,7 +710,7 @@ export function McpServerList({
         headerTour="mcp-catalog"
         title={t("servers")}
         counted={
-          featured
+          featured || archivedView
             ? undefined
             : listing.isLoading || listing.error
               ? null
@@ -759,17 +764,22 @@ export function McpServerList({
                     <Select
                       value={state}
                       onValueChange={(value) => {
-                        setState(value as McpServerStateFilter);
+                        setState(value as McpServerStateFilter | "archived");
                         setPage(0);
                       }}
                     >
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("connectionState")}>
+                      <SelectTrigger
+                        className="w-full min-w-0"
+                        aria-label={t("connectionState")}
+                        data-tour="mcp-archived"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">{t("anyState")}</SelectItem>
                         <SelectItem value="connected">{t("connected")}</SelectItem>
                         <SelectItem value="not-connected">{t("notConnected")}</SelectItem>
+                        <SelectItem value="archived">{t("archive.filter")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -791,7 +801,9 @@ export function McpServerList({
         }
         contentClassName="space-y-4 p-0 pt-2"
       >
-        {loadError ? (
+        {archivedView ? (
+          <ArchivedMcpConnections canManageOrganization={canManageOrganization} />
+        ) : loadError ? (
           <ErrorState
             title={t("catalogLoadFailed")}
             description={getErrorMessage(loadError, tErrors)}
