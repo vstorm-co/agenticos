@@ -43,7 +43,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Stop one unanswered sign-in check from leaving every other console tab on "Checking authentication...". A tab now holds the shared sign-in lock for at most 20 seconds, so a request the server never answers no longer blocks the rest of the browser until that tab is closed.
+- Stop one unanswered sign-in check from leaving every other console tab on "Checking authentication...". A tab now holds the shared sign-in lock for at most 20 seconds, so a request the server never answers no longer blocks the rest of the browser until that tab is closed. Sign-in, sign-out and impersonation keep the lock until they finish, so a slow one cannot overwrite a newer session another tab has just started.
 - Make mobile Chat controls easier to read with aligned model, rules and context rows, clearer section headings, and a scrollable body that keeps the close action visible.
 
 - Collapse the conversation list before the application navigation as chat space narrows. Browser, Desktop and Files keep room for the conversation; expanding an automatically collapsed sidebar opens a drawer without squeezing the chat. Saved sidebar preferences are preserved.

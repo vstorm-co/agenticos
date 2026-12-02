@@ -26,6 +26,7 @@ const RECENT_REFRESH_MS = 10_000;
 // request the server never answered held it for good, and every other tab of the
 // console waited on "Checking authentication..." until the holding tab was
 // closed. Past this the lock moves on and the holder's request goes on without it.
+// Not for a request that replaces or clears the session: see `untilSettled`.
 export const MAX_LOCK_HOLD_MS = 20_000;
 
 let localQueue: Promise<void> = Promise.resolve();
@@ -34,18 +35,34 @@ const HOLD_EXPIRED = Symbol("hold-expired");
 
 type Held<T> = { value: T } | { expired: typeof HOLD_EXPIRED; work: Promise<T> };
 
+export type AuthLockOptions = {
+  /**
+   * Hold the lock until the work settles, however long that takes. For a request
+   * whose response replaces or clears the session cookies - sign-in, sign-out,
+   * impersonation: released early, another tab's writer could finish first and
+   * this one's late `Set-Cookie` would then overwrite or clear the newer session.
+   */
+  untilSettled?: boolean;
+};
+
 /**
- * Run `fn` holding the cross-tab auth lock, for at most `MAX_LOCK_HOLD_MS`.
+ * Run `fn` holding the cross-tab auth lock, for at most `MAX_LOCK_HOLD_MS`
+ * unless `untilSettled` is set.
  *
  * Work that finishes in time answers after the lock is released, as it always
  * did. Work that outlives the limit releases the lock first and answers when it
  * settles. `signal` cancels a caller still waiting for the lock.
  */
-export function withAuthLock<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+export function withAuthLock<T>(
+  fn: () => Promise<T>,
+  signal?: AbortSignal,
+  options: AuthLockOptions = {},
+): Promise<T> {
   if (signal?.aborted) return Promise.reject(signal.reason);
   const hold = async (): Promise<Held<T>> => {
     signal?.throwIfAborted();
     const work = fn();
+    if (options.untilSettled) return { value: await work };
     let timer: ReturnType<typeof setTimeout> | undefined;
     const limit = new Promise<typeof HOLD_EXPIRED>((expire) => {
       timer = setTimeout(() => expire(HOLD_EXPIRED), MAX_LOCK_HOLD_MS);

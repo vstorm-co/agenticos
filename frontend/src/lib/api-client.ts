@@ -414,19 +414,24 @@ class ApiClient {
       const path = endpoint.replace(/\?[\s\S]*/, "");
       const serverRefreshing = SERVER_REFRESHING.has(path);
       const sessionWriter = replacesSession(fetchOptions.method, path);
+      const lockOptions = { untilSettled: sessionWriter };
       const fetchCurrent = () => {
         requireSession(context);
         return doFetch();
       };
       let response = await (serverRefreshing || sessionWriter
-        ? withAuthLock(() => {
-            requireSession(context);
-            if (sessionWriter) {
-              context.generation = useAuthStore.getState().invalidateSessionWork();
-              stepUpGeneration = useStepUpStore.getState().cancellationGeneration;
-            }
-            return doFetch();
-          }, fetchOptions.signal ?? undefined)
+        ? withAuthLock(
+            () => {
+              requireSession(context);
+              if (sessionWriter) {
+                context.generation = useAuthStore.getState().invalidateSessionWork();
+                stepUpGeneration = useStepUpStore.getState().cancellationGeneration;
+              }
+              return doFetch();
+            },
+            fetchOptions.signal ?? undefined,
+            lockOptions,
+          )
         : doFetch());
       if (serverRefreshing || sessionWriter) requireSession(context);
 
@@ -444,7 +449,11 @@ class ApiClient {
         if (outcome === "refreshed") {
           requireSession(context);
           retriedAfterRefresh = true;
-          response = await withAuthLock(fetchCurrent, fetchOptions.signal ?? undefined);
+          response = await withAuthLock(
+            fetchCurrent,
+            fetchOptions.signal ?? undefined,
+            lockOptions,
+          );
           mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
         }
       }
@@ -460,10 +469,14 @@ class ApiClient {
         (await useStepUpStore.getState().ask(method)) &&
         sameStepUpContext()
       ) {
-        response = await withAuthLock(() => {
-          if (!sameStepUpContext()) throw new SessionChangedError();
-          return fetchCurrent();
-        }, fetchOptions.signal ?? undefined);
+        response = await withAuthLock(
+          () => {
+            if (!sameStepUpContext()) throw new SessionChangedError();
+            return fetchCurrent();
+          },
+          fetchOptions.signal ?? undefined,
+          lockOptions,
+        );
         mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
       }
 

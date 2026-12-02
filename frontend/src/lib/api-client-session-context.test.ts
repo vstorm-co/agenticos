@@ -613,3 +613,20 @@ it.each(["user", "owner", "token", "authenticated-flag"])(
     });
   },
 );
+
+it.each([
+  ["POST", "/auth/login", true],
+  ["POST", "/auth/logout", true],
+  ["DELETE", "/auth/impersonation", true],
+  ["GET", "/auth/me", false],
+])("holds the auth lock for %s %s until it settles: %s", async (method, endpoint, untilSettled) => {
+  // Released early, a writer's late Set-Cookie could land after another tab's
+  // newer sign-in or sign-out and overwrite it. A session read may move on.
+  const lock = vi.spyOn(authLock, "withAuthLock");
+  vi.stubGlobal("navigator", {});
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok()));
+
+  await apiClient.raw(endpoint, { method });
+
+  expect(lock).toHaveBeenCalledWith(expect.any(Function), undefined, { untilSettled });
+});

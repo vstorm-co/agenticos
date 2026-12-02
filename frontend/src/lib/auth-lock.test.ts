@@ -157,6 +157,32 @@ describe("a holder whose request never answers", () => {
     await expect(slow).resolves.toBe("late");
   });
 
+  it.each([
+    ["across tabs", stubLocks],
+    ["within a tab without Web Locks", () => vi.stubGlobal("navigator", {})],
+  ])("keeps the lock %s past the limit for a session writer", async (_where, stub) => {
+    vi.useFakeTimers();
+    stub();
+    let answer = (_value: string) => {};
+    const writer = withAuthLock(
+      () =>
+        new Promise<string>((resolve) => {
+          answer = resolve;
+        }),
+      undefined,
+      { untilSettled: true },
+    );
+    const next = vi.fn(async () => "next");
+    const waiting = withAuthLock(next);
+
+    await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS * 3);
+    expect(next).not.toHaveBeenCalled();
+
+    answer("signed in");
+    await expect(writer).resolves.toBe("signed in");
+    await expect(waiting).resolves.toBe("next");
+  });
+
   it("keeps the lock no longer than the work when the work is quick", async () => {
     vi.useFakeTimers();
     stubLocks();
