@@ -1,0 +1,234 @@
+"""The housekeeping routes: paths, the one role gate, and that the service gets the caller.
+
+What the service decides - visibility, keeps, snoozes - is tested against a real
+database in `tests/integration/test_housekeeping.py`; what is here is the wiring.
+"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import UUID, uuid4
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from app.api import deps
+from app.core.config import settings
+from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext, OrgRoleName
+from app.main import app
+from app.schemas.housekeeping import (
+    HousekeepingFindingList,
+    HousekeepingKeepRead,
+    HousekeepingSnoozeRead,
+    HousekeepingSummary,
+    ResourceUsageRead,
+    resolve_settings,
+)
+
+pytestmark = pytest.mark.anyio
+
+ORG = uuid4()
+BASE = f"{settings.API_V1_STR}/housekeeping"
+SERVICE = "app.services.housekeeping.service.HousekeepingService"
+NOW = datetime(2026, 12, 2, tzinfo=UTC)
+
+
+@asynccontextmanager
+async def _client(role: OrgRoleName = OrgRoleName.ADMIN) -> AsyncIterator[AsyncClient]:
+    caller = uuid4()
+    app.dependency_overrides[deps.get_current_user] = lambda: MagicMock(
+        id=caller, is_app_admin=False
+    )
+    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+        user_id=caller, organization_id=ORG, role=role
+    )
+    app.dependency_overrides[deps.get_db_session] = lambda: MagicMock()
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()
+
+
+async def test_any_member_reads_the_thresholds() -> None:
+    with patch(f"{SERVICE}.settings", new=AsyncMock(return_value=resolve_settings(None))):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.get(f"{BASE}/settings")
+
+    assert response.status_code == 200
+    assert response.json()["agent"] == {"enabled": True, "days": 60}
+
+
+async def test_changing_thresholds_needs_org_settings() -> None:
+    updated = AsyncMock(return_value=resolve_settings({"agent": {"days": 90}}))
+    with patch(f"{SERVICE}.update_settings", new=updated):
+        async with _client(OrgRoleName.MEMBER) as client:
+            refused = await client.patch(f"{BASE}/settings", json={"agent": {"days": 90}})
+        async with _client() as client:
+            allowed = await client.patch(f"{BASE}/settings", json={"agent": {"days": 90}})
+
+    assert refused.status_code == 403
+    assert allowed.status_code == 200
+    assert allowed.json()["agent"]["days"] == 90
+    updated.assert_awaited_once()
+
+
+async def test_a_threshold_out_of_bounds_names_the_field() -> None:
+    async with _client() as client:
+        response = await client.patch(f"{BASE}/settings", json={"agent": {"days": 3}})
+
+    assert response.status_code == 422
+    fields = [problem["field"] for problem in response.json()["error"]["details"]["fields"]]
+    assert fields == ["agent.days"]
+
+
+async def test_findings_pass_the_filters_and_page_through() -> None:
+    listed = AsyncMock(return_value=HousekeepingFindingList(items=[], total=0, as_of=NOW))
+    resource_id = uuid4()
+    with patch(f"{SERVICE}.findings", new=listed):
+        async with _client(OrgRoleName.MEMBER) as client:
+            response = await client.get(
+                f"{BASE}/findings",
+                params={
+                    "resource_type": "agent",
+                    "resource_id": str(resource_id),
+                    "rule": "archived_long",
+                    "skip": 5,
+                    "limit": 10,
+                },
+            )
+
+    assert response.status_code == 200
+    assert listed.await_args is not None
+    assert listed.await_args.kwargs == {
+        "resource_type": "agent",
+        "resource_id": resource_id,
+        "rule": "archived_long",
+        "skip": 5,
+        "limit": 10,
+    }
+
+
+async def test_an_unknown_resource_type_is_refused_before_the_service() -> None:
+    async with _client() as client:
+        response = await client.get(f"{BASE}/findings", params={"resource_type": "spaceship"})
+
+    assert response.status_code == 422
+
+
+async def test_the_summary_is_returned_as_the_service_built_it() -> None:
+    summary = HousekeepingSummary(items=[], as_of=None, money_visible=False)
+    with patch(f"{SERVICE}.summary", new=AsyncMock(return_value=summary)):
+        async with _client(OrgRoleName.MEMBER) as client:
+            response = await client.get(f"{BASE}/summary")
+
+    assert response.status_code == 200
+    assert response.json() == {"items": [], "as_of": None, "money_visible": False}
+
+
+async def test_a_keep_is_recorded_and_withdrawn() -> None:
+    resource_id, keep_id = uuid4(), uuid4()
+    keep = HousekeepingKeepRead(
+        id=keep_id,
+        resource_type="agent",
+        resource_id=resource_id,
+        reason="seasonal",
+        note=None,
+        expires_at=None,
+        created_at=NOW,
+        decided_by_user_id=None,
+    )
+    revoked = AsyncMock()
+    with (
+        patch(f"{SERVICE}.record_keep", new=AsyncMock(return_value=keep)),
+        patch(f"{SERVICE}.revoke_keep", new=revoked),
+    ):
+        async with _client(OrgRoleName.MEMBER) as client:
+            created = await client.post(
+                f"{BASE}/keeps",
+                json={
+                    "resource_type": "agent",
+                    "resource_id": str(resource_id),
+                    "reason": "seasonal",
+                    "duration": "never",
+                },
+            )
+            removed = await client.delete(f"{BASE}/keeps/{keep_id}")
+
+    assert created.status_code == 201
+    assert created.json()["id"] == str(keep_id)
+    assert removed.status_code == 204
+    assert revoked.await_args is not None
+    assert revoked.await_args.args[1] == keep_id
+
+
+async def test_a_keep_note_over_the_limit_is_refused() -> None:
+    async with _client() as client:
+        response = await client.post(
+            f"{BASE}/keeps",
+            json={
+                "resource_type": "agent",
+                "resource_id": str(uuid4()),
+                "reason": "other",
+                "note": "x" * 501,
+                "duration": "3m",
+            },
+        )
+
+    assert response.status_code == 422
+
+
+async def test_a_finding_is_snoozed_and_shown_again() -> None:
+    finding_id = uuid4()
+    snoozed = AsyncMock(return_value=HousekeepingSnoozeRead(finding_id=finding_id, until=NOW))
+    unsnoozed = AsyncMock()
+    with (
+        patch(f"{SERVICE}.snooze", new=snoozed),
+        patch(f"{SERVICE}.unsnooze", new=unsnoozed),
+    ):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.post(
+                f"{BASE}/findings/{finding_id}/snooze", json={"duration": "1m"}
+            )
+            removed = await client.delete(f"{BASE}/findings/{finding_id}/snooze")
+
+    assert response.status_code == 200
+    assert snoozed.await_args is not None
+    assert snoozed.await_args.args[1:] == (finding_id, "1m")
+    assert removed.status_code == 204
+    unsnoozed.assert_awaited_once()
+
+
+async def test_usage_of_a_resource_the_caller_cannot_reach_is_a_404() -> None:
+    resource_id = uuid4()
+    missing = AsyncMock(
+        side_effect=NotFoundError(message="Resource not found", details={"resource_id": "x"})
+    )
+    with patch(f"{SERVICE}.usage", new=missing):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.get(f"{BASE}/resources/agent/{resource_id}/usage")
+
+    assert response.status_code == 404
+
+
+async def test_usage_is_returned_for_a_resource_the_caller_reaches() -> None:
+    resource_id = uuid4()
+    usage = ResourceUsageRead(
+        resource_type="routine",
+        resource_id=resource_id,
+        last_used_at=None,
+        last_used_by_user_id=None,
+        unused_since=NOW,
+        as_of=NOW,
+        keep=None,
+        cost_30d_usd=None,
+        dependants=[],
+    )
+    with patch(f"{SERVICE}.usage", new=AsyncMock(return_value=usage)):
+        async with _client() as client:
+            response = await client.get(f"{BASE}/resources/routine/{resource_id}/usage")
+
+    assert response.status_code == 200
+    assert UUID(response.json()["resource_id"]) == resource_id

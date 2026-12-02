@@ -1,0 +1,67 @@
+"""Who may act on a flagged resource, and so who is shown its finding.
+
+A finding is shown to whoever could carry out what it suggests through the
+resource's own page, decided per type by that page's own rule. A personal
+resource's finding goes to its owner alone and is decided before any of this.
+"""
+
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.permissions import AuthContext, Perm
+from app.db.models.agent import Agent
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.watch import Watch
+from app.db.models.workflow import Workflow
+from app.repositories import housekeeping_repo
+from app.services.access import AGENT, WORKFLOW, accessible_ids
+
+
+async def actionable_ids(
+    db: AsyncSession, ctx: AuthContext, resource_type: str, ids: list[UUID]
+) -> set[UUID]:
+    """Which of these resources the caller may act on; an unknown type yields none."""
+    if ctx.user_id is None or resource_type not in housekeeping_repo.RESOURCE_MODELS:
+        return set()
+    rows = await housekeeping_repo.resources(
+        db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
+    )
+    if resource_type == "agent":
+        agents = [row for row in rows if isinstance(row, Agent)]
+        return await accessible_ids(db, ctx, agents, Perm.AGENTS_EDIT, resource_type=AGENT)
+    if resource_type == "workflow":
+        workflows = [row for row in rows if isinstance(row, Workflow)]
+        return await accessible_ids(db, ctx, workflows, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW)
+    if resource_type == "watch":
+        return {row.id for row in rows if isinstance(row, Watch) and row.user_id == ctx.user_id}
+    return await _manageable_routines(db, ctx, [r for r in rows if isinstance(r, AgentTrigger)])
+
+
+async def _manageable_routines(
+    db: AsyncSession, ctx: AuthContext, routines: list[AgentTrigger]
+) -> set[UUID]:
+    """The routines the caller may manage, by the routine page's own rule.
+
+    Its creator with `agents:run` on the agent, or anyone with `agents:edit` on
+    it; a one-off routine is its creator's alone.
+    """
+    agents = await housekeeping_repo.resources(
+        db,
+        organization_id=ctx.organization_id,
+        resource_type="agent",
+        ids=list({routine.agent_id for routine in routines}),
+    )
+    owned = [agent for agent in agents if isinstance(agent, Agent)]
+    may_run = await accessible_ids(db, ctx, owned, Perm.AGENTS_RUN, resource_type=AGENT)
+    may_edit = await accessible_ids(db, ctx, owned, Perm.AGENTS_EDIT, resource_type=AGENT)
+    return {
+        routine.id
+        for routine in routines
+        if (routine.created_by_user_id == ctx.user_id and routine.agent_id in may_run)
+        or (not routine.one_shot and routine.agent_id in may_edit)
+    }
+
+
+def may_see_money(ctx: AuthContext) -> bool:
+    return ctx.has(Perm.RUNS_VIEW) or ctx.has(Perm.BUDGETS_MANAGE)

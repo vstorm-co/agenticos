@@ -408,6 +408,7 @@ FileUploadSvc = Annotated[FileUploadService, Depends(get_file_upload_service)]
 from app.repositories import member_repo
 from app.services.organization import OrganizationService
 from app.services.retention import RetentionService
+from app.services.housekeeping import HousekeepingService
 from app.services.member import MemberService
 from app.services.invitation import InvitationService
 from app.services.invitation_staging import InvitationStagingService
@@ -443,7 +444,13 @@ def get_invitation_staging_service(redis: Redis) -> InvitationStagingService:
     return InvitationStagingService(redis)
 
 
+def get_housekeeping_service(db: DBSession) -> HousekeepingService:
+    """Create HousekeepingService instance with database session."""
+    return HousekeepingService(db)
+
+
 OrganizationSvc = Annotated[OrganizationService, Depends(get_organization_service)]
+HousekeepingSvc = Annotated[HousekeepingService, Depends(get_housekeeping_service)]
 RetentionSvc = Annotated[RetentionService, Depends(get_retention_service)]
 MemberSvc = Annotated[MemberService, Depends(get_member_service)]
 InvitationSvc = Annotated[InvitationService, Depends(get_invitation_service)]

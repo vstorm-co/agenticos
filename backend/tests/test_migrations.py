@@ -35,12 +35,14 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from time import monotonic, sleep
-from uuid import uuid4
+from types import SimpleNamespace
+from uuid import UUID, uuid4
 
 import pytest
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, delete, insert, inspect, select, text, update
+from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import Session as DatabaseSession
@@ -76,6 +78,23 @@ _HISTORICAL_ORGANIZATION_INSERT = text(
     "INSERT INTO organizations (id, name, slug, created_by_user_id, is_personal) "
     "VALUES (:id, :name, :slug, :owner, false)"
 )
+
+
+def _historical_agent(
+    db: Connection | DatabaseSession, organization_id: UUID, **values: object
+) -> SimpleNamespace:
+    """An agent written naming only `values` and the columns' Python defaults.
+
+    The ORM names every mapped column, so a column added after the revision a
+    test stands at would fail its insert; a core insert names only these.
+    """
+    from app.db.models.agent import Agent
+
+    agent_id = values.pop("id", None) or uuid4()
+    db.execute(
+        insert(Agent.__table__).values(id=agent_id, organization_id=organization_id, **values)
+    )
+    return SimpleNamespace(id=agent_id)
 
 
 def _url(database: str) -> str:
@@ -324,9 +343,9 @@ def test_delete_crosslink_migration_preserves_rows_and_defers_only_checks() -> N
                 ),
                 {"id": org_id, "slug": f"crosslinks-{org_id}", "creator": creator_id},
             )
-            agent = Agent(organization_id=org_id, name="Reporter", slug=f"reporter-{uuid4()}")
+            agent = _historical_agent(db, org_id, name="Reporter", slug=f"reporter-{uuid4()}")
             chat = Conversation(organization_id=org_id, user_id=owner_id, title="Private")
-            db.add_all([agent, chat])
+            db.add(chat)
             db.flush()
             version = AgentVersion(organization_id=org_id, agent_id=agent.id, version=1, spec={})
             db.add(version)
@@ -533,7 +552,6 @@ def test_delete_crosslink_migration_preserves_rows_and_defers_only_checks() -> N
 
 def test_run_conversation_check_waits_for_every_account_delete_cascade() -> None:
     """Deleting an account succeeds in either trigger order once its runs were written."""
-    from app.db.models.agent import Agent
     from app.db.models.agent_run import AgentRun
     from app.db.models.conversation import Conversation
 
@@ -564,9 +582,9 @@ def test_run_conversation_check_waits_for_every_account_delete_cascade() -> None
                 ),
                 {"id": org_id, "slug": f"erasure-{org_id}", "creator": creator_id},
             )
-            agent = Agent(organization_id=org_id, name="Helper", slug=f"helper-{uuid4()}")
+            agent = _historical_agent(db, org_id, name="Helper", slug=f"helper-{uuid4()}")
             chat = Conversation(organization_id=org_id, user_id=owner_id, title="Private")
-            db.add_all([agent, chat])
+            db.add(chat)
             db.flush()
             # Core inserts still apply current Python defaults to later columns;
             # historical SQL must stay independent of the model at head.
@@ -2421,7 +2439,6 @@ def test_routine_activation_index_round_trip_preserves_legacy_policy() -> None:
     """0332_routine_activation_lookup.py adds only a reversible lookup index."""
     from sqlalchemy import inspect
 
-    from app.db.models.agent import Agent
     from app.db.models.agent_run import AgentRun
 
     result = _alembic("downgrade", "base")
@@ -2447,11 +2464,9 @@ def test_routine_activation_index_round_trip_preserves_legacy_policy() -> None:
                     "owner": owner_id,
                 },
             )
-            agent = Agent(
-                name="Legacy", slug=f"legacy-{uuid4()}", organization_id=org_id, draft_spec={}
+            agent = _historical_agent(
+                db, org_id, name="Legacy", slug=f"legacy-{uuid4()}", draft_spec={}
             )
-            db.add(agent)
-            db.flush()
             db.execute(
                 text(
                     "INSERT INTO agent_runs (id, organization_id, agent_id, surface, status, "
@@ -2613,7 +2628,6 @@ def test_batch_receipts_keep_their_keys_when_legacy_results_are_erased() -> None
 
 def test_github_filter_diagnostic_preserves_existing_routine_policy() -> None:
     """0337_github_filter_diagnostic.py adds a nullable snapshot without widening authors."""
-    from app.db.models.agent import Agent
 
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
@@ -2638,11 +2652,9 @@ def test_github_filter_diagnostic_preserves_existing_routine_policy() -> None:
                     "owner": owner_id,
                 },
             )
-            agent = Agent(
-                organization_id=org_id, name="Triage", slug=f"triage-{uuid4()}", draft_spec={}
+            agent = _historical_agent(
+                db, org_id, name="Triage", slug=f"triage-{uuid4()}", draft_spec={}
             )
-            db.add(agent)
-            db.flush()
             db.execute(
                 text(
                     "INSERT INTO agent_triggers "
@@ -2790,7 +2802,6 @@ def test_account_appearance_migration_preserves_existing_users_and_defaults() ->
 
 
 def test_matrix_surface_migration_preserves_existing_exposures() -> None:
-    from app.db.models.agent import Agent
     from app.db.models.agent_exposure import AgentExposure
     from app.db.models.channel_bot import ChannelBot
     from app.db.models.channel_identity import ChannelIdentity
@@ -2819,14 +2830,14 @@ def test_matrix_surface_migration_preserves_existing_exposures() -> None:
                     "owner": user_id,
                 },
             )
-            agent = Agent(organization_id=org_id, slug="matrix-migration", name="Matrix migration")
+            agent = _historical_agent(db, org_id, slug="matrix-migration", name="Matrix migration")
             bot = ChannelBot(
                 organization_id=org_id,
                 platform="slack",
                 name="Existing bot",
                 token_encrypted="sealed",
             )
-            db.add_all([agent, bot])
+            db.add(bot)
             db.flush()
             exposure = AgentExposure(
                 organization_id=org_id, agent_id=agent.id, channel_bot_id=bot.id, surface="slack"
@@ -3054,7 +3065,6 @@ def test_custom_pricing_upgrade_preserves_existing_profiles_and_downgrades_clean
 
 
 def test_routine_chat_mode_migration_maps_destinations_without_changing_authority() -> None:
-    from app.db.models.agent import Agent
     from app.db.models.conversation import Conversation
 
     assert _alembic("upgrade", "head").returncode == 0
@@ -3073,15 +3083,12 @@ def test_routine_chat_mode_migration_maps_destinations_without_changing_authorit
                     "owner": user_id,
                 },
             )
-            agent = Agent(
-                organization_id=org_id,
-                owner_user_id=user_id,
-                name="Reporter",
-                slug=f"reporter-{uuid4()}",
+            agent = _historical_agent(
+                db, org_id, owner_user_id=user_id, name="Reporter", slug=f"reporter-{uuid4()}"
             )
             target = Conversation(organization_id=org_id, user_id=user_id)
             history = Conversation(organization_id=org_id, user_id=None)
-            db.add_all([agent, target, history])
+            db.add_all([target, history])
             db.flush()
             policy = {"id": "retained-source-consent", "scope_hash": "unchanged"}
             for label, answer_to, result_mode in (
@@ -3150,7 +3157,6 @@ def test_routine_chat_mode_migration_maps_destinations_without_changing_authorit
 
 
 def test_routine_archive_migration_dates_existing_pauses_and_tracks_new_ones() -> None:
-    from app.db.models.agent import Agent
 
     assert _alembic("upgrade", "head").returncode == 0
     assert _alembic("downgrade", "0399_account_sessions").returncode == 0
@@ -3163,14 +3169,9 @@ def test_routine_archive_migration_dates_existing_pauses_and_tracks_new_ones() -
                 _HISTORICAL_ORGANIZATION_INSERT,
                 {"id": org_id, "name": "Archive", "slug": f"archive-{org_id}", "owner": user_id},
             )
-            agent = Agent(
-                organization_id=org_id,
-                owner_user_id=user_id,
-                name="Reporter",
-                slug=f"reporter-{uuid4()}",
+            agent = _historical_agent(
+                db, org_id, owner_user_id=user_id, name="Reporter", slug=f"reporter-{uuid4()}"
             )
-            db.add(agent)
-            db.flush()
             for name, active in (("running", True), ("paused", False)):
                 db.execute(
                     text(
@@ -3219,7 +3220,6 @@ def test_routine_archive_migration_dates_existing_pauses_and_tracks_new_ones() -
 
 
 def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() -> None:
-    from app.db.models.agent import Agent
     from app.db.models.agent_run import AgentRun
 
     assert _alembic("upgrade", "head").returncode == 0
@@ -3234,16 +3234,11 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
                 {"id": org_id, "name": "Usage", "slug": f"usage-{org_id}", "owner": user_id},
             )
             used, idle = (
-                Agent(
-                    organization_id=org_id,
-                    owner_user_id=user_id,
-                    name=name,
-                    slug=f"{name}-{uuid4()}",
+                _historical_agent(
+                    db, org_id, owner_user_id=user_id, name=name, slug=f"{name}-{uuid4()}"
                 )
                 for name in ("used", "idle")
             )
-            db.add_all([used, idle])
-            db.flush()
             for surface, is_test, days in (("web", False, 3), ("web", True, 1), ("eval", False, 1)):
                 db.add(
                     AgentRun(
@@ -3284,6 +3279,96 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
             assert rows[idle_id].last_used_at is None
             assert abs((rows[idle_id].tracked_since - watermark).total_seconds()) < 60
         assert _alembic("downgrade", "0403_routine_archive").returncode == 0
+        assert _alembic("upgrade", "head").returncode == 0
+    finally:
+        engine.dispose()
+
+
+def test_housekeeping_migration_dates_archived_agents_and_workflows_from_the_audit() -> None:
+    from app.db.models.agent import Agent
+    from app.db.models.workflow import Workflow
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert _alembic("downgrade", "0404_resource_last_uses").returncode == 0
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    archived_on = datetime(2026, 3, 1, tzinfo=UTC)
+    try:
+        with engine.begin() as db:
+            user_id, org_id = uuid4(), uuid4()
+            db.execute(_HISTORICAL_USER_INSERT, {"id": user_id, "email": f"{user_id}@example.com"})
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {"id": org_id, "name": "Tidy", "slug": f"tidy-{org_id}", "owner": user_id},
+            )
+            audited, unaudited, live, workflow = uuid4(), uuid4(), uuid4(), uuid4()
+            for agent_id, status in (
+                (audited, "archived"),
+                (unaudited, "archived"),
+                (live, "published"),
+            ):
+                db.execute(
+                    insert(Agent.__table__).values(
+                        id=agent_id,
+                        organization_id=org_id,
+                        owner_user_id=user_id,
+                        name="Agent",
+                        slug=f"agent-{agent_id}",
+                        status=status,
+                    )
+                )
+            db.execute(
+                insert(Workflow.__table__).values(
+                    id=workflow,
+                    organization_id=org_id,
+                    owner_user_id=user_id,
+                    name="Flow",
+                    slug=f"flow-{workflow}",
+                    status="archived",
+                    draft_graph={},
+                )
+            )
+            for action, target_type, target in (
+                ("agent.archived", "agent", audited),
+                ("workflow.archived", "workflow", workflow),
+            ):
+                db.execute(
+                    text(
+                        "INSERT INTO app_admin_audit_logs "
+                        "(id, organization_id, action, target_type, target_id, entry_hash, created_at) "
+                        "VALUES (:id, :org, :action, :type, :target, 'x', :at)"
+                    ),
+                    {
+                        "id": uuid4(),
+                        "org": org_id,
+                        "action": action,
+                        "type": target_type,
+                        "target": str(target),
+                        "at": archived_on,
+                    },
+                )
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as db:
+            agents = dict(
+                db.execute(
+                    text("SELECT id, archived_at FROM agents WHERE organization_id = :org"),
+                    {"org": org_id},
+                ).all()
+            )
+            flow = db.scalar(
+                text("SELECT archived_at FROM workflows WHERE id = :id"), {"id": workflow}
+            )
+            settings = db.scalar(
+                text("SELECT housekeeping_settings FROM organizations WHERE id = :id"),
+                {"id": org_id},
+            )
+        assert agents[audited] == archived_on
+        assert flow == archived_on
+        assert agents[unaudited] is not None
+        assert agents[unaudited] > archived_on, "without an entry the clock starts at the upgrade"
+        assert agents[live] is None
+        assert settings is None
+        assert _alembic("downgrade", "0404_resource_last_uses").returncode == 0
         assert _alembic("upgrade", "head").returncode == 0
     finally:
         engine.dispose()
@@ -4039,7 +4124,6 @@ def test_desktop_install_snooze_round_trip_preserves_accounts_and_matches_models
 
 def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_models() -> None:
     from app.db.models.event_source import EventDelivery, EventSource, EventSourceCredential
-    from app.db.models.organization import Organization
 
     previous = "0389_eval_arm_answer_prices"
     result = _alembic("upgrade", previous)
@@ -4049,15 +4133,15 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
     try:
         with DatabaseSession(engine) as db:
             db.execute(_HISTORICAL_USER_INSERT, {"id": actor, "email": f"{actor}@example.test"})
-            db.add(
-                Organization(
-                    id=organization,
-                    name="History",
-                    slug=f"history-{organization}",
-                    created_by_user_id=actor,
-                )
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {
+                    "id": organization,
+                    "name": "History",
+                    "slug": f"history-{organization}",
+                    "owner": actor,
+                },
             )
-            db.flush()
             db.add(
                 EventSourceCredential(
                     id=secret,

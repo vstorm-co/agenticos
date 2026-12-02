@@ -281,6 +281,12 @@ class Organization(Base, TimestampMixin):
 
     retention_days: Mapped[dict[str, int | None] | None] = mapped_column(JSONB, nullable=True)
 
+    # Per suggestion type `{enabled, days}`; null or a missing key means the default
+    # in `app.schemas.housekeeping`, so a new type needs no backfill.
+    housekeeping_settings: Mapped[dict[str, JsonValue] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+
     members: Mapped[list[OrganizationMember]] = relationship(
         "OrganizationMember",
         back_populates="organization",

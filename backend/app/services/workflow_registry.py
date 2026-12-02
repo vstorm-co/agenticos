@@ -10,6 +10,7 @@ compare-and-set runs before the graph is even looked at.
 import logging
 import re
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from decimal import Decimal
 from itertools import pairwise
 from typing import Any
@@ -1265,7 +1266,12 @@ class WorkflowRegistryService:
             return await self._detail(workflow, can_edit=False)
         await WorkflowTriggerSync(self.db).pause(ctx, workflow)
         updated = await workflow_repo.update(
-            self.db, workflow=workflow, update_data={"status": WorkflowStatus.ARCHIVED.value}
+            self.db,
+            workflow=workflow,
+            update_data={
+                "status": WorkflowStatus.ARCHIVED.value,
+                "archived_at": datetime.now(UTC),
+            },
         )
         await self._audit(ctx, workflow, "workflow.archived")
         return await self._detail(updated, can_edit=False)
@@ -1288,7 +1294,7 @@ class WorkflowRegistryService:
             else WorkflowStatus.DRAFT.value
         )
         updated = await workflow_repo.update(
-            self.db, workflow=workflow, update_data={"status": restored}
+            self.db, workflow=workflow, update_data={"status": restored, "archived_at": None}
         )
         await self._audit(ctx, workflow, "workflow.unarchived")
         return await self._detail(updated, can_edit=True)
