@@ -315,7 +315,9 @@ def test_ios_archive_and_export_use_local_signing_before_the_authenticated_uploa
     assert "xcrun xcodebuild -exportArchive" in build["run"]
     assert '-exportOptionsPlist "$RUNNER_TEMP/ios-export-options.plist"' in build["run"]
     assert "-allowProvisioningUpdates" not in build["run"]
-    assert "iTMSTransporter -m upload" in steps["Submit to TestFlight processing"]["run"]
+    upload = steps["Submit to TestFlight processing"]["run"]
+    assert 'xcrun altool --upload-package "$IPA"' in upload
+    assert '--api-key "$API_KEY" --api-issuer "$API_ISSUER"' in upload
 
 
 def test_desktop_updater_manifest_has_only_one_writer() -> None:

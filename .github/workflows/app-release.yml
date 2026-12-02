@@ -494,7 +494,7 @@ jobs:
           set -euo pipefail
           IPA=$(find mobile/src-tauri/gen/apple/build -name '*.ipa' -type f | head -1)
           test -n "$IPA"
-          xcrun iTMSTransporter -m upload -assetFile "$IPA" -apiKey "$API_KEY" -apiIssuer "$API_ISSUER"
+          xcrun altool --upload-package "$IPA" --api-key "$API_KEY" --api-issuer "$API_ISSUER"
       - name: Remove signing material
         if: always()
         run: |
