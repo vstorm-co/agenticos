@@ -25,7 +25,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.config import settings
-from app.core.exceptions import AlreadyExistsError, AppException, BadRequestError, NotFoundError
+from app.core.exceptions import (
+    AlreadyExistsError,
+    AppException,
+    BadRequestError,
+    ConcurrentChangeError,
+    NotFoundError,
+)
 from app.core.field_errors import field_details, refused_field
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.secret_kinds import ApiKeySecret
@@ -67,7 +73,7 @@ from app.services.sandbox_runtimes import CATALOG
 
 logger = logging.getLogger(__name__)
 
-CONNECTION_KINDS = ("docker", "daytona", "e2b", "opensandbox")
+CONNECTION_KINDS = ("docker", "daytona", "e2b", "opensandbox", "boxd")
 
 LOCAL_SERVICE_URLS = ("http://sandboxd:8080", "http://localhost:8080")
 """Where this project's own compose file puts a sandbox service.
@@ -238,6 +244,9 @@ class SandboxConnectionService:
                 details={"connection_id": str(connection_id)},
             )
         changes = writable(data, over=SandboxConnection)
+        kind = changes.get("kind", row.kind)
+        if kind != row.kind and "boxd" in {kind, row.kind}:
+            await self._refuse_switching_with_sandboxes(row)
 
         if "name" in changes and changes["name"] != row.name:
             await self._refuse_duplicate_name(ctx, changes["name"])
@@ -344,6 +353,27 @@ class SandboxConnectionService:
             details={"name": row.name, "forgotten_pending_destroys": forgotten},
         )
         await notifications.security_event(entry, recipients=audience)
+
+    async def _refuse_switching_with_sandboxes(self, row: SandboxConnection) -> None:
+        """Refuse moving a connection to or from boxd once it has opened sandboxes.
+
+        A workspace records the connection and the provider's own id for its
+        sandbox, not which provider that was. A boxd workspace attaches by the
+        machine id it recorded and keeps that id after a loss, so an id from
+        another provider would fail on every turn, and a purge would send one
+        provider's id to the other and leave the sandbox standing. A new
+        connection starts clean.
+        """
+        workspaces = await agent_workspace_repo.count_on_connection(self.db, connection_id=row.id)
+        pending = await pending_destroy_repo.count_on_connection(self.db, connection_id=row.id)
+        if workspaces or pending:
+            raise refused_field(
+                "kind",
+                "This connection already has sandboxes. Add a new connection for the "
+                "other kind instead.",
+                workspaces=workspaces,
+                pending_destroys=pending,
+            )
 
     @staticmethod
     def _sandboxes_pending(pending: int) -> BadRequestError:
@@ -748,6 +778,25 @@ class SandboxConnectionService:
                 details={"connection_id": str(row.id)},
             )
         return await self._unsealed(ctx, row)
+
+    async def assert_workspace_kind(
+        self, *, organization_id: UUID, connection_id: UUID, expected_kind: str
+    ) -> None:
+        """Refuse a retained first open resolved before a concurrent provider change.
+
+        The caller has inserted its workspace row: its foreign-key KEY SHARE lock
+        now excludes the updater's FOR UPDATE lock until this transaction commits.
+        A provider change that won before that insert must be detected using a scalar
+        read, not an ORM refresh which would mutate the resolved provider in place.
+        """
+        kind = await sandbox_connection_repo.workspace_kind(
+            self.db, connection_id, organization_id=organization_id
+        )
+        if kind != expected_kind:
+            raise ConcurrentChangeError(
+                message="The sandbox connection changed while this workspace was opening. Try again.",
+                details={"connection_id": str(connection_id)},
+            )
 
     async def resolve_for_teardown(
         self, ctx: AuthContext, connection_id: UUID

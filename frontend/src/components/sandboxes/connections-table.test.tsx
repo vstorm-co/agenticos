@@ -137,6 +137,13 @@ it("identifies E2B as a cloud connection without showing a fake address", () => 
   expect(screen.getByText("their API")).toBeVisible();
 });
 
+it("identifies boxd as a cloud connection without showing a fake address", () => {
+  mount([connection({ kind: "boxd", base_url: null, default_runtime: "data-tools" })]);
+  expect(screen.getByText("boxd cloud")).toBeVisible();
+  expect(screen.getByText("their API")).toBeVisible();
+  expect(screen.getByText("data-tools")).toBeVisible();
+});
+
 it("names an OpenSandbox server and shows its configured address", () => {
   mount([
     connection({
