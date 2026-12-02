@@ -1,5 +1,5 @@
 ---
-source_sha: "6c58413513b4"
+source_sha: "765a2d48550e"
 ---
 
 # Uprawnienia { #permissions }
@@ -286,6 +286,15 @@ pytający, więc Adminowi oferowano Admina i odrzucano go po wpisaniu adresu e-m
 Rola, której wywołujący nie może przyznać, jest też rolą, dla której tabela
 członków nie narysuje wyboru, ponieważ przycisk wyzwalający pokazuje tekst
 wybranej pozycji, a wartość nieobecna na liście renderuje się pusto.
+
+`owner` nie ma w żadnym wyborze, więc tabela członków oferuje własność osobno:
+owner widzi **Przekaż własność** (koronę) w wierszu każdego innego członka.
+Dialog nazywa osobę i jej adres e-mail, mówi, że wywołujący zostaje Adminem
+i tylko nowy owner może oddać własność, a po potwierdzeniu wywołuje
+`POST /orgs/{id}/transfer-ownership`. Organizacja osobista nie ma tej akcji, bo
+nie może zmienić ownera. Serwer odmawia wyłączonemu kontu, które tabela nadal
+pokazuje, oraz nowemu ownerowi, który ma już tyle organizacji, na ile pozwala
+wdrożenie; obie odmowy pokazują się z własnym komunikatem serwera.
 
 Role własne to Faza 2 i wolno im jedynie na nowo rekombinować powyższe
 uprawnienia; klienci nie mogą wymyślać nowych.

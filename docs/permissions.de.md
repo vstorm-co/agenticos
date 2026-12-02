@@ -1,5 +1,5 @@
 ---
-source_sha: "6c58413513b4"
+source_sha: "765a2d48550e"
 ---
 
 # Berechtigungen { #permissions }
@@ -304,6 +304,17 @@ E-Mail-Adresse abgelehnt wurde (#1028).
 Eine Rolle, die der Aufrufer nicht vergeben kann, ist auch eine Rolle, für die
 die Mitgliedertabelle keine Auswahl zeichnet, denn der Auslöser zeigt den Text
 des gewählten Eintrags, und ein Wert, der in der Liste fehlt, rendert leer.
+
+`owner` steht in keiner Auswahl, also bietet die Mitgliedertabelle das Eigentum
+gesondert an: Der Owner sieht **Eigentum übertragen** (die Krone) in der Zeile
+jedes anderen Mitglieds. Der Dialog nennt die Person und ihre E-Mail-Adresse,
+sagt, dass der Aufrufer Admin wird und nur der neue Owner das Eigentum
+zurückgeben kann, und ruft nach der Bestätigung
+`POST /orgs/{id}/transfer-ownership` auf. Eine persönliche Organisation hat
+diese Aktion nicht, weil sie den Owner nicht wechseln kann. Der Server lehnt ein
+deaktiviertes Konto ab, das die Tabelle weiterhin aufführt, ebenso einen neuen
+Owner, der schon so viele Organisationen besitzt, wie das Deployment erlaubt;
+beide Ablehnungen erscheinen mit der eigenen Meldung des Servers.
 
 Benutzerdefinierte Rollen sind Phase 2 und dürfen immer nur die obigen
 Berechtigungen neu kombinieren; Kunden können keine neuen erfinden.

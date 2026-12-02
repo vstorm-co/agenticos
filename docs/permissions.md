@@ -271,6 +271,16 @@ A role the caller cannot assign is also a role the members table will not draw a
 picker for, because the trigger shows the chosen item's text and a value absent
 from the list renders blank.
 
+`owner` is in no picker, so the members table offers ownership apart: the Owner
+sees **Transfer ownership** (the crown) on every other member's row. Its dialog
+names the person and their email address, says the caller becomes an Admin and
+only the new Owner can give ownership back, and on confirmation calls
+`POST /orgs/{id}/transfer-ownership`.
+A personal organization has no such action, because it cannot change owner. The
+server refuses a disabled account, which the table still lists, and a new owner
+already holding as many organizations as the deployment allows; either refusal
+is shown with the server's own message.
+
 Custom roles are Phase 2 and may only ever recombine the permissions above;
 clients cannot invent new ones.
 
