@@ -57,15 +57,16 @@ _INSERT = (
     "(organization_id, resource_type, resource_id, last_used_at, last_used_by_user_id) "
 )
 # History written with foreign keys switched off (a restored dump, a replica load)
-# can name an organization or a person that no longer exists; the copy keeps the
-# use and leaves out what the new table's foreign keys would refuse.
+# can name an organization, a resource or a person that no longer exists; the copy
+# keeps a use only while its organization and resource exist, without the person.
 _WITH_LIVE_REFERENCES = """
 SELECT latest.organization_id, latest.resource_type, latest.resource_id, latest.last_used_at,
        (SELECT u.id FROM users u WHERE u.id = latest.last_used_by_user_id)
 FROM ({statement}) AS latest(
     organization_id, resource_type, resource_id, last_used_at, last_used_by_user_id
 )
-WHERE EXISTS (SELECT 1 FROM organizations o WHERE o.id = latest.organization_id)
+JOIN organizations o ON o.id = latest.organization_id
+JOIN {table} resource ON resource.id = latest.resource_id
 """
 _UPSERT = """
 ON CONFLICT (organization_id, resource_type, resource_id) DO UPDATE
@@ -234,9 +235,12 @@ def upgrade() -> None:
 
     now = datetime.now(UTC)
     bind = op.get_bind()
-    for statement in _LATEST_USES.values():
+    for resource_type, statement in _LATEST_USES.items():
+        live = _WITH_LIVE_REFERENCES.format(
+            statement=statement, table=_RESOURCE_TABLES[resource_type]
+        )
         bind.execute(
-            sa.text(_INSERT + _WITH_LIVE_REFERENCES.format(statement=statement) + _UPSERT),
+            sa.text(_INSERT + live + _UPSERT),
             {"since": datetime(1970, 1, 1, tzinfo=UTC), "until": now, "org": None},
         )
     for resource_type, table in _RESOURCE_TABLES.items():

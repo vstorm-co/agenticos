@@ -328,3 +328,13 @@ source = "https://github.com/meta-models/muse-code-sdk"
 status = "accepted"
 obligations = "Retain the copyright notice and MIT licence text."
 fulfilled_by = "The locked npm package includes LICENSE in the private managed runtime; desktop/runtime/package-lock.json pins its integrity. AgenticOS supplies the adapter; users install and license the Muse CLI separately."
+
+[[component]]
+name = "boxd brand mark"
+version = "9424e1b0fd1fe0ef8e41ae025330df7369b9e9e2"
+kind = "bundled brand artwork"
+license = "MIT"
+source = "https://github.com/boxd-sh/boxd-dify/blob/9424e1b0fd1fe0ef8e41ae025330df7369b9e9e2/_assets/icon.png"
+status = "accepted"
+obligations = "Retain the copyright notice and MIT license text."
+fulfilled_by = "The unchanged source, pinned provenance and complete MIT notice (copyright 2026 Azin) are bundled in backend/app/core/catalog/icons/sources/boxd/. The SVG composes a luminance mask without redrawing the mark."

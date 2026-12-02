@@ -79,6 +79,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.session import get_db_context
 from app.db.updates import writable
 from app.repositories import (
+    agent_archive_stop_repo,
     agent_environment_repo,
     agent_repo,
     agent_run_repo,
@@ -1828,6 +1829,10 @@ class AgentTriggerService:
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
         if trigger.archived_at is None:
             await self._archive_row(ctx, trigger)
+            # Archived by hand: restoring the agent must not undo that decision.
+            await agent_archive_stop_repo.forget_item(
+                self.db, organization_id=trigger.organization_id, kind="routine", item_id=trigger.id
+            )
             await record_audit(
                 self.db,
                 actor_user_id=ctx.subject_id,

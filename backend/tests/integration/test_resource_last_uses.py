@@ -10,7 +10,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentVersion
@@ -20,6 +20,7 @@ from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_session import ChannelSession
 from app.db.models.conversation_last_read import ConversationLastRead
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.knowledge_gap import KnowledgeSearch
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
@@ -162,7 +163,22 @@ class TestEachKindOfUse:
 
     async def test_a_knowledge_base_is_used_by_a_search_and_not_by_an_eval(self, db: AsyncSession):
         org, user, agent = await _tenant(db)
-        base, other = uuid.uuid4(), uuid.uuid4()
+        bases = [
+            KnowledgeBase(
+                name=name,
+                scope=KBScope.ORG.value,
+                collection_name=f"kb_{uuid.uuid4().hex[:10]}",
+                embedding_model="text-embedding-3-small",
+                embedding_dim=1536,
+                embedding_provider="openrouter",
+                organization_id=org.id,
+                visibility="org",
+            )
+            for name in ("Handbook", "Policies")
+        ]
+        db.add_all(bases)
+        await db.flush()
+        base, other = (kb.id for kb in bases)
         real = await _run(db, org, agent, user, at=NOW - timedelta(days=2))
         evaluated = await _run(
             db, org, agent, user, at=NOW - timedelta(hours=1), surface=RunSurface.EVAL
@@ -184,7 +200,6 @@ class TestEachKindOfUse:
             )
         await db.flush()
 
-        # The ids name no base row, and a full pass would prune them: the copy alone.
         await resource_last_use_repo.aggregate(
             db, since=datetime(1970, 1, 1, tzinfo=UTC), until=NOW
         )
@@ -379,6 +394,38 @@ class TestEachKindOfUse:
 
         row = await _row(db, "watch", watch.id)
         assert row is not None and row.last_used_at == NOW - timedelta(days=1)
+
+
+class TestOrphanedHistory:
+    async def test_a_run_naming_a_missing_organization_or_agent_is_skipped(self, db: AsyncSession):
+        org, user, agent = await _tenant(db)
+        ghost_org, ghost_agent = uuid.uuid4(), uuid.uuid4()
+        await db.execute(text("SET LOCAL session_replication_role = replica"))
+        for organization_id, agent_id in ((ghost_org, agent.id), (org.id, ghost_agent)):
+            await db.execute(
+                text(
+                    "INSERT INTO agent_runs (id, organization_id, agent_id, user_id, status, "
+                    "surface, modality, started_at, input_tokens, output_tokens, "
+                    "cache_read_tokens, cache_write_tokens, cost_usd, cost_is_partial, "
+                    "tool_args_repaired, is_test) VALUES (:id, :org, :agent, :user, "
+                    "'completed', 'web', 'text', :at, 0, 0, 0, 0, 0, false, 0, false)"
+                ),
+                {
+                    "id": uuid.uuid4(),
+                    "org": organization_id,
+                    "agent": agent_id,
+                    "user": user.id,
+                    "at": NOW - timedelta(days=1),
+                },
+            )
+        await db.execute(text("SET LOCAL session_replication_role = origin"))
+
+        await UsageService(db).aggregate(now=NOW)
+
+        rows = await db.scalars(
+            select(ResourceLastUse).where(ResourceLastUse.resource_id.in_([agent.id, ghost_agent]))
+        )
+        assert list(rows) == []
 
 
 class TestWhatIsNotAUse:
@@ -577,6 +624,36 @@ class TestReadingIt:
         uses = await UsageService(db).last_uses(org.id, "agent", [agent.id])
 
         assert uses[agent.id].unused_since == agent.created_at + timedelta(days=30)
+
+    async def test_a_personal_connection_is_read_under_the_organization_it_was_used_in(
+        self, db: AsyncSession
+    ):
+        org, user, _ = await _tenant(db)
+        connection = McpConnection(
+            scope="user",
+            user_id=user.id,
+            organization_id=None,
+            name=f"conn-{uuid.uuid4().hex[:8]}",
+            url="https://mcp.example.com/sse",
+            secret_key_version=1,
+        )
+        db.add(connection)
+        await db.flush()
+        row = ResourceLastUse(
+            organization_id=org.id,
+            resource_type="mcp_connection",
+            resource_id=connection.id,
+            last_used_at=NOW - timedelta(days=2),
+            last_used_by_user_id=user.id,
+        )
+        db.add(row)
+        await db.flush()
+
+        uses = await UsageService(db).last_uses(org.id, "mcp_connection", [connection.id])
+
+        assert uses[connection.id].last_used_at == NOW - timedelta(days=2)
+        assert "mcp_connection" in repr(row)
+        assert "through=" in repr(UsageAggregation(name=TRACKING_STARTED, aggregated_through=NOW))
 
     async def test_a_resource_with_no_row_counts_from_when_tracking_began(self, db: AsyncSession):
         org, _, agent = await _tenant(db)

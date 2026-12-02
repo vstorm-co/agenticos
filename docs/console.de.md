@@ -1,5 +1,5 @@
 ---
-source_sha: "7362d2a489cd"
+source_sha: "c0d3d9d8c200"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1226,7 +1226,7 @@ Gespeicherte Browser-Anmeldungen stehen in einem kompakten Einstellungsbereich �
 ## Sprachen { #languages }
 
 Die Konsole spricht Englisch, Polnisch, Deutsch, Türkisch, Französisch, Niederländisch,
-brasilianisches Portugiesisch und Ukrainisch. Die erste Karte des Rundgangs bietet alle Sprachen an, und das
+brasilianisches Portugiesisch Ukrainisch und Vietnamesisch. Die erste Karte des Rundgangs bietet alle Sprachen an, und das
 Kontomenü wechselt die Sprache jederzeit;
 die Wahl wird in Ihrem
 Konto gespeichert, sodass die Konsole auf jedem Gerät, auf dem Sie sich anmelden,

@@ -5,6 +5,7 @@ import { Suspense, useSyncExternalStore } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AgentBuilderPage from "./page";
+import { SubagentsSection } from "@/components/agents/subagents-section";
 import { ApiError } from "@/lib/api-error";
 import type {
   AgentSpec,
@@ -114,6 +115,7 @@ vi.mock("@/hooks", async () => {
       setMetadata: { mutate: vi.fn(), isPending: false },
     }),
     useAgentEnvironments: () => ({ environments: [], promote: { mutateAsync: vi.fn() } }),
+    useExternalAgents: () => ({ agents: [], isLoading: false, error: null }),
     useAgents: () => ({
       agents: [],
       clone: { mutateAsync: vi.fn() },
@@ -163,21 +165,65 @@ vi.mock("@/components/agents/capability-workbench", () => ({
   CapabilityWorkbench: ({
     selected,
     onChange,
+    onToggle,
   }: {
     selected: CapabilityBindingSpec[];
     onChange: (binding: CapabilityBindingSpec) => void;
+    onToggle: (id: string) => void;
   }) => {
     const binding = selected.find((item) => item.id === "tool_search");
-    return binding ? (
+    if (binding)
+      return (
+        <>
+          <button onClick={() => onChange({ ...binding, config: { strategy: "keywords" } })}>
+            Use keywords
+          </button>
+          <button onClick={() => onChange({ ...binding, config: { strategy: "auto" } })}>
+            Use auto
+          </button>
+        </>
+      );
+    const delegation = selected.find((item) => item.id === "subagents");
+    const charts = selected.find((item) => item.id === "charts");
+    return (
       <>
-        <button onClick={() => onChange({ ...binding, config: { strategy: "keywords" } })}>
-          Use keywords
-        </button>
-        <button onClick={() => onChange({ ...binding, config: { strategy: "auto" } })}>
-          Use auto
-        </button>
+        {charts && (
+          <>
+            <button onClick={() => onToggle("charts")}>Remove charts binding</button>
+            <button onClick={() => onChange({ ...charts, enabled: false })}>
+              Disable charts binding
+            </button>
+          </>
+        )}
+        {delegation && (
+          <SubagentsSection
+            definition={{
+              id: "subagents",
+              name: "Delegation",
+              description: "Delegate work.",
+              category: "orchestration",
+              recommended: null,
+              side_effecting: false,
+              voice: "live",
+              scopes: [],
+              tools: [],
+              contracts: [],
+              config_schema: null,
+              requires_secret: null,
+            }}
+            binding={delegation}
+            catalog={[]}
+            parentCapabilities={selected}
+            parentModelProfileId={null}
+            subagents={[]}
+            externalAgents={[]}
+            onSubagentsChange={vi.fn()}
+            onExternalAgentsChange={vi.fn()}
+            onChange={onChange}
+          />
+        )}
       </>
-    ) : null;
+    );
   },
 }));
 
@@ -665,4 +711,67 @@ it("keeps credential details folded while showing the effective access choice", 
   await userEvent.click(access);
   expect(access).toHaveAttribute("aria-expanded", "false");
   expect(saveDraft).not.toHaveBeenCalled();
+});
+
+describe("saving delegation sharing alongside capability edits", () => {
+  const capability = (id: string, config: Record<string, unknown> = {}): CapabilityBindingSpec => ({
+    id,
+    config,
+    enabled: true,
+    approval: "required",
+    tool_approval: {},
+    tool_overrides: {},
+    secret_id: null,
+  });
+  it.each(["Remove", "Disable"])(
+    "saves %s and its sharing withdrawal as one draft update",
+    async (action) => {
+      store.set({
+        ...INITIAL,
+        capabilities: [
+          capability("charts"),
+          capability("clock"),
+          capability("subagents", { share_with_delegates: ["charts", "clock"], max_depth: 2 }),
+        ],
+      });
+      saveDraft.mockImplementation(async ({ spec }) => {
+        store.set(spec);
+        return { draft_spec: spec, draft_revision: "saved" };
+      });
+      await mount();
+      await userEvent.click(screen.getByRole("tab", { name: "Toolbox" }));
+      await userEvent.click(screen.getByRole("button", { name: action + " charts binding" }));
+      await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(1));
+      expect(store.get()?.capabilities.find((item) => item.id === "subagents")?.config).toEqual({
+        share_with_delegates: ["clock"],
+        max_depth: 2,
+      });
+      const chart = store.get()?.capabilities.find((item) => item.id === "charts");
+      if (action === "Remove") expect(chart).toBeUndefined();
+      else expect(chart?.enabled).toBe(false);
+    },
+  );
+
+  it("shows a legacy orphan in the real delegation section and autosaves its explicit removal", async () => {
+    store.set({
+      ...INITIAL,
+      capabilities: [capability("subagents", { share_with_delegates: ["retired"], max_depth: 2 })],
+    });
+    saveDraft.mockImplementation(async ({ spec }) => {
+      store.set(spec);
+      return { draft_spec: spec, draft_revision: "saved" };
+    });
+    await mount();
+    await userEvent.click(screen.getByRole("tab", { name: "Toolbox" }));
+    const orphan = screen.getByRole("switch", { name: "Share retired with delegates" });
+    expect(orphan).toHaveAccessibleDescription(
+      "Not enabled on this agent. Stop sharing it to publish.",
+    );
+    await userEvent.click(orphan);
+    await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(1));
+    expect(store.get()?.capabilities[0]?.config).toEqual({
+      share_with_delegates: [],
+      max_depth: 2,
+    });
+  });
 });

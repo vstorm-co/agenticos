@@ -175,8 +175,25 @@ _LATEST_USES: dict[str, str] = {
 }
 
 
+_LIVE_USE = """
+SELECT latest.organization_id, latest.resource_type, latest.resource_id, latest.last_used_at,
+       (SELECT u.id FROM users u WHERE u.id = latest.last_used_by_user_id)
+FROM ({latest}) AS latest(
+    organization_id, resource_type, resource_id, last_used_at, last_used_by_user_id
+)
+JOIN organizations o ON o.id = latest.organization_id
+JOIN {resources} resource ON resource.id = latest.resource_id
+"""
+"""Keeps a use only while its organization and its resource exist, and its user only
+while that person does: a row a source table still holds can outlive either."""
+
+
 def _statement(resource_type: str) -> TextClause:
-    return text(_INSERT + _LATEST_USES[resource_type] + _UPSERT)
+    live = _LIVE_USE.format(
+        latest=_LATEST_USES[resource_type],
+        resources=RESOURCE_TABLES[resource_type].__tablename__,
+    )
+    return text(_INSERT + live + _UPSERT)
 
 
 async def aggregate(

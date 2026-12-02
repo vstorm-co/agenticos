@@ -483,6 +483,7 @@ class TestArchivingOne:
             ),
             patch(f"{SERVICE}.OutcomeService.resolve_routine_attention", new=AsyncMock()),
             patch(f"{SERVICE}.record_audit", new=AsyncMock()),
+            patch(f"{SERVICE}.agent_archive_stop_repo.forget_item", new=AsyncMock()),
             patch(f"{SERVICE}.watch_repo.list_own", new=AsyncMock(return_value=[])),
         )
 
