@@ -5235,7 +5235,8 @@
       "delete": "Xoá",
       "deleteNamed": "Xoá {name}",
       "deleteTitle": "Xoá {name}?",
-      "deleteDescription": "Kết nối và thông tin xác thực của nó sẽ bị xoá vĩnh viễn. Các agent liên kết với nó sẽ mất máy chủ này."
+      "deleteDescription": "Kết nối và thông tin xác thực của nó sẽ bị xoá vĩnh viễn. Các agent liên kết với nó sẽ mất máy chủ này.",
+      "impactFailed": "Không đọc được những gì việc lưu trữ sẽ dừng. Hãy đóng cửa sổ này và thử lại."
     }
   },
   "members": {

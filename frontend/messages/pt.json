@@ -5158,7 +5158,8 @@
       "delete": "Excluir",
       "deleteNamed": "Excluir {name}",
       "deleteTitle": "Excluir {name}?",
-      "deleteDescription": "A conexão e a sua credencial são removidas para sempre. Os agentes que a vinculam perdem este servidor."
+      "deleteDescription": "A conexão e a sua credencial são removidas para sempre. Os agentes que a vinculam perdem este servidor.",
+      "impactFailed": "Não foi possível ler o que o arquivamento interromperia. Feche isto e tente novamente."
     }
   },
   "members": {

@@ -5274,7 +5274,8 @@
       "delete": "Delete",
       "deleteNamed": "Delete {name}",
       "deleteTitle": "Delete {name}?",
-      "deleteDescription": "The connection and its credential are removed for good. Agents that bind it lose that server."
+      "deleteDescription": "The connection and its credential are removed for good. Agents that bind it lose that server.",
+      "impactFailed": "Could not read what archiving would stop. Close this and try again."
     }
   },
   "members": {

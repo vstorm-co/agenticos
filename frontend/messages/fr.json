@@ -5059,7 +5059,8 @@
       "delete": "Supprimer",
       "deleteNamed": "Supprimer {name}",
       "deleteTitle": "Supprimer {name} ?",
-      "deleteDescription": "La connexion et ses identifiants sont définitivement supprimés. Les agents qui la lient perdent ce serveur."
+      "deleteDescription": "La connexion et ses identifiants sont définitivement supprimés. Les agents qui la lient perdent ce serveur.",
+      "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez."
     }
   },
   "members": {

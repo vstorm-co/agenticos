@@ -5299,7 +5299,8 @@
       "delete": "Sil",
       "deleteNamed": "{name} sil",
       "deleteTitle": "{name} silinsin mi?",
-      "deleteDescription": "Bağlantı ve kimlik bilgisi kalıcı olarak kaldırılır. Onu bağlayan agent'lar bu sunucuyu kaybeder."
+      "deleteDescription": "Bağlantı ve kimlik bilgisi kalıcı olarak kaldırılır. Onu bağlayan agent'lar bu sunucuyu kaybeder.",
+      "impactFailed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin."
     }
   },
   "sandboxes": {

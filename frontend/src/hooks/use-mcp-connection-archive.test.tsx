@@ -47,12 +47,12 @@ it("reads what archiving reaches only while its confirmation is open", async () 
     ({ open }) => useMcpConnectionArchiveImpact("organization", "c1", open),
     { wrapper, initialProps: { open: false } },
   );
-  expect(result.current).toBeNull();
+  expect(result.current).toEqual({ impact: null, current: false, failed: false });
   expect(apiClient.get).not.toHaveBeenCalled();
 
   rerender({ open: true });
 
-  await waitFor(() => expect(result.current).toEqual(impact));
+  await waitFor(() => expect(result.current).toEqual({ impact, current: true, failed: false }));
   expect(apiClient.get).toHaveBeenCalledWith("/mcp-connections/c1/archive-impact");
 });
 
@@ -75,6 +75,16 @@ it("archives, restores and deletes, and says when a restored connection needs co
     "Connection restored, but it could not be reached. Connect it again before an agent uses it.",
   );
   expect(toast.success).toHaveBeenCalledWith("Connection deleted");
+});
+
+it("says when what archiving reaches could not be read", async () => {
+  vi.mocked(apiClient.get).mockRejectedValue(new Error("down"));
+  const { result } = renderHook(() => useMcpConnectionArchiveImpact("personal", "c1", true), {
+    wrapper,
+  });
+
+  await waitFor(() => expect(result.current.failed).toBe(true));
+  expect(result.current.current).toBe(false);
 });
 
 it("says why an archive is refused", async () => {

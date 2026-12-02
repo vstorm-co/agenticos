@@ -34,13 +34,18 @@ export function useMcpConnectionArchiveImpact(
   connectionId: string,
   enabled: boolean,
 ) {
-  const { data } = useQuery({
+  const { data, isFetching, error } = useQuery({
     queryKey: qk.mcpConnections.archiveImpact(scope, connectionId),
     queryFn: () => mcpConnectionArchiveImpact(scope, connectionId),
     enabled,
     staleTime: 0,
   });
-  return data ?? null;
+  return {
+    impact: data ?? null,
+    /** A current answer is in hand: not a cached one being re-read, not a failure. */
+    current: data !== undefined && !isFetching && error === null,
+    failed: error !== null,
+  };
 }
 
 /**

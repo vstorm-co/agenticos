@@ -11,10 +11,15 @@ const state = vi.hoisted(() => ({
     routines: number;
     watches: number;
   } | null,
+  failed: false,
   archive: vi.fn(),
 }));
 vi.mock("@/hooks/use-mcp-connection-archive", () => ({
-  useMcpConnectionArchiveImpact: () => state.impact,
+  useMcpConnectionArchiveImpact: () => ({
+    impact: state.impact,
+    current: state.impact !== null && !state.failed,
+    failed: state.failed,
+  }),
   useMcpConnectionArchive: () => ({ archive: { mutateAsync: state.archive, isPending: false } }),
 }));
 
@@ -22,6 +27,7 @@ const connection = { id: "c1", name: "github", label: "Work GitHub" };
 
 beforeEach(() => {
   state.impact = null;
+  state.failed = false;
   state.archive.mockReset();
 });
 
@@ -85,4 +91,21 @@ it("lists nothing until it knows what archiving reaches", () => {
     />,
   );
   expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
+});
+
+it("says when what archiving reaches could not be read, and holds the archive", () => {
+  state.failed = true;
+  render(
+    <ArchiveMcpConnectionDialog
+      scope="organization"
+      connection={connection}
+      open
+      onOpenChange={vi.fn()}
+    />,
+  );
+  expect(
+    screen.getByText("Could not read what archiving would stop. Close this and try again."),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
 });

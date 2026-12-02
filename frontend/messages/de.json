@@ -5156,7 +5156,8 @@
       "delete": "Löschen",
       "deleteNamed": "{name} löschen",
       "deleteTitle": "{name} löschen?",
-      "deleteDescription": "Die Verbindung und ihre Zugangsdaten werden endgültig entfernt. Agents, die sie binden, verlieren diesen Server."
+      "deleteDescription": "Die Verbindung und ihre Zugangsdaten werden endgültig entfernt. Agents, die sie binden, verlieren diesen Server.",
+      "impactFailed": "Was das Archivieren anhalten würde, ließ sich nicht lesen. Schließe dies und versuche es erneut."
     }
   },
   "members": {

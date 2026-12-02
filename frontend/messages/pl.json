@@ -8803,7 +8803,8 @@
       "delete": "Usuń",
       "deleteNamed": "Usuń {name}",
       "deleteTitle": "Usunąć {name}?",
-      "deleteDescription": "Połączenie i jego poświadczenie zostaną trwale usunięte. Agenci, którzy je wiążą, stracą ten serwer."
+      "deleteDescription": "Połączenie i jego poświadczenie zostaną trwale usunięte. Agenci, którzy je wiążą, stracą ten serwer.",
+      "impactFailed": "Nie udało się odczytać, co zatrzyma archiwizacja. Zamknij to okno i spróbuj ponownie."
     }
   },
   "skills": {

@@ -31,7 +31,7 @@ export function ArchiveMcpConnectionDialog({
 }) {
   const t = useTranslations("mcp.archive");
   const { archive } = useMcpConnectionArchive(scope);
-  const impact = useMcpConnectionArchiveImpact(scope, connection.id, open);
+  const { impact, current, failed } = useMcpConnectionArchiveImpact(scope, connection.id, open);
   const named = impact?.agents ?? [];
   const hidden = impact?.hidden_agents ?? 0;
   const routines = impact?.routines ?? 0;
@@ -44,6 +44,7 @@ export function ArchiveMcpConnectionDialog({
       description={t("description")}
       confirmLabel={t("confirm")}
       loading={archive.isPending}
+      confirmDisabled={!current}
       onConfirm={async () => {
         try {
           await archive.mutateAsync(connection.id);
@@ -55,6 +56,7 @@ export function ArchiveMcpConnectionDialog({
       }}
     >
       <div className="space-y-2 text-sm">
+        {failed && <p className="text-destructive">{t("impactFailed")}</p>}
         {named.length + hidden > 0 && (
           <div className="space-y-1">
             <p className="font-medium">{t("usedBy", { count: named.length + hidden })}</p>

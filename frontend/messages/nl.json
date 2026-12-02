@@ -5158,7 +5158,8 @@
       "delete": "Verwijderen",
       "deleteNamed": "{name} verwijderen",
       "deleteTitle": "{name} verwijderen?",
-      "deleteDescription": "De verbinding en haar inloggegevens worden definitief verwijderd. Agents die haar koppelen, verliezen deze server."
+      "deleteDescription": "De verbinding en haar inloggegevens worden definitief verwijderd. Agents die haar koppelen, verliezen deze server.",
+      "impactFailed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw."
     }
   },
   "members": {
