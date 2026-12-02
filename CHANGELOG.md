@@ -32,6 +32,12 @@ Two things are versioned separately from this file and worth knowing about:
 - A routine created by a Builder or anyone else without `approvals:decide` keeps its migrated behaviour until its creator next saves the review; after that, its tools that change something ask. A migrated review does not detect a prompt change until it is saved again, and a migrated following review still blocks on an instructions-only change until it is saved again. A local routine waiting for device approval may need confirming on the desktop again.
 - Downgrading restores the old columns: grandfathered and trusting routines return to `action_mode = agent`, every other routine to per-tool approval without consents, so it asks before its tools that change something. `tool_settings` restores **Off** and **Ask first**, so downgrading does not release those restrictions.
 
+## [1.102.1] - 2026-12-01
+
+### Fixed
+
+- Keep the document's declared language in sync when switching the console language without a reload, so screen readers and browser translation tools follow the displayed content on guest and signed-in pages. Account language following and returning to default English also preserve the current query string and fragment.
+
 ## [1.102.0] - 2026-12-01
 
 ### Added
@@ -23615,7 +23621,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.102.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.102.1...HEAD
+[1.102.1]: https://github.com/vstorm-co/agenticos/compare/v1.102.0...v1.102.1
 [1.102.0]: https://github.com/vstorm-co/agenticos/compare/v1.101.0...v1.102.0
 [1.101.0]: https://github.com/vstorm-co/agenticos/compare/v1.100.0...v1.101.0
 [1.100.0]: https://github.com/vstorm-co/agenticos/compare/v1.99.0...v1.100.0
