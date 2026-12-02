@@ -1,5 +1,5 @@
 ---
-source_sha: "18ab258d8db1"
+source_sha: "23427a8372ed"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -941,19 +941,22 @@ Dopóki jest zarchiwizowane:
   sprawdzanie zdrowia je pomijają. Archiwizacja zamyka otwartą awarię, więc nie
   przychodzi po niej **Serwer MCP znów odpowiada**. Watche, które je czytają,
   zatrzymują się jako **Połączenie zarchiwizowane** i wracają po przywróceniu.
-  Rutyna, która zarejestrowała przez nie swój webhook, działa dalej, ale nic
-  nowego nie da się przez nie skonfigurować.
+  Aktywna rutyna, która dostaje przez nie zdarzenia albo czyta je jako źródło,
+  nie uruchamia się, dopóki jest zarchiwizowane, i działa znów po przywróceniu.
+  Nic nowego nie da się przez nie skonfigurować.
 
 `GET /mcp-connections/{id}/archive-impact` (i to samo pod `/me/mcp-connections`)
-wymienia żywe agenty wpinające konto spośród tych, które możesz oglądać, liczy
-pozostałe oraz liczy aktywne rutyny i watche, do których sięga; pokazuje to
-potwierdzenie. `POST …/archive` odkłada konto z wpisem audytu
-`mcp_connection.archived`. `POST …/unarchive` przywraca je włączone albo
-wyłączone, jak było, zapisuje `mcp_connection.unarchived` i raz sprawdza konto
-włączone: `needs_reconnect` w odpowiedzi i ostrzeżenie w konsoli mówią, że
-sprawdzenie się nie udało. `GET /mcp-connections?include_archived=true` pokazuje
-zarchiwizowane konta obok pozostałych; stan **Zarchiwizowane** w filtrze strony
-serwerów MCP pokazuje je do przywrócenia albo usunięcia.
+wymienia żywe agenty wpinające konto albo używające go jako systemu testowego
+środowiska spośród tych, które możesz oglądać, liczy pozostałe oraz liczy aktywne
+rutyny i watche, do których sięga; pokazuje to potwierdzenie.
+
+`POST …/archive` odkłada konto z wpisem audytu `mcp_connection.archived`.
+`POST …/unarchive` przywraca je włączone albo wyłączone, jak było, zapisuje
+`mcp_connection.unarchived` i raz sprawdza konto włączone: `needs_reconnect` w
+odpowiedzi i ostrzeżenie w konsoli mówią, że sprawdzenie się nie udało.
+`GET /mcp-connections?include_archived=true` pokazuje zarchiwizowane konta obok
+pozostałych; stan **Zarchiwizowane** w filtrze strony serwerów MCP pokazuje je do
+przywrócenia albo usunięcia.
 
 ## Katalog { #the-catalog }
 

@@ -897,14 +897,16 @@ archived:
 - the default listings, the Builder's picker, the workflow **MCP call** step and
   the scheduled health check leave it out. Archiving closes an open outage, so no
   **MCP server answering again** follows. Watches reading it stop as **Connection
-  archived** and resume on restore. A routine that registered its webhook through
-  it keeps running, but nothing new can be set up through it.
+  archived** and resume on restore. An active routine that receives its events
+  through it, or reads it as a source, does not run while it is archived and runs
+  again on restore. Nothing new can be set up through it.
 
 `GET /mcp-connections/{id}/archive-impact` (and the same under
-`/me/mcp-connections`) names the live agents that bind the account among those you
-may inspect, counts the rest, and counts the active routines and watches it
-reaches; the confirmation shows it. `POST …/archive` puts it away, with the audit
-entry `mcp_connection.archived`. `POST …/unarchive` restores it to whichever of on
+`/me/mcp-connections`) names the live agents that bind the account, or use it as
+an environment's test system, among those you may inspect, counts the rest, and
+counts the active routines and watches it reaches; the confirmation shows it.
+
+`POST …/archive` puts it away, with the audit entry `mcp_connection.archived`. `POST …/unarchive` restores it to whichever of on
 or off it was in, writes `mcp_connection.unarchived`, and checks an account that
 is on once: `needs_reconnect` in the answer, and a warning in the console, say the
 check failed. `GET /mcp-connections?include_archived=true` lists archived accounts

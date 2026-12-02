@@ -1,5 +1,5 @@
 ---
-source_sha: "18ab258d8db1"
+source_sha: "23427a8372ed"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -977,20 +977,22 @@ la cuenta se conservan. Mientras está archivada:
   call** y la comprobación de salud programada la dejan fuera. Archivar cierra una
   caída abierta, así que no llega **MCP server answering again**. Los
   watches que la leen se detienen como **Conexión archivada** y se reanudan al
-  restaurarla. Una rutina que registró su webhook a través de ella sigue
-  funcionando, pero no se puede configurar nada nuevo a través de ella.
+  restaurarla. Una rutina activa que recibe sus eventos a través de ella, o la
+  lee como fuente, no se ejecuta mientras está archivada y vuelve a ejecutarse al
+  restaurarla. No se puede configurar nada nuevo a través de ella.
 
-`GET /mcp-connections/{id}/archive-impact` (y lo mismo bajo
-`/me/mcp-connections`) nombra los agents activos que vinculan la cuenta entre los
-que puedes inspeccionar, cuenta el resto y cuenta las rutinas y los watches
-activos a los que llega; la confirmación lo muestra. `POST …/archive` la aparta,
-con la entrada de auditoría `mcp_connection.archived`. `POST …/unarchive` la
-restaura encendida o apagada, como estaba, escribe `mcp_connection.unarchived` y
-comprueba una vez una cuenta encendida: `needs_reconnect` en la respuesta y un
-aviso en la consola dicen que la comprobación falló.
-`GET /mcp-connections?include_archived=true` lista las cuentas archivadas junto
-al resto; el estado **Archivadas** del filtro de la página de servidores MCP las
-lista para restaurarlas o borrarlas.
+`GET /mcp-connections/{id}/archive-impact` (y lo mismo bajo `/me/mcp-connections`)
+nombra los agents activos que vinculan la cuenta, o la usan como sistema de prueba
+de un entorno, entre los que puedes inspeccionar, cuenta el resto y cuenta las
+rutinas y los watches activos a los que llega; la confirmación lo muestra.
+
+`POST …/archive` la aparta, con la entrada de auditoría `mcp_connection.archived`.
+`POST …/unarchive` la restaura encendida o apagada, como estaba, escribe
+`mcp_connection.unarchived` y comprueba una vez una cuenta encendida:
+`needs_reconnect` en la respuesta y un aviso en la consola dicen que la comprobación
+falló. `GET /mcp-connections?include_archived=true` lista las cuentas archivadas
+junto al resto; el estado **Archivadas** del filtro de la página de servidores MCP
+las lista para restaurarlas o borrarlas.
 
 ## El catálogo { #the-catalog }
 

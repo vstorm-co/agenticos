@@ -1,5 +1,5 @@
 ---
-source_sha: "18ab258d8db1"
+source_sha: "23427a8372ed"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -992,20 +992,24 @@ Konto bleiben. Solange es archiviert ist:
   und die regelmäßige Statusprüfung lassen es weg. Archivieren schließt einen
   offenen Ausfall, sodass kein **MCP-Server antwortet wieder** folgt. Watches, die
   es lesen, halten als **Verbindung archiviert** an und laufen nach dem
-  Wiederherstellen weiter. Eine Routine, die ihren Webhook darüber registriert hat,
-  läuft weiter, aber darüber lässt sich nichts Neues einrichten.
+  Wiederherstellen weiter. Eine aktive Routine, die ihre Ereignisse darüber
+  empfängt oder es als Quelle liest, läuft nicht, solange es archiviert ist, und
+  läuft nach dem Wiederherstellen wieder. Darüber lässt sich nichts Neues
+  einrichten.
 
 `GET /mcp-connections/{id}/archive-impact` (und dasselbe unter
-`/me/mcp-connections`) nennt die aktiven Agents, die das Konto binden, unter denen,
-die du ansehen darfst, zählt die übrigen und zählt die aktiven Routinen und
-Watches, die es erreicht; die Bestätigung zeigt das. `POST …/archive` legt es weg,
-mit dem Audit-Eintrag `mcp_connection.archived`. `POST …/unarchive` stellt es an
-oder aus wieder her, wie es war, schreibt `mcp_connection.unarchived` und prüft ein
-eingeschaltetes Konto einmal: `needs_reconnect` in der Antwort und eine Warnung in
-der Konsole sagen, dass die Prüfung fehlschlug.
-`GET /mcp-connections?include_archived=true` listet archivierte Konten neben den
-übrigen; der Zustand **Archiviert** im Filter der Seite der MCP-Server listet sie
-zum Wiederherstellen oder Löschen.
+`/me/mcp-connections`) nennt die aktiven Agents, die das Konto binden oder es als
+Testsystem einer Umgebung nutzen, unter denen, die du ansehen darfst, zählt die
+übrigen und zählt die aktiven Routinen und Watches, die es erreicht; die Bestätigung
+zeigt das.
+
+`POST …/archive` legt es weg, mit dem Audit-Eintrag `mcp_connection.archived`.
+`POST …/unarchive` stellt es an oder aus wieder her, wie es war, schreibt
+`mcp_connection.unarchived` und prüft ein eingeschaltetes Konto einmal:
+`needs_reconnect` in der Antwort und eine Warnung in der Konsole sagen, dass die
+Prüfung fehlschlug. `GET /mcp-connections?include_archived=true` listet archivierte
+Konten neben den übrigen; der Zustand **Archiviert** im Filter der Seite der
+MCP-Server listet sie zum Wiederherstellen oder Löschen.
 
 ## Der Katalog { #the-catalog }
 
