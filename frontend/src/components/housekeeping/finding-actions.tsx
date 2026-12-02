@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import { Broom } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui";
+import { useHousekeepingDecisions } from "@/hooks/use-housekeeping-findings";
+import { getErrorMessage } from "@/lib/api-error";
+import type { HousekeepingFinding, SnoozeDuration } from "@/lib/housekeeping-api";
+import { FindingDetail } from "./finding-badge";
+import { KeepDialog } from "./keep-dialog";
+
+/** One thing the resource's own controls can do about a suggestion. */
+export interface FindingAction {
+  key: string;
+  label: string;
+  onSelect: () => void;
+  destructive?: boolean;
+}
+
+interface FindingActionsProps {
+  finding: HousekeepingFinding;
+  /** What the row can do, offered only where the row's own control would be. */
+  actions: FindingAction[];
+}
+
+/**
+ * The review menu of one suggestion: the row's own actions, then Keep it and
+ * Remind me later, which every suggestion has.
+ */
+export function FindingActions({ finding, actions }: FindingActionsProps) {
+  const t = useTranslations("housekeeping");
+  const tErrors = useTranslations("errors");
+  const { snooze } = useHousekeepingDecisions();
+  const [keeping, setKeeping] = useState(false);
+
+  async function remindLater(duration: SnoozeDuration) {
+    try {
+      await snooze.mutateAsync({ findingId: finding.id, duration });
+      toast.success(t("snoozed"));
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm" className="h-8 gap-1.5">
+            <Broom aria-hidden className="h-3.5 w-3.5" />
+            {t("review")}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>
+            <FindingDetail finding={finding} />
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {actions.map((action) => (
+            <DropdownMenuItem
+              key={action.key}
+              className={action.destructive ? "text-destructive focus:text-destructive" : undefined}
+              onSelect={action.onSelect}
+            >
+              {action.label}
+            </DropdownMenuItem>
+          ))}
+          {actions.length > 0 && <DropdownMenuSeparator />}
+          <DropdownMenuItem onSelect={() => setKeeping(true)}>{t("actions.keep")}</DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>{t("actions.remindLater")}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem onSelect={() => void remindLater("1w")}>
+                {t("actions.remindWeek")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void remindLater("1m")}>
+                {t("actions.remindMonth")}
+              </DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {keeping && (
+        <KeepDialog
+          resourceType={finding.resource_type}
+          resourceId={finding.resource_id}
+          onClose={() => setKeeping(false)}
+        />
+      )}
+    </>
+  );
+}

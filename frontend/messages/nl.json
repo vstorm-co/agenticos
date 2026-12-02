@@ -5732,7 +5732,7 @@
       },
       "routines-archived": {
         "title": "Opgeborgen, niet verwijderd",
-        "body": "Een routine die niemand meer nodig heeft, kun je archiveren: ze stopt, verdwijnt uit deze lijst en houdt haar geschiedenis. Gearchiveerd toont ze weer, en Herstellen brengt er een gepauzeerd terug."
+        "body": "Een routine die niemand meer nodig heeft, kun je archiveren: ze stopt, verdwijnt uit deze lijst en houdt haar geschiedenis. Gearchiveerd toont ze weer, en Herstellen brengt er een gepauzeerd terug. Te bekijken toont wat Opruimen voorstelt om naar te kijken."
       },
       "run-detail-input": {
         "title": "Wat het model echt kreeg",
@@ -6670,6 +6670,10 @@
       "org-housekeeping": {
         "title": "Opruimen",
         "body": "Na hoeveel dagen zonder gebruik de console voorstelt iets te archiveren, en hoelang het gearchiveerd blijft voordat ze verwijderen voorstelt. Schakel een soort uit die je niet voorgesteld wilt zien."
+      },
+      "routines-review-banner": {
+        "title": "Even kijken",
+        "body": "Opruimen telt de routines waarvan niemand de resultaten leest, die lang gepauzeerd staan of vaker draaien dan nodig. Bekijken toont ze; er verandert niets tot jij iets doet."
       }
     },
     "chooseLanguage": "Taal",
@@ -10487,7 +10491,9 @@
         "channel_bot": "Kanaalbot zonder berichten",
         "api_key_unused": "Ongebruikte API-sleutel",
         "api_key_never_used": "API-sleutel nooit gebruikt sinds het aanmaken",
-        "delete_after_archived": "Gearchiveerd, voordat verwijderen wordt voorgesteld"
+        "delete_after_archived": "Gearchiveerd, voordat verwijderen wordt voorgesteld",
+        "routine_cadence": "Routine die vaker draait dan ze gelezen wordt",
+        "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft"
       }
     }
   },
@@ -11204,11 +11210,13 @@
     "listFilter": {
       "label": "Routines tonen",
       "all": "Alle",
+      "review": "Te bekijken",
       "archived": "Gearchiveerd"
     },
     "archivedEmptyTitle": "Geen gearchiveerde routines",
     "showArchived": "{count, plural, =1 {1 gearchiveerde routine tonen} other {# gearchiveerde routines tonen}}",
-    "hideArchived": "Gearchiveerde routines verbergen"
+    "hideArchived": "Gearchiveerde routines verbergen",
+    "reviewEmptyTitle": "Niets te bekijken"
   },
   "portals": {
     "backToServices": "Terug naar services",
@@ -23012,5 +23020,88 @@
     "revoked": "{count, plural, =0 {Niets in te trekken} =1 {1 referentie ingetrokken} other {# referenties ingetrokken}}",
     "failedRevoke": "Intrekken mislukt. Probeer het opnieuw.",
     "failedLoad": "Kon niet laden wat namens jou handelt."
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Niemand leest de resultaten",
+      "paused_long": "Al {days, plural, one {# dag} other {# dagen}} gepauzeerd",
+      "fires_more_than_read": "Draait vaker dan het gelezen wordt",
+      "same_answer": "{runs} keer hetzelfde antwoord",
+      "archived_long": "Al {days, plural, one {# dag} other {# dagen}} gearchiveerd",
+      "never_published": "Nooit gepubliceerd",
+      "other": "Te bekijken"
+    },
+    "details": {
+      "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
+      "paused_long": "Al {days, plural, one {# dag} other {# dagen}} gepauzeerd.",
+      "fires_more_than_read": "In 30 dagen {fires, plural, one {# keer} other {# keer}} gedraaid; de resultaten worden ongeveer {readEvery, plural, one {elke dag} other {elke # dagen}} gelezen.",
+      "same_answer": "De laatste {runs} uitvoeringen gaven hetzelfde antwoord.",
+      "archived_long": "Al {days, plural, one {# dag} other {# dagen}} gearchiveerd.",
+      "never_published": "Aangemaakt en nooit gepubliceerd."
+    },
+    "saving": "Bespaart ongeveer {amount} per maand",
+    "spends": "Kost ongeveer {amount} per maand",
+    "review": "Bekijken",
+    "snoozed": "Tot dan voor jou verborgen",
+    "actions": {
+      "changeFrequency": "Frequentie wijzigen",
+      "runManually": "Alleen met de hand uitvoeren",
+      "pause": "Pauzeren",
+      "archive": "Archiveren",
+      "delete": "Verwijderen…",
+      "switchToWatch": "Omzetten naar een bewaking",
+      "keep": "Behouden…",
+      "remindLater": "Herinner me later",
+      "remindWeek": "Over een week",
+      "remindMonth": "Over een maand"
+    },
+    "keep": {
+      "title": "Behouden",
+      "description": "Niemand in de organisatie krijgt er nog een suggestie over zolang het behouden blijft.",
+      "reason": "Waarom",
+      "reasons": {
+        "seasonal": "Alleen op bepaalde momenten nodig",
+        "used_outside_platform": "Wordt buiten de console gebruikt",
+        "other": "Andere reden"
+      },
+      "duration": "Hoe lang",
+      "durations": {
+        "3m": "3 maanden",
+        "6m": "6 maanden",
+        "never": "Tot iemand het stopt"
+      },
+      "note": "Notitie (optioneel)",
+      "notePlaceholder": "Wat de volgende persoon moet weten",
+      "save": "Behouden",
+      "saved": "Behouden"
+    },
+    "delete": {
+      "title": "{name} verwijderen?",
+      "routineDescription": "De routine en haar planning worden verwijderd. Eerdere uitvoeringen en hun resultaten blijven in de geschiedenis. Typ de naam om te bevestigen.",
+      "watchDescription": "De bewaking stopt voorgoed en wordt verwijderd. Wat ze al vond, blijft bij de bevindingen. Typ de naam om te bevestigen.",
+      "confirm": "Verwijderen"
+    },
+    "usage": {
+      "title": "Gebruik",
+      "you": "jou",
+      "lastRead": "Resultaten het laatst gelezen {when}",
+      "lastReadBy": "Resultaten het laatst gelezen {when} door {name}",
+      "neverRead": "Niemand heeft de resultaten gelezen sinds {since}",
+      "fires": "{count, plural, one {# uitvoering} other {# uitvoeringen}} in 30 dagen",
+      "readDays": "gelezen op {count, plural, one {# dag} other {# dagen}} van 60",
+      "cost": "{amount} uitgegeven in 30 dagen",
+      "kept": "Behouden tot {until}",
+      "keptForever": "Behouden tot iemand het stopt",
+      "revoke": "Niet meer behouden",
+      "revoked": "Wordt niet meer behouden"
+    },
+    "banner": {
+      "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
+      "amount": "ongeveer {amount} per maand",
+      "review": "Bekijken",
+      "dismiss": "Sluiten",
+      "hint": "Suggesties komen uit een nachtelijke blik op wat gebruikt en gelezen wordt. Er verandert niets tot jij iets doet; Behouden of Herinner me later verbergt er een.",
+      "hintDismiss": "Begrepen"
+    }
   }
 }

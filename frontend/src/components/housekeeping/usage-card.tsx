@@ -1,0 +1,105 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
+
+import { useMoney } from "@/components/providers/currency-provider";
+import { Button } from "@/components/ui";
+import { useMembers } from "@/hooks/use-members";
+import { useTenantId } from "@/hooks/use-organizations";
+import { useHousekeepingDecisions, useResourceUsage } from "@/hooks/use-housekeeping-findings";
+import { getErrorMessage } from "@/lib/api-error";
+import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
+import { timeAgo } from "@/lib/utils";
+import { useAuthStore } from "@/stores";
+
+interface UsageCardProps {
+  resourceType: HousekeepingResourceType;
+  resourceId: string;
+}
+
+/**
+ * When a routine's output was last read and by whom, what it ran and cost in 30
+ * days, and the keep that holds back its suggestions. Nothing renders until the
+ * usage has loaded, and nothing on a failed read: the sheet it sits in stands
+ * without it.
+ */
+export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
+  const t = useTranslations("housekeeping.usage");
+  const tTime = useTranslations("time");
+  const tErrors = useTranslations("errors");
+  const locale = useLocale();
+  const money = useMoney();
+  const me = useAuthStore((state) => state.user?.id);
+  const orgId = useTenantId();
+  const { data: usage } = useResourceUsage(resourceType, resourceId);
+  const readerId = usage?.last_used_by_user_id ?? null;
+  const { members } = useMembers(readerId !== null && readerId !== me ? (orgId ?? "") : "");
+  const { revoke } = useHousekeepingDecisions();
+  if (!usage) return null;
+  const keep = usage.keep;
+
+  const reader =
+    readerId === null
+      ? null
+      : readerId === me
+        ? t("you")
+        : (members.find((member) => member.user_id === readerId)?.full_name ?? null);
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+
+  async function stopKeeping(keepId: string) {
+    try {
+      await revoke.mutateAsync(keepId);
+      toast.success(t("revoked"));
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  }
+
+  return (
+    <section
+      aria-label={t("title")}
+      className="border-foreground/8 bg-muted/30 space-y-1 rounded-lg border p-3 text-xs"
+    >
+      <p className="text-sm font-medium">{t("title")}</p>
+      <p>
+        {usage.last_used_at === null
+          ? t("neverRead", {
+              since: usage.unused_since ? dateFormat.format(new Date(usage.unused_since)) : "—",
+            })
+          : reader === null
+            ? t("lastRead", { when: timeAgo(usage.last_used_at, tTime, locale) })
+            : t("lastReadBy", { when: timeAgo(usage.last_used_at, tTime, locale), name: reader })}
+      </p>
+      {usage.fires_30d !== null && (
+        <p className="text-muted-foreground">
+          {t("fires", { count: usage.fires_30d })}
+          {usage.read_days_60d !== null && <> · {t("readDays", { count: usage.read_days_60d })}</>}
+        </p>
+      )}
+      {usage.cost_30d_usd !== null && (
+        <p className="text-muted-foreground">
+          {t("cost", { amount: money.format(usage.cost_30d_usd, locale) })}
+        </p>
+      )}
+      {keep && (
+        <p className="flex flex-wrap items-center gap-2">
+          <span>
+            {keep.expires_at === null
+              ? t("keptForever")
+              : t("kept", { until: dateFormat.format(new Date(keep.expires_at)) })}
+          </span>
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs"
+            disabled={revoke.isPending}
+            onClick={() => void stopKeeping(keep.id)}
+          >
+            {t("revoke")}
+          </Button>
+        </p>
+      )}
+    </section>
+  );
+}

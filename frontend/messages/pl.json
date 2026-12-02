@@ -6703,7 +6703,9 @@
         "channel_bot": "Bot kanału bez wiadomości",
         "api_key_unused": "Nieużywany klucz API",
         "api_key_never_used": "Klucz API nieużyty od utworzenia",
-        "delete_after_archived": "W archiwum, zanim pojawi się podpowiedź usunięcia"
+        "delete_after_archived": "W archiwum, zanim pojawi się podpowiedź usunięcia",
+        "routine_cadence": "Rutyna uruchamiana częściej, niż ktoś czyta wyniki",
+        "routine_unchanged": "Rutyna, która ciągle daje tę samą odpowiedź"
       }
     }
   },
@@ -7526,7 +7528,7 @@
       },
       "routines-archived": {
         "title": "Odłożone, nie usunięte",
-        "body": "Rutynę, której nikt już nie potrzebuje, można zarchiwizować: zatrzymuje się, znika z tej listy i zachowuje historię. Zarchiwizowane pokazuje je znowu, a Przywróć sprowadza rutynę jako wstrzymaną."
+        "body": "Rutynę, której nikt już nie potrzebuje, można zarchiwizować: zatrzymuje się, znika z tej listy i zachowuje historię. Zarchiwizowane pokazuje je znowu, a Przywróć sprowadza rutynę jako wstrzymaną. Do przejrzenia pokazuje to, co Porządki proponują sprawdzić."
       },
       "run-detail-input": {
         "title": "Co model faktycznie dostał",
@@ -8464,6 +8466,10 @@
       "org-housekeeping": {
         "title": "Porządki",
         "body": "Po ilu dniach bez użycia konsola podpowiada archiwizację i jak długo coś leży w archiwum, zanim podpowie usunięcie. Wyłącz rodzaj, którego nie chcesz podpowiadać."
+      },
+      "routines-review-banner": {
+        "title": "Warto zerknąć",
+        "body": "Porządki liczą rutyny, których wyników nikt nie czyta, które długo stoją wstrzymane albo działają częściej, niż ktoś potrzebuje. Przejrzyj je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
       }
     },
     "chooseLanguage": "Język",
@@ -9967,11 +9973,13 @@
     "listFilter": {
       "label": "Pokaż rutyny",
       "all": "Wszystkie",
+      "review": "Do przejrzenia",
       "archived": "Zarchiwizowane"
     },
     "archivedEmptyTitle": "Brak zarchiwizowanych rutyn",
     "showArchived": "{count, plural, one {Pokaż 1 zarchiwizowaną rutynę} few {Pokaż # zarchiwizowane rutyny} many {Pokaż # zarchiwizowanych rutyn} other {Pokaż # zarchiwizowanej rutyny}}",
-    "hideArchived": "Ukryj zarchiwizowane rutyny"
+    "hideArchived": "Ukryj zarchiwizowane rutyny",
+    "reviewEmptyTitle": "Nic do przejrzenia"
   },
   "portals": {
     "backToServices": "Wróć do usług",
@@ -22901,5 +22909,88 @@
     "revoked": "{count, plural, =0 {Nie było czego odciąć} one {Odcięto 1 poświadczenie} few {Odcięto # poświadczenia} many {Odcięto # poświadczeń} other {Odcięto # poświadczenia}}",
     "failedRevoke": "Nie udało się ich odciąć. Spróbuj ponownie.",
     "failedLoad": "Nie udało się wczytać tego, co działa w Twoim imieniu."
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Nikt nie czyta wyników",
+      "paused_long": "Wstrzymana od {days, plural, one {# dnia} other {# dni}}",
+      "fires_more_than_read": "Działa częściej, niż ktoś czyta wyniki",
+      "same_answer": "Ta sama odpowiedź {runs} razy",
+      "archived_long": "W archiwum od {days, plural, one {# dnia} other {# dni}}",
+      "never_published": "Nigdy nieopublikowany",
+      "other": "Do przejrzenia"
+    },
+    "details": {
+      "output_unread": "Nikt nie otworzył jej wyników od {days, plural, one {# dnia} other {# dni}}.",
+      "paused_long": "Wstrzymana od {days, plural, one {# dnia} other {# dni}}.",
+      "fires_more_than_read": "Uruchomiła się {fires, plural, one {# raz} other {# razy}} w 30 dni; wyniki ktoś czyta mniej więcej co {readEvery, plural, one {dzień} other {# dni}}.",
+      "same_answer": "Ostatnie {runs} uruchomień dało tę samą odpowiedź.",
+      "archived_long": "W archiwum od {days, plural, one {# dnia} other {# dni}}.",
+      "never_published": "Utworzony i nigdy nieopublikowany."
+    },
+    "saving": "Oszczędza około {amount} miesięcznie",
+    "spends": "Kosztuje około {amount} miesięcznie",
+    "review": "Przejrzyj",
+    "snoozed": "Ukryte dla Ciebie do tego czasu",
+    "actions": {
+      "changeFrequency": "Zmień częstotliwość",
+      "runManually": "Uruchamiaj tylko ręcznie",
+      "pause": "Wstrzymaj",
+      "archive": "Archiwizuj",
+      "delete": "Usuń…",
+      "switchToWatch": "Zamień na obserwację",
+      "keep": "Zachowaj…",
+      "remindLater": "Przypomnij później",
+      "remindWeek": "Za tydzień",
+      "remindMonth": "Za miesiąc"
+    },
+    "keep": {
+      "title": "Zachowaj",
+      "description": "Nikt w organizacji nie dostanie o tym sugestii, dopóki zachowanie trwa.",
+      "reason": "Dlaczego",
+      "reasons": {
+        "seasonal": "Potrzebne tylko w pewnych okresach",
+        "used_outside_platform": "Używane poza konsolą",
+        "other": "Inny powód"
+      },
+      "duration": "Na jak długo",
+      "durations": {
+        "3m": "3 miesiące",
+        "6m": "6 miesięcy",
+        "never": "Dopóki ktoś tego nie wyłączy"
+      },
+      "note": "Notatka (opcjonalnie)",
+      "notePlaceholder": "Co powinna wiedzieć następna osoba",
+      "save": "Zachowaj",
+      "saved": "Zachowano"
+    },
+    "delete": {
+      "title": "Usunąć {name}?",
+      "routineDescription": "Rutyna i jej harmonogram zostaną usunięte. Dotychczasowe uruchomienia i ich wyniki zostają w historii. Wpisz jej nazwę, aby potwierdzić.",
+      "watchDescription": "Obserwacja zatrzyma się na stałe i zostanie usunięta. To, co już znalazła, zostaje w znaleziskach. Wpisz jej nazwę, aby potwierdzić.",
+      "confirm": "Usuń"
+    },
+    "usage": {
+      "title": "Użycie",
+      "you": "Ciebie",
+      "lastRead": "Wyniki ostatnio czytane {when}",
+      "lastReadBy": "Wyniki ostatnio czytane {when} przez: {name}",
+      "neverRead": "Nikt nie czytał jej wyników od {since}",
+      "fires": "{count, plural, one {# uruchomienie} few {# uruchomienia} many {# uruchomień} other {# uruchomienia}} w 30 dni",
+      "readDays": "czytane w {count, plural, one {# dniu} other {# dniach}} z 60",
+      "cost": "{amount} wydane w 30 dni",
+      "kept": "Zachowane do {until}",
+      "keptForever": "Zachowane, dopóki ktoś tego nie wyłączy",
+      "revoke": "Przestań zachowywać",
+      "revoked": "Już nie jest zachowane"
+    },
+    "banner": {
+      "toReview": "{count, plural, one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}} do przejrzenia od {since}",
+      "amount": "około {amount} miesięcznie",
+      "review": "Przejrzyj",
+      "dismiss": "Zamknij",
+      "hint": "Sugestie pochodzą z nocnego przeglądu tego, co jest używane i czytane. Nic się nie zmienia, dopóki nie zdecydujesz; Zachowaj albo Przypomnij później ukrywa sugestię.",
+      "hintDismiss": "Rozumiem"
+    }
   }
 }

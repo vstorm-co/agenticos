@@ -47,6 +47,8 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     api_key_unused: rule(90),
     api_key_never_used: rule(30),
     delete_after_archived: rule(180),
+    routine_cadence: { enabled: true },
+    routine_unchanged: { enabled: true },
     ...overrides,
   };
 }
@@ -73,7 +75,7 @@ describe("the housekeeping thresholds card", () => {
     expect(await screen.findByRole("spinbutton", { name: "Agent with no runs days" })).toHaveValue(
       60,
     );
-    expect(screen.getAllByRole("switch")).toHaveLength(11);
+    expect(screen.getAllByRole("switch")).toHaveLength(13);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
@@ -99,6 +101,22 @@ describe("the housekeeping thresholds card", () => {
     );
     expect(toast.success).toHaveBeenCalledWith("Housekeeping thresholds saved");
     await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
+  });
+
+  it("switches a pattern type off without a number of days", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+    const cadence = row("Routine that runs more often than it is read");
+
+    expect(within(cadence).queryByRole("spinbutton")).toBeNull();
+    await userEvent.click(within(cadence).getByRole("switch"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
+        routine_cadence: { enabled: false },
+      }),
+    );
   });
 
   it("refuses a threshold outside the type's bounds before asking the server", async () => {
@@ -211,7 +229,7 @@ describe("the housekeeping thresholds card", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findAllByRole("switch")).toHaveLength(11);
+    expect(await screen.findAllByRole("switch")).toHaveLength(13);
   });
 
   it("is not drawn on another organization's page", () => {

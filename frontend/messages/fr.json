@@ -5632,7 +5632,7 @@
       },
       "routines-archived": {
         "title": "Rangée, pas supprimée",
-        "body": "Une routine dont plus personne n’a besoin peut être archivée : elle s’arrête, quitte cette liste et garde son historique. Archivées les affiche à nouveau, et Restaurer en ramène une en pause."
+        "body": "Une routine dont plus personne n’a besoin peut être archivée : elle s’arrête, quitte cette liste et garde son historique. Archivées les affiche à nouveau, et Restaurer en ramène une en pause. À examiner affiche ce que le rangement suggère de regarder."
       },
       "run-detail-input": {
         "title": "Ce que le modèle a réellement reçu",
@@ -6554,6 +6554,10 @@
       "org-housekeeping": {
         "title": "Rangement",
         "body": "Après combien de jours sans utilisation la console suggère d'archiver, et combien de temps un élément reste archivé avant qu'elle suggère de le supprimer. Désactivez un type que vous ne voulez pas voir suggéré."
+      },
+      "routines-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les routines dont personne ne lit les résultats, qui restent en pause ou qui s’exécutent plus souvent que nécessaire. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
       }
     },
     "chooseLanguage": "Langue",
@@ -10367,7 +10371,9 @@
         "channel_bot": "Bot de canal sans messages",
         "api_key_unused": "Clé API inutilisée",
         "api_key_never_used": "Clé API jamais utilisée depuis sa création",
-        "delete_after_archived": "Archivé, avant de suggérer la suppression"
+        "delete_after_archived": "Archivé, avant de suggérer la suppression",
+        "routine_cadence": "Routine qui s’exécute plus souvent qu’on ne la lit",
+        "routine_unchanged": "Routine qui donne toujours la même réponse"
       }
     }
   },
@@ -11047,11 +11053,13 @@
     "listFilter": {
       "label": "Afficher les routines",
       "all": "Toutes",
+      "review": "À examiner",
       "archived": "Archivées"
     },
     "archivedEmptyTitle": "Aucune routine archivée",
     "showArchived": "{count, plural, =1 {Afficher 1 routine archivée} other {Afficher # routines archivées}}",
-    "hideArchived": "Masquer les routines archivées"
+    "hideArchived": "Masquer les routines archivées",
+    "reviewEmptyTitle": "Rien à examiner"
   },
   "portals": {
     "backToServices": "Retour aux services",
@@ -22504,5 +22512,88 @@
     "revoked": "{count, plural, =0 {Rien à révoquer} =1 {1 identifiant révoqué} other {# identifiants révoqués}}",
     "failedRevoke": "Impossible de les révoquer. Réessayez.",
     "failedLoad": "Impossible de charger ce qui agit en votre nom."
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Personne ne lit les résultats",
+      "paused_long": "En pause depuis {days, plural, one {# jour} other {# jours}}",
+      "fires_more_than_read": "S’exécute plus souvent qu’on ne la lit",
+      "same_answer": "Même réponse {runs} fois",
+      "archived_long": "Archivée depuis {days, plural, one {# jour} other {# jours}}",
+      "never_published": "Jamais publié",
+      "other": "À examiner"
+    },
+    "details": {
+      "output_unread": "Personne n’a ouvert ses résultats depuis {days, plural, one {# jour} other {# jours}}.",
+      "paused_long": "En pause depuis {days, plural, one {# jour} other {# jours}}.",
+      "fires_more_than_read": "Exécutée {fires, plural, one {# fois} other {# fois}} en 30 jours ; ses résultats sont lus environ {readEvery, plural, one {chaque jour} other {tous les # jours}}.",
+      "same_answer": "Les {runs} dernières exécutions ont donné la même réponse.",
+      "archived_long": "Archivée depuis {days, plural, one {# jour} other {# jours}}.",
+      "never_published": "Créé et jamais publié."
+    },
+    "saving": "Économise environ {amount} par mois",
+    "spends": "Coûte environ {amount} par mois",
+    "review": "Examiner",
+    "snoozed": "Masqué pour vous jusque-là",
+    "actions": {
+      "changeFrequency": "Changer la fréquence",
+      "runManually": "Exécuter uniquement à la main",
+      "pause": "Mettre en pause",
+      "archive": "Archiver",
+      "delete": "Supprimer…",
+      "switchToWatch": "Transformer en veille",
+      "keep": "Conserver…",
+      "remindLater": "Me le rappeler plus tard",
+      "remindWeek": "Dans une semaine",
+      "remindMonth": "Dans un mois"
+    },
+    "keep": {
+      "title": "Conserver",
+      "description": "Personne dans l’organisation ne sera relancé à ce sujet tant que la conservation dure.",
+      "reason": "Pourquoi",
+      "reasons": {
+        "seasonal": "Utile seulement à certaines périodes",
+        "used_outside_platform": "Utilisé en dehors de la console",
+        "other": "Autre raison"
+      },
+      "duration": "Pour combien de temps",
+      "durations": {
+        "3m": "3 mois",
+        "6m": "6 mois",
+        "never": "Jusqu’à ce que quelqu’un l’arrête"
+      },
+      "note": "Note (facultative)",
+      "notePlaceholder": "Ce que la prochaine personne doit savoir",
+      "save": "Conserver",
+      "saved": "Conservé"
+    },
+    "delete": {
+      "title": "Supprimer {name} ?",
+      "routineDescription": "La routine et sa planification sont supprimées. Ses exécutions passées et leurs résultats restent dans l’historique. Saisissez son nom pour confirmer.",
+      "watchDescription": "La veille s’arrête définitivement et est supprimée. Ce qu’elle a déjà trouvé reste dans les constats. Saisissez son nom pour confirmer.",
+      "confirm": "Supprimer"
+    },
+    "usage": {
+      "title": "Utilisation",
+      "you": "vous",
+      "lastRead": "Résultats lus pour la dernière fois {when}",
+      "lastReadBy": "Résultats lus pour la dernière fois {when} par {name}",
+      "neverRead": "Personne n’a lu ses résultats depuis le {since}",
+      "fires": "{count, plural, one {# exécution} other {# exécutions}} en 30 jours",
+      "readDays": "lus {count, plural, one {# jour} other {# jours}} sur 60",
+      "cost": "{amount} dépensés en 30 jours",
+      "kept": "Conservé jusqu’au {until}",
+      "keptForever": "Conservé jusqu’à ce que quelqu’un l’arrête",
+      "revoke": "Ne plus conserver",
+      "revoked": "N’est plus conservé"
+    },
+    "banner": {
+      "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",
+      "amount": "environ {amount} par mois",
+      "review": "Examiner",
+      "dismiss": "Fermer",
+      "hint": "Les suggestions viennent d’un passage nocturne sur ce qui est utilisé et lu. Rien ne change tant que vous n’agissez pas ; Conserver ou Me le rappeler plus tard en masque une.",
+      "hintDismiss": "Compris"
+    }
   }
 }

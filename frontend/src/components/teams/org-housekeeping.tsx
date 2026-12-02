@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { Broom, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -16,25 +16,29 @@ import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { submitFailure } from "@/lib/api-error";
 import {
   HOUSEKEEPING_RULES,
+  HOUSEKEEPING_SWITCHES,
   dayBounds,
   type HousekeepingRuleKey,
+  type HousekeepingSwitchKey,
   type HousekeepingSettings,
   type HousekeepingSettingsUpdate,
 } from "@/lib/housekeeping-api";
 import type { Organization } from "@/types";
 import { Perm } from "@/types/permissions";
 
-type Draft = Record<HousekeepingRuleKey, { enabled: boolean; days: string }>;
+type Draft = Record<HousekeepingRuleKey, { enabled: boolean; days: string }> &
+  Record<HousekeepingSwitchKey, { enabled: boolean }>;
 
 const FIELDS = HOUSEKEEPING_RULES.map((key) => `${key}.days`);
 
 function draftOf(settings: HousekeepingSettings): Draft {
-  return Object.fromEntries(
-    HOUSEKEEPING_RULES.map((key) => [
+  return Object.fromEntries([
+    ...HOUSEKEEPING_RULES.map((key) => [
       key,
       { enabled: settings[key].enabled, days: String(settings[key].days) },
     ]),
-  ) as Draft;
+    ...HOUSEKEEPING_SWITCHES.map((key) => [key, { enabled: settings[key].enabled }]),
+  ]) as Draft;
 }
 
 function changesOf(settings: HousekeepingSettings, draft: Draft): HousekeepingSettingsUpdate {
@@ -46,6 +50,9 @@ function changesOf(settings: HousekeepingSettings, draft: Draft): HousekeepingSe
       change.days = Number(draft[key].days.trim());
     }
     if (Object.keys(change).length > 0) update[key] = change;
+  }
+  for (const key of HOUSEKEEPING_SWITCHES) {
+    if (draft[key].enabled !== settings[key].enabled) update[key] = { enabled: draft[key].enabled };
   }
   return update;
 }
@@ -117,10 +124,11 @@ function HousekeepingForm({
 
   const handleSave = async (): Promise<boolean> => {
     const invalid: Record<string, string> = {};
-    for (const [key, change] of Object.entries(update)) {
-      const { min, max } = dayBounds(key as HousekeepingRuleKey);
+    for (const key of HOUSEKEEPING_RULES) {
+      const change = update[key];
+      const { min, max } = dayBounds(key);
       if (
-        change.days !== undefined &&
+        change?.days !== undefined &&
         !(Number.isInteger(change.days) && change.days >= min && change.days <= max)
       ) {
         invalid[`${key}.days`] = t("daysRange", { min, max });
@@ -152,7 +160,10 @@ function HousekeepingForm({
     },
   });
 
-  const change = (key: HousekeepingRuleKey, next: Partial<Draft[HousekeepingRuleKey]>) => {
+  const change = (
+    key: HousekeepingRuleKey | HousekeepingSwitchKey,
+    next: Partial<Draft[HousekeepingRuleKey]>,
+  ) => {
     setDraft((current) => ({ ...current, [key]: { ...current[key], ...next } }));
     setErrors((current) => {
       const rest = { ...current };
@@ -165,14 +176,25 @@ function HousekeepingForm({
     <div className="space-y-3">
       <ul className="divide-border divide-y">
         {HOUSEKEEPING_RULES.map((key) => (
-          <RuleRow
-            key={key}
-            rule={key}
-            value={draft[key]}
-            error={errors[`${key}.days`] ?? null}
-            disabled={!editable || isSaving}
-            onChange={(next) => change(key, next)}
-          />
+          <Fragment key={key}>
+            <RuleRow
+              rule={key}
+              value={draft[key]}
+              error={errors[`${key}.days`] ?? null}
+              disabled={!editable || isSaving}
+              onChange={(next) => change(key, next)}
+            />
+            {key === "routine_paused" &&
+              HOUSEKEEPING_SWITCHES.map((pattern) => (
+                <SwitchRow
+                  key={pattern}
+                  rule={pattern}
+                  enabled={draft[pattern].enabled}
+                  disabled={!editable || isSaving}
+                  onChange={(enabled) => change(pattern, { enabled })}
+                />
+              ))}
+          </Fragment>
         ))}
       </ul>
       {dirty && (
@@ -181,6 +203,35 @@ function HousekeepingForm({
         </Button>
       )}
     </div>
+  );
+}
+
+/** A pattern type, whose parameters are fixed: only switched on or off. */
+function SwitchRow({
+  rule,
+  enabled,
+  disabled,
+  onChange,
+}: {
+  rule: HousekeepingSwitchKey;
+  enabled: boolean;
+  disabled: boolean;
+  onChange: (enabled: boolean) => void;
+}) {
+  const t = useTranslations("teams.housekeeping");
+  const id = useId();
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-2">
+      <Switch
+        checked={enabled}
+        disabled={disabled}
+        onCheckedChange={onChange}
+        aria-labelledby={`${id}-label`}
+      />
+      <span id={`${id}-label`} className="min-w-0 flex-1 text-sm">
+        {t(`rules.${rule}`)}
+      </span>
+    </li>
   );
 }
 

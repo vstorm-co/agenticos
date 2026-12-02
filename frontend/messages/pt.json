@@ -5732,7 +5732,7 @@
       },
       "routines-archived": {
         "title": "Guardada, não excluída",
-        "body": "Uma rotina de que ninguém mais precisa pode ser arquivada: ela para, sai desta lista e mantém seu histórico. Arquivadas as mostra de novo, e Restaurar traz uma de volta pausada."
+        "body": "Uma rotina de que ninguém mais precisa pode ser arquivada: ela para, sai desta lista e mantém seu histórico. Arquivadas as mostra de novo, e Restaurar traz uma de volta pausada. Para revisar mostra o que a arrumação sugere olhar."
       },
       "run-detail-input": {
         "title": "O que o modelo recebeu de fato",
@@ -6670,6 +6670,10 @@
       "org-housekeeping": {
         "title": "Arrumação",
         "body": "Depois de quantos dias sem uso o console sugere arquivar algo, e por quanto tempo fica arquivado antes de sugerir a exclusão. Desative um tipo que você não quer ver sugerido."
+      },
+      "routines-review-banner": {
+        "title": "Vale uma olhada",
+        "body": "A arrumação conta as rotinas cujos resultados ninguém lê, que ficam pausadas ou que rodam mais do que alguém precisa. Revisar mostra quais são; nada muda até você agir."
       }
     },
     "chooseLanguage": "Idioma",
@@ -10487,7 +10491,9 @@
         "channel_bot": "Bot de canal sem mensagens",
         "api_key_unused": "Chave de API sem uso",
         "api_key_never_used": "Chave de API nunca usada desde a criação",
-        "delete_after_archived": "Arquivado, antes de sugerir a exclusão"
+        "delete_after_archived": "Arquivado, antes de sugerir a exclusão",
+        "routine_cadence": "Rotina que roda mais vezes do que é lida",
+        "routine_unchanged": "Rotina que sempre dá a mesma resposta"
       }
     }
   },
@@ -11204,11 +11210,13 @@
     "listFilter": {
       "label": "Mostrar rotinas",
       "all": "Todas",
+      "review": "Para revisar",
       "archived": "Arquivadas"
     },
     "archivedEmptyTitle": "Nenhuma rotina arquivada",
     "showArchived": "{count, plural, =1 {Mostrar 1 rotina arquivada} other {Mostrar # rotinas arquivadas}}",
-    "hideArchived": "Ocultar rotinas arquivadas"
+    "hideArchived": "Ocultar rotinas arquivadas",
+    "reviewEmptyTitle": "Nada para revisar"
   },
   "portals": {
     "backToServices": "Voltar para os serviços",
@@ -23012,5 +23020,88 @@
     "revoked": "{count, plural, =0 {Nada para revogar} =1 {1 credencial revogada} other {# credenciais revogadas}}",
     "failedRevoke": "Não foi possível revogá-las. Tente novamente.",
     "failedLoad": "Não foi possível carregar o que age em seu nome."
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Ninguém lê os resultados",
+      "paused_long": "Pausada há {days, plural, one {# dia} other {# dias}}",
+      "fires_more_than_read": "Roda mais vezes do que é lida",
+      "same_answer": "Mesma resposta {runs} vezes",
+      "archived_long": "Arquivada há {days, plural, one {# dia} other {# dias}}",
+      "never_published": "Nunca publicado",
+      "other": "Para revisar"
+    },
+    "details": {
+      "output_unread": "Ninguém abriu os resultados há {days, plural, one {# dia} other {# dias}}.",
+      "paused_long": "Pausada há {days, plural, one {# dia} other {# dias}}.",
+      "fires_more_than_read": "Rodou {fires, plural, one {# vez} other {# vezes}} em 30 dias; os resultados são lidos mais ou menos {readEvery, plural, one {todo dia} other {a cada # dias}}.",
+      "same_answer": "As últimas {runs} execuções deram a mesma resposta.",
+      "archived_long": "Arquivada há {days, plural, one {# dia} other {# dias}}.",
+      "never_published": "Criado e nunca publicado."
+    },
+    "saving": "Economiza cerca de {amount} por mês",
+    "spends": "Custa cerca de {amount} por mês",
+    "review": "Revisar",
+    "snoozed": "Oculto para você até lá",
+    "actions": {
+      "changeFrequency": "Mudar a frequência",
+      "runManually": "Executar só manualmente",
+      "pause": "Pausar",
+      "archive": "Arquivar",
+      "delete": "Excluir…",
+      "switchToWatch": "Transformar em monitoramento",
+      "keep": "Manter…",
+      "remindLater": "Lembrar mais tarde",
+      "remindWeek": "Em uma semana",
+      "remindMonth": "Em um mês"
+    },
+    "keep": {
+      "title": "Manter",
+      "description": "Ninguém na organização recebe outra sugestão sobre isso enquanto for mantido.",
+      "reason": "Por quê",
+      "reasons": {
+        "seasonal": "Só é necessário em certas épocas",
+        "used_outside_platform": "É usado fora do console",
+        "other": "Outro motivo"
+      },
+      "duration": "Por quanto tempo",
+      "durations": {
+        "3m": "3 meses",
+        "6m": "6 meses",
+        "never": "Até alguém interromper"
+      },
+      "note": "Nota (opcional)",
+      "notePlaceholder": "O que a próxima pessoa deve saber",
+      "save": "Manter",
+      "saved": "Mantido"
+    },
+    "delete": {
+      "title": "Excluir {name}?",
+      "routineDescription": "A rotina e o agendamento são excluídos. As execuções anteriores e seus resultados ficam no histórico. Digite o nome para confirmar.",
+      "watchDescription": "O monitoramento para de vez e é excluído. O que ele já encontrou fica nas descobertas. Digite o nome para confirmar.",
+      "confirm": "Excluir"
+    },
+    "usage": {
+      "title": "Uso",
+      "you": "você",
+      "lastRead": "Resultados lidos pela última vez {when}",
+      "lastReadBy": "Resultados lidos pela última vez {when} por {name}",
+      "neverRead": "Ninguém leu os resultados desde {since}",
+      "fires": "{count, plural, one {# execução} other {# execuções}} em 30 dias",
+      "readDays": "lidos em {count, plural, one {# dia} other {# dias}} de 60",
+      "cost": "{amount} gastos em 30 dias",
+      "kept": "Mantido até {until}",
+      "keptForever": "Mantido até alguém interromper",
+      "revoke": "Parar de manter",
+      "revoked": "Não é mais mantido"
+    },
+    "banner": {
+      "toReview": "{count, plural, one {# rotina} other {# rotinas}} para revisar desde {since}",
+      "amount": "cerca de {amount} por mês",
+      "review": "Revisar",
+      "dismiss": "Fechar",
+      "hint": "As sugestões vêm de uma análise noturna do que é usado e lido. Nada muda até você agir; Manter ou Lembrar mais tarde oculta uma.",
+      "hintDismiss": "Entendi"
+    }
   }
 }

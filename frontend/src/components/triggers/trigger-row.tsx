@@ -15,6 +15,7 @@ import {
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
 import { EventSourceMark } from "@/components/triggers/event-source-mark";
 import { RoutineAutoPause } from "@/components/triggers/failure-policy-field";
@@ -24,8 +25,10 @@ import { TriggerSummary } from "@/components/triggers/trigger-summary";
 import { Badge, Button, ConfirmDialog, ActionTooltip, TooltipProvider } from "@/components/ui";
 import { ActionConsentsDialog } from "@/components/triggers/action-consents-dialog";
 import { RoutineBlockers } from "@/components/triggers/routine-blockers";
+import { WatchDialog } from "@/components/watches/watch-dialog";
 import { useAuthStore } from "@/stores";
 import { useTriggers } from "@/hooks/use-triggers";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { listedBlockers, stopsRunNow, type RoutineBlocker } from "@/lib/routine-readiness-api";
 import { cn } from "@/lib/utils";
 import type { Trigger } from "@/types/triggers";
@@ -63,6 +66,13 @@ interface TriggerRowProps {
    * (`useRoutinesReadiness`). Without it, only what the listing itself proves.
    */
   blockers?: RoutineBlocker[];
+  /** The open housekeeping suggestion about this routine, if any. */
+  finding?: HousekeepingFinding;
+}
+
+function proposedSeconds(finding: HousekeepingFinding | undefined): number | null {
+  const value = finding?.params.proposed_interval_seconds;
+  return typeof value === "number" ? value : null;
 }
 
 /**
@@ -77,8 +87,14 @@ interface TriggerRowProps {
  * server, so a Viewer holding an explicit run grant on one agent manages that
  * agent's triggers here without a role-level check hiding them first.
  */
-export function TriggerRow({ trigger, showAgent = false, blockers: read }: TriggerRowProps) {
+export function TriggerRow({
+  trigger,
+  showAgent = false,
+  blockers: read,
+  finding,
+}: TriggerRowProps) {
   const t = useTranslations("triggers");
+  const th = useTranslations("housekeeping");
   const me = useAuthStore((state) => state.user?.id);
   const [consenting, setConsenting] = useState(false);
   const { setActive, runNow, remove, archive, unarchive } = useTriggers(trigger.agent_id);
@@ -89,7 +105,10 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
   const actsForSomeoneElse =
     trigger.runs_as_creator && (me !== trigger.created_by_user_id || impersonating);
   const [editing, setEditing] = useState(false);
+  const [proposedCadence, setProposedCadence] = useState<number | null>(null);
+  const [switchingToWatch, setSwitchingToWatch] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deletingByName, setDeletingByName] = useState(false);
   const [viewing, setViewing] = useState(false);
   const blockers = read ?? listedBlockers(trigger);
   const blocked = blockers.some((blocker) => blocker.severity === "blocked");
@@ -97,8 +116,9 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
   const unknown = blockers.some((blocker) => blocker.severity === "unknown");
   const isOwner = me != null && me === trigger.created_by_user_id && !impersonating;
   // A parked previous run holds the schedule, not a manual run, so Run now stays.
+  // A paused routine runs once by hand and stays paused.
   const runDisabled =
-    !trigger.is_active ||
+    (!trigger.is_active && trigger.setup_required) ||
     blockers.some(stopsRunNow) ||
     runNow.isPending ||
     (trigger.waiting_device_count ?? 0) > 0;
@@ -121,6 +141,57 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
       },
     });
   }
+
+  const proposed = proposedSeconds(finding);
+  const pause: FindingAction = {
+    key: "pause",
+    label: th("actions.pause"),
+    onSelect: () => setActive.mutate({ triggerId: trigger.id, isActive: false }),
+  };
+  const archiveAction: FindingAction = {
+    key: "archive",
+    label: th("actions.archive"),
+    onSelect: () => archive.mutate(trigger.id),
+  };
+  const changeFrequency: FindingAction[] =
+    proposed !== null && trigger.trigger_type === "schedule"
+      ? [
+          {
+            key: "frequency",
+            label: th("actions.changeFrequency"),
+            onSelect: () => {
+              setProposedCadence(proposed);
+              setEditing(true);
+            },
+          },
+        ]
+      : [];
+  const reviewActions: FindingAction[] = !trigger.can_manage
+    ? []
+    : finding?.reason_key === "archived_long"
+      ? [
+          {
+            key: "delete",
+            label: th("actions.delete"),
+            destructive: true,
+            onSelect: () => setDeletingByName(true),
+          },
+        ]
+      : finding?.reason_key === "paused_long"
+        ? [archiveAction]
+        : finding?.reason_key === "fires_more_than_read"
+          ? [...changeFrequency, { ...pause, key: "manual", label: th("actions.runManually") }]
+          : finding?.reason_key === "same_answer"
+            ? [
+                ...changeFrequency,
+                {
+                  key: "watch",
+                  label: th("actions.switchToWatch"),
+                  onSelect: () => setSwitchingToWatch(true),
+                },
+              ]
+            : [...(trigger.is_active ? [pause] : []), archiveAction];
+  const watchMinutes = finding?.params.watch_interval_minutes;
 
   return (
     // A chat result can be narrow on a wide screen: size the card by its own container.
@@ -222,6 +293,8 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
         {!archived && !trigger.is_active && !trigger.auto_stopped_at && !trigger.setup_required && (
           <Badge variant="secondary">{t("paused")}</Badge>
         )}
+        {finding && <FindingBadge finding={finding} />}
+        {finding && <FindingActions finding={finding} actions={reviewActions} />}
         {trigger.can_manage && archived && (
           <TooltipProvider>
             <div className="ml-auto flex shrink-0 flex-wrap items-center gap-0.5">
@@ -370,9 +443,33 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
           agentId={trigger.agent_id}
           open
           trigger={trigger}
-          onOpenChange={(next) => !next && setEditing(false)}
+          proposedCadence={proposedCadence ?? undefined}
+          onOpenChange={(next) => {
+            if (next) return;
+            setEditing(false);
+            setProposedCadence(null);
+          }}
         />
       )}
+      {switchingToWatch && (
+        <WatchDialog
+          open
+          agentId={trigger.agent_id}
+          initialTask={{ title: trigger.name ?? "", instructions: trigger.prompt }}
+          initialIntervalMinutes={typeof watchMinutes === "number" ? watchMinutes : undefined}
+          onOpenChange={(next) => !next && setSwitchingToWatch(false)}
+        />
+      )}
+      <ConfirmDialog
+        open={deletingByName}
+        onOpenChange={setDeletingByName}
+        title={th("delete.title", { name: trigger.name ?? trigger.agent_name ?? "" })}
+        description={th("delete.routineDescription")}
+        confirmLabel={th("delete.confirm")}
+        confirmText={trigger.name ?? trigger.agent_name ?? undefined}
+        destructive
+        onConfirm={() => remove.mutate(trigger.id)}
+      />
       <ConfirmDialog
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}

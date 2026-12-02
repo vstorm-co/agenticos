@@ -11,8 +11,11 @@ import { LoadingState } from "@/components/states";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
+import { useRowFindings } from "@/hooks/use-housekeeping-findings";
 import { WatchesCard, useCanWatch } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
+
+const ROUTINE_TYPES = ["routine"] as const;
 
 interface TriggersPanelProps {
   agentId: string;
@@ -50,6 +53,7 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
   const canWatch = useCanWatch();
   const { triggers, archived, isLoading } = useTriggers(agentId);
   const readiness = useRoutinesReadiness(triggers);
+  const findingOf = useRowFindings(ROUTINE_TYPES);
   const [showArchived, setShowArchived] = useState(false);
   const [creatingSchedule, setCreatingSchedule] = useState(false);
   const [creatingEvent, setCreatingEvent] = useState(false);
@@ -74,7 +78,12 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
           )}
 
           {triggers.map((trigger) => (
-            <TriggerRow key={trigger.id} trigger={trigger} blockers={readiness(trigger)} />
+            <TriggerRow
+              key={trigger.id}
+              trigger={trigger}
+              blockers={readiness(trigger)}
+              finding={findingOf("routine", trigger)}
+            />
           ))}
 
           {archived.length > 0 && (
@@ -83,7 +92,13 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
             </Button>
           )}
           {showArchived &&
-            archived.map((trigger) => <TriggerRow key={trigger.id} trigger={trigger} />)}
+            archived.map((trigger) => (
+              <TriggerRow
+                key={trigger.id}
+                trigger={trigger}
+                finding={findingOf("routine", trigger)}
+              />
+            ))}
 
           {canCreate && (
             <div className="flex flex-wrap gap-2 border-t pt-3">

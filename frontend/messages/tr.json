@@ -8955,7 +8955,7 @@
       },
       "routines-archived": {
         "title": "Kaldırıldı, silinmedi",
-        "body": "Artık kimsenin ihtiyaç duymadığı bir routine arşivlenebilir: durur, bu listeden çıkar ve geçmişini korur. Arşivlenenler onları yeniden gösterir, Geri yükle ise birini duraklatılmış olarak geri getirir."
+        "body": "Artık kimsenin ihtiyaç duymadığı bir routine arşivlenebilir: durur, bu listeden çıkar ve geçmişini korur. Arşivlenenler onları yeniden gösterir, Geri yükle ise birini duraklatılmış olarak geri getirir. İncelenecek, Temizlik'in bakmayı önerdiklerini gösterir."
       },
       "run-detail-input": {
         "title": "Modele gerçekte ne verildi?",
@@ -9440,6 +9440,10 @@
       "org-housekeeping": {
         "title": "Temizlik",
         "body": "Konsolun arşivlemeyi önermesi için kaç gün kullanılmaması gerektiği ve silmeyi önermeden önce bir şeyin ne kadar arşivde kalacağı. Önerilmesini istemediğiniz türü kapatın."
+      },
+      "routines-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, sonuçlarını kimsenin okumadığı, uzun süre duraklatılmış ya da gerekenden sık çalışan rutinleri sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
       }
     }
   },
@@ -12010,11 +12014,13 @@
     "listFilter": {
       "label": "Routine’leri göster",
       "all": "Tümü",
+      "review": "İncelenecek",
       "archived": "Arşivlenenler"
     },
     "archivedEmptyTitle": "Arşivlenmiş routine yok",
     "showArchived": "{count, plural, =1 {Arşivlenmiş 1 routine’i göster} other {Arşivlenmiş # routine’i göster}}",
-    "hideArchived": "Arşivlenmiş routine’leri gizle"
+    "hideArchived": "Arşivlenmiş routine’leri gizle",
+    "reviewEmptyTitle": "İncelenecek bir şey yok"
   },
   "teams": {
     "acmeCom": "acme.com",
@@ -12236,7 +12242,9 @@
         "channel_bot": "Mesajı olmayan kanal botu",
         "api_key_unused": "Kullanılmayan API anahtarı",
         "api_key_never_used": "Oluşturulduğundan beri hiç kullanılmamış API anahtarı",
-        "delete_after_archived": "Silme önerilmeden önce arşivde kalma süresi"
+        "delete_after_archived": "Silme önerilmeden önce arşivde kalma süresi",
+        "routine_cadence": "Okunduğundan daha sık çalışan rutin",
+        "routine_unchanged": "Hep aynı yanıtı veren rutin"
       }
     }
   },
@@ -20416,5 +20424,88 @@
     "revoked": "{count, plural, =0 {İptal edilecek bir şey yok} =1 {1 kimlik bilgisi iptal edildi} other {# kimlik bilgisi iptal edildi}}",
     "failedRevoke": "İptal edilemedi. Yeniden deneyin.",
     "failedLoad": "Sizin adınıza işlem yapanlar yüklenemedi."
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Sonuçları kimse okumuyor",
+      "paused_long": "{days, plural, other {# gündür}} duraklatılmış",
+      "fires_more_than_read": "Okunduğundan daha sık çalışıyor",
+      "same_answer": "{runs} kez aynı yanıt",
+      "archived_long": "{days, plural, other {# gündür}} arşivde",
+      "never_published": "Hiç yayımlanmadı",
+      "other": "İncelenecek"
+    },
+    "details": {
+      "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
+      "paused_long": "{days, plural, other {# gündür}} duraklatılmış.",
+      "fires_more_than_read": "30 günde {fires, plural, other {# kez}} çalıştı; sonuçları yaklaşık {readEvery, plural, one {her gün} other {# günde bir}} okunuyor.",
+      "same_answer": "Son {runs} çalıştırma aynı yanıtı verdi.",
+      "archived_long": "{days, plural, other {# gündür}} arşivde.",
+      "never_published": "Oluşturuldu ve hiç yayımlanmadı."
+    },
+    "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
+    "spends": "Ayda yaklaşık {amount} tutuyor",
+    "review": "İncele",
+    "snoozed": "O zamana kadar sizden gizlendi",
+    "actions": {
+      "changeFrequency": "Sıklığı değiştir",
+      "runManually": "Yalnızca elle çalıştır",
+      "pause": "Duraklat",
+      "archive": "Arşivle",
+      "delete": "Sil…",
+      "switchToWatch": "İzlemeye dönüştür",
+      "keep": "Sakla…",
+      "remindLater": "Daha sonra hatırlat",
+      "remindWeek": "Bir hafta sonra",
+      "remindMonth": "Bir ay sonra"
+    },
+    "keep": {
+      "title": "Sakla",
+      "description": "Saklama sürdükçe kuruluşta kimseye bununla ilgili yeniden öneri gelmez.",
+      "reason": "Neden",
+      "reasons": {
+        "seasonal": "Yalnızca belirli dönemlerde gerekiyor",
+        "used_outside_platform": "Konsol dışında kullanılıyor",
+        "other": "Başka bir neden"
+      },
+      "duration": "Ne kadar süre",
+      "durations": {
+        "3m": "3 ay",
+        "6m": "6 ay",
+        "never": "Biri durdurana kadar"
+      },
+      "note": "Not (isteğe bağlı)",
+      "notePlaceholder": "Sonraki kişinin bilmesi gerekenler",
+      "save": "Sakla",
+      "saved": "Saklandı"
+    },
+    "delete": {
+      "title": "{name} silinsin mi?",
+      "routineDescription": "Rutin ve zamanlaması silinir. Geçmiş çalıştırmalar ve sonuçları geçmişte kalır. Onaylamak için adını yazın.",
+      "watchDescription": "İzleme kalıcı olarak durur ve silinir. Şimdiye kadar bulduğu bulgularda kalır. Onaylamak için adını yazın.",
+      "confirm": "Sil"
+    },
+    "usage": {
+      "title": "Kullanım",
+      "you": "siz",
+      "lastRead": "Sonuçlar en son {when} okundu",
+      "lastReadBy": "Sonuçlar en son {when} {name} tarafından okundu",
+      "neverRead": "{since} tarihinden beri sonuçları kimse okumadı",
+      "fires": "30 günde {count, plural, other {# çalıştırma}}",
+      "readDays": "60 günün {count, plural, other {# gününde}} okundu",
+      "cost": "30 günde {amount} harcandı",
+      "kept": "{until} tarihine kadar saklanıyor",
+      "keptForever": "Biri durdurana kadar saklanıyor",
+      "revoke": "Saklamayı bırak",
+      "revoked": "Artık saklanmıyor"
+    },
+    "banner": {
+      "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
+      "amount": "ayda yaklaşık {amount}",
+      "review": "İncele",
+      "dismiss": "Kapat",
+      "hint": "Öneriler, neyin kullanıldığına ve okunduğuna gece yapılan bir bakıştan gelir. Siz bir şey yapana kadar hiçbir şey değişmez; Sakla veya Daha sonra hatırlat birini gizler.",
+      "hintDismiss": "Anladım"
+    }
   }
 }

@@ -1,9 +1,11 @@
 /**
- * API client for the organization's housekeeping thresholds.
+ * API client for housekeeping: the organization's thresholds and the suggestions
+ * they raise.
  *
  * Each suggestion type is raised once a resource has gone unused for its number
  * of days, and an organization may switch a type off. The server resolves every
- * type against its default, so a read always holds all of them.
+ * type against its default, so a read always holds all of them. Two pattern
+ * types have fixed parameters and are only switched on or off.
  */
 
 import { apiClient } from "./api-client";
@@ -25,16 +27,27 @@ export const HOUSEKEEPING_RULES = [
 
 export type HousekeepingRuleKey = (typeof HOUSEKEEPING_RULES)[number];
 
+/** The pattern types, which an organization only switches on or off. */
+export const HOUSEKEEPING_SWITCHES = ["routine_cadence", "routine_unchanged"] as const;
+
+export type HousekeepingSwitchKey = (typeof HOUSEKEEPING_SWITCHES)[number];
+
 export interface HousekeepingRule {
   enabled: boolean;
   days: number;
 }
 
-export type HousekeepingSettings = Record<HousekeepingRuleKey, HousekeepingRule>;
+export interface HousekeepingSwitch {
+  enabled: boolean;
+}
+
+export type HousekeepingSettings = Record<HousekeepingRuleKey, HousekeepingRule> &
+  Record<HousekeepingSwitchKey, HousekeepingSwitch>;
 
 /** The types to change; a type or a field left out keeps its current value. */
 export type HousekeepingSettingsUpdate = Partial<
-  Record<HousekeepingRuleKey, Partial<HousekeepingRule>>
+  Record<HousekeepingRuleKey, Partial<HousekeepingRule>> &
+    Record<HousekeepingSwitchKey, Partial<HousekeepingSwitch>>
 >;
 
 /** The smallest and largest threshold a type accepts, as the server checks it. */
@@ -52,4 +65,132 @@ export async function updateHousekeepingSettings(
   update: HousekeepingSettingsUpdate,
 ): Promise<HousekeepingSettings> {
   return apiClient.patch<HousekeepingSettings>(PATH, update);
+}
+
+export type HousekeepingResourceType = "agent" | "workflow" | "routine" | "watch";
+export type KeepReason = "seasonal" | "used_outside_platform" | "other";
+export type KeepDuration = "3m" | "6m" | "never";
+export type SnoozeDuration = "1w" | "1m";
+
+/** One open suggestion about one resource. */
+export interface HousekeepingFinding {
+  id: string;
+  resource_type: HousekeepingResourceType;
+  resource_id: string;
+  rule: string;
+  reason_key: string;
+  /** What the reason's copy interpolates; money values only when the caller may see spending. */
+  params: Record<string, string | number | boolean | null>;
+  estimated_monthly_usd: string | null;
+  personal: boolean;
+  evidence_as_of: string;
+  first_seen_at: string;
+  snoozed_until: string | null;
+}
+
+interface HousekeepingFindingList {
+  items: HousekeepingFinding[];
+  total: number;
+  as_of: string | null;
+}
+
+export interface HousekeepingSummaryItem {
+  resource_type: HousekeepingResourceType;
+  count: number;
+  oldest_since: string;
+  estimated_monthly_usd: string | null;
+}
+
+export interface HousekeepingSummary {
+  items: HousekeepingSummaryItem[];
+  as_of: string | null;
+  money_visible: boolean;
+}
+
+export interface HousekeepingKeep {
+  id: string;
+  resource_type: HousekeepingResourceType;
+  resource_id: string;
+  reason: KeepReason;
+  note: string | null;
+  expires_at: string | null;
+  created_at: string;
+  decided_by_user_id: string | null;
+}
+
+export interface HousekeepingKeepCreate {
+  resource_type: HousekeepingResourceType;
+  resource_id: string;
+  reason: KeepReason;
+  note?: string | null;
+  duration: KeepDuration;
+}
+
+/** What the Usage card of one resource shows. */
+export interface ResourceUsage {
+  resource_type: HousekeepingResourceType;
+  resource_id: string;
+  last_used_at: string | null;
+  last_used_by_user_id: string | null;
+  unused_since: string | null;
+  as_of: string | null;
+  keep: HousekeepingKeep | null;
+  cost_30d_usd: string | null;
+  fires_30d: number | null;
+  read_days_60d: number | null;
+}
+
+const PAGE = 100;
+
+/** Every open suggestion of one resource type, all pages read. */
+export async function listHousekeepingFindings(
+  resourceType: HousekeepingResourceType,
+): Promise<HousekeepingFinding[]> {
+  const items: HousekeepingFinding[] = [];
+  for (let skip = 0; ; skip += PAGE) {
+    const page = await apiClient.get<HousekeepingFindingList>("/housekeeping/findings", {
+      params: { resource_type: resourceType, skip: String(skip), limit: String(PAGE) },
+    });
+    items.push(...page.items);
+    if (page.items.length < PAGE || items.length >= page.total) return items;
+  }
+}
+
+export async function getHousekeepingSummary(): Promise<HousekeepingSummary> {
+  return apiClient.get<HousekeepingSummary>("/housekeeping/summary");
+}
+
+export async function keepResource(keep: HousekeepingKeepCreate): Promise<HousekeepingKeep> {
+  return apiClient.post<HousekeepingKeep>("/housekeeping/keeps", keep);
+}
+
+export async function revokeKeep(keepId: string): Promise<void> {
+  await apiClient.delete(`/housekeeping/keeps/${keepId}`);
+}
+
+export async function snoozeFinding(findingId: string, duration: SnoozeDuration): Promise<void> {
+  await apiClient.post(`/housekeeping/findings/${findingId}/snooze`, { duration });
+}
+
+export async function getResourceUsage(
+  resourceType: HousekeepingResourceType,
+  resourceId: string,
+): Promise<ResourceUsage> {
+  return apiClient.get<ResourceUsage>(
+    `/housekeeping/resources/${resourceType}/${resourceId}/usage`,
+  );
+}
+
+/**
+ * Whether a suggestion still fits the resource as it stands now. A suggestion
+ * closes on the next nightly pass; until then, one the person already acted on -
+ * paused, archived or restored since - is not shown as waiting.
+ */
+export function stillApplies(
+  finding: HousekeepingFinding,
+  state: { active: boolean; archived: boolean },
+): boolean {
+  if (finding.reason_key === "archived_long") return state.archived;
+  if (state.archived) return false;
+  return finding.reason_key === "paused_long" ? !state.active : state.active;
 }
