@@ -2725,7 +2725,9 @@
         "approvalAsk": "Destek ajanı onay istiyor",
         "approvalAction": "#4821 numaralı sipariş için 49 € iade",
         "approve": "Onayla",
-        "deny": "Reddet"
+        "deny": "Reddet",
+        "composer": "Destek ajanına mesaj yazın",
+        "approved": "Onaylandı · iade gönderildi"
       }
     },
     "channelLink": {

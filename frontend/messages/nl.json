@@ -7874,7 +7874,9 @@
         "approvalAsk": "Supportagent vraagt om goedkeuring",
         "approvalAction": "€ 49 terugbetalen voor bestelling #4821",
         "approve": "Goedkeuren",
-        "deny": "Weigeren"
+        "deny": "Weigeren",
+        "composer": "Bericht aan de supportagent",
+        "approved": "Goedgekeurd · terugbetaling verzonden"
       }
     },
     "channelLink": {

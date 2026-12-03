@@ -7693,7 +7693,9 @@
         "approvalAsk": "L’agent support demande une approbation",
         "approvalAction": "Rembourser 49 € sur la commande #4821",
         "approve": "Approuver",
-        "deny": "Refuser"
+        "deny": "Refuser",
+        "composer": "Écrire à l’agent support",
+        "approved": "Approuvé · remboursement envoyé"
       }
     },
     "channelLink": {

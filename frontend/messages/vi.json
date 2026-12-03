@@ -7951,7 +7951,9 @@
         "approvalAsk": "Agent hỗ trợ xin phê duyệt",
         "approvalAction": "Hoàn 49 € cho đơn hàng #4821",
         "approve": "Phê duyệt",
-        "deny": "Từ chối"
+        "deny": "Từ chối",
+        "composer": "Nhắn cho agent hỗ trợ",
+        "approved": "Đã phê duyệt · đã hoàn tiền"
       }
     },
     "channelLink": {

@@ -3012,7 +3012,9 @@
         "approvalAsk": "Agent wsparcia prosi o zatwierdzenie",
         "approvalAction": "Zwrot 49 € za zamówienie #4821",
         "approve": "Zatwierdź",
-        "deny": "Odrzuć"
+        "deny": "Odrzuć",
+        "composer": "Napisz do agenta wsparcia",
+        "approved": "Zatwierdzono · zwrot wysłany"
       }
     },
     "channelLink": {

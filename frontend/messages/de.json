@@ -7193,7 +7193,9 @@
         "approvalAsk": "Support-Agent bittet um Freigabe",
         "approvalAction": "Erstattung von 49 € für Bestellung #4821",
         "approve": "Freigeben",
-        "deny": "Ablehnen"
+        "deny": "Ablehnen",
+        "composer": "Nachricht an den Support-Agenten",
+        "approved": "Freigegeben · Erstattung gesendet"
       }
     },
     "channelLink": {

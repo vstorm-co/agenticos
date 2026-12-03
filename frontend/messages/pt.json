@@ -7874,7 +7874,9 @@
         "approvalAsk": "O agente de suporte pede aprovação",
         "approvalAction": "Reembolsar € 49 no pedido #4821",
         "approve": "Aprovar",
-        "deny": "Recusar"
+        "deny": "Recusar",
+        "composer": "Mensagem para o agente de suporte",
+        "approved": "Aprovado · reembolso enviado"
       }
     },
     "channelLink": {

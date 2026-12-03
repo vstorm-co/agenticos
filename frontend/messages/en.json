@@ -7990,7 +7990,9 @@
         "approvalAsk": "Support agent asks for approval",
         "approvalAction": "Refund €49 on order #4821",
         "approve": "Approve",
-        "deny": "Deny"
+        "deny": "Deny",
+        "composer": "Message Support agent",
+        "approved": "Approved · refund sent"
       }
     },
     "channelLink": {
