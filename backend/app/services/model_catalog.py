@@ -490,7 +490,7 @@ async def _decision_models_for(
             refresh=refresh,
         )
     except httpx.HTTPError, ValueError:
-        logger.warning("The native decision model catalog could not be reached")
+        logger.warning("The native decision model catalog could not be reached", exc_info=True)
         return _fallback([] if base_url is not None else curated)
     return models, "live"
 
@@ -535,7 +535,9 @@ async def models_for(
         try:
             models = await CopilotAccountClient().models(api_key)
         except BadRequestError, httpx.HTTPError, httpx2.HTTPError:
-            logger.warning("Could not list this Copilot account's supported chat models")
+            logger.warning(
+                "Could not list this Copilot account's supported chat models", exc_info=True
+            )
             return [], "unlisted"
         return [
             CatalogModel(id=model.id, name=model.name or model.id, surfaces=("chat",))
@@ -591,10 +593,14 @@ async def models_for(
         # What is said has to match what is answered: for a provider with no
         # curated entry there is no list to fall back to, and a log line during
         # an outage claiming there was is the opposite account of the response.
+        # The exception goes with it, because the fallback hides the failure
+        # from the picker: an endpoint certificate this deployment does not
+        # trust, a refused key or a wrong path can be read nowhere else.
         logger.warning(
             "Could not list models for %s; %s",
             provider,
             "using the curated list" if curated else "and there is no curated list to fall back to",
+            exc_info=True,
         )
         return _fallback(curated)
 
@@ -629,7 +635,9 @@ async def embedding_models_at(base_url: str) -> tuple[CatalogModel, ...] | None:
         # catalog - the endpoint's problem, and an unanswered question. Anything
         # else is a defect here and propagates: read as "unconfirmed" it would
         # let the validation this answer feeds wave every model through.
-        logger.warning("Could not list the embedding models of a custom OpenRouter endpoint")
+        logger.warning(
+            "Could not list the embedding models of a custom OpenRouter endpoint", exc_info=True
+        )
         return None
     return tuple(models)
 
