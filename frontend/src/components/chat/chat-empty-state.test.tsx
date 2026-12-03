@@ -18,7 +18,6 @@ const env = vi.hoisted(() => ({
   },
   held: [] as string[],
   permissionsLoaded: true,
-  modelProfileId: null as string | null,
 }));
 
 vi.mock("@/hooks", () => ({
@@ -30,9 +29,6 @@ vi.mock("@/hooks/use-permissions", () => ({
     isLoaded: env.permissionsLoaded,
     can: (permission: string) => env.held.includes(permission),
   }),
-}));
-vi.mock("@/hooks/use-saved-chat-controls", () => ({
-  useSavedChatControls: () => ({ modelProfileId: env.modelProfileId }),
 }));
 vi.mock("@/hooks/use-start", () => ({
   useStart: () => ({ data: { support_email: "owner@example.com", organization_name: "Acme" } }),
@@ -110,69 +106,23 @@ describe("ChatEmptyState", () => {
     env.user = { full_name: "Ada Lovelace", email: "ada@example.com" };
     env.held = [];
     env.permissionsLoaded = true;
-    env.modelProfileId = null;
     asked.count = 0;
   });
 
-  describe("before the first message to an agent with no model", () => {
-    const STARTER = { ...AGENT, slug: "agenticos", setup_required: true, is_starter: true };
-
-    it("tells somebody who cannot connect one who can, and holds the openers back", () => {
-      env.agents = [{ ...STARTER, starters: [] }];
-      render(<ChatEmptyState onPick={vi.fn()} />);
-
-      expect(screen.getByRole("heading", { name: "Waiting for an AI model" })).toBeVisible();
-      expect(screen.getByRole("link", { name: "Contact your administrator" })).toHaveAttribute(
-        "href",
-        expect.stringContaining("mailto:owner@example.com?subject="),
-      );
-      expect(screen.queryByRole("link", { name: /Add an API key/ })).toBeNull();
-      // The slot keeps its place under the composer, out of reach.
-      expect(screen.queryByRole("button", { name: /Set up a routine/ })).toBeNull();
-      expect(screen.queryByText(/No AI model was called/)).toBeNull();
-    });
-
-    it("offers somebody who can the three ways to connect one", () => {
-      env.held = [Perm.connectionsManage, Perm.agentsEdit];
-      env.agents = [{ ...STARTER, starters: [] }];
-      render(<ChatEmptyState onPick={vi.fn()} />);
-
-      expect(screen.getByRole("heading", { name: "Give me a model to work with" })).toBeVisible();
-      for (const name of [/Use my subscription/, /Add an API key/, /Run a local model/])
-        expect(screen.getByRole("link", { name })).toBeVisible();
-    });
-
-    it("says nothing once this chat has chosen a model the starter would publish on", () => {
-      env.modelProfileId = "profile-1";
-      env.agents = [{ ...STARTER, starters: [] }];
-      render(<ChatEmptyState onPick={vi.fn()} />);
-
+  it("opens an agent with no model as the chat: no setup card, the openers offered", () => {
+    // The card is the agent's reply to whatever is sent first, not a wall
+    // between the greeting and a composer pushed out of view.
+    for (const held of [[], [Perm.connectionsManage, Perm.agentsEdit]]) {
+      env.held = held;
+      env.agents = [
+        { ...AGENT, slug: "agenticos", setup_required: true, is_starter: true, starters: [] },
+      ];
+      const view = render(<ChatEmptyState onPick={vi.fn()} />);
       expect(screen.queryByRole("heading", { name: "Waiting for an AI model" })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "Give me a model to work with" })).toBeNull();
       expect(screen.getByRole("button", { name: /Set up a routine/ })).toBeInTheDocument();
-    });
-
-    it("keeps the warning for an agent a chosen model would not publish", () => {
-      env.modelProfileId = "profile-1";
-      env.agents = [{ ...AGENT, setup_required: true, is_starter: false, starters: [] }];
-      render(<ChatEmptyState onPick={vi.fn()} />);
-
-      expect(screen.getByRole("heading", { name: "Waiting for an AI model" })).toBeVisible();
-    });
-
-    it("waits for the reader's permissions rather than guess what to tell them", () => {
-      env.permissionsLoaded = false;
-      env.agents = [{ ...STARTER, starters: [] }];
-      render(<ChatEmptyState onPick={vi.fn()} />);
-
-      expect(screen.queryByRole("heading", { name: "Waiting for an AI model" })).toBeNull();
-    });
-
-    it("says nothing for an agent with a model", () => {
-      render(<ChatEmptyState onPick={vi.fn()} />);
-
-      expect(screen.queryByRole("heading", { name: "Waiting for an AI model" })).toBeNull();
-      expect(screen.getByRole("button", { name: /Set up a routine/ })).toBeInTheDocument();
-    });
+      view.unmount();
+    }
   });
 
   it("greets somebody with no name neutrally, not by their address", () => {
