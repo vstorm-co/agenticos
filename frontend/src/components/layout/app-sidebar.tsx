@@ -32,6 +32,7 @@ import { useTranslations } from "next-intl";
 import { ChevronRight, Ellipsis, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { ProjectRows } from "@/components/layout/project-rows";
+import { SidebarMore } from "@/components/layout/sidebar-more";
 
 import { BrandLink } from "@/components/layout/brand-link";
 import { stripLocale } from "@/lib/active-route";
@@ -185,6 +186,7 @@ export function SidebarNav({
           collapsed={collapsed}
         />
       ))}
+      <SidebarMore onNavigate={onNavigate} collapsed={collapsed} />
     </nav>
   );
 }

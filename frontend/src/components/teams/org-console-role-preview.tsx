@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui";
-import { NAV_GROUPS, presentedNavigation } from "@/lib/nav-sections";
+import { ConsoleNavigationPreviewList } from "@/components/settings/console-navigation-preview";
 import { OrganizationConsolePreviewPanels } from "./org-console-preview-panels";
 import type { ConsolePresentation, ConsoleRoleDefaults } from "@/lib/console-experience-api";
 import type { Permission } from "@/types/permissions";
@@ -33,28 +33,8 @@ export function OrganizationConsoleRolePreview({
 }) {
   const t = useTranslations("consoleExperience.presentation");
   const preview = useTranslations("consoleExperience.rolePreview");
-  const nav = useTranslations("nav");
-  const items = presentedNavigation(
-    NAV_GROUPS.filter((group) => !group.adminOnly && !group.switcherOnly),
-    selection,
-  )
-    .flatMap((group) => group.items)
-    .filter((item) => !item.permission || can(item.permission));
   const navigation = (
-    <ul className="mt-4 space-y-1">
-      {items.map((item) => (
-        <li
-          key={item.labelKey}
-          className="flex min-w-0 items-center gap-2 rounded-md px-2 py-2 text-sm"
-        >
-          <item.icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-          {nav(item.labelKey)}
-        </li>
-      ))}
-      {items.length === 0 && (
-        <li className="text-muted-foreground text-sm">{preview("emptyNavigation")}</li>
-      )}
-    </ul>
+    <ConsoleNavigationPreviewList selection={selection} can={can} className="mt-4" />
   );
   return (
     <Dialog>

@@ -9,8 +9,17 @@ import { NAV_GROUPS, presentedNavigation } from "@/lib/nav-sections";
 
 const GROUPS = NAV_GROUPS.filter((group) => !group.adminOnly && !group.switcherOnly);
 
-/** One of the ready selections, or none when the person ticked their own. */
-type Preset = "default" | "simple" | "all";
+/**
+ * A ready selection. `apply: null` is inheritance - the saved preference is
+ * cleared, so the sidebar follows the default as it changes.
+ */
+export type NavigationPreset = {
+  id: string;
+  label: string;
+  /** Says what the selection holds, under the switch while it is the current one. */
+  hint?: string;
+  apply: string[] | null;
+};
 
 const sameSelection = (left: readonly string[], right: readonly string[]) =>
   left.length === right.length && left.every((entry) => right.includes(entry));
@@ -19,8 +28,11 @@ const sameSelection = (left: readonly string[], right: readonly string[]) =>
  * Draft a complete selection before replacing this one presentation field.
  *
  * The ready selections sit first as one switch - the default, the simple
- * assistant where the organization offers one, and everything - because most
+ * assistant where the organization offers one, and everything, unless a
+ * surface passes its own `presets` (My navigation's roles) - because most
  * people pick one of those and stop; the lists below are for the rest.
+ * `previewAbove` stacks the preview over the list for a surface too narrow for
+ * two columns.
  */
 export function ConsoleNavigationControls({
   value,
@@ -29,7 +41,9 @@ export function ConsoleNavigationControls({
   simple,
   disabled,
   onSave,
+  presets: given,
   preview,
+  previewAbove = false,
   onDirtyChange,
   showUnavailable = true,
   scrollable = false,
@@ -40,7 +54,9 @@ export function ConsoleNavigationControls({
   simple?: readonly string[];
   disabled: boolean;
   onSave: (value: string[] | null, onSaved: () => void) => void;
+  presets?: readonly NavigationPreset[];
   preview?: (selection: readonly string[]) => ReactNode;
+  previewAbove?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
   showUnavailable?: boolean;
   scrollable?: boolean;
@@ -58,21 +74,18 @@ export function ConsoleNavigationControls({
   }, [dirty, onDirtyChange]);
   useUnsavedChanges(id, { dirty, discard: () => setDraft(undefined) });
   const simpleSelection = simple && allowed.filter((entry) => simple.includes(entry));
-  const presets: { id: Preset; label: string; apply: string[] | null }[] = [
+  const presets: readonly NavigationPreset[] = given ?? [
     { id: "default", label: t("presetDefault"), apply: null },
-    ...(simpleSelection
-      ? [{ id: "simple" as const, label: t("simple"), apply: simpleSelection }]
-      : []),
+    ...(simpleSelection ? [{ id: "simple", label: t("simple"), apply: simpleSelection }] : []),
     { id: "all", label: t("presetAll"), apply: [...allowed] },
   ];
-  const active: Preset | null =
-    stored == null
-      ? "default"
-      : simpleSelection && sameSelection(selection, simpleSelection)
-        ? "simple"
-        : sameSelection(selection, allowed)
-          ? "all"
-          : null;
+  // The first match wins, so where two ready selections hold the same pages
+  // the earlier one is lit rather than both.
+  const active = presets.find((preset) =>
+    preset.apply === null
+      ? stored == null
+      : stored != null && sameSelection(selection, preset.apply),
+  );
   return (
     <div className={cn("space-y-4", scrollable && "flex min-h-0 flex-1 flex-col space-y-0")}>
       <div
@@ -91,12 +104,12 @@ export function ConsoleNavigationControls({
               key={preset.id}
               type="button"
               role="radio"
-              aria-checked={active === preset.id}
+              aria-checked={active?.id === preset.id}
               disabled={disabled}
               onClick={() => setDraft(preset.apply)}
               className={cn(
                 "min-h-8 min-w-0 rounded-md px-2 text-sm font-medium transition-colors disabled:opacity-50",
-                active === preset.id
+                active?.id === preset.id
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
@@ -105,7 +118,9 @@ export function ConsoleNavigationControls({
             </button>
           ))}
         </div>
-        <div className={cn("grid gap-6", preview && "lg:grid-cols-2")}>
+        {active?.hint && <p className="text-muted-foreground text-xs leading-5">{active.hint}</p>}
+        {previewAbove && preview?.(selection)}
+        <div className={cn("grid gap-6", preview && !previewAbove && "lg:grid-cols-2")}>
           <ConsoleNavigationSelection
             value={selection}
             allowed={allowed}
@@ -113,7 +128,7 @@ export function ConsoleNavigationControls({
             onChange={setDraft}
             showUnavailable={showUnavailable}
           />
-          {preview?.(selection)}
+          {!previewAbove && preview?.(selection)}
         </div>
         <p className="text-muted-foreground text-xs leading-5">{t("navigationHint")}</p>
       </div>

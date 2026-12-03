@@ -4,6 +4,9 @@ import { useState } from "react";
 import { PanelLeft, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useConsoleExperience } from "@/hooks/use-console-experience";
+import { usePermissions } from "@/hooks/use-permissions";
+import { roleNavigation } from "@/lib/onboarding/quick-start";
+import { Perm } from "@/types/permissions";
 import {
   Button,
   Dialog,
@@ -13,7 +16,8 @@ import {
   DialogDescription,
 } from "@/components/ui";
 import { DIALOG_COLUMN, DIALOG_CONFIRM } from "@/lib/dialog-sizes";
-import { ConsoleNavigationControls } from "./console-navigation-controls";
+import { ConsoleNavigationControls, type NavigationPreset } from "./console-navigation-controls";
+import { ConsoleNavigationPreviewList } from "./console-navigation-preview";
 
 /** The sidebar and profile share the same membership-scoped navigation editor. */
 export function ConsoleNavigationDialog({
@@ -25,10 +29,41 @@ export function ConsoleNavigationDialog({
 }) {
   const t = useTranslations("consoleExperience.presentation");
   const experience = useConsoleExperience();
+  const { can } = usePermissions();
   const [open, setOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const presentation = experience.data?.presentation;
   if (!presentation) return null;
+  const allowed = presentation.organization_navigation;
+  // The roles onboarding asks about, as ready selections, so the choice made on
+  // the first run can be made again here and reads the same. Building agents is
+  // the organization's default (`null`), which keeps the way back to
+  // inheritance open to everyone; running the platform is offered, as
+  // onboarding offers it, only to someone who holds the organization's settings.
+  const presets: NavigationPreset[] = [
+    {
+      id: "use",
+      label: t("presetUse"),
+      hint: t("presetUseHint"),
+      apply: roleNavigation("use", allowed),
+    },
+    {
+      id: "build",
+      label: t("presetBuild"),
+      hint: t("presetBuildHint"),
+      apply: roleNavigation("build", allowed),
+    },
+    ...(can(Perm.orgSettings)
+      ? [
+          {
+            id: "administer",
+            label: t("presetAdminister"),
+            hint: t("presetAdministerHint"),
+            apply: roleNavigation("administer", allowed),
+          },
+        ]
+      : []),
+  ];
   return (
     <>
       <Button
@@ -74,9 +109,19 @@ export function ConsoleNavigationDialog({
               showUnavailable={false}
               scrollable
               value={presentation.preferences.navigation}
-              allowed={presentation.organization_navigation}
+              allowed={allowed}
               inherited={presentation.navigation_default}
-              simple={presentation.simple_navigation}
+              presets={presets}
+              previewAbove
+              preview={(selection) => (
+                // Pinned over the list while it scrolls, so the row a person
+                // ticks at the bottom still shows its effect at the top.
+                <section aria-label={t("preview")} className="bg-background sticky top-0 z-10 pb-1">
+                  <div className="bg-muted/30 max-h-48 overflow-y-auto overscroll-contain rounded-xl border p-2">
+                    <ConsoleNavigationPreviewList selection={selection} can={can} />
+                  </div>
+                </section>
+              )}
               disabled={experience.save.isPending}
               onDirtyChange={setDirty}
               onSave={(navigation, saved) =>
