@@ -1856,6 +1856,7 @@ A username links one account for good. The homeserver keeps `@ada` with whoever
 registered as `ada`, even after the provider renames them or gives the name to
 somebody else, so a name that a second account presents, or that its holder
 stops using, links nobody from then on; the person behind `@ada` uses `link`.
+
 Unlinking - `/unlink`, the account settings, revoking everything - holds: the
 account is not linked again until its owner links it themselves. Each link made
 this way is logged as `channel_identity_vouched`. Accounts the provider did not

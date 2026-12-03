@@ -1,5 +1,5 @@
 ---
-source_sha: "aa7a2464a868"
+source_sha: "9d787bc2926c"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2051,7 +2051,9 @@ Ein Benutzername verknüpft ein Konto dauerhaft. Der Homeserver behält `@ada`
 bei dem, der sich als `ada` registriert hat, auch wenn der Anbieter ihn
 umbenennt oder den Namen jemand anderem gibt. Ein Name, den ein zweites Konto
 vorlegt oder den sein Inhaber nicht mehr verwendet, verknüpft deshalb niemanden
-mehr; die Person hinter `@ada` nutzt `link`. Eine Trennung - `/unlink`, die
+mehr; die Person hinter `@ada` nutzt `link`.
+
+Eine Trennung - `/unlink`, die
 Kontoeinstellungen, alles widerrufen - hält: Das Konto wird erst wieder
 verknüpft, wenn sein Inhaber es selbst tut. Jede so hergestellte Verknüpfung
 wird als `channel_identity_vouched` protokolliert. Konten auf diesem Server, die

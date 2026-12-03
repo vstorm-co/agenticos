@@ -1,5 +1,5 @@
 ---
-source_sha: "aa7a2464a868"
+source_sha: "9d787bc2926c"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -1952,7 +1952,9 @@ Un nombre de usuario vincula una cuenta para siempre. El homeserver mantiene
 `@ada` con quien se registró como `ada`, aunque el proveedor le cambie el nombre
 o se lo dé a otra persona, así que un nombre que presenta una segunda cuenta, o
 que su titular deja de usar, ya no vincula a nadie; la persona detrás de `@ada`
-usa `link`. Desvincular - `/unlink`, la configuración de la cuenta, revocarlo
+usa `link`.
+
+Desvincular - `/unlink`, la configuración de la cuenta, revocarlo
 todo - se mantiene: la cuenta no se vuelve a vincular hasta que su titular la
 vincule él mismo. Cada vínculo hecho así se registra como
 `channel_identity_vouched`. Las cuentas de ese servidor que no creó el

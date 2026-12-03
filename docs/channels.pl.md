@@ -1,5 +1,5 @@
 ---
-source_sha: "aa7a2464a868"
+source_sha: "9d787bc2926c"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -1911,7 +1911,9 @@ Nazwa użytkownika łączy jedno konto na stałe. Homeserver zostawia `@ada` tem
 kto zarejestrował się jako `ada`, nawet gdy dostawca zmieni mu nazwę albo da ją
 komuś innemu, więc nazwa, którą przedstawi drugie konto albo której jej
 posiadacz przestał używać, nie łączy już nikogo; osoba stojąca za `@ada` używa
-`link`. Odłączenie - `/unlink`, ustawienia konta, odwołanie wszystkiego - jest
+`link`.
+
+Odłączenie - `/unlink`, ustawienia konta, odwołanie wszystkiego - jest
 trwałe: konto nie zostanie ponownie połączone, dopóki właściciel sam tego nie
 zrobi. Każde takie połączenie jest zapisywane w logu jako
 `channel_identity_vouched`. Konta na tym serwerze, których nie utworzył
