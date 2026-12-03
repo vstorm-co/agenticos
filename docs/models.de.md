@@ -1,5 +1,5 @@
 ---
-source_sha: "d0569a854e0b"
+source_sha: "a91516dcd92f"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -554,8 +554,8 @@ Gateways beschreibt die [Konfiguration](configuration.md#subscription-accounts).
 | Provider | id | Zugangsdaten | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | keine | ✓ |
-| LiteLLM proxy | `litellm` | keine | ✓ (`api_base`) |
+| Ollama | `ollama` | keine | erforderlich |
+| LiteLLM proxy | `litellm` | keine | erforderlich (`api_base`) |
 
 Diese beiden sind der Grund, warum "keine Zugangsdaten" eine gespeicherte **Art**
 ist und keine leere Zeichenkette. Ein Model Server im eigenen Netz hat meist
@@ -566,7 +566,9 @@ fehlenden Wert als Sonderfall zu behandeln.
 **Ein Profile ohne Key braucht seinen Endpunkt, und das ist das Einzige, was es
 braucht.** Das Key-Feld wird optional, sobald ein Endpunkt eingetragen ist. Ohne
 Endpunkt wird das Profile abgelehnt: es gibt keine öffentliche API, auf die man
-zurückfallen könnte, und nichts, womit man authentifizieren könnte.
+zurückfallen könnte, und nichts, womit man authentifizieren könnte. Das Formular
+zum Hinzufügen eines Modells fragt Ollama und einen LiteLLM-Proxy deshalb nach dem
+Endpunkt, mit einem lokalen Beispiel, und nach keinem Key.
 
 !!! note "Der Endpunkt ist es, was ein Profile als selbst gehostet kennzeichnet, nicht `keyless`"
 

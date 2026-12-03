@@ -511,8 +511,8 @@ subscription's remaining allowance is not measured per token. See
 | Provider | id | Credential | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | none | ✓ |
-| LiteLLM proxy | `litellm` | none | ✓ (`api_base`) |
+| Ollama | `ollama` | none | required |
+| LiteLLM proxy | `litellm` | none | required (`api_base`) |
 
 These two are why "no credential" is a stored **kind** rather than an empty string.
 A model server on your own network usually has nothing to authenticate against, and
@@ -522,7 +522,8 @@ of treating a missing value as a special case.
 **A keyless profile needs its endpoint, and that is the only thing it needs.** The
 key field goes optional as soon as one is filled in. Without an endpoint the
 profile is refused: there is no public API to fall back on and nothing to
-authenticate with.
+authenticate with. The add model form therefore asks Ollama and a LiteLLM proxy
+for the endpoint, with a local example, and no key.
 
 !!! note "The endpoint is what marks a profile self-hosted, not `keyless`"
 

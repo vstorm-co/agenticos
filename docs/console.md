@@ -73,7 +73,7 @@ The AI Architect card controls organization availability without a separate Agen
 
 The Me view starts with its period summary in a card, followed by a compact Briefing with titles, sources and actions. Full proposal details remain in Inbox.
 
-The personal dashboard reads onboarding and Briefing together before drawing its opening row. A single reserved loading area avoids alternating placeholder layouts; other widgets load independently. Failed reads retain their retry state. Workspace expansion is offered on phones; resizing to desktop restores navigation and keeps unsaved fields.
+The personal dashboard reads onboarding and Briefing together before drawing its opening row. A single reserved loading area avoids alternating placeholder layouts; other widgets load independently. Failed reads retain their retry state. Phones offer no workspace expansion, because the workspace already fills the screen; resizing keeps unsaved fields.
 
 Context settings lists files in compact rows with per-agent usage controls. Long descriptions no longer stretch neighbouring files, and injected-only context uses an informational note. Availability shows each chat app’s platform logo beside the bot name. App sharing puts the page link and people with access first; expiration, version pinning, embedding and password settings start collapsed under Link settings. Active restrictions remain visible as badges, and collapsing the options preserves edits.
 
@@ -137,15 +137,15 @@ When **Approve everything** is unavailable, chat settings distinguish missing ap
 
 On wide chats, the composer shows the active permission mode beside the agent picker. Open the label to change the saved mode before sending. The same permission and organization waiver checks apply as in Chat controls. Automatically granted calls retain approved audit entries; only genuinely pending calls show actionable approval prompts.
 
-Centered phone dialogs keep a 12px gutter on every edge. Compact page headers place the title and actions on one row when they fit. Context descriptions open from the editor toolbar.
+On phones, dialogs open as bottom sheets across the full width, with a grabber at the top, and do not focus a text field on opening, so the keyboard stays down until you tap one. Compact page headers place the title and actions on one row when they fit. Context descriptions open from the editor toolbar.
 
-Contextual sharing opens near the bottom of a phone screen, within the available height above the keyboard. Headers remain fixed while the contents scroll. The mobile conversation list edits titles in place and replaces its contents with sharing; **Back** restores the list. Search replaces the list temporarily. Escape cancels an inline title edit before closing the list. Standard phone form inputs and selects are at least 44px high; text inputs use 16px type. Command search keeps its search field and close control visible while results scroll.
+Contextual sharing opens near the bottom of a phone screen, within the available height above the keyboard. Headers remain fixed while the contents scroll. The mobile conversation list edits titles in place and replaces its contents with sharing; **Back** restores the list. Search replaces the list temporarily. Escape cancels an inline title edit before closing the list. Buttons keep their desktop size on phones and an invisible 44px ring around each one takes the touch; form inputs and selects are 40px high and text inputs use 16px type. Command search keeps its search field and close control visible while results scroll.
 
 Catalog search fields remain visible and editable while their rows load; loading does not discard a typed filter. An empty Inbox preview on the new-chat page renders no message or link and retains its reserved space above the composer.
 
-On phones, primary page actions stay visible and secondary commands fold behind **More page actions**. Inbox filters and the table format use selects. Personal settings and deployment administration open a section menu with short descriptions on phones. Opening a project or workspace file opens its full-screen reader; the back arrow returns to the folders. Workflow step dialogs show one chosen panel at a time: settings, input or output. Switching panels preserves edits; desktop keeps the panels side by side.
+On phones, primary page actions stay visible and secondary commands fold behind **More page actions**, the last button in the row. Long page summaries are clamped to two lines, the dashboard's period becomes a calendar button on its tab row, and table rows drop the bulk-selection column while keeping the control that opens a record. Inbox filters and the table format use selects. Personal settings and deployment administration open a section menu with short descriptions on phones. Opening a project or workspace file opens its full-screen reader; the back arrow returns to the folders. Workflow step dialogs show one chosen panel at a time: settings, input or output. Switching panels preserves edits; desktop keeps the panels side by side.
 
-Markdown fields and file editors also offer an expand button without discarding the current draft. Skill descriptions and categories can be expanded above the editor. The chat composer uses less space and caps long drafts against the available screen height. Opening navigation focuses the panel, while Tab still reaches its controls. On phones the workflow canvas has a floating full-screen control, opens with the whole flow in view and starts with the minimap hidden.
+Markdown fields and file editors also offer an expand button without discarding the current draft. Skill descriptions and categories can be expanded above the editor. The chat composer uses less space and caps long drafts against the available screen height. Opening navigation focuses the panel, while Tab still reaches its controls. On phones the workflow canvas opens with the whole flow in view and starts with the minimap hidden.
 
 Page headers use the surrounding layout’s spacing once. Cards, sidebar rows, tabs and empty states use compact spacing on desktop while interactive controls keep larger touch targets.
 
@@ -209,7 +209,7 @@ Administration is reached from the account menu. Its settings use the shared tab
 
 Under **Admin → Deployment → Identity → Console availability**, an operator chooses which navigation entries and optional product prompts organizations may offer. Organizations configure **Console for each role** in **AI & services**: select a built-in role, draft its navigation, review the preview and save. **Simple assistant** selects Chat, Inbox, Projects and Documents; it is an optional preset, not a new default for existing accounts.
 
-Members can narrow that selection under **Settings → Profile → My navigation**. An empty selection intentionally hides every primary entry; an inherited selection follows the organization and deployment. Navigation drafts require **Save** and warn before leaving with unsaved changes. Account settings, organization switching and administrator recovery remain reachable. Hiding a page does not revoke its permission: an authorized person can still open its URL. Normal permission checks run after presentation filtering.
+Members can narrow that selection under **Settings → Profile → My navigation**. Its editor puts **Default**, **Simple** and **Everything** in one choice above the list, keeps only Discard and Save in its footer, and opens as a bottom sheet on phones. An empty selection intentionally hides every primary entry; an inherited selection follows the organization and deployment. Navigation drafts require **Save** and warn before leaving with unsaved changes. Account settings, organization switching and administrator recovery remain reachable. Hiding a page does not revoke its permission: an authorized person can still open its URL. Normal permission checks run after presentation filtering.
 
 The inline role preview shows navigation filtered by the selected role and the administrator’s own permissions. **Open console preview** also shows the permitted dashboard cards, gallery restrictions and product-prompt visibility together. It uses the current navigation draft and saved role defaults, before any member’s personal choices. Dashboard cards are placeholders: the preview neither impersonates a person nor loads private widget data. Gallery counts are upper bounds before connected/installed availability and resource permissions, not live catalog totals.
 
@@ -289,7 +289,7 @@ departments, invite a teammate and - for whoever may - put an agent in a chat ap
 Each step is ticked from what exists, wherever it was done, not from a click on the
 card; closing the card hides it in that browser.
 
-Your own view also shows **Discover AgenticOS**. It starts with personal Claude
+Your own view also shows **Discover AgenticOS**, first on the page while you have no runs in the period. An empty card keeps its size and says what will fill it, and the summary draws its trend lines from five runs. It starts with personal Claude
 Code, ChatGPT (Codex) and Antigravity subscriptions, a first chat task and using
 AgenticOS from an existing coding client. Further tiles cover personal tool
 connections, projects and memory, followed by sandboxes, subagents, apps,
@@ -505,7 +505,7 @@ remove. Besides approvals and an
 empty organization, its bubble speaks up when a run of yours has just failed
 and when a form has been open, unfinished, for a minute.
 
-Before a model is connected, the Architect opens the same chat with a visual setup card, a short checklist and the model-settings action. You can write a message in the widget or select the draft Architect in chat: it saves a setup reply and card in the conversation without calling a model or recording an AI run. The reply uses the selected agent’s name. Configuration actions respect permissions; other members see administrator guidance. Once published, the normal conversation continues without closing the widget.
+Before a model is connected, the Architect opens the same chat with a visual setup card that offers three ways to a model: your own subscription, offered to every member because it is personal, a provider key or a local model. The last two need the right to manage connections. You can write a message in the widget or select the draft Architect in chat: it saves a setup reply and card in the conversation without calling a model or recording an AI run. The reply uses the selected agent’s name. Configuration actions respect permissions; other members see administrator guidance. Once published, the normal conversation continues without closing the widget.
 
 The Architect is an agent like any other, so its name, model, knowledge and the
 rest of its spec are edited in the Agent Builder - by somebody who may change

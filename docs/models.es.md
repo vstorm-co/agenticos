@@ -1,5 +1,5 @@
 ---
-source_sha: "d0569a854e0b"
+source_sha: "a91516dcd92f"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -534,8 +534,8 @@ pasarela.
 | Provider | id | Credencial | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | ninguna | ✓ |
-| LiteLLM proxy | `litellm` | ninguna | ✓ (`api_base`) |
+| Ollama | `ollama` | ninguna | obligatorio |
+| LiteLLM proxy | `litellm` | ninguna | obligatorio (`api_base`) |
 
 Estos dos son la razón de que «sin credencial» sea un **kind** almacenado y no
 una cadena vacía. Un servidor de modelos en tu propia red no suele tener nada
@@ -546,7 +546,8 @@ un caso especial.
 **Un perfil sin clave necesita su endpoint, y eso es lo único que necesita.** El
 campo de la clave pasa a ser opcional en cuanto se rellena uno. Sin endpoint el
 perfil se rechaza: no hay una API pública a la que recurrir ni nada con lo que
-autenticarse.
+autenticarse. Por eso el formulario para añadir un modelo pide a Ollama y a un proxy
+de LiteLLM el endpoint, con un ejemplo local, y ninguna clave.
 
 !!! note "Lo que marca un perfil como autoalojado es el endpoint, no `keyless`"
 

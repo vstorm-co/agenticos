@@ -1,5 +1,5 @@
 ---
-source_sha: "55bdedc91bc7"
+source_sha: "0ebc8a9e8c40"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -19,7 +19,7 @@ describe el servicio y sus rutas HTTP bajo `/api/v1/tables`; el documento OpenAP
 contrato.
 
 
-El espacio de la tabla ocupa automáticamente el área disponible, sin botón de ampliación. El panel de registro tiene su propio botón **Full screen**, que amplía todos los campos conservando las modificaciones; **Exit full screen** restaura el panel lateral. Las filas quedan directamente bajo la barra, sin un segundo marco ni un panel vacío con márgenes. El catálogo ocupa el espacio disponible, ofrece su propio botón de pantalla completa y solo muestra paginación cuando hay varias páginas.
+El espacio de la tabla ocupa automáticamente el área disponible, sin botón de ampliación. Un registro se abre en un panel lateral, que en el teléfono ocupa la pantalla. Las filas quedan directamente bajo la barra, sin un segundo marco ni un panel vacío con márgenes. El catálogo ocupa el espacio disponible y solo muestra paginación cuando hay varias páginas.
 
 Cada tabla muestra los campos bloqueados `created_at`, `updated_at`, `created_by` y `updated_by` del registro. Son las mismas propiedades que aparecen sobre Markdown, no copias editables en celdas. Antes de la primera actualización, `updated_at` muestra la fecha de creación. Permanecen visibles al ocultar columnas propias. Sus nombres están reservados al añadir o renombrar columnas; los nombres antiguos existentes siguen siendo legibles.
 
@@ -113,7 +113,7 @@ la columna.
 
 ### Texto enriquecido y Markdown { #rich-text }
 
-Elige **Rich text (Markdown)** para notas con títulos, listas, tareas, tablas, enlaces y código. Al pulsar una celda se abre el registro. **Write** ofrece un campo de documento y herramientas para negrita, cursiva, enlaces, imágenes y vídeo. **Preview** usa el renderizador del chat para enlaces e imágenes; los enlaces HTTP(S) directos a MP4, WebM u Ogg se muestran como vídeos con controles y sin reproducción automática. El HTML sin procesar no se ejecuta. **Expand editor** abre más espacio. Los documentos guardados comienzan en la vista previa; **Write** abre la edición.
+Elige **Rich text (Markdown)** para notas con títulos, listas, tareas, tablas, enlaces y código. Al pulsar una celda se abre el registro. **Write** ofrece un campo de documento y herramientas para negrita, cursiva, enlaces, imágenes y vídeo. **Preview** usa el renderizador del chat para enlaces e imágenes; los enlaces HTTP(S) directos a MP4, WebM u Ogg se muestran como vídeos con controles y sin reproducción automática. El HTML sin procesar no se ejecuta. En pantallas más anchas, **Expand editor** abre más espacio. Los documentos guardados comienzan en la vista previa; **Write** abre la edición.
 
 Kanban muestra la tarjeta bajo el puntero y resalta el destino; durante el guardado la tarjeta ya aparece en la columna elegida. Un rechazo restaura la columna anterior y conserva las acciones del conflicto. Move to sigue disponible con el teclado.
 

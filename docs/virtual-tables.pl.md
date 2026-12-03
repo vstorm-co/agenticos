@@ -1,5 +1,5 @@
 ---
-source_sha: "55bdedc91bc7"
+source_sha: "0ebc8a9e8c40"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -18,7 +18,7 @@ workflow i publiczne API mają te same reguły. Ta strona opisuje serwis i jego 
 HTTP pod `/api/v1/tables`; dokument OpenAPI jest ich kontraktem.
 
 
-Obszar tabeli domyślnie wypełnia dostępne miejsce, bez przycisku rozszerzania. Panel rekordu ma osobny przycisk **Full screen**, który powiększa wszystkie pola bez utraty edycji; **Exit full screen** przywraca panel boczny. Wiersze leżą bezpośrednio pod paskiem, bez drugiej ramki i pustego panelu z marginesami. Katalog wypełnia dostępną wysokość strony, ma własny przycisk pełnego ekranu i pokazuje paginację dopiero przy wielu stronach.
+Obszar tabeli domyślnie wypełnia dostępne miejsce, bez przycisku rozszerzania. Rekord otwiera się w panelu bocznym, który na telefonie wypełnia ekran. Wiersze leżą bezpośrednio pod paskiem, bez drugiej ramki i pustego panelu z marginesami. Katalog wypełnia dostępną wysokość strony, i pokazuje paginację dopiero przy wielu stronach.
 
 Każda tabela pokazuje zablokowane pola `created_at`, `updated_at`, `created_by` i `updated_by` z rekordu. To te same właściwości, które są nad Markdownem, a nie edytowalne kopie w komórkach. Przed pierwszą aktualizacją `updated_at` pokazuje datę utworzenia. Pola pozostają widoczne po ukryciu kolumn użytkownika. Ich nazwy są zarezerwowane przy dodawaniu i zmianie nazw kolumn; istniejące starsze nazwy pozostają czytelne.
 
@@ -111,7 +111,7 @@ odczytują jako etykiety, także opcji zarchiwizowanej. Wartość, która nie ws
 
 ### Tekst formatowany i Markdown { #rich-text }
 
-Wybierz **Rich text (Markdown)** dla notatek z nagłówkami, listami, zadaniami, tabelami, linkami i kodem. Kliknięcie komórki otwiera rekord. **Write** oferuje pole dokumentu i pasek pogrubienia, kursywy, linków, obrazów i filmów. **Preview** używa renderera czatu dla linków i obrazów; bezpośrednie linki HTTP(S) do MP4, WebM lub Ogg stają się filmami z kontrolkami, bez autoodtwarzania. Surowy HTML nie jest wykonywany. **Expand editor** otwiera większy obszar pracy. Zapisane dokumenty zaczynają od podglądu; **Write** przełącza do edycji.
+Wybierz **Rich text (Markdown)** dla notatek z nagłówkami, listami, zadaniami, tabelami, linkami i kodem. Kliknięcie komórki otwiera rekord. **Write** oferuje pole dokumentu i pasek pogrubienia, kursywy, linków, obrazów i filmów. **Preview** używa renderera czatu dla linków i obrazów; bezpośrednie linki HTTP(S) do MP4, WebM lub Ogg stają się filmami z kontrolkami, bez autoodtwarzania. Surowy HTML nie jest wykonywany. Na szerszych ekranach **Expand editor** otwiera większy obszar pracy. Zapisane dokumenty zaczynają od podglądu; **Write** przełącza do edycji.
 
 Kanban pokazuje kartę pod kursorem i docelową kolumnę, animuje przejście i od razu przenosi kartę na czas zapisu. Odmowa zapisu przywraca poprzednią kolumnę i zachowuje obsługę konfliktu. Menu Move to pozostaje dostępne z klawiatury.
 

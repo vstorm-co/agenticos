@@ -1,5 +1,5 @@
 ---
-source_sha: "55bdedc91bc7"
+source_sha: "0ebc8a9e8c40"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -19,7 +19,7 @@ Diese Seite beschreibt den Service und seine HTTP-Routen unter `/api/v1/tables`;
 OpenAPI-Dokument ist ihr Vertrag.
 
 
-Der Tabellenbereich füllt den verfügbaren Platz automatisch, ohne Vergrößerungsknopf. Das Datensatzpanel hat einen eigenen **Full screen**-Knopf, der alle Felder ohne Verlust laufender Änderungen vergrößert; **Exit full screen** stellt das Seitenpanel wieder her. Zeilen liegen direkt unter der Leiste, ohne zweiten Rahmen oder leeres gepolstertes Panel. Der Katalog füllt den verfügbaren Seitenbereich, bietet einen eigenen Vollbildknopf und zeigt Seitennavigation nur bei mehreren Seiten.
+Der Tabellenbereich füllt den verfügbaren Platz automatisch, ohne Vergrößerungsknopf. Ein Datensatz öffnet sich in einem Seitenpanel, das auf dem Smartphone den Bildschirm füllt. Zeilen liegen direkt unter der Leiste, ohne zweiten Rahmen oder leeres gepolstertes Panel. Der Katalog füllt den verfügbaren Seitenbereich und zeigt Seitennavigation nur bei mehreren Seiten.
 
 Jede Tabelle zeigt die gesperrten Datensatzfelder `created_at`, `updated_at`, `created_by` und `updated_by`. Es sind dieselben Eigenschaften wie über Markdown, keine bearbeitbaren Kopien in Zellen. Vor der ersten Aktualisierung zeigt `updated_at` das Erstellungsdatum. Die Felder bleiben sichtbar, wenn eigene Spalten ausgeblendet werden. Ihre Namen sind beim Hinzufügen und Umbenennen von Spalten reserviert; bestehende ältere Namen bleiben lesbar.
 
@@ -115,7 +115,7 @@ aktive Option nennt, wird mit den Optionen der Spalte abgelehnt.
 
 ### Formatierter Text und Markdown { #rich-text }
 
-Wähle **Rich text (Markdown)** für Notizen mit Überschriften, Listen, Aufgaben, Tabellen, Links und Code. Ein Zellklick öffnet den Datensatz. **Write** bietet ein Dokumentfeld mit Werkzeugen für Fett, Kursiv, Links, Bilder und Video. **Preview** nutzt den Chat-Renderer für Links und Bilder; direkte HTTP(S)-Links auf MP4, WebM oder Ogg werden als Video mit Steuerelementen ohne Autoplay angezeigt. Rohes HTML wird nicht ausgeführt. **Expand editor** öffnet mehr Platz. Gespeicherte Dokumente starten in der Vorschau; **Write** wechselt zur Bearbeitung.
+Wähle **Rich text (Markdown)** für Notizen mit Überschriften, Listen, Aufgaben, Tabellen, Links und Code. Ein Zellklick öffnet den Datensatz. **Write** bietet ein Dokumentfeld mit Werkzeugen für Fett, Kursiv, Links, Bilder und Video. **Preview** nutzt den Chat-Renderer für Links und Bilder; direkte HTTP(S)-Links auf MP4, WebM oder Ogg werden als Video mit Steuerelementen ohne Autoplay angezeigt. Rohes HTML wird nicht ausgeführt. Auf breiteren Bildschirmen öffnet **Expand editor** mehr Platz. Gespeicherte Dokumente starten in der Vorschau; **Write** wechselt zur Bearbeitung.
 
 Kanban zeigt eine Karte unter dem Zeiger und markiert die Zielspalte; beim Speichern steht die Karte bereits dort. Bei abgelehntem Schreiben kehrt sie zurück und die Konfliktaktionen bleiben erhalten. Das Menü Move to ist per Tastatur erreichbar.
 

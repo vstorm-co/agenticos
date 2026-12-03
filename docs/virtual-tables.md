@@ -14,7 +14,7 @@ API share the same rules. This page describes the service and its HTTP routes
 under `/api/v1/tables`; the OpenAPI document is the contract for them.
 
 
-The table workspace fills the available area by default, without an expansion button. A record panel has its own **Full screen** button to expand all fields while preserving edits; **Exit full screen** returns it to the side. Table rows sit directly below the toolbar, without a second frame or padded empty panel. The catalog fills the available page area, has its own Full screen control, and shows a pager only when more than one page exists.
+The table workspace fills the available area by default, without an expansion button. A record opens in a side panel, which fills the screen on a phone. Table rows sit directly below the toolbar, without a second frame or padded empty panel. The catalog fills the available page area and shows a pager only when more than one page exists.
 
 Every table shows locked `created_at`, `updated_at`, `created_by` and `updated_by` fields from the record. They are the same properties shown above Markdown, not editable copies in cell values. Before the first update, `updated_at` displays the creation time. These fields stay visible when custom columns are hidden. Their names are reserved for newly added or renamed columns; existing legacy names remain readable.
 
@@ -106,7 +106,7 @@ option is refused with the options the column has.
 
 ### Rich text and Markdown { #rich-text }
 
-Choose **Rich text (Markdown)** for notes with headings, lists, tasks, tables, links and code. Clicking its cell opens the record. **Write** offers a document text area and a toolbar for bold, italic, links, images and video; **Preview** uses the chat renderer for links and images, and direct HTTP(S) MP4, WebM or Ogg links become videos with playback controls and no autoplay. Raw HTML is not executed. **Expand editor** opens a larger workspace. Saved documents start in preview; **Write** switches to editing.
+Choose **Rich text (Markdown)** for notes with headings, lists, tasks, tables, links and code. Clicking its cell opens the record. **Write** offers a document text area and a toolbar for bold, italic, links, images and video; **Preview** uses the chat renderer for links and images, and direct HTTP(S) MP4, WebM or Ogg links become videos with playback controls and no autoplay. Raw HTML is not executed. On wider screens, **Expand editor** opens a larger workspace. Saved documents start in preview; **Write** switches to editing.
 
 Kanban cards move with a pointer preview and destination highlight, animate between lanes and appear in the target lane while saving. A refused write restores the prior lane and preserves conflict actions. The Move to menu remains available to keyboard users.
 

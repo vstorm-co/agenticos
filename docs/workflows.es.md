@@ -1,5 +1,5 @@
 ---
-source_sha: "1f3fa4266e65"
+source_sha: "7c6cc2cda554"
 ---
 
 # Workflows { #workflows }
@@ -62,7 +62,7 @@ respetando las preferencias y el consentimiento privado de cada destinatario.
 El [paso de espera](reference/workflow-nodes.md#flow-await-reply) mantiene las reglas
 de coincidencia, pausa, corrección, cancelación y plazo.
 
-El historial ocupa automáticamente el espacio disponible de la página, sin un control para ampliarlo. El catálogo ocupa el espacio disponible y ofrece su propio botón de pantalla completa. Solo muestra paginación si hay más páginas. La importación ofrece una zona etiquetada para seleccionar o soltar un archivo JSON.
+El historial ocupa automáticamente el espacio disponible de la página, sin un control para ampliarlo. El catálogo ocupa el espacio disponible. Solo muestra paginación si hay más páginas. La importación ofrece una zona etiquetada para seleccionar o soltar un archivo JSON.
 
 La paginación del historial está al pie del panel. Los detalles de un run tienen un resumen compacto, una canvas que ocupa el espacio de trabajo y un panel lateral con Steps, Output y archivos disponibles. Pulsa un paso para consultar sus datos guardados. Importar un archivo y pegar JSON tienen pestañas separadas; el campo de código JSON ofrece formato y conserva el contenido si no es válido.
 

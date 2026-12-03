@@ -22,6 +22,10 @@ Two things are versioned separately from this file and worth knowing about:
 ### Changed
 
 - An invitation link opens sign-up for someone with no account, and sign-in only when the invited address already has one. Both pages say which organization invited them and as what role, and sign-up fills in the invited address. After signing up or in, the invitation is accepted at once and setup opens in that organization, so nobody has to open the link a second time.
+- The console is more compact on phones. Buttons keep their desktop size with an invisible 44 px touch area, dialogs open as bottom sheets and no longer raise the keyboard on opening, secondary page actions sit in the last "More" menu, long page summaries clamp to two lines and the dashboard's period is a calendar button on its tab row. The phone-only full-screen toggles are gone from datasets, tables, workflows and records.
+- Empty dashboard cards keep their size and say what fills them, and a person with no runs in the period sees Discover AgenticOS first. The summary draws trend lines from five runs.
+- A chat whose agent has no model offers three ways to one: your own subscription, a provider key or a local model. Ollama and a LiteLLM proxy now require an endpoint, and the add model form asks for it instead of a key.
+- My navigation puts Default, Simple and Everything in one choice above the list, keeps only Discard and Save in its footer and opens as a bottom sheet on phones.
 
 ### Fixed
 

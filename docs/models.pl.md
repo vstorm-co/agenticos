@@ -1,5 +1,5 @@
 ---
-source_sha: "d0569a854e0b"
+source_sha: "a91516dcd92f"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -521,8 +521,8 @@ limit subskrypcji nie jest mierzony w tokenach. Uruchamianie bramy opisuje
 | Provider | id | Poświadczenie | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | brak | ✓ |
-| proxy LiteLLM | `litellm` | brak | ✓ (`api_base`) |
+| Ollama | `ollama` | brak | wymagany |
+| proxy LiteLLM | `litellm` | brak | wymagany (`api_base`) |
 
 Te dwa są powodem, dla którego „brak poświadczenia” jest zapisanym **rodzajem**, a
 nie pustym stringiem. Serwer modelowy we własnej sieci zwykle nie ma się wobec
@@ -533,7 +533,8 @@ szczególny.
 **Profil bez klucza potrzebuje swojego endpointu i to jedyne, czego potrzebuje.**
 Pole klucza staje się opcjonalne, gdy tylko endpoint zostanie wypełniony. Bez
 endpointu profil jest odrzucany: nie ma publicznego API, na które można by spaść,
-ani nic, czym się uwierzytelnić.
+ani nic, czym się uwierzytelnić. Dlatego formularz dodawania modelu pyta Ollamę i
+proxy LiteLLM o endpoint, z lokalnym przykładem, a nie o klucz.
 
 !!! note "To endpoint oznacza profil jako samodzielnie hostowany, a nie `keyless`"
 
