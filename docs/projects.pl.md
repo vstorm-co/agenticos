@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "acb379b020fa"
+source_sha: "1d2c6c4377d8"
 ---
 
 # Projekty { #projects }
@@ -261,6 +261,10 @@ Można zawęzić listę według statusu, workflowu i dni, w których zadanie by�
 
 Otwórz zadanie, aby zobaczyć każdy jego run z workflowem, statusem, tym, kto go
 uruchomił i kiedy, ponowienie oznaczone jako ponowienie oraz pierwszy wiersz błędu.
+
+Run,
+którego wyników nie udało się zapisać, mówi dlaczego, a **Save again** zapisuje je jako
+osoba, która go naciska, jeśli może używać projektu.
 Niżej są pliki, które dostało, liczba odpowiedzi zapisanych przez stronę i to, co
 dostarczyły runy, każdy plik otwierany jako własny plik projektu. **Open in** wraca do
 aplikacji z otwartym zadaniem. Jego autor albo ktoś, kto może edytować projekt, może je

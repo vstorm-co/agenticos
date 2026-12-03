@@ -1,5 +1,5 @@
 ---
-source_sha: "76a4a2422a81"
+source_sha: "d1778ef3a425"
 ---
 
 # API HTTP { #the-http-api }
@@ -514,6 +514,26 @@ wywołujących `error.details.problems` zachowuje też `field`, `message` i `typ
 ze ścieżkami względem obiektu wejścia. Kontrakt pochodzi z bieżącej opublikowanej
 wersji albo ze szkicu dla `"mode": "test"`. Obowiązuje tak samo przez WebSocket
 i MCP oraz gdy wywołuje inny workflow.
+
+Pola **file** i **files** wyzwalacza przyjmują pliki wgrane razem ze startem.
+`POST /api/v1/workflow-runs/with-files` to multipart: `start` to powyższe ciało JSON
+jako tekst, a każda część `files` ma część `fields` z nazwą swojego pola, w tej samej
+kolejności.
+
+Pole `file` przyjmuje jeden plik, pole `files` do 20. Każdy plik to
+dokument, arkusz, tekst albo obraz do `MAX_UPLOAD_SIZE_MB`, razem najwyżej
+`WORKFLOW_RUN_MAX_FILE_BYTES` (`413 FILE_QUOTA_EXCEEDED`), i staje się jednym z
+własnych plików runa, usuwanym razem z nimi przez retencję runów. Plik dla pola, które
+nie przyjmuje plików, albo o jeden za dużo daje `422 WORKFLOW_RUN_INPUT_INVALID`;
+referencja wpisana w `input` dla pola plikowego jest odrzucana z `file_not_supplied`.
+
+```bash
+curl -X POST "$BASE/api/v1/workflow-runs/with-files" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Organization-Id: $ORG_ID" \
+  -F "start={\"workflow_id\": \"$WORKFLOW_ID\", \"input\": {\"brief\": \"Quote it\"}}" \
+  -F "fields=contract" -F "files=@contract.pdf"
+```
 
 `deadline_seconds` (do trzydziestu dni) ustawia termin
 sprawdzany za każdym razem, gdy węzeł ma zostać wysłany: pierwszy węzeł gotowy

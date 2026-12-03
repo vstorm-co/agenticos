@@ -1,5 +1,5 @@
 ---
-source_sha: "75f24e298115"
+source_sha: "e875bda84977"
 ---
 
 # Aplikacje { #artifacts }
@@ -737,7 +737,7 @@ pracuje w **zadaniu aplikacji**: jednej pracy przez jedną aplikację, z jej odp
 plikami, które dostała, jej runami i tym, co dostarczyły.
 
 Pasek nad stroną z akcjami nazywa otwarte zadanie. Jego lista pokazuje ostatnio aktywne
-zadania, a każde inne znajduje po nazwie. **New task** pyta o nazwę i o to, gdzie są
+zadania, każde z jego statusem, a każde inne znajduje po nazwie. **New task** pyta o nazwę i o to, gdzie są
 trzymane pliki, i niczego nie zakłada:
 
 - **W projekcie.** Pliki trafiają do folderu projektu, którego osoba może używać,
@@ -750,11 +750,13 @@ trzymane pliki, i niczego nie zakłada:
 Zadanie jest w adresie (`?task=`), więc przeładowanie albo link z projektu otwiera to samo.
 Udostępnienie aplikacji albo jej workflowu nie daje żadnych uprawnień do zadania.
 
-Dotyczy to także runów zadania, bo niosą jego pliki wejściowe i odpowiedzi. Run wykonany
-dla zadania, jego ponowienie i workflow, który wywołuje, czyta się tak jak zadanie: każdy,
-kto może oglądać projekt, a przy zadaniu osobistym tylko osoba, która je uruchomiła. Samo
-prawo do oglądania workflowu nie wystarcza, a runy zostają tak chronione także po
-usunięciu zadania.
+Runy zadania czyta się tak jak runy agenta. Run wykonany dla zadania, jego ponowienie i
+workflow, który wywołuje, czyta każdy z uprawnieniem `runs:view` (domyślnie Builder,
+Operator, Admin i Owner) oraz każdy, kto może oglądać zadanie: kto może oglądać projekt,
+a przy zadaniu osobistym osoba, która run uruchomiła. Członek, który może tylko oglądać
+workflow, nie czyta żadnego z nich ani wierszy zapisanych przez ich
+[Quick Logs](workflows.md#the-logs-page). Runy zostają tak chronione także po usunięciu
+zadania.
 
 Strona pracuje z zadaniem przez konsolę, pod tym samym nonce co run, i nigdy nie trzyma
 ścieżki, klucza magazynu ani poświadczeń:
@@ -788,9 +790,20 @@ zadanie w tle porzuci dostarczanie po ostatniej próbie, niezależnie od tego, c
 przerwało. Promise strony kończy się, gdy dostarczanie się zakończy, z plikami w wyniku
 albo z powodem, dla którego ich nie ma.
 
-Odpowiedzi, historia i dostarczone pliki zostają, dopóki zadanie nie zostanie usunięte.
-Własne kopie plików wejściowych są usuwane z zadania, którego nikt nie ruszał przez
-`APP_TASK_SCRATCH_DAYS` (domyślnie 30); ponowne dodanie pliku je wznawia. Usunięcie zadania
+Nieudane dostarczenie widać w wynikach zadania i w zakładce runów projektu, razem z
+powodem. **Save again** zapisuje pliki runa ponownie jako osoba, która go naciska, jeśli
+może kontynuować zadanie; run nie wykonuje się ponownie, a działa to, dopóki pliki runa są
+przechowywane. Dostarczenie powtórzone po awarii znajduje plik, który już zapisało, bajt w
+bajt, i nie zapisuje drugiej kopii.
+
+Wyniki zadania osobistego otwierają się w przeglądarce konsoli obok siebie, więc wynik
+HTML, który wczytuje arkusz stylów albo obraz po adresie względnym, znajduje plik
+dostarczony przez ten sam run pod tą nazwą.
+
+Odpowiedzi, historia, dostarczone pliki i własne kopie plików wejściowych zadania zostają,
+dopóki zadanie nie zostanie usunięte. Operator, który chce usuwać nieużywane kopie,
+ustawia `APP_TASK_SCRATCH_DAYS`: kopie zadania, którego nikt nie ruszał przez tyle dni,
+są wtedy usuwane, a ponowne dodanie pliku je wznawia. Usunięcie zadania
 usuwa jego historię i własne kopie, nigdy pliki projektu. Usunięcie projektu albo aplikacji
 usuwa jej zadania.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "3afa8d0039c3"
+source_sha: "5a712840767c"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -69,12 +69,13 @@ są zachowywane dokładnie, w tym białe znaki i puste ciągi znaków. Ten sam t
 jest dostępny w wyzwalaczach Manual, Form i Called by a workflow.
 
 **Plik** (`file`) i **Pliki** (`files`, do 20) przyjmują pliki, które dostarcza
-[zadanie aplikacji](../artifacts.md#app-tasks). Kolejne kroki czytają każdy jako
-referencję pliku - `{kind, file_id, content_type, byte_size}` - którą otwierają kroki
-plikowe i kroki agenta. Przyjmowany jest tylko plik, który zadanie przygotowało dla
-runa: referencja wpisana ręcznie do wejścia jest odrzucana z `file_not_supplied`, zanim
-run powstanie, więc **Start a run** pokazuje takie pole bez pola tekstowego, a wymagane
-można uruchomić tylko z jego aplikacji. Ponowienie i workflow wywołany przez run dostają
+[zadanie aplikacji](../artifacts.md#app-tasks), albo pliki wgrane przy starcie runa:
+**Start a run** i **Test draft** proszą o nie z dysku, a API przyjmuje je przez
+[`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow). Kolejne kroki
+czytają każdy jako referencję pliku - `{kind, file_id, content_type, byte_size}` - którą
+otwierają kroki plikowe i kroki agenta. Wgrany plik staje się jednym z własnych plików
+runa, więc usuwa go retencja runów. Referencja wpisana ręcznie do wejścia jest odrzucana z
+`file_not_supplied`, zanim run powstanie. Ponowienie i workflow wywołany przez run dostają
 te same pliki. Wyzwalacz Form nie może ich deklarować.
 
 ::: app.workflows.contracts.fields.InputField

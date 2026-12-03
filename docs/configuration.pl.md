@@ -1,5 +1,5 @@
 ---
-source_sha: "48671207d453"
+source_sha: "bcaa86e7afac"
 ---
 
 # Konfiguracja { #configuration }
@@ -60,7 +60,7 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 | `MODELS_CACHE_DIR` | `./models_cache` | Katalog na cache modeli ML |
 | `MEDIA_DIR` | `./media` | Katalog na przesłane pliki |
 | `MAX_UPLOAD_SIZE_MB` | `50` | Limit dokumentu w knowledge base i liczba, z której wyprowadzany jest opisany niżej sufit całego żądania. Dokument tej wielkości jest dzielony na chunki i embedowany, a nie trzymany w jednym kawałku |
-| `APP_TASK_SCRATCH_DAYS` | `30` | Ile dni [zadanie aplikacji](artifacts.md#app-tasks) może leżeć nieruszone, zanim jego własne kopie plików wejściowych zostaną usunięte. Odpowiedzi, historia i dostarczone pliki zostają; pliki projektu nigdy nie są ruszane |
+| `APP_TASK_SCRATCH_DAYS` | `0` | Ile dni [zadanie aplikacji](artifacts.md#app-tasks) może leżeć nieruszone, zanim jego własne kopie plików wejściowych zostaną usunięte. `0` zachowuje je do usunięcia zadania. Odpowiedzi, historia i dostarczone pliki zostają; pliki projektu nigdy nie są ruszane |
 | `CHAT_MAX_UPLOAD_SIZE_MB` | `10` | Co można załączyć w czacie. Ma własne ustawienie zamiast tego powyżej, bo załącznik do agenta bez workspace'u jest wklejany w całości do promptu — więc obie powierzchnie zawodzą inaczej przy tym samym rozmiarze. Kiedyś było to zahardkodowane 10 MiB, którego żaden operator nie mógł podnieść ([#498](https://github.com/vstorm-co/agenticos/issues/498)); kontener frontendu czyta ten sam `CHAT_MAX_UPLOAD_SIZE_MB` w czasie działania, więc daj obu kontenerom jedną wartość albo composer odrzuci plik, który serwer by przyjął |
 | `EMBED_MAX_UPLOAD_SIZE_MB` | `5` | Co **obcy** może przesłać na hostowaną stronę. Sufit nałożony na `CHAT_MAX_UPLOAD_SIZE_MB`, nigdy sposób na jego obejście |
 | `ML_MAX_UPLOAD_SIZE_MB` | `25` | Ile może wysłać jedno wywołanie [usług ML](ml-services.md) — dokument do sparsowania, skan do rozpoznania, nagranie do transkrypcji. Własne ustawienie, bo bajty są parsowane albo wysyłane do silnika w obrębie jednego żądania, a nie zapisywane, więc limit dotyczy tego, ile może zająć pojedyncze synchroniczne wywołanie. Stoi na 25 MB klienta transkrypcji, najniższym limicie silnika za tą powierzchnią |

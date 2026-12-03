@@ -62,13 +62,14 @@ are preserved exactly, including whitespace and empty strings. The same field ty
 is available on Manual, Form and Called by a workflow triggers.
 
 **File** (`file`) and **Files** (`files`, up to 20) take files an
-[App task](../artifacts.md#app-tasks) supplies. Downstream steps read each as a
-file reference - `{kind, file_id, content_type, byte_size}` - that file steps and
-agent steps open. Only a file the task staged for the run is accepted: a reference
-written into the input by hand is refused with `file_not_supplied` before the run
-exists, so **Start a run** shows such a field without a box, and a required one
-can be started only from its App. A retry and a workflow the run calls get the
-same files. A Form trigger cannot declare them.
+[App task](../artifacts.md#app-tasks) supplies, or files uploaded as the run starts:
+**Start a run** and **Test draft** ask for them from disk, and the API takes them with
+[`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow). Downstream
+steps read each as a file reference - `{kind, file_id, content_type, byte_size}` -
+that file steps and agent steps open. An uploaded file becomes one of the run's own
+files, so run retention removes it. A reference written into the input by hand is
+refused with `file_not_supplied` before the run exists. A retry and a workflow the run
+calls get the same files. A Form trigger cannot declare them.
 
 ::: app.workflows.contracts.fields.InputField
 

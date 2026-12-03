@@ -1,5 +1,5 @@
 ---
-source_sha: "3afa8d0039c3"
+source_sha: "5a712840767c"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -73,14 +73,16 @@ bleiben exakt erhalten, einschließlich Leerraum und leerer Zeichenfolgen. Derse
 ist bei den Triggern Manual, Form und Called by a workflow verfügbar.
 
 **Datei** (`file`) und **Dateien** (`files`, bis zu 20) nehmen Dateien an, die eine
-[App-Aufgabe](../artifacts.md#app-tasks) liefert. Spätere Schritte lesen jede als
-Dateiverweis - `{kind, file_id, content_type, byte_size}` -, den Datei- und Agent-Schritte
-öffnen. Angenommen wird nur eine Datei, die die Aufgabe für den Run bereitgestellt hat:
-ein von Hand in die Eingabe geschriebener Verweis wird mit `file_not_supplied` abgewiesen,
-bevor der Run existiert. Deshalb zeigt **Start a run** ein solches Feld ohne Eingabefeld,
-und ein Pflichtfeld lässt sich nur aus seiner App starten. Eine Wiederholung und ein
-Workflow, den der Run aufruft, bekommen dieselben Dateien. Ein Form-Trigger kann sie nicht
-deklarieren.
+[App-Aufgabe](../artifacts.md#app-tasks) liefert, oder Dateien, die beim Start des Runs
+hochgeladen werden: **Start a run** und **Test draft** fragen sie von der Festplatte ab,
+und die API nimmt sie über
+[`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow) an. Spätere
+Schritte lesen jede als Dateiverweis - `{kind, file_id, content_type, byte_size}` -, den
+Datei- und Agent-Schritte öffnen. Eine hochgeladene Datei wird eine der eigenen Dateien
+des Runs, sodass die Run-Aufbewahrung sie entfernt. Ein von Hand in die Eingabe
+geschriebener Verweis wird mit `file_not_supplied` abgewiesen, bevor der Run existiert.
+Eine Wiederholung und ein Workflow, den der Run aufruft, bekommen dieselben Dateien. Ein
+Form-Trigger kann sie nicht deklarieren.
 
 ::: app.workflows.contracts.fields.InputField
 

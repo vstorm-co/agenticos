@@ -1,5 +1,5 @@
 ---
-source_sha: "75f24e298115"
+source_sha: "e875bda84977"
 ---
 
 # Aplicaciones { #artifacts }
@@ -731,7 +731,8 @@ facturas -, la persona trabaja en una **tarea de App**: un trabajo a través de 
 con sus respuestas, los archivos que recibió, sus runs y lo que entregaron.
 
 La barra sobre una página con acciones nombra la tarea abierta. Su selector muestra las
-tareas con actividad más reciente y encuentra cualquier otra por su nombre. **New task**
+tareas con actividad más reciente, cada una con su estado, y encuentra cualquier otra por
+su nombre. **New task**
 pide su nombre y dónde se guardan sus archivos, y no supone nada:
 
 - **En un proyecto.** Sus archivos van a una carpeta de un proyecto que la persona puede
@@ -744,10 +745,12 @@ pide su nombre y dónde se guardan sus archivos, y no supone nada:
 La tarea está en la dirección (`?task=`), así que una recarga o un enlace desde el proyecto
 abre la misma. Compartir la App o su workflow no concede nada sobre una tarea.
 
-Eso vale también para los runs de la tarea, porque llevan sus entradas y respuestas. Un
-run hecho para una tarea, su reintento y un workflow que llama se leen como la tarea:
-quien puede ver el proyecto, o en una tarea personal solo la persona que lo inició. Poder
-ver el workflow no basta, y siguen así después de borrar la tarea.
+Los runs de una tarea se leen como los runs de un agent. Un run hecho para una tarea, su
+reintento y un workflow que llama los lee quien tiene `runs:view` (por defecto Builder,
+Operator, Admin y Owner) y quien puede ver la tarea: quien puede ver el proyecto, o en una
+tarea personal la persona que inició el run. Un miembro que solo puede ver el workflow no
+lee ninguno de ellos ni las líneas que escribieron sus
+[Quick Logs](workflows.md#the-logs-page). Siguen así después de borrar la tarea.
 
 La página trabaja con la tarea a través de la consola, con el mismo nonce que un run, y
 nunca tiene una ruta, una clave de almacenamiento ni credenciales:
@@ -782,9 +785,20 @@ Lo mismo ocurre con una entrega que el trabajo en segundo plano abandona tras su
 intento, sea lo que sea lo que la detuvo. La promesa de la página se resuelve cuando termina
 la entrega, con los archivos en el resultado o el motivo por el que no llegaron.
 
-Las respuestas, el historial y los archivos entregados se conservan hasta que se borra la
-tarea. Sus propias copias de las entradas se eliminan de una tarea que nadie tocó durante
-`APP_TASK_SCRATCH_DAYS` (30 por defecto); volver a añadir un archivo la reanuda. Borrar una
+Una entrega que falla se muestra en los resultados de la tarea y en la pestaña de runs del
+proyecto, con el motivo. **Save again** vuelve a guardar los archivos del run como la
+persona que lo pulsa, si puede continuar la tarea; el run no se vuelve a ejecutar, y
+funciona mientras se conserven los archivos del run. Una entrega repetida tras un fallo
+encuentra el archivo que ya escribió, byte a byte, y no escribe una segunda copia.
+
+Los resultados de una tarea personal se abren en el visor de la consola uno junto a otro,
+así que un resultado HTML que carga una hoja de estilos o una imagen por una dirección
+relativa encuentra el archivo que el mismo run entregó con ese nombre.
+
+Las respuestas, el historial, los archivos entregados y las propias copias de las entradas
+de la tarea se conservan hasta que se borra la tarea. Un operador que quiera eliminar las
+copias sin uso define `APP_TASK_SCRATCH_DAYS`: las copias de una tarea que nadie tocó
+durante esos días se eliminan entonces, y volver a añadir un archivo la reanuda. Borrar una
 tarea elimina su historial y sus propias copias, nunca los archivos del proyecto. Borrar el
 proyecto o la App borra sus tareas.
 

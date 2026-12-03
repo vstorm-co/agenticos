@@ -1,5 +1,5 @@
 ---
-source_sha: "3afa8d0039c3"
+source_sha: "5a712840767c"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -71,13 +71,15 @@ se conservan exactamente, incluidos los espacios en blanco y las cadenas vacías
 está disponible en los triggers Manual, Form y Called by a workflow.
 
 **Archivo** (`file`) y **Archivos** (`files`, hasta 20) reciben archivos que aporta una
-[tarea de App](../artifacts.md#app-tasks). Los pasos siguientes leen cada uno como una
-referencia de archivo - `{kind, file_id, content_type, byte_size}` - que abren los pasos de
-archivos y los pasos de agent. Solo se acepta un archivo que la tarea preparó para el run:
-una referencia escrita a mano en la entrada se rechaza con `file_not_supplied` antes de que
-exista el run, así que **Start a run** muestra ese campo sin casilla, y uno obligatorio solo
-se puede iniciar desde su App. Un reintento y un workflow al que llama el run reciben los
-mismos archivos. Un trigger Form no puede declararlos.
+[tarea de App](../artifacts.md#app-tasks), o archivos subidos al iniciar el run:
+**Start a run** y **Test draft** los piden desde el disco, y la API los recibe con
+[`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow). Los pasos
+siguientes leen cada uno como una referencia de archivo - `{kind, file_id, content_type,
+byte_size}` - que abren los pasos de archivos y los pasos de agent. Un archivo subido pasa a
+ser uno de los archivos propios del run, así que lo elimina la retención de runs. Una
+referencia escrita a mano en la entrada se rechaza con `file_not_supplied` antes de que
+exista el run. Un reintento y un workflow al que llama el run reciben los mismos archivos.
+Un trigger Form no puede declararlos.
 
 ::: app.workflows.contracts.fields.InputField
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "75f24e298115"
+source_sha: "e875bda84977"
 ---
 
 # Apps { #artifacts }
@@ -819,7 +819,7 @@ Arbeit über eine App, mit ihren Antworten, den Dateien, die sie bekam, ihren Ru
 dem, was diese geliefert haben.
 
 Die Leiste über einer Seite mit Aktionen nennt die offene Aufgabe. Ihre Auswahl zeigt die
-zuletzt aktiven Aufgaben und findet jede andere über ihren Namen. **New task** fragt nach
+zuletzt aktiven Aufgaben, jede mit ihrem Status, und findet jede andere über ihren Namen. **New task** fragt nach
 ihrem Namen und danach, wo ihre Dateien liegen, und nimmt nichts an:
 
 - **In einem Projekt.** Die Dateien kommen in einen Ordner eines Projekts, das die Person
@@ -833,11 +833,13 @@ Die Aufgabe steht in der Adresse (`?task=`), sodass ein Neuladen oder ein Link a
 Projekt dieselbe öffnet. Die App oder ihren Workflow zu teilen gewährt nichts über eine
 Aufgabe.
 
-Das gilt auch für die Runs der Aufgabe, denn sie tragen ihre Eingaben und Antworten. Ein
-Run für eine Aufgabe, seine Wiederholung und ein Workflow, den er aufruft, werden wie die
-Aufgabe gelesen: von allen, die das Projekt ansehen dürfen, bei einer persönlichen Aufgabe
-nur von der Person, die ihn gestartet hat. Den Workflow ansehen zu dürfen reicht nicht, und
-das bleibt so, auch nachdem die Aufgabe gelöscht wurde.
+Die Runs einer Aufgabe werden gelesen wie die Runs eines Agenten. Einen Run für eine
+Aufgabe, seine Wiederholung und einen Workflow, den er aufruft, liest jeder mit
+`runs:view` (standardmäßig Builder, Operator, Admin und Owner) und jeder, der die Aufgabe
+ansehen darf: wer das Projekt ansehen darf, bei einer persönlichen Aufgabe die Person, die
+den Run gestartet hat. Ein Mitglied, das nur den Workflow ansehen darf, liest keinen davon
+und auch nicht die Zeilen, die ihre [Quick Logs](workflows.md#the-logs-page) geschrieben
+haben. Das bleibt so, auch nachdem die Aufgabe gelöscht wurde.
 
 Die Seite arbeitet mit der Aufgabe über die Konsole, unter derselben Nonce wie ein Run,
 und hält nie einen Pfad, einen Speicherschlüssel oder Zugangsdaten:
@@ -873,10 +875,21 @@ Lieferung, die der Hintergrundjob nach seinem letzten Versuch aufgibt, gleich wa
 beendet hat. Das Promise der Seite wird erfüllt, sobald die Lieferung fertig ist, mit den
 Dateien im Ergebnis oder dem Grund, warum keine kamen.
 
-Antworten, Verlauf und gelieferte Dateien bleiben, bis die Aufgabe gelöscht wird. Ihre
-eigenen Kopien der Eingaben werden aus einer Aufgabe entfernt, die
-`APP_TASK_SCRATCH_DAYS` (standardmäßig 30) lang niemand angefasst hat; eine Datei erneut
-hinzuzufügen setzt sie fort. Eine Aufgabe zu löschen entfernt ihren Verlauf und ihre
+Eine fehlgeschlagene Lieferung wird in den Ergebnissen der Aufgabe und im Runs-Tab des
+Projekts angezeigt, mit dem Grund. **Save again** speichert die Dateien des Runs erneut als
+die Person, die es drückt, wenn sie die Aufgabe fortsetzen darf; der Run läuft nicht noch
+einmal, und das geht, solange die Dateien des Runs aufbewahrt werden. Eine nach einem
+Absturz wiederholte Lieferung findet die Datei, die sie schon geschrieben hat, Byte für
+Byte, und schreibt keine zweite Kopie.
+
+Die Ergebnisse einer persönlichen Aufgabe öffnen sich im Viewer der Konsole nebeneinander,
+sodass ein HTML-Ergebnis, das ein Stylesheet oder ein Bild über eine relative Adresse lädt,
+die Datei findet, die derselbe Run unter diesem Namen geliefert hat.
+
+Antworten, Verlauf, gelieferte Dateien und die eigenen Kopien der Eingaben bleiben, bis
+die Aufgabe gelöscht wird. Ein Betreiber, der ungenutzte Kopien entfernen will, setzt
+`APP_TASK_SCRATCH_DAYS`: Die Kopien einer Aufgabe, die so viele Tage niemand angefasst hat,
+werden dann entfernt, und eine Datei erneut hinzuzufügen setzt sie fort. Eine Aufgabe zu löschen entfernt ihren Verlauf und ihre
 eigenen Kopien, nie die Dateien des Projekts. Das Projekt oder die App zu löschen löscht
 ihre Aufgaben.
 

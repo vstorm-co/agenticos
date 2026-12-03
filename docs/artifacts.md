@@ -715,7 +715,7 @@ works in an **App task**: one piece of work through one App, with its answers, t
 it was given, its runs and what they delivered.
 
 The bar above a page with actions names the open task. Its picker lists the most
-recently active tasks and finds any other by name. **New task** asks for its name and
+recently active tasks, each with its status, and finds any other by name. **New task** asks for its name and
 where its files are kept, and nothing is assumed:
 
 - **In a Project.** Its files go to a folder of a Project the person may use, by
@@ -728,10 +728,12 @@ where its files are kept, and nothing is assumed:
 The task is in the address (`?task=`), so a reload or a link from the Project opens the
 same one. Sharing the App or its workflow grants nothing over a task.
 
-That holds for the task's runs too, because they carry its inputs and answers. A run
-done for a task, a retry of it and a workflow it calls are read as the task is: by
-whoever may view the Project, or for a personal task by the person who started it. Being
-able to view the workflow is not enough, and the runs stay that way after the task is
+A task's runs are read as an agent's runs are. A run done for a task, a retry of it and
+a workflow it calls are read by anyone holding `runs:view` (Builders, Operators, Admins
+and Owners by default), and by whoever may view the task: anyone who may view the
+Project, or for a personal task the person who started it. A member who may only view
+the workflow reads none of them, nor the lines their
+[Quick Logs](workflows.md#the-logs-page) wrote. The runs stay that way after the task is
 deleted.
 
 The page works with the task through the console, under the same nonce as a run, and
@@ -766,9 +768,20 @@ delivery the background job gives up on after its last attempt, whatever ended i
 page's promise settles once delivery has finished, with the files in the result or the
 reason none came.
 
-Answers, history and delivered files stay until the task is deleted. Its own copies of
-the inputs are removed from a task nobody touched for `APP_TASK_SCRATCH_DAYS` (30 by
-default); adding a file again continues it. Deleting a task removes its history and
+A delivery that fails is shown on the task's results and on the Project's runs tab, with
+the reason. **Save again** saves the run's files again as the person who presses it, if
+they may continue the task; the run does not run again, and this works while the run's
+files are kept. A delivery repeated after a crash finds the file it already wrote, byte
+for byte, and writes no second copy.
+
+A personal task's results open in the console's viewer side by side, so an HTML result
+that loads a stylesheet or an image by a relative address finds the file the same run
+delivered under that name.
+
+Answers, history, delivered files and the task's own copies of its inputs stay until the
+task is deleted. An operator who wants idle copies removed sets `APP_TASK_SCRATCH_DAYS`:
+the copies of a task nobody touched for that many days are then removed, and adding a
+file again continues it. Deleting a task removes its history and
 its own copies, never the Project's files. Deleting the Project or the App deletes its
 tasks.
 

@@ -257,7 +257,11 @@ activity first, with the App, who started the task and its status. Narrow it by
 status, by workflow and by the days the task was active.
 
 Open a task to see each of its runs with its workflow, status, who started it and
-when, a retry marked as one, and the first line of an error. Below are the files
+when, a retry marked as one, and the first line of an error.
+
+A run whose results could
+not be saved says why, and **Save again** saves them as whoever presses it, if they may
+use the project. Below are the files
 it was given, how many answers the page saved, and what the runs delivered, each
 opened as the project's own file. **Open in** goes back to the App with the task
 open. Its creator, or whoever may edit the project, can delete it: its history and

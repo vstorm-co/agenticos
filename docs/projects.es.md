@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "acb379b020fa"
+source_sha: "1d2c6c4377d8"
 ---
 
 # Proyectos { #projects }
@@ -274,7 +274,11 @@ actividad más reciente primero, la App, quién empezó la tarea y su estado. Se
 acotar por estado, por workflow y por los días en que la tarea estuvo activa.
 
 Abra una tarea para ver cada uno de sus runs con su workflow, su estado, quién lo
-inició y cuándo, un reintento marcado como tal y la primera línea de un error. Debajo
+inició y cuándo, un reintento marcado como tal y la primera línea de un error.
+
+Un run
+cuyos resultados no se pudieron guardar dice por qué, y **Save again** los guarda como
+quien lo pulsa, si puede usar el proyecto. Debajo
 están los archivos que recibió, cuántas respuestas guardó la página y lo que entregaron
 los runs, cada uno abierto como archivo propio del proyecto. **Open in** vuelve a la App
 con la tarea abierta. Su creador, o quien puede editar el proyecto, puede borrarla: se

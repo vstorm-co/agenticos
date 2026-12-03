@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "acb379b020fa"
+source_sha: "1d2c6c4377d8"
 ---
 
 # Projekte { #projects }
@@ -277,7 +277,11 @@ die Aufgabe aktiv war.
 
 Öffnen Sie eine Aufgabe, um jeden ihrer Runs zu sehen, mit Workflow, Status, wer ihn
 wann gestartet hat, einer Wiederholung als solcher markiert und der ersten Zeile eines
-Fehlers. Darunter stehen die Dateien, die sie bekam, wie viele Antworten die Seite
+Fehlers.
+
+Ein Run, dessen Ergebnisse nicht gespeichert werden konnten, sagt warum, und
+**Save again** speichert sie als die Person, die es drückt, wenn sie das Projekt nutzen
+darf. Darunter stehen die Dateien, die sie bekam, wie viele Antworten die Seite
 gespeichert hat, und was die Runs geliefert haben, jeweils als eigene Datei des Projekts
 geöffnet. **Open in** führt zurück zur App mit der offenen Aufgabe. Ihr Ersteller oder
 wer das Projekt bearbeiten darf, kann sie löschen: Verlauf und Antworten verschwinden,
