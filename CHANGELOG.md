@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Bind functions in Python with actions using the existing action settings and resource pickers, including MCP approvers. Open the code in Full view for a larger editor with line numbers.
+
 ### Changed
 
 - Balance backend CI shards using measured test-file runtimes, with a size-based

@@ -6317,7 +6317,15 @@
       },
       "workflow-python-actions": {
         "title": "Tools aus Python aufrufen",
-        "body": "Wähle Python mit Aktionen, um verfügbare MCP-Tools und Workflow-Aktionen direkt über ihren Namensraum aufzurufen. Jeder Aufruf hat eigene Freigaben und einen eigenen Ausführungseintrag."
+        "body": "Öffne einen Schritt vom Typ „Python mit Aktionen“, um Tools über ihren Namensraum aufzurufen. Mit „Funktion binden“ richtest du wiederverwendbare Aufrufe ein. „Vollansicht“ öffnet einen größeren Skripteditor."
+      },
+      "workflow-python-bind-function": {
+        "title": "Funktion binden",
+        "body": "Wähle eine Aktion, gib ihr einen Python-Namen und lege ihre festen Einstellungen fest."
+      },
+      "workflow-python-full-view": {
+        "title": "Vollansicht",
+        "body": "Öffne dasselbe Skript in einer größeren Ansicht mit Zeilennummern."
       },
       "improvement-check": {
         "title": "Prüfung",
@@ -12430,6 +12438,12 @@
       "unclosedQuote": "Ein Anführungszeichen im Befehl wird nie geschlossen."
     },
     "pythonActions": "Gespeicherte Funktionsbindungen",
+    "pythonBindFunction": "Funktion binden",
+    "pythonActionToBind": "Zu bindende Aktion",
+    "pythonSelectAction": "Aktion auswählen",
+    "pythonFunctionName": "Python-Funktionsname",
+    "pythonInvalidName": "Wähle einen eindeutigen Python-Namen. Namen, die mit workflow__, mcp__ oder step__ beginnen, sind reserviert.",
+    "pythonAddBinding": "Bindung hinzufügen",
     "pythonWorkflowToolsHint": "Rufe verfügbare Tools über ihren Namensraum auf, etwa mcp__github__search_issues(query=...). Beim Veröffentlichen werden die verfügbaren Namen gespeichert.",
     "pythonInputGuide": "Eingabe · Lies zugeordnete Werte aus args: {keys}",
     "pythonInputUnbound": "noch keine Eingabefelder zugeordnet",
@@ -12447,6 +12461,7 @@
     "pythonOverrideFields": "Optionale Überschreibungen: {fields}. Ohne diese Argumente gelten die konfigurierten Werte.",
     "pythonResultFields": "Ergebnisfelder: {fields}",
     "codeArgKeys": "Schlüssel von args",
+    "codeFullView": "Vollansicht",
     "codeKeysHint": "Tab rückt ein, Shift+Tab rückt aus. Drücke Esc und dann Tab, um den Editor zu verlassen.",
     "validationConfigNotSet": "Erforderlich.",
     "versionCompare": "Mit Entwurf vergleichen",
