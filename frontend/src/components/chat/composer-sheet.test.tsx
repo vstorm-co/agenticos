@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Gauge } from "lucide-react";
 
-import { ComposerSheet, SheetRow } from "./composer-sheet";
+import { ActionSheetRow } from "@/components/ui/action-sheet";
+import { ComposerSheet } from "./composer-sheet";
 import { MainChatContext } from "./main-chat-context";
 
 // Two triggers are drawn and CSS shows one: the menu's at a desk, the sheet's on a
@@ -127,9 +128,9 @@ describe("the phone composer's sheet", () => {
       <ComposerSheet
         onAttach={vi.fn()}
         phoneRows={
-          <SheetRow icon={Gauge} label="Context used">
+          <ActionSheetRow icon={Gauge} label="Context used">
             <span>1.2%</span>
-          </SheetRow>
+          </ActionSheetRow>
         }
       />,
     );

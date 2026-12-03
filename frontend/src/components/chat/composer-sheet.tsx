@@ -2,14 +2,12 @@
 
 import {
   Camera,
-  ChevronRight,
   FileUp,
   Image as ImageIcon,
   Mic,
   Paperclip,
   Plus,
   SquareSlash,
-  X,
 } from "lucide-react";
 import { ProjectIcon as FolderKanban } from "@/components/icons/product-icons";
 import { useState, type ReactNode } from "react";
@@ -22,7 +20,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import {
+  ActionSheetButton,
+  ActionSheetGroup,
+  ActionSheetHeader,
+} from "@/components/ui/action-sheet";
 import { useShell } from "@/hooks/use-shell";
 import { useMainChat } from "./main-chat-context";
 import { ChatComposerMenu } from "./chat-composer-menu";
@@ -187,17 +190,11 @@ export function ComposerSheet({
           three tiles, then the rest as grouped rows (#2066, #2097). */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="bottom" className="bg-background rounded-t-3xl">
-          <SheetHeader className="relative flex-row items-center justify-center border-0 pt-4">
-            <button
-              type="button"
-              onClick={() => setSheetOpen(false)}
-              aria-label={t("closeSheet")}
-              className="bg-card absolute top-3 left-4 inline-flex size-11 items-center justify-center rounded-full shadow-sm"
-            >
-              <X className="size-5" aria-hidden />
-            </button>
-            <SheetTitle className="text-base font-semibold">{t("addToMessage")}</SheetTitle>
-          </SheetHeader>
+          <ActionSheetHeader
+            title={t("addToMessage")}
+            closeLabel={t("closeSheet")}
+            onClose={() => setSheetOpen(false)}
+          />
           <div className="flex flex-col gap-3 px-4 pt-2 pb-4">
             <div className="grid grid-cols-3 gap-2">
               {SOURCES.map(({ source, icon: Icon }) => (
@@ -216,26 +213,22 @@ export function ComposerSheet({
                 </button>
               ))}
             </div>
-            <SheetGroup>
+            <ActionSheetGroup>
               {actions
                 .filter((action) => action.key !== "attach")
                 .map((action) => (
-                  <button
+                  <ActionSheetButton
                     key={action.key}
-                    type="button"
+                    icon={action.icon}
+                    label={action.label}
                     onClick={() => {
                       setSheetOpen(false);
                       action.run();
                     }}
-                    className="active:bg-foreground/[0.04] flex min-h-14 w-full items-center gap-3 px-4 text-left"
-                  >
-                    <action.icon className="text-muted-foreground size-5 shrink-0" aria-hidden />
-                    <span className="min-w-0 flex-1 text-base">{action.label}</span>
-                    <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                  </button>
+                  />
                 ))}
-            </SheetGroup>
-            {phoneRows ? <SheetGroup>{phoneRows}</SheetGroup> : null}
+            </ActionSheetGroup>
+            {phoneRows ? <ActionSheetGroup>{phoneRows}</ActionSheetGroup> : null}
           </div>
         </SheetContent>
       </Sheet>
@@ -248,34 +241,3 @@ const SOURCES: readonly { source: AttachSource; icon: typeof Camera }[] = [
   { source: "photos", icon: ImageIcon },
   { source: "files", icon: FileUp },
 ];
-
-/** Rows on one card, a hairline between them - a settings list, as a phone draws one. */
-function SheetGroup({ children }: { children: ReactNode }) {
-  return (
-    <div className="bg-card divide-border/60 flex flex-col divide-y overflow-hidden rounded-2xl">
-      {children}
-    </div>
-  );
-}
-
-/**
- * One row of the phone's sheet for a control that is not an action of its own:
- * what it is on the left, the control itself on the right.
- */
-export function SheetRow({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: typeof Camera;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div data-composer-menu-row className="flex min-h-14 items-center gap-3 px-4">
-      <Icon className="text-muted-foreground size-5 shrink-0" aria-hidden />
-      <span className="min-w-0 flex-1 truncate text-base">{label}</span>
-      <span className="flex shrink-0 items-center">{children}</span>
-    </div>
-  );
-}

@@ -27,7 +27,7 @@ import { useChatHomeOptions } from "@/components/settings/console-experience-pro
 import { DEFAULT_CHAT_HOME } from "@/lib/console-experience-api";
 import { ChatHomeInbox } from "./chat-home-inbox";
 import { PersonalModelConnection } from "./personal-model-connection";
-import { SheetRow } from "./composer-sheet";
+import { ActionSheetRow } from "@/components/ui/action-sheet";
 import { ChatEmptyState } from "./chat-empty-state";
 import { ChatRoomBar } from "./chat-room-bar";
 import { TypingIndicator } from "./typing-indicator";
@@ -2050,12 +2050,12 @@ function ChatUIContent({
                                 mainChat && (!offerCall || onCall) ? undefined : (
                                   <>
                                     {!agentFixed && !mainChat && (
-                                      <SheetRow icon={Bot} label={t("rail.agent")}>
+                                      <ActionSheetRow icon={Bot} label={t("rail.agent")}>
                                         <AgentPicker />
-                                      </SheetRow>
+                                      </ActionSheetRow>
                                     )}
                                     {offerCall && !onCall && (
-                                      <SheetRow
+                                      <ActionSheetRow
                                         icon={PhoneCall}
                                         label={t("input.callAgent", {
                                           agent: callAgent?.name ?? t("rail.agent"),
@@ -2069,10 +2069,10 @@ function ChatUIContent({
                                           setUpHref={agentCallsHref}
                                           publishedOnly={testingDraft}
                                         />
-                                      </SheetRow>
+                                      </ActionSheetRow>
                                     )}
                                     {!mainChat && (
-                                      <SheetRow
+                                      <ActionSheetRow
                                         icon={SlidersHorizontal}
                                         label={t("input.modelAndApprovals")}
                                       >
@@ -2082,17 +2082,17 @@ function ChatUIContent({
                                           agentModel={agentModel}
                                           agentCapabilities={agentCapabilities}
                                         />
-                                      </SheetRow>
+                                      </ActionSheetRow>
                                     )}
                                     {!mainChat && (
-                                      <SheetRow icon={Gauge} label={t("input.contextUsed")}>
+                                      <ActionSheetRow icon={Gauge} label={t("input.contextUsed")}>
                                         <UsageMeter
                                           usage={lastUsage}
                                           workspace={workspace}
                                           total={conversationCost}
                                           contextWindow={contextWindow}
                                         />
-                                      </SheetRow>
+                                      </ActionSheetRow>
                                     )}
                                   </>
                                 )
