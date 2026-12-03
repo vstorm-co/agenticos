@@ -19,7 +19,7 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(async () => ({ items: [], total: 0 })) },
 }));
 
-function wrapper({ children }: { children: ReactNode }) {
+function Wrapper({ children }: { children: ReactNode }) {
   const [client] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
@@ -44,7 +44,7 @@ describe("useChatWith", () => {
     window.history.replaceState({}, "", "/chat?with=a-1&view=archived");
     params.value = new URLSearchParams("with=a-1&view=archived");
 
-    renderHook(() => useChatWith(), { wrapper });
+    renderHook(() => useChatWith(), { wrapper: Wrapper });
 
     expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-1");
     expect(useConversationStore.getState().currentConversationId).toBeNull();
@@ -54,7 +54,7 @@ describe("useChatWith", () => {
   it("leaves the chat alone without one", () => {
     params.value = new URLSearchParams("id=c-old");
 
-    renderHook(() => useChatWith(), { wrapper });
+    renderHook(() => useChatWith(), { wrapper: Wrapper });
 
     expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-old");
     expect(useConversationStore.getState().currentConversationId).toBe("c-old");
@@ -65,7 +65,7 @@ describe("useChatWith", () => {
     useAgentSelectionStore.setState({ defaultAgentId: "a-default" });
     useConversationStore.getState().setPendingProjectId("previous-project");
 
-    renderHook(() => useChatWith(), { wrapper });
+    renderHook(() => useChatWith(), { wrapper: Wrapper });
 
     expect(useConversationStore.getState().currentConversationId).toBeNull();
     expect(useConversationStore.getState().pendingProjectId).toBeNull();
@@ -77,7 +77,7 @@ describe("useChatWith", () => {
   it("honors another click while chat is mounted, without consuming the same request twice", () => {
     window.history.replaceState({}, "", "/chat?new=first");
     params.value = new URLSearchParams("new=first");
-    const { rerender } = renderHook(() => useChatWith(), { wrapper });
+    const { rerender } = renderHook(() => useChatWith(), { wrapper: Wrapper });
     act(() => {
       useConversationStore.getState().setCurrentConversationId("second-chat");
       useChatStore.setState({
@@ -99,7 +99,7 @@ describe("useChatWith", () => {
   it("starts a fresh project chat for each sidebar click while chat stays mounted", async () => {
     window.history.replaceState({}, "", "/chat?id=c-old");
     params.value = new URLSearchParams(window.location.search);
-    const { rerender } = renderHook(() => useChatWith(), { wrapper });
+    const { rerender } = renderHook(() => useChatWith(), { wrapper: Wrapper });
     expect(useConversationStore.getState().currentConversationId).toBe("c-old");
 
     window.history.replaceState({}, "", "/chat?project=p-1&view=archived");
@@ -136,7 +136,7 @@ describe("useChatWith", () => {
     window.history.replaceState({}, "", "/chat?project=p-gone");
     params.value = new URLSearchParams(window.location.search);
 
-    renderHook(() => useChatWith(), { wrapper });
+    renderHook(() => useChatWith(), { wrapper: Wrapper });
 
     expect(useConversationStore.getState().pendingProjectId).toBe("p-gone");
     await waitFor(() => expect(useConversationStore.getState().pendingProjectId).toBeNull());
@@ -149,7 +149,7 @@ describe("useChatWith", () => {
     window.history.replaceState({}, "", "/chat?project=p-1");
     params.value = new URLSearchParams(window.location.search);
 
-    renderHook(() => useChatWith(), { wrapper });
+    renderHook(() => useChatWith(), { wrapper: Wrapper });
     await waitFor(() => expect(getProject).toHaveBeenCalledWith("p-1"));
 
     await act(async () => {
@@ -166,7 +166,7 @@ describe("useChatWith", () => {
 
 it("accepts the same desktop request again after leaving the request route", () => {
   params.value = new URLSearchParams("new=again");
-  const { rerender } = renderHook(() => useChatWith(), { wrapper });
+  const { rerender } = renderHook(() => useChatWith(), { wrapper: Wrapper });
   expect(useConversationStore.getState().currentConversationId).toBeNull();
   params.value = new URLSearchParams();
   rerender();
@@ -178,7 +178,7 @@ it("accepts the same desktop request again after leaving the request route", () 
 
 it("does not consume an unchanged request again when another query field changes", () => {
   params.value = new URLSearchParams("new=once&with=a-1");
-  const { rerender } = renderHook(() => useChatWith(), { wrapper });
+  const { rerender } = renderHook(() => useChatWith(), { wrapper: Wrapper });
   expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-1");
   act(() => useConversationStore.getState().setCurrentConversationId("keep-open"));
   params.value = new URLSearchParams("new=once&with=a-2");
