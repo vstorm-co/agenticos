@@ -17,6 +17,9 @@ import {
 } from "@/lib/onboarding/scopes";
 import { setUrlParam } from "@/lib/utils";
 import { Button } from "@/components/ui";
+import { useModelProfiles } from "@/hooks/use-model-providers";
+import { usePermissions } from "@/hooks/use-permissions";
+import { Perm } from "@/types/permissions";
 import { StartScopeProvider } from "./start-scope-context";
 import { StartScopeProgress } from "./start-scope-progress";
 import { StartSharedJourney } from "./start-shared-journey";
@@ -28,7 +31,6 @@ import { rememberStartPosition } from "./start-position";
 
 /** Selection reviews earlier stages; server state determines which stage is still required. */
 export function StartScopedHub({ data, children }: { data: Onboarding; children?: ReactNode }) {
-  const t = useTranslations("start.scopes");
   const state = useStart();
   const { activeOrg, switchOrg } = useOrganizations();
   const organizations = useOrganizationList();
@@ -113,16 +115,7 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
     >
       {children}
       {current === null ? (
-        <div className={styles.shell}>
-          <div className={styles.frame}>
-            <StartScopeProgress />
-            <h1 className="text-2xl font-semibold">{t("allDoneTitle")}</h1>
-            <p className="text-muted-foreground mt-3">{t("allDoneHint")}</p>
-            <Button asChild className="mt-6">
-              <Link href="/chat">{t("openApp")}</Link>
-            </Button>
-          </div>
-        </div>
+        <StartAllDone />
       ) : current !== "personal" ? (
         <StartSharedJourney
           key={`${userId}:${data.organization_id}:${current}`}
@@ -156,5 +149,35 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
         <StartMember key={`${userId}:${data.organization_id}`} data={data} resumeStep={resume} />
       )}
     </StartScopeProvider>
+  );
+}
+
+/**
+ * The end of setup, which says so only when an agent can answer.
+ *
+ * Skipping the model step used to end on "Setup is complete" with no model
+ * behind any agent, so the first message met a card instead of an answer. The
+ * chat is where a model is connected in place, so the same button leads there.
+ */
+function StartAllDone() {
+  const t = useTranslations("start.scopes");
+  const { can } = usePermissions();
+  const { profiles, loaded } = useModelProfiles({ enabled: can(Perm.agentsView) });
+  const needsModel = loaded && profiles.length === 0;
+  return (
+    <div className={styles.shell}>
+      <div className={styles.frame}>
+        <StartScopeProgress />
+        <h1 className="text-2xl font-semibold">
+          {t(needsModel ? "connectAiTitle" : "allDoneTitle")}
+        </h1>
+        <p className="text-muted-foreground mt-3">
+          {t(needsModel ? "connectAiHint" : "allDoneHint")}
+        </p>
+        <Button asChild className="mt-6">
+          <Link href="/chat">{t(needsModel ? "connectAi" : "openApp")}</Link>
+        </Button>
+      </div>
+    </div>
   );
 }

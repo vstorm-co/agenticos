@@ -127,7 +127,7 @@ export function useModelProfiles({ enabled = true }: { enabled?: boolean } = {})
     retry: (failureCount, cause) =>
       !(cause instanceof ApiError && cause.status === 403) && failureCount < 1,
   });
-  return { profiles: query.data?.items ?? [] };
+  return { profiles: query.data?.items ?? [], loaded: query.isSuccess };
 }
 
 export function useModelProviders({ silentCreate = false }: { silentCreate?: boolean } = {}) {

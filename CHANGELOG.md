@@ -27,6 +27,7 @@ Two things are versioned separately from this file and worth knowing about:
 - A chat whose agent has no model offers three ways to one: your own subscription, a provider key or a local model. Ollama and a LiteLLM proxy now require an endpoint, and the add model form asks for it instead of a key.
 - My navigation puts Default, Simple and Everything in one choice above the list, keeps only Discard and Save in its footer and opens as a bottom sheet on phones.
 - The sign-in button says Sign in, like the page heading, and the product's built-in name is spelled AgenticOS. The desktop app offer in the sidebar is one row instead of an illustrated card, the Work in a project picker shows its search only from eight projects, and an account opened in the last day no longer gets What's new on its first screen.
+- Setup no longer ends on "Setup is complete" when the organization has no model: it says one step is left and leads to the chat, where a subscription, a key or a local model is connected. The organization stage no longer claims the essentials are in place.
 
 ### Fixed
 

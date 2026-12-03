@@ -13,6 +13,7 @@ const env = vi.hoisted(() => ({
   pending: false,
   failed: false,
   org: "org",
+  models: 1,
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
@@ -27,6 +28,13 @@ vi.mock("@/hooks/use-start", () => ({
 vi.mock("@/hooks/use-organizations", () => ({
   useOrganizations: () => ({ activeOrg: { id: env.org, name: "Acme" }, switchOrg: env.switchOrg }),
   useOrganizationList: () => ({ data: [{ id: "org", name: "Acme" }] }),
+}));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
+vi.mock("@/hooks/use-model-providers", () => ({
+  useModelProfiles: () => ({
+    profiles: Array.from({ length: env.models }, (_, index) => ({ id: `model-${index}` })),
+    loaded: true,
+  }),
 }));
 vi.mock("@/hooks/use-report-start-step", () => ({
   useReportStartStep: (...args: unknown[]) => env.report(...args),
@@ -121,6 +129,7 @@ beforeEach(() => {
   env.pending = false;
   env.failed = false;
   env.org = "org";
+  env.models = 1;
   window.history.replaceState(null, "", "/onboarding");
   useAuthStore.setState({
     user: {
@@ -258,4 +267,16 @@ it("starts personal preferences only after applicable shared phases, then preser
   view.rerender(<StartScopedHub data={state()} />);
   expect(screen.getByRole("heading", { name: "Personal review member.context" })).toBeVisible();
   expect(state().completed).toBe(false);
+});
+
+it("ends setup by asking for AI when no model is connected", async () => {
+  env.models = 0;
+  for (const scope of START_SCOPES) complete(scope);
+  render(<StartScopedHub data={state()} />);
+  expect(await screen.findByRole("heading", { name: "One step left: connect AI" })).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Setup is complete" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Connect AI in the chat" })).toHaveAttribute(
+    "href",
+    "/chat",
+  );
 });
