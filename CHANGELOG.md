@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Sign the iOS app and its extensions with the configured provisioning profiles so that publishing a release uploads its iOS build to TestFlight automatically.
+
 ## [1.103.0] - 2026-12-02
 
 ### Added
