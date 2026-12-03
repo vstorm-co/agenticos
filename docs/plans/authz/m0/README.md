@@ -188,6 +188,10 @@ It does not check whether a judgment is right. That is the verifier's job.
 
 ## Workflow
 
+Agents follow the `authz-inventory` skill (`.claude/skills/authz-inventory/`). It
+holds the step-by-step procedure for each role and the report format. This
+section is the summary.
+
 ### Filler (one agent per area)
 Input: this README, one file, one area.
 1. Run the validator with `--area <area>` to list the hits that have no entry.
