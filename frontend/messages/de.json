@@ -544,6 +544,16 @@
       "goal_unmet": "Das Ziel wurde nicht erreicht.",
       "unverified": "Eine erforderliche Prüfung wurde nicht ausgeführt."
     },
+    "toolBudgets": {
+      "empty": "Kein Tool hat ein eigenes Limit.",
+      "tool": "Tool",
+      "choose": "Tool wählen",
+      "calls": "Max. Aufrufe",
+      "callsFor": "Max. Aufrufe für {tool}",
+      "add": "Limit hinzufügen",
+      "remove": "Limit für {tool} entfernen",
+      "invalid": "Ein Limit muss eine ganze Zahl von mindestens 1 sein."
+    },
     "runRunning": "Läuft",
     "runningThemOneAt": "Sie nacheinander laufen zu lassen macht eine Unterhaltung leichter nachvollziehbar und leichter freizugeben.",
     "runs": "Runs",
@@ -7095,6 +7105,8 @@
       "loopGuardHint": "Ein Run, der immer wieder dieselben Aufrufe macht, wird aufgefordert, anders vorzugehen, und gestoppt, wenn er weitermacht - mit Begründung, bevor die Schritte oder das Budget ausgehen.",
       "loopRepeats": "Identische Aufrufe in Folge",
       "loopCycles": "Zyklus-Wiederholungen",
+      "loopWithinResponse": "Auch Schleifen innerhalb einer Antwort erkennen",
+      "loopWithinResponseHint": "Erkennt denselben Aufruf, der viele Male auf einmal erfolgt, oder eine wiederholte Passage. Die erste Schleife ist eine Warnung, die nächste stoppt den Run.",
       "mcpServers": "MCP-Server",
       "mcpServersDescription": "Externe Tools, die dieser Agent aufrufen darf, aus <servers>dem Katalog</servers>. Binden Sie einen Server an das Konto der Organisation, das für alle antwortet, oder an das eigene Konto jeder Person, das sie selbst verbindet. Die Verbindung eines Mitglieds wird nie direkt gebunden – ein Agent, den alle ausführen, kann nicht davon abhängen, wessen Credential dahintersteht.",
       "model": "Modell",

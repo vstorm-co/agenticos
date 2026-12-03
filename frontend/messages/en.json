@@ -544,6 +544,16 @@
       "goal_unmet": "Its goal was not reached.",
       "unverified": "A required check did not run."
     },
+    "toolBudgets": {
+      "empty": "No tool has its own limit.",
+      "tool": "Tool",
+      "choose": "Choose a tool",
+      "calls": "Most calls",
+      "callsFor": "Most calls for {tool}",
+      "add": "Add limit",
+      "remove": "Remove limit for {tool}",
+      "invalid": "A limit must be a whole number of at least 1."
+    },
     "runRunning": "Running",
     "runningThemOneAt": "Running them one at a time makes a conversation easier to follow, and easier to approve.",
     "runs": "Runs",
@@ -7825,6 +7835,8 @@
       "loopGuardHint": "A run that keeps making the same calls is told to change approach, and stopped if it goes on - with the reason, before the steps or the budget run out.",
       "loopRepeats": "Identical calls in a row",
       "loopCycles": "Cycle repeats",
+      "loopWithinResponse": "Also catch loops inside one response",
+      "loopWithinResponseHint": "Catches the same call made many times at once, or a repeated passage. The first one is a warning; the next loop stops the run.",
       "mcpServers": "MCP servers",
       "mcpServersDescription": "External tools this agent may call, from <servers>the catalog</servers>. Bind a server to the organization's account, which answers for everybody, or to each person's own account, which they connect themselves. A member's connection is never bound directly - an agent everyone runs cannot depend on whose credential is behind it.",
       "model": "Model",

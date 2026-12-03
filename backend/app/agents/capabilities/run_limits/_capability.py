@@ -61,6 +61,7 @@ class RunLimitsConfig(BaseModel):
             "The most calls one run may make to a tool, by the tool's id - for a costly "
             "tool or one that acts on the world. A call past it is refused"
         ),
+        json_schema_extra={"x-widget": "tool-budgets"},
     )
 
     @field_validator("per_tool")

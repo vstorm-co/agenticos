@@ -821,7 +821,6 @@ class TestWhyAnAnswerIsPartial:
         assert runner.finish.call_args.kwargs.get("partial_reason") is None
 
 
-
 def test_the_harness_fields_budgets_carry_still_have_the_shape_we_read() -> None:
     """Pinned to the harness release: a change in what these hold fails here, loudly."""
     from collections import Counter
@@ -833,3 +832,11 @@ def test_the_harness_fields_budgets_carry_still_have_the_shape_we_read() -> None
     budgets = ToolBudgets()
     assert isinstance(budgets._calls, Counter)
     assert type(budgets._ran) is dict
+
+
+def test_per_tool_budgets_are_edited_with_the_tool_budget_widget() -> None:
+    from app.agents.capabilities.run_limits._capability import RunLimitsConfig
+
+    schema = RunLimitsConfig.model_json_schema()
+
+    assert schema["properties"]["per_tool"]["x-widget"] == "tool-budgets"
