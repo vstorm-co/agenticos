@@ -1213,18 +1213,21 @@
         "watch": "Monitoramento",
         "eval_suite": "Suíte de avaliação",
         "exposure": "Canal",
-        "embed": "Embed"
+        "embed": "Embed",
+        "task": "Tarefa"
       },
       "blocked": {
         "creator_only": "Só o criador pode ligá-la",
         "owner_at_limit": "Ainda arquivado: o dono já tem o máximo de monitoramentos permitido",
-        "not_permitted": "Requer permissão para publicar o agent"
+        "not_permitted": "Requer permissão para publicar o agent",
+        "task_cancelled": "Cancelada quando o agente foi arquivado"
       },
       "turnAllOn": "Ligar todos",
       "turnSelectedOn": "{count, plural, =0 {Ligar selecionados} =1 {Ligar 1 selecionado} other {Ligar # selecionados}}",
       "turnedOn": "Ligado novamente",
       "othersWatches": "{count, plural, =1 {1 monitoramento de outro membro também está desligado; só o dono pode ligá-lo} other {# monitoramentos de outros membros também estão desligados; só os donos podem ligá-los}}",
-      "someRefused": "{count, plural, =1 {1 item não pôde ser ligado} other {# itens não puderam ser ligados}}"
+      "someRefused": "{count, plural, =1 {1 item não pôde ser ligado} other {# itens não puderam ser ligados}}",
+      "scheduleAgain": "Agendar de novo"
     },
     "archiveImpact": {
       "stops": "Também para {list}.",
@@ -1232,7 +1235,8 @@
       "watch": "{count, plural, =1 {1 monitoramento} other {# monitoramentos}}",
       "eval_suite": "{count, plural, =1 {1 suíte de avaliação} other {# suítes de avaliação}}",
       "exposure": "{count, plural, =1 {1 vínculo de canal} other {# vínculos de canal}}",
-      "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+      "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
+      "task": "{count, plural, =1 {1 tarefa planejada} other {# tarefas planejadas}}"
     },
     "archivedBinding": {
       "notice": "A base de conhecimento »{name}« está arquivada — o agent não a usa",

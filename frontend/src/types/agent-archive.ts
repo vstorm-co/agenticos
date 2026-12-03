@@ -1,12 +1,15 @@
-export type ArchiveStopKind = "routine" | "watch" | "eval_suite" | "exposure" | "embed";
+export type ArchiveStopKind = "routine" | "watch" | "eval_suite" | "exposure" | "embed" | "task";
 
 /** Why the viewer cannot turn an item on from the card. */
-export type ArchiveStopBlock = "creator_only" | "owner_at_limit" | "not_permitted";
+export type ArchiveStopBlock =
+  "creator_only" | "owner_at_limit" | "not_permitted" | "task_cancelled";
 
 export interface ArchiveItem {
   kind: ArchiveStopKind;
   id: string;
   name: string;
+  /** For a task, the table of the board it is on; null for every other kind. */
+  table_id: string | null;
 }
 
 /** What archiving an agent would turn off now. */

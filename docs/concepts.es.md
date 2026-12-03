@@ -1,5 +1,5 @@
 ---
-source_sha: "5907ed9f4a93"
+source_sha: "018475aceaba"
 ---
 
 # Conceptos { #concepts }
@@ -218,6 +218,12 @@ cuentan las vigilancias de otros miembros sin nombrarlas.
 
 Mientras está archivado, no se puede crear ni activar para él ninguna rutina,
 vínculo con un canal, embed ni suite de eval; primero hay que restaurarlo.
+
+Sus tareas planificadas se cancelan en lugar de pausarse, porque el agent las
+rechazaría: la confirmación las cuenta, cada tarea muestra **Cancelada** y
+restaurar el agent no las vuelve a planificar. La tarjeta de abajo las lista, cada
+una con un enlace a su tablero, donde se puede planificar de nuevo. Una tarea que
+un archivado anterior dejó planificada se cancela cuando llega su momento.
 
 Restaurar el agent restaura el agent. Sus rutinas y vigilancias vuelven en pausa
 -una vigilancia cuyo dueño ya tiene el máximo permitido sigue archivada- y todo lo

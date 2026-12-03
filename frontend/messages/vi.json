@@ -1182,18 +1182,21 @@
         "watch": "Mục theo dõi",
         "eval_suite": "Bộ đánh giá",
         "exposure": "Kênh",
-        "embed": "Embed"
+        "embed": "Embed",
+        "task": "Tác vụ"
       },
       "blocked": {
         "creator_only": "Chỉ người tạo mới có thể bật lại",
         "owner_at_limit": "Vẫn đang lưu trữ: chủ sở hữu đã có số mục theo dõi tối đa",
-        "not_permitted": "Cần quyền xuất bản agent"
+        "not_permitted": "Cần quyền xuất bản agent",
+        "task_cancelled": "Đã huỷ khi agent được lưu trữ"
       },
       "turnAllOn": "Bật lại tất cả",
       "turnSelectedOn": "{count, plural, =0 {Bật lại mục đã chọn} =1 {Bật lại 1 mục đã chọn} other {Bật lại # mục đã chọn}}",
       "turnedOn": "Đã bật lại",
       "othersWatches": "{count, plural, =1 {1 mục theo dõi của thành viên khác cũng đã tắt; chỉ chủ sở hữu mới có thể bật lại} other {# mục theo dõi của các thành viên khác cũng đã tắt; chỉ chủ sở hữu của chúng mới có thể bật lại}}",
-      "someRefused": "{count, plural, =1 {Không thể bật lại 1 mục} other {Không thể bật lại # mục}}"
+      "someRefused": "{count, plural, =1 {Không thể bật lại 1 mục} other {Không thể bật lại # mục}}",
+      "scheduleAgain": "Lên lịch lại"
     },
     "archiveImpact": {
       "stops": "Đồng thời dừng {list}.",
@@ -1201,7 +1204,8 @@
       "watch": "{count, plural, =1 {1 mục theo dõi} other {# mục theo dõi}}",
       "eval_suite": "{count, plural, =1 {1 bộ đánh giá} other {# bộ đánh giá}}",
       "exposure": "{count, plural, =1 {1 liên kết kênh} other {# liên kết kênh}}",
-      "embed": "{count, plural, =1 {1 embed} other {# embed}}"
+      "embed": "{count, plural, =1 {1 embed} other {# embed}}",
+      "task": "{count, plural, =1 {1 tác vụ đã lên kế hoạch} other {# tác vụ đã lên kế hoạch}}"
     },
     "archivedBinding": {
       "notice": "Kho tri thức »{name}« đã được lưu trữ — agent không dùng nó",

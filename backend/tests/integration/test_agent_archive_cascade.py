@@ -184,6 +184,7 @@ class TestArchiving:
             "eval_suite": 1,
             "exposure": 1,
             "embed": 1,
+            "task": 0,
         }
         assert listed | {("watch", rows["watch"].id)} == await _stops(db, agent)  # type: ignore[attr-defined]
         assert impact.others_watches == 1
@@ -624,3 +625,125 @@ class TestNothingNewRunsForAnArchivedAgent:
                 )
 
         assert refused.value.message == "This agent is archived. Restore it first"
+
+
+async def _planned_task(db: AsyncSession, org: Organization, owner: User, agent: Agent, title: str):
+    from app.schemas.task import TaskCreate
+    from app.services.tasks import TaskService
+
+    return await TaskService(db).create(
+        _ctx(org, owner),
+        TaskCreate(
+            scope="private",
+            title=title,
+            assignee_agent_id=agent.id,
+            start_at=datetime.now(UTC) + timedelta(hours=1),
+        ),
+    )
+
+
+async def _task_trigger(db: AsyncSession, task_id: uuid.UUID) -> AgentTrigger:
+    from app.db.models.task_board import TaskLink
+
+    link = await db.get(TaskLink, task_id)
+    assert link is not None and link.trigger_id is not None
+    trigger = await db.get(AgentTrigger, link.trigger_id)
+    assert trigger is not None
+    return trigger
+
+
+class TestPlannedTasks:
+    async def test_the_archive_cancels_planned_tasks_and_a_restore_leaves_them_cancelled(
+        self, db: AsyncSession
+    ):
+        from app.db.models.task_board import TaskLink
+        from app.services.task_execution import TaskExecution
+        from app.services.tasks import TaskService
+
+        org, owner, _, agent = await _world(db)
+        ctx = _ctx(org, owner)
+        planned = await _planned_task(db, org, owner, agent, "Prepare reply")
+        trigger = await _task_trigger(db, planned.id)
+        working = await _planned_task(db, org, owner, agent, "Already running")
+        assert await TaskExecution(db).started(ctx, await _task_trigger(db, working.id))
+        detached = await _planned_task(db, org, owner, agent, "Detached")
+        link = await db.get(TaskLink, detached.id)
+        assert link is not None
+        link.trigger_id = None
+        await db.flush()
+        registry = AgentRegistryService(db)
+        archive = AgentArchiveService(db)
+
+        impact = await archive.impact(ctx, agent.id)
+        await registry.archive(ctx, agent.id)
+        await registry.unarchive(ctx, agent.id)
+        stops = await archive.stops(ctx, agent.id)
+        enabled = await archive.enable(ctx, agent.id, ArchiveStopEnable())
+
+        assert impact.counts["task"] == 1
+        assert [(item.kind, item.id, item.name, item.table_id) for item in impact.items] == [
+            ("task", planned.id, "Prepare reply", planned.table_id)
+        ]
+        tasks = TaskService(db)
+        assert (await tasks.get(ctx, planned.id)).status == "cancelled"
+        assert (await tasks.get(ctx, working.id)).status == "in_progress"
+        await db.refresh(trigger)
+        assert trigger.is_active is False and trigger.archived_at is None
+        assert await _stops(db, agent) == {("task", planned.id)}
+        assert [
+            (item.kind, item.id, item.table_id, item.can_enable, item.blocked)
+            for item in stops.items
+        ] == [("task", planned.id, planned.table_id, False, "task_cancelled")]
+        assert enabled.items == []
+        assert (await tasks.get(ctx, planned.id)).status == "cancelled"
+
+    async def test_a_cancelled_task_scheduled_again_or_gone_leaves_the_card(self, db: AsyncSession):
+        from app.schemas.task import TaskFields, TaskUpdate
+        from app.services.tasks import TaskService
+
+        org, owner, _, agent = await _world(db)
+        ctx = _ctx(org, owner)
+        task = await _planned_task(db, org, owner, agent, "Prepare reply")
+        registry = AgentRegistryService(db)
+        await registry.archive(ctx, agent.id)
+        await registry.unarchive(ctx, agent.id)
+        db.add(
+            AgentArchiveStop(
+                organization_id=org.id, agent_id=agent.id, kind="task", item_id=uuid.uuid4()
+            )
+        )
+        await db.flush()
+        tasks = TaskService(db)
+        current = await tasks.get(ctx, task.id)
+
+        await tasks.update(
+            ctx,
+            task.id,
+            TaskUpdate(
+                **current.model_dump(include=set(TaskFields.model_fields)) | {"status": "planned"},
+                expected_revision=current.revision,
+            ),
+        )
+
+        assert (await AgentArchiveService(db).stops(ctx, agent.id)).items == []
+        assert await _stops(db, agent) == set()
+
+    @pytest.mark.parametrize("archived", [True, False])
+    async def test_a_refused_task_run_is_cancelled_only_when_its_agent_is_archived(
+        self, db: AsyncSession, archived: bool
+    ):
+        """A task left planned by an archive that predates the cascade settles on its next fire."""
+        from app.services.task_execution import TaskExecution
+        from app.services.tasks import TaskService
+
+        org, owner, _, agent = await _world(db)
+        task = await _planned_task(db, org, owner, agent, "Prepare reply")
+        trigger = await _task_trigger(db, task.id)
+        if archived:
+            agent.status = "archived"
+            await db.flush()
+
+        await TaskExecution(db).unavailable(trigger)
+
+        status = (await TaskService(db).get(_ctx(org, owner), task.id)).status
+        assert status == ("cancelled" if archived else "blocked")

@@ -11274,18 +11274,21 @@
         "watch": "Obserwacja",
         "eval_suite": "Zestaw ewaluacji",
         "exposure": "Kanał",
-        "embed": "Embed"
+        "embed": "Embed",
+        "task": "Zadanie"
       },
       "blocked": {
         "creator_only": "Włączyć może tylko jej twórca",
         "owner_at_limit": "Nadal w archiwum: właściciel ma już maksymalną liczbę obserwacji",
-        "not_permitted": "Wymaga uprawnienia do publikowania agenta"
+        "not_permitted": "Wymaga uprawnienia do publikowania agenta",
+        "task_cancelled": "Anulowane przy archiwizacji agenta"
       },
       "turnAllOn": "Włącz wszystkie",
       "turnSelectedOn": "{count, plural, =0 {Włącz zaznaczone} =1 {Włącz 1 zaznaczony} few {Włącz # zaznaczone} many {Włącz # zaznaczonych} other {Włącz # zaznaczonego}}",
       "turnedOn": "Włączono ponownie",
       "othersWatches": "{count, plural, =1 {Wyłączona jest też 1 obserwacja innej osoby; włączyć może ją tylko jej właściciel} few {Wyłączone są też # obserwacje innych osób; włączyć je mogą tylko ich właściciele} many {Wyłączonych jest też # obserwacji innych osób; włączyć je mogą tylko ich właściciele} other {Wyłączonych jest też # obserwacji innych osób; włączyć je mogą tylko ich właściciele}}",
-      "someRefused": "{count, plural, =1 {Nie udało się włączyć 1 elementu} few {Nie udało się włączyć # elementów} many {Nie udało się włączyć # elementów} other {Nie udało się włączyć # elementu}}"
+      "someRefused": "{count, plural, =1 {Nie udało się włączyć 1 elementu} few {Nie udało się włączyć # elementów} many {Nie udało się włączyć # elementów} other {Nie udało się włączyć # elementu}}",
+      "scheduleAgain": "Zaplanuj ponownie"
     },
     "archiveImpact": {
       "stops": "Zatrzyma też: {list}.",
@@ -11293,7 +11296,8 @@
       "watch": "{count, plural, =1 {1 obserwację} few {# obserwacje} many {# obserwacji} other {# obserwacji}}",
       "eval_suite": "{count, plural, =1 {1 zestaw ewaluacji} few {# zestawy ewaluacji} many {# zestawów ewaluacji} other {# zestawu ewaluacji}}",
       "exposure": "{count, plural, =1 {1 powiązanie z kanałem} few {# powiązania z kanałami} many {# powiązań z kanałami} other {# powiązania z kanałami}}",
-      "embed": "{count, plural, =1 {1 embed} few {# embedy} many {# embedów} other {# embedu}}"
+      "embed": "{count, plural, =1 {1 embed} few {# embedy} many {# embedów} other {# embedu}}",
+      "task": "{count, plural, =1 {1 zaplanowane zadanie} few {# zaplanowane zadania} many {# zaplanowanych zadań} other {# zaplanowanego zadania}}"
     },
     "archivedBinding": {
       "notice": "Baza wiedzy »{name}« jest zarchiwizowana — agent z niej nie korzysta",

@@ -1219,18 +1219,21 @@
         "watch": "Veille",
         "eval_suite": "Suite d’évaluation",
         "exposure": "Canal",
-        "embed": "Embed"
+        "embed": "Embed",
+        "task": "Tâche"
       },
       "blocked": {
         "creator_only": "Seul son créateur peut la réactiver",
         "owner_at_limit": "Toujours archivée : son propriétaire a atteint le nombre de veilles autorisé",
-        "not_permitted": "Nécessite le droit de publier l’agent"
+        "not_permitted": "Nécessite le droit de publier l’agent",
+        "task_cancelled": "Annulée à l’archivage de l’agent"
       },
       "turnAllOn": "Tout réactiver",
       "turnSelectedOn": "{count, plural, =0 {Réactiver la sélection} =1 {Réactiver 1 élément sélectionné} other {Réactiver # éléments sélectionnés}}",
       "turnedOn": "Réactivé",
       "othersWatches": "{count, plural, =1 {1 veille d’un autre membre est aussi désactivée ; seul son propriétaire peut la réactiver} other {# veilles d’autres membres sont aussi désactivées ; seuls leurs propriétaires peuvent les réactiver}}",
-      "someRefused": "{count, plural, =1 {1 élément n’a pas pu être réactivé} other {# éléments n’ont pas pu être réactivés}}"
+      "someRefused": "{count, plural, =1 {1 élément n’a pas pu être réactivé} other {# éléments n’ont pas pu être réactivés}}",
+      "scheduleAgain": "Replanifier"
     },
     "archiveImpact": {
       "stops": "Arrête aussi {list}.",
@@ -1238,7 +1241,8 @@
       "watch": "{count, plural, =1 {1 veille} other {# veilles}}",
       "eval_suite": "{count, plural, =1 {1 suite d’évaluation} other {# suites d’évaluation}}",
       "exposure": "{count, plural, =1 {1 liaison de canal} other {# liaisons de canal}}",
-      "embed": "{count, plural, =1 {1 embed} other {# embeds}}"
+      "embed": "{count, plural, =1 {1 embed} other {# embeds}}",
+      "task": "{count, plural, =1 {1 tâche planifiée} other {# tâches planifiées}}"
     },
     "archivedBinding": {
       "notice": "La base de connaissances »{name}« est archivée — l’agent ne l’utilise pas",

@@ -9,12 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, Perm
+from app.db.models.agent import AgentStatus
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.outcome import Outcome, OutcomeStatus
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.db.models.virtual_table import VirtualTableRecord
-from app.repositories import agent_trigger_repo
+from app.repositories import agent_repo, agent_trigger_repo
 from app.repositories import task as task_repo
 from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.conversation import ConversationCreate
@@ -415,6 +416,11 @@ class TaskExecution:
         return True
 
     async def unavailable(self, trigger: AgentTrigger) -> None:
+        """Settle a task whose run cannot happen: cancelled when its agent is archived, else blocked.
+
+        An archived agent refuses every run, so its task is not waiting on anybody;
+        any other refusal is a problem somebody can fix, and the task says blocked.
+        """
         link = await task_repo.for_trigger(self.db, trigger.id)
         if link is None:
             return
@@ -427,8 +433,12 @@ class TaskExecution:
             "in_progress",
         }:
             return
+        agent = await agent_repo.get(
+            self.db, trigger.agent_id, organization_id=trigger.organization_id
+        )
+        archived = agent is not None and agent.status == AgentStatus.ARCHIVED.value
         await self._stop(link, trigger.organization_id)
-        await self._project(board, record, "blocked", actor=None)
+        await self._project(board, record, "cancelled" if archived else "blocked", actor=None)
 
     async def finished(self, trigger: AgentTrigger, run: AgentRun) -> None:
         if run.status in {

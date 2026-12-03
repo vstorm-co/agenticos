@@ -27,6 +27,7 @@ const stop = (overrides: Partial<ArchiveStop>): ArchiveStop => ({
   kind: "routine",
   id: "r1",
   name: "Daily report",
+  table_id: null,
   can_enable: true,
   blocked: null,
   ...overrides,
@@ -96,4 +97,27 @@ it("counts other members' watches without naming them", () => {
   ).toBeVisible();
   expect(screen.queryByRole("listitem")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("lists a cancelled task without a checkbox and links to its board to schedule it again", () => {
+  state.stops = [
+    stop({
+      kind: "task",
+      id: "t1",
+      name: "Prepare reply",
+      table_id: "tb1",
+      can_enable: false,
+      blocked: "task_cancelled",
+    }),
+  ];
+  render(<ArchiveStopsCard agentId="a1" enabled />);
+
+  expect(screen.getByText("Task")).toBeVisible();
+  expect(screen.getByText("Cancelled when the agent was archived")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Schedule again" })).toHaveAttribute(
+    "href",
+    "/tables/tb1",
+  );
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Turn all on" })).toBeNull();
 });

@@ -1,5 +1,5 @@
 ---
-source_sha: "5907ed9f4a93"
+source_sha: "018475aceaba"
 ---
 
 # Begriffe { #concepts }
@@ -224,6 +224,12 @@ und die Karte unten Beobachtungen anderer Mitglieder, ohne sie zu nennen.
 Solange er archiviert ist, lässt sich für ihn keine Routine, keine
 Kanalbindung, kein Embed und keine Eval-Suite anlegen oder einschalten; erst
 muss er wiederhergestellt werden.
+
+Seine geplanten Aufgaben werden abgebrochen statt pausiert, denn der Agent würde
+sie ablehnen: Die Bestätigung zählt sie, jede Aufgabe zeigt **Abgebrochen**, und
+das Wiederherstellen des Agents plant sie nicht neu. Die Karte unten listet sie,
+jede mit einem Link zu ihrem Board, wo sie neu geplant werden kann. Eine Aufgabe,
+die ein früheres Archivieren geplant gelassen hat, wird zu ihrem Termin abgebrochen.
 
 Das Wiederherstellen des Agents stellt den Agent wieder her. Seine Routinen und
 Beobachtungen kommen pausiert zurück - eine Beobachtung, deren Eigentümer schon

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { PowerOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -10,8 +11,10 @@ import { useArchiveStops } from "@/hooks/use-agent-archive";
 /**
  * What the agent's archive turned off and is still off, after it was restored.
  *
- * One row per routine, watch, eval suite, binding or embed, with a checkbox for
- * each the viewer may turn on and, for one they may not, who can. Other members'
+ * One row per routine, watch, eval suite, binding, embed or cancelled task, with a
+ * checkbox for each the viewer may turn on and, for one they may not, who can. A
+ * cancelled task is not turned on here: its row links to its board to schedule it
+ * again. Other members'
  * watches are their owners' alone, so they are counted, never named. Turning on goes
  * through each item's own checks on the server; the card disappears once nothing
  * it turned off is still off.
@@ -59,6 +62,14 @@ export function ArchiveStopsCard({ agentId, enabled }: { agentId: string; enable
               <span className="text-muted-foreground ml-auto shrink-0 text-xs">
                 {t(`blocked.${stop.blocked}`)}
               </span>
+            )}
+            {stop.table_id && (
+              <Link
+                href={`/tables/${stop.table_id}`}
+                className="text-primary shrink-0 text-xs underline-offset-4 hover:underline"
+              >
+                {t("scheduleAgain")}
+              </Link>
             )}
           </li>
         ))}

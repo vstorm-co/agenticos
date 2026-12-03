@@ -15,6 +15,7 @@ const counts = (values: Partial<ArchiveImpact["counts"]>): ArchiveImpact["counts
   eval_suite: 0,
   exposure: 0,
   embed: 0,
+  task: 0,
   ...values,
 });
 
@@ -27,10 +28,12 @@ it("names what the archive will stop, and says nothing while loading or when not
   expect(container).toBeEmptyDOMElement();
 
   state.impact = {
-    counts: counts({ routine: 3, eval_suite: 1, embed: 1 }),
+    counts: counts({ routine: 3, eval_suite: 1, embed: 1, task: 2 }),
     items: [],
     others_watches: 0,
   };
   rerender(<ArchiveImpactLine agentId="a1" />);
-  expect(screen.getByText("Also stops 3 routines, 1 eval suite, and 1 embed.")).toBeVisible();
+  expect(
+    screen.getByText("Also stops 3 routines, 1 eval suite, 1 embed, and 2 planned tasks."),
+  ).toBeVisible();
 });

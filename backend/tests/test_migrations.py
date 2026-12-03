@@ -4432,3 +4432,26 @@ def test_mcp_connection_archive_migration_adds_and_drops_the_column() -> None:
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
     assert "archived_at" in columns()
+
+
+def test_archive_stop_task_migration_admits_tasks_and_drops_them_on_downgrade() -> None:
+    def check() -> str:
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.connect() as db:
+                return db.execute(
+                    text(
+                        "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                        "WHERE conname = 'agent_archive_stops_ck_agent_archive_stop_kind_check'"
+                    )
+                ).scalar_one()
+        finally:
+            engine.dispose()
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert "'task'" in check()
+    assert _alembic("downgrade", "0411_mcp_connection_archive").returncode == 0
+    assert "'task'" not in check() and "'embed'" in check()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    assert "'task'" in check()
